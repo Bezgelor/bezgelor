@@ -130,7 +130,8 @@ STAYS = frozenset({
     (51, 2149.5, 868.2), (51, 4072.1, -3339.1), (51, 4104.6, -3398.0),      # over a captive
     (51, 5134.1, -1985.8), (51, 5135.7, -1984.2),                           # round a foreman
     (22, 1222.1, -3128.2), (22, 1273.4, -3126.1), (990, -557.5, -3270.0),   # in a talk of two
-    (51, 5986.2, -2676.5), (426, 4449.6, -5270.1)})                         # before a hurt animal, a database
+    (51, 5986.2, -2676.5), (426, 4449.6, -5270.1),                          # before a hurt animal, a database
+    (22, 1005.4, -4010.2)})                                                 # its only ways lead more than 4 m down from its rock
 # Healthy people a quest or a path uses, read by hand: a click, a talk and a use stop them for 10 s (`Zone.Creatures.hold_wander/3`), as the
 # small animals. Who is wounded, sick, held or enslaved, who tends or digs, whom a script names, and whom only some players see
 # (Clearfield's farmers) stand.

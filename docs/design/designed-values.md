@@ -4375,7 +4375,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind and by our choice (#1291):** 14,686 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind and by our choice (#1291):** 14,685 captured creatures of the seven open worlds take short walks round
   the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -4387,7 +4387,7 @@ Within each area the most gameplay-relevant entries come first.
     seldom as the kinds that moved (0.12, their median); those of the three races below that count by half, and the few whose own
     kind has another figure below 0.35, keep that. In place of a picked one that has no way to go
     the nearest other of its camp is asked, until one can walk or nobody is left (`neighbors`; ours; nobody is asked where 80
-    walkers are within 200 m already). **2,228 of the 14,686 are of such kinds.** Of these kinds stand, besides
+    walkers are within 200 m already). **2,228 of the 14,685 are of such kinds.** Of these kinds stand, besides
     those below: effects and invisible units, burrowers, the skug queens, whoever has a rank or a town's trade in the name, and
     the people who fight for the Dominion or the Exiles (`Rules.keeps`, ours: they keep a post like the guards); and who is busy at its spot (`Rules.occupied`, ours): the client gives
     it an animation of its own in place of plain standing (`modelSequenceIdAnimationPriority00` to `04`: the Lopp Treasure
@@ -4410,14 +4410,14 @@ Within each area the most gameplay-relevant entries come first.
     walk only when more of its units moved than stood, each by its own name's figures: of races 153, 183 and 150 (0.31 to 0.34)
     a part walks for that. Nearest to the limit among those that walk as a whole are race 115 (0.34; 22 units moved, 15 stood),
     race 149 (0.33; 90 and 67) and race 35, the skugs and creepers (0.33; 17 and 14). A creature known only by its race has the
-    share of its own few sightings (1 to 5 units) when that is higher. **6,623 of the 14,686 walk because others of their race did;
+    share of its own few sightings (1 to 5 units) when that is higher. **6,623 of the 14,685 walk because others of their race did;
     no page shows their own name.** Another
     884 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
   - *Guards, soldiers and the others that stood: our choice, not retail's.* The archive shows guards, soldiers and miners at
     their posts 90 to 100 % of the time, and nothing about many kinds. Of all of these **half** are to walk here so that the
     world looks alive (`Rules.may`, `ours`): of each camp of a name every second one, or its neighbor as above. Of the plain monsters and
     animals nobody recorded (no watch by name or row, no people, none whose kind was seen standing, or whose race was in all of 6 units or more, as the vulcarrions and gribbons; `Rules.wild`)
-    half of those that are left are picked too, so **three quarters** of a camp (1,025 of these 1,762 creatures walk; most of the others have no way to go); of a camp of two or three one always stands. **3,569 walk so**;
+    half of those that are left are picked too, so **three quarters** of a camp (1,024 of these 1,762 creatures walk; most of the others have no way to go); of a camp of two or three one always stands. **3,568 walk so**;
     where a whole camp stands on platforms or between crates fewer than half do. They are marked `ours` in the file with the kinds `our choice: post` and `our choice: part`. Every reason to stand in the paragraph above holds for them
     but four: what their kind did, a name of the watch, `Rules.keeps` as far as it goes by rank, trade or side, and a gossip set
     (`gossipSetId`): a line or two, said when a player comes near or clicks (which of the two is not settled for most sets). A
@@ -4453,7 +4453,7 @@ Within each area the most gameplay-relevant entries come first.
   - *The speed of who has no model row.* Some creatures' rows name no model (`creature2ModelInfoId` 0), and the model is where the
     speed comes from. Their look has one: Creature2DisplayInfo.walkLand, by the display group; the slowest where a creature
     has several looks. Creatures that have both sources agree in 9 of 10 kinds, and where they have both the model's counts, as for all others.
-    **1,404** walk by it (`Rules.looked`, `lookers`; from 1.0 to 4.0 m/s). They are chosen by the same rules as the others and after
+    **1,403** walk by it (`Rules.looked`, `lookers`; from 1.0 to 4.0 m/s). They are chosen by the same rules as the others and after
     them, so that nobody else's walk depends on them, and also those the archive saw moving only where fewer than **80** walkers
     are within 200 m. The speeds of those that walk are in the file by creature (`speeds`), and `CreatureWander.pace/2` takes them; one at a post goes at 2 m a second at the most.
     3 m/s may be no more than the table's usual value, so a list picked by hand stands (`LOOK_STANDS`; in doubt a creature is on it): two models that
@@ -4463,7 +4463,7 @@ Within each area the most gameplay-relevant entries come first.
     As a thing in the way of others such a creature is as wide as before (0.5 m at its scale, 0.4 m at least);
     its own way is looked for with the hit radius of its look. Basis: derived (the speeds), ours (the list and the rest); not tried in a client.
   - *People who still stood: our choice, not retail's.* After everybody else the people (`PEOPLE`) who stood are asked once more
-    (`Rules.person`, `people`), so that nobody else's walk depends on them. **808 more walk** (337 at a post and 22 with a name of their own; the others and the posts are among the numbers above). **Three quarters** of
+    (`Rules.person`, `people`), so that nobody else's walk depends on them. **2,019 more walk** (381 at a post and 22 with a name of their own; the others and the posts are among the numbers above). **Three quarters** of
     a camp are to walk, who walks already counted; of a kind with figures of its own, on the archived pages, its own share, **half** at the
     least. Of two or more picked in one camp one always stands. At a post, of those within 14 m of each other one stays, and nobody leaves within
     7 m of another who does. Who is alone by name and gives, sells and serves nothing takes a few steps: a circle of **5 m**,

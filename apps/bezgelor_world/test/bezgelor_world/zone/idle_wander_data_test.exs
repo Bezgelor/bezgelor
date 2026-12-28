@@ -167,15 +167,15 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   test "no two guards at one place leave it both" do
     posts =
-      for {world, {_id, x, _y, z}, %{post: true}} <- units(),
-          do: {{world, floor(x / 8), floor(z / 8)}, {x, z}}
+      for {world, {_id, x, y, z}, %{post: true}} <- units(),
+          do: {{world, floor(x / 8), floor(z / 8)}, {x, y, z}}
 
     at = Enum.group_by(posts, &elem(&1, 0), &elem(&1, 1))
 
-    for {{world, i, j}, {x, z}} <- posts, di <- -1..1, dj <- -1..1 do
-      for {ax, az} <- Map.get(at, {world, i + di, j + dj}, []), {ax, az} != {x, z} do
-        # (8 m apart in space; two on one stair may be nearer to each other on the map)
-        assert (ax - x) ** 2 + (az - z) ** 2 > 16.0, "world #{world}: #{x}, #{z} and #{ax}, #{az}"
+    for {{world, i, j}, one} <- posts, di <- -1..1, dj <- -1..1 do
+      for other <- Map.get(at, {world, i + di, j + dj}, []), other != one do
+        # (in space: one on a tower and one at its foot are two places)
+        assert distance(one, other) > 7.0, "world #{world}: #{inspect(one)} and #{inspect(other)}"
       end
     end
   end
