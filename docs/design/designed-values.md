@@ -22477,7 +22477,7 @@ rules**; everything below is ours.
   (`OnAccountOperationResults` in the client's AccountInventory.lua), and only then shows the lock on what
   the character can't take. With the item first, no bag update followed and the lock showed only when the
   window was opened again. Any other item keeps the order removal, item, Ok. Where: `Account.Items` (`taken/3`).
-  Status: client evidence, the new order not yet seen in a real client.
+  Status: client evidence, seen in a real client on December 28, 2026.
 - **An account gets the Multi-Claim account items it lost before they stayed back, once.** Our own repair,
   nothing retail did. It runs at the account's character list, the first time only: a migration would run
   while the version that deletes the items still serves players, and going over all accounts at the start
@@ -22501,8 +22501,10 @@ rules**; everything below is ours.
   - **a player can pass it on** (Item2 bindFlags without bind on pickup), so a friend, whose account has no
     row, could sell it. Refused for everyone, except junk (Item2Category 94), which creatures drop. 18 of the
     others. Three vendors sell one of them, Ground Mount Side Flair: Dreg, which can't be sold back;
-  - **the seller's account still holds its account item**, whichever character sells. The store sold the
-    other 65 until v1.1.3 brought retail's catalog, and staff can give any. An account without the row
+  - **the seller's account still holds its account item**, whichever character sells. This is the only
+    reason for 47 of the 97: 45 bind on pickup, so they can't be passed on, and 2 are junk. The store sold
+    those 47, and the 18 above that can be passed on, until v1.1.3 brought retail's catalog, and staff can
+    give any. An account without the row
     sells and buys back such an item as any other (Hoverboard (Flux) 19183, see Inventory and vendors).
   A vendor refuses with the client's own "Item cannot be sold" (GenericError Vendor_IWontBuyThat) and the
   item stays; it is not bought for 0, because the client works out and shows a price of its own. Sell Junk
