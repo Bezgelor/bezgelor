@@ -19,6 +19,9 @@ defmodule BezgelorData.ScaledItems do
   @fields [:item_level, :item_quality, :prime_tier]
   # Designed: any level retail or a later Prime system could ask for, and no typing mistake in the thousands.
   @levels 1..200
+  # Legendary: the client calls a scaled item Prime up to Excellent (4), Eldan Prime at Superb (5) and Ancient Eldan
+  # Prime from Legendary (6) (ToolTips.lua `karPrimeItemQualityStrings`).
+  @highest_quality 6
 
   @type saved :: %{
           item_level: pos_integer(),
@@ -44,11 +47,13 @@ defmodule BezgelorData.ScaledItems do
   def scalable?(_item), do: false
 
   @doc """
-  The stored fields that give a new copy of `item_id` the level `level`, at the item's own quality and Prime tier 0.
-  Refused for an item that has a fixed level, an unknown one, and a level out of `1..200`.
+  The stored fields that give a new copy of `item_id` the level `level`, at Prime tier 0 and the item's own quality,
+  or a higher one up to Legendary (`quality`), which gives it more rune slots to start with (`BezgelorData.Runes`).
+  Refused for an item that has a fixed level, an unknown one, a level out of `1..200` and any other quality.
   """
-  @spec at_level(term(), term()) :: {:ok, saved()} | {:error, :not_scalable | :invalid_level}
-  def at_level(item_id, level) do
+  @spec at_level(term(), term(), term()) ::
+          {:ok, saved()} | {:error, :not_scalable | :invalid_level | :invalid_quality}
+  def at_level(item_id, level, quality \\ nil) do
     cond do
       not scalable?(item_id) ->
         {:error, :not_scalable}
@@ -57,8 +62,12 @@ defmodule BezgelorData.ScaledItems do
         {:error, :invalid_level}
 
       true ->
-        {:ok, %{quality_id: quality}} = Store.get(:items, item_id)
-        {:ok, %{item_level: level, item_quality: quality, prime_tier: 0}}
+        {:ok, %{quality_id: own}} = Store.get(:items, item_id)
+        quality = if quality == nil, do: own, else: quality
+
+        if is_integer(quality) and (quality == own or quality in own..@highest_quality//1),
+          do: {:ok, %{item_level: level, item_quality: quality, prime_tier: 0}},
+          else: {:error, :invalid_quality}
     end
   end
 
@@ -83,12 +92,15 @@ defmodule BezgelorData.ScaledItems do
   @spec carry(map()) :: map()
   def carry(stored), do: Map.new(@fields, &{&1, Map.get(stored, &1)})
 
-  @doc "The Item2 row as this copy has it: its saved level and quality in place of the row's."
+  @doc """
+  The Item2 row as this copy has it: its saved level and quality in place of the row's, and `scaled?` for the rules
+  that differ for such a copy (`BezgelorData.Runes.add_limit/1`).
+  """
   @spec row(map(), saved() | nil) :: map()
   def row(row, nil), do: row
 
   def row(row, %{item_level: level, item_quality: quality}),
-    do: Map.merge(row, %{power_level: level, quality_id: quality})
+    do: Map.merge(row, %{power_level: level, quality_id: quality, scaled?: true})
 
   @doc "The number the item message carries for a saved level."
   @spec pack(saved()) :: non_neg_integer()

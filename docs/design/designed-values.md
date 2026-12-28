@@ -16802,11 +16802,12 @@ stated.
   Status: client (the restriction), designed (its end with the ride).
 ## Inventory and vendors
 
-- **`/c item add <id> [quantity] [level]` takes a level from 1 to 200**, and only for an item whose level belongs to each
-  copy (Item2 flag 0x100000). The copy gets the item's own quality and Prime tier 0. Basis: our
+- **`/c item add <id> [quantity] [level] [quality]` takes a level from 1 to 200**, and only for an item whose level belongs to each
+  copy (Item2 flag 0x100000). The copy gets Prime tier 0 and the item's own quality, or a higher one up to
+  Legendary (6). Basis: our
   choice. The highest level the client's tables give one of these items is 135; 200 leaves room above it and stops a
   typing mistake. Whether the client has a limit of its own is not known. Where:
-  `BezgelorData.ScaledItems.at_level/2` (`@levels`). Status: designed.
+  `BezgelorData.ScaledItems.at_level/3` (`@levels`, `@highest_quality`). Status: designed.
 - **The client's own repeat of a purchase is not bought: the same good again within 100 ms of the first one's end.** For
   a good whose client row names a currency and asks nothing (Item2VendorPrice: 22 of the goods we sell at a price of our own),
   the vendor window fails after it has sent the purchase, as it has no price to show, and handles the click a second
@@ -17433,8 +17434,8 @@ vendor and bind prompts itself; the server supplies the data and the rules.
 - **Command set beyond NF:** `!character resource`, `!mount unlock|summon|
   dismount`, `!creature attack <spell4Id>` (retargets the targeted creature's
   attack), `!path mission complete|xp|activate|unlock`, `!item add <id>
-  [qty] [level]` (ignores level, class and race requirements; the level only for an item that has
-  none of its own, see "Inventory and vendors"), `!currency character
+  [qty] [level] [quality]` (ignores level, class and race requirements; the level and quality only for an item
+  that has no level of its own, see "Inventory and vendors"), `!currency character
   add credits`, `!help`. Where: `handler/client_chat_handler.ex`. Status:
   designed, dev-only in practice.
 - **`!character xp`** grants with ExpReason Cheat; **`!character level`** takes
