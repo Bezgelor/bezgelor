@@ -196,10 +196,13 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @spec due(index(), [{number(), number(), number()}], number(), integer()) ::
           [{integer() | nil, non_neg_integer()}]
   def due(index, _players, _range, _now) when map_size(index) == 0, do: []
+  def due(index, players, range, now), do: due(index, near(players, range), now)
 
-  def due(index, players, range, now) do
+  @doc "`due/4` with the players of `near/2` when they are worked out already."
+  @spec due(index(), near(), integer()) :: [{integer() | nil, non_neg_integer()}]
+  def due(index, near, now) do
     due =
-      for {cell, _players} <- near(players, range),
+      for {cell, _players} <- near,
           {guid, at} <- Map.get(index, cell, %{}),
           at == nil or at <= now,
           do: {at, guid}
