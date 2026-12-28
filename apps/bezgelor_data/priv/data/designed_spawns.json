@@ -7598,31 +7598,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 26436,
-   "entity_type": 0,
-   "position": [
-    -5132.52,
-    -977.653,
-    57.557
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1880,
-   "display_info": 23868,
-   "faction1": 256,
-   "faction2": 256,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 5918,
-   "role": "activate",
-   "basis": "objective 9002 marker WorldLocation2 19699 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 45306,
    "entity_type": 0,
    "position": [
@@ -79217,6 +79192,12 @@
    "role": "receiver",
    "quest_id": 5905,
    "reason": "no receiver location in Quest2, and no other source row"
+  },
+  {
+   "creature_id": 26436,
+   "role": "activate",
+   "quest_id": 5918,
+   "reason": "BezgelorWorld.Scripts.EldanDecryption spawns it for the player who activates the inactive one (GitHub #1337)"
   },
   {
    "creature_id": 26779,
