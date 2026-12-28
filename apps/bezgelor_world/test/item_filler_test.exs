@@ -127,7 +127,7 @@ defmodule BezgelorWorld.ItemFillerTest do
     assert ["Usage: /c item fill [free]" <> _] = run(s, "item fill -1")
     assert ["Usage: /c item fill [free]" <> _] = run(s, "item fill 1 2")
 
-    assert ["Usage: /c item add <itemId> [quantity] | /c item fill [free] | /c item clear-filler"] =
+    assert ["Usage: /c item add <itemId> [quantity] [level] | /c item fill [free] | /c item clear-filler"] =
              run(s, "item")
   end
 
