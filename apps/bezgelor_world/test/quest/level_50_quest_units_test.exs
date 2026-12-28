@@ -568,6 +568,23 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
       assert camps |> List.flatten() |> Enum.uniq_by(& &1.entity.guid) |> length() >= 20
     end
 
+    # The Dreg beside a crate attack, as they should: three at one crate can kill a player of 10,000 health before the
+    # second is taken. The zone works a player's health out itself as they enter (`join/5`'s is not used), so these
+    # tests set one that lasts. The camp stays as it is.
+    @lasting 100_000_000
+
+    defp lasting(zone, guid),
+      do: Instance.update_entity(zone, guid, &%{&1 | health: @lasting, max_health: @lasting})
+
+    # Takes the crate, the `n`th that counts. A player the camp has killed takes none, and the test says so.
+    defp take(zone, guid, id, quest, crate, n) do
+      press(zone, guid, crate)
+      counted? = eventually(fn -> counted(id, quest, 0) == n end, 8_000)
+      {:ok, %{health: health}} = Instance.get_entity(zone, guid)
+      assert health > 0, "the camp killed the player before crate #{n} counted"
+      assert counted?, inspect(quest(id, quest))
+    end
+
     for {quest, faction} <- [{7463, @exile}, {7467, @dominion}] do
       test "#{quest}: each crate that is taken counts", %{id: id} do
         hold(id, unquote(quest), [0, 0])
@@ -575,17 +592,11 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
         {at, radius} = hd(@camps)
         [first, second | _] = creatures_of(zone, 36_211, at, radius)
         guid = join(zone, id, beside(first.entity.position), unquote(faction))
+        :ok = lasting(zone, guid)
 
-        press(zone, guid, first)
-
-        assert eventually(fn -> counted(id, unquote(quest), 0) == 1 end, 8_000),
-               inspect(quest(id, unquote(quest)))
-
+        take(zone, guid, id, unquote(quest), first, 1)
         Instance.player_moved(zone, guid, beside(second.entity.position), nil)
-        press(zone, guid, second)
-
-        assert eventually(fn -> counted(id, unquote(quest), 0) == 2 end, 8_000),
-               inspect(quest(id, unquote(quest)))
+        take(zone, guid, id, unquote(quest), second, 2)
 
         assert script_errors(zone) == []
       end
