@@ -110,6 +110,19 @@ defmodule BezgelorWorld.Combat.CreatureAbilityRotationTest do
         assert at[1] >= 20_000 + 12_000 and at[1] <= 20_000 + 12_000 + t.cooldown_jitter_ms
       end
     end
+
+    test "with a longer cooldown it waits 10 s at least, not 8; one of its own beyond that stays" do
+      t = Rotation.timings()
+      assert {t.min_cooldown_ms, t.long_cooldown_ms} == {8_000, 10_000}
+
+      for {client, long?, floor} <- [{0, false, 8_000}, {0, true, 10_000}, {20_000, false, 20_000}, {20_000, true, 20_000}] do
+        a = ability(1, cooldown: client)
+        {low, high} = Enum.min_max(for _ <- 1..200, do: Rotation.used(%{}, a, 5_000, long?)[1] - 5_000)
+        # (of 200 throws the lowest is in the first half of the jitter)
+        assert low in floor..(floor + div(t.cooldown_jitter_ms, 2)), "#{client} #{long?}: #{low}"
+        assert high in low..(floor + t.cooldown_jitter_ms), "#{client} #{long?}: #{high}"
+      end
+    end
   end
 
   # A fight of `ms` with swings due every `interval`: each due swing is an ability when one

@@ -1154,7 +1154,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           # the next swing waits for the cast bar.
           c =
             c
-            |> Map.put(:ability_ready, CreatureAbilityRotation.used(ready, ability, now))
+            |> Map.put(:ability_ready, CreatureAbilityRotation.used(ready, ability, now, long_cooldown?(c, target)))
             |> Map.put(:ability_last_at, now)
             |> Map.put(:next_attack_at, now + max(profile.interval, ability.stand_ms))
             |> then(
@@ -1210,6 +1210,27 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     ready = opener(c, CreatureAbilityRotation.start(abilities, from, alone?), from)
     c |> Map.put(:ability_ready, ready) |> Map.put(:alone_since, if(alone?, do: from))
   end
+
+  # Whose abilities stay at the longer cooldown (`CreatureAbilityRotation.used/4`): a creature a new player meets, one
+  # in an instance, and one made for a group: by its rank, or by the client's own description, as most bosses of the open
+  # world have a rank below those ("[BAM] Wildclaw Mauler"). What is not known counts as one of these: a target without a
+  # world, a creature without a row. Designed (docs/design/designed-values.md, Combat: creatures).
+  @group_boss ~r/\[BAM\]|Group Boss|Duo Boss|Group Quest/i
+  @last_solo_rank 6
+  defp long_cooldown?(c, target) do
+    world_id = Map.get(target, :world_id)
+
+    (c.entity.level || 1) <= @beginner_level or is_nil(world_id) or
+      BezgelorWorld.Instances.Rules.instanced?(world_id) or
+      for_a_group?(Store.get_creature_full(c.entity.creature_id))
+  end
+
+  defp for_a_group?({:ok, row}) do
+    rank = Map.get(row, :creature2DifficultyId) || 0
+    rank > @last_solo_rank or Regex.match?(@group_boss, Map.get(row, :description) || "")
+  end
+
+  defp for_a_group?(_), do: true
 
   # A kit's abilities leave room for the others on the same player (`CreatureAbilityRotation.kit_clock/4`).
   defp ability_clock(%{kit: more}, target_guid, pack, now) do

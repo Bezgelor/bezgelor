@@ -4795,8 +4795,15 @@ Within each area the most gameplay-relevant entries come first.
     one that recordings show it begin with is up
     first, at 4 s (`opens` of its record in `creature_abilities.json`; the first is
     Merciless Mek's Bad Weather, 2026-12-26: derived from two fights of two);
-  - an ability's cooldown is its Spell4 `spellCoolDown`, at least 10 s, plus
-    0 to 3 s at random, so a pack does not cast in step;
+  - an ability's cooldown is its Spell4 `spellCoolDown`, at least 8 s, plus
+    0 to 3 s at random, so a pack does not cast in step. At least 10 s for a creature up to level 6 (a new player in starting
+    gear would lose too much), a group's (Creature2Difficulty above 6, or "[BAM]", "Group Boss", "Duo Boss" or
+    "Group Quest" in the client's description) and any creature in an instance, and where one of these is not known. It was 10 s for all until 2026-12-28. The 8 s are our own design, a
+    little faster than retail: in the recordings (#429, quanticascience) the 281 creatures seen with one ability cast it
+    again after a median of 12.7 s, here now after 8 to 11 s and the swing that is due. The wait can be shorter than what an
+    ability does lasts: a slowdown of 10 s can then be renewed before it ends. An ability can have a longer pause of its
+    own (`pauses` of its record in `creature_abilities.json`, the recorded median gap): Bloodtail's (51042) Spirit of Mist
+    (82282), which deflects nearly every hit for 10 s, waits 26.7 s;
   - two abilities of one creature are at least 5 s apart; of those that are
     up, the one that has waited longest goes first;
   - an evade or a respawn starts the timers again ("All cooldowns on NPC's
@@ -4805,9 +4812,14 @@ Within each area the most gameplay-relevant entries come first.
 
   Basis: retail creatures cast telegraphed abilities between their swings
   ("Everytime the creature is going to cast an impactful ability, a red decal
-  is placed", CRB_Clynch); the cadence of an ordinary creature's abilities is
+  is placed", CRB_Clynch). The recordings also give the gaps between two casts (#429,
+  quanticascience, with thanks): the 281 creatures seen with one ability cast it again after a
+  median of 12.7 s, and 3 of the 459 telegraphed abilities of hostile creatures of the open world came back
+  in less than 10 s. Added up from the gaps of each ability, a creature seen with two cast one of them every 9.9 s,
+  with three every 7.1 s and with four every 5.9 s (medians). How soon the first ability of a fight comes is
   not recorded. Where: `Zone.CreatureAbilityRotation` (`@first_use_min_ms`,
-  `@first_use_max_ms`, `@alone_first_use_min_ms`, `@alone_first_use_max_ms`, `@min_cooldown_ms`, `@cooldown_jitter_ms`, `@gap_ms`,
+  `@first_use_max_ms`, `@alone_first_use_min_ms`, `@alone_first_use_max_ms`, `@min_cooldown_ms`, `@long_cooldown_ms`,
+  `@cooldown_jitter_ms`, `@gap_ms`,
   `@not_ability`), `Zone.CreatureCombat` `use_ability/7`,
   `BezgelorData.CreatureAbilities`. Status: to tune.
 
@@ -4938,7 +4950,8 @@ Within each area the most gameplay-relevant entries come first.
   | 50 | 18 % | 29 % | 18 % | 51 % | 76 % | 59 % |
 
   Of the three, one dies after 8 s, one after 16 s, the last after 24 s; "swings only"
-  counts the abilities a recorded creature among them has. Status: designed; a capture
+  counts the abilities a recorded creature among them has. Computed with the pause of 10 s between two casts of one
+  ability that held until 2026-12-28. Status: designed; a capture
   or a page replaces a kit.
 
 - **Warlord Vogor casts two spells of the kit the client has for him.** No capture or page lists him (Creature2 22356),

@@ -1725,7 +1725,7 @@
     "50950": {"abilities": [6275, 6276, 54600, 54731], "source": "jabbithole", "provenance": "reference"},
     "50991": {"abilities": [50304, 51965], "source": "jabbithole", "provenance": "reference"},
     "50992": {"abilities": [50304, 51965], "source": "jabbithole", "provenance": "reference"},
-    "51042": {"abilities": [44146, 82282], "source": "ours", "provenance": "reference", "basis": "Seen cast in combat in retail packet captures by quanticascience (#429: at least 5 casts by at least 2 units); not checked against captures of our own."},
+    "51042": {"abilities": [44146, 82282], "source": "ours", "provenance": "reference", "basis": "Seen cast in combat in retail packet captures by quanticascience (#429: at least 5 casts by at least 2 units); not checked against captures of our own. `pauses`, in ms: the median gap between two casts of 82282 in the recording; the world does not cast it again sooner.", "pauses": {"82282": 26653}},
     "51059": {"abilities": [32867, 32868, 55434], "source": "jabbithole", "provenance": "reference"},
     "51068": {"abilities": [49911, 49912, 49913, 50318], "source": "jabbithole", "provenance": "reference"},
     "51069": {"abilities": [49911, 49912, 49913, 50318], "source": "jabbithole", "provenance": "reference"},

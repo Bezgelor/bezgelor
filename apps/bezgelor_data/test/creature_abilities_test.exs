@@ -83,7 +83,7 @@ defmodule BezgelorData.CreatureAbilitiesTest do
     for {id, rec} <- creatures do
       assert {n, ""} = Integer.parse(id)
       assert n > 0
-      assert Map.keys(rec) -- @record_keys == [], "creature #{id}: only ids and tags"
+      assert Map.keys(rec) -- ["pauses" | @record_keys] == [], "creature #{id}: only ids and tags"
       assert rec["abilities"] != [] or rec["source"] == "designed", "creature #{id}: empty list"
       assert Enum.all?(rec["abilities"], &(is_integer(&1) and &1 > 0)), "creature #{id}: ids"
       assert rec["source"] in ~w(jabbithole ours both derived designed), "creature #{id}: source"
@@ -147,6 +147,24 @@ defmodule BezgelorData.CreatureAbilitiesTest do
     # Creature2 11948: the page lists four spells, the capture one other.
     assert %{"abilities" => [47143], "source" => "both"} = creatures["11948"]
     assert creatures["11948"]["jabbithole_only"] == [33251, 33252, 55632, 55633]
+  end
+
+  test "a pause is one of the creature's own abilities, longer than the general pace, and recorded" do
+    CreatureAbilities.reload()
+    with_pauses = for {id, %{"pauses" => _} = rec} <- shipped()["creatures"], do: {String.to_integer(id), rec}
+    assert [{51_042, _}] = with_pauses
+
+    for {id, rec} <- with_pauses do
+      pauses = CreatureAbilities.pauses(id)
+      assert map_size(pauses) == map_size(rec["pauses"])
+      assert Map.keys(pauses) -- rec["abilities"] == []
+      assert Enum.all?(pauses, fn {_spell, ms} -> ms in 10_001..120_000 end)
+      assert rec["basis"] =~ "median gap"
+    end
+
+    assert CreatureAbilities.pauses(51_042) == %{82_282 => 26_653}
+    assert CreatureAbilities.pauses(51_126) == %{}
+    assert CreatureAbilities.pauses(nil) == %{}
   end
 
   test "no summoned pet is listed" do
