@@ -4771,8 +4771,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # Each readiness prerequisite is shared by all nine ranks of its ability.
   # Keep the previous cast admission when the readiness source is disabled.
   @glance_readiness_prerequisites [20_897, 29_798]
-  # A condition on the target nothing on the server supplies: the Aurin Frost Melter (28356, Thawing Out
-  # the Wildlife 5061) wants its animal under Deep Freeze 28262, which no spawn of those creatures carries.
+  # A condition on the target the server does not check: the Aurin Frost Melter (28356, Thawing Out the
+  # Wildlife 5061) wants its animal under Deep Freeze 28262. The client asks it and the create packet
+  # answers (`BezgelorProtocol.StandingSpells` puts the aura on every spawn); the server still does not
+  # ask it, so it can never say no.
   @unavailable_target_prerequisites [7_900]
   @target_type_self 0
 

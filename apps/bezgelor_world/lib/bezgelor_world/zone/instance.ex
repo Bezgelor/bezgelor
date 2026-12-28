@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Zone.Instance do
   @harvest_spell_bases [13852, 19770, 21373]
 
   alias BezgelorCore.{AI, Entity, SpatialGrid}
-  alias BezgelorProtocol.{AbilityPackets, Connection, PacketWriter}
+  alias BezgelorProtocol.{AbilityPackets, Connection, PacketWriter, StandingSpells}
 
   alias BezgelorProtocol.Packets.World.{
     ServerQuestSpellShortcut,
@@ -129,7 +129,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.LiveEventPlugs
   alias BezgelorWorld.Zone.PortalPads
   alias BezgelorWorld.Zone.SubdueHooks
-  alias BezgelorWorld.Zone.TetherAnchors
+  alias BezgelorWorld.Zone.{TetherAnchors, Thaw}
   alias BezgelorWorld.Zone.Lifts
   alias BezgelorWorld.Zone.ClientSideInteractions
   alias BezgelorWorld.Zone.ZoneAuras
@@ -4433,7 +4433,12 @@ defmodule BezgelorWorld.Zone.Instance do
   # still spent, or still out by its gate.
   def handle_info({:done_look_over, guid, unit_id}, state),
     do:
-      {:noreply, state |> hide_spent_unit(guid, unit_id, true) |> hide_gated_unit(guid, unit_id)}
+      {:noreply,
+       state
+       |> thaw_done(guid, unit_id)
+       |> hide_spent_unit(guid, unit_id, true)
+       |> hide_gated_unit(guid, unit_id)}
+
 
   def handle_info({:spell_queued, guid, channel}, state) do
     now = System.monotonic_time(:millisecond)
@@ -14962,7 +14967,11 @@ defmodule BezgelorWorld.Zone.Instance do
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
          true <- unit_done?(state, guid, unit_id, creature_id),
          :idle <- own_cast_left(state, unit_id),
-         :now <- if(now? or not PlayerQuests.done_look?(creature_id), do: :now, else: :later) do
+         :now <-
+           if(now? or not (PlayerQuests.done_look?(creature_id) or StandingSpells.of(creature_id)),
+             do: :now,
+             else: :later
+           ) do
       # A unit its script keeps (`{:keep_used, ...}`: an opened cage) stays before the player who used it; once out of
       # range it is kept out like any spent unit, so it is not offered again while its use counts nothing.
       if MapSet.member?(Map.get(info, :kept_units, MapSet.new()), unit_id),
@@ -15011,6 +15020,40 @@ defmodule BezgelorWorld.Zone.Instance do
 
       _ ->
         state
+    end
+  end
+
+  # A thawed frozen animal's 2 s are over: the ice ends for the player who thawed it, and once the
+  # animal runs off on that player's view alone. Its state in the zone is not touched: for everybody
+  # else it stays frozen where it is.
+  defp thaw_done(state, guid, unit_id) do
+    with %{connection: connection} = info <- Map.get(state.player_info, guid),
+         false <- MapSet.member?(Map.get(info, :thawed_units, MapSet.new()), unit_id),
+         %Entity{} = entity <- Map.get(state.entities, guid),
+         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
+         {_spell4_id, _effect_id} <- StandingSpells.of(creature_id),
+         %{entity: %{position: from}} = creature <-
+           Creatures.get(state.zone_creatures, unit_id, now()) do
+      cast = StandingSpells.cast_id(unit_id)
+      {opcode, remove} = AuraPackets.buff_remove(unit_id, %{cast_id: cast})
+      Connection.send_packet(connection, opcode, remove)
+
+      if way = Thaw.way(state.zone_id, from, entity.position) do
+        commands =
+          BezgelorProtocol.CreatureMovement.path_commands(
+            [from | way],
+            Thaw.speed(),
+            ServerEntityCreate.movement_mode(creature)
+          )
+
+        data = BezgelorProtocol.CreatureMovement.encode(unit_id, commands)
+        Connection.send_packet(connection, :server_entity_command, data)
+      end
+
+      thawed = info |> Map.get(:thawed_units, MapSet.new()) |> MapSet.put(unit_id)
+      put_in(state.player_info[guid], Map.put(info, :thawed_units, thawed))
+    else
+      _ -> state
     end
   end
 
