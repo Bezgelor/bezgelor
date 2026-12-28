@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
   use ExUnit.Case, async: false
 
   alias BezgelorCore.AI
-  alias BezgelorData.AmbientEmotes
+  alias BezgelorData.{AmbientEmotes, Store}
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.Creatures
 
@@ -102,6 +102,27 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
     # One and the other in turn.
     turns = got |> Enum.chunk_every(2, 2, :discard) |> Enum.uniq()
     assert turns == [[near: :server_emote, near: :server_entity_stand_state]]
+  end
+
+  # The client puts what is in the hand away for a gesture at one stroke, which looks restless when it comes often.
+  test "who was captured with a weapon or a tool in the hand gestures seldom" do
+    gaps =
+      for zone <- Store.get_all_spawn_zones(),
+          %{creature_id: id} = spawn <- zone.creature_spawns,
+          %{within: _, gap_ms: gap} <- [AmbientEmotes.get(id)],
+          Enum.any?(
+            spawn[:stat_overrides] || [],
+            &match?(%{stat_id: 15, value: v} when v == 0, &1)
+          ),
+          match?(
+            {:ok, %{itemIdDisplayItemRight: item}} when is_integer(item) and item > 0,
+            Store.get_creature_full(id)
+          ),
+          uniq: true,
+          do: {id, gap}
+
+    assert {16_687, 45_000} in gaps
+    assert Enum.filter(gaps, fn {_id, gap} -> gap < 45_000 end) == []
   end
 
   test "a player farther than 80 m is sent nothing, also while one near is", %{cs: cs, guid: guid} do

@@ -88,7 +88,7 @@ FIGHTS = re.compile(r'\b(cbc|d\d\w?|\w*dps|tank|\w*healer|nuker|pistols|rifle|\d
 # An enemy whatever the name's trade: one of a horde, or who fights alone or with fire by its row.
 FOE = re.compile(r'\b(fodder|horde|solos|flamethrower)\b', re.I)
 OFF_DUTY = re.compile(r'\b(off-duty .*|general goods|keeper (?:lomem|shyroot)|(?:supply|science|medical|munitions|logistics) officer|supply sergeant)\b', re.I)
-ARMED_STAND = True  # whether people with a weapon or a tool in the hand stand still: the client puts it away for a gesture
+ARMED_GAP = 45_000  # ms: the gap of who has a weapon or a tool in the hand, for the client puts it away for each gesture at one stroke
 SHEATHED = 15       # the stat of a captured unit that says whether its weapon is put away (1) or in its hand (0)
 
 
@@ -164,9 +164,9 @@ class Pools:
 class Who:
     """Who may gesture: the rules of tools/idle_wander say who is part of a scene."""
 
-    def __init__(self, rules, posed=frozenset(), armed=frozenset()):
-        """`posed`: the creatures an effect holds in a pose, `armed`: those with something in the hand (the functions of that name)."""
-        self.rules, self.posed, self.armed = rules, posed, armed
+    def __init__(self, rules, posed=frozenset()):
+        """`posed`: the creatures an effect holds in a pose (the function of that name)."""
+        self.rules, self.posed = rules, posed
 
     def never(self, unit):
         """Why no unit of this one's creature may, or None."""
@@ -192,8 +192,6 @@ class Who:
             return 'a pose, or something in hand, by its effect'
         if on_duty(name, words, r.sells(unit)):
             return 'on duty'
-        if i in self.armed:
-            return 'a weapon or a tool in the hand'
         if i in r.scripted or i in READ:
             return 'named by a script, or read by hand'
         if row['creature2ArcheTypeId'] == choose.OBJECT or row['aimYawConstraint'] or choose.THINGS.search(name) or choose.PLACED.search(name):
@@ -293,17 +291,24 @@ def build(table, units, objects, recorded):
     pools = Pools([kinds[i] for i in sorted(kinds)])
     # Only who stands in the open worlds; one that also stands in an instance is judged by those units too.
     outside = {u['creature'] for u in people if u['world'] in choose.OPEN_WORLDS}
-    who, why = Who(rules, posed(effects(table), shown()), armed(table) if ARMED_STAND else ()).may([u for u in people if u['creature'] in outside and u['creature'] not in recorded])
-    out, used = {}, {}
+    who, why = Who(rules, posed(effects(table), shown())).may([u for u in people if u['creature'] in outside and u['creature'] not in recorded])
+    out, used, holding = {}, {}, armed(table)
     for creature, u in who.items():
         like = pools.like(u['name'], u['race'])
         if like is None:
             why['nobody like it was recorded gesturing'] += sum(v['creature'] == creature for v in people)
             continue
+        if creature in holding:
+            like = seldom(like)
         out[str(creature)], used[like[0]] = like[0], like[1]
     keys = unnamed(out)
     return {'range_m': RANGE, 'pools': dict(sorted((keys[k], v) for k, v in used.items())),
             'creatures': {i: keys[k] for i, k in out.items()}}, people, why
+
+
+def seldom(like):
+    """The pool `like` (Pools.like) for who has a weapon or a tool in the hand: the same gestures, far apart."""
+    return like[0] + ', armed', {**like[1], 'gap_ms': ARMED_GAP}
 
 
 def unnamed(out):

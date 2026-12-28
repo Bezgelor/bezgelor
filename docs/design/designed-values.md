@@ -5314,24 +5314,26 @@ Within each area the most gameplay-relevant entries come first.
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/4`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
-- **Gestures of people nobody recorded:** 665 kinds of people of the open worlds without an entry in
-  `creature_ambient_emotes.json` (943 of the 7,381 units without one that are on no round) play the gestures in
-  `creature_gestures.json`, on the schedule above. Only what is made standing: talk, laugh, nod, shake of the head, shrug,
-  point and wave. The weights and the gap are those of the recorded people of the same name who gesture, else of the same role
-  (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of the same race
-  did. The gap counts the gestures alone and stays within 8 to 30 s. They play only while the person stands, not on a round or
-  a walk, and only for players within 80 m. The added load was measured in crowded places and is small. Left out: who guards,
-  is a soldier or fights, by its name or its row (`on_duty`: they stand on duty, the weapon at hand; whose part is unclear
-  stands too), who was captured with a weapon or a tool in the hand (stat Sheathed 0 and an item in the right hand), who is
-  dead, hurt, held, asleep, mad, drunk or busy by its name or row, on parade, part of a staged fight or a quest's scene, a boss
-  or a group's, named by a script, read by hand as out of place (on trial, at a grave, in a cage, beside the wounded, at a
-  meal), used by players, held in a pose, given something to hold or veiled by its row or by an effect
-  (`creature_visual_effects.json`, what the client plays by itself, Creature2.creature2ActionSetId, and what is attached,
-  spell4VisualGroupIdAttached), or whose name was recorded at work, sitting, cowering or shouting. Quest givers and vendors
-  gesture too: of the 46 and 20 recorded kinds of them 28 and 9 do. Basis: the recorded emotes, and the Emotes, ModelSequence,
-  VisualEffect and Creature2Action tables for what each one is; who gets them, the range and the bounds are ours. Where:
-  `tools/ambient_gestures/generate.py`, `BezgelorData.AmbientEmotes`, `Zone.Creatures` `stands?/2` and `watchers/3`. Status:
-  designed; seen in a client on two people.
+- **Gestures of people nobody recorded:** 684 kinds of people of the open worlds without an entry in
+  `creature_ambient_emotes.json` (980 of the 7,381 units without one that are on no round) play the gestures in
+  `creature_gestures.json`, on the schedule above. Only what a person makes standing: talk, laugh, nod, shake of the head,
+  shrug, point and wave. The weights and the gap are those of the recorded people of the same name who gesture, else of the
+  same role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of the
+  same race did. The gap counts the gestures alone and stays within 8 to 30 s. They play only while the person stands, not on a
+  round or a walk, and only for players within 80 m. The added load was measured in crowded places and is small. Who was
+  captured with a weapon or a tool in the hand (stat Sheathed 0 and an item in the right hand; 37 units of such kinds) gestures
+  too, but only every 45 s: every one of these emotes has SheathWeapons set, so the client puts it away, at one stroke, which
+  looked restless in a client when it came often. Left out: who guards, is a soldier or fights, by its name or its row
+  (`on_duty`: they stand on duty, the weapon at hand; whose part is unclear stands too), who is dead, hurt, held, asleep, mad,
+  drunk or busy by its name or row, on parade, part of a staged fight or a quest's scene, a boss or a group's, named by a
+  script, read by hand as out of place (on trial, at a grave, in a cage, beside the wounded, at a meal), used by players, held
+  in a pose, given something to hold or veiled by its row or by an effect (`creature_visual_effects.json`, what the client
+  plays by itself, Creature2.creature2ActionSetId, and what is attached, spell4VisualGroupIdAttached), or whose name was
+  recorded at work, sitting, cowering or shouting. Quest givers and vendors gesture too: of the 46 and 20 recorded kinds of
+  them 28 and 9 do. Basis: the recorded emotes, and the Emotes, ModelSequence, VisualEffect and Creature2Action tables for what
+  each one is; who gets them, the range and the bounds are ours. Where: `tools/ambient_gestures/generate.py`,
+  `BezgelorData.AmbientEmotes`, `Zone.Creatures` `stands?/2` and `watchers/3`. Status: designed; seen in a client on two
+  people.
 - **Resting creatures:** a creature listed in `creature_rest_cycles.json` is created in its rest pose (StandState 7
   with Emotes 80: Default_Cast_Burrow_Loop, the body in the ground with only the back, or the Whimthorn's neck and
   flower, showing; Default_Sleep is not the pose, because Boulderback.m3 has a second Default_Sleep clip lying on top
