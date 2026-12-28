@@ -11069,13 +11069,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:riding, %{vehicle: info[:vehicle] != nil, mount: info[:mount] != nil})
     # The vehicle it sits unseen in (a remote-controlled probe, a tank) and the spells the client is to play on that
     # vehicle (Spell.Caster.as_shown/3).
-    |> Map.put(
-      :shown_as,
-      with(
-        spells when is_list(spells) <- Mounts.shown_spells(info[:mount]),
-        do: {info.mount.guid, spells}
-      )
-    )
+    |> Map.put(:shown_as, Mounts.shown_as(info))
   end
 
   defp summon_creatures(state, owner, summon) do

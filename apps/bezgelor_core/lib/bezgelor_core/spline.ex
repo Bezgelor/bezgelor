@@ -288,17 +288,18 @@ defmodule BezgelorCore.Spline do
   """
   @spec elapsed_beside(t(), position()) :: float()
   def elapsed_beside(%__MODULE__{} = spline, position) do
-    steps = 200
+    span = first_pass_span(spline)
+    step = span / 200
+    near = nearest_t(spline, position, 0.0, step, 200)
+    # (a step of a way of kilometres is 20 m: the place is looked for once more between its neighbours)
+    from = max(near - step, 0.0)
+    nearest_t(spline, position, from, (min(near + step, span) - from) / 100, 100) * spline.cycle_ms
+  end
 
-    {best_t, _} =
-      0..steps
-      |> Enum.map(fn i ->
-        t = first_pass_span(spline) * i / steps
-        {t, distance_sq(position_at_offset(spline, offset_for_t(spline, t)), position)}
-      end)
-      |> Enum.min_by(fn {_t, d} -> d end)
-
-    best_t * spline.cycle_ms
+  defp nearest_t(spline, position, from, step, steps) do
+    0..steps
+    |> Enum.map(&(from + &1 * step))
+    |> Enum.min_by(&distance_sq(position_at_offset(spline, offset_for_t(spline, &1)), position))
   end
 
   # Range of t covering one traversal of the path in the mode's starting direction.

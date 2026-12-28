@@ -3259,6 +3259,7 @@ defmodule BezgelorWorld.Spell.Caster do
             target_infos: infos,
             initial_positions: go_initial_positions(line_start(unit, spell4, cast), cast, aim),
             telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
+            missile_infos: missile_infos(unit, spell4, targets),
             phase: step.phase
           }
           |> as_shown(unit, spell4.id)
@@ -4628,7 +4629,9 @@ defmodule BezgelorWorld.Spell.Caster do
          :ok <- check_bot_limit(spell4, request, unit),
          :ok <- check_cast_group(spell4, request, unit, world),
          :ok <- check_cast_prerequisites(spell4, casting, vital_override?, request, unit, world) do
-      check_global_cooldown(caster, spell4, request, now)
+      with :ok <- check_global_cooldown(caster, spell4, request, now) do
+        if cooldown_to_come?(caster, spell4, request), do: {:error, @cast_result_spell_cooldown, spell4.id}, else: :ok
+      end
     else
       true -> {:error, @cast_result_spell_cooldown, spell4.id}
       :no_charges -> {:error, @cast_result_spell_no_charges, spell4.id}
@@ -4676,6 +4679,17 @@ defmodule BezgelorWorld.Spell.Caster do
                 nil -> false
               end
             end)))
+  end
+
+  # Has the player's own earlier press of this spell still to execute, and so to start its cooldown? Two presses can reach
+  # the zone together; no global cooldown keeps the second one off for a spell without one (the rocket of 6181, 32565).
+  # (A spell with charges may be pressed as often as it has them, and a press while the spell's own window is open starts it anew.)
+  defp cooldown_to_come?(caster, spell4, request) do
+    user_initiated?(request) and (Map.get(spell4, :cooldown) || 0) > 0 and Charges.max(spell4) == 0 and
+      thresholds(spell4) == [] and
+      Enum.any?(caster.pending, fn {_id, cast} ->
+        cast.spell4.id == spell4.id and not Map.get(cast, :went, false) and Map.get(cast, :csi) != :waiting
+      end)
   end
 
   defp rank_on_cooldown?(cooldowns, base_id, now)
@@ -6543,6 +6557,7 @@ defmodule BezgelorWorld.Spell.Caster do
     with true <- player_creature_pair?(unit, target),
          why when why != :ok <-
            BezgelorWorld.Sight.reaches(unit, target, spell4, Map.get(world, :world_id)),
+         false <- why == :no_line_of_sight and Missile.vehicle_speed(unit, spell4.id) != nil,
          true <- can_damage?(target, unit) do
       Logger.debug(
         "[Spell] #{unit.type} #{unit.guid} spell4 #{spell4.id}: primary target #{target.guid} not hit (#{inspect(why)})"
@@ -8002,12 +8017,14 @@ defmodule BezgelorWorld.Spell.Caster do
 
     ms = impact_delay(timing, t, caster_unit, targets)
 
+    # A vehicle's rocket (`Missile.vehicle_speed/2`) homes in: the ground stops it neither here nor in `primary_reach/4`.
     # A closing row (`closing_row_delay/2`) belongs to an aura already on the target: like the aura's
     # ticks, it needs no line when it lands. The cast itself was checked by `primary_reach/4`.
     # A hit on the primary target that is the area's too (`run_row/6`) lands as an area hit does.
     blocked =
       if targeted_hit?(t, caster_unit) and not Map.get(t, :in_area, false) and
-           not List.keymember?(landed, :closing_row, 0) and not Map.get(timing, :late, false),
+           not List.keymember?(landed, :closing_row, 0) and not Map.get(timing, :late, false) and
+           not match?(%{missile: %{homing: true}}, timing),
         do: line_of_sight_result(caster_unit, Map.get(params, :root_spell4_id, 0))
 
     if landed == [] or ms == 0,
@@ -9383,7 +9400,7 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # Nor is one that gives up instead of dying (a script's `yields_at:`), however large the hit.
+  # Nor is one that gives up instead of dying (a script's `yields_at:`) or never dies (`undying:`), however large the hit.
   defp quiet_node_break(d, %{yields?: true}), do: not_killed(d)
   defp quiet_node_break(d, _victim), do: d
 
@@ -11031,6 +11048,21 @@ defmodule BezgelorWorld.Spell.Caster do
   # Yaw is the first rotation component (as the client sends it in SetRotation).
   defp yaw(%{rotation: {yaw, _, _}}) when is_number(yaw), do: yaw / 1
   defp yaw(_), do: 0.0
+
+  # The flights of a vehicle's rockets (`Missile.served_speed/1`), one for each unit hit but the pilot. No other cast
+  # names one: a Go of any other spell is what it was.
+  defp missile_infos(%{position: from} = unit, spell4, targets) do
+    speed = Missile.vehicle_speed(unit, spell4.id)
+
+    if speed,
+      do:
+        for(
+          %{unit: %{guid: guid, position: to}} <- targets,
+          guid != unit.guid,
+          do: %{from: from, to: to, target_id: guid, travel_ms: round(BezgelorCore.AI.distance(from, to) / speed * 1000)}
+        ),
+      else: []
+  end
 
   # A pilot inside a remote-controlled probe (`Quest.RemoteProbes`) or a Flank Tank (`Quest.FlankTanks`) is not seen;
   # the vehicle is (`:shown_as`, its guid). What the client plays on the caster, Clone's beam or Create Projection's

@@ -400,6 +400,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
          {:all, [{:quest_held, 8811}, {:not, {:objective_active, 8811, 0}}]},
          {:all, [{:quest_held, 8817}, {:not, {:objective_active, 8817, 0}}]}
        ]},
+    # Vicious Vlogg by the wreck of his ship: his own gate (10301) less its condition on the player's faction, which is not
+    # read here: "Light the Sky" (6181, 6518) with his ship shot down, or done, and "Bringing Back the Bounty" (6182,
+    # 6472), which he gives, not taken yet.
+    28_105 =>
+      {:any,
+       [
+         {:all, [9682, {:not, {:quest_held, 6182}}, {:not, {:all_completed, [6182]}}]},
+         {:all, [10_462, {:not, {:quest_held, 6472}}, {:not, {:all_completed, [6472]}}]}
+       ]},
     # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
     47_368 => {:objective_active, 8833, 4},
     47_371 => {:objective_active, 8833, 4},

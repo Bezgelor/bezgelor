@@ -347,6 +347,21 @@ defmodule BezgelorProtocol.TaxiFlight do
   def leg_position(%{kind: :path, points: points, speed: speed}, elapsed),
     do: along(points, max(elapsed, 0) / 1000 * speed)
 
+  @doc """
+  The rider's place now, for the zone and the session: it is told once a second, up to 55 m behind on a fast flight, and what
+  the rider does on the way (a rocket at a ship near the end of its range) is judged from there.
+  """
+  @spec place_now(map()) :: map()
+  def place_now(state) do
+    case state.session_data[:taxi_flight] do
+      %{legs: [leg | _], leg_started: started} = taxi ->
+        move_to(state, taxi, leg_position(leg, now() - started), nil)
+
+      _ ->
+        state
+    end
+  end
+
   @doc "Handle a flight timer message. Returns packets for the client and the new state."
   @spec handle({:taxi_flight, reference(), atom() | {:line, non_neg_integer()}}, map()) ::
           {packets(), map()}

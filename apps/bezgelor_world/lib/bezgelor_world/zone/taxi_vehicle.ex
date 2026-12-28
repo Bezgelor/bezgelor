@@ -69,7 +69,8 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
       comes down: `touchdown/3` and `set_down/1` come as it passes the node, and it goes on
       along its spline, to the spline's end at most, until it is removed;
     * one that took its rider in the air (`BezgelorWorld.VehicleRoutes`, `taken_in_air`) does not
-      turn to the destination's facing on its spline, lets its rider off after its own `set_down_ms` and goes as
+      turn to the destination's facing on its spline, lets its rider off after its own
+      `set_down_ms`, or after the `hover_ms` at the end of its spline, and goes as
       the rider gets off (`park_ms: 0`): a whirl of wind does not stay parked.
   """
 

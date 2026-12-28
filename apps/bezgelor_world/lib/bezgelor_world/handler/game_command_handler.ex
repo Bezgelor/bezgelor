@@ -41,6 +41,8 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
          {:ok, index, r} <- PacketReader.read_bits(r, 4),
          {:ok, set, r} <- PacketReader.read_bits(r, 4),
          {:ok, target, r} <- PacketReader.read_bits(r, 32) do
+      # (a button of a flying vehicle's bar is pressed where the rider is now)
+      state = BezgelorProtocol.TaxiFlight.place_now(state)
       session = state.session_data
 
       Logger.info(
