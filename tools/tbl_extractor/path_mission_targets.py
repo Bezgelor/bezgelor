@@ -77,7 +77,7 @@ from tbl_extractor import TblExtractor  # noqa: E402
 DATA = Path(__file__).parent / "../../apps/bezgelor_data/priv/data"
 EVENT_TYPES = ["Holdout", "Defend", "Timed", "TimedDefend", "TowerDefense", "WhackAMole",
                "WhackAMoleTimed", "StopTheThieves", "StopTheThievesTimed"]
-OBJECT = re.compile(r"drop ?pod|burrow|invisible|invis caster|transport|drilldozer|collision|beam|ship|"
+OBJECT = re.compile(r"drop ?pod|burrow(?!er)|invisible|invis caster|transport|drilldozer|collision|beam|ship|"
                     r"artifact|spawner|teleporter|flavor|control panel|amplifier|target -", re.I)
 DEFEND = re.compile(r"defend|protectee|defendant|injured survivor|tester koree|researcher", re.I)
 # Mission 430 "Defend the XAS Fuel Supply": its tagged "Fuel Tank" is the supply.
@@ -85,6 +85,12 @@ LOWER_TAG_DEFEND = re.compile(r"fuel tank", re.I)
 # PathMission pathMissionFactionEnum -> that faction's own NPC faction
 # (Faction2 171 "Exile", 170 "Dominion NPC").
 OWN_NPCS = {1: 171, 2: 170}
+# Faction2 1086 "Generic Soldier Faction - Friendly" and 1084 "... - Aggressive": the client's own sides of a holdout.
+SOLDIERS_FRIEND, SOLDIERS_FOE = 1086, 1084
+# Creature2 archetype 29: an object.
+OBJECT_ARCHETYPE = 29
+# A mission's tag, also the second of two that share one ("M2337/2339 Junkyard Mauler").
+TAG = re.compile(r"\bM(\d{1,4})\b((?:\s*/\s*M?\d{1,4}\b)*)")
 # Designed (guess): attackers for a holdout no Creature2 row is tagged for. 2513
 # "Distressed Wildlife" (Southern Grimvault, "unusually aggressive wildlife"):
 # wild animals captured within 150 units of its location.
@@ -127,6 +133,30 @@ SCAN_TARGETS = {
     3227: [53417],
     3242: [56558, 56563, 56579, 64849],
 }
+
+
+def tags(description):
+    """The missions whose upper-case tag stands in a designer description."""
+    return {int(n) for first, more in TAG.findall(description or "") for n in [first] + re.findall(r"\d+", more)}
+
+
+def part(row, own=None):
+    """What a tagged creature is in its holdout: "defend", "object" or "attacker".
+
+    Its own row says it before the words of the description do. Nobody can kill a unit of difficulty 0 or of the object
+    archetype, nor one of the Soldiers' friendly faction, so none of them is ever an attacker (a wave with one is never
+    cleared): the friend is who the players protect, the rest is a thing the event shows or uses (3177's "Grimwort - Base",
+    the ground a Grimwort comes out of; 1743's Research Data, which the thieves are after). Nor is one of the Soldiers' foes
+    ever protected (2248's Tanglevine Hag, "Defend Boss"), and a boss is no object (210's Augmented Greystone Ambusher)."""
+    text, faction = row["description"] or "", row["factionId"]
+    if DEFEND.search(text) and faction != SOLDIERS_FOE:
+        return "defend"
+    thing = not row["creature2DifficultyId"] or row["creature2ArcheTypeId"] == OBJECT_ARCHETYPE
+    if faction == SOLDIERS_FRIEND and row["creature2DifficultyId"] and not OBJECT.search(text):
+        return "defend"
+    if thing or faction in (SOLDIERS_FRIEND, own):
+        return "object"
+    return "object" if OBJECT.search(text) and not re.search(r"\bboss\b", text, re.I) else "attacker"
 
 
 def tbl(db, name):
@@ -203,8 +233,8 @@ def main(db_dir, out_dir):
     tagged = collections.defaultdict(list)
     lower_tagged = collections.defaultdict(list)
     for cid, row in c2.items():
-        for mid in re.findall(r"\bM(\d{1,4})\b", row["description"] or ""):
-            tagged[int(mid)].append(cid)
+        for mid in tags(row["description"]):
+            tagged[mid].append(cid)
         for mid in re.findall(r"\bm(\d{1,4})\b", row["description"] or ""):
             lower_tagged[int(mid)].append(cid)
     beacons = collections.defaultdict(list)
@@ -224,24 +254,13 @@ def main(db_dir, out_dir):
         ty = m["pathMissionTypeEnum"]
         if ty == 0 and m["objectId"] in events:
             e = events[m["objectId"]]
-            tags = [c for c in tagged[mid] if c not in beacons[mid]]
-            defend = [c for c in tags if DEFEND.search(c2[c]["description"])]
-            objects = [c for c in tags if OBJECT.search(c2[c]["description"]) and c not in defend]
-            attackers = [c for c in tags if c not in defend and c not in objects]
-            creatures_provenance = "derived"
             own = OWN_NPCS.get(m["pathMissionFactionEnum"])
-            if attackers and all(c2[c]["factionId"] == own for c in attackers):
-                objects += attackers
-                attackers = []
-            if not attackers:
-                more = [c for c in lower_tagged[mid] if c not in beacons[mid] and c not in tags]
-                supply = [c for c in more if LOWER_TAG_DEFEND.search(c2[c]["description"])]
-                things = [c for c in more if c not in supply
-                          and (OBJECT.search(c2[c]["description"]) or not c2[c]["creature2DifficultyId"]
-                               or c2[c]["factionId"] == own)]
-                defend += supply
-                objects += things
-                attackers = [c for c in more if c not in supply and c not in things]
+            units = [c for c in dict.fromkeys(tagged[mid] + lower_tagged[mid]) if c not in beacons[mid]]
+            parts = {c: part(c2[c], own) for c in units}
+            # (430's tank is an object by its row, and the supply its players guard)
+            parts |= {c: "defend" for c in lower_tagged[mid] if LOWER_TAG_DEFEND.search(c2[c]["description"])}
+            defend, objects, attackers = ([c for c in units if parts[c] == which] for which in ("defend", "object", "attacker"))
+            creatures_provenance = "derived"
             if not attackers and mid in DESIGNED_ATTACKERS:
                 attackers = DESIGNED_ATTACKERS[mid]
                 creatures_provenance = "guess"
