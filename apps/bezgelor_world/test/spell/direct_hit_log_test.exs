@@ -206,7 +206,8 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
       assert entry.damage_type == 2
       # No shield, no absorb, no kill, no glance: the client adds what it reads as shield damage to the number.
       assert %{shield: 0, absorption: 0, overkill: 0, glance: 0} = entry
-      assert [%{unit: unit, amount: heal, vital: 0, overheal: 0}] = entry.heals
+      # The vital is Health (1 in the client's Vital table; 0 is "Invalid", the name its combat log would show).
+      assert [%{unit: unit, amount: heal, vital: 1, overheal: 0}] = entry.heals
       assert unit == stalker.guid
 
       # The caster heals a share of the damage dealt (the Transference row's dataBits05).

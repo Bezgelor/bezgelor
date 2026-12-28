@@ -9046,7 +9046,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     heals =
       if healed > 0,
-        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: amount - healed, vital: 0}],
+        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: amount - healed, vital: @vital_health}],
         else: []
 
     log =

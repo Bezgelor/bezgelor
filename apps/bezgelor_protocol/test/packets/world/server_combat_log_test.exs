@@ -71,4 +71,30 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLogTest do
 
     assert fields == [15, 101, 2, 102, 103, 104, 105, 1, 1, 7, 106, 3, 107, 108, 7, 8, 39_361, 2]
   end
+
+  test "a Transference heal with no vital named is one of health" do
+    entry =
+      {:transference,
+       %{
+         heals: [%{unit_id: 7, amount: 106}],
+         cast_data: %{caster_id: 7, target_id: 8, spell4_id: 39_361, combat_result: 2}
+       }}
+
+    assert {:ok, writer} =
+             ServerCombatLog.write(%ServerCombatLog{entry: entry}, PacketWriter.new())
+
+    {:ok, _skipped, reader} =
+      skip(PacketReader.new(PacketWriter.to_binary(writer)), [6, 32, 3, 32, 32, 32, 32, 1, 32])
+
+    assert {:ok, 7, reader} = PacketReader.read_uint32(reader)
+    assert {:ok, 106, reader} = PacketReader.read_uint32(reader)
+    # Health in the client's Vital table; 0 is Invalid.
+    assert {:ok, 1, _reader} = PacketReader.read_bits(reader, 5)
+  end
+
+  defp skip(reader, widths) do
+    Enum.reduce(widths, {:ok, nil, reader}, fn bits, {:ok, _value, reader} ->
+      PacketReader.read_bits(reader, bits)
+    end)
+  end
 end
