@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Vendor do
   list is used.
   """
 
-  alias BezgelorData.{Paths, Store}
+  alias BezgelorData.{Paths, ScaledItems, Store}
   alias BezgelorDb.Inventory, as: Db
   alias BezgelorDb.Paths, as: DbPaths
   alias BezgelorDb.Reputations
@@ -103,11 +103,16 @@ defmodule BezgelorWorld.Vendor do
     end
   end
 
-  @doc "`[{currency_type_id, amount}, ...]` an item sells to a vendor for."
-  @spec sell_price(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
-  def sell_price(item_id) do
+  @doc """
+  `[{currency_type_id, amount}, ...]` an item sells to a vendor for. `saved` is the copy's own level
+  (`BezgelorData.ScaledItems.saved/1`): the client's price goes by the level and quality it worked the
+  copy out at (WildStar64 `0x14040d160`), not by the item's row.
+  """
+  @spec sell_price(non_neg_integer(), ScaledItems.saved() | nil) :: [{non_neg_integer(), non_neg_integer()}]
+  def sell_price(item_id, saved \\ nil) do
     explicit = explicit_price(item_id, :sell)
     {:ok, item} = Store.get(:items, item_id)
+    item = ScaledItems.row(item, saved)
 
     if Enum.any?(explicit, fn {type, _} -> type != 0 end) do
       explicit
@@ -130,10 +135,10 @@ defmodule BezgelorWorld.Vendor do
   calculated amount (`calculated_amount/1`). What `BezgelorWorld.Durability`
   scales a repair cost with (the client keeps it at ItemInfo +0x88).
   """
-  @spec item_value(non_neg_integer()) :: non_neg_integer()
-  def item_value(item_id) do
+  @spec item_value(non_neg_integer(), ScaledItems.saved() | nil) :: non_neg_integer()
+  def item_value(item_id, saved \\ nil) do
     case Store.get(:items, item_id) do
-      {:ok, item} -> calculated_amount(item)
+      {:ok, item} -> item |> ScaledItems.row(saved) |> calculated_amount()
       :error -> 0
     end
   end
@@ -700,6 +705,7 @@ defmodule BezgelorWorld.Vendor do
         quantity: quantity,
         currencies: buyback_currency(currency),
         durability: item.stored.durability,
+        level: ScaledItems.carry(item.stored),
         sold_at: System.monotonic_time(:millisecond)
       }
 
@@ -782,18 +788,19 @@ defmodule BezgelorWorld.Vendor do
   @spec sale_currency(map(), number(), pos_integer()) :: [{non_neg_integer(), non_neg_integer()}]
   def sale_currency(item, multiplier, quantity) do
     percent = Durability.percent(item.stored)
+    saved = item.stored |> Map.put(:item_id, item.item_id) |> ScaledItems.saved()
 
-    for {type, amount} <- sell_price(item.item_id),
+    for {type, amount} <- sell_price(item.item_id, saved),
         type != 0 and amount > 0,
-        unit = unit_sale(item.item_id, type, amount, multiplier, percent),
+        unit = unit_sale(item.item_id, type, amount, multiplier, percent, saved),
         unit > 0,
         do: {type, unit * quantity}
   end
 
-  defp unit_sale(item_id, @credits, amount, multiplier, percent),
-    do: Durability.sell_price(item_id, amount, multiplier, percent)
+  defp unit_sale(item_id, @credits, amount, multiplier, percent, saved),
+    do: Durability.sell_price(item_id, amount, multiplier, percent, saved)
 
-  defp unit_sale(_item_id, _type, amount, _multiplier, _percent), do: amount
+  defp unit_sale(_item_id, _type, amount, _multiplier, _percent, _saved), do: amount
 
   # -- buyback ---------------------------------------------------------------------
 
@@ -819,9 +826,13 @@ defmodule BezgelorWorld.Vendor do
 
         true ->
           {:ok, model} =
-            Inventory.add(model, item.item_id, item.quantity, :no_reason, %{
-              durability: item.durability
-            })
+            Inventory.add(
+              model,
+              item.item_id,
+              item.quantity,
+              :no_reason,
+              Map.put(item.level, :durability, item.durability)
+            )
 
           put_session(%{s | buyback: Enum.reject(s.buyback, &(&1.unique_id == unique_id))})
 

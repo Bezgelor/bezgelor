@@ -198,6 +198,18 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   end
 
   @doc """
+  A stored item's EffectiveItemLevel: its own saved level, quality and tier packed for the client
+  (`BezgelorData.ScaledItems.pack/1`), else the level of its Item2 row (`item_level/1`).
+  """
+  @spec effective_item_level(map()) :: non_neg_integer()
+  def effective_item_level(%{item_id: item_id} = item) do
+    case BezgelorData.ScaledItems.saved(item) do
+      nil -> item_level(item_id)
+      saved -> BezgelorData.ScaledItems.pack(saved)
+    end
+  end
+
+  @doc """
   The item's level (Item2 PowerLevel), sent as EffectiveItemLevel. The client averages it over an inspected
   player's equipped items for `Unit:GetEffectiveItemLevel` (its ServerInspectPlayerResponse handler,
   WildStar64 `0x1403deff0`); with 0 every inspected player reads 0.
@@ -224,7 +236,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
       bag_index: item.slot,
       stack_count: item.quantity,
       charges: item.charges || default_charges(item.item_id),
-      effective_item_level: item_level(item.item_id),
+      effective_item_level: effective_item_level(item),
       durability: item.durability,
       # ItemFlags: Soulbound for a bound item, so the client doesn't ask again to bind an
       # item it already bound (bind on equip, BezgelorWorld.Inventory).

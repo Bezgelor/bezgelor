@@ -69,7 +69,10 @@ defmodule BezgelorWorld.Inventory do
     :enchant_id,
     :gem_ids,
     :circuit,
-    :runes
+    :runes,
+    :item_level,
+    :item_quality,
+    :prime_tier
   ]
   @locations %{equipped: @equipped, bag: @inventory, bank: @bank}
 
@@ -885,7 +888,7 @@ defmodule BezgelorWorld.Inventory do
     stored = item.stored
 
     ServerItemAdd.from_db(
-      %{
+      Map.merge(BezgelorData.ScaledItems.carry(stored), %{
         id: item.id,
         item_id: item.item_id,
         container_type:
@@ -896,7 +899,7 @@ defmodule BezgelorWorld.Inventory do
         durability: Map.get(stored, :durability) || 100,
         circuit: Map.get(stored, :circuit),
         runes: Map.get(stored, :runes)
-      },
+      }),
       :no_reason
     )
   end
@@ -1027,7 +1030,7 @@ defmodule BezgelorWorld.Inventory do
                 else: []
 
             attrs =
-              for key <- [:circuit, :runes, :charges, :bound],
+              for key <- [:circuit, :runes, :charges, :bound | BezgelorData.ScaledItems.fields()],
                   Map.get(now.stored, key) != Map.get(before.stored, key),
                   into: %{} do
                 {key, Map.get(now.stored, key)}

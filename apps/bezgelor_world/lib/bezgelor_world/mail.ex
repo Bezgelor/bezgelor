@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Mail do
 
   import Bitwise, only: [|||: 2]
 
-  alias BezgelorData.Store
+  alias BezgelorData.{ScaledItems, Store}
   alias BezgelorDb.{Characters, Repo}
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Mail, as: Db
@@ -219,6 +219,7 @@ defmodule BezgelorWorld.Mail do
       enchant_id: Map.get(stored, :enchant_id),
       gem_ids: Map.get(stored, :gem_ids) || []
     }
+    |> Map.merge(ScaledItems.carry(stored))
   end
 
   # The item's stack at its vendor sell price, in credits (for instant postage).
@@ -228,8 +229,10 @@ defmodule BezgelorWorld.Mail do
     # An item the client tables don't know has no price.
     case Store.get(:items, item.item_id) do
       {:ok, _} ->
+        saved = item.stored |> Map.put(:item_id, item.item_id) |> ScaledItems.saved()
+
         item.item_id
-        |> Vendor.sell_price()
+        |> Vendor.sell_price(saved)
         |> Enum.filter(fn {type, _} -> type == @credits end)
         |> Enum.map(fn {_, amount} -> amount * item.quantity end)
         |> Enum.sum()
@@ -342,6 +345,7 @@ defmodule BezgelorWorld.Mail do
       enchant_id: a.enchant_id,
       gem_ids: a.gem_ids
     }
+    |> Map.merge(ScaledItems.carry(a))
   end
 
   @doc """
@@ -717,20 +721,27 @@ defmodule BezgelorWorld.Mail do
     end
   end
 
-  # [{item_id, count}] (or maps) -> attachment attrs, split into stacks.
+  # [{item_id, count}] (or maps) -> attachment attrs, split into stacks. A map may carry the item's own level
+  # (`BezgelorData.ScaledItems`): refused on an item whose level is fixed, as the inventory would not use it.
   defp build_attachments(items) do
     items
     |> Enum.map(&normalize_item/1)
     |> Enum.reduce_while({:ok, []}, fn
-      {item_id, count}, {:ok, acc} when is_integer(item_id) and is_integer(count) and count > 0 ->
-        case Store.get(:items, item_id) do
-          {:ok, item} ->
+      {item_id, count, level}, {:ok, acc} when is_integer(item_id) and is_integer(count) and count > 0 ->
+        case {Store.get(:items, item_id), own_level(item_id, level)} do
+          {{:ok, item}, {:ok, level}} ->
             max = max(Map.get(item, :max_stack_count) || 1, 1)
-            {:cont, {:ok, acc ++ stacks(item_id, count, max)}}
+            {:cont, {:ok, acc ++ Enum.map(stacks(item_id, count, max), &Map.merge(&1, level))}}
 
-          :error ->
+          {{:ok, _item}, {:error, reason}} ->
+            {:halt, {:error, {reason, item_id}}}
+
+          {:error, _} ->
             {:halt, {:error, {:unknown_item, item_id}}}
         end
+
+      {item_id, count, _level}, _ ->
+        {:halt, {:error, {:invalid_item, {item_id, count}}}}
 
       other, _ ->
         {:halt, {:error, {:invalid_item, other}}}
@@ -741,10 +752,18 @@ defmodule BezgelorWorld.Mail do
     end
   end
 
-  defp normalize_item({id, count}), do: {id, count}
-  defp normalize_item(%{item_id: id, quantity: count}), do: {id, count}
-  defp normalize_item(%{"item_id" => id, "quantity" => count}), do: {id, count}
+  defp normalize_item({id, count}), do: {id, count, %{}}
+  defp normalize_item(%{item_id: id, quantity: count} = item), do: {id, count, ScaledItems.carry(item)}
+  defp normalize_item(%{"item_id" => id, "quantity" => count}), do: {id, count, %{}}
   defp normalize_item(other), do: other
+
+  defp own_level(item_id, level) do
+    cond do
+      Enum.all?(level, fn {_field, value} -> value == nil end) -> {:ok, %{}}
+      saved = ScaledItems.saved(Map.put(level, :item_id, item_id)) -> {:ok, saved}
+      true -> {:error, :invalid_item_level}
+    end
+  end
 
   defp stacks(item_id, count, max) do
     full = div(count, max)
