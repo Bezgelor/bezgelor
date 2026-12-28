@@ -259,7 +259,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   `BezgelorWorld.Quest.LiveEventGivers.giver_gate/1`). The client draws the offer mark over it from its
   own tables, so an offer that must not be made means a giver out of view. The gate answers with the
   events as they are when it is asked: the zone asks again for everyone when one starts or ends
-  (`Zone.Instance`, `:live_events_changed`).
+  (`Zone.Instance`, `:live_events_changed`). The crowd that stands in Thayd all year for Shade's Eve has the same gate
+  (`LiveEventGivers.crowd_gate/1`), in place of the client's own: the Revelers' (31361) holds for every player.
 
   A step gate is about the step itself, so the unit does not stand in for an open objective that names it
   (`stand_ins/3`): Bohumir's kill is open from the meeting on.
@@ -537,7 +538,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def gate(creature_id) when is_integer(creature_id),
-    do: client_gate(creature_id) || LiveEventGivers.giver_gate(creature_id)
+    do:
+      LiveEventGivers.crowd_gate(creature_id) || client_gate(creature_id) ||
+        LiveEventGivers.giver_gate(creature_id)
 
   def gate(_creature_id), do: nil
 
