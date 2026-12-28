@@ -236,7 +236,7 @@ defmodule BezgelorWorld.Zone.Loot do
     config = Config.get()
     profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state) |> placed(state)
 
-    if Profile.lootable?(profile) and not summoned_add?(state, creature) do
+    if (Profile.lootable?(profile) or BezgelorData.Loot.path_resource_drops(creature_id) != []) and not summoned_add?(state, creature) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
       Enum.reduce(parties, state, &drop_for_party(&2, &1, profile, creature, config))
     else

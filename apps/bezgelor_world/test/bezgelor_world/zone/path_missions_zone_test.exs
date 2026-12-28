@@ -874,6 +874,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     defp there(zone, place, creatures),
       do: for(c <- Instance.creatures_in_range(zone, place, 120.0), c.entity.creature_id in List.wrap(creatures), do: c)
 
+    defp zone_state({world_id, instance_id}), do: :sys.get_state(GenServer.whereis(Instance.via_tuple(world_id, instance_id)))
+
     defp slay(zone, guid, units), do: for(c <- units, do: Instance.damage_creature(zone, c.entity.guid, guid, 10_000_000))
 
     defp at?({x, _, z}, {a, _, b}, reach), do: :math.sqrt((x - a) ** 2 + (z - b) ** 2) <= reach
@@ -977,6 +979,9 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
         assert {_event, 9} = ending_reason(ending)
         assert MapSet.to_list(hit) == [{@burrow, 32}]
         assert %{completed: true} = await_mission(unquote(mission))
+        # (twelve burrows, each with more than half a chance of a Settler's resource; no gear, no credits)
+        loot = for {_, %{creature_id: @burrow, drop: drop}} <- zone_state(zone).loot.drops, do: drop.source
+        assert Enum.uniq(loot) == [:path_resource]
         # (their mounds too)
         assert eventually(fn -> Enum.all?([@burrow | flares], &(creatures_of(zone, &1, place) == [])) end, 2_000)
         assert script_errors(zone) == []

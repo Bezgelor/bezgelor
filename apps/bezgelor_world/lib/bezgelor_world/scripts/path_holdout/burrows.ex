@@ -23,8 +23,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Burrows do
   @flare_ms 4_000
   # How far it is seen (m).
   @flare_range 150.0
-  # It stands where it is and strikes at nobody; everyone who hit it has a share in its kill.
-  @flags %{passive: true, never_fights: true, stationary: true, shared_kill: true}
+  # It stands where it is and strikes at nobody; everyone who hit it has a share in its kill. No experience, for nothing shows any;
+  # its loot is the Settler's resources Jabbithole's users had from it (loot/path.json).
+  @flags %{passive: true, never_fights: true, stationary: true, shared_kill: true, no_experience: true}
 
   @doc "Do its waves come out of burrows?"
   def dug?(plan), do: Map.get(plan, :burrows) != nil

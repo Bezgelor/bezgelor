@@ -6015,8 +6015,9 @@ table or NF data has drop rates) and **to tune**.
   each creature whose archived Jabbithole NPC page lists it, at that page's
   recorded share (count / of, e.g. item 14400 "Salvaged Machine Parts" from
   Elderoot Deathcap 36173 at 342/2845 = 12.0%). Item 14400 is the hub 153-155
-  (Everstar Grove) resource. The archive lists 14 of the 27 items; 13 have no
-  page (`loot/path.json` `unplaced`) and 3 more are listed only for creatures
+  (Everstar Grove) resource. The archive lists 17 of the 27 items (three of them
+  through Datacube, for the Squirg Burrow alone); 10 have no
+  page (`loot/path.json` `unplaced`) and 6 are listed only for creatures
   with no world-data spawn. The shares are each item's share of a page's
   recorded drops, not a per-kill rate (see `loot/families.json`). One kill
   can drop several items or none, so the real per-kill chance may be higher or
@@ -14411,8 +14412,12 @@ messages; everything below is ours.
     the client beside the recording: it lights the ground a few metres round the beacon, as there, where 33495, the same with a large
     light, lights the whole silo: derived. The unit stands for 4 s (designed), and Squirg Burrows (30053) stand there. Each casts
     for **10 s**; then it is gone and one Squirg stands in its place. A burrow killed before lets nobody out: the single player kills the
-    last one and has the victory with no boss seen: reference. A killed burrow leaves no loot here. Datacube creature 13520 lists
-    drops for it, a Settler's resources and Halon Gleam; its model, which other burrows have too, has no family in the loot tables.
+    last one and has the victory with no boss seen: reference.
+  - A killed burrow can leave a Settler's resources: Datacube creature 13520 has 34 recorded drops, 18 Warped Exo-Plating (14419), 3
+    Regenerative Fuel Cells (14418) and 1 Resonating Isotopic Rock (14406): reference; their shares as the chance for each kill: guess
+    (`DATACUBE_DROPS` of `tools/loot/generate_loot_tables.py`). Its model has no loot family, so it gives nothing else, and no experience
+    (designed). The other 12 drops are Halon Gleam (16566), which some fifty kinds of Farside's creatures dropped: not given, by them
+    or by the burrow.
   - Burrows: **2, 3, 3, 3 and 1** for one player, **8** in the first wave of four and at least ten in the second. So the number goes by the
     players who take part, and the boss (44497) has one burrow however many they are: reference for one and four players, a guess
     for the numbers between, and for more. There are never more than there are places.
