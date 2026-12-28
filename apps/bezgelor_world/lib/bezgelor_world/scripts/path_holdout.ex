@@ -938,7 +938,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         for guid <- Context.spawned(ctx, :wave), guid not in s.entering, do: {:engage, guid, players}
 
       Holdout.quest?(s.plan) and not hunted?(s.plan) -> [{:engage, {:spawned, :wave}, players}]
-      true -> []
+      # (a quest's that go for its defenders)
+      Holdout.quest?(s.plan) -> []
+      # (a Soldier's)
+      true -> [{:engage, {:spawned, :wave}, players}]
     end
   end
 

@@ -362,7 +362,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
       # A cliff east of the beacon: no wave comes in up there.
       cliff = fn x, _z -> if x > 100.5, do: 40.0, else: 5.0 end
-      for w <- 0..7, {x, _, _} = Holdout.entrance(plan, w, place, 3, cliff), do: assert(x <= 100.5)
+      for w <- 0..7, {x, _, _} = Holdout.entrance(plan, w, place, 3, cliff), do: assert(x <= 97.0)
       # Nothing level anywhere: the wave's own side.
       assert Holdout.entrance(plan, 2, place, 3, fn _, _ -> 90.0 end) == Holdout.entrance(plan, 2, place)
 
