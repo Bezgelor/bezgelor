@@ -613,7 +613,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     assert Creatures.index_consistent?(gone)
   end
 
-  test "in Alizar's busiest place a player gets at most 6 walks a second within 100 m, and neighbours never start together" do
+  test "in Alizar's busiest place a player gets at most 11 walks a second within 100 m, and neighbours never start together" do
     {_count, cs} = Creatures.load_spawns(Creatures.new(@alizar))
 
     # Only a walker with a player within 100 m starts, so the busiest place for walks is the home with the most
@@ -632,7 +632,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
                 [cs.creatures[guid]],
               do: from
 
-        # No walk begins further from the player than the walk range; within it, at most 6 in the second.
+        # No walk begins further from the player than the walk range; within it, at most 11 in the second.
         assert Enum.all?(begun, &(flat(&1, home) <= walk_range))
 
         assert Enum.count(begun, &(flat(&1, home) <= walk_range)) <=
@@ -651,7 +651,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     )
 
     assert rate > 0.5
-    assert rate <= 6.0
+    assert rate <= 11.0
   end
 
   test "a tick looks only at the walkers whose time has come, near the players", %{wilds: cs} do
@@ -664,6 +664,37 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     assert CreatureWander.due(cs.wanderers, [], @sight, now) == []
     assert CreatureWander.due(cs.wanderers, [{90_000.0, 0.0, 90_000.0}], @sight, now) == []
     assert cs.wanderers |> Map.values() |> Enum.map(&map_size/1) |> Enum.sum() == all
+  end
+
+  test "a creature stands 5 to 15 s between two walks, one at a post 8 to 25 s, a small animal 3 to 8 s",
+       %{wilds: cs} do
+    walker = hd(wanderers(cs))
+    now = 1_000_000
+
+    # With nobody near, a creature whose time has come draws its next time from its own pause.
+    next = fn walks, rand, late ->
+      c = %{walker | wander: Map.merge(walker.wander, walks), wander_at: now - late}
+
+      {:wait, c} =
+        CreatureWander.step(c, true, [], @walk_range, CreatureWander.no_starts(), now, fn ->
+          rand
+        end)
+
+      c.wander_at - now
+    end
+
+    for {walks, least, most} <- [
+          {%{post: false, quick: false}, 5_000, 15_000},
+          {%{post: true, quick: false}, 8_000, 25_000},
+          {%{post: false, quick: true}, 3_000, 8_000}
+        ] do
+      assert {next.(walks, 0.0, 0), next.(walks, 1.0, 0)} == {least, most}
+
+      # A time that came up to 25 s ago, the longest pause of all, still counts; one from before that was drawn
+      # for a player who has left, and the creature starts at a random point of its pause.
+      assert {next.(walks, 0.0, 25_000), next.(walks, 1.0, 25_000)} == {least, most}
+      assert {next.(walks, 0.0, 25_001), next.(walks, 1.0, 25_001)} == {0, most}
+    end
   end
 
   describe "way/4" do

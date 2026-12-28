@@ -56,7 +56,7 @@ defmodule BezgelorWorld.Zone.HoverWanderTest do
     assert first_walk(cs, fly) == @moving_hover
   end
 
-  test "a small animal rests 3 to 8 s and goes at 2.5 m a second; the others keep the long rests and their pace" do
+  test "a small animal rests 3 to 8 s and goes at 2.5 m a second; one at a post rests 8 to 25 s, the others 5 to 15" do
     {_count, cs} = Creatures.load_spawns(Creatures.new(@everstar_grove))
     walkers = for c <- Creatures.list(cs), c[:wander], do: c
     {quick, others} = Enum.split_with(walkers, & &1.wander.quick)
@@ -80,7 +80,10 @@ defmodule BezgelorWorld.Zone.HoverWanderTest do
     end
 
     assert Enum.uniq(rests.(quick)) == [3, 8]
-    assert Enum.uniq(rests.(others)) == [8, 25]
+
+    {posts, plain} = Enum.split_with(others, & &1.wander.post)
+    assert Enum.uniq(rests.(posts)) == [8, 25]
+    assert Enum.uniq(rests.(plain)) == [5, 15]
     assert CreatureWander.quick_pause_ms() == {3_000, 8_000}
   end
 

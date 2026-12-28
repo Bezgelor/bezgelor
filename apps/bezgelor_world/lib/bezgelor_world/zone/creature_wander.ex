@@ -9,19 +9,19 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   until a player first comes near). `Zone.Creatures` files them by the cell of their home (`file/3`), so a tick
   reads the times of the creatures round the players and nothing else, and a zone without players reads nothing.
 
-  The pace is ours (docs/design/designed-values.md): it stands 8 to 25 s, walks one leg at its model's walk speed
+  The pace is ours (docs/design/designed-values.md): it stands 5 to 15 s, walks one leg at its model's walk speed
   and stands again. How often a walk leads home is drawn so that it stands there for the share of its stops that
   the archive shows its kind at home. A walk starts only while a player is within 100 m of the creature: a walk of a
   few metres 150 m off is hardly seen, and each one costs a path and a packet to everyone who has the creature in
-  view. At most 6 walks start in a second within 100 m of any one player, and no two within 30 m of each other in
+  view. At most 11 walks start in a second within 100 m of any one player, and no two within 30 m of each other in
   one tick; one that has to wait goes the next second, the longest waiting first.
 
   It walks only while it is idle and nobody has a use for it: not in a fight or evading, under crowd control,
   scripted, busy, casting, sparring, dead, playing an emote or tapped. One that was moved off its walks (a
   push) stands until it is back on them. A player who targets, talks to, uses or casts on it stops it for 10 s (`hold/2`).
 
-  One at a post (a guard, a soldier: `post` in its entry) paces: its circle is short, it walks no faster than 2 m a
-  second, and back at its post it turns to where it was captured looking (`at_post?/1`).
+  One at a post (a guard, a soldier: `post` in its entry) paces: its circle is short, it stands 8 to 25 s, walks no faster
+  than 2 m a second, and back at its post it turns to where it was captured looking (`at_post?/1`).
 
   A small animal (a jabbit, a butterfly, a squirg: `quick` in its entry) scurries: it stands 3 to 8 s and goes at 2.5 m a second,
   or as fast as its model walks if that is more. The limits on the starts hold for it as for all others.
@@ -39,15 +39,18 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   alias BezgelorWorld.Zone.{CreatureCombat, CreatureRest}
 
   # How long it stands between two walks, in ms.
-  @pause_min 8_000
-  @pause_max 25_000
-  # The same for a small animal, and the least pace of one, in m a second.
+  @pause {5_000, 15_000}
+  # The same for one at a post.
+  @post_pause {8_000, 25_000}
+  # The longest pause of any kind: one whose time came longer ago than this had nobody near it.
+  @longest_pause 25_000
+  # How long a small animal stands, and the least pace of one, in m a second.
   @quick_pause {3_000, 8_000}
   @quick_speed 2.5
   # How long it stands after a player turned to it.
   @hold_ms 10_000
   # The most walks that start in one idle tick (a second) within 100 m of one player.
-  @starts_in_sight 6
+  @starts_in_sight 11
   # How near a player a creature must be for a walk of it to start (a walk still goes to everyone who sees it).
   @walk_range 100.0
   # No two walks start in one tick nearer to each other than this.
@@ -84,7 +87,10 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   def walk_range, do: @walk_range
 
   @doc "How long a creature stands between two walks, `{least, most}` in ms."
-  def pause_ms, do: {@pause_min, @pause_max}
+  def pause_ms, do: @pause
+
+  @doc "How long one at a post stands between two walks, `{least, most}` in ms."
+  def post_pause_ms, do: @post_pause
 
   @doc "How long a small animal stands between two walks, `{least, most}` in ms."
   def quick_pause_ms, do: @quick_pause
@@ -249,7 +255,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
     cond do
       # Nobody has been near for a while (or ever): not all of them at once.
-      at == nil or now - at > @pause_max ->
+      at == nil or now - at > @longest_pause ->
         {:wait, %{c | wander_at: now + round(rand.() * elem(rest(walks), 1))}}
 
       not may? or not free?(c, now) ->
@@ -279,7 +285,8 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   # How long this one stands between two walks.
   defp rest(%{quick: true}), do: @quick_pause
-  defp rest(_walks), do: {@pause_min, @pause_max}
+  defp rest(%{post: true}), do: @post_pause
+  defp rest(_walks), do: @pause
 
   defp free?(%{ai: %AI{state: :idle, patrol_enabled: false}} = c, now) do
     Enum.all?([:move, :tag, :spar_partner, :emote_ends_at], &(Map.get(c, &1) == nil)) and
@@ -298,7 +305,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   end
 
   # A walk starts only with no walk of this tick within 30 m of it, and no player of those within the walk range
-  # already at 6 walks of this tick.
+  # already at 11 walks of this tick.
   defp room?(nearby, position, starts) do
     Enum.all?(nearby, &(Map.get(starts.count, &1, 0) < @starts_in_sight)) and
       not started_beside?(starts.places, position)
