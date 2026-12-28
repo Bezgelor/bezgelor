@@ -896,6 +896,26 @@ Within each area the most gameplay-relevant entries come first.
   Where: `Scripts.ObserveTheTest`, `designed_scenery.json`. Status: reference (lines, times), derived (places), designed
   (as listed).
 
+- **Eldan Decryption** (2026-12-28, 5918, GitHub #1337), after a recording of the live game (2016, youtube uCEjFGrkKlc,
+  31:08 to 31:41; read at ten frames a second).
+  From the recording: that the A37 Augmentor (26436) stands where the inactive one stood as step 0 is done; that it sets
+  off for the bones 2 s later, with Artemis Zin's line 238729, stops about 5 m short of them (twice the skeleton's
+  height) at most 2.7 s after that and already looks at them, hence a straight way at 7 m/s; the beam 5.45 s after the
+  use, for 4 s; that the skeleton then stands, with the machine's line 228809; 2 s after that the end of "Observe the
+  effects of the A37 Augmentor" (9002), the lines 238731 (Artemis Zin) and 239047 (the machine) and the machine's end;
+  that its wreck lies there for at least 10 s; that nobody fights.
+  From the client's tables: the poses of the bones (26446: Prerequisites 9093 and 9092, which read the hidden step 9003,
+  so its count goes to 1 with the beam and to 2 with the skeleton); the spell (Spell4 31948 "Augment Skeletons", 4 s)
+  and what it is aimed at (its cast group, TargetGroup 2864, is the invisible 26467 alone).
+  Our choice: that 26467, which no capture has, is where the bones are; that the machine and 26467 are there for the one
+  player; that a player who comes within 30 m of the bones with the step still to do sees the scene from its beginning,
+  with the hidden count at 0 again; that the scene ends when the player leaves the zone or drops the quest; that nobody
+  can hurt the machine or the bones, and the bones attack nobody.
+  Not done: the electric arcs at the machine's back (every 2 s from the start of the beam) and the smoke over it, which
+  the recording shows and no row of the client's tables ties to this quest.
+  Where: `Scripts.EldanDecryption`. Status: reference (lines, times), derived (the way, the speed, the beam's target),
+  designed (as listed).
+
 - **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
   issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
   (`dataBits07`) of the same state; every such row names in `dataInt00` a "Generic Knockback / Pushback / Pull" spell
