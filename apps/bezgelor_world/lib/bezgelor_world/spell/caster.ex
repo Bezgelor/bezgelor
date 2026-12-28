@@ -2941,11 +2941,9 @@ defmodule BezgelorWorld.Spell.Caster do
            item_actions ++
            cooldown_actions ++
            modify_actions ++
-           effect_actions ++
+           go_before_auras(effect_actions, before_restore ++ go_actions) ++
            actuator_drain_action(unit, spell4, effect_actions) ++
            for(id <- next_crits, do: {:remove_auras, unit.guid, {:spell4, id}, :consumed, []}) ++
-           before_restore ++
-           go_actions ++
            SupportEffects.thrown(targets, unit) ++
            deflected(targets, cast_id) ++
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
@@ -2956,6 +2954,18 @@ defmodule BezgelorWorld.Spell.Caster do
            completed_action(last?, unit, spell4, hit) ++
            teleports ++ proxy_actions ++ shield_heals ++ next}
     end
+  end
+
+  # An execution's effects with its ServerSpellGo (`go`) ahead of the first aura they put on. The Go is what lists a
+  # cast on its targets: the client looks a stack count (ServerSpellBuffsUpdate, 0x1405a5980) up by its cast and drops one
+  # for a cast it was not told of yet. A creature's and a pet's actions run in this order (`Zone.Instance`,
+  # `perform_creature_actions/3`), so its buff's count came first and the icon stayed at 1; a player's packets all go out
+  # before its auras land. A crowd control's state may come on either side of the Go: the client pairs the two
+  # (0x14045d440). The packets among the effects (combat log entries) stay ahead of the Go, as they were.
+  defp go_before_auras(effect_actions, go) do
+    {first, rest} = Enum.split_while(effect_actions, &(not match?({:apply_aura, _, _}, &1)))
+    {packets, rest} = Enum.split_with(rest, &(elem(&1, 0) in [:to_all, :to_caster, :to_others]))
+    first ++ packets ++ go ++ rest
   end
 
   # The attack an execution is part of, for the deflects that are counted by attack

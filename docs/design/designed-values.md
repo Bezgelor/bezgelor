@@ -1597,9 +1597,12 @@ Within each area the most gameplay-relevant entries come first.
 - **Where a recast replaces the earlier application, the newest cast carries
   the stacks** ("Stack types" names the exceptions): the old application's buff is
   removed (ServerSpellBuffRemove) and the new one gets the count
-  (ServerSpellBuffsUpdate). Where: `spell/auras.ex`, `spell/aura_packets.ex`.
-  Status: designed (client handlers 0x1405a5980 / 0x1405a5aa0 read for the
-  packet semantics).
+  (ServerSpellBuffsUpdate). The count goes out after the ServerSpellGo that
+  lists the new cast, for the casts of creatures and pets as for a player's:
+  the client drops a count for a cast it was not told of. Where:
+  `spell/auras.ex`, `spell/aura_packets.ex`, `spell/caster.ex`
+  `go_before_auras/2`. Status: designed (client handlers 0x1405a5980 /
+  0x1405a5aa0 read for the packet semantics), client (the order).
 - **ServerSpellBuffRemove only when a cast's last aura on a unit goes**; an
   aura that ends early while others of its cast stay is left to the client's
   own TimeRemaining. Where: `spell/aura_packets.ex`. Status: designed.
