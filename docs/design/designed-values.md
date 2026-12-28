@@ -22478,6 +22478,16 @@ rules**; everything below is ours.
   the character can't take. With the item first, no bag update followed and the lock showed only when the
   window was opened again. Any other item keeps the order removal, item, Ok. Where: `Account.Items` (`taken/3`).
   Status: client evidence, the new order not yet seen in a real client.
+- **An account gets the Multi-Claim account items it lost before they stayed back, once.** Our own repair,
+  nothing retail did. It runs at the account's character list, the first time only: a migration would run
+  while the version that deletes the items still serves players, and going over all accounts at the start
+  would hold the server up. The mark (`multi_claim_give_backs`) and the items are saved in one transaction.
+  An account gets one unbound row of each Multi-Claim item that its records name and that is neither in its
+  account inventory nor among its pending items: the login days up to `claimed_through`, the store's
+  completed purchases (a gift for its receiver) and the claimed Cosmic Rewards. Not known, and not given back:
+  an item from a decor chest or from staff, and what was claimed before staff set the login days anew. Not
+  known, and given back: an item staff removed on purpose. Where: `Account.GiveBack`,
+  `BezgelorDb.MultiClaimGiveBacks`. Status: designed.
 - **The same Multi-Claim row taken twice within 1,000 ms on one connection is a double click; the
   second is AlreadyClaimed.** It matters only for the rows whose prerequisite does not say "not held".
   The number is ours. Where: `Account.Items` (`@double_click_ms`). Status: designed.
