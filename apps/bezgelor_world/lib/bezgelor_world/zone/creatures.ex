@@ -71,7 +71,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # guid => true, or nil in a struct that predates them: the first tick rebuilds them (`ensure_indexes/1`).
   # `awake_cells` files the autonomous ones by the cell they are awake or asleep by (`CreatureActivity`), cell =>
   # %{guid => whether it acts between two idle ticks too (`acts_between?/1`)}, and `awake_cell` is each one's
-  # {cell, that}. The tick takes the cells round the players and leaves the others alone.
+  # {cell, that}. The tick takes the cells round the players and leaves the others alone. `awake_at` is the clock of
+  # the last tick: after a gap (`ensure_awake/2`) the two are filed anew.
   #
   # `wanderers` is the idle creatures that walk about, by the cell of their home, with the time each may walk next
   # (`CreatureWander.file/3`), kept by put/2 and drop/2.
@@ -93,6 +94,7 @@ defmodule BezgelorWorld.Zone.Creatures do
             autonomous: nil,
             awake_cells: nil,
             awake_cell: nil,
+            awake_at: nil,
             by_creature: nil,
             far_view: MapSet.new(),
             # player guid => the last ability of a kit cast at it (`CreatureCombat.t:pack/0`)
@@ -106,6 +108,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # looks at every autonomous creature.
   @awake_range 200.0
   @awake_cell @awake_range / 2
+  # A zone ticks four times a second. One that has not for this long (ms) may have run code that did not keep
+  # `awake_cells` in the meantime (a version put back by a hot load).
+  @awake_gap_ms 10_000
   # The aggro reach of a creature that is not fighting yet: `CreatureCombat` notices a player at 15 m at most, and
   # the prefilter adds the player's hit radius and 2 m (`aggro_candidates/4`).
   @aggro_reach 15.0 + 2.0
@@ -2696,7 +2701,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   """
   @spec tick(t(), map(), integer(), keyword()) :: {t(), [{non_neg_integer(), map()}]}
   def tick(%__MODULE__{} = cs, players, now, opts \\ []) do
-    cs = ensure_indexes(cs)
+    cs = cs |> ensure_indexes() |> ensure_awake(now)
     ctx = with_near(cs, players |> tick_ctx(opts) |> Map.put(:fighters, fight_counts(cs)))
 
     # Creatures are ticked in ascending guid order (`candidates/2`): a creature's turn can read another's current
@@ -2835,12 +2840,33 @@ defmodule BezgelorWorld.Zone.Creatures do
   # A zone whose struct has no grid or predates the indexes (hot-loaded state, a struct built by hand) gets them
   # rebuilt from its creatures on its first tick, so a tick never reads a missing field.
   defp ensure_indexes(%__MODULE__{} = cs) do
-    cs = Map.merge(%{active: nil, autonomous: nil, awake_cells: nil, awake_cell: nil}, cs)
+    cs =
+      Map.merge(
+        %{active: nil, autonomous: nil, awake_cells: nil, awake_cell: nil, awake_at: nil},
+        cs
+      )
 
-    if is_map(cs.grid) and is_map(cs.active) and is_map(cs.autonomous) and is_map(cs.awake_cells) and
-         is_map(cs.awake_cell),
-       do: cs,
-       else: reindex(%{cs | grid: %{}})
+    if is_map(cs.grid) and is_map(cs.active) and is_map(cs.autonomous),
+      do: cs,
+      else: reindex(%{cs | grid: %{}})
+  end
+
+  # `awake_cells` made from the autonomous creatures when the struct has none or its last tick is too long ago.
+  defp ensure_awake(%{awake_cells: cells, awake_cell: filed, awake_at: at} = cs, now)
+       when is_map(cells) and is_map(filed) and (at == nil or now - at < @awake_gap_ms),
+       do: %{cs | awake_at: now}
+
+  defp ensure_awake(cs, now) do
+    Enum.reduce(
+      cs.autonomous,
+      %{cs | awake_cells: %{}, awake_cell: %{}, awake_at: now},
+      fn {guid, _}, cs ->
+        case cs.creatures do
+          %{^guid => c} -> file_awake(cs, guid, awake_entry(c))
+          _ -> cs
+        end
+      end
+    )
   end
 
   # The `{guid, state}` pairs `tick_one/5` could act on: the fighters, the autonomous creatures (patrol, wander,
@@ -2922,10 +2948,14 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # The players a creature looks at in this idle tick: those within reach of the cells it is filed in. All of them for
-  # a unit whose script gives it a range of its own (`script_flags`), one filed as :mobile, and the reference tick.
+  # a unit whose script gives it a range of its own (`script_flags`), one filed as :mobile, one on a way with bends
+  # (it is filed by the way's two ends), and the reference tick.
   defp seen_players(%{by_cell: by_cell} = ctx, cs, guid, c)
        when is_map(by_cell) and not is_map_key(c, :script_flags) do
     case cs.grid_cells do
+      _ when is_map_key(c, :move) and is_map_key(c.move, :points) ->
+        ctx.players
+
       %{^guid => [cell]} ->
         Map.get(by_cell, cell, %{})
 

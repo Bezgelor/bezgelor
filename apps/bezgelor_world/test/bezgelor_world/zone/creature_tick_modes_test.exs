@@ -503,6 +503,113 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
     end
   end
 
+  # The players a creature looks at are found by the cells it is filed under; one on a way with bends is filed by the
+  # way's two ends, one on a curved path under no cell.
+  test "a creature on a way with bends or on a curved path notices the player beside it, as the walk does" do
+    now = System.monotonic_time(:millisecond)
+    {cs, _players, guid} = one_pair(0.0)
+    foe = %{spawn_def: %{faction1: 171, faction2: 171, entity_type: 0}}
+
+    # Two players: one brings the creature into the look round, the other stands beside it, 100 m from the way's ends.
+    way = [{3000.0, 0.0, 3000.0}, {3000.0, 0.0, 3100.0}, {3010.0, 0.0, 3100.0}, {3010.0, 0.0, 3000.0}]
+
+    bent = fn c ->
+      Map.merge(c, foe)
+      |> Map.put(:move, %{
+        from: hd(way),
+        to: List.last(way),
+        aim: List.last(way),
+        points: way,
+        started_at: now - 10_000,
+        arrives_at: now + 10_000
+      })
+    end
+
+    {:ok, spline} =
+      BezgelorCore.Spline.new(
+        1,
+        for(x <- [2900.0, 3000.0, 3100.0, 3200.0], do: %{position: {x, 0.0, 3100.0}}),
+        0,
+        1,
+        0.001
+      )
+
+    curved = fn c ->
+      ai = AI.new({3000.0, 0.0, 3100.0}, patrol_spline: spline, patrol_spline_elapsed: 0.0)
+      Map.merge(c, foe) |> Map.merge(%{ai: ai, entity: %{c.entity | position: {3000.0, 0.0, 3100.0}}})
+    end
+
+    players = %{
+      1 => player({3005.0, 0.0, 3000.0}, %{level: 1}),
+      2 => player({3003.0, 0.0, 3102.0}, %{level: 1})
+    }
+
+    for {name, change} <- [bent: bent, curved: curved] do
+      cs = Creatures.update(cs, guid, &change.(%{&1 | entity: %{&1.entity | creature_id: @snowstalker}}))
+
+      {walk, cull} =
+        Enum.reduce(1..8, {cs, cs}, fn n, {walk, cull} ->
+          opts = [idle: rem(n, 4) == 0, seed: true]
+          {walk, _} = EveryCreatureTick.tick(walk, players, now + n, opts)
+          {cull, _} = Creatures.tick(cull, players, now + n, opts)
+          assert cull.creatures == walk.creatures, "#{name}: the creature differs at tick #{n}"
+          {walk, cull}
+        end)
+
+      assert cull.creatures[guid].ai.threat_table |> Map.keys() == [2], "#{name}: it never noticed the player beside it"
+      assert walk.creatures == cull.creatures
+    end
+  end
+
+  # Patrollers 70 m apart in a row across the zero of both axes, one player: near ones walk, far ones stand.
+  defp a_row do
+    for x <- -600..600//50, reduce: Creatures.new(@world) do
+      cs ->
+        from = {x + 7.0, 0.0, 7.0 - x}
+        {{:ok, guid}, cs} = Creatures.spawn(cs, 1, from)
+
+        Creatures.update(cs, guid, fn c ->
+          waypoints = for d <- [0.0, 20.0], do: %{position: {x + 7.0 + d, 0.0, 7.0 - x}, pause_ms: 0}
+          %{c | ai: AI.new(from, patrol_waypoints: waypoints, patrol_speed: 4.0)}
+        end)
+    end
+  end
+
+  defp side_by_side(walk, cull, players, base, ticks, extra) do
+    Enum.reduce(ticks, {walk, cull}, fn n, {walk, cull} ->
+      opts = [idle: rem(n, 4) == 0, seed: true] ++ extra
+      {walk, _} = EveryCreatureTick.tick(walk, players, base + n * @step_ms, opts)
+      {cull, _} = Creatures.tick(cull, players, base + n * @step_ms, opts)
+      assert cull.creatures == walk.creatures, "the row differs at tick #{n} (#{inspect(extra)}, #{inspect(players[1].position)})"
+      {walk, cull}
+    end)
+  end
+
+  test "who is far from every player is left alone alike on both sides of zero, with any activity range" do
+    base = System.monotonic_time(:millisecond)
+    cs = a_row()
+
+    for at <- [{-250.0, 0.0, 250.0}, {-30.0, 0.0, 30.0}, {250.0, 0.0, -250.0}],
+        extra <- [[], [activity_range: 80.0], [activity_range: 350.0]] do
+      {_walk, cull} = side_by_side(cs, cs, %{1 => player(at)}, base, 1..40, extra)
+      walked = Enum.count(cull.creatures, fn {guid, c} -> c != cs.creatures[guid] end)
+      assert walked > 0 and walked < map_size(cs.creatures)
+    end
+  end
+
+  test "after a gap in the ticks the creatures are filed anew (a zone that ran older code in between)" do
+    base = System.monotonic_time(:millisecond)
+    players = %{1 => player({-30.0, 0.0, 30.0})}
+    {walk, cull} = side_by_side(a_row(), a_row(), players, base, 1..40, [])
+
+    # The older code kept the other lists and left these two as they were: here, filed nowhere near.
+    stale = %{cull | awake_cells: Map.new(cull.awake_cells, fn {{x, z}, l} -> {{x + 70, z}, l} end)}
+    refute Creatures.index_consistent?(stale)
+
+    {_walk, cull} = side_by_side(walk, stale, players, base + 60_000, 1..40, [])
+    assert Creatures.index_consistent?(cull)
+  end
+
   # A hazard is looked at every tick (Zone.Hazards): a player crosses one in less than the idle tick's second.
   test "a hazard casts at a player on it between two idle ticks, in the walk and in the culled tick alike" do
     casting =
