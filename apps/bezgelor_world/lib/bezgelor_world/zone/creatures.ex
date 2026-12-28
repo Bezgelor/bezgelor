@@ -2755,7 +2755,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     {cs, _starts} =
       cs
-      |> due_walks(ctx, players, range, now)
+      |> due_walks(ctx, players, range, near, now)
       |> Enum.reduce({cs, CreatureWander.no_starts()}, fn {_at, guid}, {cs, starts} ->
         c = Map.fetch!(cs.creatures, guid)
         if ctx.seed?, do: :rand.seed(:exsss, {guid, now, 11})
@@ -2789,10 +2789,10 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp wander(cs, _ctx, _now), do: cs
 
-  defp due_walks(cs, %{every: nil}, players, range, now),
-    do: CreatureWander.due(cs.wanderers, players, range, now)
+  defp due_walks(cs, %{every: nil}, _players, _range, near, now),
+    do: CreatureWander.due(cs.wanderers, near, now)
 
-  defp due_walks(cs, %{every: due}, players, range, now),
+  defp due_walks(cs, %{every: due}, players, range, _near, now),
     do: due.(cs.creatures, players, range, now)
 
   @doc """
