@@ -12437,14 +12437,25 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     draws the mark over a giver by itself. So such a giver is in view only while the event is on, and for a player who holds
     a quest it gives or takes in (`Quest.LiveEventGivers.giver_gate/1`). A giver whose quests ask for a public event in their
     own Quest2 prerequisite is left in view: the client shows no offer (9717, 9737, 10115 to 10117). Status: designed.
-  - What is held stays held: only offers stop. Shade's Eve's units stand all year as before, so its quests can be handed in
-    at any date. The units an event puts up leave when it ends, but for those that take in a quest, which stay for a
+  - What is held stays held: only offers stop. Shade's Eve's units stand all year, in view of the holder, so its quests can be
+    handed in at any date. The units an event puts up leave when it ends, but for those that take in a quest, which stay for a
     player who has it finished (`Zone.LiveEventHooks`): so the 14 Winterfest quests with a giver here and the SuperMall's
     two (9829, 9830) can be handed in after Winterfest. A quest given up out of season cannot be taken again until the
     event. A communicator call for one (7277 for 9645, 7616 for 9744) is taken back when the event ends and rings again
     when it starts. Status: designed.
-  - Shade's Eve, Starfall, the zPrix and Residence Renovation have no dates in `designed_event_calendar.json`: they are off
-    until `LIVE_EVENTS` or `/c holiday` turns them on.
+  - The captured Thayd also holds a crowd that is there for Shade's Eve, 317 people, and nothing kept them out of view the rest
+    of the year: 100 Horrible Hooligans and 50 Shakedown Victims (62672, 65078; quest 9590), 129 Revelers (63388 to 63391; 9592),
+    24 pilgrims and chroniclers (66008 to 66018; 9688), nine players and hecklers of the angel troupe (67980 to 68032) and five
+    dancers at the effigy (66028 to 66031, 67395). The Revelers' own condition (31361) asks for either side's quest to be not
+    taken, which holds for everybody; the dancers' (35578) asks for an objective of the event, which the server does not read.
+    They follow the rule of the givers: in view while the event is on, and for a player who holds the quest (`crowd` in
+    `designed_live_events.json`, `Quest.LiveEventGivers.crowd_gate/1`). Who they are: derived (their Creature2 descriptions and
+    the quests' TargetGroups). That they leave with the event is ours: designed. The event's vendor (Peddler Cal, 68080), its
+    effigies, candles and other objects stand all year as before.
+  - Shade's Eve is on from 19 October to 2 November every year, both days counted, midnight Pacific
+    (`designed_event_calendar.json`). A chosen date: the 2015 retail run ([news](https://mmos.com/news/shades-eve-begins-in-wildstar)).
+    The clocks may change within it: the end is midnight, or 01:00 in a year whose clocks change after 2 November. Starfall, the
+    zPrix and Residence Renovation have no dates: they are off until `LIVE_EVENTS` or `/c holiday` turns them on. Status: designed.
   Where: `designed_live_events.json`, `BezgelorWorld.Quest.LiveEventGivers`, `BezgelorWorld.Zone.VisibilityGates`. Test:
   `test/live_events/event_quests_in_season_test.exs`.
 - **The Deathwood Ranch chain is not placed** (2026-11-04, bez-krfn): quests 4626, 4629, 4638-4640, 4645,

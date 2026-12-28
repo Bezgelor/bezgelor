@@ -6,14 +6,20 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
 
   Shade's Eve is the case: its givers stand in Thayd and Illium all year, so its quests were offered at
   Winterfest, and a holder finds the giver and the units of the quest whatever the date. Winterfest's own givers
-  come and go with the event.
+  come and go with the event. Thayd also holds a crowd of Shade's Eve all year, 317 people: they are in view by the same
+  rule (`LiveEventGivers.crowd_gate/1`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias BezgelorCore.WallClock
   alias BezgelorData.Store
+  alias BezgelorProtocol.CreatureView
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.DayOne.Knowledge
   alias BezgelorWorld.LiveEvents
+  alias BezgelorWorld.LiveEvents.Calendar, as: EventCalendar
 
   alias BezgelorWorld.Quest.{
     ClientActivation,
@@ -25,6 +31,7 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
     Relations
   }
 
+  alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Sweep.VisibilityAudit
   alias BezgelorWorld.Zone.{PlayerQuests, VisibilityGates}
 
@@ -138,6 +145,20 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
     9744 => [{[67_348], 1}]
   }
 
+  # Shade's Eve's crowd in Thayd: who, how many stand there, and the Exile quest whose holder sees them out of season.
+  @hooligan 62_672
+  @revelers [63_388, 63_389, 63_390, 63_391]
+  @crowd [
+    {[@hooligan, 65_078], 150, 9590},
+    {@revelers, 129, 9592},
+    {[66_008, 66_009, 66_011, 66_012, 66_016, 66_018], 24, 9688},
+    {[67_980, 67_981, 67_983, 67_984, 67_985, 68_020, 68_021, 68_022, 68_032] ++
+       [66_028, 66_029, 66_030, 66_031, 67_395], 14, nil}
+  ]
+  # The Revelers' own prerequisiteIdVisibility.
+  @revelers_seen 31_361
+  @peddler_cal 68_080
+
   # Beside Lyratha Pricklethorn (63140) in Shindig Hollow.
   @lyratha 63_140
   @hollow {3702.0, -838.4, -1650.0}
@@ -244,6 +265,82 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
             do: failure
 
       assert failures == [], Enum.map_join(failures, "\n", &VisibilityAudit.format/1)
+    end
+  end
+
+  describe "the crowd that stands all year" do
+    test "each is gated by the event and its quests, and the vendor is not among them" do
+      for {creatures, _count, quest} <- @crowd, creature <- creatures do
+        assert {:event_giver, ["shades_eve"], quests} = VisibilityGates.gate(creature)
+        if quest, do: assert(quest in quests), else: assert(quests == [])
+        for held <- quests, do: assert(LiveEventGivers.event_of(held) == "shades_eve")
+      end
+
+      assert VisibilityGates.gate(@peddler_cal) == nil
+    end
+
+    test "the event's list names each of them once, and nobody else" do
+      listed =
+        for row <- LiveEvents.get("shades_eve").crowd, creature <- row.creature_ids, do: creature
+
+      assert Enum.sort(listed) ==
+               Enum.sort(for({creatures, _, _} <- @crowd, creature <- creatures, do: creature))
+    end
+
+    test "a row of the list that isn't right is left out with a line in the log, and the others stay" do
+      good = %{"creature_ids" => [1, 2], "quest_ids" => [9590]}
+
+      for bad <- [
+            "x",
+            nil,
+            %{},
+            %{"creature_ids" => 5, "quest_ids" => []},
+            %{"creature_ids" => [], "quest_ids" => []},
+            %{"creature_ids" => ["5"], "quest_ids" => []},
+            %{"creature_ids" => [5]},
+            %{"creature_ids" => [5], "quest_ids" => 9590}
+          ] do
+        log =
+          capture_log(fn ->
+            assert LiveEvents.parse_crowd("shades_eve", [bad, good]) ==
+                     [%{creature_ids: [1, 2], quest_ids: [9590]}]
+          end)
+
+        assert log =~ "a crowd row of shades_eve is not right", inspect(bad)
+      end
+
+      assert capture_log(fn -> assert LiveEvents.parse_crowd("shades_eve", %{}) == [] end) =~
+               "is no list"
+    end
+
+    test "no quest names one of them whose holder would not see them" do
+      named =
+        for {creatures, _count, _quest} <- @crowd,
+            creature <- creatures,
+            groups = Relations.target_groups(creature),
+            quest <- Store.list(:quests),
+            id = row_id(quest),
+            {:ok, info} <- [Info.get(id)],
+            Enum.any?(info.objectives, &(&1.data == creature or &1.target_group in groups)) or
+              creature in Relations.receivers(id) or creature in Relations.givers(id),
+            do: {id, creature}
+
+      for id <- [9590, 9592], do: assert(List.keymember?(named, id, 0), "#{id} names nobody")
+
+      for {quest, creature} <- named do
+        {:event_giver, _events, quests} = VisibilityGates.gate(creature)
+        assert quest in quests, "#{quest} names #{creature}, and its holder does not see them"
+      end
+    end
+
+    # So the event's gate can take its place.
+    test "the client's own condition on the Revelers holds for everybody" do
+      logs =
+        for state <- [@accepted, @achieved, @completed],
+            do: QuestLog.new([%{id: 9592, state: state, objectives: [0, 0]}])
+
+      for log <- [QuestLog.new() | logs],
+          do: assert(Prerequisite.met?(@revelers_seen, %{quests: log}))
     end
   end
 
@@ -453,6 +550,174 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
       assert script_errors(zone) == []
     end
 
+    test "Shade's Eve's crowd is there for everybody in season, and out of season for the holder of its quest",
+         %{zone: zone} do
+      other = come_in(zone, character(), @hollow)
+
+      holders =
+        for {creatures, _count, quest} <- @crowd,
+            quest != nil,
+            {state, progress} <- [{@accepted, [0, 0, 0, 0]}, {@achieved, done(quest)}] do
+          id = character()
+          save(id, quest, state, progress)
+          {come_in(zone, id, @hollow), creatures}
+        end
+
+      out_of_season = fn ->
+        assert in_view(zone, other) == [0, 0, 0, 0]
+
+        for {guid, theirs} <- holders,
+            do:
+              assert(
+                in_view(zone, guid) ==
+                  for({who, count, _} <- @crowd, do: if(who == theirs, do: count, else: 0))
+              )
+      end
+
+      out_of_season.()
+
+      LiveEvents.override("shades_eve", :on)
+      sync(zone)
+
+      for guid <- [other | Enum.map(holders, &elem(&1, 0))],
+          do: assert(in_view(zone, guid) == [150, 129, 24, 14])
+
+      LiveEvents.override("shades_eve", :off)
+      sync(zone)
+      out_of_season.()
+      assert script_errors(zone) == []
+    end
+
+    test "by the shipped calendar the crowd and the offers come on 19 October and leave after 2 November, with no restart",
+         %{zone: zone} do
+      {:ok, clock} = Agent.start_link(fn -> ~U[2026-10-19 06:59:59Z] end)
+
+      calendar =
+        start_supervised!(
+          {EventCalendar,
+           name: nil, interval_ms: 3_600_000, clock: fn -> Agent.get(clock, & &1) end}
+        )
+
+      at = fn time ->
+        Agent.update(clock, fn _ -> time end)
+        send(calendar, :check)
+        :sys.get_state(calendar)
+        sync(zone)
+      end
+
+      id = character()
+      guid = come_in(zone, id, @hollow)
+      holder = character()
+      save(holder, 9590, @accepted, [0])
+      holding = come_in(zone, holder, @hollow)
+
+      at.(~U[2026-10-19 06:59:59Z])
+      assert in_view(zone, guid) == [0, 0, 0, 0]
+      refute sees?(zone, guid, @lyratha)
+      Instance.quest_accept(zone, guid, 9586)
+      sync(zone)
+      assert state(id, 9586) == nil
+
+      at.(~U[2026-10-19 07:00:00Z])
+      for player <- [guid, holding], do: assert(in_view(zone, player) == [150, 129, 24, 14])
+      assert sees?(zone, guid, @lyratha)
+      Instance.quest_accept(zone, guid, 9586)
+      assert eventually(fn -> state(id, 9586) == @accepted end, 5_000)
+
+      at.(~U[2026-11-03 07:59:59Z])
+      assert in_view(zone, guid) == [150, 129, 24, 14]
+
+      # Over: each keeps the people of the quest in hand, and only those.
+      at.(~U[2026-11-03 08:00:00Z])
+      assert in_view(zone, guid) == [0, 0, 0, 0]
+      assert in_view(zone, holding) == [150, 0, 0, 0]
+      assert sees?(zone, guid, @lyratha)
+      refute sees?(zone, holding, @lyratha)
+
+      # Given up, they are gone too.
+      Instance.quest_abandon(zone, holding, 9590)
+      assert eventually(fn -> in_view(zone, holding) == [0, 0, 0, 0] end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "once its quest is handed in the crowd is gone", %{zone: zone} do
+      id = character()
+      save(id, 9590, @achieved, done(9590))
+      [%{entity: %{position: {x, y, z}}}] = units(zone, @givers[9590])
+      guid = come_in(zone, id, {x + 1.5, y, z})
+      assert [150, 0, 0, 0] = in_view(zone, guid)
+
+      Instance.quest_complete(zone, guid, 9590, 0, false)
+      assert eventually(fn -> state(id, 9590) == @completed end, 5_000)
+      assert eventually(fn -> in_view(zone, guid) == [0, 0, 0, 0] end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "a player who does not see a Hooligan is sent nothing of him, also while he fights", %{
+      zone: zone
+    } do
+      # The one nearest to Shindig Hollow, and both players beside him.
+      {hx, _, hz} = @hollow
+
+      hooligan =
+        zone
+        |> units(@hooligan)
+        |> Enum.min_by(fn %{entity: %{position: {a, _, b}}} ->
+          :math.pow(a - hx, 2) + :math.pow(b - hz, 2)
+        end)
+
+      {x, y, z} = hooligan.entity.position
+      beside = {x + 3.0, y, z}
+      crowd = for {who, _, _} <- @crowd, c <- who, unit <- units(zone, c), do: unit.entity.guid
+
+      them = enter(zone, connection(mailbox()), id: character(), position: beside)
+      id = character()
+      save(id, 9590, @accepted, [0])
+      holder = enter(zone, connection(mailbox()), id: id, position: beside, health: 1_000_000)
+
+      # Out of season the holder of the Hooligans' quest is sent him on entering, and the other player nobody of the crowd.
+      # (The holder's client then has the creatures around it, so it is told of them.)
+      {at_entry, seen} = entry_view(zone, holder, beside)
+      assert created?(at_entry, hooligan), "the holder is not sent him on entering"
+      watch(zone, holder, seen)
+
+      {at_entry, seen} = entry_view(zone, them, beside)
+      assert MapSet.size(seen) > 0
+      refute Enum.any?(seen, &(&1 in crowd)), "the other player has somebody of the crowd"
+
+      assert for(
+               {:server_entity_create, <<unit::little-32, _::binary>>} <- at_entry,
+               unit in crowd,
+               do: unit
+             ) == [],
+             "the other player is sent somebody of the crowd on entering"
+
+      # The event starts: he comes for the other player, and not a second time for the holder.
+      mail(zone, holder)
+      LiveEvents.override("shades_eve", :on)
+      sync(zone)
+      assert created?(mail(zone, them), hooligan), "the other player is not sent him at the start"
+      refute created?(mail(zone, holder), hooligan), "the holder is sent him twice"
+
+      # It ends: he goes for the other player alone.
+      LiveEvents.override("shades_eve", :off)
+      sync(zone)
+      assert destroyed?(mail(zone, them), hooligan), "the other player keeps him"
+      refute destroyed?(mail(zone, holder), hooligan), "the holder loses him"
+
+      # He fights the holder, and the holder's client is told, in packets that name him.
+      guid = hooligan.entity.guid
+      damage(zone, guid, holder, 1)
+      Process.sleep(4_000)
+      told = for {op, data} <- mail(zone, holder), names?(data, [guid]), do: op
+      assert told != [], "the holder is told nothing of the fight"
+
+      assert for({op, data} <- mail(zone, them), names?(data, crowd), do: op) == [],
+             "the other player is told of somebody of the crowd"
+
+      assert script_errors(zone) == []
+    end
+
     test "out of season every held quest has its units, and is handed in", %{zone: zone} do
       for {quest, receiver} <- @receivers,
           do: finish_out_of_season(zone, quest, @givers[quest], receiver, active_path: 3)
@@ -606,6 +871,72 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
   end
 
   defp sees?(zone, guid, creature), do: seen(zone, guid, creature) != []
+
+  # How many of each part of `@crowd` the player sees.
+  defp in_view(zone, guid) do
+    hidden = Instance.hidden_units(zone, guid)
+
+    for {creatures, _count, _quest} <- @crowd do
+      creatures
+      |> Enum.flat_map(&units(zone, &1))
+      |> Enum.count(&(not MapSet.member?(hidden, &1.entity.guid)))
+    end
+  end
+
+  # A process that keeps what a `connection/1` sends it, for a test with two players.
+  defp mailbox, do: spawn_link(fn -> keep([]) end)
+
+  defp keep(got) do
+    receive do
+      {:connection_message, {:read, from, ref}} ->
+        send(from, {ref, Enum.reverse(got)})
+        keep([])
+
+      {:sent, op, data, verdict} ->
+        keep([{op, data, verdict} | got])
+
+      _ ->
+        keep(got)
+    end
+  end
+
+  # What a client is sent of the creatures around it as it enters, and which they are. A real connection does this itself
+  # (`WorldEntryHandler`), a `connection/1` does not.
+  defp entry_view({world_id, instance_id} = zone, guid, position) do
+    sync(zone)
+    session = %{entity_guid: guid, instance_id: instance_id}
+    {packets, %{visible_creatures: seen}} = CreatureView.enter_world(session, world_id, position)
+    CreatureView.clear(session)
+    {packets, seen}
+  end
+
+  # The player's client has these creatures, so the zone tells it what they do.
+  defp watch(zone, guid, creatures) do
+    connection = client(zone, guid)
+    on_exit(fn -> CreatureViewers.remove_all(connection) end)
+    Enum.each(creatures, &CreatureViewers.add(&1, connection))
+  end
+
+  defp client({world_id, instance_id}, guid) do
+    state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
+    state.player_info[guid].connection
+  end
+
+  # What the player's client was sent since the last look, each packet accepted by it. The question goes behind the
+  # zone's packets (`ScriptCase.mark_packets/2`).
+  defp mail(zone, guid) do
+    ref = make_ref()
+    send(client(zone, guid), {:read, self(), ref})
+    assert_receive {^ref, packets}, 60_000
+
+    for {op, data, verdict} <- packets do
+      assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+      {op, data}
+    end
+  end
+
+  defp names?(data, guids),
+    do: Enum.any?(guids, &(:binary.match(data, <<&1::little-32>>) != :nomatch))
 
   defp created?(packets, %{entity: %{guid: guid}}),
     do: Enum.any?(packets, &match?({:server_entity_create, <<^guid::little-32, _::binary>>}, &1))
