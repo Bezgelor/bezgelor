@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     walker =
       zone
       |> Instance.creatures_in_range({4400.0, -740.0, -5550.0}, 2_000.0, false)
-      |> Enum.filter(&(not Map.get(context, :fights, false) or CreatureCombat.combatant?(&1)))
+      |> Enum.filter(&(not Map.get(context, :fights, false) or fights_back?(&1)))
       |> Enum.find(&walks_far?(zone, &1.entity.guid))
 
     guid = walker.entity.guid
@@ -31,6 +31,9 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     Instance.update_creature(zone, guid, &put_in(&1, [:wander, :home], 1.0))
     {:ok, zone: zone, guid: guid, home: home}
   end
+
+  # Does it fight, and live through a hit of 1? (Critters with 1 health are combatants too: they die of it.)
+  defp fights_back?(c), do: CreatureCombat.combatant?(c) and c.entity.health > 1
 
   # The players in range who don't see the creature yet are sent it, and what it does from now on. (A real connection
   # does this itself as its player moves, `BezgelorProtocol.CreatureView`; a test's does not.)
