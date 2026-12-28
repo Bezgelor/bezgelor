@@ -3274,7 +3274,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         {:updated, %{creature_state | ai: new_ai, entity: path_end(entity, new_ai.movement_path)}}
 
       {:wander_complete, new_ai} ->
-        {:updated, %{creature_state | ai: new_ai}}
+        {:updated, at_post(%{creature_state | ai: new_ai})}
 
       {:start_patrol, new_ai} ->
         broadcast_entity_commands(
@@ -3315,6 +3315,17 @@ defmodule BezgelorWorld.Zone.Creatures do
            do: Map.put(c, :path_finished, true),
            else: c
          )}
+    end
+  end
+
+  # A guard back at its post looks where it was captured looking (`CreatureWander.at_post?/1`).
+  defp at_post(%{entity: entity} = c) do
+    if CreatureWander.at_post?(c) do
+      rotation = spawn_rotation(c.spawn_def[:rotation])
+      broadcast_entity_commands(entity.guid, CreatureMovement.face_commands(rotation))
+      %{c | entity: %{entity | rotation: rotation}}
+    else
+      c
     end
   end
 

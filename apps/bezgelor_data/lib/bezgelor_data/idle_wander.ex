@@ -19,13 +19,15 @@ defmodule BezgelorData.IdleWander do
   `home`: the share of its stops it is at home: what the archive shows of its kind, or of the kinds that moved when
   only a part of its kind walks (`stood` in the file). `evidence`: `:name` or `:race` when the
   figures are of its own name or only of its race (few or no sightings of its name), `:ours` when there are no
-  sightings at all and it walks by our choice. `radius`: its circle, in metres.
+  sightings at all, or its kind stood, and it walks by our choice. `post`: it paces at a post (a guard, a soldier).
+  `radius`: its circle, in metres.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """
   @type entry :: %{
           kind: String.t(),
           home: float(),
           evidence: :name | :race | :ours,
+          post: boolean(),
           radius: number(),
           places: tuple(),
           legs: [{non_neg_integer(), pos_integer(), tuple()}]
@@ -67,11 +69,14 @@ defmodule BezgelorData.IdleWander do
   def read(path) do
     with {:ok, body} <- File.read(path),
          {:ok, %{"kinds" => kinds, "worlds" => worlds}} <- Jason.decode(body) do
-      homes = Map.new(kinds, fn {kind, %{"home" => home}} -> {kind, home / 1} end)
+      kinds =
+        Map.new(kinds, fn {kind, %{"home" => home} = k} ->
+          {kind, {home / 1, k["post"] == true}}
+        end)
 
       {:ok,
        Map.new(worlds, fn {world, rows} ->
-         {String.to_integer(world), Map.new(rows, &entry(&1, homes))}
+         {String.to_integer(world), Map.new(rows, &entry(&1, kinds))}
        end)}
     else
       {:ok, _other} -> {:error, "it has no kinds and worlds"}
@@ -85,15 +90,17 @@ defmodule BezgelorData.IdleWander do
 
   @evidence %{"name" => :name, "race" => :race, "ours" => :ours}
 
-  defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs], homes)
+  defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs], kinds)
        when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 do
     last = div(length(places), 3)
+    {home, post} = Map.fetch!(kinds, kind)
 
     {{creature_id, x / 1, y / 1, z / 1},
      %{
        kind: kind,
-       home: Map.fetch!(homes, kind),
+       home: home,
        evidence: Map.fetch!(@evidence, evidence),
+       post: post,
        radius: radius,
        places: List.to_tuple(places),
        legs:

@@ -519,8 +519,12 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
   test "a creature comes back to life at its captured place, facing as captured", %{wilds: cs} do
     {cs, _players, now, guid} = walking(cs)
     before = cs.creatures[guid]
+    fell = CreatureCombat.current_position(before, now)
     {_result, cs} = Creatures.damage(cs, guid, 0, 100_000_000, now)
     :ok = Creatures.cancel_timers(cs)
+    # Killed on its way it lies where it fell, not at the end of the walk.
+    assert cs.creatures[guid].ai.state == :dead
+    assert AI.distance(cs.creatures[guid].entity.position, fell) < 0.6
     cs = Creatures.respawn(cs, guid)
     c = cs.creatures[guid]
 
@@ -528,6 +532,30 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     assert c.entity.position == c.spawn_position
     assert c.entity.rotation == Creatures.spawn_rotation(c.spawn_def[:rotation])
     assert Creatures.index_consistent?(cs)
+  end
+
+  test "one at a post turns to its captured facing when it is back there, and nowhere else", %{
+    wilds: cs
+  } do
+    %{entity: %{guid: guid}, spawn_position: home, spawn_def: spawn_def} = due_walker(cs)
+    players = %{@player => player(home)}
+    facing = Creatures.spawn_rotation(spawn_def[:rotation])
+    CreatureViewers.add(guid, self())
+    on_exit(fn -> CreatureViewers.remove_all(self()) end)
+
+    stands? = &(&1.ai.state == :idle and &1.entity.position != home)
+    back? = &(&1.ai.state == :idle and &1.entity.position == home)
+    turns = fn -> for %{commands: [{:set_rotation, yaw}]} <- commands(guid), do: yaw end
+
+    for post <- [true, false] do
+      cs = Creatures.update(cs, guid, &Map.put(&1, :wander, %{&1.wander | post: post, home: 1.0}))
+      {cs, now} = until(cs, players, 1_000_000, guid, 600, stands?)
+      refute cs.creatures[guid].entity.rotation == facing
+      assert turns.() == []
+      {cs, _now} = until(cs, players, now, guid, 600, back?)
+      assert cs.creatures[guid].entity.rotation == facing == post
+      assert length(turns.()) == if(post, do: 1, else: 0)
+    end
   end
 
   test "a unit walks round the place it appears at; one a script spawns there does not walk", %{
