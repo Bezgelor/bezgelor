@@ -844,6 +844,15 @@
      "reason": "Derived, not retail evidence (docs/design/designed-values.md, Quests): 'Speak with the Black Hoods Secret Agent' stands three times in The Emissary 5263, once for each of the three quests that open it (preq_flags 1), and each agent takes the player to Avra; speaking with one does the other two, and the accept does those of the quests the player did not come from, as in a recording of the live game (#3576)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@done_with",
+     "ids": [
+      6913
+     ],
+     "issue": "#2409",
+     "reason": "Designed on retail evidence (docs/design/designed-values.md, Quests): the hidden step of If It Ain't Broke, Break It 4908 names the Primal Air Draft 18477, which nobody can use; in a recording of the live game its name comes up as the player moves into an Eldan Power Converter, so the step is done with 7140, the converter's (GitHub 2409)."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/info.ex",
      "match": "@unlisted_reputations",
      "ids": [

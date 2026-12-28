@@ -151,7 +151,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
       for %{id: id} = quest <- quests, {:ok, info} <- [Info.get(id)], into: %{} do
         count = length(info.objectives)
 
-        objectives =
+        saved =
           quest
           |> Map.get(:objectives, [])
           |> Enum.take(count)
@@ -159,7 +159,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> reopen_checklist_followers(quest.state, info.objectives)
           |> reopen_rescue(id, quest.state)
           |> reopen_kurg(id, quest.state)
-          |> fill_alternatives(info.objectives)
+
+        objectives = fill_alternatives(saved, info.objectives)
 
         normalised = %{
           id: id,
@@ -191,7 +192,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
             do: mend_order(normalised, info, Map.get(quest, :drawn)),
             else: normalised
 
-        {id, normalised}
+        {id, if(objectives == saved, do: normalised, else: finish_filled(normalised, info))}
       end
 
     %__MODULE__{quests: Map.new(quests, fn {id, quest} -> {id, mend_agent(quest, quests)} end)}
@@ -1268,7 +1269,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
-  # One of several steps that stand for each other is done: the others are done with it.
+  # One of several steps that stand for each other is done: the others are done with it. So is a hidden step of the same act.
   defp complete_alternatives(quest, info, events) do
     filled = fill_alternatives(quest.objectives, info.objectives)
     done = %{quest | objectives: filled}
@@ -1284,18 +1285,29 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # The progress with every step done that one of its alternatives has done
   # (`ObjectiveRules.alternatives/1`). Asked on loading a log too: one saved with one agent of
   # The Emissary (5263) spoken with goes on to Avra, and its tracker shows no open agent. One step that is open alone is
-  # not filled here: the accept leaves the player's own so (`other_openers/3`).
+  # not filled here: the accept leaves the player's own so (`other_openers/3`). A hidden step done by the act that does
+  # another one is done with that one (`ObjectiveRules.done_with/1`).
   defp fill_alternatives(progress, objectives) do
     done = for {o, value} <- Enum.zip(objectives, progress), complete?(o, value), do: o.id
 
     for {o, value} <- Enum.zip(objectives, progress) do
       others = ObjectiveRules.alternatives(o.id)
+      stood_for? = Enum.any?(others, &(&1 in done)) and not Enum.all?(others, &(&1 in done))
 
-      if not complete?(o, value) and Enum.any?(others, &(&1 in done)) and not Enum.all?(others, &(&1 in done)),
+      if not complete?(o, value) and (stood_for? or ObjectiveRules.done_with(o.id) in done),
         do: Info.max_progress(o),
         else: value
     end
   end
+
+  # A step filled on loading (`fill_alternatives/2`) can be the last one the save waited for: no event would come to make the
+  # quest Achieved, so it is here ("If It Ain't Broke, Break It" 4908, saved with every anomaly dispersed; GitHub #2409).
+  defp finish_filled(%{state: @accepted} = quest, info) do
+    {quest, _events} = complete_optional_objectives(quest, info, [])
+    if all_complete?(quest, info), do: %{quest | state: @achieved}, else: quest
+  end
+
+  defp finish_filled(quest, _info), do: quest
 
   # When every required objective is done, the optional ones are completed too,
   # and so are hidden objectives nothing can drive (see `Info.undriven?/1`) and the visible

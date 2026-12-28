@@ -1157,6 +1157,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec alternatives(non_neg_integer()) :: [non_neg_integer()]
   def alternatives(objective_id), do: Map.get(@alternatives, objective_id, [])
 
+  # A hidden step done by the act that does another: %{step => the other}. "If It Ain't Broke, Break It" (4908; GitHub
+  # #2409), 6913: its unit is the Primal Air Draft (Creature2 18477, "Q4908 Boost Cloud"), which nobody can use. In a
+  # recording of the live game its name comes up each time the player moves into an Eldan Power Converter, the first time
+  # with the end of 7140 (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323) (docs/design/designed-values.md, Quests).
+  @done_with %{6_913 => 7_140}
+
+  @doc "The step whose act does the hidden QuestObjective `objective_id` too, or nil. A saved quest log is read so as well."
+  @spec done_with(non_neg_integer()) :: non_neg_integer() | nil
+  def done_with(objective_id), do: Map.get(@done_with, objective_id)
+
   @doc "The quest that leads to QuestObjective `objective_id`, one of several steps that stand for each other, or nil."
   @spec alternative_opener(non_neg_integer()) :: non_neg_integer() | nil
   def alternative_opener(objective_id), do: Map.get(@alternative_openers, objective_id)

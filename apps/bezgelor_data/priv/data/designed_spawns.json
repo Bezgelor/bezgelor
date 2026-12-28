@@ -27058,16 +27058,16 @@
    "creature_id": 18477,
    "entity_type": 0,
    "position": [
-    5663.304,
-    -983.451,
-    -3170.023
+    5571.06,
+    -1006.712,
+    -3013.792
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 940,
    "display_info": 23887,
    "faction1": 219,
    "faction2": 219,
@@ -27075,8 +27075,61 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "objective 6913 has no marker: around the quest giver 18489: guess",
-   "provenance": "guess"
+   "basis": "in the Eldan Power Converter, the captured unit 4047 (index 0): in a recording of the live game its name comes up as the player moves into one (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323)",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 18477,
+   "entity_type": 0,
+   "position": [
+    5679.918,
+    -1003.586,
+    -2992.851
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 940,
+   "display_info": 23887,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 20,
+   "respawn_time_ms": 60000,
+   "quest_id": 4908,
+   "role": "activate",
+   "basis": "in the Eldan Power Converter, the captured unit 4046 (index 0): in a recording of the live game its name comes up as the player moves into one (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323)",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 18477,
+   "entity_type": 0,
+   "position": [
+    5707.469,
+    -995.681,
+    -3079.125
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 940,
+   "display_info": 23887,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 20,
+   "respawn_time_ms": 60000,
+   "quest_id": 4908,
+   "role": "activate",
+   "basis": "in the Eldan Power Converter, the captured unit 4045 (index 0): in a recording of the live game its name comes up as the player moves into one (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 51,
