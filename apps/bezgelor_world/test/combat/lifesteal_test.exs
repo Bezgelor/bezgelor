@@ -162,8 +162,8 @@ defmodule BezgelorWorld.Combat.LifestealTest do
   end
 
   # Nano Virus's damage over time (Spell4 70744): a Transference, dataBits05 the share it heals.
-  defp transference_tick(target) do
-    caster = attacker(:player, nil)
+  defp transference_tick(target, type \\ :player) do
+    caster = attacker(type, nil)
 
     drain = %{
       effect_unique_id: 8,
@@ -199,7 +199,9 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     assert {dealt(actions), 0, 0, [{@player, dealt(actions)}]} == transference_amounts(entry)
   end
 
-  test "Transference ticks spend shield and absorb, and heal only for damage to health" do
+  # What the target's shield and absorb took heals too: on WildStar Logs a Transference that a shield or an absorb took,
+  # in part or whole, healed as much as one that took health.
+  test "Transference ticks spend shield and absorb, and heal for what each took" do
     total = dealt(transference_tick(victim()))
     pool = div(total, 4)
     assert pool > 0
@@ -222,24 +224,34 @@ defmodule BezgelorWorld.Combat.LifestealTest do
       assert {:consume_absorb, @creature, absorbed} in actions
       assert dealt(actions) == health_damage
 
-      healed = if health_damage == 0, do: [], else: [health_damage]
-      assert heals(actions) == healed
+      assert heals(actions) == [total]
       assert [entry] = logs(actions)
-
-      assert transference_amounts(entry) ==
-               {health_damage, pool, absorbed, Enum.map(healed, &{@player, &1})}
+      assert transference_amounts(entry) == {health_damage, pool, absorbed, [{@player, total}]}
     end
   end
 
-  # CombatLogTransference (type 15): the damage to health, to the shield and to the absorb, and each heal.
+  test "a Transference tick does not heal for overkill" do
+    actions = transference_tick(victim(health: 10))
+    assert dealt(actions) == 10
+    assert heals(actions) == [10]
+  end
+
+  test "a creature's Transference tick heals nothing" do
+    actions = transference_tick(victim(), :creature)
+    assert dealt(actions) > 0
+    refute Enum.any?(actions, &(elem(&1, 0) in [:heal, :heal_shield]))
+  end
+
+  # CombatLogTransference (type 15): the damage to health, to the shield and to the absorb (no overkill and no glance
+  # here), and each heal, of health (vital 1).
   defp transference_amounts(bin) do
     {:ok, 15, r} = PacketReader.read_bits(PacketReader.new(bin), 6)
     {:ok, health, r} = PacketReader.read_uint32(r)
     {:ok, _damage_type, r} = PacketReader.read_bits(r, 3)
-    {:ok, _raw, r} = PacketReader.read_uint32(r)
     {:ok, shield, r} = PacketReader.read_uint32(r)
     {:ok, absorb, r} = PacketReader.read_uint32(r)
-    {:ok, _overkill, r} = PacketReader.read_uint32(r)
+    {:ok, 0, r} = PacketReader.read_uint32(r)
+    {:ok, 0, r} = PacketReader.read_uint32(r)
     {:ok, _vulnerable, r} = PacketReader.read_bits(r, 1)
     {:ok, count, r} = PacketReader.read_uint32(r)
 
@@ -247,7 +259,7 @@ defmodule BezgelorWorld.Combat.LifestealTest do
       Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
         {:ok, unit, r} = PacketReader.read_uint32(r)
         {:ok, amount, r} = PacketReader.read_uint32(r)
-        {:ok, _vital, r} = PacketReader.read_bits(r, 5)
+        {:ok, 1, r} = PacketReader.read_bits(r, 5)
         {:ok, _overheal, r} = PacketReader.read_uint32(r)
         {:ok, _absorption, r} = PacketReader.read_uint32(r)
         {{unit, amount}, r}

@@ -6,8 +6,9 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
   The client builds no damage object for the type (factory 0x140718120), so a tick cannot be announced, and it shows no
   number for a plain damage entry (type 3): a tester saw none for Decimate, sent that way. The Transference entry fires
   its FloaterTransference event, which the FloatText add-on draws. On the retail servers a tick's damage and
-  its heal came in the same millisecond, equal once overheal is counted, and a heal at full health was logged as 0 with
-  all of it as overheal (WildStar Logs, spells 78918 and 79002).
+  its heal came in the same millisecond, equal once overheal is counted (WildStar Logs, spell 78918), and a heal at full
+  health was logged as 0 with all of it as overheal (Nano Virus's hit 60350 and
+  the Momentum buff's Life Drain 37552).
   """
   use BezgelorDb.DataCase
 
@@ -55,6 +56,9 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
       assert Enum.sum(Enum.map(told, & &1.damage)) == lost
       assert Enum.all?(told, &(&1.spell4_id == unquote(spell) and &1.target_id == ctx.foe))
       assert Enum.all?(told, &(&1.heals == [{ctx.player, &1.damage, 0}])), inspect(told)
+
+      # The foe has no shield and no absorb, and lives; the client adds the shield damage to the number it shows.
+      assert Enum.all?(told, &match?(%{shield: 0, absorption: 0, overkill: 0, glance: 0}, &1)), inspect(told)
     end
   end
 
@@ -96,7 +100,10 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
   defp transference(r) do
     {:ok, damage, r} = PacketReader.read_uint32(r)
     {:ok, _damage_type, r} = PacketReader.read_bits(r, 3)
-    r = Enum.reduce(1..4, r, fn _, r -> elem(PacketReader.read_uint32(r), 2) end)
+    {:ok, shield, r} = PacketReader.read_uint32(r)
+    {:ok, absorption, r} = PacketReader.read_uint32(r)
+    {:ok, overkill, r} = PacketReader.read_uint32(r)
+    {:ok, glance, r} = PacketReader.read_uint32(r)
     {:ok, _vulnerable, r} = PacketReader.read_bits(r, 1)
     {:ok, count, r} = PacketReader.read_uint32(r)
 
@@ -104,7 +111,8 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
       Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
         {:ok, unit, r} = PacketReader.read_uint32(r)
         {:ok, amount, r} = PacketReader.read_uint32(r)
-        {:ok, _vital, r} = PacketReader.read_bits(r, 5)
+        # (1 is Health)
+        {:ok, 1, r} = PacketReader.read_bits(r, 5)
         {:ok, overheal, r} = PacketReader.read_uint32(r)
         {:ok, _absorption, r} = PacketReader.read_uint32(r)
         {{unit, amount, overheal}, r}
@@ -113,6 +121,16 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
     {:ok, _caster, r} = PacketReader.read_uint32(r)
     {:ok, target, r} = PacketReader.read_uint32(r)
     {:ok, spell4, _r} = PacketReader.read_bits(r, 18)
-    %{damage: damage, heals: heals, target_id: target, spell4_id: spell4}
+
+    %{
+      damage: damage,
+      shield: shield,
+      absorption: absorption,
+      overkill: overkill,
+      glance: glance,
+      heals: heals,
+      target_id: target,
+      spell4_id: spell4
+    }
   end
 end

@@ -4,7 +4,9 @@ defmodule BezgelorWorld.Zone.SquirgTurnInTest do
   player sees no way to hand it in. Quest2 8817 has no receiver location (WorldLocation2IdReceiver
   0) and no communicator call; its one receiver is the Odd Squirg 46670 ("Quest Receiver", no
   visibility prerequisite), which `designed_spawns.json` places beside the giver 46520 in the
-  Blasted Fields. The giver is hidden while 8811 or 8817 is in progress (prerequisite 18827).
+  Blasted Fields, for who has done the step (`Zone.VisibilityGates`); the player's own squirg takes it in anywhere
+  else (`Scripts.SquirgAttack`, `squirg_attack_test.exs`). The giver is hidden while 8811 or 8817 is in progress
+  (prerequisite 18827).
   """
   use BezgelorWorld.ScriptCase, async: false
 

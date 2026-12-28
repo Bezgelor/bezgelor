@@ -333,8 +333,21 @@ defmodule BezgelorWorld.Why do
         {:ok, {:objectives, todo}} ->
           {["#{title} cannot be handed in yet. Still to do:" | Enum.map(todo, &("- " <> &1))], Map.merge(meta, %{answer: :blocked})}
 
+        {:ok, {:far, []}} ->
+          {["#{title} is finished. The one who takes it is not near you."],
+           Map.merge(meta, %{answer: :blocked})}
+
         {:ok, {:far, names}} ->
           {["#{title} is finished. Hand it in to #{join(names)}, who is not near you."], Map.merge(meta, %{answer: :blocked})}
+
+        {:ok, :nobody} ->
+          {[
+             "#{title} is finished, but there is nobody on this server to hand it in to. You can abandon it."
+           ], Map.merge(meta, %{answer: :blocked})}
+
+        {:ok, :communicator} ->
+          {["#{title} is finished. Hand it in from your communicator.", nothing_wrong()],
+           Map.merge(meta, %{answer: :nothing_wrong})}
 
         {:ok, {:ready, names}} ->
           {["#{title} is finished and nothing stops you from handing it in#{at(names)}.", nothing_wrong()], Map.merge(meta, %{answer: :nothing_wrong})}

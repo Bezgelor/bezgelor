@@ -163,39 +163,89 @@ defmodule BezgelorWorld.Spell.XasCannonTest do
     executed
   end
 
-  # The actions of the timed impacts (the ForcedMove rows land at their delayTime).
-  defp launch_actions do
-    for {:impact, _ms, _target, landed, _blocked} <- executed_actions(), action <- landed, do: action
-  end
-
-  # The launch (ForcedMove 108600: kind 3 forward, delayTime 7000, 4000 ms, a 70 m arc) comes
-  # while the Disable (90878, 100 ms to 7600 ms) holds the player, and the player's own client
-  # does not make the jump of a held unit (dev log of the client test of 2026-12-10: no
-  # movement of the player from the countdown to the end of the Disable, the launch visual
-  # alone). The zone flies the player itself, when the row is due.
-  test "the launch is a flight the zone gives the held player at the row's delay, along the CANNON's facing" do
-    actions = launch_actions()
-    player = player()
-    cannon = cannon()
-    {yaw, _, _} = cannon.rotation
-    refute yaw == elem(player.rotation, 0)
-
-    # Not where the player faces (client test 2026-12-10, build 4b688530c: fired the player's way):
-    # the activated unit's facing, from the player's place, as far as the row's 200 m (dataBits01);
-    # the zone picks the landing (`Spell.LaunchLanding`).
-    assert [{:carry_unit, guid, launch, %{ms: 4_000, height: 70.0}}] =
-             for({:carry_unit, _, _, _} = a <- actions, do: a)
-
-    assert guid == player.guid
-    assert %{from: from, yaw: ^yaw, distance: 200.0, unit: 37_346} = launch
-    assert from == player.position
-  end
-
-  # The move waits for the row's delay (`{:impact, ms, ...}`): at the cast nothing carries the player.
-  test "the flight is timed at the row's 7000 ms, and nothing moves the player at the cast" do
+  # The player's own client flies the hop (108601, 6.5 s) and the launch (108600: kind 3 along its facing, 7 s, 200 to 250 m
+  # in 4 s up a 70 m arc), held by the Disable or not: WildStar64 1.7.8 0x1405d6c10 looks at no crowd control. It makes a
+  # move as the Go comes when the entry's DelayTime is 0, and keeps one with a delay until ServerSpellEffectExecute names
+  # it (0x1405d6880, 0x1403ee277; both seen in the client, GitHub #3778).
+  test "the hop and the launch are listed with their delay, and set off at it by ServerSpellEffectExecute" do
     executed = executed_actions()
-    assert [{:impact, 7_000, _, _, _}] = Enum.filter(executed, &match?({:impact, 7_000, _, _, _}, &1))
-    refute Enum.any?(executed, &match?({:carry_unit, _, _, _}, &1))
-    refute Enum.any?(executed, &match?({:forced_move, 0x2000_0001, _}, &1))
+    [go] = for {_to, :server_spell_go, bin} <- executed, do: Decode.go(bin)
+    [own] = Enum.filter(go.targets, &(&1.unit_id == player().guid))
+
+    listed =
+      for %{spell4_effect_id: row} = e <- own.effects,
+          row in [108_600, 108_601],
+          into: %{},
+          do: {e.effect_unique_id, {row, e.delay_time}}
+
+    assert listed |> Map.values() |> Enum.sort() == [{108_600, 7_000}, {108_601, 6_500}]
+
+    set_off =
+      for {:impact, ms, _target, landed, _blocked} <- executed,
+          {:to_caster, :server_spell_effect_execute,
+           <<cast::little-32, unit::little-32, id::little-32>>} <- landed do
+        assert {cast, unit} == {go.server_unique_id, player().guid}
+        {listed[id], ms}
+      end
+
+    assert Enum.sort(set_off) == [{{108_600, 7_000}, 7_000}, {{108_601, 6_500}, 6_500}]
+  end
+
+  test "the server neither moves the player nor takes the control for the launch or the rockets" do
+    landed =
+      for {:impact, _ms, _target, landed, _blocked} <- executed_actions(),
+          action <- landed,
+          do: action
+
+    for action <- executed_actions() ++ landed ++ on_self(40_471),
+        do: refute(match?({:forced_move, 0x2000_0001, _}, action))
+
+    # (the client makes the rockets' move from its row in the Go: at once)
+    assert [%{delay_time: 0}] =
+             for(e <- listed_on_self(40_471), e.spell4_effect_id == 89_826, do: e)
+  end
+
+  test "Powder Burns (40706) is damage over time on the player who was fired, another spell's burn on its caster is not" do
+    assert [%{spell4_id: 40_706, duration: 10_000}] =
+             for({:apply_aura, _, a} <- on_self(40_706), do: Map.take(a, [:spell4_id, :duration]))
+
+    # 44293 "Q5396 - CSI Fail" has a row of the same kind; it is cast (a Go), and burns nobody.
+    actions = on_self(44_293)
+    assert Enum.any?(actions, &match?({_to, :server_spell_go, _}, &1))
+    refute Enum.any?(actions, &match?({:apply_aura, _, %{type: 8}}, &1))
+  end
+
+  # What the Go of such a cast lists for the player.
+  defp listed_on_self(spell4_id) do
+    [go | _] = for {_to, :server_spell_go, bin} <- on_self(spell4_id), do: Decode.go(bin)
+    Enum.flat_map(go.targets, & &1.effects)
+  end
+
+  # An instant spell the player casts on themselves: its actions.
+  defp on_self(spell4_id) do
+    player = player()
+
+    world = %{
+      units_near: fn _p, _r -> [player] end,
+      unit: fn _ -> player end,
+      random: fn lo, hi -> div(lo + hi, 2) end
+    }
+
+    request = %{spell4_id: spell4_id, client_cast_id: 8, target_id: player.guid}
+    {state, actions} = Caster.cast(Caster.new(), request, player, 1_000)
+
+    case for({:schedule, _, id} <- actions, do: id) do
+      [id | _] -> actions ++ elem(Caster.execute(state, id, player, 1_000, world), 1)
+      [] -> actions
+    end
+  end
+
+  test "the rockets ask one thing of who fires them: not dead (Spell4Conditions 3), so they work in the air" do
+    {:ok, rockets} = BezgelorData.Store.get(:spells, 40_471)
+    assert %{caster_conditions_id: 3, cast_time: time} = rockets
+    assert time in [0, nil]
+
+    assert {:ok, %{conditionMask: 1, conditionValue: 0}} =
+             BezgelorData.Store.get_spell4_conditions(3)
   end
 end

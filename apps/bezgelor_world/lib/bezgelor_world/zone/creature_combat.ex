@@ -918,7 +918,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     vanished? = Map.get(Map.get(c, :script_flags, %{}), :vanished, false) == true
 
     for {guid, %{alive?: true} = p} <- players,
-        vanished? or Sight.in_view?(p, guid(c), position),
+        # (a unit that is there for one player alone fights nobody else, however they came on its list; a pet, in the same
+        # map, goes by its owner)
+        vanished? or
+          (Sight.in_view?(p, guid(c), position) and
+             BezgelorProtocol.CreatureView.shown_to?(c, Map.get(p, :owner, guid))),
         into: MapSet.new(),
         do: guid
   end
@@ -2236,7 +2240,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     c |> Map.put(:move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position, rotation: rotation}})
   end
 
-  @doc "`script_pose/3`; with `still: true` the unit is carried through the motion: its state is set to none, so it makes no movement of its own."
+  @doc """
+  `script_pose/3`; with `still: true` the unit is carried through the motion: its state is set to none, so it makes no
+  movement of its own. With `off_ground: true` it runs through it at the heights given: Move without the ground bit, where
+  the client otherwise draws a runner on the ground under it (a leap from a peak).
+  """
   def script_pose(c, [{_, position, look}], _now, opts) do
     rotation = look_rotation(position, look, c.entity.rotation)
 
@@ -2267,7 +2275,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     travel =
       if length > 0.01 and ms > 0 do
         # (no state flag: not Move, so no run; the client draws it where its path is)
-        if(opts[:still], do: [%{type: :set_state, state: 0}], else: []) ++
+        path_state(opts) ++
           [
             %{type: :set_move_defaults, blend: false},
             %{type: :set_position_path, positions: path, speed: length / (ms / 1000), spline_type: :linear, spline_mode: :one_shot, offset: 0, blend: true}
@@ -2295,6 +2303,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> Map.put(:move, if(travel == [], do: nil, else: move))
     |> then(&%{&1 | entity: %{&1.entity | position: to, rotation: final}})
   end
+
+  defp path_state(still: true), do: [%{type: :set_state, state: 0}]
+  defp path_state(off_ground: true), do: [%{type: :set_state, state: 0x0002}]
+  defp path_state(_opts), do: []
 
   # (a carried unit is marked: who sees it later is told that it is held where it is, `CreatureView.packets_for/1`)
   defp carried_mark(c, opts), do: if(opts[:still], do: Map.put(c, :still, true), else: c)

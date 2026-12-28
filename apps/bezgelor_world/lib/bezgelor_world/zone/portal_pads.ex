@@ -449,6 +449,11 @@ defmodule BezgelorWorld.Zone.PortalPads do
   @spec moved(map(), non_neg_integer(), {float(), float(), float()}) :: map()
   def moved(state, guid, position), do: moved(state, guid, nil, position)
 
+  # A step that passes within this of a walk-in portal's centre without using it is logged with its distance, so
+  # a "walked through it, nothing happened" report gives the numbers (retest F1 round 2 logged nothing at all);
+  # for a trigger wider than that, within 2 m outside it.
+  @near_miss 4.0
+
   @doc """
   Player `guid` moved from `from` to `position`: as `moved/3`, and a walk-in portal the step
   from one to the other passes through also counts (`crossed?/3`). A walking client reports
@@ -473,31 +478,66 @@ defmodule BezgelorWorld.Zone.PortalPads do
          %{} = info <- state.player_info[guid] do
       prior = Map.get(info, :portal_pads)
 
-      {fired, disarmed} =
-        Teleporters.step(pads, position, prior) |> crossing(pads, prior, from, position)
-
-      state = put_in(state.player_info[guid], Map.put(info, :portal_pads, disarmed))
-
-      cond do
-        fired == nil ->
-          near_miss(state, info, pads, from, position)
-
-        hidden?(info, fired.guid) ->
-          state
-
-        walk_in_quest_door?(fired.creature_id) ->
-          use_quest_door(state, guid, info, fired)
-
-        lit?(Map.get(fired, :lit), Map.get(info, :quests)) ->
-          use_pad(state, guid, info, fired, door_used)
-
-        true ->
-          dim_pad(state, info, fired)
-      end
+      # Most steps are nowhere near a portal: with no pad close enough to fire, be crossed or be
+      # logged as a near miss, and none to re-arm, the step leaves everything as it was.
+      if quiet?(pads, prior, from, position),
+        do: state,
+        else: step(state, guid, info, pads, prior, from, position, door_used)
     else
       _ -> state
     end
   end
+
+  defp step(state, guid, info, pads, prior, from, position, door_used) do
+    {fired, disarmed} =
+      Teleporters.step(pads, position, prior) |> crossing(pads, prior, from, position)
+
+    state = put_in(state.player_info[guid], Map.put(info, :portal_pads, disarmed))
+
+    cond do
+      fired == nil ->
+        near_miss(state, info, pads, from, position)
+
+      hidden?(info, fired.guid) ->
+        state
+
+      walk_in_quest_door?(fired.creature_id) ->
+        use_quest_door(state, guid, info, fired)
+
+      lit?(Map.get(fired, :lit), Map.get(info, :quests)) ->
+        use_pad(state, guid, info, fired, door_used)
+
+      true ->
+        dim_pad(state, info, fired)
+    end
+  end
+
+  @doc """
+  Is the step from `from` (nil: a position alone) to `to` one `moved/4` has nothing to do for? The
+  player is disarmed for no pad (`prior` an empty set: not the first step after an arrival, and no
+  pad still to re-arm), and no pad stands within its reach sideways of the step's box: its
+  trigger's radius (`Teleporters.step/4`, `crossed?/3`) or its near-miss distance, whichever is
+  larger. Every test of the step then finds nothing, and the disarmed set it would store is the
+  empty one it has.
+  """
+  @spec quiet?([pad()], MapSet.t() | nil, tuple() | nil, tuple()) :: boolean()
+  def quiet?(pads, %MapSet{} = prior, from, {tx, _, tz} = to) do
+    if MapSet.size(prior) == 0 do
+      {fx, _, fz} = from || to
+      {x0, x1} = {min(fx, tx), max(fx, tx)}
+      {z0, z1} = {min(fz, tz), max(fz, tz)}
+      default = Teleporters.radius()
+
+      not Enum.any?(pads, fn %{position: {px, _, pz}} = pad ->
+        reach = max(@near_miss, (Map.get(pad, :radius) || default) + 2.0)
+        px >= x0 - reach and px <= x1 + reach and pz >= z0 - reach and pz <= z1 + reach
+      end)
+    else
+      false
+    end
+  end
+
+  def quiet?(_pads, _prior, _from, _to), do: false
 
   # No pad fired where the player now stands: one the step from `from` passed through, unless the
   # player was disarmed for it (or this is the first step after an arrival: `prior` nil).
@@ -531,11 +571,6 @@ defmodule BezgelorWorld.Zone.PortalPads do
     flat2 + dy * dy <= @max_step * @max_step and abs(cy - py) <= @standing_band and
       (cx - px) * (cx - px) + (cz - pz) * (cz - pz) <= radius * radius
   end
-
-  # A step that passes within this of a walk-in portal's centre without using it is logged with its distance, so
-  # a "walked through it, nothing happened" report gives the numbers (retest F1 round 2 logged nothing at all);
-  # for a trigger wider than that, within 2 m outside it.
-  @near_miss 4.0
 
   defp near_miss(state, info, pads, {_, _, _} = from, to) do
     near =

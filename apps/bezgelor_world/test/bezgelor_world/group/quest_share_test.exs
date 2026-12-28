@@ -163,6 +163,18 @@ defmodule BezgelorWorld.Group.QuestShareTest do
     end
   end
 
+  # "OPERATION: White Storm" (10471): a task whose receiver stands nowhere (`Quest.TaskHandIn`). The other player's
+  # accept would be refused.
+  test "a task that nobody would take back is a 25, whatever its questShareEnum" do
+    quest = 10_471
+    assert {:ok, %{questShareEnum: 1}} = Store.get_quest(quest)
+
+    state = zone([{@a, [{quest, 1}], %{}}, {@b, [], %{}}])
+    {state, out} = QuestShare.share(state, guid(@a), quest, @now)
+    assert out == [{guid(@a), result(quest, 25, 0)}]
+    assert Map.get(state, :quest_shares, %{}) == %{}
+  end
+
   describe "answers" do
     setup %{quest: q} do
       {state, _} = QuestShare.share(zone([{@a, [{q, 1}], %{}}, {@b, [], %{}}]), guid(@a), q, @now)

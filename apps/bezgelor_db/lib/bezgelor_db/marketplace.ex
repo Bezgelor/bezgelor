@@ -440,65 +440,72 @@ defmodule BezgelorDb.Marketplace do
   end
 
   @doc """
+  One commodity's open book in one query: the open, unexpired orders of both
+  sides grouped by side and unit price (remaining units summed, earliest listed
+  and expiry). Returns the units and the three average prices (best 1, 10 and
+  50 units) per side and its best `n` price levels, ordered as the client
+  shows them (buy highest first, sell lowest first).
+  """
+  @spec commodity_book(integer(), DateTime.t(), pos_integer()) :: map()
+  def commodity_book(item_id, now \\ DateTime.utc_now(), n \\ 10) do
+    rows =
+      from(o in MarketOrder,
+        where: o.item_id == ^item_id and o.status == :open and o.expires_at > ^now and o.remaining > 0,
+        group_by: [o.side, o.unit_price],
+        select: {o.side, o.unit_price, sum(o.remaining), min(o.listed_at), min(o.expires_at)}
+      )
+      |> Repo.all()
+
+    levels =
+      for {side, price, qty, listed, expires} <- rows do
+        %{side: side, unit_price: price, quantity: to_int(qty), listed_at: listed, expires_at: expires}
+      end
+
+    buys = sort_levels(levels, :buy)
+    sells = sort_levels(levels, :sell)
+
+    %{
+      item_id: item_id,
+      buy_units: total_units(buys),
+      sell_units: total_units(sells),
+      buy_prices: Matching.top_prices(:buy, as_orders(buys)),
+      sell_prices: Matching.top_prices(:sell, as_orders(sells)),
+      buy_levels: Enum.take(buys, n),
+      sell_levels: Enum.take(sells, n)
+    }
+  end
+
+  # Each price level is a single resting order for the average calculation:
+  # Matching reads only unit_price, remaining and id, and levels at one price
+  # are interchangeable there.
+  defp as_orders(levels), do: Enum.map(levels, &%{id: 0, unit_price: &1.unit_price, remaining: &1.quantity})
+  defp total_units(levels), do: Enum.reduce(levels, 0, &(&1.quantity + &2))
+
+  defp sort_levels(levels, :buy), do: levels |> Enum.filter(&(&1.side == :buy)) |> Enum.sort_by(&{-&1.unit_price, &1.listed_at})
+  defp sort_levels(levels, :sell), do: levels |> Enum.filter(&(&1.side == :sell)) |> Enum.sort_by(&{&1.unit_price, &1.listed_at})
+
+  @doc """
   What the exchange shows for a commodity: units and the three average prices
   (best 1, 10 and 50 units) per side, from open orders that have not expired.
   """
   @spec commodity_stats(integer(), DateTime.t()) :: map()
   def commodity_stats(item_id, now \\ DateTime.utc_now()) do
-    buys = open_book(item_id, :buy, now)
-    sells = open_book(item_id, :sell, now)
+    book = commodity_book(item_id, now)
 
     %{
       item_id: item_id,
-      buy_units: units(item_id, :buy, now),
-      sell_units: units(item_id, :sell, now),
-      buy_prices: Matching.top_prices(:buy, buys),
-      sell_prices: Matching.top_prices(:sell, sells)
+      buy_units: book.buy_units,
+      sell_units: book.sell_units,
+      buy_prices: book.buy_prices,
+      sell_prices: book.sell_prices
     }
-  end
-
-  # The best orders of one side (enough for the top 50 units).
-  defp open_book(item_id, side, now) do
-    order = if side == :sell, do: [asc: :unit_price, asc: :id], else: [desc: :unit_price, asc: :id]
-
-    from(o in MarketOrder,
-      where: o.item_id == ^item_id and o.side == ^side and o.status == :open and o.expires_at > ^now and o.remaining > 0,
-      order_by: ^order,
-      limit: 50
-    )
-    |> Repo.all()
-  end
-
-  defp units(item_id, side, now) do
-    from(o in MarketOrder,
-      where: o.item_id == ^item_id and o.side == ^side and o.status == :open and o.expires_at > ^now,
-      select: coalesce(sum(o.remaining), 0)
-    )
-    |> Repo.one()
-    |> Kernel.||(0)
-    |> to_int()
   end
 
   @doc "The best `n` price levels of a commodity per side as `%{side, unit_price, quantity}` (for the client's order list)."
   @spec price_levels(integer(), DateTime.t(), pos_integer()) :: [map()]
   def price_levels(item_id, now \\ DateTime.utc_now(), n \\ 10) do
-    for side <- [:buy, :sell], reduce: [] do
-      acc ->
-        order = if side == :sell, do: [asc: :unit_price], else: [desc: :unit_price]
-
-        levels =
-          from(o in MarketOrder,
-            where: o.item_id == ^item_id and o.side == ^side and o.status == :open and o.expires_at > ^now and o.remaining > 0,
-            group_by: o.unit_price,
-            order_by: ^order,
-            limit: ^n,
-            select: {o.unit_price, sum(o.remaining), min(o.listed_at), min(o.expires_at)}
-          )
-          |> Repo.all()
-          |> Enum.map(fn {price, qty, listed, expires} -> %{side: side, unit_price: price, quantity: to_int(qty), listed_at: listed, expires_at: expires} end)
-
-        acc ++ levels
-    end
+    book = commodity_book(item_id, now, n)
+    book.buy_levels ++ book.sell_levels
   end
 
   @doc "A character's open orders, oldest first."
