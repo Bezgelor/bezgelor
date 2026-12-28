@@ -221,7 +221,7 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
       run_over(zone, guid, zombie)
       assert eventually(fn -> dead?(zone, zombie) end, 2_000)
       [1, count] = steps(id, quest)
-      killed = Enum.count(zombies_of(zone, quest), &dead?(zone, &1))
+      killed = killed(zone, quest)
       assert count == killed
 
       # (other zombies may strike the bike too; the exact cost: "each zombie costs the bike the same")
@@ -231,9 +231,13 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     end
   end
 
-  defp zombies_of(zone, quest),
-    do:
-      for(id <- @zombies, c <- creatures_of(zone, id, @sides[quest].marker, 200.0), do: c.entity)
+  # The dead zombies within 200 m of the marker, as the zone answers for them. Asked for the whole zone (`dead?/2`), once for
+  # each of the sixty, it took 10 to 16 s, and the rider stood among the living ones all the while.
+  defp killed(zone, quest) do
+    @zombies
+    |> Enum.flat_map(&creatures_of(zone, &1, @sides[quest].marker, 200.0))
+    |> Enum.count(&BezgelorCore.AI.dead?(&1.ai))
+  end
 
   test "each zombie costs the bike the same: a tenth of its health, rounded down" do
     alias BezgelorWorld.Spell.DamageCalculator
@@ -585,7 +589,7 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     assert eventually(fn -> challenge(zone, guid) != nil end, 2_000)
 
     counted? = fn ->
-      challenge(zone, guid).count == Enum.count(zombies_of(zone, 5535), &dead?(zone, &1)) + 1
+      challenge(zone, guid).count == killed(zone, 5535) + 1
     end
 
     assert eventually(counted?, 2_000)
