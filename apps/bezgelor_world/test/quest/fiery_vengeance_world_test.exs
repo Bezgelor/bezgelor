@@ -288,7 +288,11 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
     %{slot: slot} = Enum.find(bag_items(ctx.character.id), &(&1.item_id == @item))
     use_item(ctx.state, slot, burned.entity.guid, {x + 4.0, y, z})
     assert_receive {:sent, :server_spell_go, _}, 5_000
-    refute poll(fn -> hd(quest(ctx.character.id).objectives) > 1 end, System.monotonic_time(:millisecond) + 1_500)
+
+    refute poll(
+             fn -> hd(quest(ctx.character.id).objectives) > 1 end,
+             System.monotonic_time(:millisecond) + 1_500
+           )
 
     burn(ctx, other, fn q -> hd(q.objectives) == 2 end)
     assert %{objectives: [2, 1, 1, 0]} = quest(ctx.character.id)

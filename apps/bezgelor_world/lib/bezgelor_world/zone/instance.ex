@@ -12563,8 +12563,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # Does the unit burn for the player already (`Quest.BurnedUnits`)? Its checklist bit says so for as long as the quest is
-  # in the log, the record of its use for some minutes only.
+  # Is the unit's checklist bit set for the player (`Quest.BurnedUnits`), in a quest that is accepted or achieved? The
+  # record of its use lasts some minutes only.
   defp burned?(info, creature_id, bit),
     do: creature_id in BezgelorWorld.Quest.BurnedUnits.units() and PlayerQuests.checklist_shown?(info, creature_id, bit)
 
