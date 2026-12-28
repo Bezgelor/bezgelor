@@ -82,6 +82,15 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     Enum.max_by(homes, fn home -> Enum.count(homes, &(flat(&1, home) <= sight)) end)
   end
 
+  # Is every place this creature walks to, and its home, within the walk range of `spot`?
+  defp whole_walks_in?(%{spawn_position: home, wander: walks}, spot) do
+    flat(home, spot) <= @walk_range and
+      Enum.all?(
+        1..div(tuple_size(walks.places), 3)//1,
+        &(flat(CreatureWander.place(walks, home, &1), spot) <= @walk_range)
+      )
+  end
+
   # `seconds` of ticks from `now`; `fun` sees the creatures after every tick: `fun.(cs, now, acc)`. `tick`: the zone's,
   # or the reference that looks at every creature.
   defp run(cs, players, now, seconds, acc, fun, tick \\ &Creatures.tick/4) do
@@ -165,12 +174,15 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
        %{
          wilds: cs
        } do
-    home = busiest(cs)
+    # Those whose home and places are all in the walk range of the player: one that steps out of it stays there, as it should.
+    all = wanderers(cs)
 
-    near =
-      for c <- wanderers(cs),
-          flat(c.spawn_position, home) <= @walk_range,
-          do: c.entity.guid
+    {home, near} =
+      all
+      |> Enum.map(fn %{spawn_position: home} ->
+        {home, for(c <- all, whole_walks_in?(c, home), do: c.entity.guid)}
+      end)
+      |> Enum.max_by(fn {_home, near} -> length(near) end)
 
     assert length(near) > 20
 
