@@ -20,6 +20,7 @@ import around  # noqa: E402
 import captured  # noqa: E402
 
 KINDS = os.path.join(captured.HERE, 'kinds.json')
+STANDS = os.path.join(captured.HERE, 'stands.json')     # who was picked and has no way to go (generate.py)
 SCRIPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'scripts')
 OPEN_WORLDS = (22, 51, 426, 870, 990, 1061, 1387)     # World.tbl type 0, flags 0, with captured units
 
@@ -128,6 +129,7 @@ def ints(o, key, out):
 
 
 class Rules:
+    camps = ()          # (camp, those of it that were picked and seated, its kind of our choice or None)
     chose = {}          # id of a unit that walks by our choice besides the animals: its kind (`ours`)
     parades = None
     plays = {}
@@ -440,7 +442,8 @@ def ours(rules, units, walkers):
     for u in units:
         if kinds[id(u)]:
             groups[(u['world'], u['name'])].append(u)
-    some = [u for _, g in sorted(groups.items()) for camp in camps(g) for u in picked(camp, HALF)]
+    half = [(camp, picked(camp, HALF)) for _, g in sorted(groups.items()) for camp in camps(g)]
+    some = [u for _, walk in half for u in walk]
     order = sorted(some, key=lambda u: zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode()))
     seen, posts, out = Crowd(walkers + some, walkers), collections.defaultdict(list), []
     for u in order:
@@ -456,6 +459,46 @@ def ours(rules, units, walkers):
         if post:
             posts[(u['world'], x, z)].append(u)
     rules.chose = {id(u): kinds[id(u)] for u in out}
+    rules.camps = [*rules.camps, *((camp, walk, kinds) for camp, walk in half)]
+    return out
+
+
+def neighbors(rules, walkers, stuck):
+    """The units asked in place of those that were picked and don't walk: for each one the nearest of its camp that nobody
+    asked yet, until one has a way to go or nobody is left. `stuck`: the keys of those that are known to have none. A pair of
+    posts and a place with CROWD walkers in sight are kept as in `ours`; here also by the kinds part of which moved."""
+    seated = {id(u) for u in walkers if around.key(u) not in stuck}
+    asked, out, posts = {id(u) for u in walkers}, [], collections.defaultdict(list)
+    seen = Crowd([u for camp, _, _ in rules.camps for u in camp], [u for u in walkers if id(u) in seated])
+    cell = lambda u: tuple(int(u['position'][i] // PAIR) for i in (0, 2))      # noqa: E731
+    for u in walkers:
+        if id(u) in seated and rules.chose.get(id(u)) == POST:
+            posts[(u['world'], *cell(u))].append(u)
+
+    def free(u, post):
+        x, z = cell(u)
+        return seen.room(u) and not (post and any(
+            math.dist(u['position'], v['position']) < PAIR
+            for i in (-1, 0, 1) for j in (-1, 0, 1) for v in posts[(u['world'], x + i, z + j)]))
+
+    for camp, walk, kinds in rules.camps:
+        for one in walk:
+            if id(one) in seated:
+                continue
+            for u in sorted(camp, key=lambda u: math.dist(u['position'], one['position'])):
+                post = kinds and kinds[id(u)] == POST
+                if id(u) in asked or not free(u, post):
+                    continue
+                asked.add(id(u))
+                out.append(u)
+                if kinds:
+                    rules.chose[id(u)] = kinds[id(u)]
+                if around.key(u) in stuck:
+                    continue
+                seen.add(u)
+                if post:
+                    posts[(u['world'], *cell(u))].append(u)
+                break
     return out
 
 
@@ -486,6 +529,14 @@ class Crowd:
             self.count[id(v)] += 1
 
 
+def stuck():
+    """The keys of the units that were picked before and have no way to go."""
+    if not os.path.exists(STANDS):
+        return set()
+    with open(STANDS) as f:
+        return {(int(w), *row[:4]) for w, rows in json.load(f)['worlds'].items() for row in rows}
+
+
 def chosen():
     """(rules, [unit that wanders], Counter of the reasons to stand)."""
     table = captured.creatures(COLUMNS)
@@ -504,12 +555,17 @@ def chosen():
         else:
             parts[(unit['world'], unit['name'], rules.share(unit))].append(unit)
     for (_world, _name, share), some in sorted(parts.items()):
-        walk = [u for camp in camps(some) for u in picked(camp, share)]
+        half = [(camp, picked(camp, share)) for camp in camps(some)]
+        walk = [u for _, few in half for u in few]
+        rules.camps = [*rules.camps, *((camp, few, None) for camp, few in half)]
         why['of the part of its kind that stood'] += len(some) - len(walk)
         out += walk
     more = ours(rules, [u for u in units if u['world'] in OPEN_WORLDS], out)
     why['stands by its kind or at a post, and walks by our choice'] = len(more)
     out += more
+    asked = neighbors(rules, out, stuck())
+    why['asked in place of one without a way to go'] = len(asked)
+    out += asked
     why['wanders'] = len(out)
     return rules, out, why
 

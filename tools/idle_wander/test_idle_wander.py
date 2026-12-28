@@ -306,6 +306,38 @@ class OurChoice(unittest.TestCase):
         block = [{**unit(1, x, z), 'name': 'X', 'race': 31} for x in (0, 3, 6) for z in (0, 4)]
         self.assertEqual(len(choose.parades(block)), 6)
 
+    def test_in_place_of_one_that_cannot_walk_its_nearest_neighbor_is_asked(self):
+        def asked(units, stuck, crowd=()):
+            rules = self.rules(units)
+            half = choose.ours(rules, units, list(crowd))
+            stuck = {choose.around.key(u) for u in (half if stuck == 'half' else units if stuck else ())}
+            return rules, half, choose.neighbors(rules, [*crowd, *half], stuck)
+        herd = self.some('Settled Boar', n=20)
+        # Nobody more when all have a way to go, and never one twice.
+        self.assertEqual(asked(herd, None)[2], [])
+        rules, half, more = asked(herd, 'half')
+        self.assertEqual(len(more), 10)
+        self.assertEqual({id(u) for u in half + more}, {id(u) for u in herd})
+        self.assertEqual({rules.kind(u)[0] for u in more}, {choose.OTHERS})
+        self.assertEqual(len(asked(herd, 'all')[2]), 10)
+        one = self.some('Settled Boar', n=20)
+        rules = self.rules(one)
+        half = choose.ours(rules, one, [])
+        got = choose.neighbors(rules, half, {choose.around.key(half[4])})
+        self.assertEqual(len(got), 1)
+        self.assertEqual(math.dist(got[0]['position'], half[4]['position']), 30.0)
+        # Of two posts side by side one stays also here: the next free one is further off.
+        guards = self.some('Exile Soldier', n=4, apart=5.0)
+        rules = self.rules(guards)
+        rules.camps, rules.chose = [(guards, [guards[1], guards[3]], {id(u): choose.POST for u in guards})], {}
+        got = choose.neighbors(rules, [guards[1], guards[3]], {choose.around.key(guards[1])})
+        self.assertEqual([guards.index(u) for u in got], [0])
+        # Nobody where so many walk already.
+        crowd = [{**unit(1, 1.0 * i, 60), 'name': 'Roaming Boar', 'race': 31} for i in range(choose.CROWD)]
+        rules = self.rules(herd)
+        rules.camps, rules.chose = [(herd[:4], herd[:1], {id(u): choose.OTHERS for u in herd})], {}
+        self.assertEqual(choose.neighbors(rules, [*crowd, herd[0]], {choose.around.key(herd[0])}), [])
+
     def test_half_of_a_camp_walks_with_the_kind_of_our_choice(self):
         units = self.some('Settled Boar', n=20)
         rules = self.rules(units)

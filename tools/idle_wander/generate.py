@@ -25,7 +25,8 @@ now stand, or through a designed unit that is new. When the units left in a camp
 says so and `--add` looks at the new ones. `--check` needs no geometry: every unit choose.py picks now is in one of
 the two files, with the kind and circle it has now, and no other; else it exits 1. `--add` looks only at units choose.py
 picks now that are in neither file and keeps every row that is there: the new walkers keep off the old rows' places, and
-the old walks are settled against the new stands. It needs `--index` like the full run and is refused with `--world`,
+the old walks are settled against the new stands. In place of a picked unit without a way to go the nearest of its camp is
+asked (choose.py, `neighbors`), so it looks in rounds until nobody is left to ask: run it after a full run too. It needs `--index` like the full run and is refused with `--world`,
 `--part`, `--merge` or `--prune`.
 """
 
@@ -45,7 +46,7 @@ import captured  # noqa: E402
 import choose  # noqa: E402
 
 OUT = os.path.join(captured.DATA, 'idle_wander.json')
-STANDS = os.path.join(HERE, 'stands.json')
+STANDS = choose.STANDS
 TILE = 128.0
 MARGIN = 16.0
 NEAR = 4.0           # how far beyond its circle a unit's ground must be known
@@ -421,20 +422,20 @@ def main():
     if args.add:
         if not args.index:
             ap.error('--index or WILDSTAR_CLIENT_INDEX')
-        rules, units, _ = choose.chosen()
-        with open(OUT) as f:
-            rows = json.load(f)['worlds']
-        with open(STANDS) as f:
-            stands = json.load(f)['worlds']
-        new = fresh(units, rows, stands)
-        if not new:
-            print('nothing new to add', file=sys.stderr)
-            return 0
-        worlds = sorted(set(map(int, rows)) | {u['world'] for u in new})
-        worlds_out, stands_out = look_at(args, worlds, new, rows, stands, rules)
-        write(OUT, worlds_out, kinds)
-        write_stands(STANDS, stands_out)
-        return 0
+        while True:
+            rules, units, _ = choose.chosen()
+            with open(OUT) as f:
+                rows = json.load(f)['worlds']
+            with open(STANDS) as f:
+                stands = json.load(f)['worlds']
+            new = fresh(units, rows, stands)
+            print('%d new to look at' % len(new), file=sys.stderr, flush=True)
+            if not new:
+                return 0
+            worlds = sorted(set(map(int, rows)) | {u['world'] for u in new})
+            worlds_out, stands_out = look_at(args, worlds, new, rows, stands, rules)
+            write(OUT, worlds_out, kinds)
+            write_stands(STANDS, stands_out)
     if args.prune:
         worlds, stands = prune()
     elif args.merge:
