@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
   alias BezgelorData.{AmbientEmotes, Store}
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.CreatureViewers
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   @trader 40_585
   # Miner Harlow, a pickaxe in the hand.
@@ -386,5 +386,14 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
 
     {_, got} = watch(person(cs, guid, id), [viewer(guid, 150.0, :far)], 120)
     assert {:far, :server_emote} in got
+  end
+
+  # The server plays nothing for a quest scene's people (`Creatures.may_emote?/2`): a row for one of them does nothing.
+  test "nobody who has gestures of ours is part of a quest scene" do
+    ours = for {id, %{within: _}} <- AmbientEmotes.all(), do: id
+    assert length(ours) > 500
+    assert Enum.filter(ours, &CreatureCombat.scene_creature?(%{entity: %{creature_id: &1}})) == []
+    # A Thayd Citizen of Fortune's Ground, whom only some players see.
+    assert CreatureCombat.scene_creature?(%{entity: %{creature_id: 19_856}})
   end
 end

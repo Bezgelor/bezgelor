@@ -10,9 +10,12 @@ nod. Most people have no entry and stand still. This gives those the gestures of
 
 Only gestures that a person makes standing (GESTURES; the server ends each after 3 s), and of those only what somebody of the same
 race was recorded doing. Nobody gets any who guards or fights (`on_duty`), is dead, hurt, held, asleep, mad, on parade, part of a
-staged fight or a quest's scene, at work, used, or has a pose of its own or something in hand, by its row or by an effect, whether the
+staged fight or quarrel or a quest's scene, at work, used, or has a pose of its own or something in hand, by its row or by an effect, whether the
 server sends it or the client plays it by itself (`Who.never`, `Who.here`); a creature id is left out as a whole when that holds for
 some of its units.
+
+Two who face each other talk, unless their factions are enemies or one of them is on duty. A vignette, a refugee, a line that waits
+for a quest are no reasons to stand still: recorded people of each kind gesture.
 
     python3 -I tools/ambient_gestures/generate.py            # write the file, print a summary
     python3 -I tools/ambient_gestures/generate.py --check    # fail when the file is stale
@@ -49,13 +52,17 @@ CLEAN = 0.8         # a recorded kind counts when so much of what it did is a ge
 PLAYS = 20          # and when so many gestures of it were recorded
 KINDS = 10          # a pool needs so many recorded kinds, a name's own needs one
 SEEN = 2            # so many recorded kinds of a race show that its people make a gesture
+ACTS = [c for c in choose.PRESSED if c.startswith('spell4IdActivate')]       # Creature2 columns of what a player does to somebody
 GAPS = (8_000, 30_000)      # ms: a gesture's gap stays within these
 STRAY = 0.25        # a creature id is left out when more of its units than this stand at a wrong place
 # Who has no mind to chat, or has something in hand, by the name or the row's description (choose.HELD names the held and the hurt).
-BUSY = re.compile(r'\b(survivors?|famished|lost|refugees?|plagued|infected|diseased|hungry|starving|vagrants?|risen|undead|crazed|corrupted|'
-                  r'enthralled|possessed|supplicant|hologram|bot|saboteur|assassin|drunk|drunken|dancer|player|sit|kneel\w*|carrying|'
+BUSY = re.compile(r'\b(survivors?|famished|lost|plagued|infected|diseased|hungry|starving|risen|undead|mourning|invis\w*|crazed|corrupted|'
+                  r'enthralled|possessed|supplicant|hologram|bot|saboteur|assassin|drunk|drunken|dancer|player|sit|kneel\w*|carrying|eating|'
                   r'fleeing|chas(?:ing|ed)|riot|clone|mining|ravenous|writhing|insane|tortured?|crouch\w*|boxers?|streetfighters?|firing|shooting|'
-                  r'cinematic|vin?gn?ett?e\w*)\b', re.I)
+                  r'cinematic|kiosk)\b', re.I)
+# No reason here, though a walk minds them: a vignette is a few people beside each other (14 of the 15 recorded kinds of one gesture), and
+# who sells mounts holds none.
+NO_MATTER = re.compile(r'\b(vin?gn?ett?es?|mounts?(?= (?:flair )?vendor))\b', re.I)
 
 # Read by hand, for no script and no word of their rows says it.
 READ = {20264,                      # in her cage (zone/tremor_ridge_cages.ex)
@@ -65,10 +72,18 @@ READ = {20264,                      # in her cage (zone/tremor_ridge_cages.ex)
         17327, 17328, 17539, 19015, 27481,  # in a staged fight
         20901,                      # over captives
         38410, 35657, 37319, 32386, # beside the wounded
+        23768,                      # a priest over the dead
+        66008, 66009, 66011, 66012, 65078,  # Shade's Eve's chroniclers and the Hooligans' victims in Thayd: people of the event
+        17913,                      # saboteurs at a fence
+        53933, 30530, 47391,        # over a prisoner, before a corpse, at a device
+        35546, 35547, 35548,        # at a ball game
+        29887, 54777, 54778,        # a pilot and two citizens in a staged scene
+        30574, 37581,               # out of her mind, by her name; a miner by the row on a round
+        44323, 42153, 17681, 53435, # at a grave, throwing somebody out, beside the wounded, a commander
         22364, 30511, 32488,        # over a dead beast, or before a training pillar
         58612, 31830,               # at their food and drink
         23831, 37604,               # on the run, at a gun
-        38472, 38475, 38478, 9605, 25243,   # a gang at its hideaway, a fighter by his name, bandits
+        38472, 38475, 38477, 38478, 9605, 25243,   # a gang at its hideaway, a fighter by his name, bandits
         24305, 23931, 21302,        # the scouts and the miners of enemy camps, a miner in a public event
         12930, 27442, 34446, 55079, 22821,  # a quest or a mission has players kill them
         48891, 13424, 17348, 44693, 40084,  # whose part is unclear: a sword, a watch's instructor, a soldier by his row, a tanker, a road warrior
@@ -88,6 +103,9 @@ FIGHTS = re.compile(r'\b(cbc|d\d\w?|\w*dps|tank|\w*healer|nuker|pistols|rifle|\d
 # An enemy whatever the name's trade: one of a horde, or who fights alone or with fire by its row.
 FOE = re.compile(r'\b(fodder|horde|solos|flamethrower)\b', re.I)
 OFF_DUTY = re.compile(r'\b(off-duty .*|general goods|keeper (?:lomem|shyroot)|(?:supply|science|medical|munitions|logistics) officer|supply sergeant)\b', re.I)
+# At the soldiers' mess and in the officers' lounge of Illium nobody is on duty but who minds the door.
+AT_EASE = re.compile(r'\b(soldier ?mess ?hall|mess ?hall|officer s lounge)\b', re.I)
+GUARDS = re.compile(r'\b(\w*guards?|bouncer)\b', re.I)
 ARMED_GAP = 45_000  # ms: the gap of who has a weapon or a tool in the hand, for the client puts it away for each gesture at one stroke
 SHEATHED = 15       # the stat of a captured unit that says whether its weapon is put away (1) or in its hand (0)
 
@@ -98,7 +116,10 @@ def role(name):
 
 
 def on_duty(name, words, sells=False):
-    """Does somebody of this name and description (`words`) guard or fight? A trade or a stall (`sells`) says more than the description."""
+    """Does somebody of this name and description (`words`) guard or fight? A trade or a stall (`sells`) says more than the description, and
+    who is at the mess is off duty."""
+    if AT_EASE.search(words):
+        return bool(GUARDS.search(name + ' ' + words))
     name = OFF_DUTY.sub('', name)
     if DUTY.search(name):
         return True
@@ -164,9 +185,29 @@ class Pools:
 class Who:
     """Who may gesture: the rules of tools/idle_wander say who is part of a scene."""
 
-    def __init__(self, rules, posed=frozenset()):
-        """`posed`: the creatures an effect holds in a pose (the function of that name)."""
+    def __init__(self, rules, posed=frozenset(), units=(), objects=()):
+        """`posed`: the creatures an effect holds in a pose (the function of that name). `units`, `objects`: as choose.Rules has them."""
         self.rules, self.posed = rules, posed
+        # Two of different factions who face each other quarrel when the factions are enemies or one of the two is on duty; others talk.
+        self.quarrels = {id(units[k]) for i, j in around.neighbours(units, around.PAIR) if id(units[i]) in rules.squaring and
+                         faces(units[i], units[j]) and self.quarrel(units[i], units[j]) for k in (i, j)}
+        self.attending = around.attending(units, [u for u in objects if self.scene(u)])
+
+    def quarrel(self, *two):
+        if self.rules.factions.enemies(*(u['faction'] for u in two)):
+            return True
+        words = [re.sub(r'[_\W]+', ' ', (self.rules.table.get(u['creature']) or {}).get('description') or '') for u in two]
+        return any(on_duty(u['name'], said, self.rules.sells(u)) for u, said in zip(two, words))
+
+    def scene(self, unit):
+        """Is there more to face than somebody to talk to? One who has a quest, wares or a line to say is that and no
+        more, unless there is something to do with it or it is in a pose of its own."""
+        r, row = self.rules, self.rules.table.get(unit['creature']) or {}
+        if not r.scene(unit):
+            return False
+        return unit['race'] not in choose.PEOPLE or not unit['name'] or r.held(unit) or unit['creature'] in r.asked or \
+            unit['creature'] in r.lifeless or unit['creature'] in self.posed or bool((row.get('uiFlags') or 0) & choose.DEAD) or \
+            any(row.get(c) not in (None, 0, STAND) for c in choose.POSES) or any(row.get(c) for c in ACTS)
 
     def never(self, unit):
         """Why no unit of this one's creature may, or None."""
@@ -174,17 +215,19 @@ class Who:
         row = r.table.get(i)
         if row is None or not name or unit['race'] not in choose.PEOPLE:
             return 'no name, or nobody'
-        words = re.sub(r'[_\W]+', ' ', row.get('description') or '')
-        if choose.STAGED.search(words) or id(unit) in r.squaring or id(unit) in r.ringed or i in r.staged or i in r.moved:
+        words = NO_MATTER.sub('', re.sub(r'[_\W]+', ' ', row.get('description') or ''))
+        if choose.STAGED.search(words) or id(unit) in self.quarrels or id(unit) in r.ringed or i in r.staged or i in r.moved:
             return 'staged'
         flags = row['uiFlags'] or 0
         if flags & choose.DEAD or flags & choose.THING == choose.THING or i in r.lifeless or i in r.asleep:
             return 'dead, asleep or drawn as a thing'
-        if r.held(unit):
+        if choose.HELD.search(re.sub(r'[_\W]+', ' ', name) + ' ' + words):
             return 'held, kept or hurt'
         if BUSY.search(re.sub(r'[_\W]+', ' ', name + ' ' + words)):
             return 'in no mood for it, or busy'
-        if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState'] or row['questAnimStateId'] or row[choose.LINES] in r.told:
+        # (A line that waits for a quest says nothing of how it stands. The server plays nothing for who has a condition on who sees them,
+        # `Zone.CreatureCombat.scene_creature?/1`.)
+        if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState'] or row['questAnimStateId']:
             return 'a quest scene'
         if any(row.get(c) for c in choose.POSES):
             return 'a pose of its own'
@@ -194,7 +237,7 @@ class Who:
             return 'on duty'
         if i in r.scripted or i in READ:
             return 'named by a script, or read by hand'
-        if row['creature2ArcheTypeId'] == choose.OBJECT or row['aimYawConstraint'] or choose.THINGS.search(name) or choose.PLACED.search(name):
+        if row['aimYawConstraint'] or choose.THINGS.search(name) or choose.PLACED.search(name):
             return 'a thing or a turret'
         if (row['creature2DifficultyId'] or 0) > choose.SOLO and not choose.WATCH.search(name):
             return 'a boss or a group\'s'
@@ -207,7 +250,7 @@ class Who:
 
     def here(self, unit):
         """Why this unit may not where it stands, or None."""
-        if around.key(unit) in self.rules.attending:
+        if around.key(unit) in self.attending:
             return 'at a corpse, a captive or something used'
         return 'on parade' if self.rules.parade(unit) else None
 
@@ -230,6 +273,10 @@ class Who:
             else:
                 out[creature] = some[0]
         return out, why
+
+
+def faces(a, b):
+    return a['faction'] != b['faction'] and around.turn(a, b) <= around.FACING and around.turn(b, a) <= around.FACING
 
 
 def posed(effects, shows):
@@ -291,7 +338,7 @@ def build(table, units, objects, recorded):
     pools = Pools([kinds[i] for i in sorted(kinds)])
     # Only who stands in the open worlds; one that also stands in an instance is judged by those units too.
     outside = {u['creature'] for u in people if u['world'] in choose.OPEN_WORLDS}
-    who, why = Who(rules, posed(effects(table), shown())).may([u for u in people if u['creature'] in outside and u['creature'] not in recorded])
+    who, why = Who(rules, posed(effects(table), shown()), units, objects).may([u for u in people if u['creature'] in outside and u['creature'] not in recorded])
     out, used, holding = {}, {}, armed(table)
     for creature, u in who.items():
         like = pools.like(u['name'], u['race'])

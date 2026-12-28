@@ -5,6 +5,7 @@
 
 No client files are needed; the test of the written data file is skipped while there is none.
 """
+import collections
 import importlib.util
 import json
 import math
@@ -125,6 +126,15 @@ class Attending(unittest.TestCase):
         rules.asked = {5}
         self.assertEqual([i for i in range(1, 8) if rules.scene({'creature': i, 'name': 'Webbed Captive' if i == 6 else 'Oxian'})],
                          [2, 3, 4, 5, 6])
+
+
+class Enemies(unittest.TestCase):
+    def test_two_factions_are_enemies_when_either_says_so_for_itself_or_its_parent(self):
+        some = around.Factions.__new__(around.Factions)
+        some.parent = {1: 0, 2: 0, 3: 1, 4: 0, 0: None}
+        some.rows = collections.defaultdict(dict, {1: {2: around.HOSTILE - 1, 4: around.HOSTILE}})
+        for one, other, are in ((1, 2, True), (2, 1, True), (3, 2, True), (1, 4, False), (2, 4, False), (1, 1, False), (1, 77, False)):
+            self.assertEqual(some.enemies(one, other), are, (one, other))
 
 
 class Blind(unittest.TestCase):

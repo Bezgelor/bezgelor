@@ -187,6 +187,11 @@ class Factions:
                     self.known[faction] = True
         return self.known[faction]
 
+    def enemies(self, one, other):
+        """Do these two factions fight each other?"""
+        levels = (self._towards(a, self.line(b)) for a, b in ((one, other), (other, one)))
+        return any(level is not None and level < HOSTILE for level in levels)
+
 
 class Around:
     """The units and people of one world. `units`: every captured unit there; `walkers`: the `key`s of those that may walk;

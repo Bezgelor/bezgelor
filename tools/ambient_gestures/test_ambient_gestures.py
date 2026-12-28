@@ -8,6 +8,7 @@ No client files are needed.
 import collections
 import importlib.util
 import json
+import math
 import os
 import re
 import types
@@ -52,6 +53,9 @@ class Roles(unittest.TestCase):
                             ('Off-duty Guard', 'Off-duty Guard'), ('Excavation General Goods Vendor', 'General Goods Vendor'),
                             ('Supply Officer Acro', 'Supply Officer Acro'), ('Supervisor Renla', ''), ('Vigilant Gossiper', '')):
             self.assertFalse(gen.on_duty(name, words), (name, words))
+        for name, words, on in (('Legion Captain', 'Illium Soldier Mess Hall Flavor', False), ('Legion General', 'Illium Officer s Lounge', False),
+                                ('Legion Guard', 'Illium Soldier Mess Hall Flavor', True), ('Bouncer', 'Illium Officer s Lounge Bouncer', True)):
+            self.assertEqual(gen.on_duty(name, words), on, (name, words))
         self.assertTrue(gen.on_duty('Drezrak', 'Melee Weapons Vendor'))
         self.assertFalse(gen.on_duty('Drezrak', 'Melee Weapons Vendor', sells=True))
 
@@ -98,13 +102,20 @@ def unit(creature, name='Hycrest Trader', x=0, race=69):
 
 def rules(table, **more):
     r = types.SimpleNamespace(table=table, squaring=set(), ringed=set(), staged=set(), moved=set(), lifeless=set(), asleep=set(), told=set(),
-                              scripted=set(), attending=set(), vendors=set())
+                              scripted=set(), attending=set(), vendors=set(), asked=set(),
+                              factions=types.SimpleNamespace(enemies=lambda *two: set(two) == {1, 9}))
     vars(r).update(more)
     r.parade = lambda u: id(u) in vars(r).get('row', ())
     r.held = lambda u: bool(choose.HELD.search(u['name']))
     r.gives = lambda u: bool(table[u['creature']]['questIdGiven00'])
     r.sells = lambda u: u['creature'] in r.vendors
+    r.scene = lambda u: r.held(u) or u['creature'] in r.asked | r.vendors or any(table[u['creature']][c] for c in choose.GIVEN + choose.PRESSED)
     return r
+
+
+def pair(one, other, apart=2.0, **more):
+    """Two units who face each other, `apart` metres from each other."""
+    return [{**unit(**one), 'yaw': -math.pi / 2}, {**unit(**other, x=apart), 'yaw': math.pi / 2, **more}]
 
 
 class May(unittest.TestCase):
@@ -127,24 +138,65 @@ class May(unittest.TestCase):
             self.assertEqual(self.reason('Lord Benevolo', **columns), why, columns)
         self.assertEqual(self.reason('Wounded Soldier'), 'held, kept or hurt')
         for name, words in (('Grimhold Survivor', ''), ('Ravenous Freak', ''), ('Writhing Soldier', ''), ('Insane Ranger', ''),
-                            ('Governor Aluviel', 'Torture Version'), ('Bluff Citizen', 'PC Vingette 2'), ('Pilot', 'Flavor Vignetter'), ('Post Trooper', 'Human Female (KneelUse)'), ('Draken Huntress', 'Female sit lt')):
+                            ('Governor Aluviel', 'Torture Version'), ('Post Trooper', 'Human Female (KneelUse)'), ('Draken Huntress', 'Female sit lt')):
             self.assertEqual(self.reason(name, description=words), 'in no mood for it, or busy')
+        for words in ('Everstar_Mourning', 'Invis', 'Pie Eating Contest', 'Vending Kiosk'):
+            self.assertEqual(self.reason(description=words), 'in no mood for it, or busy', words)
+        for column in ('prerequisiteIdAnimState', 'prerequisiteIdVisibility'):
+            self.assertEqual(self.reason(**{column: 5}), 'a quest scene', column)
         self.assertIsNone(self.reason('Illium Visitor', description='Chua_Citizen'))
         self.assertEqual(self.reason(of={'scripted': {1}}), 'named by a script, or read by hand')
         self.assertEqual(self.reason(of={'asleep': {1}}), 'dead, asleep or drawn as a thing')
         self.assertEqual(self.reason(race=259), 'no name, or nobody')
 
+    def test_what_is_no_reason(self):
+        for name, words in (('Bluff Citizen', 'PC Vingette 2'), ('Swordmaker', 'Swordmaker - Vignette - Celestion'), ('Exile Refugee', ''),
+                            ('Hill Vagrant', ''), ('Merchant Mizz', 'Merchant Mizz - Rented Mount Vendor'),
+                            ('Importer Ardax', 'Universal Mount Flair Vendor')):
+            self.assertIsNone(self.reason(name, description=words), (name, words))
+        self.assertEqual(self.reason('Rider', description='Rider on a mount'), 'held, kept or hurt')
+        self.assertIsNone(self.reason(creature2ArcheTypeId=choose.OBJECT))
+        self.assertIsNone(self.reason(**{choose.LINES: 5}, of={'told': {5}}))
+
+    def test_two_who_face_each_other_talk_unless_they_quarrel(self):
+        def why(name, faction, turned=math.pi / 2, squaring=True):
+            some = pair({'creature': 1}, {'creature': 2, 'name': name}, faction=faction)
+            some[1]['yaw'] = turned
+            who = gen.Who(rules({1: row(), 2: row()}, squaring={id(u) for u in some} if squaring else set()), units=some)
+            return who.never(some[0])
+        self.assertIsNone(why('Camp Citizen', 2))
+        self.assertEqual(why('Camp Citizen', 9), 'staged', 'their factions are enemies')
+        self.assertEqual(why('Hycrest Guard', 2), 'staged', 'one is on duty')
+        self.assertIsNone(why('Camp Citizen', 9, turned=-math.pi / 2), 'one has the other at the back')
+        self.assertIsNone(why('Hycrest Guard', 1), 'of one faction')
+
+    def test_who_faces_a_vendor_or_a_quest_giver_talks(self):
+        def why(name='Camp Trader', race=70, of=None, posed=frozenset(), **columns):
+            some = pair({'creature': 1}, {'creature': 2, 'name': name, 'race': race})
+            return gen.Who(rules({1: row(), 2: row(**columns)}, **(of or {})), posed, units=some[:1], objects=some).here(some[0])
+        self.assertIsNone(why())
+        self.assertIsNone(why(questIdGiven00=7))
+        self.assertIsNone(why(of={'vendors': {2}}))
+        self.assertIsNone(why(**{choose.LINES: 5}))
+        self.assertIsNone(why(questIdGiven00=7, modelSequenceIdAnimationPriority00=gen.STAND))
+        for seen in (why(questIdGiven00=7, modelSequenceIdAnimationPriority00=5), why(posed={2}, questIdGiven00=7), why(spell4IdActivate00=5),
+                     why('Wounded Soldier'), why(of={'asked': {2}}), why(race=259, questIdGiven00=7), why('', questIdGiven00=7),
+                     why(of={'lifeless': {2}, 'vendors': {2}}), why(questIdGiven00=7, uiFlags=choose.DEAD)):
+            self.assertEqual(seen, 'at a corpse, a captive or something used')
+
     def test_one_staged_unit_keeps_the_whole_kind_out(self):
-        some = [unit(1, x=x) for x in range(9)]
-        who = gen.Who(rules({1: row()}, squaring={id(some[4])}))
+        some = [unit(1, x=20 * x) for x in range(8)] + pair({'creature': 1}, {'creature': 2}, faction=9)
+        some[8]['position'], some[9]['position'] = [400, 0, 0], [402, 0, 0]
+        who = gen.Who(rules({1: row(), 2: row()}, squaring={id(u) for u in some[8:]}), units=some)
+        some = some[:9]
         self.assertEqual(who.may(some), ({}, {'staged': 9}))
 
     def test_a_few_at_a_corpse_do_not(self):
-        some = [unit(1, x=x) for x in range(8)]
+        some = [{**unit(1, x=10 * x), 'yaw': -math.pi / 2} for x in range(8)]
         for n, may in ((2, True), (3, False)):
-            who = gen.Who(rules({1: row()}, attending={gen.around.key(u) for u in some[:n]}))
+            corpses = [unit(2, 'Wounded Soldier', x=10 * x + 2) for x in range(n)]
+            who = gen.Who(rules({1: row(), 2: row()}), units=some, objects=some + corpses)
             self.assertEqual(bool(who.may(some)[0]), may, n)
-
 
     def test_soldiers_on_parade_do_not(self):
         some = [unit(1, x=x) for x in range(4)]
@@ -221,7 +273,12 @@ class TheFile(unittest.TestCase):
              38472, 38475, 38478, 9605, 25243,
              # A horde, an enemy camp's scouts, who is killed for a quest, whose part is unclear.
              24176, 21876, 24046, 35744, 56908, 24305, 12930, 27442, 34446, 55079, 48891, 13424, 17348, 44693, 40084,
-             22821, 23931, 21302}
+             22821, 23931, 21302,
+             # Shade's Eve's people in Thayd; a priest over the dead, saboteurs, over a prisoner, before a corpse, at a device, at a ball game,
+             # out of her mind, on a round.
+             66008, 66009, 66011, 66012, 65078, 23768, 17913, 53933, 30530, 47391, 35546, 35547, 35548, 30574, 37581,
+             # At a grave, throwing somebody out, beside the wounded, a commander, before a queen on the ground.
+             44323, 42153, 17681, 53435, 34591}
     # At work or in trade, with a tool or a weapon in the hand.
     ARMED = {19584, 13366, 16687}
 
