@@ -16,12 +16,12 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
       (20985) and raises the guards' guns (20400) by one condition of its own, prerequisite 6896: step 0 done and
       the quest neither achieved nor completed; 20984's visibility gate (13335) is its opposite, so the zone takes him from view
       then. This script brings the airman of the interrogation (17621) in his place, one for each player and for
-      them alone: he stands in the cage 0.6 s after the talk, walks out between the guards at 2.1 s, and goes
+      them alone: he stands in the cage as it opens, walks out between the guards at 2.1 s, and goes
       back in with Radu's last line. As the last step is done he is gone, the cage shuts, and 20984 is in it.
     * **Radu** (step 0 done): the illusions' bar (Spell4 26722 "Project Fears", ActionBarSet 138: the four
       threats 26718-26721) and his two lines (texts 158487 and, 5 s later, 158145).
     * **A threat** near the airman (`Threats`) takes the bar away and puts a glow about his head for 5 s
-      (VisualEffect 314). Five phantoms of the threat's creature (Phantom Jabbit 17645, Girrok 17646, Buzzbing
+      (VisualEffect 10754). Five phantoms of the threat's creature (Phantom Jabbit 17645, Girrok 17646, Buzzbing
       17648, Gronyx 17647) come up about him one after the other, half a second apart, and drift away from him
       for 5 s each; 3 s after the cast the airman answers (158161, 158162, 158176, 158177: he laughs at three,
       cries at the buzzbing), and 7 s after it Radu judges (158186, and the bar is back; or for the buzzbing
@@ -97,10 +97,11 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   @take_info_ms 12_000
   @listen_ms 14_500
 
-  # The airman's way (both recordings, read at 10 frames a second): in the cage 0.6 s after the talk, off at 2.1 s,
+  # The airman's way (both recordings, read at 10 frames a second): seen in the cage 0.6 to 0.9 s after the talk (the
+  # client takes half a second to fade him in), off at 2.1 s,
   # 9.8 m in 2.3 s; back 0.2 s before Radu's last line. In the cage he stands where 20984 is captured; the place
   # of the interrogation is the marker of step 1 (WorldLocation2 12972), and he faces as it does.
-  @appear_ms 600
+  @appear_ms 200
   @walk_out_ms 2_100
   @walk_back_ms 11_800
   @airman_speed 4.2
@@ -115,8 +116,9 @@ defmodule BezgelorWorld.Scripts.ShowAndTell do
   # On a player's return, whose client is sent the creatures around it after the script has run.
   @return_ms 900
 
-  # The glow about his head: "Sphere_Ring_BLE" on the head for 5 s, which no spell of the client's names.
-  @glow 314
+  # The glow about his head: the model "Dual_Wave_TRQ" on it for 5 s, turquoise rings and sparks. No spell of the client's
+  # names the row; compared with the recordings in the client, beside a dozen others.
+  @glow 10_754
   @glow_ms 5_000
 
   # Designed: how near the airman a threat counts and the bar is given; how near him the return counts (in

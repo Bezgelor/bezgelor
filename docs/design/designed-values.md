@@ -6921,7 +6921,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     agrees with the first). Before the talk the airman is in the shut cage (20984 in 20985, captured) and nobody is
     outside. The client opens the cage and has the two guards (20400) aim by prerequisite 6896 (objective 0 done, the
     quest neither achieved nor completed), and 20984's visibility gate 13335 is its opposite. The airman of the
-    interrogation, 17621, stands in the open cage 0.6 s after the talk, walks out at 2.1 s to the marker of the step
+    interrogation, 17621, stands in the opening cage (sent 0.2 s after the talk: the client fades him in, and he is
+    seen after 0.6 to 0.9 s, as recorded), walks out at 2.1 s to the marker of the step
     (WorldLocation2 12972), 9.8 m in 2.3 s (4.2 m/s, measured at 10 frames a second), and goes back in 0.2 s before
     Radu's last line. The last step shuts the cage, and 20984 is in it again. Each player has their own 17621, spawned by
     the script, because the conditions are each player's own (derived: neither recording shows two players on the
@@ -6930,7 +6931,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
     him, the first 0.35 s after the cast and the others half a second apart, each for 5 s, drifting away from him at
     about 0.5 m/s (read off the recordings; the points about him, 1.5 m from him, are designed). For the first 5 s
-    a glow is about his head: VisualEffect 314, which lasts 5 s and which no spell of the client's names (our
+    a glow is about his head: VisualEffect 10754, which lasts 5 s and which no spell of the client's names (our
     reading, compared in the client). 3 s after the cast he answers
     (158161, 158162, 158176, 158177) and 7 s after it Radu judges (158186; for the buzzbing 158185, which does "Use
     Radu's illusions", 6583). With his answer he laughs at the three (Emotes 29) and cries at the buzzbing (31), as

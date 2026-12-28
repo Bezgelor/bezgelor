@@ -74,7 +74,7 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     assert bar_fields(await_packet(:server_show_action_bar, 10_000)) == {7, 138}
   end
 
-  # Recordings: the cage shut and nobody outside it before the talk; 0.6 s after it the other airman stands in the
+  # Recordings: the cage shut and nobody outside it before the talk; a moment after it the other airman stands in the
   # open cage, and from 2.1 s to 4.5 s he walks out to the place of the interrogation.
   test "the airman sits in the cage until Radu is talked to, then walks out of it", %{
     id: id,
@@ -95,7 +95,7 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
     assert airman.spawn_def.only_for == guid
     assert Instance.unseen?(info(zone, guid), caged.entity.guid)
 
-    assert_action(zone, {:timer, {:appear, ^guid}, 600})
+    assert_action(zone, {:timer, {:appear, ^guid}, 200})
     assert_action(zone, {:timer, {:walk_out, ^guid}, 2_100})
     assert eventually(fn -> by?(zone, @interrogation) end, 6_000)
   end
@@ -441,12 +441,12 @@ defmodule BezgelorWorld.Quest.ShowAndTellTest do
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
 
-  # The handle of VisualEffect 314 put on the unit (ServerSpellVisualListAdd).
+  # The handle of VisualEffect 10754 put on the unit (ServerSpellVisualListAdd).
   defp visual(unit) do
     assert_receive {:sent, :server_spell_visual_list_add, data, :ok}, 2_000
 
     case BezgelorProtocol.PacketReader.new(data) |> bits([32, 32, 32, 17]) do
-      [1, handle, ^unit, 314] -> handle
+      [1, handle, ^unit, 10_754] -> handle
       _the_effects_a_unit_is_created_with -> visual(unit)
     end
   end
