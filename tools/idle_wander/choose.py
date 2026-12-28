@@ -22,6 +22,8 @@ import captured  # noqa: E402
 
 KINDS = os.path.join(captured.HERE, 'kinds.json')
 STANDS = os.path.join(captured.HERE, 'stands.json')     # who was picked and has no way to go (generate.py)
+WALKS = os.path.join(captured.DATA, 'idle_wander.json')
+NO_WAY, NOWHERE = 'no way to go', 'no way to go, close by neither'      # the reasons there: in the circle of its kind, and in a small one too
 PROPS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'zone', 'scene_props.ex')
 SCRIPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'scripts')
 OPEN_WORLDS = (22, 51, 426, 870, 990, 1061, 1387)     # World.tbl type 0, flags 0, with captured units
@@ -101,6 +103,10 @@ NAMED = 'our choice: named'
 CLOSE_BY = 4.0              # people who find no way in their circle are tried in one of so many metres (generate.py)
 THREE_QUARTERS = 0.75
 PEOPLE_CROWD = 40           # so many people may walk in sight of one place, however many animals do
+# Last of all (`fuller`): the limits above are this project's caution, not the client's. With everybody counted once so many may walk in sight of one
+# place, of which animals and monsters leave room for PEOPLE_CROWD people.
+FULL = 150
+CLOSE = 'our choice: close'     # who has no way to go in the circle of its kind gets one of CLOSE_BY metres
 # People for whom the client plays something while they rest (Creature2.creature2ActionSetId), or to whom we give it
 # (creature_visual_effects.json): read by hand, they stand.
 AT_REST = frozenset({
@@ -110,23 +116,36 @@ AT_REST = frozenset({
     17623, 27457, 51111, 22015, 20694,      # shoot, take aim or hold a guard up
     41287, 20005, 40651, 40539,             # talk without end
     34557, 17057, 17058, 17060, 29922})     # kneel, wounded or in tears
-# Read by hand after all passes, and asked last (`Rules.by_hand`): they stand, whichever pass chose them, and nobody else walks for them.
+# Read by hand after all passes, and asked after them (`Rules.by_hand`): they stand, whichever pass chose them, and nobody else walks for them.
 STILL = frozenset({
     28023, 45002, 29448,                    # quest givers by their row, though it names no quest; a guard of a sickbay
     23307, 10845, 10846, 12658, 38606,      # crouch, dance, or strike a pose at rest
     22076, 49586, 30482, 46284,             # sit; perched birds
     26326, 26630, 27311, 32901, 30055, 26549, 32858, 33821,  # lie on the ground until somebody comes near
+    17055,                                  # lies wounded
+    38973, 38974, 38976, 38978, 38981, 40102, 40104, 40110,      # wear the sign of the injured; the others of their field lie wounded
     24168, 37858,                           # wait below the ground
     27465, 30374, 31931, 38609, 29540,      # hold a spell or hover at it
     40161, 51153, 52228,                    # at work on their knees, stunned or caught
     47936, 47850, 59435,                    # carries a crate, digs in the trash, points at something
     41288, 40546, 40547, 40617, 54326,      # listens to one who talks without end; before a receptionist, servants, a sales desk
     58947, 58949, 58955, 58958, 58960,      # two talks of three
-    45584, 45585, 47999, 48000, 29947, 29949, 37359, 37360, 69376, 69377, 30701, 51129})     # in a talk of two
+    45584, 45585, 47999, 48000, 29947, 29949, 37359, 37360, 69376, 69377, 30701, 51129,      # in a talk of two
+    *range(54824, 54830), *range(54834, 54846), *range(54850, 54856)})     # the squirg's soldiers in The Defile (squirg_attack.ex names the ranges)
 # The same for one of a kind at its place (world, x, z).
 STAYS = frozenset({
     (51, 4617.5, -2539.0), (51, 4648.3, -2522.4), (51, 3800.5, -3919.2), (51, 4725.4, -2217.2), (51, 4726.5, -2216.8),
-    (1061, 2494.6, -197.4), (1061, 2342.5, -332.7),                         # in a staged fight
+    (51, 4258.1, -2384.0),                                                  # sits on a chair
+    (51, 4210.2, -1678.6), (51, 4308.9, -1555.6),                           # listens to one who talks without end; in a talk of three
+    (22, -3469.3, -3746.1), (22, -3348.5, -3719.7), (22, -3493.1, -3226.1),      # in a talk of two
+    (51, 2520.0, -1352.6), (51, 2530.4, -1340.5), (51, 2571.3, -1373.9),    # in a cage
+    (51, 3211.7, -4211.1), (51, 1158.7, 179.1),                             # over a captive, in a brawl
+    (51, 4379.7, -4291.1), (51, 4503.3, -3593.5), (51, 4772.2, -3759.2),    # perched
+    (990, -69.5, -3515.6), (990, -41.9, -3511.9), (990, -49.1, -3516.4),    # a stampede that harms who is in its way
+    (22, 2432.7, -2866.1), (22, 2393.2, -2636.4),                           # at terminals
+    (22, 1219.4, -3130.8), (22, 1277.0, -3128.5), (22, 1241.7, -3126.9), (22, 1245.0, -3129.2),      # in a talk of two
+    (1061, 2494.6, -197.4), (1061, 2342.5, -332.7), (1061, 2467.7, -198.8), (1061, 2343.0, -319.5),      # in a staged fight
+    (990, 95.4, -3414.8), (990, 270.6, -3501.6),
     (51, 2149.5, 868.2), (51, 4072.1, -3339.1), (51, 4104.6, -3398.0),      # over a captive
     (51, 5134.1, -1985.8), (51, 5135.7, -1984.2),                           # round a foreman
     (22, 1222.1, -3128.2), (22, 1273.4, -3126.1), (990, -557.5, -3270.0),   # in a talk of two
@@ -148,7 +167,7 @@ ALONE = re.compile(r'\b(quest\w*|[qma]\d{3,4}|t7428|pe\d+|\w+ cbc|target|giver|\
                    r'artifact weapons|adventure hub|trial of devotion|maggs s maimers|stub|instructor|d\d m?f?\w*|meleedps|rangeddps)\b', re.I)
 # Birds over Greenfield Estate that the animals on the ground there leave no room for: they fly all the same, by our choice.
 BIRDS = frozenset({24108, 24109})           # Ripbeak Slayer, Ripbeak Skyhunter
-FIGURES = {NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
+FIGURES = {CLOSE: {'home': OURS_HOME, 'units': 0, 'radius': CLOSE_BY}, NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
 # Our choice: the small animals of the CRITTERS and all jabbits scurry: short rests, and faster than their model's walk (creature_wander.ex).
@@ -574,7 +593,7 @@ class Rules:
         if STAGED.search(words) or id(unit) in self.talking or around.key(unit) in self.audience or unit['race'] in ROOTED or \
                 (unit['world'], round(unit['position'][0], 1), round(unit['position'][2], 1)) in FOUGHT:
             return None
-        if (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name) and name not in GROUPS:
+        if self.strong(unit):
             return None
         if unit['race'] in EFFECTS or THINGS.search(name) or TRADES.search(name) or PLACED.search(name) or \
                 re.search(r'\bburrow', words, re.I):
@@ -590,6 +609,13 @@ class Rules:
         if FOLK.search(name) or name in GROUPS:
             return OTHERS
         return POST if side or GUARDS.search(name) or RANKS.search(name) else OTHERS
+
+    def strong(self, unit):
+        """Is it for a group (a boss is marked [BAM]), and neither a guard nor one of GROUPS? It walks where its kind was seen walking, never
+        by our choice."""
+        row, name = self.table[unit['creature']], unit['name']
+        return '[BAM]' in (row.get('description') or '') or \
+            (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name) and name not in GROUPS
 
     def wild(self, unit):
         """Is it a plain monster or animal of which three quarters walk: no people, no guard by its name or its row, and neither its
@@ -615,6 +641,22 @@ class Rules:
         if own and (moved or wild) or moved and not wild:
             return kind, max(self.share(unit), HALF)
         return kind, 1.0 if kind == NAMED else THREE_QUARTERS
+
+    def beast(self, unit):
+        """(the kind of our choice, or None for the figures of its own, and the share of its camp that walks) of an animal or a monster that
+        may walk by the rules of the first passes, or None."""
+        if unit['race'] in PEOPLE:
+            return None
+        if self.stands(unit) is None:
+            share = self.share(unit)
+            if share < 1 and self.strong(unit):
+                return None
+            return OTHERS if share < 1 else None, share
+        small = self.critter(unit)
+        if small:
+            return small, 1
+        kind = self.may(unit)
+        return kind and (kind, THREE_QUARTERS if self.wild(unit) else HALF)
 
     def critter(self, unit):
         """The kind of a small animal of the CRITTERS that stands and may move by our choice, or None: neither what its kind did, nor
@@ -815,18 +857,55 @@ def lookers(rules, units, walkers, stuck):
 
 
 def people(rules, units, walkers, stuck):
-    """The people who walk besides `walkers`, by our choice (`Rules.person`), after all others, so that nobody else's walk changes: of each
+    """The people who walk besides `walkers`, by our choice (`Rules.person`), and the BIRDS, who fly although it is crowded below them."""
+    folk, there = ([u for u in us if u['race'] in PEOPLE] for us in (units, walkers))
+    out = asked(rules, folk, there, stuck, rules.person, lambda spots, walk: Crowd(spots, walk, PEOPLE_CROWD))
+    birds = [u for u in units if u['creature'] in BIRDS and all(u is not w for w in walkers) and rules.may(u)]
+    rules.chose = {**rules.chose, **{id(u): OTHERS for u in birds}}
+    return out + birds
+
+
+def fuller(rules, units, walkers, stuck, still=()):
+    """Who walks besides `walkers` when FULL may walk in sight of one place, everybody counted once; nobody else's walk changes. First the
+    animals and monsters that have no way to go in the circle of their kind and may have one close by (people had their try): their kind is
+    CLOSE from then on, and they are among `walkers` already.
+    Then the animals, monsters and people whom the lower limits of the passes before kept standing, or the small share of their camp. All
+    other rules stay as they were."""
+    none, close = close_by()
+    there = [u for u in walkers if around.key(u) not in stuck and around.key(u) not in close]
+    those = [u for u in walkers if around.key(u) in none | close and u['race'] not in PEOPLE
+             and rules.kind(u)[0] not in (POST, NAMED) and not QUICK.match(rules.kind(u)[0]) and not rules.strong(u)]
+    seen = Full(there + those, there)
+    for u in sorted(those, key=lambda u: zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode())):
+        if seen.room(u):
+            rules.chose[id(u)] = CLOSE
+            if around.key(u) not in stuck:
+                seen.add(u)
+
+    def who(u):
+        kind = rules.person(u) or rules.beast(u)
+        # Three quarters of every camp, also of the kinds of which the archive saw a smaller part moving: our choice, a line of its own.
+        kind = kind and (kind[0], max(kind[1], THREE_QUARTERS))
+        return kind
+    return asked(rules, units, walkers, stuck, who, Full, still)
+
+
+def asked(rules, units, walkers, stuck, who, crowd, still=()):
+    """Who walks besides `walkers`: `who` gives the kind each one may walk as and the share of its camp that does. After all others, so that nobody
+    else's walk changes: of each
     camp as many as its share wants, those counted who walk already. One always stands: of two or more of a camp, and of the posts nearer to
-    each other than PAIR; and of two posts within half of that only one walks. None where PEOPLE_CROWD people walk in sight of one place,
-    each counted once. Where one has no way to go (`stuck`) the next of its camp is asked. The BIRDS fly too. The kind of each is in `rules.chose` from then on."""
+    each other than PAIR; and of two posts within half of that only one walks. None where it is a
+    `crowd`. Where one has no way to go (`stuck`) the next of its camp is asked. The kind of each is in `rules.chose` from then on.
+    Who is `still` (read by hand) stands, and counts in its camp as one that walks: nobody walks in its place."""
     rules.by_look = True
     taken = {id(u): around.key(u) not in stuck for u in walkers}
-    those = {id(u): rules.person(u) for u in units if id(u) not in taken and (rules.speed(u) and rules.table[u['creature']][
+    those = {id(u): who(u) for u in units if id(u) not in taken and (rules.speed(u) and rules.table[u['creature']][
         'creature2ModelInfoId'] or rules.looked(u['creature']))}
     those = {i: p for i, p in those.items() if p}
     groups, turns = collections.defaultdict(list), []
-    for u in units:
-        if id(u) in those or id(u) in taken and u['race'] in PEOPLE:
+    rests = {id(u) for u in still}
+    for u in [*units, *still]:
+        if id(u) in those or id(u) in taken or id(u) in rests:
             groups[(u['world'], u['name'])].append(u)
     for _, group in sorted(groups.items()):
         for camp in camps(group):
@@ -834,11 +913,14 @@ def people(rules, units, walkers, stuck):
             if not left:
                 continue
             share = max(those[id(u)][1] for u in left)
-            want = min(len(picked(camp, share, 'people')), max(len(camp) - 1, 1)) - sum(taken.get(id(u), False) for u in camp)
+            most = len(camp) if share == 1 else max(len(camp) - 1, 1)
+            # (rounded down for all but the people: a camp whose share walks already gets nobody more)
+            some = len(picked(camp, share, 'people')) if camp[0]['race'] in PEOPLE else math.floor(len(camp) * share + 1e-9)
+            want = min(some, most) - sum(taken.get(id(u), False) or id(u) in rests for u in camp)
             first = {id(u) for u in picked(left, want / len(left), 'people')} if want > 0 else set()
             turns.append([want, sorted(left, key=lambda u: id(u) not in first)])
-    walk = [u for u in walkers if taken[id(u)] and u['race'] in PEOPLE]
-    seen, posts = Crowd(walk + [u for _, left in turns for u in left], walk, PEOPLE_CROWD), collections.defaultdict(list)
+    walk = [u for u in walkers if taken[id(u)]]
+    seen, posts = crowd(walk + [u for _, left in turns for u in left], walk), collections.defaultdict(list)
     kind_of = lambda u: those[id(u)][0] if id(u) in those else rules.chose.get(id(u))      # noqa: E731
     cell = lambda u: tuple(int(u['position'][i] // PAIR) for i in (0, 2))      # noqa: E731
     for u in units:
@@ -873,10 +955,9 @@ def people(rules, units, walkers, stuck):
                     paces.add(id(u))
                 break
         turns = [t for t in turns if t[0] > 0 and t[1]]
-    birds = [u for u in units if u['creature'] in BIRDS and id(u) not in taken and rules.may(u)]
-    rules.chose = {**rules.chose, **{id(u): those[id(u)][0] for u in out}, **{id(u): OTHERS for u in birds}}
+    rules.chose = {**rules.chose, **{id(u): those[id(u)][0] for u in out if those[id(u)][0]}}
     rules.by_look = False
-    return out + birds
+    return out
 
 
 class Crowd:
@@ -904,6 +985,32 @@ class Crowd:
     def add(self, u):
         for v in self._near(u):
             self.count[id(v)] += 1
+
+
+class Full(Crowd):
+    """Everybody who walks in sight of each place, once; an animal finds room while PEOPLE_CROWD of the FULL places are kept for people."""
+
+    def __init__(self, spots, walkers):
+        self.people = collections.Counter()
+        super().__init__(spots, walkers, FULL)
+
+    def room(self, u):
+        kept = 0 if u['race'] in PEOPLE else PEOPLE_CROWD
+        return all(self.count[id(v)] + max(kept - self.people[id(v)], 0) < self.most for v in self._near(u))
+
+    def add(self, u):
+        super().add(u)
+        if u['race'] in PEOPLE:
+            for v in self._near(u):
+                self.people[id(v)] += 1
+
+
+def close_by():
+    """The keys of the units that found no way to go in the circle of their kind: (who stands, who walks CLOSE by its spot)."""
+    with open(STANDS) as f:
+        none = {(int(w), *row[:4]) for w, rows in json.load(f)['worlds'].items() for row in rows if row[4] in (NO_WAY, NOWHERE)}
+    with open(WALKS) as f:
+        return none, {(int(w), *row[:4]) for w, rows in json.load(f)['worlds'].items() for row in rows if row[4] == CLOSE}
 
 
 def stuck():
@@ -937,23 +1044,28 @@ def chosen():
         rules.camps = [*rules.camps, *((camp, few, None) for camp, few in half)]
         why['of the part of its kind that stood'] += len(some) - len(walk)
         out += walk
+    none = stuck() | close_by()[1]        # to all but the last pass who walks close by has no way to go
     more = ours(rules, [u for u in units if u['world'] in OPEN_WORLDS], out)
     why['stands by its kind or at a post, and walks by our choice'] = len(more)
     out += more
-    asked = neighbors(rules, out, stuck())
+    asked = neighbors(rules, out, none)
     why['asked in place of one without a way to go'] = len(asked)
     out += asked
-    small = critters(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
+    small = critters(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, none)
     why['small animals players catch, by our choice'] = len(small)
     out += small
-    late = lookers(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
+    late = lookers(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, none)
     why['at the speed of their look'] = len(late)
     out += late
-    folk = people(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
+    folk = people(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, none)
     why['people who stood, by our choice'] = len(folk)
     out += folk
     walk = [u for u in out if not rules.by_hand(u)]
     why['who stands by the lists read by hand'] = len(out) - len(walk)
+    wide = [u for u in units if u['world'] in OPEN_WORLDS]
+    full = fuller(rules, [u for u in wide if not rules.by_hand(u)], walk, stuck(), [u for u in wide if rules.by_hand(u)])
+    why['whom the lower limits kept standing'] = len(full)
+    walk += full
     why['wanders'] = len(walk)
     return rules, walk, why
 
