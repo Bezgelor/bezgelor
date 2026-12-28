@@ -190,6 +190,8 @@ Within each area the most gameplay-relevant entries come first.
   as for a row's own delayTime. Basis: docs/research/2026-12-24-missile-proxies.md. Where: `spell/hit_timing.ex`
   `proxy_timing/3`, `spell/caster.ex` `missile_delay/4`. Status: derived (the wait; missileSpeed from one recording),
   designed (the exceptions).
+- **A missile flies a minute at most** (2026-12-28). No shot of the game changes: the slowest missile the server waits for
+  takes 40 s over the view range (200 m at 5 m/s). Where: `spell/missile.ex` `@longest_ms`. Status: designed.
 - **A missile's hit lands when the missile arrives**: a Damage, Heal,
   DistanceDependentDamage, DistributedDamage, HealShields or DamageShields row
   with Spell4Effects flags 0x1, of a spell with a first client missile, takes
