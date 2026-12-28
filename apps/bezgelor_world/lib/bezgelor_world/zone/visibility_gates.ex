@@ -78,10 +78,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   the next state the zone does not have. So do gates on another path (52).
 
   The zone indexes its creatures' gates when it loads (`index/1`, the creature ids that
-  have one; `checklist_index/1`, those with a gate on a checklist bit) and works out, for a
-  player's quest log, which of its units that player does not see (`hidden/3`,
-  `checklist_hidden/3`). A gated unit the player needs now, whose copy for the player's step
-  the zone does not have, stays in view (`stand_ins/3`).
+  have one; `checklist_index/1`, those with a gate on a checklist bit and the units whose spawn entry names one) and
+  works out, for a player's quest log, which of its units that player does not see (`hidden/3`, `checklist_hidden/3`).
+  A gated unit the player needs now, whose copy for the player's step the zone does not have, stays in view
+  (`stand_ins/3`).
+
+  An entry of `designed_scenery.json` can name the gate of its one unit (`prerequisite_id`, a Prerequisite.tbl row of quest
+  conditions), for units of one creature that show at different steps: the three Trained Ravenok (33660) beside Dio, one for
+  each Escaped Ravenok returned (12414 to 12416: at least 1, 2 and 3 of "Raving Ravenok", 6597, or the quest achieved or
+  completed). Such an entry's creature has no gate on its own bit.
 
   A few units have no visibility prerequisite in their Creature2 row but are shown only past a
   quest step all the same (`@designed`): the unit stands for a state of the world the player has
@@ -698,7 +703,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   The checklist gates of `zone_creatures`: `creature_id => prerequisite_id` for a creature whose
   gate reads its own bit (`checklist_gate/1`), and `{:unit, unit_id} => {prerequisite_id, index}`
   for a unit that follows the unit it stands on (`follower_gate/1`): every unit of that creature
-  within #{@follow_radius} m of a unit its gate's objective counts, whose index it reads.
+  within #{@follow_radius} m of a unit its gate's objective counts, whose index it reads. A unit whose own
+  entry names a prerequisite (`prerequisite_id` of a designed spawn) has that one, with no index.
   """
   @spec checklist_index(map()) :: %{
           (non_neg_integer() | {:unit, non_neg_integer()}) =>
@@ -719,7 +725,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           into: %{},
           do: {id, gate}
 
-    for id <- ids, gate = follower_gate(id), gate != nil, reduce: own do
+    placed =
+      for {unit_id, %{spawn_def: %{prerequisite_id: gate}}} when is_integer(gate) <- creatures,
+          into: own,
+          do: {{:unit, unit_id}, {gate, nil}}
+
+    for id <- ids, gate = follower_gate(id), gate != nil, reduce: placed do
       acc -> Map.merge(acc, follow(creatures, ids, id, gate))
     end
   end
@@ -768,7 +779,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @doc """
   The units of `zone_creatures` a player with quest log `log` does not see by their checklist gate
   (`checklist_index/1`): the gate read with the unit's own index, as ServerEntityCreate sends it
-  (its spawn's, 0 when it has none; none from 32 up), or a follower's with its unit's index.
+  (its spawn's, 0 when it has none; none from 32 up), or a follower's with its unit's index; one its spawn entry names
+  is read with none.
   """
   @spec checklist_hidden(map(), map(), struct()) :: MapSet.t()
   def checklist_hidden(%{creatures: creatures} = zone, gates, %QuestLog{} = log)

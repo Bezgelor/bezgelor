@@ -715,6 +715,7 @@ SCRIPT_SPAWNED = {
     # recording and a client test).
     (21009, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once the Avatar Control Panel is used',
     (21571, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once Purifier Mark I (21009) is dead',
+    (33665, 6597): 'BezgelorWorld.Scripts.RavingRavenok spawns her once the bait lies on the Bait Rock (GitHub #3847)',
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',

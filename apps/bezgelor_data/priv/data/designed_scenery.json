@@ -11194,6 +11194,263 @@
   },
   {
    "world_id": 22,
+   "creature_id": 33660,
+   "entity_type": 10,
+   "position": [
+    -2475.38,
+    -763.84,
+    -2936.15
+   ],
+   "rotation": [
+    -0.06,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21559,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "A Trained Ravenok of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned one Escaped Ravenok: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 45642, with its facing. The gate is Prerequisite 12414, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12414
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33660,
+   "entity_type": 10,
+   "position": [
+    -2472.07,
+    -763.83,
+    -2936.16
+   ],
+   "rotation": [
+    0.002,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21559,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "A Trained Ravenok of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned two: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 45643, with its facing. The gate is Prerequisite 12415, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12415
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33660,
+   "entity_type": 10,
+   "position": [
+    -2468.44,
+    -763.71,
+    -2936.16
+   ],
+   "rotation": [
+    0.005,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21559,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "A Trained Ravenok of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned three: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 45644, with its facing. The gate is Prerequisite 12416, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12416
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33552,
+   "entity_type": 0,
+   "position": [
+    -2487.98,
+    -763.54,
+    -2954.66
+   ],
+   "rotation": [
+    -1.362,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 23775,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "Fluffy, the blue bird of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned four: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 25862, with its facing. The gate is Prerequisite 12417, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12417
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33550,
+   "entity_type": 0,
+   "position": [
+    -2487.05,
+    -763.82,
+    -2950.29
+   ],
+   "rotation": [
+    -1.362,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 27261,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "Coco of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned five: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 25861, with its facing. The gate is Prerequisite 12418, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12418
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33549,
+   "entity_type": 0,
+   "position": [
+    -2486.19,
+    -763.95,
+    -2946.21
+   ],
+   "rotation": [
+    -1.362,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 27260,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "Goldy, back in the camp of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has subdued Goldy (the quest achieved or completed): in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 25860, with its facing. The gate is Prerequisite 12299, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12299
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33520,
+   "entity_type": 10,
+   "position": [
+    -2478.4,
+    -763.84,
+    -2935.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 26782,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "The bucket of Splorg Bait beside Dio, before and during 'Raving Ravenok' (6597, Ellevar; GitHub #3847): no capture has it. Its client gate is Prerequisite 12205. The place is read off a recording (https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) and Jabbithole's sightings, within half a metre.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33521,
+   "entity_type": 10,
+   "position": [
+    -2478.4,
+    -763.0,
+    -2935.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21886,
+   "faction1": 1002,
+   "faction2": 1002,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "The Splorg Bait in the bucket beside Dio, before and during 'Raving Ravenok' (6597, Ellevar; GitHub #3847): no capture has it. Its client gate is Prerequisite 12205. The place is read off a recording (https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) and Jabbithole's sightings, within half a metre.",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33526,
+   "entity_type": 10,
+   "position": [
+    -2478.5,
+    -763.84,
+    -2934.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21886,
+   "faction1": 1002,
+   "faction2": 1002,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "The alert Splorg Bait beside Dio, before and during 'Raving Ravenok' (6597, Ellevar; GitHub #3847): no capture has it. Its client gate is Prerequisite 12205. The place is read off a recording (https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) and Jabbithole's sightings, within half a metre.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33527,
+   "entity_type": 10,
+   "position": [
+    -2481.6,
+    -763.84,
+    -2937.4
+   ],
+   "rotation": [
+    -0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21886,
+   "faction1": 1002,
+   "faction2": 1002,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "The sneezing Splorg Bait beside Dio, before and during 'Raving Ravenok' (6597, Ellevar; GitHub #3847): no capture has it. Its client gate is Prerequisite 12205. The place is read off a recording (https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) and Jabbithole's sightings, within half a metre.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
    "creature_id": 53556,
    "entity_type": 8,
    "position": [

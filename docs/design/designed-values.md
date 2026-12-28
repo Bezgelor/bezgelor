@@ -9146,22 +9146,68 @@ first; everything after them is ours and gives way to any recording of the event
   shows an amount). They pay money without a line, and another character currency a quest pays (Quest2Reward type 3, such as
   Crafting Vouchers) has no line either: no recording of them was found. Status: reference (order and lines), derived (the
   rounding), guess (no line for the others).
-- **Raving Ravenok's catch and return (6597, QuestObjective 12876; GitHub #2260).** "Catch Escaped Ravenok using
-  Splorg Bait at Mistymurk Shore and return them to Dio" is the step of its script (`Scripts.RavingRavenok`,
-  `use BezgelorWorld.Script, objectives:`); a kill or a use of a ravenok does not do it. Derived from the client
-  tables: the quest ability Spell4 36683 "Throw Splorg Bait - Q6597 Obj0" (cast group TargetGroup 4305, the
-  objective's own; 30 m, its targetMaxRange), granted by no table; a stack of Spell4 37625 "Slowed - Q6597" ("You're
-  slowed by the trailing Ravenok!") for each caught ravenok, and at most 5 trailing (the bait's cast prerequisite
-  12422: fewer than 5 stacks); the return place WorldLocation2 25807, which the objective's text links. Designed,
-  with no recording to check against: the return counts within 15 m of that place (`ObjectiveRules`' floor for a map
-  marker; it takes in Dio, 8 m away) and counts every trailing ravenok at once; the bait (Creature2 32499) lies 3 s
-  before the ravenok follows; the ravenok run 3 m behind the player and 1.5 m apart, at 9 m/s, checked every 0.5 s; the
-  caught ravenok leaves only that player's view, comes back when its copy goes, and stops fighting; leaving the world
-  or the quest lets them go, dying does not. The slow's row is a Snare until removed on the primary target of a spell
-  for yourself or an ally: such a row (37625 and 38060) lands on the player who casts it (`Spell.AuraEffects`), where
-  crowd control otherwise needs a hostile target. Of the nine timed ones only the Webbed Wood's two (45479 and 46021)
-  do. Status: to confirm. Where:
-  `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
+- **Raving Ravenok's catch and return (6597, QuestObjective 12876; GitHub #2260, #3847).** The step is its script's
+  (`Scripts.RavingRavenok`, `use BezgelorWorld.Script, objectives:`); a kill or a use of a ravenok does not do it. Sources: the
+  client's tables, and two recordings of the whole quest
+  ([BezScemy, 2016](https://www.youtube.com/watch?v=dLfSKeKixrU&t=1140),
+  [Ghost Ravenstorm, 2018](https://www.youtube.com/watch?v=jI__2rhHVUw&t=10310)).
+  - From the client: the quest ability Spell4 36683 (cast group TargetGroup 4305, the objective's own; 30 m), granted by no
+    table; a stack of Spell4 37625 "Slowed - Q6597" for each ravenok that follows, at most 5 (the bait's cast prerequisite
+    12422); texts 299369 (how to throw) and 574501 (leashed already; in the recording of 2016, at 22:27, it
+    also comes as the player aims at a ravenok they lead themselves); the places beside Dio, WorldLocation2 45642 to 45644,
+    25862 and 25861: reference.
+  - From the recordings: the shore's own ravenok is led, for everybody to see, on a rope that is there 0.9 s after the throw; the
+    bait lies before it at 1.65 s, it bites at 2.3 s and the bait bursts at 2.8 s; at 5 s it turns friendly, follows and slows.
+    At Mistymurk Road (zone 4289) the slow ends, each runs to its own place and counts there: reference (within 0.25 s).
+  - The rope is Spell4 80454 "Mammodin Tied Off", another quest's: the client's one spell with the thin hanging rope the
+    recordings show (Rope_01_TAN), from the ravenok's chest to the player's head: derived. In the recordings it ends in the player's
+    hand, as the client's missile 4596 has it, which no spell of the client names. The client draws a rope while its
+    cast is open and the server holds a cast open for a minute at most, so it is cast again every 59.5 s: designed. The bite is the
+    family's own auto-attack (28704): a guess.
+  - The bait bursts under Spell4 36700 "Generic Target Gib - Instant Kill", cast by the player: the recording of 2018 shows its
+    number (1236862) at 2:54:17: derived.
+  - The birds in the camp: a Trained Ravenok (33660) for each of the first three returned, then Fluffy (33552), Coco (33550) and,
+    after Goldy, the Goldy of the camp (33549), as in both recordings. Their gates are Prerequisites 12414 to 12418 and 12299,
+    which no client table names: derived (`prerequisite_id` in `designed_scenery.json`). Runt, with whom the race of #3262 starts,
+    is not there.
+  - How to throw is told once a stay, as the player first comes within the step's circle on the shore (110 m round WorldLocation2
+    25805). One recording has it on the first way to the shore and not on the later four, the other on the second way, the first
+    having passed the circle by: derived.
+  - Designed: the ravenok run 3 m behind the player and 1.5 m apart, at 9 m/s, and at 14 m/s when more than 12 m behind, checked every 0.5 s, and each
+    runs up only once it is 2 m farther from the player than its place in the line; the thrown bait lies 2 m before the ravenok;
+    the text on how to throw shows for 5 s; a throw without a target takes the nearest ravenok within 30 m that nobody leads; two that arrive together
+    count 0.3 s apart; they also go to their places within 15 m of WorldLocation2 25807, wherever the client puts the zone's edge;
+    a ravenok that follows and is more than 80 m from its player is let go, and so are all of who logs out, leaves the world or the quest. Dying does
+    not by itself. One let go or returned is back on the shore after its respawn time,
+    wild as before.
+  - The slow's row is a Snare until removed on the primary target of a spell for yourself or an ally: such a row (37625 and 38060)
+    lands on the player who casts it (`Spell.AuraEffects`), where crowd control otherwise needs a hostile target. Of the nine timed
+    ones only the Webbed Wood's two (45479 and 46021) do.
+  Status: guess (the bite); the rest as marked. Where: `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`),
+  `Zone.VisibilityGates`, `designed_scenery.json`, test/quest/raving_ravenok_test.exs.
+- **Goldy gives up (6597, QuestObjective 12906; GitHub #3847).** The Veggie Bait (33669) is placed on the Bait Rock (60069, a 2 s
+  cast) and Goldy (33665) comes for it. Sources: as the entry before.
+  - From the client: the rock's spell (34512) keeps it busy for 33 s, so another player's bait waits that long (Spell4Effects 179989,
+    SetBusy): reference.
+  - The bait falls 2.2 m in 0.3 s and a burst of earth goes up (VisualEffect 15253, of Spell4 34748 "Shoot Veggie", which another
+    quest of Ellevar has): derived.
+  - From the recordings: the bait falls on the rock 0.5 s after the cast; Goldy comes from the trees and attacks who placed it; the
+    bait runs off 3.2 s after the cast; Goldy does not die, is a friend at once, runs home to the camp 1.1 s later and gets a
+    fifth of her health back each second: reference. Where she comes from (WorldLocation2 45684) and where the bait runs to
+    (45685): derived; no table names the rows, and Jabbithole's sightings of both units lie on the way.
+  - At what health: below 25 %. She was still fighting at 52 %, and had given up at 15 % and at 11 %: a guess between
+    those.
+  - Her abilities (Tooth and Nail, Headbutt, Gastrolith) are those of her archived page, and the Escaped Ravenok has the same three
+    from its own: derived (`creature_abilities.json`). Tooth and Nail is held back: it hits 50 ms after its telegraph appears
+    (`CreatureAbilityRotation.unwarned?/1`). Gastrolith's Proxy row (177254) names its spell, 70078, in dataBits02 only;
+    `spell_effect_overrides.json` gives it in dataBits00, where the server reads it: derived.
+  - Designed: that she sets out 1.6 s after the cast, at 10.5 m/s, and leaves the fight more than 80 m from where it began; that
+    the bait runs off at 8 m/s and is gone 8 s after the cast; that each player's bait brings a Goldy of their own, whom
+    everybody sees and can fight; that everybody who fought her and is at the step gets it; that nobody gets experience for her;
+    that she goes once she leaves a fight without giving up, when a check every 60 s finds her out of combat, when her
+    player leaves the world, or when that player, before she has given up, gives the quest up or has the step done by another Goldy; and that the rock takes
+    no second bait from that player until she is gone.
+  Status: guess (the health at which Goldy gives up); the rest as marked. Where: `Scripts.RavingRavenok`, test/quest/raving_ravenok_test.exs.
 - **The Friendmaker tazer (#3750): "Get Along Little Dawngrazer" (7191, step 13189, Malgrave, both factions).** What the step's
   tool, Spell4 38856, does to the grazer it is used on. Sources: the client's tables, and two recordings with fourteen uses ([smiley](https://www.youtube.com/watch?v=ZGm9nq6pU8Q&t=32), [Kirsti, 2015](https://www.youtube.com/watch?v=zj7Ykms7Klo&t=767)).
   Where: `Scripts.FriendmakerTazer`, `tools/designed_spawns/generate.py` (`SIGHTED_QUEST_UNITS`, `SIGHTED_RINGS`),

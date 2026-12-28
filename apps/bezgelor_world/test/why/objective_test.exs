@@ -243,6 +243,13 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     end
   end
 
+  test "Raving Ravenok's Goldy: the bait, the rock and when it counts" do
+    log = QuestLog.new([%{id: 6597, state: 1, flags: 2, objectives: [5, 0], reset: nil}])
+    {:ok, result} = Objective.explain(6597, 1, snap(%{log: log}))
+    assert first_step(result).counts =~ "Bait Rock"
+    assert first_step(result).counts =~ "gives up the fight"
+  end
+
   describe "a step in progress" do
     test "Calling the Arkship: the talk with Nanci counts when her scene ends" do
       {:ok, result} = Objective.explain(4926, 0, snap(%{log: in_progress(4926), world_id: 51}))
