@@ -5955,9 +5955,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # SetBusy: other players cannot activate the creature until the row's duration is over (or the
   # default window, Spell.UnitEffects). The timer names the incarnation it was set for.
+  # A unit whose use sends an escort off is free for the next player: each gets an escort of their own.
   defp apply_state_action(state, guid, {:set_busy, unit_id, busy?, duration_ms}) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
-      %{} = creature ->
+      %{entity: %{creature_id: creature_id}} = creature ->
+        busy? = busy? and not BezgelorWorld.Escorts.starts_on_use?(creature_id)
+
         if busy? do
           ms = if duration_ms > 0, do: duration_ms, else: UnitEffects.default_busy_ms()
 

@@ -7538,7 +7538,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   only such quest of the tables).
   `Scripts.Escorts` walks them, one copy of the unit per player, with the
   creature mover (`{:move_to, ...}` point by point) at the unit's model's
-  walkLand times its MoveSpeedMultiplier (derived). Ours: (1) **start**: the
+  walkLand times its MoveSpeedMultiplier (derived; one is measured on a
+  recording, rule 11). Ours: (1) **start** (but for an escort that starts by
+  the use of its unit, rule 10, which starts and starts again only so): the
   quest accepted, the objective open, the required objectives before it done
   (5101's escort row is not marked sequential, but the tank is stuck until
   the honey is cleared), and the player within **40 m** of the route's start
@@ -7564,7 +7566,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`escort_fail_range`; a watch: leaves 250 m of its end), dies, logs out or
   leaves the zone, or drops the quest, or the unit dies; the objective stays
   open and the escort starts again when the player comes back; (4) at the
-  last point the objective is done and the unit stays **3 s**
+  last point the objective is done and the unit stays (but in a scene, rule 11) **3 s**
   (`escort_park_ms`), then goes; (5) the unit is passive (it does not leave
   its route to fight) and keeps its faction, so it can be attacked where its
   faction can; (6) **one unit per player**, each credited for its own: the
@@ -7618,7 +7620,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   and a group that the player fights off harmless: one group of two beside the
   walker takes 4 % a second (25 s from full health), two groups 8 % (12 s), and
   the 10 % cap binds from five attackers on. How much damage a group really did
-  to a protected unit is not known: no recording has one fighting a walker.
+  to a protected unit is not known: no recording has one fighting a walker of
+  a protect escort (rule 11 has one of another).
   The walker digs its quest's collect step up: the CollectableUnit that
   objective collects, its count capped at **6**, one at each of six travelled
   points (**1/7 to 6/7** of the route, kept **12 m** clear of an attacker
@@ -7652,11 +7655,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   "Escorting Pack Kurg" meanwhile, which the client's condition for the kurg's
   prompt reads (Prerequisite 20687). At the end the two Supply Handlers speak
   and the parked kurg (56492, gate 6528) stands in the walking one's place.
-  Status: reference (who, the lines, the order, the speed); derived (the
-  ambushes at the spline's events, which fit the times); designed (the
-  attackers **12 m** ahead and **3 m** apart, the farmhands **7 m** and **11 m**
-  behind, unhurt, their blows for show, **10 s** at the end; the kurg's losses
-  are rule 9's). The testers' shortcuts take a
+  Each attacker takes a share of the kurg's health a second, read off its plate
+  in the recording (9.2k, 8.5k and 8.7k of 9.5k after the fights): **0.3 %**,
+  **0.4 %** and Ponteus **1.5 %**, in place of rule 9's 2 %; nothing heals it on
+  the way but the player. An ambush waits until the player is within 25 m of
+  the kurg, ahead or behind. Any player with the quest can inspect the kurg at
+  the ranch at once, though its spell keeps the unit busy for 33 s (ours: each
+  has a kurg of their own); another's kurg on its way cannot be used.
+  Basis of the scene: reference (who, the lines, their order, the speed, the
+  kurg's losses); derived (the ambushes at the spline's events, which fit the
+  times); a guess (which of the client's six "Watch out!" is said, which handler
+  speaks first); designed (the attackers **12 m** ahead and **3 m** apart, the
+  fight looked at every **0.5 s**; the farmhands **7 m** and **11 m** behind,
+  unhurt, running at **7 m/s** to **2 m** from an attacker, their blows for
+  show, and staying **10 s** at the end). Where: `escort_routes.json` `scene`,
+  `scripts/escorts.ex` `ambush/4`, `fight/4`, `along/5`, `arrive/1`. The
+  testers' shortcuts take a
   tester to where the escort starts (`TeleportShortcuts`): `/c tp next` (and
   `quest setup ... next`) with an escort open goes to its route's start (a
   watch: its end; a ride: its vehicle), not the objective's marker, which is

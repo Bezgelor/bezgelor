@@ -770,6 +770,11 @@ defmodule BezgelorWorld.Sweep.Player do
     p = go(p, route.world_id, start)
 
     p =
+      if route.starts_on_use,
+        do: start_holdout(p, %{world: route.world_id, position: start}, route.creature_id),
+        else: p
+
+    p =
       Enum.reduce_while(1..600, p, fn _, p ->
         p = guard(p)
 

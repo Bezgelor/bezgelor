@@ -2614,6 +2614,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp do_objective(s, quest, objective, index, {:escort, route}) do
     start = if route.kind == :watch, do: List.last(route.points), else: hd(route.points)
     s = travel(s, route.world_id, start)
+    s = if route.starts_on_use, do: start_holdout(s, %{world: route.world_id, position: start}, route.creature_id), else: s
     lengths = route.points |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> Knowledge.distance(a, b) end)
     budget = round(Enum.sum(lengths) / BezgelorWorld.Escorts.speed(route) * 1000) + 60_000
     max = BezgelorWorld.Quest.Info.max_progress(objective)

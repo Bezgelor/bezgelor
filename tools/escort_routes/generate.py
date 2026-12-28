@@ -99,8 +99,8 @@ spaced along the route), and only the escorting player can use it. 5064's: 7238 
 `starts_on_use` (derived), for an escort whose objective is SucceedCSI (12) and whose unit has an activate spell of its own
 (Creature2 spell4IdActivate00): it sets out when its player has used that unit, not when they come near. Of the escorts
 only 6604 is one ("Inspecting Supplies", the Pack Kurg).
-`scene` (reference), for an escort a recording of the live game shows (SCENES): who walks along with the unit, who
-ambushes it at which of the spline's own events (Spline2Node `eventId`), what they say, who greets it at the end; and
+`scene` (its basis says what is seen and what is a guess), for an escort a recording of the live game shows (SCENES): who walks along with the unit, who
+ambushes it at which of the spline's own events (Spline2Node `eventId`), what they say, what share of the unit's health each of them takes a second (`maul`), who greets it at the end; and
 the speed measured on the recording (MEASURED_SPEEDS), in place of the model's.
 
     python3 -I tools/escort_routes/generate.py [--data DIR] [--terrain DIR] [--out FILE] [--check] [--report]
@@ -183,23 +183,23 @@ SCENES = {
         # Nibben's Ranch Farmhands, behind the kurg; the first of them speaks.
         'companions': {'creature_ids': [17572, 17572], 'behind': [7.0, 11.0], 'text_id': 157874},
         'ambushes': [
-            {'event_id': 2, 'creature_ids': [17568, 17569], 'text_id': 157881, 'speaker': 'companion'},
-            {'event_id': 3, 'creature_ids': [17568, 17570, 17570], 'text_id': 534213, 'speaker': 'companion'},
-            {'event_id': 4, 'creature_ids': [17566], 'text_id': 175496, 'speaker': 'attacker'},
+            {'event_id': 2, 'creature_ids': [17568, 17569], 'text_id': 157881, 'speaker': 'companion',
+             'maul': 0.003},
+            {'event_id': 3, 'creature_ids': [17568, 17570, 17570], 'text_id': 534213, 'speaker': 'companion',
+             'maul': 0.004},
+            {'event_id': 4, 'creature_ids': [17566], 'text_id': 175496, 'speaker': 'attacker', 'maul': 0.015},
         ],
         'greetings': [{'creature_id': 20397, 'text_id': 175488, 'after_ms': 0},
                       {'creature_id': 20398, 'text_id': 175489, 'after_ms': 4000}],
-        # The parked kurg ("Flavor Vispreq", its gate 6528: the quest achieved or completed) takes the walking one's place.
-        'parked_creature_id': 56492,
-        'provenance': 'reference',
+        'provenance': 'guess',
         'basis': 'A recording of the quest on the live servers (https://www.youtube.com/watch?v=YF28O2IInvY&t=4847): who '
-                 'comes, their names, the lines and the times. That each ambush is at an event of the spline is our reading '
+                 'comes, their names, the lines, the times and the kurg\'s health after each fight (9.2k, 8.5k and 8.7k of 9.5k). That each ambush is at an event of the spline is our reading '
                  '(the times fit); which of the texts "Watch out!" the second is, how far behind the farmhands walk and '
                  'which handler speaks first are guesses.',
     },
 }
 MEASURED_SPEEDS = {
-    6604: (5.0, 'the model\'s walkLand 5 alone, as a recording shows (132, 80 and 78 m between the ambushes in 26, 15 and '
+    6604: (5.0, 'the model\'s walkLand 5 alone, as a recording shows (132, 80 and 78 m to the three ambushes in 26, 15 and '
                 '16 s; https://www.youtube.com/watch?v=YF28O2IInvY&t=4847)'),
 }
 KILL_TYPES = {2, 8, 15, 16, 46}

@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Escorts do
 
   An escort whose objective is SucceedCSI on a unit with an activate spell sets out when its player has **used** that
   unit (`starts_on_use`; the Pack Kurg of 4749, "Inspecting Supplies"). One a recording of the live game shows has a
-  `scene/1`: who walks along with the unit, who ambushes it at the spline's own events (it stands until they are
+  `scene` (`route/1`): who walks along with the unit, who ambushes it at the spline's own events (it stands until they are
   dead), what they say, and who greets it at the end.
 
   The designed choices are in docs/design/designed-values.md ("Escorts and tours"): when an escort starts
@@ -81,7 +81,7 @@ defmodule BezgelorWorld.Escorts do
   @attacker_maul_range 12.0
   @truffle_offset 2.5
 
-  @doc "An escort starts when its player is this close to the route's start (sideways)."
+  @doc "An escort starts when its player is this close to the route's start (sideways), unless it `starts_on_use`."
   def start_range, do: Application.get_env(:bezgelor_world, :escort_start_range, @start_range)
 
   @doc "An escort's unit waits at its next point while its player is farther than this from it."
@@ -152,14 +152,23 @@ defmodule BezgelorWorld.Escorts do
   def truffles(%{truffles: truffles}), do: truffles
   def truffles(_route), do: []
 
-  @doc "How long the unit stays where it arrived before it goes."
+  @doc "How long the unit stays where it arrived before it goes (one with a scene goes at once)."
   def park_ms, do: Application.get_env(:bezgelor_world, :escort_park_ms, @park_ms)
 
   @doc """
   How fast a route's unit walks, units/s: the route's `speed` (its model's walkLand times its
-  MoveSpeedMultiplier). `config :bezgelor_world, escort_speed: n` overrides it (tests).
+  MoveSpeedMultiplier, or what a recording shows). `config :bezgelor_world, escort_speed: n` overrides it (tests).
   """
   def speed(route), do: Application.get_env(:bezgelor_world, :escort_speed, route.speed) / 1
+
+  @doc "Does the use of a unit of Creature2 `creature_id` send an escort off (4749's Pack Kurg)?"
+  @spec starts_on_use?(non_neg_integer()) :: boolean()
+  def starts_on_use?(creature_id),
+    do:
+      Enum.any?(
+        Store.escort_routes(),
+        &(&1[:starts_on_use] == true and &1.creature_id == creature_id)
+      )
 
   @doc "Is QuestObjective `objective_id` an escort or a watch (done only when its unit arrives)?"
   @spec escort?(non_neg_integer()) :: boolean()

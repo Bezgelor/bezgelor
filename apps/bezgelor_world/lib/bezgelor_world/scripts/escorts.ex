@@ -24,15 +24,15 @@ defmodule BezgelorWorld.Scripts.Escorts do
       behind the unit, and ambushes: at the point of one the attackers come at it from ahead, the unit stands and its
       companions run at them until the last is dead, then it goes on;
     * at the last point the objective is done (`{:advance_objective, ...}`); the unit stays
-      `Escorts.park_ms/0`, then goes.
+      `Escorts.park_ms/0`, then goes (in a scene at once: a parked one stands there from then on).
 
   An escort that `starts_on_use` waits where the world's own unit stands: the player's copy takes its place there when
-  they have used it, and not before (they can look at the supplies as long as they like).
+  they have used it, and not before, wherever they are.
 
   The escort fails, and its unit goes, when the player leaves the zone or logs out, dies, abandons the
   quest, falls farther than `Escorts.fail_range/0` behind the unit (one ahead of it is not lost; a watch:
   leaves `Escorts.watch_range/0` of its end), or the unit dies (it is passive, and can be attacked as its
-  faction allows). The objective stays open: the player starts it again by coming back. The world's own
+  faction allows). The objective stays open: the player starts it again by coming back (or by the use). The world's own
   units of that creature (Calidor where he gives his quests) are out of the escorting player's view while
   their copy walks (`{:hide_from, ...}`), and back after it.
 
@@ -143,6 +143,8 @@ defmodule BezgelorWorld.Scripts.Escorts do
            Enum.find(s.routes, &(&1.starts_on_use and creature_id in Escorts.creatures(&1))),
          key = {player.guid, route.objective_id},
          false <- Map.has_key?(s.runs, key),
+         # (not another player's, on its way)
+         false <- Enum.any?(s.runs, fn {_key, run} -> unit in units(run, ctx) end),
          %{alive?: true} <- Context.player(ctx, player.guid),
          %{position: at} <- Context.creature(ctx, unit),
          true <- Escorts.ready?(Context.quest_log(ctx, player.guid), route) do
@@ -221,7 +223,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
 
   # A watch starts near its end. An escort starts near its start, and also near its end: a player who waits at
   # the destination (the quest's marker is there) has the unit come to them from the start (docs/design/
-  # designed-values.md, "Escorts and tours", rule 1).
+  # designed-values.md, "Escorts and tours", rule 1). One that `starts_on_use` starts by neither.
   defp starts_for?(player, %{kind: :watch, points: points}),
     do: flat(player.position, List.last(points)) <= Escorts.watch_range()
 
@@ -257,7 +259,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
       # Has it called to a player who fell behind and has not caught up since (`line/2`)?
       called: false,
       hidden: home,
-      # A protect escort: the wave points it has already sent (point index => true), and the
+      # A protect escort or a scene's ambushes: the wave points it has already sent (point index => true), and the
       # truffle points it has already dug up.
       waves: MapSet.new(),
       dug: MapSet.new()
@@ -342,7 +344,12 @@ defmodule BezgelorWorld.Scripts.Escorts do
           unit == nil or player == nil ->
             :ok
 
-          # An ambush of the scene here: it stands until the last of them is dead.
+          # An ambush of the scene here waits for the player, ahead or behind.
+          Escorts.ambush(run.route, leg) != nil and not MapSet.member?(run.waves, leg) and
+              flat(player.position, unit.position) > Escorts.wait_range() ->
+            [{:timer, {:leg, key, leg}, @wait_ms}]
+
+          # It stands until the last of them is dead.
           (ambush = Escorts.ambush(run.route, leg)) != nil and
               (not MapSet.member?(run.waves, leg) or foes(run, leg, ctx) != []) ->
             {actions, run} =
@@ -416,7 +423,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
 
   # The attackers come up ahead on the road, side by side, and go for the escorting player (as a protect escort's do,
   # `waves/3`, whose tags, leash and blows on the unit they share). A map script's spawns give loot and experience: the
-  # recording shows both.
+  # recording shows the loot and the money.
   defp ambush(run, leg, %{creature_ids: ids, text_id: text, speaker: speaker}, %{position: at}) do
     tag = {:wave, run.tag, leg}
     next = Enum.at(run.route.points, leg + 1) || at
@@ -579,12 +586,20 @@ defmodule BezgelorWorld.Scripts.Escorts do
          %{position: at, health: health, max_health: max} when is_integer(health) and health > 0 <-
            unit_view(run, ctx) do
       standing = standing_attackers(run, at, ctx)
-      share = min(standing * Escorts.attacker_maul(), Escorts.attacker_maul_cap())
+      share = min(standing * maul(run), Escorts.attacker_maul_cap())
       amount = round(max * share)
 
       if amount > 0, do: {:set_health, walker_guid(run, ctx), max(health - amount, 0)}
     else
       _ -> nil
+    end
+  end
+
+  # (in a scene what the recording shows of the ambush under way, else the designed share)
+  defp maul(run) do
+    case Escorts.ambush(run.route, run.leg) do
+      %{maul: share} -> share
+      nil -> Escorts.attacker_maul()
     end
   end
 
@@ -692,7 +707,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
       Enum.map(run.hidden, &{:show_to, run.guid, &1})
   end
 
-  # The tags of the units a protect escort's run made besides its walker: a wave's attackers and a
+  # The tags of the units a protect escort's or a scene's run made besides its walker: a wave's attackers and a
   # dug-up truffle each have one of their own.
   defp tags(run),
     do:

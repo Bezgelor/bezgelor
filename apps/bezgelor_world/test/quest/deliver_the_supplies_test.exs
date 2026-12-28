@@ -77,10 +77,9 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     assert line(2_000) == 157_874
     assert length(creatures_of(zone, @farmhand, @ranch, 30.0)) == 2
 
-    # (the depart, 3 s)
-    here = walking.entity.position
-    Process.sleep(1_500)
-    assert distance(position(zone, walking), here) < 0.5
+    assert_action(zone, {:timer, {:depart, _}, 3_000, _})
+    # What the client reads to stop offering the kurg (Prerequisite 20687).
+    assert escorting?(zone, guid)
 
     [first, second, third] = route.scene.ambushes
     fight(zone, guid, route, first, walking, 157_881)
@@ -91,6 +90,7 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     assert eventually(fn -> objectives(id) == [1] end, 10_000), inspect(objectives(id))
     assert line(2_000) == 175_488
     assert line(6_000) == 175_489
+    refute escorting?(zone, guid)
 
     # The parked kurg is there for them now, and the walking one gone.
     assert creatures_of(zone, @kurg, @refuge, 40.0) == []
@@ -99,24 +99,113 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     assert script_errors(zone) == []
   end
 
-  test "a kurg left behind is lost, and stands at the ranch to be used again", %{
+  # At its own 5 m/s, to the first ambush (132 m): who walks along, who fights, and what the kurg loses.
+  test "the farmhands walk behind the kurg and fight, and it is hurt a little", %{
+    id: id,
+    zone: zone,
+    route: route
+  } do
+    guid = at(zone, id, @ranch)
+    walking = use_kurg(zone, guid)
+    [ambush | _] = route.scene.ambushes
+    place = Enum.at(route.points, ambush.node)
+
+    Process.sleep(12_000)
+    at = position(zone, walking)
+    assert_in_delta distance(at, @ranch), 40.0, 15.0
+    farmhands = creatures_of(zone, @farmhand, at, 20.0)
+    assert length(farmhands) == 2
+    for f <- farmhands, do: assert(distance(f.entity.position, at) > 3.0)
+
+    # The player is far ahead: nobody comes until they are near.
+    Instance.player_moved(zone, guid, @refuge, nil)
+    assert eventually(fn -> distance(position(zone, walking), place) < 0.5 end, 30_000)
+    Process.sleep(2_000)
+    assert foes(zone, ambush, place) == []
+    Instance.player_moved(zone, guid, place, nil)
+    assert eventually(fn -> length(foes(zone, ambush, place)) == 2 end, 3_000)
+
+    assert_action(
+      zone,
+      {:cast, _farmhand, _spell, _foe, [visual_only: true, visual_target: true]},
+      8_000
+    )
+
+    Process.sleep(5_000)
+    %{entity: %{health: health, max_health: max}} = creature(zone, walking)
+    assert health < max
+    assert health > 0.9 * max, "the kurg lost #{max - health} of #{max}"
+    assert script_errors(zone) == []
+  end
+
+  test "a second player inspects the kurg at once, and not the first one's on its way", %{
+    id: id,
+    zone: zone
+  } do
+    first = at(zone, id, @ranch)
+    walking = use_kurg(zone, first)
+
+    other = id + 500_000
+    MemoryStore.reset(other)
+    on_exit(fn -> MemoryStore.reset(other) end)
+    second = at(zone, other, @ranch)
+
+    Instance.activate_unit(zone, second, walking.entity.guid)
+    Process.sleep(3_500)
+    assert length(kurgs(zone)) == 2
+
+    world = Enum.find(kurgs(zone), &(&1.entity.guid != walking.entity.guid))
+    Instance.activate_unit(zone, second, world.entity.guid)
+    assert eventually(fn -> length(creatures_of(zone, @kurg, @ranch, 80.0)) == 3 end, 5_000)
+  end
+
+  test "the kurg is not used again by who escorts one, nor with the quest achieved", %{
+    id: id,
+    zone: zone
+  } do
+    guid = at(zone, id, @ranch)
+    [world] = kurgs(zone)
+    use_kurg(zone, guid)
+    Instance.activate_unit(zone, guid, world.entity.guid)
+    Process.sleep(3_000)
+    assert length(creatures_of(zone, @kurg, @ranch, 80.0)) == 2
+
+    done = id + 500_000
+    MemoryStore.reset(done)
+    on_exit(fn -> MemoryStore.reset(done) end)
+    MemoryStore.save_quest(done, %{id: @quest, state: 2, flags: 2, objectives: [1], reset: nil})
+    achieved = enter(zone, connection(), id: done, position: @ranch, character: [level: 15])
+    Instance.activate_unit(zone, achieved, world.entity.guid)
+    Process.sleep(3_000)
+    assert length(creatures_of(zone, @kurg, @ranch, 80.0)) == 2
+  end
+
+  test "a kurg left behind is lost, and stands at the ranch until it is used again", %{
     id: id,
     zone: zone
   } do
     guid = at(zone, id, @ranch)
     walking = use_kurg(zone, guid)
+    assert length(creatures_of(zone, @farmhand, @ranch, 30.0)) == 2
 
     Instance.player_moved(zone, guid, {5300.0, -890.0, -1900.0}, nil)
     assert eventually(fn -> creature(zone, walking) == nil end, 5_000)
     assert objectives(id) == [0]
     assert creatures_of(zone, @farmhand, @ranch, 60.0) == []
+    refute escorting?(zone, guid)
 
     Instance.player_moved(zone, guid, @ranch, nil)
+    Process.sleep(2_500)
+    assert [kurg] = kurgs(zone)
+    refute Instance.unseen?(info(zone, guid), kurg.entity.guid)
     again = use_kurg(zone, guid)
     assert again.entity.guid != walking.entity.guid
   end
 
   # -- helpers -----------------------------------------------------------------------------------------------
+
+  defp escorting?(zone, guid),
+    do: Enum.any?(info(zone, guid)[:auras] || %{}, fn {_, aura} -> aura[:spell4_id] == 48_825 end)
 
   defp speed(value) do
     Application.put_env(:bezgelor_world, :escort_speed, value)
