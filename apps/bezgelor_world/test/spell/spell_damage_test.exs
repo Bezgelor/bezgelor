@@ -256,7 +256,8 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
 
   test "a deflect deals no damage, logs a deflect and leaves the target out of SpellGo" do
     mob = creature(1, ahead(4.0), %{properties: %{101 => 1.0}})
-    {_caster, actions} = execute(@kick, [mob], 1)
+    # Smackdown's hit (29541): Kick cannot be deflected (DamageCalculator.hit_rules/1).
+    {_caster, actions} = execute(15_997, [mob], 1)
 
     assert damage_actions(actions) == []
 
@@ -269,7 +270,7 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
                     cast_data: %{
                       caster_id: @player.guid,
                       target_id: mob.guid,
-                      spell4_id: 58591,
+                      spell4_id: 29_541,
                       combat_result: 0
                     }
                   }}

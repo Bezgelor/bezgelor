@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Spell.DeflectShownTest do
   # (the other, a proxy, has target flags 1: the caster), so a target that deflects it has nothing left.
   @frenzy 21613
   # Warrior Kick (38017): damage and a stun; only the damage can be deflected.
-  @kick 38017
+  @smackdown_hit 15_997
   @player %{
     guid: 0x2000_0001,
     position: {4106.0, -683.9, -5235.0},
@@ -94,8 +94,9 @@ defmodule BezgelorWorld.Spell.DeflectShownTest do
   end
 
   test "a target still in the Go is not named, though one of its effects was deflected" do
-    # Kick's stun lands on the deflecting mob, so the Go lists it and the miss would contradict it.
-    {_id, actions} = cast(@kick, [mob(1, %{101 => 1.0})])
+    # The second effect of Smackdown's hit (29541) lands on the deflecting mob, so the Go lists it and the miss
+    # would contradict it. (Kick itself cannot be deflected: DamageCalculator.hit_rules/1.)
+    {_id, actions} = cast(@smackdown_hit, [mob(1, %{101 => 1.0})])
 
     assert Enum.any?(actions, &match?({:to_all, :server_combat_log, _}, &1))
     assert Enum.any?(actions, &match?({:to_all, :server_spell_go, _}, &1))

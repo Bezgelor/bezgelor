@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
   @yaw 1.5
 
   # Warrior: Kick (its own damage row, no missile).
-  @kick 38_017
+  # Smackdown's hit (Spell4 29541); Kick never crits (DamageCalculator.hit_rules/1).
+  @smackdown_hit 15_997
   @on_start 46_707
   @breaching_fluff 54_378
   @spellslinger_start 69_704
@@ -111,7 +112,7 @@ defmodule BezgelorWorld.Spell.CritProcsTest do
   test "a critical hit fires the attacker's procs on a critical; a normal hit does not" do
     foe = enemy()
     me = warrior([])
-    request = %{spell4_base_id: @kick, target_id: foe.guid}
+    request = %{spell4_base_id: @smackdown_hit, target_id: foe.guid}
 
     {_c, actions} = cast_and_execute(me, request, foe, 1)
     assert [{:dealt_crit, attacker, victim, _} | _] = crits(actions)

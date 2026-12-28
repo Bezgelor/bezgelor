@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   Order: deflect roll -> base damage (stat parameters + entity parameters, scaled
   by the effect's multiplier and the attacker's damage-dealt multiplier) ->
-  variance (95-102%) and Vigor -> armor mitigation -> crit -> glance -> shield absorb.
+  variance (95-102%), Vigor and Tenacity -> armor mitigation -> crit -> glance -> shield absorb.
 
   Units are maps:
 
@@ -50,6 +50,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       35.84%). Such a hit does not crit (designed, a tester's decision,
       2026-12-10: no retail footage shows one), but for a row that always does.
     * A Damage row with `dataBits06` 10000 is always a critical hit (`always_critical?/1`).
+    * A spell's own rule on crits and deflects (Spell4Base `spell4HitResultId`, `hit_rules/1`): some never
+      crit, some always do, some cannot be deflected.
   """
 
   alias BezgelorData.Store
@@ -147,6 +149,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @shield_mitigation_max 175
   @base_glance_amount 195
   @base_vigor 196
+  @base_tenacity 147
+  @rating_tenacity 168
 
   # DamageType
   @physical 1
@@ -218,6 +222,15 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     20_728,
     20_729
   ]
+
+  # Spell4HitResults: row => flags, for the rows with a flag we read. 0x01 (row 5, one test spell) and 0x08 (row 2,
+  # one test spell) are not known.
+  @hit_result_flags %{3 => 0x20, 4 => 0x10, 6 => 0x02, 7 => 0x04, 8 => 0x20, 9 => 0x20, 10 => 0x02, 11 => 0x04, 12 => 0x24}
+  @flag_no_deflect 0x02
+  @flag_no_crit 0x04
+  @flag_always_crit 0x10
+  @flag_plain_hit 0x20
+  @no_hit_rules %{deflect: true, crit: :rolled}
 
   # CombatResult
   @critical 1
@@ -342,9 +355,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
     # (Blunder, on the attacker: `Spell.ForcedAction`)
     blunder = Map.get(attacker, :deflected_chance, 0.0)
+    rules = hit_rules(effect)
 
-    if not Keyword.get(opts, :no_deflect, false) and
-         (success?(max(deflect - strikethrough, 0.0) + blunder, random) or extra_roll?(victim, :deflect, random)) do
+    deflected? =
+      case if(opts[:no_deflect], do: false, else: rules.deflect) do
+        true -> success?(max(deflect - strikethrough, 0.0) + blunder, random) or extra_roll?(victim, :deflect, random)
+        :blinded -> blunder > 0 and success?(blunder, random)
+        false -> false
+      end
+
+    if deflected? do
       :deflect
     else
       base =
@@ -354,7 +374,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
         |> then(&round(&1 * Keyword.get(opts, :share, 1.0)))
         |> creature_scaled(attacker, victim)
 
-      damage = trunc(base * (random.(95, 103) / 100) * vigor_factor(attacker))
+      damage = trunc(base * (random.(95, 103) / 100) * vigor_factor(attacker) * tenacity_factor(attacker, victim))
       # Strikethrough beyond the victim's deflect pierces armor.
       pierce =
         min(
@@ -383,7 +403,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       damage = if vulnerable?, do: round(damage * @vulnerability_multiplier), else: damage
       # A Multi-Hit is a second, smaller hit: a share of the hit before the crit.
       # Damage-over-time ticks do not Multi-Hit (designed).
-      multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, base, damage, random)
+      multi = if Keyword.get(opts, :periodic, false), do: nil, else: multi_hit(attacker, victim, effect, rules, base, damage, random)
       # Lethal's attack from stealth, or a cast that used a "next cast crits" buff (`Spell.ForcedAction`).
       forced_crit? =
         (opts[:lethal_stealth_crit] == true or opts[:forced_crit] == true) and opts[:periodic] != true and
@@ -393,8 +413,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       # unless its row asks for it.
       {damage, result} =
         cond do
-          always_critical?(effect) -> crit(attacker, victim, damage, random, true)
-          health_share?(effect) -> {damage, @hit}
+          always_critical?(effect) or rules.crit == :always -> crit(attacker, victim, damage, random, true)
+          rules.crit == :never or health_share?(effect) -> {damage, @hit}
           true -> crit(attacker, victim, damage, random, forced_crit?)
         end
       {damage, glance} = glance(victim, damage, random)
@@ -560,10 +580,66 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp owned?(unit), do: Map.get(unit, :owner_guid) not in [nil, 0]
 
 
-  defp multi_hit(attacker, base, damage, random) do
+  # The extra hit rolls its own critical hit ("each Multi-Hit also has a chance to crit": the Steam guide "Wildstar
+  # Stats: An Overview"; the 2017 player damage model says the same). Designed: what makes the first hit a critical
+  # (its spell's rule, a "next cast crits" buff) does not carry over, and a health share crits no more than the first.
+  defp multi_hit(attacker, victim, effect, rules, base, damage, random) do
     case multi_hit_severity(attacker, random) do
-      nil -> nil
-      amount -> %{raw_damage: round(base * amount), raw_scaled_damage: round(damage * amount)}
+      nil ->
+        nil
+
+      amount ->
+        extra = round(damage * amount)
+
+        {extra, result} =
+          if rules.crit == :rolled and not health_share?(effect),
+            do: crit(attacker, victim, extra, random),
+            else: {extra, @hit}
+
+        %{raw_damage: round(base * amount), raw_scaled_damage: extra, combat_result: result}
+    end
+  end
+
+  @doc """
+  What a spell's Spell4HitResults row (Spell4Base `spell4HitResultId`) says of its hits:
+
+    * `crit`: `:always`, `:never` or `:rolled`;
+    * `deflect`: `true` (it can be), `false` (never) or `:blinded` (only by the attacker's own Blind or Blunder).
+
+  The flags have no names in the client. They are read from the spells that carry them:
+
+    * 0x20 (rows 3, 8, 9, 12) a plain hit, no critical and no deflect: Gravity Swell (62736, row 12) "is now a forced
+      hit and can no longer crit" (patch notes 2014-07-01); the Stalker's Collapse and Stagger (39373, 38781, row 3)
+      "Can no longer critically hit" (2015-02-03); the Avatus' Phase Punch (45371) and Tornado Alley (39982), row 12;
+    * 0x10 (row 4) always a critical: Coup de Grace (35175) "always results in a critical", spells named "Force Crit"
+      (55202, 36384), and all 26 Damage rows that `always_critical?/1` reads. That it is not deflected is ours;
+    * 0x02 (rows 6, 10) no deflect: Dual Fire, Dual Shock, Shield Surge and Pyrokinetic Flame, "Cannot be Deflected
+      (unless Blinded)" (2015-10-21), every tier of them row 10;
+    * 0x04 (rows 7, 11, and 12 beside 0x20) no critical: derived, row 12's spells are the forced hits above.
+  """
+  @spec hit_rules(map()) :: %{deflect: boolean() | :blinded, crit: :always | :never | :rolled}
+  def hit_rules(effect) do
+    with {:ok, base} <- effect_base(effect),
+         {:ok, %{spell4HitResultId: row}} <- Store.get_spell4_base(base),
+         flags when is_integer(flags) <- @hit_result_flags[row] do
+      set? = &(Bitwise.band(flags, &1) != 0)
+
+      %{
+        deflect:
+          cond do
+            set?.(@flag_plain_hit) or set?.(@flag_always_crit) -> false
+            set?.(@flag_no_deflect) -> :blinded
+            true -> true
+          end,
+        crit:
+          cond do
+            set?.(@flag_always_crit) -> :always
+            set?.(@flag_plain_hit) or set?.(@flag_no_crit) -> :never
+            true -> :rolled
+          end
+      }
+    else
+      _ -> @no_hit_rules
     end
   end
 
@@ -680,9 +756,11 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     # A certain critical heal (Surgical's Empower on Triage, `Spell.ForcedAction`); a tick is none, as for damage.
     forced_crit? = opts[:forced_crit] == true and opts[:periodic] != true and opts[:periodic_origin] != true
 
+    rule = hit_rules(effect).crit
+
     {amount, result} =
-      if Keyword.get(opts, :crit, true),
-        do: crit(caster, %{}, amount, random, forced_crit?),
+      if Keyword.get(opts, :crit, true) and rule != :never,
+        do: crit(caster, %{}, amount, random, forced_crit? or rule == :always),
         else: {amount, @hit}
 
     amount = healing_scaled(caster, target, effect, amount)
@@ -1155,6 +1233,22 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       # Build 16042's GetVigor displays the bonus above GameFormula 1244's neutral 1.0.
       bonus = rating_value(1244, level(attacker), rating, base) - 1.0
       1.0 + health_fraction * bonus
+    else
+      1.0
+    end
+  end
+
+  # "Your damage is increased up to this percent, based on your target's current missing health" (client text 767919,
+  # the character sheet's Tenacity). GameFormula 2378 has the curve and cap of Vigor's 1244 without its neutral 100%.
+  # The linear scale is Vigor's.
+  defp tenacity_factor(attacker, victim) do
+    max_health = field(victim, :max_health)
+    rating = property(attacker, @rating_tenacity)
+    base = property(attacker, @base_tenacity)
+
+    if max_health > 0 and (rating != 0 or base != 0) do
+      missing = (1.0 - field(victim, :health) / max_health) |> max(0.0) |> min(1.0)
+      1.0 + missing * rating_value(2378, level(attacker), rating, base)
     else
       1.0
     end

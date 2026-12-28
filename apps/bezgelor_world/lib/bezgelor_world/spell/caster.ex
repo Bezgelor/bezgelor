@@ -9070,7 +9070,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # The Multi-Hit's own combat log entry (the client's CombatLogMultiHit, type 6): the extra
-  # hit's landed amounts, as a plain hit.
+  # hit's landed amounts and its own result.
   defp multi_log(%{multi_hit: %{adjusted_damage: amount} = multi} = d, cast_data) do
     log =
       encode(%ServerCombatLog{
@@ -9085,7 +9085,7 @@ defmodule BezgelorWorld.Spell.Caster do
              killed: multi.killed_target,
              damage_type: d.damage_type,
              effect_type: @effect_damage,
-             cast_data: cast_data.(@combat_result_hit)
+             cast_data: cast_data.(Map.get(multi, :combat_result, @combat_result_hit))
            }}
       })
 
