@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   prerequisite is InSubZone Point Firestorm and whose only effect is a RavelSignal.
 
   `BezgelorWorld.Quest.Abilities` puts the spell on the quest tracker for the objective while it
-  is unfinished. A cast is for the nearest of the objective's units within `radius/1` of the
+  is unfinished, but for a spell of a quest form's own bar (`Abilities.on_the_forms_bar?/1`). A cast is for the nearest of the objective's units within `radius/1` of the
   player that they have not used up (`BezgelorWorld.Zone.Instance`): a press with none in reach is
   refused before the cast bar runs, and a cast that goes off uses that unit, or hands it to the
   spell's script (`BezgelorWorld.Scripts.CallOfTheGuardian`: the guardian smashes it, and the use
@@ -247,8 +247,9 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   def every_unit?(spell4_id), do: MapSet.member?(data().every_unit, link_spell(spell4_id))
 
   # A device that may be used anywhere: its script does what the cast does, and says so when nothing is near (the
-  # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37).
-  @anywhere [28_343]
+  # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37). The vind's Dig (`BezgelorWorld.Scripts.SylvanTestOfSpirit.Bar`): the last of its rows
+  # is for a dig beyond 5 m of all three Dig Spots, so it went off anywhere.
+  @anywhere [28_343, 38_040]
 
   @doc """
   May Spell4 `spell4_id` be cast with none of its units in reach? Such a cast is its script's alone

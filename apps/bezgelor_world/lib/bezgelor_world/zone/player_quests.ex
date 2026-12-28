@@ -1835,7 +1835,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def spell_succeeded(info, spell4_id, [{_, _, _} | _] = units) do
     if has_spell_objective?(info, spell4_id) do
       cast_only? = fn _q, o ->
-        (o.type in @spell_success_types and o.data == spell4_id and o.target_group == 0) or
+        (cast_step?(o, spell4_id) and o.target_group == 0) or
           ObjectiveRules.launch_step?(o, spell4_id)
       end
 
@@ -1849,8 +1849,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           )
 
         on_unit? = fn _q, o ->
-          o.type in @spell_success_types and o.data == spell4_id and o.target_group != 0 and
-            o.target_group in groups
+          cast_step?(o, spell4_id) and o.target_group != 0 and o.target_group in groups
         end
 
         {info, more} = credit_unit(info, :spell, creature_id, on_unit?, unit_key, checklist_bit)
@@ -1868,8 +1867,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       |> MapSet.new()
 
     match? = fn _q, o ->
-      (o.type in @spell_success_types and o.data == spell4_id and
-         (o.target_group == 0 or o.target_group in groups)) or
+      (cast_step?(o, spell4_id) and (o.target_group == 0 or o.target_group in groups)) or
         ObjectiveRules.launch_step?(o, spell4_id)
     end
 
@@ -1884,14 +1882,19 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     Enum.any?(accepted_quests(log(info)), fn {_q, info_q} ->
       Enum.any?(
         info_q.objectives,
-        &((&1.type in @spell_success_types and &1.data == spell4_id) or
-            ObjectiveRules.launch_step?(&1, spell4_id))
+        &(cast_step?(&1, spell4_id) or ObjectiveRules.launch_step?(&1, spell4_id))
       )
     end)
   end
 
   # KillCreature (2) and KillCreature2 (46): `data` is the Creature2 to kill.
   @kill_creature_types [2, 46]
+
+  # A step the cast of `spell4_id` does; not one a script does itself (the Sense of Sylvan Test of Spirit 7023).
+  defp cast_step?(o, spell4_id),
+    do:
+      o.type in @spell_success_types and o.data == spell4_id and
+        not BezgelorWorld.Script.Registry.owned_objective?(o.id)
 
   @doc """
   The Creature2 ids that hide in a unit of `creature_id` and come out when the player's spell
