@@ -80,12 +80,12 @@ units per captured spawn there):
 
   6. Step 2 takes one place for all sightings within 25 m (collectables: 35 m), so objects that stand closer together
      lost some of theirs: a Soldier's mission that needs eight cages had five. `CLOSE_UNITS` lists lost places of
-     objects a quest, path mission or challenge counts; `add_close_units` puts a spawn on each that has none. Only of
+     objects a quest, path mission or challenge uses; `add_close_units` puts a spawn on each that has none. Only of
      objects that stand still: their sightings are single cells, where a walker leaves a chain of them a metre apart. In
      seven captured worlds (3,866 sightings of such objects 3 to 25 m from the next one) eight in ten lie on a captured
      spawn of the object, as many as of those 25 to 35 m apart (collectables alone: 73 and 75 %), so a near sighting is
      as good a place as a further one. Sightings within 2.5 m of each other are one object, unless each has a map prop
-     of its own. Looked at and left out:
+     of its own or their places are more than `LEVEL_APART` apart in height. Looked at and left out:
        * walkers and what lands or is thrown anywhere, chains of cells: Spybot (34020), Surveillancebot (34021), Daily
          Rations (36403), Eldan Salvage (58604), Dreg Mutagen (36080), Vicious Vlogg's Ship (27759), Eldan Test Subject
          (34147, 34178); on the moon also Meteorite Fall (45161), whose cells lie 1 to 5 m apart in small groups. In
@@ -558,9 +558,10 @@ def share_sightings(zone, tables, designed=frozenset()):
     return done
 
 
-# Step 6: places the archive saw objects a step counts at, by (world, Creature2). x and z are the archive's whole
-# metres (Datacube, https://datacube.nexus). y is the client's own floor there: Datacube gives no height. It is used
-# only for a place step 2 dropped. The first two list every place, as many as the mission's count (PathSoldierActivate).
+# Step 6: places where the archive saw objects a quest, path mission or challenge uses, by (world, Creature2). x and z are
+# the archive's whole metres (Datacube, https://datacube.nexus). Datacube gives no height, so y is the client's own floor
+# there, unless a comment below says otherwise. y is the height of a place step 2 dropped, and tells two places one over
+# the other apart (LEVEL_APART). The first two list every place, as many as the mission's count (PathSoldierActivate).
 CLOSE_UNITS = {
     # Dustrunner Transit Cage, "RESCUE OP: Exotic Extraterrestrials" (PathMission 1563 and 1676), count 8.
     (1421, 28868): [(3282.0, -738.8, -5709.0), (3295.0, -739.5, -5753.0), (3298.0, -739.6, -5700.0),
@@ -570,9 +571,26 @@ CLOSE_UNITS = {
     (1421, 28729): [(3862.0, -723.8, -5663.0), (3876.0, -727.3, -5660.0), (3924.0, -738.0, -5663.0),
                     (3944.0, -739.4, -5672.0), (3966.0, -743.8, -5709.0), (3976.0, -746.9, -5729.0)],
     # From here on only the places step 2 dropped. A unit that stands on a prop of the map has the prop's height
-    # (tools/research/npe/prop_bindings.py then binds it), any other the client's floor.
+    # (tools/research/npe/prop_bindings.py then binds it), any other the client's floor, but for the Charge Targets, which hang.
     # Dustrunner Debris, quests 6178 and 6516.
     (1421, 27950): [(3995.0, -737.5, -5440.0)],
+    # Charge Target, quests 7927 and 8002 (GitHub #3950): one hangs over each platform of the two walls (map prop
+    # PRP_PlayerPaths_Explorer_EldanPlatform_001), and the Charge Retractor flies the player from one to the next. Without
+    # these, neighbours on the Exiles' wall lay up to 100 m apart and the retractor reaches 50. The height is the platform's
+    # and how far the others hang over theirs: 8.3 m on the Exiles' wall, 5.7 m on the Dominion's (medians). The first two
+    # hang over the deck on top, beside the climbing step's marker (WorldLocation2 30659, 32102), at that height over it: a
+    # recording of the Exiles' quest has the last shot from the last platform at a target over the deck's edge (4euUaA8luac, 9:40).
+    (1421, 38594): [(1447.0, -649.4, -949.0), (1373.0, -651.6, -2109.0),
+                    (1432.0, -873.0, -1064.0), (1436.0, -855.9, -1031.0), (1404.0, -841.1, -1016.0),
+                    (1404.0, -828.7, -974.0), (1387.0, -813.1, -977.0), (1407.0, -805.0, -981.0),
+                    (1430.0, -798.1, -991.0), (1415.0, -781.7, -971.0), (1430.0, -768.7, -989.0),
+                    (1415.0, -756.5, -997.0), (1435.0, -737.1, -987.0), (1399.0, -734.5, -995.0),
+                    (1436.0, -718.0, -965.0), (1446.0, -697.3, -950.0), (1417.0, -875.6, -1998.0),
+                    (1441.0, -843.7, -2062.0), (1424.0, -831.3, -2090.0), (1418.0, -825.1, -2068.0),
+                    (1441.0, -815.7, -2089.0), (1399.0, -800.7, -2070.0), (1428.0, -792.4, -2081.0),
+                    (1413.0, -784.3, -2092.0), (1394.0, -772.2, -2073.0), (1416.0, -759.1, -2066.0),
+                    (1421.0, -748.2, -2094.0), (1399.0, -728.2, -2057.0), (1391.0, -720.6, -2092.0),
+                    (1380.0, -699.9, -2103.0)],
     # Farside Target Dummy, challenge 442.
     (1421, 30002): [(2204.0, -603.9, -5859.0), (2259.0, -553.5, -6010.0), (2361.0, -613.0, -5303.0),
                     (2397.0, -478.0, -5215.0), (2474.0, -623.5, -5224.0), (2626.0, -468.2, -5870.0),
@@ -772,7 +790,8 @@ CLOSE_UNITS = {
     # Salvaged Tech, quest 7498.
     (2997, 36516): [(-22969.0, -995.1, -27326.0)],
 }
-SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that place
+SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that place, unless LEVEL_APART says otherwise
+LEVEL_APART = 20.0      # two places one over the other, this far apart in height, are two (the Charge Targets of a wall)
 
 
 # Step 7: the units step 3 took the wrong Creature2 row of the archive's name for: (world, wrong row, the right one or
@@ -795,6 +814,8 @@ WRONG_ROWS = [
      "place, Cascade Cliffs and Camp Flameward for 7734 and 7948, which 37918 and 37920 offer alike"),
     (1421, 28961, 37919, (-2051.0, -2049.0), "the Dominion's hub of the first tract: mission 2325 does so for 7735 and 8014, "
      "which 37919 and 37921 offer alike"),
+    (1421, 38593, 39970, (-2100.0, -2050.0), "the Eldan Cache on the Dominion's wall is that of \"The Observer's Terrace\" "
+     "(8002, objective 14492); 38593 is the Exiles' (7927, objective 14167), and both have one name"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
@@ -905,7 +926,8 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
             if not spawns:
                 continue
             free = [p for p in spots
-                    if all(math.hypot(p[0] - s["position"][0], p[2] - s["position"][2]) > SAME_PLACE for s in spawns)]
+                    if all(math.hypot(p[0] - s["position"][0], p[2] - s["position"][2]) > SAME_PLACE
+                           or abs(p[1] - s["position"][1]) > LEVEL_APART for s in spawns)]
             for p in free:
                 new = dict(spawns[0], position=list(p))
                 if "id" in new:

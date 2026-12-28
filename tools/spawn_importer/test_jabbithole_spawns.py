@@ -68,6 +68,12 @@ class CloseUnits(unittest.TestCase):
         js.add_close_units(zone, self.CLOSE)
         self.assertEqual(js.add_close_units(zone, self.CLOSE), [])
 
+    def test_a_place_far_over_another_is_a_place_of_its_own(self):
+        close = {(1421, 500): [(10.0, 48.0, 11.0), (10.0, 5.0, 11.0)]}
+        zone = self.zone()
+        self.assertEqual(js.add_close_units(zone, close), [(500, 1)])
+        self.assertEqual(zone["creature_spawns"][-1]["position"], [10.0, 48.0, 11.0])
+
     def test_another_world_is_left_alone(self):
         self.assertEqual(js.add_close_units(self.zone(world=2979), self.CLOSE), [])
 
@@ -86,7 +92,8 @@ class CloseUnits(unittest.TestCase):
         for (world, unit), spots in js.CLOSE_UNITS.items():
             for i, p in enumerate(spots):
                 for q in spots[:i]:
-                    self.assertGreater(js.d2(p, q), js.SAME_PLACE ** 2, (world, unit, p, q))
+                    if abs(p[1] - q[1]) <= js.LEVEL_APART:
+                        self.assertGreater(js.d2(p, q), js.SAME_PLACE ** 2, (world, unit, p, q))
 
     def test_the_committed_file_has_every_place(self):
         doc = js.json.loads(js.OUT.read_text())
@@ -96,7 +103,8 @@ class CloseUnits(unittest.TestCase):
                 have.setdefault((zone["world_id"], s["creature_id"]), []).append(s["position"])
         for key, spots in js.CLOSE_UNITS.items():
             for p in spots:
-                self.assertTrue(any(js.math.hypot(p[0] - q[0], p[2] - q[2]) <= js.SAME_PLACE for q in have.get(key, [])),
+                self.assertTrue(any(js.math.hypot(p[0] - q[0], p[2] - q[2]) <= js.SAME_PLACE
+                                    and abs(p[1] - q[1]) <= js.LEVEL_APART for q in have.get(key, [])),
                                 (key, p))
 
 
