@@ -30614,15 +30614,16 @@ A zombie killed on foot still counts for the quest, as before; no recording show
 
 ## Chua Stalker and Draken Engineer (2026-12-28)
 
-Two race and class pairs the game never had, asked for by the server's owner. A player needs the DRED add-on, which adds the
-same nine rows to the client's own CharacterCreation table. Where: `BezgelorData.AddedCreations`,
+Two race and class pairs the game never had, open to players with the DRED add-on, which adds the same nine rows to the
+client's own CharacterCreation table. Where: `BezgelorData.AddedCreations`,
 `BezgelorData.Store.get_character_creation/1`. Tests: `apps/bezgelor_data/test/added_creations_test.exs`,
 `apps/bezgelor_world/test/handler/added_creations_test.exs`.
 
 | Value | Ours | Provenance | Basis |
 |---|---|---|---|
 | The pairs | Chua Stalker (templates 700 to 702), Draken Engineer (703 to 708), both Dominion | `designed` | Not retail: the final client's table has 350 rows, ids up to 605, and neither pair |
-| Their start, items, cost and experience | those of the Cassian of the same class, sex and start (480, 352, 553; 479, 482, 351, 354, 552, 555) | `designed` | a copy with another race |
+| Their items, cost and experience | those of the Cassian of the same class, sex and start type (480, 352, 553; 479, 482, 351, 354, 552, 555) | `designed` | a copy with another race |
+| Where they start | Novice and Level 50 as every Dominion character; Veteran on Crimson Isle (a Cassian: Levian Bay) | `designed` | the place of a Veteran start goes by race, as for every other Chua and Draken (`BezgelorCore.Zone.starting_location/3`) |
 | Who may create one | whoever's client sends one of the nine ids | `designed` | A client without the add-on has no row for such an id and sends nothing (WildStar64.exe 0x140024003) |
 | What clients are told | nothing: `EnabledCharacterCreationIds` stays the retail list | `designed` | The client offers a row its own table enables, whatever the list says (0x140021bb0, 0x140021d40) |
 | Bots, starter characters, the website's Races page | the retail pairs only | `designed` | |
