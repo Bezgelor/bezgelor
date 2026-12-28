@@ -12068,6 +12068,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   longer beside Deathclaw. Sovereign's Landing is the place of the client's Settler mission 3003, which names 6445 and 6447
   (its twin 3002 names the Exiles' jobs and Touchdown Site Bravo); in the other two the units round the board and who takes
   the jobs in say whose camp it is. Status: reference (the places), derived (which board).
+- **Farside's four Transmat Terminals are its own** (2026-12-28). The archive's terminals share one name, so the import
+  had given all four places the Northern Wilds' unit (10470), which has no bind point: nobody could bind on Farside.
+  The world has four of its own that name their places (Creature2 29787 Touchdown Site Bravo, 29788 Sovereign's Landing,
+  53949 Walker's Landing, 53950 Virtue's Landing; BindPoint 40, 41, 54, 55). Each stands on the Eldan gate of the
+  client's map 1.3 to 2.0 m from its sighting and is bound to it, as every captured terminal is. Where:
+  `WRONG_ROWS` in `tools/spawn_importer/jabbithole_spawns.py`, `tools/research/npe/prop_bindings.py`,
+  `test/services/bind_point_test.exs`. Status: reference (the places) / derived (the units, the gates).
 - **The two hub camps of Farside's first tract have that tract's Bounty Boards** (2026-12-26). Both had the Exiles' board of
   the moon, 28961. The client's Settler mission 2324 names the place at (2960, -1064) beside Cascade Cliffs and Camp Flameward
   for the Exiles' "WANTED: Big Graw" and "WANTED: Gritmaw", and 2325 the one at (2976, -2050) beside Bogwatch Post and Forward
@@ -16250,9 +16257,9 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   origin; the one nearest 4 m), at that row's position and facing (the terminal's facing when
   the row has the identity quaternion). Why: the terminal's spawn position is the foot of its
   model, about 1 m below its platform, and the client does not lift a teleported player out of
-  the ground (`!teleport transmat Skywatch` landed half inside the platform). 30 of the 44
+  the ground (`!teleport transmat Skywatch` landed half inside the platform). 34 of the 48
   located terminals have such a row and 5 more one on the terminal itself (WorldLocation2 1731 beside Skywatch's, 1726 beside
-  Gallow's), 0.77 to 1.44 m above the terminal, most 4 to 5 m from it; no client table names
+  Gallow's), 0.77 to 1.6 m above the terminal (Touchdown Site Bravo's 2.4 m), most 4 to 5 m from it; no client table names
   them, so the match is derived from the rows (docs/research/2026-10-14-teleport-arrival-and-welcome.md).
   Used by Recall, `!teleport transmat`, `!stuck`, the Holo-Crypt at a terminal and the housing
   exit. Where: `bind_point.ex` `spot/3`, `@spot_*`. Status: derived.

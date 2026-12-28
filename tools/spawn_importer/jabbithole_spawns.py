@@ -780,6 +780,12 @@ SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that pl
 # max z), why).
 WRONG_ROWS = [
     (1421, 9875, None, None, "a crate by the holdout markers of 7744 and 7745 (13,523 health; 9875 is level 1)"),
+    (1421, 10470, [(29787, (4349.4, -709.6, -5615.4)), (29788, (4025.8, -722.5, -5275.1)),
+                   (53949, (5888.1, -496.6, -4846.6)), (53950, (5353.5, -496.6, -4451.4))], None,
+     "the archive's terminals are all named \"Transmat Terminal\"; 10470 is the Northern Wilds' and binds nowhere. The four "
+     "units of Farside name their places themselves (BindPoint 40, 41, 54, 55): Touchdown Site Bravo, Sovereign's "
+     "Landing, Walker's Landing and Virtue's Landing. Each stands on the Eldan gate of the map 1.3 to 2.0 m from its "
+     "sighting, as every captured terminal does"),
     (1421, 45161, 45961, (-2976.0, 0.0), "\"Meteorite Fall - Farside - Tract 1\"; 45161 is Tract 2's, the moon's"),
     (1421, 39638, 39656, (-2976.0, -1500.0), "challenge 661's own Elemental Heart, in and round the Dominion's lab"),
     (1421, 28961, 37918, (-1281.0, -1279.0), "the boards of Farside are all named \"Bounty Board\"; this one stands in the "

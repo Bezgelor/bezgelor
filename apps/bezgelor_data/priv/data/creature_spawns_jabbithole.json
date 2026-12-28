@@ -174600,36 +174600,6 @@
      "entity_type": 5
     },
     {
-     "creature_id": 10470,
-     "position": [
-      4349.0,
-      -711.5,
-      -5615.0
-     ],
-     "rotation": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "display_info": 22371,
-     "entity_type": 19
-    },
-    {
-     "creature_id": 10470,
-     "position": [
-      4025.0,
-      -721.5,
-      -5275.0
-     ],
-     "rotation": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "display_info": 22371,
-     "entity_type": 19
-    },
-    {
      "creature_id": 27267,
      "position": [
       1728.0,
@@ -178905,21 +178875,6 @@
      "entity_type": 8
     },
     {
-     "creature_id": 10470,
-     "position": [
-      5888.0,
-      -495.5,
-      -4846.0
-     ],
-     "rotation": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "display_info": 22371,
-     "entity_type": 19
-    },
-    {
      "creature_id": 38682,
      "position": [
       3899.0,
@@ -181633,21 +181588,6 @@
      ],
      "display_info": 27366,
      "entity_type": 5
-    },
-    {
-     "creature_id": 10470,
-     "position": [
-      5353.0,
-      -495.5,
-      -4451.0
-     ],
-     "rotation": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "display_info": 22371,
-     "entity_type": 19
     },
     {
      "creature_id": 23293,
@@ -200698,6 +200638,66 @@
      ],
      "display_info": 24227,
      "entity_type": 8
+    },
+    {
+     "creature_id": 29787,
+     "position": [
+      4349.4,
+      -709.6,
+      -5615.4
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 22371,
+     "entity_type": 19
+    },
+    {
+     "creature_id": 29788,
+     "position": [
+      4025.8,
+      -722.5,
+      -5275.1
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 22371,
+     "entity_type": 19
+    },
+    {
+     "creature_id": 53949,
+     "position": [
+      5888.1,
+      -496.6,
+      -4846.6
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 22371,
+     "entity_type": 19
+    },
+    {
+     "creature_id": 53950,
+     "position": [
+      5353.5,
+      -496.6,
+      -4451.4
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 22371,
+     "entity_type": 19
     }
    ]
   },
