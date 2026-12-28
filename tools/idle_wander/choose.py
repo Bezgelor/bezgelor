@@ -115,6 +115,9 @@ HANDS = {5, 34, 62, 84, 85, 87, 95, 111, 119, 148, 178, 184, 188, 189, 198, 299,
 ROOTED = {61}       # stemdragons: plants
 OBJECT = 29         # Creature2ArcheType of objects
 SWIMMER, HOVERS = 0x200, 0x1000     # Creature2.flags
+# Swimmers whose models have no walk, only a swim, and that were captured where the map files hold no water: Longsnouts, Hookjaws,
+# Coastal Hunters, Chaars, Medusas and Piranhas. (More models have no walk; those of them that walk were captured in water the map knows.)
+FISH = frozenset({9608, 9609, 19249, 19879, 22610, 26045, 34811, 34964, 50812})
 # Units that stand whatever their race did: the archive has people of these trades at their posts (90 to 100 %).
 POSTED = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|miners?|lookout|watchman|gunner|'
                     r'marine|officer|captain|commander|sergeant|merchant|vendor|trader|citizen|patron|turret|security\w*)\b', re.I)
@@ -384,6 +387,9 @@ class Rules:
         row = self.table.get(unit['creature']) or {'flags': 0}
         return bool(row['flags'] & HOVERS) and not row['flags'] & SWIMMER and row['creature2ArcheTypeId'] != OBJECT
 
+    def swims(self, unit):
+        return bool((self.table.get(unit['creature']) or {'flags': 0})['flags'] & SWIMMER)
+
     def body(self, unit):
         """The radius a walk keeps clear of walls: the model's hit radius at the creature's scale, 0.4 to 1.5 m."""
         row = self.table.get(unit['creature']) or {'creature2ModelInfoId': 0, 'modelScale': 1}
@@ -457,8 +463,6 @@ class Rules:
             return 'an object or a turret'
         if self.held(unit):
             return 'held, kept or hurt'
-        if row['flags'] & SWIMMER:
-            return 'a swimmer'
         if not self.speed(unit):
             return 'no walking speed'
         return None

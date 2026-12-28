@@ -26,6 +26,22 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   @storey 3.0
   # Who guards, by name: it paces at its post, whatever its rank.
   @watch ~r/\b(guards?|guardsman|soldiers?|troopers?|security\w*)\b/i
+  # Plain creatures for a group, picked by hand (`GROUPS` in tools/idle_wander/choose.py).
+  @groups [
+    "Corrupted Keeper",
+    "Corrupted Thought-Blaster",
+    "Dreadsiege Keeper",
+    "Dreadsiege Tormentor",
+    "Fetid Glider",
+    "Gusthollow Butcher",
+    "Gusthollow Rustler",
+    "Mawborn Crawler",
+    "Plushpeak Blademaster",
+    "Plushpeak Sentinel",
+    "Plushpeak Skymaiden",
+    "Plushpeak Striker",
+    "Plushpeak Windwarden"
+  ]
   # Creature2DisplayInfo of units nobody sees.
   @invisible 21_780
   # Who is held, kept or hurt, by its name or its row's description.
@@ -59,8 +75,11 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
       assert {:ok, row} = Store.get_creature_full(id)
       difficulty = row[:creature2DifficultyId]
-      watch? = (Names.text(row[:localizedTextIdName]) || "") =~ @watch
-      assert difficulty in 0..5 or watch?, "#{id}: difficulty #{inspect(difficulty)}"
+      name = Names.text(row[:localizedTextIdName]) || ""
+
+      assert difficulty in 0..5 or name =~ @watch or name in @groups,
+             "#{id} #{name}: difficulty #{inspect(difficulty)}"
+
       # The client marks a group's boss with "[BAM]" in its row.
       refute row.description =~ "[BAM]", "#{id}: #{row.description}"
     end

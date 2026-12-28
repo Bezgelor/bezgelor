@@ -4375,7 +4375,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind and by our choice (#1291):** 12,394 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind and by our choice (#1291):** 12,763 captured creatures of the seven open worlds take short walks round
   the spot they were captured at (`idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -4387,7 +4387,7 @@ Within each area the most gameplay-relevant entries come first.
     seldom as the kinds that moved (0.12, their median); those of the three races below that count by half, and the few whose own
     kind has another figure below 0.35, keep that. In place of a picked one that has no way to go
     the nearest other of its camp is asked, until one can walk or nobody is left (`neighbors`; ours; nobody is asked where 80
-    walkers are within 200 m already). **2,027 of the 12,394 are of such kinds.** Of these kinds stand, besides
+    walkers are within 200 m already). **2,030 of the 12,763 are of such kinds.** Of these kinds stand, besides
     those below: effects and invisible units, burrowers, the skug queens, whoever has a rank or a town's trade in the name, and
     the people who fight for the Dominion or the Exiles (`Rules.keeps`, ours: they keep a post like the guards); and who is busy at its spot (`Rules.occupied`, ours): the client gives
     it an animation of its own in place of plain standing (`modelSequenceIdAnimationPriority00` to `04`: the Lopp Treasure
@@ -4396,7 +4396,7 @@ Within each area the most gameplay-relevant entries come first.
     slaves, who stands on a battlefield by its description, and who faces another one as two in a talk do (below). A creature stands when it has a captured route, gives or takes
     a quest, sells, is used, talked to or freed in a quest step, belongs to a quest scene or a quest's step (`questAnimStateId`), is one of two people who face each other in a talk, is named in a script, rests, is
     escorted, is an object or a turret, is drawn dead or as a thing
-    (`uiFlags` 0x100 and 0xAF, or the server's passive list), sleeps (VisualEffect 6523 over it), swims, has no walking speed, or is by name a guard, soldier, miner, citizen or the
+    (`uiFlags` 0x100 and 0xAF, or the server's passive list), sleeps (VisualEffect 6523 over it), has no walking speed, or is by name a guard, soldier, miner, citizen or the
     like, or held, kept or hurt (captured, companion, broken, caged, corralled, stolen, sleeping, wounded, praying and such
     words in its name or description). So do the parts of a scene, all ours: one that squares off with an enemy, as the staged
     fights below pair them and a little wider (6.5 m, 40 degrees), whether or not staged fights are on; one of three or more
@@ -4410,14 +4410,14 @@ Within each area the most gameplay-relevant entries come first.
     walk only when more of its units moved than stood, each by its own name's figures: of races 153, 183 and 150 (0.31 to 0.34)
     a part walks for that. Nearest to the limit among those that walk as a whole are race 115 (0.34; 22 units moved, 15 stood),
     race 149 (0.33; 90 and 67) and race 35, the skugs and creepers (0.33; 17 and 14). A creature known only by its race has the
-    share of its own few sightings (1 to 5 units) when that is higher. **6,018 of the 12,394 walk because others of their race did;
+    share of its own few sightings (1 to 5 units) when that is higher. **6,103 of the 12,763 walk because others of their race did;
     no page shows their own name.** Another
-    766 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
+    867 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
   - *Guards, soldiers and the others that stood: our choice, not retail's.* The archive shows guards, soldiers and miners at
     their posts 90 to 100 % of the time, and nothing about many kinds. Of all of these **half** are to walk here so that the
     world looks alive (`Rules.may`, `ours`): of each camp of a name every second one, or its neighbor as above. Of the plain monsters and
     animals nobody recorded (no watch by name or row, no people, none whose kind was seen standing, or whose race was in all of 6 units or more, as the vulcarrions and gribbons; `Rules.wild`)
-    half of those that are left are picked too, so **three quarters** of a camp (743 of these 1,264 creatures walk; most of the others have no way to go); of a camp of two or three one always stands. **2,360 walk so**;
+    half of those that are left are picked too, so **three quarters** of a camp (743 of these 1,288 creatures walk; most of the others have no way to go); of a camp of two or three one always stands. **2,388 walk so**;
     where a whole camp stands on platforms or between crates fewer than half do. They are marked `ours` in the file with the kinds `our choice: post` and `our choice: part`. Every reason to stand in the paragraph above holds for them
     but four: what their kind did, a name of the watch, `Rules.keeps` as far as it goes by rank, trade or side, and a gossip set
     (`gossipSetId`): a line or two, said when a player comes near or clicks (which of the two is not settled for most sets). A
@@ -4430,7 +4430,7 @@ Within each area the most gameplay-relevant entries come first.
     pell, skeech, falkrin, raiders and robots; a beast that paws the ground walks), in more than half of its captured emotes; three or more of a name in a row or an even grid that face alike (8 m apart at the most, 10 degrees); trades by name
     (merchants, smiths, mechanics, loaders, snipers, supervisors and such), inmates, spectators and converts; effects, traps, plants and props by name or by the body the client draws.
     Nobody is added where **80** walkers are within 200 m of one place already.
-    **848 of them keep a post** (guards, soldiers, ranks, and who fights for the Dominion or the Exiles): they pace in a circle of
+    **852 of them keep a post** (guards, soldiers, ranks, and who fights for the Dominion or the Exiles): they pace in a circle of
     5.5 m at 2 m a second at the most, are back at the post every other stop, and turn there to where they were captured looking.
     Of two posts within 14 m of each other one stays, for they may be the two sides of a gate. City guards, whom players can ask the way (`activationFlags` 0x800000), pace too:
     a click on one stops it for 10 s, as it does every walker. The Guardsmen of Thayd and Illium stand close to curbs and
@@ -4450,6 +4450,16 @@ Within each area the most gameplay-relevant entries come first.
     most (`LOW`), so that a player who runs below one reaches it (3.5 m); at home, about every eighth stop, a high one takes a jump, as before. They are created in hover mode (SetMode 2), at rest too, because in Walk mode the client takes a unit down to the ground. A catch counts where the
     flitterfly is at that moment. A flitterfly can also fly up to a player who stands still, which counts as a catch
     like any other (it gives the buff, a step of the achievement and starts the unlocked challenge). Basis: ours; no recording shows how they moved.
+  - *In the water.* What can swim (Creature2 flag 0x200) and was captured on land walks there like the others. **Sea
+    creatures** whose models have no walk (`FISH`) stand where the map files hold no water, as in the sea of world 1387. Captured in the water it
+    swims (`Swim`): more than 1 m over the bed level, at least 0.5 m clear of it; nearer to the bed at its own height over it, along its
+    bumps. It stays **0.5 m** below the surface, or as deep as it was captured if that is less, and takes no way where the water ends.
+    These are sent at their own height, like those on a prop, for the client would take them down to the bed by up to 2 m. Who was
+    captured standing in shallow water may wade: no deeper than there (and 5 cm). One that stood deeper than the radius of its body
+    (0.3 m at least, 1.2 m at most) stays where it is, so that no land animal goes with its head under the surface; those that could
+    wade by this have not been asked yet and stand. One that can walk and was captured 0.3 to 1 m over the bed in less than
+    **1.5 m** of water stands too, for it would float along there. Basis: derived (the
+    water surfaces of the client's map files), the limits ours; no recording shows how they moved.
   - *On a rock, a deck or a platform.* Who was captured on a prop of the map, or on a building's floor over
     the terrain, walks there, and all its places are on such floors too (`Raised`; the way between two of them may cross the ground). In
     Walk mode the client takes a unit down to the terrain by up to 2 m, and the terrain knows no props. So these creatures are created at
@@ -4486,7 +4496,7 @@ Within each area the most gameplay-relevant entries come first.
     A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is in a prop, it stands: `tools/idle_wander/stands.json` lists the
-    2,572 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+    3,060 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
   - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again (651 of them, burrowers and
     the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
     near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
