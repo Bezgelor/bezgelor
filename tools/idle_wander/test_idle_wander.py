@@ -1556,5 +1556,88 @@ class Fuller(unittest.TestCase):
         self.assertEqual(gen.told(rules, units[0], 'in the water'), 'in the water')
 
 
+class Misread(unittest.TestCase):
+    """Creatures a script names only by a coincidence of numbers walk, after everybody else; those one means stand."""
+    folk, rules, ROW, rules_of = People.folk, People.rules, OurChoice.ROW, OurChoice.rules
+    crowd = staticmethod(Fuller.crowd)
+
+    def test_a_spell_a_time_and_a_coordinate_are_no_creatures(self):
+        for text in ('(Spell4 31098), an aura', '@fast_from_ms 55_000', 'every_ms: 26_000,', '{1985.78, -1530.79, -4148.74}', '{4148.012, 5.0, 1.0}',
+                     '# WorldLocation2 32588, the marker', 'use BezgelorWorld.Script, spell: 35_940', '# prerequisite 24216'):
+            self.assertEqual(choose.creatures_in(text, 'any'), set(), text)
+        for text, found in (('@peeps [58_557, 46_330]', {58557, 46330}), ('Creature2 36165', {36165}), ('@crawler 46_330', {46330}),
+                            ('Enum.to_list(54_840..54_845)', set(range(54840, 54846))), ('(Spell4 31098) at 58557', {58557}), ('{58557, -1530.79}', {58557}),
+                            ('Enum.random(2_000..5_000)', {2000, 5000}), ('quest: 24216, spells: [24_217]', {24217}),
+                            ('# keyed by quest: 24216', {24216}), ('@doc "The caster of this spell: 46_286"', {46286}),
+                            ('@doc """\nEach state of the quest: 24216\n"""\nquest: 24217', {24216})):
+            self.assertEqual(choose.creatures_in(text, 'any'), found, text)
+
+    def test_a_creature_at_the_end_of_a_sentence_counts(self):
+        """The Anti-Air Cannon, in a doc: "one to each state of the quest: 21012". And of the squirg's soldiers those within the ranges."""
+        def of(script):
+            path, = choose.glob.glob(os.path.join(choose.SCRIPTS, '**', script + '.ex'), recursive=True)
+            with open(path) as f:
+                return choose.creatures_in(f.read(), script)
+        self.assertIn(21012, of('anti_air_support'))
+        self.assertLessEqual({*range(54824, 54830), *range(54834, 54846), *range(54850, 54856)}, of('squirg_attack'))
+
+    def test_the_list_holds_in_the_scripts_that_were_read_and_nowhere_else(self):
+        text = '@shape 9_603'
+        self.assertEqual(choose.creatures_in(text, 'dreamspore'), set())
+        self.assertEqual(choose.creatures_in(text, 'a_new_script'), {9603})
+
+    def test_every_entry_of_the_list_is_still_needed(self):
+        found = {}
+        for path in choose.glob.glob(os.path.join(choose.SCRIPTS, '**', '*.ex'), recursive=True):
+            with open(path) as f:
+                found.setdefault(os.path.splitext(os.path.basename(path))[0], []).append(f.read())
+        for n, (what, *scripts) in choose.MISREAD.items():
+            self.assertTrue(what and scripts, n)
+            for script in scripts:
+                self.assertEqual(len(found.get(script, ())), 1, script)
+                self.assertIn(n, choose.creatures_in(found[script][0], 'any other name'), (n, script))
+
+    def misread(self, units, before=(), chance=(1,), scripted=(1, 2), stuck=(), none=(), names=None, still=()):
+        rules = self.rules(units)
+        rules.kinds['names'], rules.scripted, rules.meant = names or {}, set(scripted), set(scripted) - set(chance)
+        for u in before:
+            rules.chose[id(u)] = choose.OTHERS
+        with unittest.mock.patch.object(choose, 'close_by', lambda: (set(none), set())):
+            return rules, choose.misread(rules, units, list(before), set(stuck), still)
+
+    def test_who_shares_a_number_walks_and_whom_a_script_means_stands(self):
+        beasts = [{**u, 'creature': c} for c in (1, 2) for u in self.crowd('Boar %d' % c, 8, z=100 * c)]
+        rules, got = self.misread(beasts)
+        self.assertEqual(choose.collections.Counter(u['creature'] for u in got), {1: 6})       # three quarters of the camp
+        self.assertEqual({rules.busy(u, ours=True) for u in beasts if u['creature'] == 2}, {'named by a script'})
+        rules, got = self.misread(beasts, chance=())
+        self.assertEqual(got, [])
+
+    def test_nobody_else_is_asked_again(self):
+        """One of the same camp that no script names, and that the passes before left standing, stays standing."""
+        camp = self.crowd('Unseen Boar', 8)
+        for u in camp[4:]:
+            u['creature'] = 3
+        _, got = self.misread(camp)
+        self.assertEqual({u['creature'] for u in got}, {1})
+        self.assertEqual(len(self.misread(camp, before=camp[4:])[1]), 2)        # who walks there already counts
+        camp = self.crowd('Unseen Boar', 8)
+        self.assertEqual(len(self.misread(camp[4:], still=camp[:4])[1]), 2)     # and who stands by the lists read by hand
+
+    def test_the_limits_hold(self):
+        beasts, folk = self.crowd('Unseen Boar', 200), self.crowd('Thayd Citizen', 200, creature=1, race=76)
+        self.assertEqual(len(self.misread(beasts)[1]), choose.FULL - choose.PEOPLE_CROWD)
+        walk = self.crowd('Busy Boar', 100, creature=3, race=32)
+        self.assertEqual(len(self.misread(beasts + walk, before=walk)[1]), 10)
+        self.assertEqual(len(self.misread(folk + walk, before=walk)[1]), 50)
+
+    def test_who_finds_no_way_is_asked_close_by(self):
+        beasts = self.crowd('Unseen Boar', 8)
+        lost = around.key(self.misread(beasts)[1][0])
+        rules, got = self.misread(beasts, stuck=[lost], none=[lost])
+        self.assertEqual({rules.kind(u)[0] for u in got if around.key(u) == lost}, {choose.CLOSE})
+        self.assertNotIn(choose.CLOSE, {rules.kind(u)[0] for u in got if around.key(u) != lost})
+
+
 if __name__ == '__main__':
     unittest.main()
