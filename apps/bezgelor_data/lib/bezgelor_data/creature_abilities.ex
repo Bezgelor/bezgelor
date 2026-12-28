@@ -14,7 +14,9 @@ defmodule BezgelorData.CreatureAbilities do
       quanticascience (pull request #429; provenance `reference` on their account),
       for a creature no page lists;
     * `both`: captured, and a Jabbithole page lists the creature too: the list is
-      the captured spells only (`jabbithole_only` names the page spells left out);
+      the captured spells (`jabbithole_only` names the page spells left out). For some creatures of the open world
+      it also holds one or two abilities with a telegraph that only the page lists, named in `from_page` (then the
+      record's provenance is `derived`);
     * `jabbithole`: no capture; the ability list of the creature's archived
       Jabbithole page (collected from the retail game by Jabbithole's
       contributors; provenance `reference`, or `derived` where `unwarned` names a spell);

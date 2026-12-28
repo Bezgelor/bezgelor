@@ -4776,8 +4776,9 @@ Within each area the most gameplay-relevant entries come first.
   their account, not checked against captures of ours), and the ability lists
   of the archived Jabbithole creature pages (reference, or derived where the record's
   `unwarned` names a spell; with thanks to Jabbithole's contributors). Captured spells win: a creature with any casts
-  only those (source `ours`, or `both` when a page lists it too, its other page
-  spells named in `jabbithole_only`); the page list is used only for a creature
+  those (source `ours`, or `both` when a page lists it too), and of its page at most two more (`from_page`, see "A captured
+  creature also casts abilities of its page" below; its other page
+  spells are named in `jabbithole_only`); the whole page list is used only for a creature
   with no capture (`jabbithole`). `designed` is a hand-written override, where
   an empty list turns abilities off. Summoned pets and Spell4 ids missing from
   the client table are left out. Of a list, the creature leaves out its auto-attacks, spells
@@ -4808,7 +4809,11 @@ Within each area the most gameplay-relevant entries come first.
 
   Basis: retail creatures cast telegraphed abilities between their swings
   ("Everytime the creature is going to cast an impactful ability, a red decal
-  is placed", CRB_Clynch); the cadence of an ordinary creature's abilities is
+  is placed", CRB_Clynch). The recordings also give the gaps between two casts (#429,
+  quanticascience, with thanks): the 281 creatures seen with one ability cast it again after a
+  median of 12.7 s, and 3 of the 459 telegraphed abilities of hostile creatures of the open world came back
+  in less than 10 s. Added up from the gaps of each ability, a creature seen with two cast one of them every 9.9 s,
+  with three every 7.1 s and with four every 5.9 s (medians). How soon the first ability of a fight comes is
   not recorded. Where: `Zone.CreatureAbilityRotation` (`@first_use_min_ms`,
   `@first_use_max_ms`, `@alone_first_use_min_ms`, `@alone_first_use_max_ms`, `@min_cooldown_ms`, `@cooldown_jitter_ms`, `@gap_ms`,
   `@not_ability`), `Zone.CreatureCombat` `use_ability/7`,
@@ -4838,6 +4843,22 @@ Within each area the most gameplay-relevant entries come first.
   Boom Slap is past it already, and that of the Needlebrook Brute 30325, level 7: 130 % with it, 88 % without. Where:
   `tools/ground_truth/creature_abilities.py` `cast_unwarned`.
   Status: designed.
+
+- **A captured creature also casts abilities of its page.** A recording holds what a creature was seen casting at least five
+  times, not all it can do: the Northern Wilds yeti 51126 was recorded with four short animations and nothing to step out of,
+  while its archived page lists Ice Breath (55635), which the recordings show of the other yeti of its name, 11945. So a captured
+  creature of the open world gets up to two abilities that only its page names (`from_page` of its record: 42
+  creatures, 53 abilities, since 2026-12-28). Each is an ability with a telegraph the client draws and at least 250 ms of
+  warning, and a recorded creature of the same race and weapon casts it, or such a creature, itself included, another spell of its kit
+  (the body and the variant the client names it after). When a page names abilities of a body no recorded creature of that race and weapon has, it mixes
+  several creatures of one name, and none of it is used. Two are our choice, as for the kits below; those recorded of most such creatures come first.
+  The limits are those of the kits: a hit of 25 % and a cast of 50 % of the health (40 and 80 % from rank Prime on), 80 % for a
+  player who runs along with it, less than the whole health together with a cast of a creature that usually stands within 12 m, or of another
+  of its own kind, and up to level 6 no more than 80 % of a new player's health in the first 12 s, counted with the
+  recorded abilities. All that take control away last 3 s together at most. Basis: the pages were
+  collected from the retail game (Jabbithole's contributors, with thanks) and name the spell for a creature of that name and
+  zone; that this creature cast it is derived, as creatures that share a name share a page. Where:
+  `tools/ground_truth/creature_abilities.py` `from_pages`. Status: derived.
 
 - **Open-world creatures no source lists cast their kit.** 4,462 hostile
   creatures of the open world have neither a capture nor a page of the levelling

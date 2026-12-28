@@ -161,6 +161,25 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
         do: refute(spell in casts.(creature))
   end
 
+  test "a captured creature casts the abilities with a telegraph that its page adds" do
+    CreatureAbilities.reload()
+    file = Path.join([:code.priv_dir(:bezgelor_data), "data", "creature_abilities.json"])
+    creatures = file |> File.read!() |> Jason.decode!() |> Map.fetch!("creatures")
+    added = for {id, %{"from_page" => spells}} <- creatures, spell <- spells, do: {String.to_integer(id), spell}
+
+    # The Northern Wilds yeti's Ice Breath.
+    assert {51_126, 55_635} in added
+
+    for {creature, spell} <- added do
+      swings = CreatureCombat.auto_attacks(creature)
+      cast = for a <- CreatureAbilityRotation.for_creature(creature, swings), do: a.spell4_id
+      assert spell in cast, "creature #{creature} does not cast #{spell}"
+      {:ok, row} = BezgelorData.Store.get(:spells, spell)
+      refute CreatureAbilityRotation.unwarned?(row), "creature #{creature}: #{spell}"
+      assert BezgelorData.Store.get_spell4_telegraphs(spell) != [], "creature #{creature}: #{spell}"
+    end
+  end
+
   test "no creature casts its own swing, an auto-attack or a pet's list" do
     CreatureAbilities.reload()
 

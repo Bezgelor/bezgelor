@@ -11,10 +11,10 @@ besides its auto-attack, merged from two sources (ids only: no names, no page te
   [[spell4, gap_ms, self], ...]}}`. Only the ids are used. Without `--captured` the captured spells of the
   existing output are kept.
 
-Captured spells win: where a creature has any, `abilities` is exactly those (`source` "ours", or "both" when a
-page lists the creature too; `jabbithole_only` then names the page's spells that are not cast). The page list is
-used only for a creature with no capture (`source` "jabbithole"). Records with `source` "designed" (hand-written
-overrides) are kept as they are.
+Captured spells win: where a creature has any, `abilities` is those (`source` "ours", or "both" when a
+page lists the creature too) and at most MOST_FROM_PAGE more of its page (`from_page`, below); `jabbithole_only` names
+the page's spells that are not cast. The whole page list is used only for a creature with no capture (`source`
+"jabbithole"). Records with `source` "designed" (hand-written overrides) are kept as they are.
 
 A placed group boss ("[BAM]" or "Group Boss" in the client's own description) with none of these gets a list by rule
 (`source` "derived"): the client names most creature spells by kit ("Osun Male 2H Hammer (Base - Tank) - Bludgeon"),
@@ -40,8 +40,18 @@ Left out of both sources: Spell4 ids missing from the client's table, and creatu
 Creature2 of a SummonPet effect: a player's pet casts its owner's tier of a spell, so captures pool many players).
 The world leaves out more when it loads a list (auto-attacks, passives, proxied spells, hits with no warning).
 
+A recording shows what a creature cast at least five times, not all it can do. So a captured creature that stands in the open
+world, that no instance file scripts and that is no group boss also casts abilities that only its page names (`from_page`,
+provenance derived: creatures that share a name share a page): those with a telegraph the client draws, that a recorded creature
+of its race and weapon casts, or of whose kit ("Yeti (Base - Tank)") such a creature, itself included, casts another. One tier of each; two at
+most, those that most recorded creatures like it cast first. None of a page with an ability of a body that no recorded
+creature of the race and weapon has: it mixes several creatures. The limits are those of creature_ability_kits.py: `held`
+(one hit, a whole cast, a runner), `bearable`, no hit without a warning, `beside` (a creature that usually stands within 12 m,
+or another of its own kind), and `too_much_at_first`, with the recorded abilities and the first use of a creature that
+fights alone; and all that take control away last MOST_CONTROL_MS together at most.
+
 Client tables (spells.json, Spell4Effects.json, ... `creature_damage.py`) are read from --data-dir (default BEZGELOR_DATA_DIR, else
-$XDG_DATA_HOME/bezgelor/data, else priv/data).
+$XDG_DATA_HOME/bezgelor/data, else priv/data), the client's own tables for `from_page` from --client-db.
 
     python3 -I tools/ground_truth/creature_abilities.py [--captured FILE] [--report FILE] [--check]
 """
@@ -95,19 +105,24 @@ LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a pl
 # 130 % with the Needlebrook Brute 30325, which casts the Icemaw Frostclaw's two spells and has only a page).
 STILL_HELD = {51083: {72728}, 16632: {53034}, 30325: {53034}}
 
+# "[TELEGRAPH](ct) Yeti (Base - Tank) - Ice Breath": the body and the variant a creature spell is named after.
+PAGE_MARK = re.compile(r'^\[TELEGRAPH\]\s*\(ct\)(?:\(tut\))?\s*(?P<body>[^()]+?)\s*\((?P<variant>[^)]*)\)\s*-', re.I)
+MOST_FROM_PAGE = 2  # as SPELLS_AT_MOST in creature_ability_kits.py
+
 SCHEMA = 'bezgelor.creature_abilities.v3'
 BASIS = ('The client tables do not say which spells a creature casts (Creature2Action has no cast action). Two sources, '
          'by Creature2 id and Spell4 id: spells seen cast in combat in retail packet captures by quanticascience (pull '
          'request #429; the captures themselves are not published and we have not checked them against our own), which '
-         'win wherever a creature has any; and, for the creatures with no capture, the archived Jabbithole creature '
-         'pages (collected from the retail game by Jabbithole\'s contributors, with thanks). Records with `source` derived '
-         'are ours: a rule gives a placed group boss that no source lists the spells recorded creatures like it cast.')
+         'win wherever a creature has any; and, for the creatures with no capture and for at most two abilities of the '
+         'others (`from_page`), the archived Jabbithole creature pages (collected from the retail game by Jabbithole\'s '
+         'contributors, with thanks). Records with `source` derived are ours: a rule gives a placed group boss that no source lists the spells recorded creatures like it cast.')
 HOW_TO_READ = ('Keys of `creatures` are Creature2 ids. `abilities`: the Spell4 ids the creature may cast besides its '
                'auto-attack (the world leaves out auto-attacks, passives, spells with no effects, spells another listed '
                'spell proxies and hits that give no warning; BezgelorData.CreatureAbilities, '
                'BezgelorWorld.Zone.CreatureAbilityRotation). `source`: jabbithole (no capture; an archived page lists '
                'them), ours (captured; no page lists the creature), both (captured; a page lists the creature too, and '
-               '`jabbithole_only` names the page spells that are not cast), derived (by rule, from the recorded '
+               '`from_page` names those of `abilities` that only the page lists, by a rule of ours, and `jabbithole_only` the page '
+               'spells that are not cast), derived (by rule, from the recorded '
                'creatures of the same body, race, weapon and role that `basis` names), or designed (a hand-written '
                'override: an empty list turns abilities off). `unwarned`: those of `abilities` a recording shows it, or for a '
                'page\'s list another creature, cast although something of them lands as their telegraph appears; the world '
@@ -123,6 +138,11 @@ CAPTURE_BASIS = ('Seen cast in combat in retail packet captures by quanticascien
 UNWARNED_BASIS = 'The recording shows it cast %s, although something of it lands as the telegraph appears.'
 BY_PAGE_BASIS = ('Its archived page lists %s, of which something lands as the telegraph appears; the recording that shows it '
                  'cast is of another creature (%s, #429): that this one casts it too is derived.')
+
+FROM_PAGE_BASIS = ('%s: not in the recordings of it, but on its archived Jabbithole page, and recordings show others of its '
+                   'race and weapon cast it or spells of its kit (%s); that this creature casts it is derived.')
+OWN_KIT_BASIS = ('%s: not in the recordings of it, but on its archived Jabbithole page, and recordings show it cast other '
+                 'spells of the same kit; that this creature casts it is derived.')
 
 
 def data_dir(arg):
@@ -177,8 +197,13 @@ def captured(path):
     return out
 
 
+def recorded(rec):
+    """A record's `abilities` without those only its page names."""
+    return [i for i in rec['abilities'] if i not in rec.get('from_page', ())]
+
+
 def ours_from_existing(doc):
-    return {int(cid): list(rec['abilities']) for cid, rec in (doc or {}).get('creatures', {}).items()
+    return {int(cid): recorded(rec) for cid, rec in (doc or {}).get('creatures', {}).items()
             if rec.get('source') in ('ours', 'both')}
 
 
@@ -335,6 +360,114 @@ def time_left(model, sid):
     return None if warning is None else warning - SEEN_AFTER_MS
 
 
+def from_pages(creatures, spells, effects, ddir, db):
+    """Adds to the lists of captured creatures the abilities with a telegraph that only their page names (the module's
+    description has the rule), named in `from_page`; the rest stays in `jabbithole_only`. {creature: {spell: why not}}"""
+    import creature_ability_kits as kits  # it imports this module
+
+    rows = {r['ID']: r for r in kits.load_table(db, 'Creature2')}
+    cooldowns = {i: s.get('cooldown') or 0 for i, s in spells.items()}
+    model = kits.Spells(creature_damage.finder(ddir, PRIV), spells, effects, rows, cooldowns)
+    held_items = {d['ID']: kits.weapon(d) for d in kits.load_table(db, 'ItemDisplay')}
+    looks = {i: (r['unitRaceId'], held_items.get(r['itemIdDisplayItemRight'])) for i, r in rows.items()}
+
+    def kit(spell):
+        m = PAGE_MARK.match(spells[spell]['description'])
+        return (m['body'], m['variant']) if m and not kits.BOSS.search(spells[spell]['description']) else None
+
+    def drawn(spell):
+        shapes = [model.telegraph_damage.get(t.get('telegraphDamageId')) for t in model.telegraphs.get(spell, [])]
+        return any(s and not (s.get('telegraphDamageFlags') or 0) & creature_damage.HIDDEN for s in shapes)
+
+    def base(spell):
+        return spells[spell].get('base_spell_id')
+
+    # What recordings show creatures of a race with a weapon cast: spells, and kits (body, variant).
+    casters, cast_kits = {}, {}
+    for cid, rec in creatures.items():
+        if rec['source'] in ('ours', 'both') and int(cid) in rows:
+            for i in rec['abilities']:
+                if kit(i):
+                    casters.setdefault((looks[int(cid)], i), []).append(int(cid))
+                    cast_kits.setdefault((looks[int(cid)], kit(i)), []).append(int(cid))
+    bodies = {}
+    for look, (body, _) in cast_kits:
+        bodies.setdefault(look, set()).add(body)
+
+    asked = {int(cid) for cid, rec in creatures.items() if rec['source'] == 'both' and rec.get('jabbithole_only')}
+    asked &= kits.open_world_creatures(db) - kits.scripted_creatures()
+    asked = sorted(i for i in asked if i in rows and not kits.group_boss(rows[i]))
+    casts = {int(cid): [i for i in castable(rec['abilities'], spells, effects)
+                        if not model.unwarned(i) or i in rec.get('unwarned', ())]
+             for cid, rec in creatures.items() if int(cid) in rows}
+    units = kits.spawned_units(rows)
+    beside = kits.neighbours(units, set(asked), {i for i, s in casts.items() if s} | set(asked), lambda faction: {0})
+    left_out = {}
+    for cid in asked:
+        rec, look, out = creatures[str(cid)], looks[cid], {}
+        ids = castable(rec['abilities'] + rec['jabbithole_only'], spells, effects)
+        marks = [i for i in rec['jabbithole_only'] if i in ids and drawn(i) and model.warning(i) is not None]
+        foreign = sorted({kit(i)[0] for i in marks if kit(i)} - bodies.get(look, set()))
+        known = {base(i) for i in rec['abilities']}
+        picked = []
+        for i in sorted(marks, key=lambda i: (spells[i].get('tier_index') or 0, i)):
+            like = (look, i) in casters
+            if foreign:
+                out[i] = 'its page mixes creatures: %s' % ', '.join(foreign)
+            elif re.search(r'- Death\b', spells[i]['description']):
+                out[i] = 'cast as it dies'
+            elif base(i) in known:
+                out[i] = 'another tier of one it has'
+            elif not like and (look, kit(i)) not in cast_kits:
+                out[i] = 'no recorded creature of its race and weapon casts it or its kit'
+            elif model.unwarned(i):
+                out[i] = 'a hit gives no warning'
+            elif not model.bearable(i):
+                out[i] = 'too many swings in one cast, or crowd control without an end'
+            elif why := model.held(cid, i):
+                out[i] = why
+            elif why := model.beside(cid, i, {c: casts[c] for c in beside.get(cid, ())} | {cid: casts[cid] + picked + [i]}):
+                out[i] = why
+            else:
+                picked.append(i)
+                known.add(base(i))
+        picked.sort(key=lambda i: (-len(casters.get((look, i), ())), i))
+        for i in picked[MOST_FROM_PAGE:]:
+            out[i] = 'it gets at most %d' % MOST_FROM_PAGE
+        picked = picked[:MOST_FROM_PAGE]
+        control = {i: max(model.cast(cid, level, i)['cc'] for level in model.own_levels(cid)) for i in casts[cid] + picked}
+        while picked and sum(control[i] for i in casts[cid] + picked) > MOST_CONTROL_MS and any(control[i] for i in picked):
+            longest = max(picked, key=lambda i: (control[i], i))
+            picked.remove(longest)
+            out[longest] = 'takes control away for %.1f s, every 10 s' % (control[longest] / 1000)
+        while picked and (why := model.too_much_at_first(cid, casts[cid] + picked, kits.ALONE_FIRST_USE_MS)):
+            heaviest = next((i for i in why if i in picked), picked[-1])
+            picked.remove(heaviest)
+            out[heaviest] = why.get(heaviest) or next(iter(why.values()))
+        if picked:
+            like, own_kit = {}, []  # the first other creature that shows it; none: its own recording does
+            for i in sorted(picked):
+                others = casters.get((look, i)) or [c for c in cast_kits[look, kit(i)] if c != cid]
+                if others:
+                    like[i] = others[0]
+                else:
+                    own_kit.append(i)
+            rec['abilities'] = sorted(rec['abilities'] + picked)
+            rec['from_page'] = sorted(picked)
+            rec['provenance'] = 'derived'
+            if like:
+                rec['basis'] += ' ' + FROM_PAGE_BASIS % (', '.join(map(str, like)), ', '.join(map(str, sorted(set(like.values())))))
+            if own_kit:
+                rec['basis'] += ' ' + OWN_KIT_BASIS % ', '.join(map(str, own_kit))
+            rec['jabbithole_only'] = [i for i in rec['jabbithole_only'] if i not in picked]
+            if not rec['jabbithole_only']:
+                del rec['jabbithole_only']
+            casts[cid] = sorted(casts[cid] + picked)
+        if out:
+            left_out[cid] = out
+    return left_out
+
+
 def castable(ids, spells, effects):
     """The ids the world would cast (Zone.CreatureAbilityRotation.for_creature, without the creature's own swings)."""
     known = [i for i in ids if i in spells]
@@ -416,6 +549,8 @@ def render(doc):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--data-dir')
+    ap.add_argument('--client-db', default=os.environ.get('WILDSTAR_DB') or os.path.join(DATA_HOME, 'client-data', 'DB'),
+                    help='the client\'s tables (which worlds are open, what a creature holds)')
     ap.add_argument('--jabbithole', help='default: <data dir or priv/data>/ground_truth/jabbithole_creatures.json')
     ap.add_argument('--captured', help='the capture-derived list; default: keep the existing file\'s captured spells')
     ap.add_argument('--out', default=OUT)
@@ -436,6 +571,7 @@ def main():
     model, rows = world(spells, effects, ddir)
     cast_unwarned(creatures, spells, effects, model, rows)
     derived, held = by_rule(creatures, spells, effects, ddir, model, rows)
+    left_out = from_pages(creatures, spells, effects, ddir, args.client_db)
     creatures = dict(sorted((creatures | derived).items(), key=lambda kv: int(kv[0])))
     doc = {
         'schema': SCHEMA,
@@ -451,7 +587,7 @@ def main():
     summary = dict(counts(creatures, spells, effects), **stats)
     if args.report:
         with open(args.report, 'w', encoding='utf8') as f:
-            json.dump({'counts': summary}, f, indent=1)
+            json.dump({'counts': summary, 'not from the page': left_out}, f, indent=1)
             f.write('\n')
     if args.check:
         current = open(args.out, encoding='utf8').read() if os.path.exists(args.out) else ''
