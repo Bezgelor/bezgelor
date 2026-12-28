@@ -60,7 +60,7 @@ defmodule BezgelorWorld.Inventory do
 
   @containers %{@equipped => :equipped, @inventory => :bag, @bank => :bank}
 
-  # Item state an item keeps when it leaves and re-enters the inventory (mail):
+  # Item state an item keeps when it leaves and re-enters the inventory (mail, vendor buyback):
   # saved with a new item when its `stored` map has them.
   @carried_attrs [
     :max_durability,
@@ -69,7 +69,8 @@ defmodule BezgelorWorld.Inventory do
     :enchant_id,
     :gem_ids,
     :circuit,
-    :runes
+    :runes,
+    :imbuement_progress
   ]
   @locations %{equipped: @equipped, bag: @inventory, bank: @bank}
 

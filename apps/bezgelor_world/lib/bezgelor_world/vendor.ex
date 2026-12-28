@@ -690,6 +690,20 @@ defmodule BezgelorWorld.Vendor do
         quantity: quantity,
         currencies: buyback_currency(currency),
         durability: item.stored.durability,
+        # The state the item comes back with; NexusForever's buyback list holds the sold Item itself.
+        stored:
+          Map.take(item.stored, [
+            :durability,
+            :bound,
+            :max_durability,
+            :charges,
+            :random_seed,
+            :enchant_id,
+            :gem_ids,
+            :circuit,
+            :runes,
+            :imbuement_progress
+          ]),
         sold_at: System.monotonic_time(:millisecond)
       }
 
@@ -809,9 +823,7 @@ defmodule BezgelorWorld.Vendor do
 
         true ->
           {:ok, model} =
-            Inventory.add(model, item.item_id, item.quantity, :no_reason, %{
-              durability: item.durability
-            })
+            Inventory.add(model, item.item_id, item.quantity, :no_reason, buyback_attrs(item))
 
           put_session(%{s | buyback: Enum.reject(s.buyback, &(&1.unique_id == unique_id))})
 
@@ -822,6 +834,10 @@ defmodule BezgelorWorld.Vendor do
       {:ignore, _} = ignore -> ignore
     end
   end
+
+  # The second clause is for an entry sold before a hot deploy of this module: it has no `stored`.
+  defp buyback_attrs(%{stored: %{} = stored}), do: stored
+  defp buyback_attrs(item), do: %{durability: item.durability}
 
   # -- currency (NexusForever CurrencyManager) ---------------------------------------
 
