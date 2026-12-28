@@ -683,7 +683,8 @@ defmodule BezgelorData.Paths do
       places: Enum.map(b["at"], &point/1),
       cast: b["cast"],
       hatch_ms: b["hatch_ms"],
-      flare: b["flare"]
+      flare: b["flare"],
+      flare_effect: b["flare_effect"]
     }
 
   defp radians(degrees), do: degrees * :math.pi() / 180

@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Burrows do
 
   Where the plan has `burrows`, a wave does not come in from a side: a flare goes up from the beacon, and burrows stand at
   as many of the client's points, drawn anew for each wave (first where no mound of a destroyed burrow lies). Each casts
-  (`cast`, a bar over its name) for `hatch_ms`; then it
+  (`cast`) for `hatch_ms`; then it
   is gone, and one attacker of the wave stands in its place. A burrow that is killed before lets nobody out and counts as
   beaten, so a wave can be over, and the holdout won, without an attacker: both recordings of 1572 show it, and the one of a
   single player ends so, its last burrow dead and no boss seen.
@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Burrows do
 
   # How long the flare's unit stands (ms, designed; in both recordings it is dark some 3 s after it went up).
   @flare_ms 4_000
+  # How far it is seen (m).
+  @flare_range 150.0
   # It stands where it is and strikes at nobody; everyone who hit it has a share in its kill.
   @flags %{passive: true, never_fights: true, stationary: true, shared_kill: true}
 
@@ -44,10 +46,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Burrows do
   end
 
   @doc """
-  The wave's burrows come up with `creatures` in them, and the flare goes up. Each is still to come for its wave
+  The wave's burrows come up with `creatures` in them, and the flare goes up from the unit `beacon`. Each is still to come for its wave
   (`coming` of the state) until it opens or dies.
   """
-  def open(%{plan: %{burrows: b}} = s, creatures, ctx) do
+  def open(%{plan: %{burrows: b}} = s, creatures, beacon, ctx) do
     mounds = for {tag, _} <- tags(s.wave, s.plan), guid <- Context.spawned(ctx, tag), %{position: at} <- [Context.creature(ctx, guid)], do: at
     {covered, free} = Enum.split_with(b.places, fn at -> Enum.any?(mounds, &(Context.distance(&1, at) < 1.0)) end)
     places = Enum.shuffle(free) ++ Enum.shuffle(covered)
@@ -62,18 +64,21 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Burrows do
           action <- [
             {:spawn, b.creature_id, at, own_level(%{tag: tag, floor: elem(at, 1)}, b.creature_id)},
             {:set_flags, {:spawned, tag}, @flags},
-            # (for its bar alone)
+            # (none of its effects)
             {:cast, {:spawned, tag}, b.cast, {:spawned, tag}, visual_only: true}
           ],
           do: action
 
-    # (entity type 10, Simple: its Creature2 CreationTypeEnum)
+    # The rocket and the star are an effect on the beacon (none when the run was begun by a command); the unit's own model is a
+    # light without a body, which cannot carry them. (Entity type 10, Simple: its Creature2 CreationTypeEnum.)
+    rocket = if beacon in [nil, 0], do: [], else: [{:visual_effect, beacon, b.flare_effect, @flare_range}]
+
     flare = [
       {:spawn, b.flare, s.position, own_level(%{tag: :flare, entity_type: 10, keep_height: true}, b.flare)},
       {:timer, :flare_out, Holdout.scale(@flare_ms)}
     ]
 
-    {flare ++ actions ++ [{:timer, {:hatch, s.wave}, Holdout.scale(b.hatch_ms)}],
+    {rocket ++ flare ++ actions ++ [{:timer, {:hatch, s.wave}, Holdout.scale(b.hatch_ms)}],
      %{s | burrows: Map.merge(s.burrows, burrows), coming: s.coming + map_size(burrows)}}
   end
 

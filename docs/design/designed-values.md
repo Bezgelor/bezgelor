@@ -14385,6 +14385,8 @@ messages; everything below is ours.
     24340, 24768 and 24769, two of the bots' are Datacube creature 24437's and the third is as far behind its crate: derived.
   - A story panel with text 276707 stands for **14 s** from the use on: reference. No table names the text; 280381 has the same words:
     which of the two it was is a guess.
+  - Till the first wave comes, 7.5 s after the use, the window is an empty red bar, without a clock or "Items left" (2:43:20 to 2:43:27):
+    reference. It is what the client draws when the time it is told has run out; 2079, of the same kind, has it too: derived.
   - Waves: two Attackers (31475) and a Raider (31473); three and two; two and two, these within **1 s** of each other: reference.
     Each comes in at one of five points, 38 to 40 m off (24328, 24330 to 24333), no two at the same one: derived.
   - The Raiders alone carry crates off (Spell4 35233) and drop them where they die; "Items left" goes to 2/3 11 s after wave 2 came
@@ -14404,8 +14406,10 @@ messages; everything below is ours.
 - **"Burrowed Menace" (1572, Dominion, and 1570, Exile, Farside; 2026-12-28, #3920)**, 1572 from two recordings:
   [four players](https://www.youtube.com/watch?v=YAu0Cr5ytAA&t=3553) (59:13 to 1:01:34) and
   [one](https://www.youtube.com/watch?v=6bgm74x4Pac&t=1600) (26:40 to 28:36).
-  - With each wave a flare (44541, for the Exiles 44534) goes up from the beacon (dark some 3 s later: reference; its unit
-    stands for 4 s: designed), and Squirg Burrows (30053) stand there. Each casts
+  - With each wave a flare (44541, for the Exiles 44534) goes up from the beacon, bursts and is dark some 3 s later: reference.
+    The unit is a light without a body; the rocket and the star are VisualEffect 2504 ("Flare_Up_16m_RED") on the beacon, chosen in
+    the client beside the recording: it lights the ground a few metres round the beacon, as there, where 33495, the same with a large
+    light, lights the whole silo: derived. The unit stands for 4 s (designed), and Squirg Burrows (30053) stand there. Each casts
     for **10 s**; then it is gone and one Squirg stands in its place. A burrow killed before lets nobody out: the single player kills the
     last one and has the victory with no boss seen: reference. A killed burrow leaves no loot here. Datacube creature 13520 lists
     drops for it, a Settler's resources and Halon Gleam; its model, which other burrows have too, has no family in the loot tables.
@@ -14419,13 +14423,14 @@ messages; everything below is ours.
   - Who is inside: the target frame of the recording shows their health, 8.4k (44491, 44508, 44509), 11k (44489), 12k (44488), 15k (44490) and
     16.7k (44493); the first two waves have the first two kinds, waves 3 and 4 all of them, four kinds in one wave: reference. That each
     burrow draws its Squirg with the same chance for each of the wave's creatures: guess.
-  - The spell of the 10 s is not named in the client's tables. 30550 has the time and a bar, and neither a look, a telegraph nor
-    an effect that is run: guess.
+  - The spell of the 10 s is not named in the client's tables. 29362 ("Burrow", a Stumpkin's) has the time,
+    the name and castBarType 0, neither a telegraph nor a missile, and no look of its own on a burrow in the client: in the recordings
+    the target frame has no bar for a burrow, and only an add-on's name plates draw one. Its effects are not run: derived.
   - The pause after a wave, **1.6 s** (59:43 of the first; 27:08 and 28:23 of the second): reference.
   - 1570 has no recording; it is the twin (same units, one tag): derived. The Skug 28949, tagged "M1570/M1571", is left out: not one of the
     Soldiers' foes by its faction, and the twin has none: guess.
   Status: reference and derived as said, guess (the numbers for other than one and four players, which places a wave uses, which
-  Squirg is in a burrow, the spell of the 10 s, the Skug), designed (the 4 s of the flare). Where: `BURROWS` and `RECORDED` of
+  Squirg is in a burrow, the Skug), designed (the 4 s of the flare). Where: `BURROWS` and `RECORDED` of
   `tools/tbl_extractor/path_mission_targets.py`, `Scripts.PathHoldout.Burrows`.
 - **"Terrible Tremors" (3177, Exile, and 3224, Dominion; 2026-12-28, #3920).** No recording of either is known.
   - Its units are the client's: Rootbrute 53382, Snoglug 53383, Buzzbing 53384, Dracus 53385 and 53386 (difficulty 5, the boss).

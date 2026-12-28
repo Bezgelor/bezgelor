@@ -1598,7 +1598,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       {burrows, s} =
         if dug?,
-          do: Burrows.open(s, Burrows.inside(s.plan, row, MapSet.size(s.participants)), ctx),
+          do: Burrows.open(s, Burrows.inside(s.plan, row, MapSet.size(s.participants)), args(ctx)[:beacon], ctx),
           else: {[], s}
 
       # Those who come together, by how long after the announcement (none beside burrows).
@@ -1675,7 +1675,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # From its record's point.
   defp spawn_attacker(s, creature, {_x, _y, _z} = point, _place) do
     opts = Map.put(floor_there(s, point), :tag, :wave)
-    {:spawn, creature, point, opts |> attacker_level(creature, s.plan) |> as_on_live(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
+    {:spawn, creature, point, opts |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
   # (on the ground there, at the holdout's height where the terrain is not near it)
@@ -1690,15 +1690,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     soldier? = not Holdout.quest?(s.plan)
     opts = if soldier?, do: %{ground: true}, else: floor_there(s, place)
     opts = Map.put(opts, :tag, :wave)
-    {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> as_on_live(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
-  end
-
-  # What a Soldier's plan says of the unit: another faction than its row's, which it had on the live servers, and how long
-  # its body lies there (the simulated attackers of "Suspect Security Scheme" are soon gone).
-  defp as_on_live(opts, creature, plan) do
-    faction = Map.get(plan, :factions, %{})[creature]
-    opts = if faction, do: Map.put(opts, :faction, faction), else: opts
-    if ms = Map.get(plan, :body_ms), do: Map.put(opts, :corpse_ms, ms), else: opts
+    {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
   # The floor of a building, where a dead flyer comes to rest: the point's height, unless the terrain is there.
@@ -1715,7 +1707,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp attacker_level(opts, _creature, %{levels: {lowest, highest}}),
     do: Map.put(opts, :level, Enum.random(lowest..highest))
 
-  defp attacker_level(opts, creature, _plan), do: own_level(opts, creature)
+  defp attacker_level(opts, creature, plan), do: opts |> own_level(creature) |> as_on_live(creature, plan)
+
+  # What a Soldier's plan says of the unit: another faction than its row's, which it had on the live servers, and how long
+  # its body lies there (the simulated attackers of "Suspect Security Scheme" are soon gone).
+  defp as_on_live(opts, creature, plan) do
+    faction = Map.get(plan, :factions, %{})[creature]
+    opts = if faction, do: Map.put(opts, :faction, faction), else: opts
+    if ms = Map.get(plan, :body_ms), do: Map.put(opts, :corpse_ms, ms), else: opts
+  end
 
   # Attackers of a quest's record whose deaths leave nothing (`loot`).
   defp loot(opts, %{loot?: false}), do: Map.put(opts, :loot, false)
@@ -1979,6 +1979,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # `:time_up` timer here; another kind's is since its last wave (or its start, before the first).
   # Sending the time to the next wave restarted a timed holdout's clock at every wave and put its
   # zero apart from the real end.
+  #
+  # Before the first wave of a Soldier's StopTheThieves (type 7) the recording of "Suspect Security Scheme" has an empty window, a
+  # red bar without a clock or "Items left", for the 7.5 s till the wave: what the client draws when the time has run out. So the
+  # whole of the delay is sent as run.
+  defp elapsed_ms(%{wave: 0, plan: %{type: 7} = plan, mission: mission}, _now) when mission != nil, do: Holdout.initial_delay_ms(plan)
+
   defp elapsed_ms(s, now) do
     since =
       if Holdout.timed?(s.plan) or s.wave == 0,

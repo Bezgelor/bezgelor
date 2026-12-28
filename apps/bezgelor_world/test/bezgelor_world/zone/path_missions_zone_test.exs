@@ -948,6 +948,10 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert eventually(fn -> length(there(zone, @honey_place, [36_937, 42_703])) >= 2 end, 10_000)
       for c <- there(zone, @honey_place, [36_937, 42_703]), {_, _, z} = c.spawn_position, do: assert(z < 3550.0)
 
+      # Half his model's pace, as his row has it.
+      thieves = for c <- there(zone, @honey_place, [36_937, 42_703]), do: c.entity.guid
+      assert eventually(fn -> Enum.any?(actions(zone), &(match?({_, {:move_to, _, _, 5.0}}, &1) and elem(elem(&1, 1), 1) in thieves)) end, 5_000)
+
       # (the player only defends himself, against those who are no thieves)
       others = [36_927, 36_929, 42_689]
       seen = fn there? -> eventually(fn -> slay(zone, guid, there(zone, @honey_place, others)); there?.() end, 58_000) end
@@ -1001,6 +1005,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       places = BezgelorData.Paths.holdout(1572).burrows.places
       [killed, left] = burrows(zone, 2)
       assert_action(zone, {:spawn, 44_541, _, _})
+      # (held, but logged as it is started: the burrows open after 10 s, 2 at this scale)
+      assert_action(zone, {:timer, {:hatch, 0}, 2_000})
       for c <- [killed, left], do: assert(Enum.any?(places, &at?(&1, c.entity.position, 0.1)))
       slay(zone, guid, [killed])
       trigger(zone, "PathHoldout", :on_timer, [{:hatch, 0}, nil])
@@ -1020,18 +1026,29 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
 
     test "1572: the next wave's burrows stand clear of the mounds, and only those of their own wave open" do
       {zone, guid} = begin_burrows(1572, 9_101_574, @silo_place, 166)
-      first = burrows(zone, 2)
-      slay(zone, guid, first)
-      second = burrows(zone, 3)
+      clear = fn count, mounds ->
+        new = burrows(zone, count)
+        for b <- new, old <- mounds, do: refute(at?(b.entity.position, old.entity.position, 1.0))
+        new
+      end
 
-      for new <- second, old <- first, do: refute(at?(new.entity.position, old.entity.position, 1.0))
-      assert length(creatures_of(zone, @burrow, @silo_place)) == 5
+      # (three waves destroyed at once: without the rule a new burrow hits a mound in 98 of 100 runs)
+      mounds =
+        Enum.reduce([2, 3, 3], [], fn count, mounds ->
+          new = clear.(count, mounds)
+          slay(zone, guid, new)
+          new ++ mounds
+        end)
 
-      trigger(zone, "PathHoldout", :on_timer, [{:hatch, 0}, nil])
-      assert eventually(fn -> length(creatures_of(zone, @burrow, @silo_place)) == 3 end, 3_000)
+      _ = clear.(3, mounds)
+      assert_action(zone, {:timer, {:hatch, 3}, 2_000})
+      assert length(creatures_of(zone, @burrow, @silo_place)) == 11
+
+      trigger(zone, "PathHoldout", :on_timer, [{:hatch, 2}, nil])
+      assert eventually(fn -> length(creatures_of(zone, @burrow, @silo_place)) == 8 end, 3_000)
       assert length(there(zone, @silo_place, @burrow)) == 3 and there(zone, @silo_place, @squirgs) == []
 
-      trigger(zone, "PathHoldout", :on_timer, [{:hatch, 1}, nil])
+      trigger(zone, "PathHoldout", :on_timer, [{:hatch, 3}, nil])
       assert eventually(fn -> length(there(zone, @silo_place, @squirgs)) == 3 end, 3_000)
       assert script_errors(zone) == []
     end

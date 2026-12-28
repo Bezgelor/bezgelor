@@ -147,9 +147,11 @@ ITEMS = {
 }
 # The burrows of a WhackAMole holdout: the client's points round the beacon, at each of which Jabbithole's users saw one
 # (Datacube creature 13520), the flare that goes up from the beacon with each wave, and the cast of 10 s before a burrow
-# opens. No spell is described for it: 30550 has the time and a bar, and neither a look nor a telegraph
-# (44232 has a circle on the ground).
-BURROWS = {mission: {"creature_id": 30053, "at": at, "cast": 30550, "hatch_ms": 10000, "flare": flare} for mission, at, flare in (
+# opens. The flare's own model is a light without a body; the rocket and the star are VisualEffect 2504 ("Flare_Up_16m_RED") on the
+# beacon, which looks in the client as the recordings do (33495, the same with a large light, lights the whole silo). No spell is
+# described for the cast: 29362 "Burrow" (a Stumpkin's) has the time and the name, neither a telegraph nor a missile, no look of its
+# own on a burrow (seen in the client), and castBarType 0: the recordings' target frame has no bar for a burrow either.
+BURROWS = {mission: {"creature_id": 30053, "at": at, "cast": 29362, "hatch_ms": 10000, "flare": flare, "flare_effect": 2504} for mission, at, flare in (
     (1572, list(range(22341, 22356)), 44541),
     (1570, [22356, 22357, 22358, 22359, 22360, 22364, 22365, 22366, 22368, 22369], 44534))}
 # Units that only stand there while it runs: 1743's three securitybots, 3 m behind a crate each, as the recording shows them. Two

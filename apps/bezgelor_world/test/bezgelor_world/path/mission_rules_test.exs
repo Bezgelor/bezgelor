@@ -364,7 +364,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert %{body_ms: 6_400, panel: %{text_id: 276_707, ms: 14_000}, beacon_goes?: true, stands: [_, _, _], waves: [_, _, %{late_ms: [0, 750, 750, 1_000]}]} =
                PathData.holdout(1743)
 
-      assert %{burrows: %{hatch_ms: 10_000, creature_id: 30_053}, beacon_goes?: false, body_ms: nil} = PathData.holdout(1572)
+      assert %{burrows: %{hatch_ms: 10_000, creature_id: 30_053, cast: 29_362, flare_effect: 2_504}, beacon_goes?: false, body_ms: nil} = PathData.holdout(1572)
 
       # The other holdouts keep their waves: neither items nor burrows are known.
       others = for {mission, plan} <- all_holdouts(), Holdout.thieves?(plan) or Burrows.dug?(plan), do: mission
@@ -456,6 +456,14 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       ctx = BezgelorWorld.Script.Context.new(%{zone_id: 51, instance_id: 0}, {:path_holdout, 156}, nil, running, %{beacon: 99}, %{}, 2_000)
 
       assert [{:packet, 7, %{wave_index: 0xFFFFFFFF, mode: 2}}] = BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+    end
+
+    test "before the first wave of a Soldier's thieves the window has no clock: the whole delay is sent as run (1743)" do
+      plan = PathData.holdout(1743)
+      s = %{plan: plan, mission: 1743, participants: MapSet.new([7]), helpers: MapSet.new(), thefts: %{}, wave: 0, mode: :initial_delay, started_at: 0, next_wave_at: 7_500, done: false}
+      ctx = BezgelorWorld.Script.Context.new(%{zone_id: 22, instance_id: 0}, {:path_holdout, 1743}, nil, s, %{beacon: 99}, %{}, 100)
+      assert [{:packet, 7, %{delay_time: delay, mode: 2}}] = BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+      assert delay == Holdout.initial_delay_ms(plan)
     end
 
     test "waves appear on a ring around the holdout" do

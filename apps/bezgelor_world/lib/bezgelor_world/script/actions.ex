@@ -48,6 +48,7 @@ defmodule BezgelorWorld.Script.Actions do
       `level:`, `aggro: true` (attacks the owner's target or the nearest
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
       `display_info:`, `outfit_info:` (as a world capture has them),
+      `corpse_ms:` (how long its body lies there, where that is not the usual time),
       `active_prop_id:` (the prop of the client's map the unit stands for: a
       door's gate), `socket_id:` (the plot of a residence it belongs to, a plug unit's own
       `Context` view has it: some units are offered to the residence's owner only), `stand_state:` (the pose sent whenever the unit comes into view),
@@ -56,8 +57,7 @@ defmodule BezgelorWorld.Script.Actions do
       onto terrain), `floor:` (the height of the floor it is spawned
       on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
       would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
-      `on_unit_yield`), `corpse_ms:` (how long its body lies there, where that is not the usual time),
-      `loot: true` (a creature script's spawn is its owner's add
+      `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's drops, unless it says `loot: false`),
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it), `credit: false` (its kill counts for nothing: no loot, no experience,
