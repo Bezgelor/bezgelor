@@ -9,12 +9,13 @@ defmodule BezgelorWorld.Zone.QuestFoes do
       `set_faction`). It keeps what it had in `:turned_from`.
     * A unit within #{30} units of the player starts its fight with that player (the confrontation
       turns into the fight); one farther away aggroes like any hostile unit.
-    * It stays turned until it dies. At its respawn it takes its own faction back (ServerEntityFaction
-      again), unless a player in the zone still needs it turned.
+    * It stays turned until it dies, or until the script that turned it turns it back (`turn_back/2`).
+      At its respawn it takes its own faction back (ServerEntityFaction again), unless a player in the
+      zone still needs it turned.
 
   When: the player's quest log changes (`quests_changed/4`, from the zone's `update_quests`), the
-  player enters the zone (`sync/2`), and a turned unit respawns (`respawned/2`). An activation
-  changes the log like any other credit, so the units an earlier scan of the same creature held back
+  player enters the zone (`sync/2`), a script turns its own foes (`turn_on/3`), and a turned unit
+  respawns (`respawned/2`). An activation changes the log like any other credit, so the units an earlier scan of the same creature held back
   turn as soon as the scan is done (`Quest.Foes.awaits_activation?/5`, "Outing the Mole" 7658).
   Every live unit of the creature in the zone turns, not only those near the player: the designed
   spawns these quests rely on are single units (Pyrius Octavian 51440). Designed
@@ -26,6 +27,7 @@ defmodule BezgelorWorld.Zone.QuestFoes do
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Progress.ReputationCache
   alias BezgelorWorld.Quest.Foes
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Zone.Creatures
 
   @engage_range 30.0
@@ -62,6 +64,35 @@ defmodule BezgelorWorld.Zone.QuestFoes do
   end
 
   @doc """
+  A script turns the units `guids` on player `player_guid` (`{:turn_foes, who, player}` of `Script.Actions`), as the
+  kill step does by itself for other quests. One that is turned already, or dead, is left as it is.
+  """
+  @spec turn_on(map(), [non_neg_integer()], non_neg_integer()) :: map()
+  def turn_on(state, guids, player_guid) do
+    case Map.get(state.player_info, player_guid) do
+      %{} = info ->
+        player = player_unit(state, player_guid, info)
+
+        for guid <- guids,
+            c = state.zone_creatures.creatures[guid],
+            alive?(c) and not Map.has_key?(c, :turned_from),
+            reduce: state,
+            do: (state -> turn(state, guid, player_guid, player))
+
+      _ ->
+        state
+    end
+  end
+
+  @doc "The units `guids` a script turned take their own faction back (`{:turn_back, who}` of `Script.Actions`)."
+  @spec turn_back(map(), [non_neg_integer()]) :: map()
+  def turn_back(state, guids) do
+    for guid <- guids, match?(%{turned_from: _}, state.zone_creatures.creatures[guid]), reduce: state do
+      state -> restore(state, guid)
+    end
+  end
+
+  @doc """
   Creature `guid` respawned: a turned unit takes its own faction back unless a player in the zone
   still needs it turned (then it stays hostile).
   """
@@ -76,7 +107,13 @@ defmodule BezgelorWorld.Zone.QuestFoes do
     end
   end
 
+  # (a unit a script turned is wanted by no log: `Foes.wanted/1`)
   defp still_wanted?(state, c) do
+    not Registry.scripted_turn?(c.entity.creature_id) and
+      wanted_by_somebody?(state, c)
+  end
+
+  defp wanted_by_somebody?(state, c) do
     Enum.any?(state.player_info, fn {player_guid, info} ->
       MapSet.member?(Foes.wanted(Map.get(info, :quests)), c.entity.creature_id) and
         Foes.turn?(player_unit(state, player_guid, info), faction_view(restored(c)))

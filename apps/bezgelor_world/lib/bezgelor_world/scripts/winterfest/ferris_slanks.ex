@@ -35,8 +35,8 @@ defmodule BezgelorWorld.Scripts.Winterfest.FerrisSlanks do
   whose slanks wander off or are never caught costs nothing.
 
   The circuits keep clear of the units the instance document places (shoppers, clerks, nests, markers: 2.5 m
-  from every leg after the first), and walk on the terrain. What they cannot know: the client map's own props
-  (hedges, planters, the wheel's frame) are in no file we have, and the terrain has bumps up to 2.5 m high in
+  from every leg after the first), and walk on the terrain. The client map's own props (hedges, planters, the
+  wheel's frame) are not in the terrain file, and the terrain has bumps up to 2.5 m high in
   places (docs: `ag/out/mall-ground.md` of the writer, `docs/design/designed-values.md`).
   """
   use BezgelorWorld.Script, map: 3094

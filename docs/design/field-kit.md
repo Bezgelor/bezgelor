@@ -35,8 +35,8 @@ The add-on calls `ICCommLib.JoinChannel("BezgelorFieldKit", Global)`; the server
 player's own. Requests arrive as ClientICCommMessage; answers and pushes go back as
 ServerICCommDirectedMessage on that id, to that player only. The client hands those to the add-on's
 registered function and nothing else: no chat tab, no event. A player without the add-on never joins, so
-is never sent anything. Other channel names are refused (`BadName`): the server relays nothing between
-players.
+is never sent anything. Other channel names are refused (`BadName`), except Group channels, which are
+relayed within the player's group, and the group finder's channel ([below](#the-group-finders-channel)).
 
 The add-on keeps the channel object the client gave it, and every call on it is guarded (1.1.1). In 1.1.0 the
 owner's client raised `attempt to index field 'channel' (a userdata value)` at Link.lua:158, one tick after the join, and
@@ -48,6 +48,27 @@ session: a CharacterCreated while it is connecting or online changes nothing, an
 
 The connection is registered in `BezgelorWorld.FieldKit` (a `Registry` in the world's supervision tree,
 by character id) for pushes; the entry goes with the connection.
+
+### The group finder's channel
+
+`BezgelorLFG` (Global) is open to any add-on, not only the Field Kit. It speaks the protocol below with one op,
+`queue.status` (no arguments, no permission), answered to the player who asked: how many players wait in the
+group finder for each map, by role, and the longest wait. Counts only, never who they are. The fields are in
+`BezgelorWorld.Matching.Board`. An add-on asks again to refresh; the server pushes nothing on this channel, and
+answers more than 10 questions in 10 seconds with `throttled`.
+
+The counts cover dungeons, adventures and expeditions; small numbers are left out, so the counts describe the
+queue and not single players:
+
+* `tank`, `healer`, `dps` and `offers` are in a row only when every group of players in `offers` (those who offer
+  the same roles) has at least 3. Otherwise the row has none of the four, and an add-on can show
+  `row.tank or "few"`. A role nobody offers is 0 where they are given. `players` is always given.
+* `missing` lists the roles nobody offers yet (`["healer"]`), yes or no without a number, in every row with at
+  least 3 players, also when the four are left out. `[]` says that somebody offers each role. With one or two
+  players a row has only `players` and `waited`.
+* Expeditions have no roles, so their rows never have the four or `missing`.
+* `waited` is in seconds, rounded to the nearest whole minute (0, 60, 120, ...).
+* Everybody who asks within 5 seconds gets the same answer, so asking more often than that shows nothing new.
 
 ## The protocol (version 1)
 
@@ -364,9 +385,11 @@ parts, both read when the tab opens:
   The `news` reply must fit one ServerICCommDirectedMessage (32767 bytes; a longer one is not sent and
   the tab says the news could not be loaded). When the whole news is longer (`News.fit/2`), a shipped
   entry is sent without its `body` (the same items as its parts, which the add-on draws) and the reply's
-  `lines` keep its heading only; if that is still too long, the oldest notes are left out, then the last
-  fixes, and a last note with a heading only says how many older notes are on the website's release
-  notes page. `/c news` still prints everything.
+  `lines` keep its heading only; if that is still too long, the oldest notes are left out, and a last
+  note with a heading only says how many older notes are on the website's release notes page. A newest
+  entry that is still too long keeps its first items, as many as fit, and its last item says how many
+  more are on that page; while that would be less than half of them, the last fixes are left out first.
+  `/c news` still prints everything.
 * **Fixes you helped with** (from 1.1.11 not on the News tab, which shows only the release notes; the rows are in *My reports* (Retest.lua) and `/c news` still prints them): the account's own reports whose fix is in the running server, the
   retest queue's states `check` (*fixed, please check it*: *Works now* and *Still broken* as in *My
   reports*, the same `bug.confirm` and `bug.reopen`, with the same two presses for *Still broken*) and

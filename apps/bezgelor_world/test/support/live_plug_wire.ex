@@ -48,10 +48,11 @@ defmodule BezgelorWorld.LivePlugWire do
   end
 
   @doc """
-  `{event id => [row]}` instead of the committed plugs, until the test ends, and `spots` (a decoded
-  `designed_live_event_safe_spots.json`) instead of the committed safe spots: none unless given.
+  `{event id => [row]}` instead of the committed plugs, until the test ends, and `spots` and `after_spots` (a decoded
+  `designed_live_event_safe_spots.json` and `designed_live_event_after_spots.json`) instead of the committed lists: none
+  unless given.
   """
-  def put_rows(events, spots \\ %{}) do
+  def put_rows(events, spots \\ %{}, after_spots \\ %{}) do
     _ = LiveEvents.definitions()
     key = {LiveEvents, :data}
     before = :persistent_term.get(key)
@@ -60,7 +61,11 @@ defmodule BezgelorWorld.LivePlugWire do
 
     :persistent_term.put(
       key,
-      Map.merge(before, %{plugs: by_world, safe_spots: SafeSpots.parse(spots)})
+      Map.merge(before, %{
+        plugs: by_world,
+        safe_spots: SafeSpots.parse(spots),
+        after_spots: SafeSpots.parse(after_spots)
+      })
     )
 
     on_exit(fn -> :persistent_term.put(key, before) end)

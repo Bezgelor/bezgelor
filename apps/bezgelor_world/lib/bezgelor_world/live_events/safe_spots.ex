@@ -18,7 +18,14 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
     (`BezgelorWorld.Instances`). A GM's teleport goes where it says.
   - Standing there when the plugs come up: `find/2` (`BezgelorWorld.Zone.LiveEventPlugs`).
 
-  The free places also serve the other way: who stands on a plug's own ground as it goes is taken to one, `down/3`.
+  `designed_live_event_after_spots.json`, a list of the same form with its own size of cells, is the other way round:
+  the places of the decoration that are none in the plain city, on the plug's own ground, on a prop of its, or
+  inside a prop of the city that the plug hides, each with the nearest place on the city's floor. It counts while its
+  plug is **not** there, so it needs nothing remembered: who logged out up there comes in on the city's floor
+  after the event, also after a restart (`arrival/1`), and who stands there as the plug goes is taken there
+  (`BezgelorWorld.Zone.LiveEventPlugs`). In the plain city there is hardly anywhere to stand on one of its places: 5 m2
+  of the main walk, at edges; the one near (-3547, -860, -1086) leads 28 m across and 21 m down. Each socket of it names
+  the plug it was made for (`plug_id`), and counts for that plug with those flags alone (`misfits/2`).
   """
 
   require Logger
@@ -32,21 +39,21 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
           sockets: %{
             pos_integer() => %{
               flags: 1..63,
-              places: %{{integer(), integer()} => [{number(), number(), position()}]}
+              plug_id: pos_integer() | nil,
+              places: %{integer() => [{integer(), integer(), number(), number(), position()}]}
             }
-          },
-          free: %{pos_integer() => [position()]}
+          }
         }
 
   # A run of cells in the file is a stretch of one district; a longer one is a wrong number.
   @longest_run 1_000
 
   @doc """
-  The decoded file, by socket and cell. What is wrong in it is left out, and the log says so, a line for each:
+  The decoded file, by socket and row of cells: its runs, `{ix0, ix1, low, high, spot}`. What is wrong in it is left out, and the log says so, a line for each:
   a place, a socket, or the whole list where its cells have no size. The rest counts.
   """
   @spec parse(term()) :: spots()
-  def parse(json) when json == %{}, do: %{cell: 2, sockets: %{}, free: %{}}
+  def parse(json) when json == %{}, do: %{cell: 2, sockets: %{}}
 
   def parse(%{"cell" => cell, "sockets" => %{} = sockets}) when is_number(cell) and cell > 0 do
     whole =
@@ -54,31 +61,23 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
         {socket, spots}
       end
 
-    free =
-      for {socket, %{places: places}} <- whole, into: %{} do
-        {socket, Enum.uniq(for {_cell, bands} <- places, {_, _, spot} <- bands, do: spot)}
-      end
-
-    %{cell: cell, sockets: whole, free: free}
+    %{cell: cell, sockets: whole}
   end
 
   def parse(_json) do
     refuse("the list has no size of its cells, or no sockets: nobody is moved")
-    %{cell: 2, sockets: %{}, free: %{}}
+    %{cell: 2, sockets: %{}}
   end
 
-  defp socket(id, %{"flags" => flags, "targets" => targets, "places" => places})
+  defp socket(id, %{"flags" => flags, "targets" => targets, "places" => places} = entry)
        when flags in 1..63 and is_list(targets) and is_list(places) do
     case Integer.parse(id) do
       {socket, ""} ->
         targets = List.to_tuple(targets)
 
-        cells =
-          for place <- places, cell <- cells(id, place, targets) do
-            cell
-          end
-
-        {socket, %{flags: flags, places: Enum.group_by(cells, &elem(&1, 0), &elem(&1, 1))}}
+        runs = Enum.flat_map(places, &run(id, &1, targets))
+        places = Enum.group_by(runs, &elem(&1, 0), &elem(&1, 1))
+        {socket, %{flags: flags, plug_id: entry["plug_id"], places: places}}
 
       _ ->
         refuse("socket #{inspect(id)} is no number: left out")
@@ -88,14 +87,14 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
   defp socket(id, _entry),
     do: refuse("socket #{id} needs flags from 1 to 63, targets and places: left out")
 
-  defp cells(id, place, targets) do
+  defp run(id, place, targets) do
     with [iz, ix0, ix1, low, high, target]
          when is_integer(iz) and is_integer(ix0) and is_integer(ix1) and
                 (ix1 - ix0) in 0..@longest_run and
                 is_number(low) and is_number(high) and low < high and
                 is_integer(target) and target >= 0 and target < tuple_size(targets) <- place,
          [x, y, z] when is_number(x) and is_number(y) and is_number(z) <- elem(targets, target) do
-      for ix <- ix0..ix1, do: {{ix, iz}, {low, high, {x, y, z}}}
+      [{iz, {ix0, ix1, low, high, {x, y, z}}}]
     else
       _ ->
         refuse(
@@ -114,56 +113,68 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
 
   @doc "The free place for a player at `position` once the plugs `rows` are there; nil where it can stay."
   @spec find([Plugs.row()], position()) :: position() | nil
-  def find([], _position), do: nil
+  def find(rows, position), do: listed(LiveEvents.safe_spots(), rows, position)
 
-  def find(rows, {x, y, z}) do
-    %{cell: size, sockets: sockets} = LiveEvents.safe_spots()
-    cell = {floor(x / size), floor(z / size)}
+  @doc "The place on the city's floor for a player at `position` where the plugs `rows` are not there; nil where it can stay."
+  @spec after_plugs([Plugs.row()], position()) :: position() | nil
+  def after_plugs(rows, position), do: listed(LiveEvents.after_spots(), rows, position)
 
-    Enum.find_value(rows, fn %{socket_id: socket, flags: flags} ->
-      with %{flags: ^flags, places: %{^cell => places}} <- sockets[socket] do
-        Enum.find_value(places, fn {low, high, spot} -> if y >= low and y <= high, do: spot end)
+  defp listed(_spots, [], _position), do: nil
+
+  defp listed(%{cell: size, sockets: sockets}, rows, {x, y, z}) do
+    {ix, iz} = {floor(x / size), floor(z / size)}
+
+    Enum.find_value(rows, fn row ->
+      with %{places: %{^iz => runs}} = entry <- sockets[row.socket_id],
+           true <- made_for?(entry, row) do
+        Enum.find_value(runs, fn {ix0, ix1, low, high, spot} ->
+          if ix >= ix0 and ix <= ix1 and y >= low and y <= high, do: spot
+        end)
       else
         _ -> nil
       end
     end)
   end
 
-  # Who is taken off a plug's ground at once is spread over this many places, none this much farther than the nearest.
-  @spread 5
-  @spread_m 10
+  defp made_for?(%{flags: flags, plug_id: plug}, row),
+    do: flags == row.flags and plug in [nil, row.plug_id]
 
   @doc """
-  A free place for a player at `position` as the plug `row` goes, on the city's own floor: every free place of the list is
-  one, with the plug and without it. One of the nearest few, by `guid`; nil without a list for the row.
+  What of the places the plugs leave behind (`spots`) does not fit the plugs `rows`, in words, one for each socket: a plug
+  without its places, or places of a plug that is not there. Neither moves anybody.
   """
-  @spec down(Plugs.row(), position(), non_neg_integer()) :: position() | nil
-  def down(%{socket_id: socket, flags: flags}, position, guid) do
-    with %{sockets: %{^socket => %{flags: ^flags}}, free: %{^socket => [_ | _] = free}} <-
-           LiveEvents.safe_spots() do
-      [{nearest, _} | _] =
-        few = free |> Enum.map(&{distance(&1, position), &1}) |> Enum.sort() |> Enum.take(@spread)
+  @spec misfits(spots(), [Plugs.row()]) :: [String.t()]
+  def misfits(%{sockets: sockets}, rows) do
+    without =
+      for row <- rows,
+          entry = sockets[row.socket_id] || %{flags: nil, plug_id: nil},
+          not made_for?(entry, row) do
+        "socket #{row.socket_id} has plug #{row.plug_id} with flags #{row.flags}, and the places after a plug are for " <>
+          "plug #{inspect(entry.plug_id)} with flags #{inspect(entry.flags)}: who is on it as it goes is left there"
+      end
 
-      few = Enum.take_while(few, fn {metres, _} -> metres <= nearest + @spread_m end)
-      few |> Enum.at(rem(guid, length(few))) |> elem(1)
-    else
-      _ -> nil
-    end
+    named = MapSet.new(rows, & &1.socket_id)
+
+    without ++
+      for {socket, _} <- sockets, socket not in named do
+        "socket #{socket} has places after a plug, and no plug: nobody is moved off them"
+      end
   end
 
-  defp distance({ax, ay, az}, {bx, by, bz}),
-    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
-
-  @doc "The `location` of somebody arriving in an open world, off a place its live events' plugs take up."
+  @doc """
+  The `location` of somebody arriving in an open world: off a place its live events' plugs take up, and off one that
+  only a plug makes while that plug is not there.
+  """
   @spec arrival(map()) :: map()
   def arrival(%{source: :gm} = location), do: location
 
   def arrival(%{world_id: world_id, position: {_, _, _} = position} = location) do
     if (Map.get(location, :instance_id) || 1) == 1 do
-      case find(LiveEvents.plugs(world_id), position) do
-        nil -> location
-        spot -> %{location | position: spot}
-      end
+      spot =
+        find(LiveEvents.plugs(world_id), position) ||
+          after_plugs(LiveEvents.plugs_down(world_id), position)
+
+      if spot, do: %{location | position: spot}, else: location
     else
       location
     end

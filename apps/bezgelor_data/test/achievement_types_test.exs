@@ -13,7 +13,20 @@ defmodule BezgelorData.AchievementTypesTest do
     assert %{kind: :level, style: :reach} = AchievementTypes.info(54)
     assert %{kind: :quest, style: :checklist} = AchievementTypes.info(6)
     assert %{kind: :reputation, alt: :at_least} = AchievementTypes.info(42)
+    assert %{kind: :spell_cast, style: :count} = AchievementTypes.info(26)
     assert AchievementTypes.info(12) == nil
+  end
+
+  test "every achievement of the type that counts casts names a spell and a number of casts" do
+    rows = for %{achievementTypeId: 26} = a <- Store.list(:achievements), do: a
+    assert length(rows) == 5
+
+    for %{id: id, objectId: spell, value: casts} <- rows do
+      assert {:ok, _} = Store.get(:spells, spell), "achievement #{id} counts #{spell}, which is no spell"
+      assert casts > 0
+    end
+
+    assert %{objectId: 82_015, value: 10} = Enum.find(rows, &(&1.id == 6214))
   end
 
   test "every other type has a reason" do

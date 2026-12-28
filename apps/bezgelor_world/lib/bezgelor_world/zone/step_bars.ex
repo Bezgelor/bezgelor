@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Zone.StepBars do
   """
 
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Zone.PlayerAuras
+  alias BezgelorWorld.Zone.{HouseBar, PlayerAuras}
 
   @bars [
     %{
@@ -42,7 +42,7 @@ defmodule BezgelorWorld.Zone.StepBars do
   `occupied?.(slot)` says whether another source (a vehicle, an ActionBarSet aura, a bot) holds the
   bar slot. The client shows one bar per slot, so a bar is never shown over another source's, and a
   bar is hidden only while the slot is still ours: a source that took the slot after us has its own
-  bar up, and a hide would wipe it.
+  bar up, and a hide would wipe it. In a residence the slot goes back to the house's bar (`Zone.HouseBar`).
   """
   @spec plan(
           non_neg_integer(),
@@ -64,7 +64,7 @@ defmodule BezgelorWorld.Zone.StepBars do
       true ->
         hide =
           if have && not occupied?.(have.shortcut_set),
-            do: [PlayerAuras.action_bar(guid, have.shortcut_set, 0)],
+            do: [PlayerAuras.action_bar(guid, have.shortcut_set, HouseBar.under(info, have.shortcut_set))],
             else: []
 
         show =

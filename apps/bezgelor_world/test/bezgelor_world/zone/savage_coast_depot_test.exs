@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
 
   alias BezgelorData.{Paths, Store}
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.{DesignedSpawns, Inventory}
+  alias BezgelorWorld.{DesignedSpawns, Inventory, SupplySatchel}
   alias BezgelorWorld.Path.{MemoryStore, Settler}
 
   @moduletag :database
@@ -21,6 +21,8 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
   @depot 24_882
   @display_point 19_243
   @salvaged_parts 14_400
+  # Their row in the client's TradeskillMaterial table: a material, so it goes to the supply satchel.
+  @parts_material 192
   # The other hubs of Crimson Isle: Bloodstone Canyon (104) and Megatech Station (106).
   @other_depots [24_975, 24_976, 24_977, 25_222]
 
@@ -139,10 +141,14 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
     assert [node | _] = standing(zone, Paths.resource_node(@salvaged_parts), place, 10.0)
     Instance.activate_unit(zone, guid, node.entity.guid)
 
-    assert eventually(
-             fn -> Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 1 end,
-             10_000
-           )
+    # The client is told the satchel slot's new count: one part, now and then two (`Settler.resource_count/1`; a retail
+    # recording shows a node give two, no client table names the number). All of them are in the satchel.
+    r = PacketReader.new(await_packet(:server_supply_satchel_update, 10_000))
+    {:ok, @parts_material, r} = PacketReader.read_bits(r, 14)
+    {:ok, gathered, _} = PacketReader.read_bits(r, 16)
+    assert gathered in [1, 2]
+    assert SupplySatchel.count(SupplySatchel.load(character.id), @salvaged_parts) == gathered
+    assert Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 0
   end
 
   test "a Settler builds the three improvements at the one depot and completes Savage Coast" do

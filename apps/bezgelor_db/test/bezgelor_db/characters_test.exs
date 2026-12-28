@@ -86,10 +86,19 @@ defmodule BezgelorDb.CharactersTest do
       assert {:error, :invalid_name} = Characters.create_character(account.id, attrs)
     end
 
+    test "creates and renames characters at the length limits", %{account: account} do
+      name = String.duplicate("a", 29)
+      character = create_character!(account.id, %{name: name})
+      assert character.name == name
+      assert {:ok, %{name: "Ash"}} = Characters.rename_character(account.id, character.id, "Ash")
+      assert {:ok, %{name: ^name}} = Characters.rename_character(account.id, character.id, name)
+      assert {:ok, %{original_name: ^name}} = Characters.delete_character(account.id, character.id)
+    end
+
     test "rejects name too long", %{account: account} do
       attrs = %{
         realm_id: ensure_realm().id,
-        name: String.duplicate("a", 25),
+        name: String.duplicate("a", 30),
         sex: 0,
         race: 1,
         class: 0,
@@ -339,6 +348,89 @@ defmodule BezgelorDb.CharactersTest do
         })
 
       assert {:error, :not_found} = Characters.delete_character(other_account.id, created.id)
+    end
+  end
+
+  describe "rename_character/3 (the owner's rename)" do
+    setup %{account: account} do
+      %{character: create_character!(account.id, %{name: "Old Name"})}
+    end
+
+    test "gives the account's character the new name", %{account: account, character: character} do
+      assert {:ok, renamed} = Characters.rename_character(account.id, character.id, "New Name")
+      assert renamed.id == character.id
+      assert renamed.name == "New Name"
+      assert Characters.get_character(character.id).name == "New Name"
+      assert Characters.name_available?("Old Name")
+    end
+
+    test "another letter case of its own name is a new name", %{
+      account: account,
+      character: character
+    } do
+      assert {:ok, %{name: "old name"}} =
+               Characters.rename_character(account.id, character.id, "old name")
+    end
+
+    test "the name it has now is refused: nothing would change", %{
+      account: account,
+      character: character
+    } do
+      assert {:error, :name_taken} = Characters.rename_check(account.id, character.id, "Old Name")
+
+      assert {:error, :name_taken} =
+               Characters.rename_character(account.id, character.id, "Old Name")
+    end
+
+    test "a name another character has is refused, whatever its case", %{
+      account: account,
+      character: character
+    } do
+      create_character!(create_account().id, %{name: "Somebody Else"})
+
+      assert {:error, :name_taken} =
+               Characters.rename_check(account.id, character.id, "somebody else")
+
+      assert {:error, :name_taken} =
+               Characters.rename_character(account.id, character.id, "SOMEBODY ELSE")
+
+      assert Characters.get_character(character.id).name == "Old Name"
+    end
+
+    test "a deleted character's name is free again", %{account: account, character: character} do
+      other_account = create_account()
+      other = create_character!(other_account.id, %{name: "Gone Soon"})
+      {:ok, _} = Characters.delete_character(other_account.id, other.id)
+
+      assert {:ok, %{name: "Gone Soon"}} =
+               Characters.rename_character(account.id, character.id, "Gone Soon")
+    end
+
+    test "a name of the wrong shape is refused", %{account: account, character: character} do
+      for bad <- ["Ab", String.duplicate("a", 30), "Bad_Chars!", "Two  Spaces", " Leading", nil] do
+        assert {:error, :invalid_name} = Characters.rename_check(account.id, character.id, bad)
+
+        assert {:error, :invalid_name} =
+                 Characters.rename_character(account.id, character.id, bad)
+      end
+    end
+
+    test "another account's character, a deleted one and an unknown one are not found", %{
+      account: account,
+      character: character
+    } do
+      stranger = create_account()
+
+      assert {:error, :not_found} =
+               Characters.rename_character(stranger.id, character.id, "New Name")
+
+      assert {:error, :not_found} = Characters.rename_character(account.id, -1, "New Name")
+
+      {:ok, _} = Characters.delete_character(account.id, character.id)
+      assert {:error, :not_found} = Characters.rename_check(account.id, character.id, "New Name")
+
+      assert {:error, :not_found} =
+               Characters.rename_character(account.id, character.id, "New Name")
     end
   end
 

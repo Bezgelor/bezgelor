@@ -130,5 +130,17 @@ defmodule BezgelorWorld.LevelScalingTest do
       refute LevelScaling.group_finder_rally?(:expedition, 0)
       refute LevelScaling.group_finder_rally?(:raid, 0)
     end
+
+    test "every normal expedition is rallied, at its own level; veteran, other kinds and one without a level are not" do
+      for {world, level} <- [{3180, 6}, {1319, 14}, {1232, 20}, {3404, 23}, {1627, 28}, {2149, 32}, {2188, 34}, {2183, 42}] do
+        assert LevelScaling.expedition_rally?(:expedition, 0, world)
+        refute LevelScaling.expedition_rally?(:expedition, 1, world)
+        assert LevelScaling.rally_level(%{rally: true, difficulty: 0}, world) == level
+      end
+
+      refute LevelScaling.expedition_rally?(:dungeon, 0, @stormtalon)
+      # The Protostar SuperMall, an expedition by kind: it boosts to 50 instead (`boost_level/2`).
+      refute LevelScaling.expedition_rally?(:expedition, 0, 3094)
+    end
   end
 end

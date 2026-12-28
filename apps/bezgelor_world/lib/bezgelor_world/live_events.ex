@@ -38,6 +38,7 @@ defmodule BezgelorWorld.LiveEvents do
   @spawns_file "designed_live_event_spawns.json"
   @plugs_file "designed_live_event_plugs.json"
   @safe_spots_file "designed_live_event_safe_spots.json"
+  @after_spots_file "designed_live_event_after_spots.json"
 
   @type id :: String.t()
   @type definition :: %{
@@ -78,6 +79,15 @@ defmodule BezgelorWorld.LiveEvents do
   @doc "The ids of the events that are on, in definition order."
   @spec active() :: [id()]
   def active, do: for(%{id: id} <- definitions(), active?(id), do: id)
+
+  @doc """
+  The PublicEvent ids of the events that are on: the ones every client is told
+  (ServerPublicEventTriggerUiUpdates), and what a prerequisite of type PublicEvent (117) that names a
+  live event asks for.
+  """
+  @spec public_event_ids() :: [non_neg_integer()]
+  def public_event_ids,
+    do: for(event <- definitions(), active?(event.id), id <- event.public_event_ids, do: id)
 
   @doc """
   Does one of our events carry the client's live event id `live_event_id`? Winterfest and the SuperMall
@@ -203,9 +213,13 @@ defmodule BezgelorWorld.LiveEvents do
   of a plug stands where the plug's row puts it, or not at all (`Plugs.place/2`).
   """
   @spec spawn_defs(non_neg_integer()) :: [map()]
-  def spawn_defs(world_id) do
-    defs = for id <- active(), def <- get_in(data().spawns, [id, world_id]) || [], do: def
-    Plugs.place(defs, plugs(world_id))
+  def spawn_defs(world_id), do: spawn_defs(world_id, active())
+
+  @doc "Spawn definitions and plug placement for the same selection of live events."
+  @spec spawn_defs(non_neg_integer(), [id()]) :: [map()]
+  def spawn_defs(world_id, ids) do
+    defs = for id <- ids, def <- get_in(data().spawns, [id, world_id]) || [], do: def
+    Plugs.place(defs, plugs(world_id, ids))
   end
 
   @doc """
@@ -225,14 +239,33 @@ defmodule BezgelorWorld.LiveEvents do
   socket: where two events want the same one, the first in definition order has it.
   """
   @spec plugs(non_neg_integer()) :: [Plugs.row()]
-  def plugs(world_id) do
-    rows = for id <- active(), row <- get_in(data().plugs, [id, world_id]) || [], do: row
+  def plugs(world_id), do: plugs(world_id, active())
+
+  defp plugs(world_id, ids) do
+    rows = for id <- ids, row <- get_in(data().plugs, [id, world_id]) || [], do: row
     Enum.uniq_by(rows, & &1.socket_id)
+  end
+
+  @doc "The plugs any event has for `world_id` that are not there now: those of the sockets that `plugs/1` leaves bare."
+  @spec plugs_down(non_neg_integer()) :: [Plugs.row()]
+  def plugs_down(world_id) do
+    case for {_id, worlds} <- data().plugs, row <- worlds[world_id] || [], do: row do
+      [] ->
+        []
+
+      rows ->
+        up = MapSet.new(plugs(world_id), & &1.socket_id)
+        Enum.reject(rows, &(&1.socket_id in up))
+    end
   end
 
   @doc "The places the plugs take up, and where who stands there goes (`BezgelorWorld.LiveEvents.SafeSpots`)."
   @spec safe_spots() :: SafeSpots.spots()
   def safe_spots, do: data().safe_spots
+
+  @doc "The places that only the plugs make, and where who comes in or stands there without them goes."
+  @spec after_spots() :: SafeSpots.spots()
+  def after_spots, do: data().after_spots
 
   @doc "Say at boot what is on, and which scheduled ids no event has."
   @spec announce() :: :ok
@@ -253,11 +286,14 @@ defmodule BezgelorWorld.LiveEvents do
   defp data do
     case :persistent_term.get({__MODULE__, :data}, nil) do
       nil ->
+        plugs = load_plugs()
+
         data = %{
           events: load_events(),
           spawns: load_spawns(),
-          plugs: load_plugs(),
-          safe_spots: SafeSpots.parse(read(@safe_spots_file))
+          plugs: plugs,
+          safe_spots: SafeSpots.parse(read(@safe_spots_file)),
+          after_spots: load_after_spots(plugs)
         }
 
         :persistent_term.put({__MODULE__, :data}, data)
@@ -303,6 +339,17 @@ defmodule BezgelorWorld.LiveEvents do
     {plugs, errors} = Plugs.parse(read(@plugs_file))
     for error <- errors, do: Logger.error("[LiveEvent] #{@plugs_file}: #{error}")
     plugs
+  end
+
+  # What does not fit the plugs moves nobody, and is said once.
+  defp load_after_spots(plugs) do
+    spots = SafeSpots.parse(read(@after_spots_file))
+    rows = for {_id, worlds} <- plugs, {_world, rows} <- worlds, row <- rows, do: row
+
+    for line <- SafeSpots.misfits(spots, rows),
+        do: Logger.error("[LiveEvent] #{@after_spots_file}: #{line}")
+
+    spots
   end
 
   defp read(file) do

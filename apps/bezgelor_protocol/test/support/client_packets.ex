@@ -42,9 +42,9 @@ defmodule BezgelorProtocol.ClientPackets do
   @half_one 0x3C00
 
   @doc """
-  One ClientEntityCommand (0x0637) command of a kind the server only steps over: the 5-bit
-  kind, then its model with sample values. Kinds 4, 5, 6, 7, 16, 17, 20, 23 and 28; the list
-  kinds carry two elements. The widths are checked against the client's own 0x0637 reader in
+  One ClientEntityCommand (0x0637) command of a kind the server steps over, or of the velocity and the default
+  state (8, 10, 26): the 5-bit kind, then its model with sample values. Kinds 4, 5, 6, 7, 8, 10, 16, 17, 20, 23, 26
+  and 28; the list kinds carry two elements. The widths are checked against the client's own 0x0637 reader in
   `test/client_oracle/client_entity_command_packets_test.exs`.
   """
   @spec movement_command(PacketWriter.t(), non_neg_integer()) :: PacketWriter.t()
@@ -96,6 +96,16 @@ defmodule BezgelorProtocol.ClientPackets do
         |> floats([-9.8])
         |> PacketWriter.write_uint32(0)
         |> PacketWriter.write_bits(0, 1)
+
+      # SetVelocity: three halves, blend
+      8 ->
+        w
+        |> halves(3)
+        |> PacketWriter.write_bits(0, 1)
+
+      # SetVelocityDefaults, SetStateDefault: blend
+      kind when kind in [10, 26] ->
+        PacketWriter.write_bits(w, 0, 1)
 
       # SetRotationSpline: spline, speed (half), position, mode, time offset, 2 bits
       16 ->

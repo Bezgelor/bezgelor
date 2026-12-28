@@ -32,14 +32,14 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
       assert PlugChallenges.plug(978) == 371
     end
 
-    test "29 Housing challenges have a plug; the three no plug names have none" do
+    test "30 Housing challenges have a plug; the two that belong to none have none" do
       housing =
         for c <- BezgelorData.Store.list(:challenges), PlugChallenges.housing?(c), do: c.id
 
       linked = Enum.filter(housing, &PlugChallenges.plug/1)
 
-      assert length(linked) == 29
-      for id <- [1114, 1117, 1137], do: assert(PlugChallenges.plug(id) == nil)
+      assert length(linked) == 30
+      for id <- [1117, 1137], do: assert(PlugChallenges.plug(id) == nil)
       assert Challenge.info(@gold_grab).plug == @prospector
     end
   end
@@ -358,6 +358,73 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
     <<value::float-32>> = <<bits::32>>
     value
   end
+
+  describe "the Boxing Gym and Ice-Shaper's Lair" do
+    alias BezgelorWorld.Scripts.Housing.{IceShapersPrize, SuperBrawl}
+
+    test "twelve rounds, an announcement each, the last against one of the challenge's two targets" do
+      assert length(SuperBrawl.card()) == 12
+      announced = for n <- 1..12, do: SuperBrawl.announcement(n)
+      assert Enum.all?(announced, &is_integer/1) and Enum.uniq(announced) == announced
+
+      final = SuperBrawl.card() |> List.last() |> List.flatten()
+      {:ok, group} = BezgelorData.Store.get_target_group(13_008)
+      assert Enum.all?(final, &(&1 in Map.values(group)))
+
+      for round <- SuperBrawl.card(), out <- round do
+        assert length(out) in 1..3
+        # Neither of the two is seen before.
+        assert Enum.all?(out, &(&1 not in final)) or out in Enum.map(final, fn id -> [id] end)
+      end
+
+      for id <- SuperBrawl.opponents() do
+        {:ok, row} = BezgelorData.Store.get(:creatures_full, id)
+        assert SuperBrawl.level(id) == row.minLevel
+      end
+    end
+
+    test "each cyclone throws a player who comes to it from its pinnacle's side onto the pinnacle's top" do
+      squall = IceShapersPrize.squall()
+      cyclones = for %{creature_id: ^squall, offset: at} <- PlugChallenges.layout(3445), do: at
+      row = throw_row()
+
+      [near, far, arc] =
+        for bits <- [row.dataBits01, row.dataBits02, row.dataBits06], do: metres(bits)
+
+      # The tops, by the cell's collision meshes: the middle, the extent and the height.
+      tops = [
+        {{-0.8, -15.2}, {-10.5, 10.0}, {-24.5, -6.5}, 46.0},
+        {{-5.8, 15.2}, {-14.0, 2.5}, {3.0, 26.0}, 36.6},
+        {{5.2, 18.2}, {-4.0, 10.5}, {7.0, 27.0}, 23.0}
+      ]
+
+      for {{cx, _, cz}, {{tx, tz}, {x0, x1}, {z0, z1}, height}} <- Enum.zip(cyclones, tops),
+          far <- [near, (near + far) / 2, far] do
+        d = flat({cx, cz}, {tx, tz})
+        # From 3 m off the cyclone; up an arc, and down onto the top after this share of the way.
+        gone = 3.0 + far * (1 + :math.sqrt(1 - height / arc)) / 2
+        x = cx + (tx - cx) / d * gone
+        z = cz + (tz - cz) / d * gone
+
+        assert x > x0 and x < x1 and z > z0 and z < z1,
+               "#{inspect({cx, cz})} #{far} m: #{x}, #{z}"
+      end
+    end
+
+    # (the row holds them as the bits of a float)
+    defp metres(bits) do
+      <<metres::float-32>> = <<bits::32>>
+      metres
+    end
+
+    defp throw_row do
+      IceShapersPrize.blast()
+      |> BezgelorData.Store.get_spell4_effects()
+      |> Enum.find(&(&1.effectType == 3))
+    end
+
+    defp flat({ax, az}, {bx, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+  end
 end
 
 defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
@@ -526,8 +593,9 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
     end
 
     test "a unit used out of turn has the Datachron say again the step it waits for" do
-      # Before the Spigot there is nothing to say; then the bucket, the still, the prompted unit.
-      assert BathtubHooch.waiting_text(20, nil) == nil
+      # The jumps, the spigot, the bucket, the still, then the prompted unit; nothing after the last.
+      assert BathtubHooch.waiting_text(19, nil) == 626_208
+      assert BathtubHooch.waiting_text(20, nil) == 626_205
       assert BathtubHooch.waiting_text(21, nil) == 360_816
       assert BathtubHooch.waiting_text(22, nil) == 441_820
       assert BathtubHooch.waiting_text(23, @gauge) == 441_846
@@ -535,12 +603,17 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert BathtubHooch.waiting_text(27, @oven) == nil
     end
 
+    test "no step of the brew is without a line" do
+      for n <- 1..26, do: assert(BathtubHooch.waiting_text(n, @oven), "nothing to say at #{n}")
+    end
+
     test "each line names the unit to use next, which says it" do
       assert BathtubHooch.waiting(21, nil) == {360_816, @bucket}
       assert BathtubHooch.waiting(22, nil) == {441_820, @still}
       assert BathtubHooch.waiting(23, @oven) == {441_821, @oven}
       assert BathtubHooch.waiting(26, @gauge) == {441_846, @gauge}
-      assert BathtubHooch.waiting(20, nil) == nil
+      assert BathtubHooch.waiting(1, nil) == {626_208, 49_012}
+      assert BathtubHooch.waiting(20, nil) == {626_205, @spigot}
       assert BathtubHooch.waiting(27, nil) == nil
     end
   end
@@ -1595,6 +1668,81 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert TrenchInvader.ahead(way, {0.2, 0.0, 0.2}) == tl(way)
       assert TrenchInvader.ahead(way, {0.0, 0.0, 5.0}) == way
       assert TrenchInvader.ahead([List.last(way)], {0.0, 3.0, 19.5}) == []
+    end
+  end
+
+  describe "the Boxing Gym, the Shade's Pyre, Ice-Shaper's Lair and the Zombie Playground" do
+    alias BezgelorWorld.Scripts.Housing.{ClimbingThePyre, IceShapersPrize, SquirgRun, SuperBrawl}
+
+    test "the opponents and the Health Powerup are in the ring, clear of the ropes; P.A.P.P.I. is outside" do
+      [%{creature_id: pappi, offset: at}] = PlugChallenges.layout(3093)
+      assert pappi == SuperBrawl.pappi()
+      refute SuperBrawl.in_ring?(at)
+
+      {cx, _, cz} = SuperBrawl.center()
+
+      for {x, _, z} = spot <- [SuperBrawl.health_spot() | SuperBrawl.spots()] do
+        assert SuperBrawl.in_ring?(spot)
+
+        # (the ropes' rectangles, TelegraphDamage 13738 to 13740: 4.5 m to each side of lines 10.5 m from the middle to
+        # the sides and 17 m to the far end)
+        assert abs(x - cx) < 10.5 - 4.5
+        assert z > cz - 17.0 + 4.5
+      end
+
+      for a <- SuperBrawl.spots(), b <- SuperBrawl.spots(), a != b, do: assert(dist(a, b) > 2.5)
+    end
+
+    test "the climb starts on the pyre's first ledge and ends near its top, on a 1x1 plot" do
+      base = ClimbingThePyre.base()
+      top = ClimbingThePyre.top()
+
+      assert [%{creature_id: ^base, offset: {_, y0, _}}, %{creature_id: ^top, offset: {_, y1, _}}] =
+               units = PlugChallenges.layout(3177)
+
+      # (a player on the ground under the ledge is out of the start's reach)
+      assert y0 > 0.0 and y1 - y0 > 70.0
+
+      for %{offset: {x, _, z}, opts: opts} <- units do
+        assert abs(x) < 16.0 and abs(z) < 16.0
+        assert opts.display_info == PlugChallenges.invisible_display()
+      end
+    end
+
+    test "the snow's positions are on the plot, apart from each other and from the cyclones" do
+      area = PlugChallenges.area(@plot_six_socket)
+      positions = IceShapersPrize.positions()
+
+      for at <- positions,
+          do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)))
+
+      for a <- positions, b <- positions, a != b, do: assert(dist(a, b) > 3.0)
+
+      for at <- positions,
+          %{creature_id: 73_006, offset: cyclone} <- PlugChallenges.layout(3445),
+          do: assert(dist(at, cyclone) > 5.5)
+    end
+
+    test "each element has its zombie, its aura and its station in a corner of its own; there is a way past every hazard" do
+      elements = SquirgRun.elements()
+      assert Enum.sort(Map.keys(elements)) == [:acid, :fire, :lightning, :water]
+      assert rem(SquirgRun.zombies(), 4) == 0
+
+      corners = for {_, %{station: {x, _, z}}} <- elements, do: {x > 0, z > 0}
+      assert length(Enum.uniq(corners)) == 4
+
+      reach = SquirgRun.hazard_reach()
+
+      for {hx, _, _} = hazard <- SquirgRun.hazards() do
+        for {_, %{station: station}} <- elements, do: assert(dist(hazard, station) > reach + 3.0)
+        # (the arena is 26 m wide)
+        assert max(hx - reach + 12.5, 13.4 - hx - reach) > 5.0
+      end
+
+      area = PlugChallenges.area(@plot_six_socket)
+
+      for at <- SquirgRun.gates() ++ SquirgRun.hazards(),
+          do: assert(PlugChallenges.inside?(area, PlugChallenges.place(at, area)))
     end
   end
 

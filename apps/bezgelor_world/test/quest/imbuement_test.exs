@@ -91,6 +91,221 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     assert Map.get(after_, @crit_severity, 0.0) > Map.get(before, @crit_severity, 0.0)
   end
 
+  # {quest, an item that carries it, how it is done: `{:kill, creature}`, `{:use, object}` or `{:walk, objective}`
+  # (`BezgelorWorld.Escorts` takes the step), `{:nests, {object, how many}}` for each step}
+  @collecting [
+    {9265, 40_213, [use: 53_600]},
+    {9276, 40_288, [use: 53_556]},
+    {9276, 40_288, [use: 53_558]},
+    {9276, 40_288, [use: 53_568]},
+    {9276, 40_288, [use: 53_569]},
+    {9281, 40_299, [kill: 34_838]},
+    {9284, 40_268, [kill: 38_153]},
+    {9285, 40_258, [kill: 26_020]},
+    {9297, 40_368, [kill: 27_857]},
+    {9298, 40_232, [use: 54_786]},
+    {9298, 40_232, [kill: 17_911]},
+    {9300, 40_247, [kill: 17_091]},
+    {9301, 40_352, [use: 53_463]},
+    {9302, 40_335, [use: 53_520]},
+    {9302, 40_335, [kill: 32_521]},
+    {9303, 40_342, [kill: 30_142]},
+    # (four nests of one egg and six of two: the ten places of the archive, and its hidden count of ten nests)
+    {9304, 40_216, [nests: {53_548, 4}, nests: {53_549, 6}]},
+    {9306, 40_358, [use: 54_885, walk: 17_791]},
+    {9351, 41_149, [kill: 25_967, kill: 25_968, kill: 25_970]},
+    {9543, 48_611, [kill: 54_856]},
+    {9544, 48_446, [use: 62_391, use: 62_392, use: 62_393]}
+  ]
+
+  test "every collecting imbuement offered is done from the item worn to its bonus", ctx do
+    assert Enum.sort(Imbuements.collecting()) == @collecting |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.sort()
+
+    for {quest, item_id, steps} <- @collecting do
+      assert [{^quest, reward} | _] = Imbuements.steps(item_id)
+      assert reward > 0
+      item = wear_item(ctx.character, item_id)
+      {info, _} = PlayerQuests.imbuements_changed(of_its_faction(ctx.info, quest))
+      assert state_of(info, quest) == QuestLog.state(:accepted), "#{quest} is not given"
+
+      info = Enum.reduce(steps, info, &do_step/2)
+
+      assert state_of(info, quest) == QuestLog.state(:completed), "#{quest} is not done by #{inspect(steps)}: #{inspect(PlayerQuests.quest_log(info).quests[quest])}"
+      assert progress(item) == 1
+      assert info.imbued
+
+      assert Imbuements.budgets(item_id, 1) != %{} or Imbuements.spells(item_id, 1) != [],
+             "#{quest} gives the wearer nothing"
+
+      Repo.delete!(item)
+    end
+  end
+
+  test "the creatures and objects of the collecting imbuements stand in the world" do
+    placed = Map.merge(placed_units(), Enum.frequencies(designed_units()), fn _unit, a, b -> a + b end)
+
+    # (the bosses of 9351 are units of the adventure's kit)
+    # Four objects serve 9276 together.
+    west_glen = Enum.map([53_556, 53_558, 53_568, 53_569], &Map.get(placed, &1, 0))
+    assert Enum.sum(west_glen) >= 18
+    assert 0 not in west_glen
+
+    for {quest, _item, steps} <- @collecting, quest not in [9276, 9351], {how, unit} <- steps, how != :walk do
+      # As many objects as the step asks for, each used once.
+      {:ok, info} = BezgelorWorld.Quest.Info.get(quest)
+
+      {unit, least} =
+        case {how, unit} do
+          {:nests, {nest, places}} -> {nest, places}
+          {:use, object} -> {object, hd(info.objectives).count}
+          {:kill, creature} -> {creature, 1}
+        end
+      assert Map.get(placed, unit, 0) >= least, "#{quest}: #{Map.get(placed, unit, 0)} of #{unit}"
+    end
+  end
+
+  test "the ten nests of Eager Egg Hunt hold its sixteen eggs, and it takes them all", ctx do
+    wear_item(ctx.character, 40_216)
+    {info, _} = PlayerQuests.imbuements_changed(ctx.info)
+    nests = List.duplicate(53_548, 4) ++ List.duplicate(53_549, 6)
+
+    info =
+      nests
+      |> Enum.with_index()
+      |> Enum.reduce(info, fn {nest, n}, info ->
+        assert state_of(info, 9304) == QuestLog.state(:accepted), "done after #{n} nests"
+        {info, _} = PlayerQuests.activated(info, nest, {{nest, [n]}, 60_000}, n)
+
+        # The hidden step counts nests, the visible one eggs.
+        assert PlayerQuests.quest_log(info).quests[9304].objectives ==
+                 [nests |> Enum.take(n + 1) |> Enum.map(&BezgelorWorld.Quest.ObjectiveRules.pieces/1) |> Enum.sum(), n + 1]
+
+        info
+      end)
+
+    assert state_of(info, 9304) == QuestLog.state(:completed)
+  end
+
+  test "an imbuement whose reward is an item special gives the wearer its spell", ctx do
+    item = wear_item(ctx.character, 40_299)
+    {info, _} = PlayerQuests.imbuements_changed(ctx.info)
+    do_step({:kill, 34_838}, info)
+
+    assert [spell] = Imbuements.spells(40_299, progress(item))
+    assert Imbuements.spells(40_299, 0) == []
+
+    # The zone puts it on as it does a rune set's (`EquipmentRefresh.sync_set_spells/4`).
+    BezgelorDb.WornCache.invalidate(ctx.character.id)
+    state = BezgelorWorld.EquipmentRefresh.sync_set_spells(%{player_info: %{7 => %{character: ctx.character}}}, 7)
+    assert state.player_info[7].set_spells == [spell]
+    assert_received {:spec_auras, 7, [], [^spell]}
+  end
+
+  test "an item with a second imbuement on offer asks for it once the first is done", ctx do
+    # Two imbuements of kills, for level 17.
+    [{first, _}, {second, _} | _] = Imbuements.steps(15_052)
+    assert Imbuements.supported?(first) and Imbuements.supported?(second)
+
+    item = wear_item(ctx.character, 15_052)
+    {:ok, _} = Inventory.set_imbuement_progress(item.id, 1)
+    info = %{ctx.info | character: %{ctx.info.character | level: 50}}
+
+    {info, _} = PlayerQuests.imbuements_changed(info)
+    assert state_of(info, first) == nil
+    assert state_of(info, second) == QuestLog.state(:accepted)
+  end
+
+  test "the server sets off the proc of every item special an imbuement on offer gives" do
+    items = for row <- BezgelorData.Store.list(:item_imbuement_links), Imbuements.offered?(row.id), do: row.id
+    spells = items |> Enum.flat_map(&Imbuements.spells(&1, 15)) |> Enum.uniq()
+    assert length(spells) >= 5
+
+    for spell <- spells do
+      procs = for e <- BezgelorData.Store.get_spell4_effects(spell), e.effectType == 14, do: e
+      assert procs != []
+
+      for row <- procs do
+        aura = %{spell4_id: spell, effect_id: Map.get(row, :id) || row[:ID], proc: %{trigger: Map.get(row, :dataBits00) || 0, spell4_id: row.dataBits01}}
+        assert BezgelorWorld.Spell.Procs.listens?(aura), "#{spell}: trigger #{aura.proc.trigger}"
+      end
+    end
+  end
+
+  test "the walk of An Earnest Request does not count without the item worn", ctx do
+    item = wear_item(ctx.character, 40_358)
+    {info, _} = PlayerQuests.imbuements_changed(of_its_faction(ctx.info, 9306))
+    assert state_of(info, 9306) == QuestLog.state(:accepted)
+    info = do_step({:use, 54_885}, info)
+    item |> Ecto.Changeset.change(container_type: :bag, slot: 0) |> Repo.update!()
+    BezgelorDb.WornCache.invalidate(ctx.character.id)
+
+    info = do_step({:walk, 17_791}, info)
+    assert state_of(info, 9306) == QuestLog.state(:accepted)
+    assert progress(item) == 0
+  end
+
+  test "a pickup without the item worn does not count", ctx do
+    item = wear_item(ctx.character, 40_299)
+    {info, _} = PlayerQuests.imbuements_changed(ctx.info)
+    item |> Ecto.Changeset.change(container_type: :bag, slot: 0) |> Repo.update!()
+    BezgelorDb.WornCache.invalidate(ctx.character.id)
+
+    assert PlayerQuests.kill_drops(info, 34_838, nil) == []
+    {info, _} = PlayerQuests.virtual_looted(info, 999, 36, :kill)
+    assert state_of(info, 9281) == QuestLog.state(:accepted)
+    assert progress(item) == 0
+  end
+
+  # A hundred kills, their bags picked up, or a hundred objects used one after another: more than any step takes.
+  defp do_step({:use, unit}, info),
+    do: Enum.reduce(1..100, info, fn n, info -> info |> PlayerQuests.activated(unit, {{unit, [n]}, 60_000}) |> elem(0) end)
+
+  defp do_step({:nests, {nest, places}}, info),
+    do: Enum.reduce(1..places, info, fn n, info -> info |> PlayerQuests.activated(nest, {{nest, [n]}, 60_000}) |> elem(0) end)
+
+  defp do_step({:walk, objective}, info), do: info |> PlayerQuests.objective_advanced(objective, 1) |> elem(0)
+
+  # (nothing more is killed once the last piece is picked up: the next kill would finish the imbuement too)
+  defp do_step({:kill, unit}, info) do
+    Enum.reduce(1..100, info, fn _, info ->
+      if Enum.all?(PlayerQuests.quest_log(info).quests, fn {_id, quest} -> quest.state != QuestLog.state(:accepted) end) do
+        info
+      else
+        bags = PlayerQuests.kill_drops(info, unit, nil)
+        {info, _} = PlayerQuests.creature_killed(info, unit)
+        Enum.reduce(bags, info, fn {id, n}, info -> info |> PlayerQuests.virtual_looted(id, n, :kill) |> elem(0) end)
+      end
+    end)
+  end
+
+  defp placed_units do
+    for world <- BezgelorData.Store.get_all_spawn_zones(),
+        spawn <- world.creature_spawns ++ Map.get(world, :object_spawns, []),
+        reduce: %{},
+        do: (acc -> Map.update(acc, spawn.creature_id, 1, &(&1 + 1)))
+  end
+
+  defp designed_units do
+    for {_world, spawns} <- BezgelorWorld.DesignedSpawns.all(), spawn <- spawns, do: spawn.creature_id
+  end
+
+  # Some of the quests are for one faction (Quest2 `questPlayerFactionEnum`: 0 Exile, 1 Dominion, 2 both).
+  defp of_its_faction(info, quest) do
+    {:ok, row} = BezgelorWorld.Quest.Info.get(quest)
+    faction = if BezgelorWorld.Quest.Info.field(row, :questPlayerFactionEnum) == 1, do: 166, else: 167
+    put_in(info.character, Map.put(info.character, :faction_id, faction))
+  end
+
+  defp state_of(info, quest), do: QuestLog.quest_state(PlayerQuests.quest_log(info), quest)
+
+  defp wear_item(character, item_id) do
+    item =
+      Repo.insert!(%InventoryItem{character_id: character.id, item_id: item_id, container_type: :equipped, slot: 16})
+
+    BezgelorDb.WornCache.invalidate(character.id)
+    item
+  end
+
   test "a kill without the item worn does not count", ctx do
     item = wear(ctx.character)
     {info, _} = PlayerQuests.imbuements_changed(ctx.info)

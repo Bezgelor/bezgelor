@@ -106,13 +106,17 @@ defmodule BezgelorWorld.Sweep.Semantics do
           match?({:ok, _}, Store.get_vehicle_route(vehicle)) ->
         :ride
 
+      projection?(o) ->
+        :quest_script
+
       BezgelorWorld.Scripts.OpeningDoors.scripted_objective?(o.id) ->
         :quest_script
 
-      o.type == @complete_event and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
+      # A step its script names as its own (`use BezgelorWorld.Script, objectives: [...]`): the rules below do not do it.
+      BezgelorWorld.Script.Registry.owned_objective?(o.id) ->
         :quest_script
 
-      o.type == @complete_event and BezgelorWorld.Scripts.BlademothersTrial.handles?(o.id) ->
+      o.type == @complete_event and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
         :quest_script
 
       o.type == @complete_event and BezgelorWorld.Scripts.StrangeIdol.handles?(o.id) ->
@@ -124,13 +128,17 @@ defmodule BezgelorWorld.Sweep.Semantics do
       o.type == @complete_event and BezgelorWorld.Scripts.HoldTheLine.handles?(o.id) ->
         :quest_script
 
-      o.type == @complete_event and BezgelorData.QuestHoldouts.holdout?(o.id) ->
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
         :quest_script
 
       o.type == @complete_event and
           (Map.has_key?(ctx.events, o.data) or ObjectiveRules.event_stand_in?(o) or
              ObjectiveRules.paired_event?(o)) ->
         :public_event
+
+      # A virtual item its unit throws out as loot: picking it up is the step (Zone.Loot.virtual_dropped/4).
+      ObjectiveRules.looted?(o) and Enum.any?(ObjectiveRules.anim_stand_ins(), fn {_, ids} -> o.id in ids end) ->
+        :loot
 
       ObjectiveRules.location_objective?(o) and
           Enum.any?(o.locations, &exists?(:world_locations, &1)) ->
@@ -146,8 +154,8 @@ defmodule BezgelorWorld.Sweep.Semantics do
       purchasable?(o, ctx) ->
         :purchase
 
-      o.type in @collect ->
-        if (item = Info.collect_item(o)) && exists?(:items, item), do: :item
+      o.type in @collect or Map.has_key?(o, :set_items) ->
+        if Enum.any?(Info.collect_items(o), &exists?(:items, &1)), do: :item
 
       o.type == @complete_quest ->
         if exists?(:quests, o.data), do: :quest
@@ -169,8 +177,31 @@ defmodule BezgelorWorld.Sweep.Semantics do
       o.type == @learn_tradeskill ->
         :learn
 
+      # "Jump on the Airshroom": done by the launch of a pad (`BezgelorWorld.Zone.SpeedPads`).
+      ObjectiveRules.launch_step?(o, o.data) ->
+        :launch
+
       true ->
-        event_route(o, ctx)
+        event_route(o, ctx) || script_route(o)
+    end
+  end
+
+  # A step a map script does itself (`BezgelorWorld.Script`, its option `objectives:`): "Remain in the circle until the
+  # ritual is complete" (8994, `BezgelorWorld.Scripts.CalmwaterRitual`).
+  defp script_route(o),
+    do: if(BezgelorWorld.Script.Registry.owned_objective?(o.id), do: :quest_script)
+
+  # The probe's bar activates a soldier through the script even if the soldier has no interaction prompt.
+  # The normal activation rule still awards credit, so this is not a script-owned objective.
+  defp projection?(o) do
+    with soldier when is_integer(soldier) <- BezgelorWorld.Scripts.DominionReserves.projection_target(o),
+         vehicle when is_integer(vehicle) <- BezgelorWorld.Quest.RemoteProbes.for_quest(o.quest_id),
+         true <- ObjectiveRules.matches?(o, {:activate, soldier}, Relations.target_groups(soldier)) do
+      Enum.any?(BezgelorWorld.Zone.Mounts.bar_spells(%{creature_id: vehicle}), fn spell ->
+        List.keymember?(BezgelorWorld.Script.Registry.lookup(:spell, spell), BezgelorWorld.Scripts.DominionReserves, 0)
+      end)
+    else
+      _ -> false
     end
   end
 
@@ -186,7 +217,11 @@ defmodule BezgelorWorld.Sweep.Semantics do
          Map.get(ctx.members, Map.get(o, :target_group, 0), []) ++
          ObjectiveRules.virtual_collect_text_units(o) ++
          (o |> ObjectiveRules.virtual_collect_reference() |> Map.values() |> Enum.concat()) ++
-         faction_members ++ ObjectiveRules.event_use_units(o))
+         faction_members ++
+         BezgelorWorld.Quest.KillClusters.units(o) ++
+         ObjectiveRules.event_use_units(o) ++
+         ObjectiveRules.designed_use_units(o.id) ++
+         List.wrap(ObjectiveRules.ride_steps()[o.id]))
       |> Enum.reject(&(&1 == 0))
       |> Enum.uniq()
 
@@ -205,14 +240,16 @@ defmodule BezgelorWorld.Sweep.Semantics do
   # activation prompt, not a datacube or a vehicle to board, no auto attack:
   # `ObjectiveRules.inert_scenery?/1`) has nothing to press or
   # cast at, so it is activated only by passing through it, when an objective says so
-  # (`ObjectiveRules.pass_through_unit?/1`), or, a harvest node (Creature2 CreationTypeEnum 5), by
+  # (`ObjectiveRules.pass_through_unit?/1`) or its pad record does (`activates`,
+  # `BezgelorWorld.Zone.SpeedPads`), or, a harvest node (Creature2 CreationTypeEnum 5), by
   # gathering it (`BezgelorWorld.Zone.Harvest`). Before bez-ie6 the zone credited every inert unit
   # a player came near, and this counted all of them.
   @harvest_node 5
 
   defp possible?(:activate, c) do
     not ObjectiveRules.inert_scenery?(c) or ObjectiveRules.pass_through_unit?(c) or
-      ObjectiveRules.touch_collectable?(c) or
+      ObjectiveRules.touch_collectable?(c) or ObjectiveRules.press_collectable?(c) or
+      match?(%{activates: true}, BezgelorWorld.Zone.SpeedPads.record(c)) or
       match?({:ok, %{CreationTypeEnum: @harvest_node}}, Store.get_creature_full(c))
   end
 
@@ -240,6 +277,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
       amps: [],
       health: 5_000,
       max_health: 10_000,
+      properties: %{},
       vitals: %{},
       tradeskills: %{},
       in_combat?: false,

@@ -31,8 +31,12 @@ defmodule BezgelorWorld.DayOne.ScientistPlanTest do
       assert ScientistPlan.scans_left(m, 0b1111) == 0
     end
 
-    test "mission 3156 needs 8 scans of units that spawn twice: a gap" do
-      assert {:error, {:too_few_units, 2, 8}} = ScientistPlan.scan_plan(mission(3156), 0, Knowledge.spawns(51))
+    test "mission 3156 needs 8 scans: its eight wires are enough, two would be a gap" do
+      spawns = Knowledge.spawns(51)
+      assert {:ok, %{targets: [53_027], units: 8, scans: 8}} = ScientistPlan.scan_plan(mission(3156), 0, spawns)
+
+      two = Map.update!(spawns, 53_027, &Enum.take(&1, 2))
+      assert {:error, {:too_few_units, 2, 8}} = ScientistPlan.scan_plan(mission(3156), 0, two)
     end
   end
 
@@ -47,15 +51,17 @@ defmodule BezgelorWorld.DayOne.ScientistPlanTest do
   end
 
   describe "field study (20)" do
-    test "mission 1686 needs its eight checklist texts' worth of scans of the study's creatures" do
+    test "mission 1686 needs a scan of the study's creatures for each of its seven checklist texts that are not empty" do
       m = mission(1686)
       assert m.pathMissionTypeEnum == 20
-      assert ScientistPlan.scans_left(m, 0) == 8
+      assert ScientistPlan.scans_left(m, 0) == 7
       assert ScientistPlan.basis(m) == "derived"
-      assert {:ok, %{scans: 8, units: units}} = ScientistPlan.scan_plan(m, 0, Knowledge.spawns(51))
-      assert units >= 8
+      assert {:ok, %{scans: 7, units: units}} =
+               ScientistPlan.scan_plan(m, 0, Knowledge.spawns(51))
+      assert units >= 7
       # In another world nothing of it spawns.
-      assert {:error, {:too_few_units, 0, 8}} = ScientistPlan.scan_plan(m, 0, Knowledge.spawns(49))
+      assert {:error, {:too_few_units, 0, 7}} =
+               ScientistPlan.scan_plan(m, 0, Knowledge.spawns(49))
     end
   end
 

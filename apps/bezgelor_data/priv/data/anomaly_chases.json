@@ -1,0 +1,52 @@
+{
+ "_comment": "The anomalies a quest tells the player to chase (BezgelorWorld.AnomalyChases). `creature_id` waits `hold_ms` at the start of `spline_id` (a client Spline2), then flies along it at `speed` m/s and waits for no one. The spline's node events (Spline2Node eventId) say what it leaves on the way: 2 and 3 a residue (`residue.creature_id`), which gives a player within `residue.radius` m the Spell4 `residue.spell_id`; 2 with the lines `residue.left` and `residue.taken`, 3 without. `start` and `done` are the lines of the chase and of its objective. `done_at_event`: from the moment the anomaly gets to the first node with that event the objective is done for a living player near it (without it, as the quest rules say). `ledge` is the place at the top: who crosses its circle at its height (`ledge.crossed`: in, out), or has been in it and drops below that height, gets `ledge.spell_id`. `greeting` is what the unit up there says to the player who comes near with the objective done; that unit takes the hand-in, so such a chase also starts for a player who has yet to hand the quest in; `then_text_id` follows `then_ms` later if the quest is not handed in yet. A line's `as` is `datachron` (chat only) or a story panel type. Hand-written; designed values: docs/design/designed-values.md, \"Anomaly chases\".",
+ "anomaly_chases": [
+  {
+   "quest_id": 5684,
+   "objective_id": 8476,
+   "world_id": 870,
+   "creature_id": 12535,
+   "spline_id": 6898,
+   "speed": 9.0,
+   "hold_ms": 1500,
+   "start": [
+    {"text_id": 123191, "as": "datachron"},
+    {"text_id": 685893, "as": "urgent", "ms": 3000}
+   ],
+   "residue": {
+    "creature_id": 14014,
+    "radius": 6.0,
+    "spell_id": 31091,
+    "left": [{"text_id": 123231, "as": "default", "ms": 8000}],
+    "taken": [{"text_id": 123232, "as": "urgent", "ms": 5000}]
+   },
+   "done": [{"text_id": 152148, "as": "default", "ms": 8000}],
+   "ledge": {"center": [-7690.9, -863.59, -596.58], "radius": 12.0, "crossed": ["in", "out"], "spell_id": 51694, "delay_ms": 400},
+   "greeting": {"creature_id": 25378, "text_id": 215751, "range": 8.0, "then_text_id": 361125, "then_ms": 6000},
+   "provenance": "guess",
+   "basis": "Seen in a recording of 2016-09-23 (https://www.youtube.com/watch?v=nZxxI5pXuns, the whole quest: accepted at 0:10, first residue 0:19.5, step done 0:33.6, Zum's line 0:36.6): the lines, the wait, 9 m/s between the residues at nodes 2 and 10, the spells by icon and duration, the step done some 12 m from its marker, Zum's line 215751. A recording of 2016-11-21 (https://www.youtube.com/watch?v=uu4avnomefU, from 4:29, partly at double speed) shows the same, and Zum's second line 361125 before the player talks to them (the recording is cut there; the first shows none within 4 s of 215751). The durations of panels 152148 and 685893 are StoryPanel 1660's and 2469's. Guess: the creature rows (no row names Crimson Isle's anomaly: the one of its twin quest 4526, and the green residual effect of the next model row), the residue's radius (taken from 5 to 6 m), the ledge's radius, the greeting's range, when the second line follows, how long the other panels stay."
+  },
+  {
+   "quest_id": 4526,
+   "objective_id": 6165,
+   "world_id": 426,
+   "creature_id": 12535,
+   "spline_id": 3377,
+   "speed": 9.0,
+   "hold_ms": 0,
+   "done_at_event": 4,
+   "start": [{"text_id": 123191, "as": "urgent", "ms": 5000}],
+   "residue": {
+    "creature_id": 14014,
+    "radius": 6.0,
+    "spell_id": 25466,
+    "left": [{"text_id": 123231, "as": "default", "ms": 8000}],
+    "taken": [{"text_id": 123232, "as": "urgent", "ms": 5000}]
+   },
+   "done": [{"text_id": 152148, "as": "default", "ms": 8000}],
+   "ledge": {"center": [4573.5, -671.0, -5782.0], "radius": 14.0, "crossed": ["out"], "spell_id": 79423, "delay_ms": 400},
+   "provenance": "guess",
+   "basis": "Seen in a recording of 2016-09-18 (https://www.youtube.com/watch?v=2aACq9Zg0KE, from 7:37): the lines, the residues at nodes 10 and 16, the jump by its duration (16 s, no spheres: 25466), the step done as the anomaly gets to the top where it then circles, the slow fall off the top and none on the way in. That stretch plays partly at double speed: timed so, it gives 9.2 m/s to the first residue, so no wait at the start, and 7.7 m/s after it. The 9 m/s are measured in 5684's recording. Guess: the residue's creature and radius, the ledge's centre (the middle of the circling nodes) and radius, how long the panels stay other than 152148's (StoryPanel 1660)."
+  }
+ ]
+}

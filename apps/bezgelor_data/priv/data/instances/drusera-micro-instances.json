@@ -50,15 +50,15 @@
      "kind": "start",
      "label": "arrival",
      "world_id": 2173,
-     "world_location_id": 51206,
+     "world_location_id": 38712,
      "position": [
-      -0.103,
-      -149.63,
-      -294.338
+      0.0,
+      -147.97,
+      -304.185
      ],
      "yaw": 180.0,
-     "provenance": "guess",
-     "basis": "On the exit pad, WorldLocation2 51206 (Creature2 48308, Instance Exit Teleporter), as an Eldan pad's arrival is: the exit pad disarms under a player who arrives on it and arms when the player walks off it. WorldZone 2593's exit location, WorldLocation2 38712 (9.9 m behind, outside the pad's 4-unit trigger), put the pad on the first steps forward and sent the player straight back out. No table names the portal's arrival"
+     "provenance": "reference",
+     "basis": "WorldLocation2 38712, the exit location of WorldZone 2593, on top of the teleporter pod the client's map draws at the entrance. A recording shows the player arrive standing on that pod, facing the lab: https://www.youtube.com/watch?v=E7QR8vuJqHA&t=184s (2014). The pod is the way out too and is disarmed under a player who arrives on it"
     }
    ],
    "notes": [

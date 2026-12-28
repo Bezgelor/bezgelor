@@ -1,9 +1,9 @@
 defmodule BezgelorProtocol.ClientOracle.UnitNamePacketsTest do
   @moduledoc """
-  The entity-create packet of a creature a TargetGroup of type 9 lists (Frazzle 30923 of "A Fiery
-  Escape") has its third unknown structure as type 1 with the creature id in the 18-bit value, which
+  The entity-create packet of Frazzle 30923 ("A Fiery Escape"), whom a TargetGroup of type 9 lists,
+  has its third unknown structure as type 1 with the creature id in the 18-bit value, which
   the client's parser stores at struct +0x110 (and the unit at +0x140, where the group is matched).
-  A creature no such group lists has type 0. Checked against the client's own parser.
+  A creature without a unit name id has type 0. Checked against the client's own parser.
   """
   use ExUnit.Case, async: true
 

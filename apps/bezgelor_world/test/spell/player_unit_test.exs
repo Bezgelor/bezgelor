@@ -59,6 +59,11 @@ defmodule BezgelorWorld.Spell.PlayerUnitTest do
              "but Prerequisite.read_keys/0 does not list it"
   end
 
+  test "a temporary faction leaves the player's base faction available to spells" do
+    unit = Unit.from_player(entity(), character(), nil, %{}, %{}, %{faction: 392})
+    assert %{faction: 392, base_faction: 167} = unit
+  end
+
   test "the player facts carry the character's own fields" do
     unit = Unit.player_facts(character())
 

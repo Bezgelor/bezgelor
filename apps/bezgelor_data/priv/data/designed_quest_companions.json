@@ -1,0 +1,112 @@
+{
+ "source": "Units that go with a player through a quest and what they do at its stops: read off recordings, or designed; each record says which (BezgelorData.QuestCompanions).",
+ "companions": [
+  {
+   "quest_id": 9182,
+   "name": "Adventures in Archaeology",
+   "creature_id": 54688,
+   "giver": 54686,
+   "cloak": 61303,
+   "marker": 63545,
+   "joined": [
+    {"at_ms": 1500, "follow": true}
+   ],
+   "stops": [
+    {
+     "objective_id": 16622,
+     "approach_m": 30,
+     "does": [
+      {"on": "approach", "say": 623253},
+      {"on": "approach", "at_ms": 2250, "go": [4048.6, -992.0, -4874.3], "look": [4066.2, -992.3, -4877.9]},
+      {"on": "idle", "at_ms": 30000, "say": 623261},
+      {"on": "away", "say": 623257},
+      {"on": "begun", "at_ms": 2250, "say": 623258},
+      {"on": "done", "at_ms": 1000, "say": 623260},
+      {"on": "done", "at_ms": 2500, "follow": true}
+     ]
+    },
+    {
+     "objective_id": 18274,
+     "approach_m": 15,
+     "does": [
+      {"on": "approach", "at_ms": 500, "go": [4170.7, -1005.2, -4827.7], "look": [4162.5, -1003.0, -4843.5]},
+      {"on": "approach", "at_ms": 2000, "say": 623274},
+      {"on": "done", "at_ms": 1000, "say": 623280},
+      {"on": "done", "at_ms": 1750, "follow": true},
+      {"on": "done", "at_ms": 2000, "say": 623278, "scientist": 623275}
+     ]
+    },
+    {
+     "objective_id": 18275,
+     "approach_m": 0,
+     "does": [
+      {"on": "begun", "at_ms": 250, "say": 635735},
+      {"on": "begun", "at_ms": 1500, "uncloak": true},
+      {"on": "begun", "at_ms": 5750, "say": 623286},
+      {"on": "done", "say": 623288},
+      {"on": "done", "at_ms": 2500, "follow": true},
+      {"on": "done", "at_ms": 6000, "say": 623289}
+     ]
+    },
+    {"objective_id": 18277}
+   ],
+   "field_provenance": {"creature_id": "derived", "cloak": "derived", "marker": "derived", "joined": "guess", "stops": "guess"},
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=229 (3:49 to 6:51), read at 4 frames a second: Professor Stephanus follows cloaked, shows himself and runs ahead at the first two stops, is uncloaked by the crystals' energy at the third, and goes at the camp; every line but three (623257, 623261, 623275), and their times. The creature is the row of his that has neither quests nor a visibility prerequisite. The cloak is \"Grimvault T4E1 - Stealth - Flavor\". The places he works at are WorldLocation2 46344 and 46345, 15 m from the steps' markers (46364, 46365), where the recording has him; 46344 lies 2.8 m under the terrain, so the height there is the terrain's. The quest was taken before the recording begins, so how he joins is a guess (his accept text: \"I will be employing a stealth field\"). Neither the line to a player who walks off (623257) nor to one who does not use the console (623261) is in the recording: that they are said is derived from their texts, when is a guess. A Scientist's line (623275) is derived from its text."
+  },
+  {
+   "quest_id": 9176,
+   "name": "Adventures in Archaeology (Exile)",
+   "creature_id": 54690,
+   "giver": 54689,
+   "cloak": 61303,
+   "marker": 63545,
+   "joined": [
+    {"at_ms": 1500, "follow": true},
+    {"at_ms": 2500, "say": 623249},
+    {"at_ms": 8500, "say": 623251}
+   ],
+   "stops": [
+    {
+     "objective_id": 16595,
+     "approach_m": 30,
+     "does": [
+      {"on": "approach", "say": 623039},
+      {"on": "approach", "at_ms": 2250, "go": [4157.1, -992.9, -4965.6], "look": [4160.5, -993.7, -4950.8]},
+      {"on": "idle", "at_ms": 30000, "say": 623043},
+      {"on": "away", "say": 623040},
+      {"on": "begun", "at_ms": 2250, "say": 623041},
+      {"on": "done", "at_ms": 1000, "say": 623042},
+      {"on": "done", "at_ms": 2500, "follow": true}
+     ]
+    },
+    {
+     "objective_id": 18184,
+     "approach_m": 15,
+     "does": [
+      {"on": "approach", "at_ms": 500, "go": [4148.6, -1004.2, -4863.3], "look": [4163.2, -1003.0, -4857.7]},
+      {"on": "approach", "at_ms": 2000, "say": 623046},
+      {"on": "done", "at_ms": 1000, "say": 623049},
+      {"on": "done", "at_ms": 1750, "follow": true},
+      {"on": "done", "at_ms": 2000, "say": 623047}
+     ]
+    },
+    {
+     "objective_id": 18186,
+     "approach_m": 0,
+     "does": [
+      {"on": "begun", "at_ms": 250, "say": 635643},
+      {"on": "begun", "at_ms": 1500, "uncloak": true},
+      {"on": "begun", "at_ms": 5750, "say": 623078},
+      {"on": "done", "at_ms": 2500, "follow": true},
+      {"on": "done", "at_ms": 2500, "say": 623117},
+      {"on": "done", "at_ms": 6000, "say": 623119}
+     ]
+    },
+    {"objective_id": 18187, "reach_m": 15}
+   ],
+   "provenance": "guess",
+   "basis": "No recording of the Exile quest was found: Specialist Trinette does what Professor Stephanus does in the Dominion's (9182), mirrored, at the same times but for her first line after the assassin, which comes as she cloaks again. Her lines are the client's, matched to his by what they say; the two after the assassin are 623117 and 623119. The two she says as she joins (623249, 623251) are placed there by their text. Where she works is a guess: WorldLocation2 44428, 8 m from the first marker, and 49705, the place of challenge 1075, 10 m from the second. The last step's row (18187) names the attacker and the crystals of the step before; it is done by coming to the camp, as his is."
+  }
+ ]
+}

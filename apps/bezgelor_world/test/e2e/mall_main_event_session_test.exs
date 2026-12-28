@@ -212,7 +212,6 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
 
   defp to_main_event(port, ctx) do
     p = GroupRun.player("Mall", 0, 1, 50)
-    guid = EntityId.player(p.character.id)
     MemoryStore.reset(p.character.id)
     on_exit(fn -> MemoryStore.reset(p.character.id) end)
 
@@ -221,6 +220,7 @@ defmodule BezgelorWorld.E2E.MallMainEventSessionTest do
     {client, @mall} = GroupRun.change_world(client)
     {client, _} = TestClient.expect(client, :server_instance_settings)
     client = GroupRun.loaded(client)
+    guid = EntityId.player(p.character.id)
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @mall))
     zone = instance.key

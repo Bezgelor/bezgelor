@@ -20,6 +20,12 @@ defmodule BezgelorData.CreatureAbilities do
       contributors; provenance `reference`);
     * `designed`: a hand-written override; `"abilities": []` turns abilities off.
 
+  A record can name in `unwarned` those of its `abilities` that a recording of the retail game shows it cast although
+  their first hit comes with the telegraph: the world, which leaves such spells out, casts these.
+
+  A record can name in `opens` the one of its `abilities` that recordings show it cast first in a fight: it comes up
+  before the others.
+
   A creature with no record keeps its auto-attack only. Which of the listed spells
   it actually casts (auto-attacks, passives and hits with no warning are left out)
   is decided by the world (`BezgelorWorld.Zone.CreatureAbilityRotation`), which can
@@ -32,6 +38,8 @@ defmodule BezgelorData.CreatureAbilities do
 
   @file_name "creature_abilities.json"
   @key {__MODULE__, :index}
+  @unwarned_key {__MODULE__, :unwarned}
+  @opens_key {__MODULE__, :opens}
   @sources %{
     "jabbithole" => :jabbithole,
     "ours" => :ours,
@@ -51,6 +59,22 @@ defmodule BezgelorData.CreatureAbilities do
   end
 
   def spell_ids(_creature_id), do: []
+
+  @doc "The listed abilities a creature casts although they hit as their telegraph appears (a record's `unwarned`)."
+  @spec unwarned(term()) :: [pos_integer()]
+  def unwarned(creature_id), do: Map.get(cached(@unwarned_key), creature_id, [])
+
+  @doc "The listed ability a creature casts first in a fight (a record's `opens`), or nil."
+  @spec opens(term()) :: pos_integer() | nil
+  def opens(creature_id), do: Map.get(cached(@opens_key), creature_id)
+
+  defp cached(key) do
+    with nil <- :persistent_term.get(key, nil) do
+      loaded = load()
+      Enum.each([@unwarned_key, @opens_key], &:persistent_term.put(&1, loaded[&1]))
+      loaded[key]
+    end
+  end
 
   @doc "Where a creature's list came from (`t:source/0`), or nil."
   @spec source(term()) :: source() | nil
@@ -74,8 +98,9 @@ defmodule BezgelorData.CreatureAbilities do
   def index do
     case :persistent_term.get(@key, nil) do
       nil ->
-        index = build(DataDir.resolve(@file_name))
-        :persistent_term.put(@key, index)
+        loaded = load()
+        index = loaded[@key]
+        Enum.each(loaded, fn {key, value} -> :persistent_term.put(key, value) end)
 
         Logger.info(
           "[CreatureAbilities] ability lists for #{map_size(index)} creatures " <>
@@ -93,6 +118,8 @@ defmodule BezgelorData.CreatureAbilities do
   @spec reload() :: :ok
   def reload do
     :persistent_term.erase(@key)
+    :persistent_term.erase(@unwarned_key)
+    :persistent_term.erase(@opens_key)
     :ok
   end
 
@@ -107,16 +134,33 @@ defmodule BezgelorData.CreatureAbilities do
   list is kept (it turns abilities off).
   """
   @spec build(String.t()) :: %{non_neg_integer() => {source(), [pos_integer()]}}
-  def build(path) do
-    with {:ok, %{"creatures" => creatures}} when is_map(creatures) <- read_json(path) do
-      for {id, %{"abilities" => abilities} = rec} when is_list(abilities) <- creatures,
-          creature_id = to_id(id),
-          creature_id != nil,
-          into: %{},
-          do: {creature_id, {Map.get(@sources, rec["source"], :designed), spell4_ids(abilities)}}
-    else
+  def build(path), do: path |> read_creatures() |> abilities()
+
+  # The indexes by their cache key, from one read of the file.
+  defp load do
+    creatures = read_creatures(DataDir.resolve(@file_name))
+
+    unwarned =
+      for {id, %{"unwarned" => [_ | _] = spells}} <- creatures, into: %{}, do: {to_id(id), spell4_ids(spells)}
+
+    opens = for {id, %{"opens" => spell}} when is_integer(spell) <- creatures, into: %{}, do: {to_id(id), spell}
+
+    %{@key => abilities(creatures), @unwarned_key => unwarned, @opens_key => opens}
+  end
+
+  defp read_creatures(path) do
+    case read_json(path) do
+      {:ok, %{"creatures" => creatures}} when is_map(creatures) -> creatures
       _ -> %{}
     end
+  end
+
+  defp abilities(creatures) do
+    for {id, %{"abilities" => abilities} = rec} when is_list(abilities) <- creatures,
+        creature_id = to_id(id),
+        creature_id != nil,
+        into: %{},
+        do: {creature_id, {Map.get(@sources, rec["source"], :designed), spell4_ids(abilities)}}
   end
 
   defp read_json(path) do

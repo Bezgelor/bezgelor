@@ -9,20 +9,20 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
   import BezgelorWorld.GroupRun, only: [change_world: 1, chat: 2, player: 6]
   import BezgelorWorld.LivePlugWire
+  import BezgelorWorld.TestHelpers, only: [wait_until: 2]
 
   alias BezgelorCore.EntityId
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.{Instances, LiveEvents, TestClient}
-  alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
-  alias BezgelorWorld.Zone.InstanceSupervisor
+  alias BezgelorWorld.LiveEvents.Plugs
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @moduletag timeout: 900_000
 
   @capitals [51, 22]
   @thayd {51, 4408, {3717.6, -837.912, -1638.79}}
   @illium "!teleport coordinates -3485 -884 -991 22"
-  # On the ground: who is in the air as the event ends is moved.
   @back "!teleport coordinates 3717.6 -837.912 -1638.79 51"
 
   # The place a snow bed takes, and the free one beside the road (docs/design/live-events.md).
@@ -40,11 +40,16 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     }
   }
 
-  # In the raised arrival plaza of Illium, by the committed rows and list: on the plug's hill, 6 m over the city's
-  # ground; under it, 18 m deep; and the free place for who is there.
+  # In the raised arrival plaza of Illium, by the committed rows and lists: on the plug's hill, 6 m over the city's
+  # ground, and the city's floor for who was up there, and the free place for who is on that floor; under it, 18 m deep, and the free place for who is there.
   @on_the_hill {-3521.49, -876.41, -1065.49}
+  @below_the_hill {-3517.49, -883.41, -1063.48}
+  @beside_the_hill {-3487.49, -885.0, -1044.49}
   @under_it {-3509.49, -885.0, -926.49}
   @free_of_it {-3500.49, -885.0, -901.49}
+  # On a rock of the decoration in Thayd, whose ground stays (flags 62), and the city's floor beside it.
+  @on_the_rock {3968.0, -839.2, -1892.0}
+  @by_the_rock {3970.51, -842.88, -1891.48}
 
   @thayd_rows [{1970, 3242, 62}, {1976, 3245, 63}]
   @illium_rows [{2293, 3244, 62}]
@@ -309,6 +314,8 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert near?(standing(three), @bed)
     assert near?(standing(two), @beside)
 
+    # (the unit it is now: a world change gives a player's unit its other id)
+    unit = EntityId.player(three.character.id)
     :ok = LiveEvents.override("winterfest", :on)
     c = moved_off_once(c, three)
 
@@ -320,8 +327,6 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert ups(plugs(inbox)) == @thayd_rows
     assert near?(standing(two), @beside)
     # It sees the other one go.
-    unit = EntityId.player(three.character.id)
-
     assert Enum.any?(
              inbox,
              &match?({:server_entity_destroy, <<^unit::little-32, _::binary>>}, &1)
@@ -348,19 +353,22 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     TestClient.close(a)
   end
 
-  # The rows and the list that ship, instead of the stand-in: the arrival plaza comes with its own ground (flags 63).
-  defp committed do
+  # The rows and the lists that ship, instead of the stand-in: the arrival plaza comes with its own ground (flags 63).
+  defp committed(world \\ 22) do
     {%{"winterfest" => by_world}, []} = Plugs.parse(file("designed_live_event_plugs.json"))
 
     put_rows(
       %{"winterfest" => Enum.concat(Map.values(by_world))},
-      file("designed_live_event_safe_spots.json")
+      file("designed_live_event_safe_spots.json"),
+      file("designed_live_event_after_spots.json")
     )
 
-    rows = Enum.sort(for row <- by_world[22], do: {row.socket_id, row.plug_id, row.flags})
-    assert {2293, 3244, 63} in rows
-    rows
+    assert {2293, 3244, 63} in packed(by_world[22])
+    packed(by_world[world])
   end
+
+  defp packed(rows),
+    do: Enum.sort(for row <- rows, do: {row.socket_id, row.plug_id, row.flags})
 
   defp file(name) do
     :bezgelor_data
@@ -370,10 +378,114 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     |> Jason.decode!()
   end
 
-  # Where who stands on the hill is taken as it goes: a free place on the city's floor.
-  defp down_from_the_hill(p) do
-    row = Enum.find(LiveEvents.plugs(22), &(&1.socket_id == 2293))
-    SafeSpots.down(row, @on_the_hill, EntityId.player(p.character.id))
+  for {where, world, zone, faction, up, down} <- [
+        {"the plug's ground", 22, 2191, 166, @on_the_hill, @below_the_hill},
+        {"a prop", 51, 4408, 167, @on_the_rock, @by_the_rock}
+      ] do
+    @up up
+    @down down
+    test "who logged out on #{where} and comes in after the event is on the city's floor, and stays there",
+         %{port: port} do
+      rows = committed(unquote(world))
+      place = {unquote(world), unquote(zone), @up}
+      one = player("plug", 1, 1, 50, unquote(faction), at: place)
+      {a, with_entry, later} = port |> login(one) |> entry()
+      assert {ups(with_entry), later} == {rows, []}
+      assert near?(standing(one, unquote(world)), @up)
+      TestClient.close(a)
+      Process.sleep(1_000)
+
+      :ok = LiveEvents.override("winterfest", :off)
+      {a, with_entry, later} = port |> login(one) |> entry()
+      assert {with_entry, later} == {[], []}
+      stands = standing(one, unquote(world))
+      assert near?(stands, @down), "it hangs at #{inspect(stands)}"
+      {a, inbox} = TestClient.collect(a, 3_500)
+      refute Enum.any?(inbox, &moves?/1)
+      TestClient.close(a)
+    end
+  end
+
+  test "who left for an instance from the decoration and comes back after the event is on the city's floor",
+       %{port: port} do
+    rows = committed()
+    one = player("plug", 1, 1, 50, 166, at: {22, 2191, @on_the_hill})
+    {a, with_entry, _later} = port |> login(one) |> entry()
+    assert ups(with_entry) == rows
+    {a, world} = a |> chat("!house") |> change_world()
+    assert world not in [22, 51]
+    {a, _, _} = entry(a)
+
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, world} = a |> TestClient.clear() |> chat("!instance leave") |> change_world()
+    assert world == 22
+    {a, with_entry, later} = entry(a)
+    assert {with_entry, later} == {[], []}
+    assert near?(standing(one, 22), @below_the_hill), inspect(standing(one, 22))
+    TestClient.close(a)
+  end
+
+  test "who stands on a prop of a district that keeps the city's ground is taken off as it goes",
+       %{port: port} do
+    rows = committed(51)
+    one = player("plug", 1, 1, 50, 167, at: {51, 4408, @on_the_rock})
+    {a, with_entry, later} = port |> login(one) |> entry()
+    assert {ups(with_entry), later} == {rows, []}
+    assert near?(standing(one), @on_the_rock)
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, _} = await_plugs(a, guids(with_entry), length(rows), 0)
+    a = moved_off_once(a, one, 51, @by_the_rock, [])
+    TestClient.close(a)
+  end
+
+  # A stair of the plain city in the same district, far from the terrain's height: the decoration leaves it as it is.
+  @on_a_stair {-3458.99, -884.94, -1004.98}
+  # What a meal gives, for 30 minutes, and a vendor's drink: a cast of 9.5 s on oneself, then its own buff.
+  @fed 34_801
+  @drink 79_313
+
+  test "who stands on a stair of the city as the ground of its district goes stays there: its cast goes on to its end, and its buff is kept",
+       %{port: port} do
+    rows = committed()
+    one = player("plug", 1, 1, 50, 166, at: {22, 2191, @on_a_stair})
+    guid = EntityId.player(one.character.id)
+    {a, with_entry, _later} = port |> login(one) |> entry()
+    assert ups(with_entry) == rows
+
+    has? = fn spell ->
+      Enum.any?(Instance.spell_state({22, 1}, guid).auras, &(&1.spell4_id == spell))
+    end
+
+    Instance.cast_spell({22, 1}, guid, %{spell4_id: @fed, target_id: guid, user_initiated: false})
+    wait_until(fn -> has?.(@fed) end, 5_000)
+
+    # The zone has begun the cast when it answers; the event ends right after that, 9.5 s before the cast does.
+    a = TestClient.clear(a)
+    Instance.cast_spell({22, 1}, guid, %{spell4_id: @drink})
+    refute has?.(@drink)
+    :ok = LiveEvents.override("winterfest", :off)
+
+    {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 0)
+    assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
+    cast = Enum.find_value(inbox, &cast_of(&1, @drink))
+    assert cast, "the cast did not begin"
+
+    went? = &match?({:server_spell_go, <<^cast::little-32, _::binary>>}, &1)
+    {a, inbox} = a |> read_until(&Enum.any?(&1, went?), 60_000) |> TestClient.collect(1_500)
+    refute Enum.any?(inbox, &moves?/1), "it was moved off the stair"
+
+    started = Enum.find_index(inbox, &cast_of(&1, @drink))
+    gone = Enum.find_index(inbox, &(plugs([&1], guids(with_entry)) != []))
+    went = Enum.find_index(inbox, went?)
+    assert went, "the cast was lost"
+
+    assert started < gone and gone < went,
+           "the plugs did not go during the cast: #{inspect({started, gone, went})}"
+
+    assert has?.(@drink), "the cast came to nothing"
+    assert has?.(@fed), "the buff was lost"
+    assert near?(standing(one, 22), @on_a_stair)
+    TestClient.close(a)
   end
 
   test "a district with its own ground: who stands on it is taken to the city's as it goes, who stands under it is taken off as it comes",
@@ -385,11 +497,10 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert near?(standing(one, 22), @on_the_hill)
 
     # The ground goes: the plugs, and a whole world change; a client that stands still lets nobody fall.
-    {_, _, _} = free = down_from_the_hill(one)
     :ok = LiveEvents.override("winterfest", :off)
     {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 0)
     assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
-    a = moved_off_once(a, one, 22, free, [])
+    a = moved_off_once(a, one, 22, @below_the_hill, [])
 
     # On the city's ground now, where the hill will stand.
     a = go(a, @under_it, 22)
@@ -399,24 +510,21 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     TestClient.close(a)
   end
 
-  test "a district with its own ground, off and on again while the player it moves loads: its plugs, and no second move",
+  # The floor it is taken to lies under the hill: the ground that comes back would bury it there.
+  test "a district with its own ground, off and on again while the player it moves loads: off the city's floor there, once, with its plugs",
        %{port: port} do
     rows = committed()
     one = player("plug", 1, 1, 50, 166, at: {22, 2191, @on_the_hill})
     {a, with_entry, _later} = port |> login(one) |> entry()
-    free = down_from_the_hill(one)
     :ok = LiveEvents.override("winterfest", :off)
     {a, _} = await_plugs(a, guids(with_entry), length(rows), 0)
     {a, change} = TestClient.expect(a, :server_change_world, 60_000)
-    assert near?(change_position(change), free)
+    assert near?(change_position(change), @below_the_hill)
     {a, []} = map_entry(a)
     :ok = LiveEvents.override("winterfest", :on)
     a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
     {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
-    {a, inbox} = await_plugs(a, [], length(rows), 4_500)
-    assert ups(plugs(inbox)) == rows
-    refute Enum.any?(inbox, &moves?/1)
-    assert near?(standing(one, 22), free)
+    a = moved_off_once(a, one, 22, @beside_the_hill, rows)
     TestClient.close(a)
   end
 
@@ -429,11 +537,10 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     a = mount(a)
     assert %{mount: %{}} = info(one, 22)
 
-    free = down_from_the_hill(one)
     :ok = LiveEvents.override("winterfest", :off)
     {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 0)
     assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
-    a = moved_off_once(a, one, 22, free, [])
+    a = moved_off_once(a, one, 22, @below_the_hill, [])
     assert %{mount: nil} = info(one, 22)
 
     # Mounted on the city's ground now, where the hill will stand.
@@ -577,4 +684,10 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   end
 
   defp moves?({op, _}), do: op in [:server_loading_screen, :server_change_world]
+
+  # The cast id of a ServerSpellStart of `spell` (32 bits, then the spell in 18).
+  defp cast_of({:server_spell_start, <<cast::little-32, id::little-24, _::binary>>}, spell),
+    do: if(rem(id, 0x40000) == spell, do: cast)
+
+  defp cast_of(_packet, _spell), do: nil
 end

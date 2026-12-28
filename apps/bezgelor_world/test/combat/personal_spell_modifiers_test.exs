@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Combat.PersonalSpellModifiersTest do
   use ExUnit.Case
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{Auras, Caster, DamageCalculator, SupportEffects}
+  alias BezgelorWorld.Spell.{Auras, Caster, DamageCalculator, SupportEffects, Unit}
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @ruin_tier_three 59_501
   @ruin_tier_four 59_502
@@ -104,6 +105,48 @@ defmodule BezgelorWorld.Combat.PersonalSpellModifiersTest do
     assert before > 0
     assert impact_damage(marked, before_mark, deadline - 1) == round(before * 1.05)
     assert impact_damage(marked, in_flight, deadline - 100 + travel_ms) == before
+  end
+
+  # (settled at impact against `Unit.damage_impact_fields/1`, not the unit it was launched at)
+  test "a hit in flight is not told as the killing one of a creature that gives up instead of dying" do
+    stalker = Map.merge(unit(1), %{class: 5, position: {0.0, 0.0, 0.0}})
+    launched_at = Map.merge(unit(3), %{position: {10.0, 0.0, 0.0}, type: :creature, entity_type: 0, faction: 171, personal_damage_modifiers: []})
+    {_travel, hit} = razor_disk_impact(stalker, launched_at)
+    hit = Map.put(hit, :announce_cast_id, 1)
+
+    creature = fn health ->
+      %{entity: %BezgelorCore.Entity{guid: 3, type: :creature, creature_id: 28_301, level: 50, health: health}}
+    end
+
+    yields = &Map.put(&1, :spawn_def, %{yields_at: 25})
+    dealt = impact_damage(Unit.damage_impact_fields(creature.(1_000_000)), hit, @now)
+
+    settle = fn creature, hit ->
+      actions = Caster.resolve_hit(Unit.damage_impact_fields(creature), hit, now: @now)
+      assert [announce] = for({:to_all, :server_spell_effect_result_announce, bin} <- actions, do: bin)
+      assert %{results: [%{killed: killed}]} = SpellPacketDecode.effect_result_announce(announce)
+      {killed, for({:to_all, :server_combat_log, log} <- actions, do: log)}
+    end
+
+    assert {true, []} = settle.(creature.(dealt), hit)
+    assert {false, []} = settle.(yields.(creature.(dealt)), hit)
+
+    # The Multi-Hit's own log entry tells the kill when it takes the last health.
+    extra = %{
+      raw_damage: 50,
+      raw_scaled_damage: 50,
+      adjusted_damage: 50,
+      absorbed_amount: 0,
+      shield_absorb_amount: 0,
+      overkill_amount: 0,
+      glance_amount: 0,
+      killed_target: false
+    }
+
+    multi = %{hit | roll: Map.put(hit.roll, :multi_hit, extra)}
+    assert {false, [kill]} = settle.(creature.(dealt + 1), multi)
+    assert {false, [spared]} = settle.(yields.(creature.(dealt + 1)), multi)
+    assert kill != spared
   end
 
   test "Nerve Induction gains no scoped modifier from an initial target snapshot" do

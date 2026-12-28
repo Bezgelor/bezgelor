@@ -48,14 +48,20 @@ END = '<!-- results:end -->'
 #   level:   fidelity level reached (master plan section 11)
 #   sim:     prefix of the `instance` field of the sim reports
 #   issues:  client test issue and open follow-ups, as (number, short text)
+#   played_through: the day on which the live server's own record of finished runs showed that players finish it
+#            (several groups or many players, not one lucky run). Only for a level of Complete or above. The roadmap and the
+#            Features pages show it as "Played through"; the numbers are not published.
+#   still_open: what players may still meet there and is not repaired or not settled, as whole sentences for the roadmap
 LEVELS = [
     dict(slug='stormtalons-lair', title="Stormtalon's Lair (dungeon, level 20)", group='Dungeons',
          doc='docs/dungeons/stormtalons-lair.md', phrase='Level 3', level=3, sim="Stormtalon's Lair",
+         played_through='2026-12-25',
          level_override={'breeze_binder': 2, 'drift_catcher': 2},
          client_test=179, issues=[(169, 'damage scale'), (170, 'telegraph sizes'), (171, 'simulator limits'),
                                   (168, 'leftovers')]),
     dict(slug='ruins-of-kel-voreth', title='Ruins of Kel Voreth (dungeon, level 25)', group='Dungeons',
          doc='docs/dungeons/ruins-of-kel-voreth.md', phrase='Level 2', level=2, sim=None,
+         played_through='2026-12-25',
          client_test=177, issues=[(176, 'Level 3'), (172, 'veteran'), (173, 'veteran'), (174, 'Gurka'),
                                   (175, 'challenge 846')]),
     dict(slug='skullcano', title='Skullcano (dungeon, level 35)', group='Dungeons',
@@ -68,6 +74,7 @@ LEVELS = [
                                             (194, 'Rayna challenge')]),
     dict(slug='protogames-academy', title='Protogames Academy (dungeon, level 10)', group='Dungeons',
          doc='docs/dungeons/protogames-academy.md', phrase='Level 2', level=2, sim=None,
+         played_through='2026-12-25',
          client_test=223, issues=[(227, 'Level 3'), (224, 'veteran'), (225, 'interactions'), (226, 'unguided fights')]),
     dict(slug='ultimate-protogames', title='Ultimate Protogames (dungeon, level 50)', group='Dungeons',
          doc='docs/dungeons/ultimate-protogames.md', phrase='Level 2', level=2, sim=None,
@@ -134,9 +141,13 @@ LEVELS = [
          client_test=167, issues=[(146, 'kits are guesses')]),
     dict(slug='fragment-zero', title='They Came from Fragment Zero! (expedition, level 6)', group='Expeditions',
          doc='docs/research/2026-10-13-shiphands.md', phrase='Fragment Zero: Level 2', level=2, sim=None,
+         played_through='2026-12-25',
+         still_open=['A player reported that Captain Hugo was spoken to and did not leave; whether that has the cause that was repaired is not settled.'],
          client_test=362, issues=[(355, 'Level 3'), (357, 'beams, Boon, veteran objectives'), (361, 'veteran, doors')]),
     dict(slug='infestation', title='Infestation (expedition, level 19)', group='Expeditions',
          doc='docs/research/2026-10-13-shiphands.md', phrase='Infestation: Level 2', level=2, sim=None,
+         played_through='2026-12-25',
+         still_open=['The supplies behind the medbay door open only when the whole group stands at it at the same time.'],
          client_test=362, issues=[(355, 'Level 3'), (358, 'vignette, decompression, the fiend'), (361, 'veteran, doors')]),
     dict(slug='rage-logic', title='Rage Logic (expedition, level 27)', group='Expeditions',
          doc='docs/research/2026-10-13-shiphands.md', phrase='Rage Logic: Level 1', level=1, sim=None,

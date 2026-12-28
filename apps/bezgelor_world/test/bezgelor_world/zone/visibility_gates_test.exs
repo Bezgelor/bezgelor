@@ -303,4 +303,15 @@ defmodule BezgelorWorld.Zone.VisibilityGatesTest do
           {i, %{entity: %{creature_id: id}}}
         end)
     }
+
+  test "a path gate is applied to the targets of the scan mission it names, not to others (path_index/1)" do
+    # 47898 is a target of 3071, 53027 of 3156, 53417 of 3178; the merchant 24370 only goes with 1103 (8411).
+    creatures =
+      for {id, unit} <- [{47_898, 1}, {53_027, 2}, {53_417, 3}, {24_370, 4}],
+          into: %{},
+          do: {unit, %{entity: %{creature_id: id}, spawn_def: %{quest_checklist_idx: 5}}}
+
+    assert BezgelorWorld.Zone.VisibilityGates.path_index(%{creatures: creatures}) ==
+             %{1 => {19_584, 5}, 2 => {23_245, 5}, 3 => {23_587, 5}}
+  end
 end

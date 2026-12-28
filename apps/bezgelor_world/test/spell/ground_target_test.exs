@@ -144,7 +144,8 @@ defmodule BezgelorWorld.Spell.GroundTargetTest do
     assert {delayed, started} = proxied
 
     case {delayed, started} do
-      {[r], []} -> assert r.ground_position == @point and Map.get(r, :target_id, 0) == 0
+      # (Later, as the goop lands: at the unit placed at the point.)
+      {[r], []} -> assert r.ground_position == @point and r.target_id == r.field_unit.guid
       {[], [s]} -> assert s.field_position == @point
     end
   end

@@ -7,9 +7,9 @@ defmodule BezgelorWorld.Trade.ServerTest do
   use BezgelorDb.DataCase
 
   import Bezgelor.Events.TestHelpers
-  import Bitwise, only: [&&&: 2]
+  import Bitwise, only: [&&&: 2, >>>: 2]
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Runes, Store}
   alias BezgelorDb.{Inventory, Repo}
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.Packets.World.{ServerItemAdd, ServerItemDelete, ServerItemError}
@@ -286,6 +286,68 @@ defmodule BezgelorWorld.Trade.ServerTest do
   end
 
   # -- the exchange ------------------------------------------------------------------
+
+  describe "a crafted item in the trade window (#2158)" do
+    test "both traders see its chosen stats, its core and its multipliers", ctx do
+      circuit = %{
+        "props" => [34, 32, 0, 0, 0],
+        "mults" => [1.0625, 0.875],
+        "apsp" => 0,
+        "apsp_max" => 1,
+        "core" => 13_940
+      }
+
+      [id, plain_id | _] = tradable_item_ids()
+      crafted = give(ctx.a, 0, id, %{circuit: circuit})
+      plain = give(ctx.a, 1, plain_id)
+      # The same item as the bags show it.
+      bag = ServerItemAdd.from_db(Repo.get!(InventoryItem, crafted.id), :trade)
+      plain_bag = ServerItemAdd.from_db(Repo.get!(InventoryItem, plain.id), :trade)
+
+      open_trade(ctx)
+      for item <- [crafted, plain], do: Server.request(ctx.a.id, {:add_item, item.id})
+
+      for conn <- [ctx.a_conn, ctx.b_conn] do
+        entries =
+          for %ServerP2PTradeUpdateItem{} = e <- packets(conn), into: %{}, do: {e.item_guid, e}
+
+        entry = entries[crafted.id]
+        assert (entry.random_circuit_data &&& 0xFFFF) == 35 + 33 * 256
+        assert Bitwise.bsr(entry.random_circuit_data, 56) == 1
+        assert entry.random_circuit_data == bag.random_circuit_data
+        assert entry.core_item_id == 13_940
+        assert entry.microchips == bag.microchips
+        assert length(entry.microchips) == 5
+        # a plain item is the bags' plain item too, and both show their rune slots
+        assert entries[plain.id].random_circuit_data == plain_bag.random_circuit_data
+        assert Bitwise.band(plain_bag.random_circuit_data, 0x00FF_FFFF_FFFF_FFFF) == 0
+        assert entries[plain.id].random_glyph_data == plain_bag.random_glyph_data
+        assert entry.random_glyph_data == bag.random_glyph_data
+      end
+    end
+
+    test "both traders see the rune slots of a piece of gear", ctx do
+      id =
+        Store.list(:items)
+        |> Enum.find(
+          &(&1.id < 200_000 and Bitwise.band(&1.bind_flags, 0x08) == 0 and
+              not Rules.quest_item?(&1.id) and Runes.max_for(&1) >= 3)
+        )
+        |> Map.fetch!(:id)
+
+      gear = give(ctx.a, 0, id, %{runes: %{"slots" => [4, 2, 7], "installed" => [0, 0, 0]}})
+      open_trade(ctx)
+      Server.request(ctx.a.id, {:add_item, gear.id})
+
+      for conn <- [ctx.a_conn, ctx.b_conn] do
+        assert [entry] = for(%ServerP2PTradeUpdateItem{} = e <- packets(conn), do: e)
+        # three bits a slot from bit 7
+        assert (entry.random_glyph_data >>> 7 &&& 0x1FF) == 4 + 2 * 8 + 7 * 64
+        # without the top byte the client clears the slots
+        assert entry.random_circuit_data >>> 56 == 1
+      end
+    end
+  end
 
   describe "the exchange" do
     test "items and credits change hands; each client is told; economy events carry source trade", ctx do

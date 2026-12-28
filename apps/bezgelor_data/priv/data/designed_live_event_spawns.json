@@ -212,8 +212,9 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50224 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
-     "respawn_time_ms": 30000
+     "basis": "objective 19132 marker WorldLocation2 50224 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
+     "respawn_time_ms": 30000,
+     "quest_checklist_idx": 0
     },
     {
      "world_id": 22,
@@ -232,8 +233,9 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50225 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
-     "respawn_time_ms": 30000
+     "basis": "objective 19132 marker WorldLocation2 50225 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
+     "respawn_time_ms": 30000,
+     "quest_checklist_idx": 1
     },
     {
      "world_id": 22,
@@ -252,8 +254,9 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50226 (3 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
-     "respawn_time_ms": 30000
+     "basis": "objective 19132 marker WorldLocation2 50226 (3 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
+     "respawn_time_ms": 30000,
+     "quest_checklist_idx": 2
     },
     {
      "world_id": 22,
@@ -273,7 +276,383 @@
      "level": 50,
      "respawn_time_ms": 30000,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50227 (4 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "objective 19132 marker WorldLocation2 50227 (4 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
+     "quest_checklist_idx": 3
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -3023.793,
+      -889.515,
+      -826.453
+     ],
+     "rotation": [
+      -2.8205,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 4
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -3007.17,
+      -892.75,
+      -911.572
+     ],
+     "rotation": [
+      -0.272,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 5
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2987.816,
+      -883.991,
+      -526.492
+     ],
+     "rotation": [
+      1.0436,
+      -0.0,
+      0.0
+     ],
+     "area_id": 4429,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 6
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2961.479,
+      -885.523,
+      -805.926
+     ],
+     "rotation": [
+      0.7288,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 7
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2954.961,
+      -884.24,
+      -886.402
+     ],
+     "rotation": [
+      1.6226,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 8
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2918.535,
+      -883.948,
+      -492.305
+     ],
+     "rotation": [
+      -3.1416,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 9
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2900.062,
+      -873.029,
+      -708.531
+     ],
+     "rotation": [
+      3.0212,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 10
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2892.076,
+      -873.029,
+      -772.994
+     ],
+     "rotation": [
+      0.8581,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 11
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2891.025,
+      -879.145,
+      -629.104
+     ],
+     "rotation": [
+      1.0436,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 12
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2880.934,
+      -884.24,
+      -854.172
+     ],
+     "rotation": [
+      -1.72,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 13
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2874.436,
+      -884.24,
+      -902.365
+     ],
+     "rotation": [
+      -1.097,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 14
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2856.803,
+      -877.78,
+      -597.865
+     ],
+     "rotation": [
+      -0.9767,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 15
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2844.186,
+      -891.114,
+      -479.264
+     ],
+     "rotation": [
+      -2.3588,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 16
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2843.676,
+      -865.885,
+      -733.211
+     ],
+     "rotation": [
+      -0.3013,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 17
+    },
+    {
+     "world_id": 22,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      -2841.807,
+      -867.919,
+      -662.303
+     ],
+     "rotation": [
+      -1.6955,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2194,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 18
     },
     {
      "world_id": 51,
@@ -349,8 +728,9 @@
      "area_id": 2554,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 21154 marker WorldLocation2 51193 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
-     "respawn_time_ms": 30000
+     "basis": "objective 21154 marker WorldLocation2 51193 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
+     "respawn_time_ms": 30000,
+     "quest_checklist_idx": 0
     },
     {
      "world_id": 51,
@@ -369,8 +749,259 @@
      "area_id": 2554,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 21154 marker WorldLocation2 51194 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement",
-     "respawn_time_ms": 30000
+     "basis": "objective 21154 marker WorldLocation2 51194 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
+     "respawn_time_ms": 30000,
+     "quest_checklist_idx": 1
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3861.324,
+      -819.105,
+      -1764.674
+     ],
+     "rotation": [
+      2.2326,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 2
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3865.865,
+      -831.119,
+      -1941.316
+     ],
+     "rotation": [
+      -1.0805,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 3
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3872.283,
+      -829.916,
+      -1610.631
+     ],
+     "rotation": [
+      1.7918,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 4
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3876.656,
+      -824.278,
+      -1660.465
+     ],
+     "rotation": [
+      1.7918,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 5
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3890.859,
+      -826.037,
+      -1920.332
+     ],
+     "rotation": [
+      0.8757,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 6
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3920.666,
+      -821.863,
+      -1628.957
+     ],
+     "rotation": [
+      -1.4445,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 7
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3920.668,
+      -829.916,
+      -1605.16
+     ],
+     "rotation": [
+      -2.1973,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 8
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3949.803,
+      -819.105,
+      -1753.381
+     ],
+     "rotation": [
+      -2.3734,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 9
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3950.783,
+      -809.954,
+      -1670.461
+     ],
+     "rotation": [
+      -0.8931,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 10
+    },
+    {
+     "world_id": 51,
+     "creature_id": 70903,
+     "entity_type": 0,
+     "position": [
+      3958.754,
+      -829.076,
+      -1908.068
+     ],
+     "rotation": [
+      -1.0805,
+      -0.0,
+      0.0
+     ],
+     "area_id": 2554,
+     "level": 50,
+     "provenance": "reference",
+     "basis": "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us. The client's Winterfest plug maps have a Snowblower prop within 2 cm of this place",
+     "display_info": 36959,
+     "faction1": 219,
+     "faction2": 219,
+     "respawn_time_ms": 30000,
+     "keep_height": true,
+     "quest_checklist_idx": 11
     },
     {
      "world_id": 22,
@@ -9686,9 +10317,9 @@
      "creature_id": 68477,
      "entity_type": 0,
      "position": [
-      -3485.306,
+      -3497.506,
       -885.0,
-      -1005.25
+      -1012.85
      ],
      "rotation": [
       0.5252,
@@ -9709,9 +10340,9 @@
      "creature_id": 68477,
      "entity_type": 0,
      "position": [
-      -3487.784,
+      -3488.584,
       -885.0,
-      -1011.062
+      -1010.462
      ],
      "rotation": [
       2.9252,
@@ -9755,9 +10386,9 @@
      "creature_id": 72725,
      "entity_type": 0,
      "position": [
-      -3486.221,
+      -3494.821,
       -885.0,
-      -1008.212
+      -1014.612
      ],
      "rotation": [
       1.4419,
@@ -10135,7 +10766,7 @@
      "level": 50,
      "respawn_time_ms": 30000,
      "provenance": "guess",
-     "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 5 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 29 m away. Facing 0, not checked in play."
+     "basis": "guess: no client row, capture or contributor record places this unit. On the rim of the teleporter's disc that the plug of the Illium plaza (socket 2293) lays there, 13.5 cm over the city's ground, 5 m from Papa Phineas (68648); the nearest unit of the PR #408 set in Illium is 29 m away. Facing 0, not checked in play."
     },
     {
      "world_id": 22,

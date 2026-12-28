@@ -125,25 +125,78 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
 
       assert places != %{}
 
-      for {{ix, iz}, bands} <- places, {low, high, {x, y, z} = target} <- bands do
+      for {iz, runs} <- places, {ix0, ix1, low, high, target} <- runs do
         assert low < high
 
-        assert near_district?({ix, iz}, spots.cell, area),
-               "socket #{socket}: the place at #{ix * spots.cell}, #{iz * spots.cell} is more than #{@overhang} m outside #{inspect(area)}"
+        for ix <- [ix0, ix1] do
+          assert near_district?({ix, iz}, spots.cell, area),
+                 "socket #{socket}: the place at #{ix * spots.cell}, #{iz * spots.cell} is more than #{@overhang} m outside #{inspect(area)}"
+        end
 
         # All of a city's plugs are there together, so a free spot is free of every one of them.
-        cell = {floor(x / spots.cell), floor(z / spots.cell)}
-
-        other =
-          for %{socket_id: id, world_id: ^world} <- rows,
-              {l, h, _} <- get_in(spots.sockets, [id, :places, cell]) || [],
-              y >= l and y <= h,
-              do: id
-
-        assert other == [],
-               "socket #{socket}: #{inspect(target)} is itself a listed place of #{inspect(other)}"
+        assert listed_in(spots, rows, world, target) == [],
+               "socket #{socket}: #{inspect(target)} is itself a listed place"
       end
     end
+  end
+
+  test "every committed row has the places it leaves behind, worked out for its flags, and none leads into another" do
+    spots = SafeSpots.parse(read("designed_live_event_after_spots.json"))
+
+    rows =
+      for {_e, worlds} <- elem(Plugs.parse(file()), 0), {_w, rows} <- worlds, r <- rows, do: r
+
+    assert Enum.sort(Map.keys(spots.sockets)) == Enum.sort(for r <- rows, do: r.socket_id)
+
+    for %{socket_id: socket, plug_id: plug, world_id: world, flags: flags, area: area} <- rows do
+      assert %{plug_id: ^plug, flags: ^flags, places: places} = spots.sockets[socket],
+             "socket #{socket}: its list of places after the plug is not for plug #{plug} with flags #{flags}"
+
+      assert places != %{}
+
+      for {iz, runs} <- places, {ix0, ix1, low, high, {x, _, z} = target} <- runs do
+        assert low < high
+
+        for ix <- [ix0, ix1] do
+          assert near_district?({ix, iz}, spots.cell, area),
+                 "socket #{socket}: the place at #{ix * spots.cell}, #{iz * spots.cell} is more than #{@overhang} m outside #{inspect(area)}"
+        end
+
+        # The way down is a short one: the nearest floor of the city, not one across the district.
+        assert :math.sqrt((x - ix0 * spots.cell) ** 2 + (z - iz * spots.cell) ** 2) < 32
+
+        assert listed_in(spots, rows, world, target) == [],
+               "socket #{socket}: #{inspect(target)} is itself a listed place"
+      end
+    end
+  end
+
+  test "places that do not fit the plug of their socket are named, one line for each socket" do
+    row = %{socket_id: 2293, plug_id: 3244, flags: 63}
+    entry = %{"plug_id" => 3244, "flags" => 63, "targets" => [], "places" => []}
+    lists = &SafeSpots.parse(%{"cell" => 0.5, "sockets" => &1})
+    assert SafeSpots.misfits(lists.(%{"2293" => entry}), [row]) == []
+
+    for {what, sockets, rows, says} <- [
+          {"another plug", %{"2293" => %{entry | "plug_id" => 3264}}, [row], ["2293", "3264"]},
+          {"other flags", %{"2293" => %{entry | "flags" => 62}}, [row], ["2293", "62"]},
+          {"no list", %{}, [row], ["2293", "3244"]},
+          {"no plug", %{"2293" => entry, "2296" => entry}, [row], ["2296", "no plug"]}
+        ] do
+      assert [line] = SafeSpots.misfits(lists.(sockets), rows), what
+      for word <- says, do: assert(line =~ word, "#{what}: #{line}")
+    end
+  end
+
+  # The sockets of `world` that list `position`.
+  defp listed_in(spots, rows, world, {x, y, z}) do
+    ix = floor(x / spots.cell)
+
+    for %{socket_id: id, world_id: ^world} <- rows,
+        {ix0, ix1, low, high, _} <-
+          get_in(spots.sockets, [id, :places, floor(z / spots.cell)]) || [],
+        ix in ix0..ix1 and y >= low and y <= high,
+        do: id
   end
 
   describe "a wrong entry of the safe spots" do
@@ -154,10 +207,8 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
       "places" => [[5, 1, 3, -1.0, 0.5, 0], [6, 1, 1, -1.0, 0.5, 1]]
     }
     @whole_places %{
-      {1, 5} => [{-1.0, 0.5, {10.0, 1.0, 20.0}}],
-      {2, 5} => [{-1.0, 0.5, {10.0, 1.0, 20.0}}],
-      {3, 5} => [{-1.0, 0.5, {10.0, 1.0, 20.0}}],
-      {1, 6} => [{-1.0, 0.5, {30.0, 1.0, 40.0}}]
+      5 => [{1, 3, -1.0, 0.5, {10.0, 1.0, 20.0}}],
+      6 => [{1, 1, -1.0, 0.5, {30.0, 1.0, 40.0}}]
     }
 
     defp list(sockets), do: %{"cell" => 2, "sockets" => Map.put(sockets, "1967", @whole)}
@@ -170,10 +221,13 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
 
     test "a whole list says nothing, and the committed one is whole" do
       assert {%{cell: 2, sockets: sockets}, []} = read_list(list(%{}))
-      assert sockets == %{1967 => %{flags: 62, places: @whole_places}}
+      assert sockets == %{1967 => %{flags: 62, plug_id: nil, places: @whole_places}}
 
-      assert {%{sockets: sockets}, []} = read_list(read("designed_live_event_safe_spots.json"))
-      assert map_size(sockets) > 0
+      for file <- ["designed_live_event_safe_spots.json", "designed_live_event_after_spots.json"] do
+        assert {%{sockets: sockets}, []} = read_list(read(file))
+        assert map_size(sockets) > 0
+      end
+
       # No file (said where it is read): no spots.
       assert {%{sockets: none}, []} = read_list(%{})
       assert none == %{}
@@ -201,7 +255,8 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
 
         {spots, lines} = read_list(list(%{"2293" => socket}))
 
-        assert Map.keys(spots.sockets[2293].places) |> Enum.sort() == [{4, 5}, {9, 5}], what
+        assert [{4, 4, _, _, _}, {9, 9, _, _, _}] = Enum.sort(spots.sockets[2293].places[5]), what
+        assert Map.keys(spots.sockets[2293].places) == [5], what
         assert spots.sockets[1967].places == @whole_places, what
         assert [line] = lines, "#{what}: #{inspect(lines)}"
         assert line =~ "2293" and line =~ inspect(wrong), "#{what}: #{line}"
@@ -219,7 +274,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
             {"no object", "2293", 7}
           ] do
         {spots, lines} = read_list(list(%{id => socket}))
-        assert spots.sockets == %{1967 => %{flags: 62, places: @whole_places}}, what
+        assert spots.sockets == %{1967 => %{flags: 62, plug_id: nil, places: @whole_places}}, what
         assert [line] = lines, "#{what}: #{inspect(lines)}"
         assert line =~ id, "#{what}: #{line}"
       end

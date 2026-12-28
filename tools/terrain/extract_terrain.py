@@ -278,10 +278,15 @@ def data_file(name):
     return path if os.path.exists(path) else os.path.join(DATA, name)
 
 
-def maps_with_spawns():
+def map_names():
+    """{world id: map name} of every world with a map."""
     worlds = json.load(open(data_file('World.json')))
     rows = worlds if isinstance(worlds, list) else next(v for v in worlds.values() if isinstance(v, list))
-    asset = {r['ID']: r['assetPath'].replace('\\', '/').split('/')[-1] for r in rows if r.get('assetPath')}
+    return {r['ID']: r['assetPath'].replace('\\', '/').split('/')[-1] for r in rows if r.get('assetPath')}
+
+
+def maps_with_spawns():
+    asset = map_names()
     spawns = json.load(open(os.path.join(DATA, 'creature_spawns.json')))
     names = {asset[z['world_id']] for z in spawns['zone_spawns']
              if z['world_id'] in asset and z.get('creature_spawns')}

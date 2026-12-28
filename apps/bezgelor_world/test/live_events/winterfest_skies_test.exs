@@ -25,7 +25,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSkiesTest do
   @illium 2191
   # Outside both cities (WorldZone 51, inside 50).
   @elsewhere 51
-  # Anomaly Jump's aura, which `/c script aura` puts on a player in any zone. The zone runs the messages it
+  # A plain buff's aura (24881), which `/c script aura` puts on a player in any zone. The zone runs the messages it
   # was sent in order, so once this aura is on, everything sent before it has been handled: "no aura" is
   # then an answer and not a race.
   @control 24_881

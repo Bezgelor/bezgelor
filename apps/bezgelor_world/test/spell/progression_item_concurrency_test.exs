@@ -153,7 +153,8 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
        %{character: %{id: id}, item: item} do
     before_grant = ActionSets.new_state()
     granted = %{before_grant | bonus_power: 1}
-    session = %{session_data: %{character_id: id}}
+    {unit, session} =
+      BezgelorWorld.VendorStand.stand(%{session_data: %{character_id: id}}, @merchant_gigax)
     test = self()
     {currency, _balance} = fund_gigax_purchase!(id)
 
@@ -170,7 +171,7 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
 
     assert_receive :progression_saved, @wait
 
-    {purchase, purchase_pid} = worker(fn -> purchase_upgrade(session) end)
+    {purchase, purchase_pid} = worker(fn -> purchase_upgrade(session, unit) end)
 
     wait_for_lock(purchase_pid, progression_pid)
     send(progression.pid, :commit)
@@ -200,7 +201,8 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
     })
 
     {currency, balance} = fund_gigax_purchase!(id)
-    session = %{session_data: %{character_id: id}}
+    {unit, session} =
+      BezgelorWorld.VendorStand.stand(%{session_data: %{character_id: id}}, @merchant_gigax)
     test = self()
 
     {merge, merge_pid} =
@@ -220,7 +222,7 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
       end)
 
     assert_receive :merge_saved, @wait
-    {purchase, purchase_pid} = worker(fn -> purchase_upgrade(session) end)
+    {purchase, purchase_pid} = worker(fn -> purchase_upgrade(session, unit) end)
 
     # The merge locks the stack, but not the character. The purchase can
     # plan from the old count and must refuse once its guard sees the merge.
@@ -249,14 +251,15 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
         max_stack: 100
       })
 
-    session = %{session_data: %{character_id: id}}
+    {unit, session} =
+      BezgelorWorld.VendorStand.stand(%{session_data: %{character_id: id}}, @merchant_gigax)
     test = self()
     assert :ok = WriteBehind.open_session(id)
     assert {:session, _, _} = Inventory.load_items(id)
 
     {sale, _} =
       worker(fn ->
-        assert {:ok, _} = Vendor.open(@merchant_gigax, 88)
+        assert {:ok, _} = Vendor.open(@merchant_gigax, unit)
 
         InventoryHandler.run_vendor(session, "ClientSellItemToVendor", fn model ->
           {:ok, _, [{1, price}], _} = sale = Vendor.sell(model, %{location: 1, bag_index: 1}, 1)
@@ -297,8 +300,8 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
     {currency, balance}
   end
 
-  defp purchase_upgrade(session) do
-    assert {:ok, %{items: stock}} = Vendor.open(@merchant_gigax, 88)
+  defp purchase_upgrade(session, unit) do
+    assert {:ok, %{items: stock}} = Vendor.open(@merchant_gigax, unit)
     assert %{index: index} = Enum.find(stock, &(&1.item_id == @amp_power_upgrade))
 
     packet =

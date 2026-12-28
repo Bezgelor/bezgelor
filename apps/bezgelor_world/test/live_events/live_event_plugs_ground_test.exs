@@ -1,18 +1,17 @@
 defmodule BezgelorWorld.LiveEvents.PlugsGroundTest do
   @moduledoc """
-  A plug with its own ground (flag 1) goes (docs/design/live-events.md, "The city plugs"). The client does not let a
-  player fall who stands still there: it hangs in the air. So whoever stood on that ground is taken to a free place on the
-  city's, by a full world change, once.
-
-  The city's ground here is a flat terrain file of the test's own, at height 0.
+  A plug goes (docs/design/live-events.md, "The city plugs"). The client does not let a player fall who stands still on
+  its ground: it hangs in the air. So whoever stood on a place that only the plug makes, its ground or a prop of its, is taken
+  to the city's floor, by a full world change, once; and so is who logged out up there and comes in when it is gone. The
+  list of those places alone decides.
   """
   use ExUnit.Case, async: false
 
   import BezgelorWorld.LivePlugWire
 
   alias BezgelorCore.Entity
-  alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
+  alias BezgelorWorld.{Instances, LiveEvents}
+  alias BezgelorWorld.LiveEvents.Plugs
   alias BezgelorWorld.Zone.LiveEventPlugs
 
   @event "winterfest"
@@ -27,51 +26,34 @@ defmodule BezgelorWorld.LiveEvents.PlugsGroundTest do
   }
   @near [4.0, 0.0, 4.0]
   @spot {4.0, 0.0, 4.0}
+
+  # The list of what the plug leaves behind: a hill, its top far off, a rock outside the rectangle.
   @spots %{
     "cell" => 2,
     "sockets" => %{
       "2293" => %{
+        "plug_id" => 3244,
         "flags" => 63,
-        "targets" => [[28.0, 0.0, 28.0], @near],
-        "places" => [[13, 13, 13, -1.0, 0.5, 0], [5, 5, 5, -1.0, 0.5, 1]]
+        "targets" => [[28.0, 0.0, 28.0], @near, [-19.0, 0.0, 9.0]],
+        "places" => [
+          [13, 13, 13, 11.0, 14.0, 0],
+          [3, 3, 3, 11.0, 14.0, 1],
+          [4, -11, -10, 2.0, 4.0, 2]
+        ]
       }
     }
   }
   @hill {7.0, 12.0, 7.0}
+  @hilltop {27.0, 12.0, 27.0}
+  @far {28.0, 0.0, 28.0}
+  @rock {-21.0, 3.0, 9.0}
+  @by_the_rock {-19.0, 0.0, 9.0}
 
   setup do
     quiet_events()
-    put_rows(%{@event => [@row]}, @spots)
-    dir = Path.join(System.tmp_dir!(), "plugs_ground_#{System.unique_integer([:positive])}")
-    write_flat(dir)
-    before = Application.get_env(:bezgelor_data, :terrain_dir)
-    Application.put_env(:bezgelor_data, :terrain_dir, dir)
-
-    on_exit(fn ->
-      if before,
-        do: Application.put_env(:bezgelor_data, :terrain_dir, before),
-        else: Application.delete_env(:bezgelor_data, :terrain_dir)
-
-      File.rm_rf!(dir)
-    end)
-
-    assert BezgelorData.Terrain.height_at(@world, 7.0, 7.0) == 0.0
+    put_rows(%{@event => [@row]}, %{}, @spots)
     :ok
   end
-
-  # The world's map with one cell of 32 m, flat at height 0 (`BezgelorData.Terrain`).
-  defp write_flat(dir) do
-    File.mkdir_p!(dir)
-    grid = 8 + 128 * 128 * 4
-    cell = grid + 256 * 4
-    grids = for i <- 0..(128 * 128 - 1), into: <<>>, do: offset(i == 64 * 128 + 64, grid)
-    cells = for i <- 0..255, into: <<>>, do: offset(i == 0, cell)
-    heights = for _ <- 1..289, into: <<>>, do: <<2048 * 8::little-16>>
-    name = BezgelorData.Terrain.map_name(@world)
-    File.write!(Path.join(dir, name <> ".bzt"), ["BZTR", <<1::little-32>>, grids, cells, heights])
-  end
-
-  defp offset(there?, at), do: <<if(there?, do: at, else: 0)::little-32>>
 
   defp state(position, info \\ %{}, health \\ 1000) do
     player = %Entity{
@@ -118,7 +100,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsGroundTest do
 
   @moved {:moved, @spot, true}
 
-  test "who stands on it is taken to the nearest free place of the city's ground, after the plug went, once" do
+  test "who stands on it is taken to that place's spot on the city's floor, after the plug went, once" do
     for info <- [%{}, %{mount: %{}}] do
       {state, [:up]} = look(state(@hill, info), :on)
       {state, got} = look(state, :off)
@@ -129,52 +111,97 @@ defmodule BezgelorWorld.LiveEvents.PlugsGroundTest do
     end
   end
 
-  test "many at once are spread over the nearest few free places" do
-    targets = for i <- 0..7, do: [4.0 + i, 0.0, 4.0]
-    places = for i <- 0..7, do: [5, i, i, -1.0, 0.5, i]
+  test "who stands on a listed place goes to that place's own spot, also on a prop outside the rectangle and with flags 62" do
+    for flags <- [63, 62] do
+      put_rows(
+        %{@event => [%{@row | flags: flags}]},
+        %{},
+        put_in(@spots, ["sockets", "2293", "flags"], flags)
+      )
 
-    list = %{
-      "flags" => 63,
-      "targets" => targets ++ [[31.0, 0.0, 31.0]],
-      "places" => [[9, 9, 9, -1.0, 0.5, 8] | places]
-    }
+      for {place, spot} <- [{@hilltop, @far}, {@rock, @by_the_rock}],
+          info <- [%{}, %{mount: %{}}] do
+        {state, [:up]} = look(state(place, info), :on)
+        {state, got} = look(state, :off)
+        assert got == [:down, {:moved, spot, true}], "#{flags}: #{inspect(place)}"
+        assert {_, []} = look(state, :off)
+      end
 
-    put_rows(%{@event => [@row]}, %{"cell" => 2, "sockets" => %{"2293" => list}})
-    spots = for guid <- 1..40, do: SafeSpots.down(@row, {4.0, 12.0, 4.0}, guid)
-    assert Enum.frequencies(spots) == Map.new(0..4, &{{4.0 + &1, 0.0, 4.0}, 8})
-    # A list for other flags, or none, has no place.
-    assert SafeSpots.down(%{@row | flags: 62}, @hill, 7) == nil
-    assert SafeSpots.down(%{@row | socket_id: 1}, @hill, 7) == nil
-  end
-
-  test "who stands on the city's ground stays, and so does who is outside the district" do
-    for {place, moved?} <- [
-          {{7.0, 0.0, 7.0}, false},
-          {{7.0, 0.25, 7.0}, false},
-          {{7.0, 0.5, 7.0}, true},
-          # The plug's ground can lie lower than the city's.
-          {{7.0, -0.5, 7.0}, true},
-          {{7.0, 19.7, 7.0}, true},
-          {{-9.0, 12.0, 7.0}, false},
-          {{7.0, 12.0, 90.0}, false}
-        ] do
-      {state, [:up]} = look(state(place), :on)
-      {state, got} = look(state, :off)
-      assert got == if(moved?, do: [:down, @moved], else: [:down]), inspect(place)
-      assert {_, []} = look(at(state, @hill), :off)
+      # Beside the rock, over it and under it, where the city's floor is.
+      for place <- [{-17.0, 3.0, 9.0}, {-21.0, 4.5, 9.0}, {-21.0, 0.0, 9.0}, {-21.0, 3.0, 7.0}] do
+        {state, [:up]} = look(state(place), :on)
+        assert {_, [:down]} = look(state, :off), "#{flags}: #{inspect(place)}"
+      end
     end
   end
 
-  test "without a terrain file nobody in the district is left out" do
-    Application.put_env(:bezgelor_data, :terrain_dir, "/nowhere")
-    {state, [:up]} = look(state({7.0, 0.0, 7.0}), :on)
-    assert {_, [:down, @moved]} = look(state, :off)
+  test "a fall off a prop that goes costs nothing, as off the ground that goes" do
+    {state, [:up]} = look(state(@rock), :on)
+    refute state.player_info[7][:fall_exempt_until]
+    {state, _} = look(state, :off)
+    assert state.player_info[7].fall_exempt_until > System.monotonic_time(:millisecond)
   end
 
-  test "a plug that left the city's ground as it is moves nobody as it goes" do
-    put_rows(%{@event => [%{@row | flags: 62}]}, put_in(@spots, ["sockets", "2293", "flags"], 62))
-    {state, [:up]} = look(state(@hill), :on)
-    assert {_, [:down]} = look(state, :off)
+  test "who logged out up there, or comes from elsewhere, comes in on the city's floor while the plug is not there, and up there while it is" do
+    come = &elem(Instances.destination(%{}, &1), 1).position
+    login = &elem(Instances.login_spawn(%{id: 1, name: "One"}, &1), 0).position
+
+    saved = fn place ->
+      %{world_id: @world, zone_id: 1, position: place, rotation: {0.0, 0.0, 0.0}}
+    end
+
+    for {place, spot} <- [{@hilltop, @far}, {@rock, @by_the_rock}] do
+      there = saved.(place)
+      # Nothing is remembered: the event was never on in this server.
+      assert {login.(there), come.(there)} == {spot, spot}
+      :ok = LiveEvents.override(@event, :on)
+      assert {login.(there), come.(there)} == {place, place}
+      :ok = LiveEvents.override(@event, :off)
+      assert {login.(there), come.(there)} == {spot, spot}
+
+      # A GM goes where the command says; another world has no such place.
+      assert come.(Map.put(there, :source, :gm)) == place
+      assert login.(%{there | world_id: @world + 1_000_000}) == place
+      assert login.(saved.(spot)) == spot
+    end
+
+    for place <- [{9.0, 12.0, 7.0}, {7.0, 0.0, 7.0}, {-17.0, 3.0, 9.0}, {-21.0, 0.0, 9.0}],
+        do: assert(login.(saved.(place)) == place, inspect(place))
+
+    # A list for other flags than the row's, or for another plug, counts for nothing.
+    for other <- [%{@row | flags: 62}, %{@row | plug_id: 3264}] do
+      put_rows(%{@event => [other]}, %{}, @spots)
+      assert login.(saved.(@rock)) == @rock
+      {state, [:up]} = look(state(@rock), :on)
+      assert {_, [:down]} = look(state, :off)
+    end
+  end
+
+  test "who is on no listed place is not moved, whatever the height, in the district and outside it" do
+    for flags <- [63, 62],
+        info <- [%{}, %{mount: %{}}],
+        place <- [
+          {7.0, 0.0, 7.0},
+          {7.0, 0.5, 7.0},
+          {7.0, -0.5, 7.0},
+          {7.0, 10.9, 7.0},
+          {7.0, 19.7, 7.0},
+          {9.0, 12.0, 7.0},
+          {-9.0, 12.0, 7.0},
+          {7.0, 12.0, 90.0}
+        ] do
+      put_rows(
+        %{@event => [%{@row | flags: flags}]},
+        %{},
+        put_in(@spots, ["sockets", "2293", "flags"], flags)
+      )
+
+      {state, [:up]} = look(state(place, info), :on)
+      {state, got} = look(state, :off)
+      assert got == [:down], "#{flags}: #{inspect(place)}"
+      # Nothing is left over for a later climb.
+      assert {_, []} = look(at(state, @hill), :off)
+    end
   end
 
   test "the dead: once they live again there, and not where they woke on the city's ground or elsewhere" do
@@ -200,6 +227,15 @@ defmodule BezgelorWorld.LiveEvents.PlugsGroundTest do
     landed = %{state | player_info: Map.update!(state.player_info, 7, &%{&1 | taxi: nil})}
     {state, []} = landed |> at({20.0, 0.0, 20.0}) |> look(:off)
     assert {_, []} = look(at(state, @hill), :off)
+  end
+
+  test "a taxi's rider is not moved where it is set down after the plug went either, whatever the place" do
+    for over <- [@hill, @hilltop, @rock] do
+      {state, [:up]} = look(state(over, %{taxi: %{}}), :on)
+      {state, [:down]} = look(state, :off)
+      landed = %{state | player_info: Map.update!(state.player_info, 7, &%{&1 | taxi: nil})}
+      assert {_, []} = look(landed, :off)
+    end
   end
 
   test "the event off and on again: who was not moved yet has its ground back, and is moved when it goes again" do

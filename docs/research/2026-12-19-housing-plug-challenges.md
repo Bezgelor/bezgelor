@@ -9,8 +9,9 @@ for GitHub issue 1020 (housing plots and decor are inert), and what the server d
 
 * **34 Challenge rows** in WorldZone 1630 (Housing, the parent of Skymap 1136), each with
   `worldZoneIdRestriction` 1630 and a `triggerVolume2IdRestriction` (TriggerVolume2 is a server table the
-  client does not have). 29 of them belong to 28 plugs: Blasted Landscape has two, 985 for the Dominion and
-  987 for the Exiles. Three have a name and no plug (The Price of Clean Energy 1114, Eviction Day 1117,
+  client does not have). 30 of them belong to 29 plugs: Blasted Landscape has two, 985 for the Dominion and
+  987 for the Exiles. The Price of Clean Energy (1114) is the Power Generator's, which only its units' rows say
+  ([its own note](2026-12-24-housing-scenery-plugs.md)). Two have a name and no plug (Eviction Day 1117,
   Exploding Jabbits 1137) and two have no name at all (741, 744).
 * **Plug and challenge** name each other: the plug's tooltip (HousingPlugItem `localizedTextIdTooltip`)
   quotes the challenge's name in double quotes, and otherwise the challenge's `localizedTextIdLocation` is
@@ -87,6 +88,9 @@ Bucket (48559, activate 1589, 2,000 ms, 3 m), the Still (39158, 41309 "Filling t
 (49012) at the vat. Texts 360816 "Collect the juice in a bucket!", 441820 "Bring the Juice to the still!", 441821
 "Stoke the fire to keep it hot!", 441846 "Release some pressure to prevent explosions!" and 441850 "Add more juice
 to the still!" have three variants each (441855, 441968, 441977; 441848, 441969, 441972; 441856, 441974, 441975).
+Two more lines fit the first steps: 626208 "Stomp grapes into juice." and 626205 "Drain the juice by using the spigot
+outside the tub!". No client table names them, as none names the others, and the notes above have no line at
+those steps. Their ids are far above the others', so they were probably added later than the recording of 2014.
 The vat itself is scenery: nothing in the client counts a jump.
 
 ### Rider on the Storm (631) and Grounding the Storm (743): the client tables
@@ -378,6 +382,56 @@ into the maw without killing all the Slippery Jabbits". Banner texts: 611546 to 
 * The cells draw three turrets (`PRP_Turret_ImperiumMilitary_000`, the Turret unit's own model, on the Dominion plug;
   `PRP_Turret_DefianceTripod_000` on the Exile one) and two explosives.
 
+### Super Brawl! (1132), Boxing Gym (521): two recordings of its event
+
+The gym opened with a public event on the test server (PublicEvent 645: 15:00, twelve objectives), and the challenge came
+later: its texts (687000) lie among Arcterra's. Its target group, 13008, holds the event's two last opponents, Gorganus Rex
+(65163) and Golrath the Unforgettable (65149). No recording of the challenge itself was found. Run A is
+https://www.youtube.com/watch?v=BfLi7E_T30g, run B https://www.youtube.com/watch?v=fUmGvAravgM; a tour of the gym is
+https://www.youtube.com/watch?v=MFS-a5UNBf4.
+
+| Round | Run A | Run B |
+|---|---|---|
+| 1 | Big Boss Badpaddles | The Mindquaker |
+| 2 | Jabbit Punch | Mistress Crucifex |
+| 3 | Razorella | Razorella |
+| 4 | Swordsister Mercy | Elda and Rudo |
+| 5 | Jabbit Punch | Jabbit Punch |
+| 6 | Deathbringer Hope | Deathbringer Hope |
+| 7 | The Heartbreaker and Jabbit Punch | The Heartbreaker and Jabbit Punch |
+| 8 | Razorella and Mistress Crucifex | Jabbit Punch and Mistress Crucifex |
+| 9 | Razorella and Badpaddles | Razorella and Badpaddles |
+| 10 | Mercy and The Heartbreaker | Mercy and Badpaddles |
+| 11 | Razorella, Elda and Rudo | Razorella, Elda and Rudo |
+| 12 | Golrath the Unforgettable | Gorganus Rex |
+
+* The clock starts at 15:00 and the first round when the player gets into the ring. The next round comes 3 to 6 s after
+  the last knock-out. Run A was won with 9:55 left, run B with about 9:40.
+* The opponents arrive in a beam of green light. P.A.P.P.I. announces each round in a communicator box and praises a
+  knock-out now and then ("Ya got potential, kid!").
+* The Health Powerup is the letters "HP", some 1.2 m high, floating over the head of the player who walks under them,
+  their middle about 2 m above the floor (run A, 2:58 to 3:02).
+* The archived pages also list Broxx Spinesnapper, Freebot SMASH! and Murghderer, whom neither run shows.
+* The patch notes of 2015-09-29 say that the gym's plug was "revamped", without a detail.
+
+### Climbing the Pyre (1116), Ice-Shaper's Prize (1135) and Squirg Run (1136): the client tables
+
+* **Climbing the Pyre** (Shade's Pyre, 527) has no target and no count, as Top of the World. One player's account is known
+  (the official forum's "Focus Test: Shade's Eve", 2015-08-27, archived): it is a jumping course up the pyre, the first
+  jumps are close to its base, and the Garbage Dump's challenge on the next plot started by itself and ended it. The pyre is
+  about 78 m high, with ledges 1 to 2.5 m apart all the way and a skeleton on its top.
+* **Ice-Shaper's Prize** (Ice-Shaper's Lair, 551) has 15 to reach. Ice-Shaper (73005), Ice-Shaper's Squall (73006, the
+  cyclone) and Ice-Shaper's Prize (73007, the snow) are its units. Summon Snow (83904, 1.5 s) takes two targets at random
+  within 60 m; Snow Melt (83920) shrinks a formation to a fifth in 7 s, after half a second; Snow Blast (83902) throws a
+  player 20 to 35 m away from the cyclone, up an arc of 55 m, and for 5 s a fall does no harm. The three pinnacles are about
+  46 m (north), 37 m (south-west) and 22 m (south-east) high.
+* **Squirg Run** (Zombie Playground, 560) has no count. The Shady Skull (75266) starts it. Zombies are weak to fire (75247),
+  water (75263), lightning (75264) or acid (75265). Four auras (87320 to 87323) last 30 s, reach 3 m, and take each other's
+  place; four invisible units (75289 to 75292) show each aura's globe. The cell draws a machine and a light for each element,
+  one to a corner. A hazard (75246) blinds whoever is within 5 m and takes the element away (87325, which has no duration).
+  87368 takes everyone out of the arena to the residence's landing pad (WorldLocation2 17419). The hint (759913) says that
+  the stations help to clear the zombies. The Zombie Playground Roof (75288), a force field, is a unit of the plug too.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -407,8 +461,8 @@ Frames of these public recordings were read one to six times a second around eac
 
 A recording titled as a challenge of the Strain Maw shows no run, only the Maw (62586) dealing periodic damage, "Touch of
 the Maw", to a player standing on it. No recording was found for the two
-Trench Battlefields, Climbing the Pyre, Ice-Shaper's Prize or Squirg Run. Super Brawl!, on the test server (https://www.youtube.com/watch?v=BfLi7E_T30g), is
-played as a public event there, not as a challenge.
+Trench Battlefields, Climbing the Pyre, Ice-Shaper's Prize or Squirg Run, by the challenge's, the plug's or the season's name
+in English, German, French and Spanish. Super Brawl! is recorded as the public event the gym had before (above).
 
 Common to the recordings: the challenge tracker shows the clock and the count ("-/-" when there is none); a run ends
 "Complete!" with "Loot Rewards" and "On Cooldown", or "Failed!" with a reason and "Retry"; the Codex lists the
@@ -441,8 +495,8 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   no plug is unlocked nowhere.
 * The plug's units are spawned on the plot when the plug is finished, and removed with it. Their offsets from the
   plug cell's centre are read from the plug's scenery and the recordings.
-* The challenges below are played as the recordings show. The other challenges are unlocked on their plots, but
-  their units are not placed yet, so they cannot be played.
+* The challenges below are played as the recordings show, and where there is none, as the client tables let one infer.
+  Every challenge that belongs to a plug has its units.
 * Gold Grab and This Ain't No Bathtub Hooch!: as the recordings show (designed-values.md).
 * Rider on the Storm: a player who walks into the funnel's foot is cast Dust Devil Swoop, and the client's own
   launch throws the player about 80 m up, over the 48.6 m funnel. The player steers down in low gravity past
@@ -541,6 +595,17 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   activates shoots a beam from its muzzle at the nearest invader in front of it and offers no use until it is knocked out. An explosive that is not disarmed in 20 s counts as an invader
   through, and the fifth through fails the run. Everything but the units, the goal, the lines and the places the client
   gives is a guess (docs/design/designed-values.md).
+* Super Brawl!: P.A.P.P.I. starts it, and the event's twelve rounds come for a player who is in the ring, the last against
+  Golrath or Gorganus Rex. The ropes throw back who touches them and leave an opponent open to more damage. A Health
+  Powerup heals a hurt player and is back after a while.
+* Climbing the Pyre: the first big ledge starts it and the skeleton at the top completes it.
+* Ice-Shaper's Prize: Ice-Shaper summons two snow formations every 4 s while a player is on the plot. The first one a
+  player gets starts the challenge and counts one. A cyclone throws a player onto the pinnacle behind them.
+* Squirg Run: the Shady Skull starts it. 20 zombies come through the gates; the element a player takes at a station kills
+  the zombies weak to it about the player, a hazard blinds and takes the element, and the last zombie down completes it. The
+  end of a run takes the players on the plot to the landing pad.
+* A plug whose unit lays out others as it loads (the Snowfield's Detonator its piles) was sometimes recorded by the wrong
+  unit, and the rest stayed when the plug was replaced. The unit asked for is now the one recorded.
 * A tower is the unit its spell's base names (`creature2IdPositionalAoe`: Frost 46712, Flame 46778, Lightning 46779),
   an ordinary creature whose model is the ice, the fire or the discharge the player sees, twice its size for the first
   two; the spells have no visual of their own at the point. It stands where it was aimed for the 21 s of its cast.
@@ -614,6 +679,18 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   turrets can be reached, activated and shoot, yetis strike them, and an Explosive can be disarmed. No run was played to
   its end, won or lost. The Dominion Start Control first stood at its start location and was half inside the cannon's
   base; it is now in front of it.
+
+## Tested in the client (2026-12-23)
+
+* Super Brawl! was completed in about two minutes. The Health Powerup's letters were half in the floor at first; they
+  now float over the player's head, as recorded.
+* Climbing the Pyre: the first big ledge started it, and the run failed when the player had been off the plot for 10 s. The
+  top was not reached in the client, so the completion there is covered by a test only.
+* Ice-Shaper's Prize was completed 69 s after the start, with the cyclones.
+* Squirg Run was completed, and the player taken to the landing pad. In its first version nothing showed where the elements are, and a player who had stepped in a hazard
+  stayed blind; the globes at the stations and the sight that comes back outside the circle are the answer to both.
+* The Shade's Pyre in place of the Protostar Snowfield left the snow piles and the Snowblowers on the plot; they now go.
+* Two players on one plot were not tried.
 
 ## Known differences and open questions
 
@@ -730,6 +807,14 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   an explosive left alone does and when the trench is overrun are guesses. How an active turret looked is not
   known. The guns are scenery of the cell and do not turn to their target; a unit drawn as the gun over them showed twice
   in the client, and one bound to the prop was not drawn at all. The Start Control shows no icon over it, as its client row asks for none.
+* Super Brawl!: the recordings are of the event, and what the challenge changed, if anything, is not known. The spots, the
+  powerup's place and return and the rounds of the three opponents neither run shows are guesses.
+* Climbing the Pyre: how it started, its clock, where it ended and whether the fires hurt are not known.
+* Ice-Shaper's Prize: its clock, its start, how often snow came and where, and where the cyclones stood are not known. New snow
+  can form where a player stands, and counts.
+* Squirg Run: how many zombies came and how, its clock, when the way out was taken, where the hazards were, and whether an
+  element killed the zombies of its own kind by nearness are not known. The Zombie Playground Roof (75288) is not placed: its
+  height and tilt are not known.
 * With more than one player on a plot, every housing challenge here is shared: the units are the plot's, not a
   player's, and a failure by the units (the last Slippery Jabbit, Anachronondax's death, the fourth Osun) is every
   run's on the plot. No recording read for this note shows two players running one together; it is a guess.
@@ -742,6 +827,8 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
 * Living in WildStar (livinginwildstar.com): objectives and Bronze counts, which match the client.
 * Aggronaut, "Super Grape Stomper", 2014-06-11: cooldown and the Moonshiner rewards.
 * The recordings named above.
+* The official forum (archived): "Focus Test: Shade's Eve" (thread 130610, 2015-08-27) and the patch notes of
+  2015-09-29 (thread 132650).
 * The client tables: Challenge, HousingPlugItem, World (`chunkBounds`, `plugAverageHeight`), WorldSocket,
   WorldLayer, Creature2, Creature2DisplayInfo, Spell4, Spell4Base, Spell4Effects, Spell4Telegraph, SpellPhase,
   Spell4Visual, Spell4VisualGroup, VisualEffect, TelegraphDamage, TargetGroup, Spell4AoeTargetConstraints,

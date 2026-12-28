@@ -19,8 +19,8 @@ defmodule BezgelorWorld.Housing.WishingWellTest do
       assert Data.name(Data.plug(213)) == "Wishing Well"
 
       for facing <- 0..3 do
-        assert %{kind: :wishing_well, creature_id: 39_042, places: places} =
-                 Plugs.prop_unit(213, facing)
+        assert [%{kind: :wishing_well, creature_id: 39_042, places: places}] =
+                 Plugs.prop_units(213, facing)
 
         assert length(places) == 8
       end

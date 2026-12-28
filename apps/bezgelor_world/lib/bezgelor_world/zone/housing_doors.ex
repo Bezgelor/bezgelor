@@ -4,17 +4,24 @@ defmodule BezgelorWorld.Zone.HousingDoors do
   has the reasoning).
 
   * `report/4`: ClientHousingPlaceDecor for the house's door decor: the zone
-    spawns a door unit at the reported place: Creature2 47115 "Concealed Door"
-    ("Opening") for the door outside and 47118 ("Exiting") for the one inside,
-    each with the generic Activate spell (Spell4 1817, 2 s, 3 m) and the
-    invisible model, passive. Using it (ClientActivateUnitCast) is the door:
-    `used/3` runs `interact/3`. A different door (a remodel) replaces the units;
-    a door reported at another place on the same side of the house replaces that one.
+    spawns the decor's own unit there, Creature2 72338 "Housing Door", bound to
+    the door that the client has drawn: created with the reported decor id as its
+    `active_prop_id` and the WorldSocket of the house's plot as its `socket_id`,
+    as the unit of a sofa or a lamp is (`Zone.HousingProps`). The door is then
+    the unit's model: it lights up under the mouse and is used with a click or
+    F, for which the client sends ClientHousingDoorInteraction (`interact/3`).
+    With only that unit, the client offers F while the mouse is on the door and
+    not to a player who walks up to it (a client test, 2026-12-25). So a second
+    one stands at the same place: Creature2 47115 "Concealed Door" ("Opening")
+    outside and 47118 ("Exiting") inside, bound to nothing, with the generic
+    Activate spell (Spell4 1817, 2 s, 3 m) and the invisible model. Using it
+    (ClientActivateUnitCast) is the door too: `used/3` runs `interact/3`.
+    A different door (a remodel) replaces the units; a door reported at another
+    place on the same side of the house replaces that one.
+    Where the door can't be told by its id (a decor of the residence has the same
+    one, or the plot has no socket), the second unit is the only one.
   * `clear/1`, `put_out/2`: the house was replaced: its doors go, and the players
     inside are put at the residence's entrance.
-    The client's own door marker (Creature2 72338, the decor's active prop,
-    attached with ServerHousingAttachUnitToDecorItem) did not work: see
-    `docs/research/2026-10-11-housing.md`, "The door, third try".
   * `moved/3`: a player who falls below every house is put back at the house's door.
   * `interact/3`: ClientHousingDoorInteraction: the player moves to the
     other side of the door (the zone tells its connection to teleport; same
@@ -24,8 +31,8 @@ defmodule BezgelorWorld.Zone.HousingDoors do
   :use | :refused | :fall`).
   """
 
-  alias BezgelorWorld.Housing.{Doors, Exit, Plugs}
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Housing.{Doors, Exit, Plugs, Props}
+  alias BezgelorWorld.Zone.{Creatures, HousingRooms}
 
   require Logger
 
@@ -88,45 +95,68 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     do: abs(ax - bx) < 0.5 and abs(ay - by) < 0.5 and abs(az - bz) < 0.5
 
   defp spawn_door(state, r, ctx, door) do
+    {_, y, _} = door.position
+    socket = Plugs.plot_socket_id(r.property_info_id, 0)
+    bound? = socket > 0 and not is_map_key(r.decor, door.decor_id)
+
+    own =
+      if bound? do
+        prop = Doors.active_prop(door.decor_info_id)
+        [%{creature_id: prop, entity_type: Props.entity_type(prop), active_prop_id: door.decor_id}]
+      else
+        []
+      end
+
+    near = %{creature_id: Doors.unit_creature(y, ground(r)), entity_type: 0, active_prop_id: 0}
+
+    {guids, cs} =
+      Enum.flat_map_reduce(own ++ [near], state.zone_creatures, fn unit, cs ->
+        spawn_unit(cs, r, door, socket, unit)
+      end)
+
+    if guids == [] do
+      %{state | zone_creatures: cs}
+    else
+      Logger.info(
+        "[Housing] door of residence #{r.id} reported by #{ctx.character.name}: decor #{door.decor_id} " <>
+          "(#{door.decor_info_id}) at #{inspect(door.position)}, units #{Enum.join(guids, " and ")}",
+        residence_id: r.id
+      )
+
+      :telemetry.execute([:bezgelor, :housing, :door], %{count: 1}, %{action: :spawn})
+      door = %{door | guids: guids}
+      %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, doors(state) ++ [door])}
+    end
+  end
+
+  defp spawn_unit(cs, r, door, socket, unit) do
     {x, y, z} = door.position
-    creature = Doors.unit_creature(y, ground(r))
 
-    spawn_def = %{
-      entity_type: 0,
-      creature_id: creature,
-      position: [x, y, z],
-      rotation: {elem(BezgelorProtocol.Teleport.to_euler(door.rotation), 0), 0.0, 0.0},
-      area_id: 0,
-      display_info: Exit.display_info(),
-      outfit_info: 0,
-      faction1: 0,
-      faction2: 0,
-      respawn_time_ms: 0,
-      designed: true,
-      housing: %{residence_id: r.id, decor: door.decor_id, kind: :door}
-    }
+    spawn_def =
+      Map.merge(unit, %{
+        socket_id: socket,
+        position: [x, y, z],
+        rotation: {elem(BezgelorProtocol.Teleport.to_euler(door.rotation), 0), 0.0, 0.0},
+        area_id: 0,
+        display_info: Exit.display_info(),
+        outfit_info: 0,
+        faction1: 0,
+        faction2: 0,
+        respawn_time_ms: 0,
+        designed: true,
+        housing: %{residence_id: r.id, decor: door.decor_id, kind: :door}
+      })
 
-    case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
+    case Creatures.spawn_dynamic(cs, spawn_def) do
       {{:ok, guid}, cs} ->
-        cs =
-          Creatures.update(cs, guid, fn c ->
-            Map.update(c, :script_flags, %{passive: true}, &Map.put(&1, :passive, true))
-          end)
-
-        Logger.info(
-          "[Housing] door of residence #{r.id} reported by #{ctx.character.name}: decor #{door.decor_id} " <>
-            "(#{door.decor_info_id}) at #{inspect(door.position)}, unit #{guid}",
-          residence_id: r.id
-        )
-
-        :telemetry.execute([:bezgelor, :housing, :door], %{count: 1}, %{action: :spawn})
-
-        door = %{door | guid: guid}
-        %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, doors(state) ++ [door])}
+        {[guid],
+         Creatures.update(cs, guid, fn c ->
+           Map.update(c, :script_flags, %{passive: true}, &Map.put(&1, :passive, true))
+         end)}
 
       {{:error, reason}, cs} ->
-        Logger.warning("[Housing] door unit #{creature} not spawned: #{inspect(reason)}")
-        %{state | zone_creatures: cs}
+        Logger.warning("[Housing] door unit #{unit.creature_id} not spawned: #{inspect(reason)}")
+        {[], cs}
     end
   end
 
@@ -136,23 +166,37 @@ defmodule BezgelorWorld.Zone.HousingDoors do
 
   defp remove(state, fun) do
     {gone, kept} = Enum.split_with(doors(state), fun)
-    cs = Enum.reduce(gone, state.zone_creatures, &Creatures.remove(&2, &1.guid))
+    cs = gone |> Enum.flat_map(& &1.guids) |> Enum.reduce(state.zone_creatures, &Creatures.remove(&2, &1))
     %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, kept)}
   end
+
+  @doc "Is a player at `position` in the house of residence `r`? (The room under another plot is not the house.)"
+  @spec in_house?(map(), {number(), number(), number()}) :: boolean()
+  def in_house?(r, {_, y, _} = position), do: Doors.in_house?(y, ground(r)) and HousingRooms.plot_of(r, position) == nil
 
   @doc "The house of residence `r` was replaced: the players inside it go to the residence's entrance."
   @spec put_out(map(), map()) :: :ok
   def put_out(state, r) do
-    ground = ground(r)
-
-    for {guid, %{connection: connection, character: character}} <- state.player_info,
-        %{position: {_, y, _}} <- [Map.get(state.entities, guid)],
-        Doors.inside?(y, ground) do
+    for guid <- inside(state, r) do
+      %{connection: connection, character: character} = state.player_info[guid]
       Logger.info("[Housing] #{character.name} is put out of residence #{r.id}'s replaced house")
       send(connection, {:teleport_to, BezgelorWorld.Housing.entrance(r)})
     end
 
     :ok
+  end
+
+  @doc "The players (guids) inside the house of residence `r`."
+  @spec inside(map(), map()) :: [non_neg_integer()]
+  def inside(state, r) do
+    ground = ground(r)
+
+    for {guid, %{connection: _, character: _}} <- Map.get(state, :player_info, %{}),
+        %{position: {_, y, _} = position} <- [Map.get(state.entities, guid)],
+        Doors.inside?(y, ground),
+        # (Not whoever is in the room under another plot: that plug stays.)
+        HousingRooms.plot_of(r, position) == nil,
+        do: guid
   end
 
   @doc """
@@ -164,8 +208,7 @@ defmodule BezgelorWorld.Zone.HousingDoors do
   def moved(%{housing: %{residence: r}} = state, guid, {_, y, _} = position) do
     now = System.monotonic_time(:millisecond)
 
-    # (A place in a plug's own world, as `Plugs.interior?/1` has it, is not below anything here.)
-    with true <- Doors.below_houses?(y) and not Plugs.interior?(position),
+    with true <- Doors.below_houses?(y),
          %{connection: connection, character: character} = info <- state.player_info[guid],
          true <- now - Map.get(info, :house_fall_at, now - @fall_again_ms) >= @fall_again_ms do
       Logger.warning(
@@ -195,16 +238,17 @@ defmodule BezgelorWorld.Zone.HousingDoors do
 
   @doc """
   Player `guid` activated unit `unit_id` (ClientActivateUnit / ClientActivateUnitCast): if it is
-  a door's unit, the player goes through, as with ClientHousingDoorInteraction (the client
-  sends that for the door marker; this is the same when it uses the plain activation).
+  one of a door's units, the player goes through, as with ClientHousingDoorInteraction (the client
+  sends that for the door itself; this is the same for the unit that offers F to a player nearby). A unit of
+  a room under a plot is `HousingRooms.used/3`'s.
   """
   @spec used(map(), non_neg_integer(), non_neg_integer()) :: map()
   def used(state, guid, unit_id) do
-    with true <- Enum.any?(doors(state), &(&1.guid == unit_id)),
+    with true <- Enum.any?(doors(state), &(unit_id in &1.guids)),
          %{character: _, connection: _} = ctx <- get_in(state, [:player_info, guid]) do
       interact(state, ctx, guid)
     else
-      _ -> state
+      _ -> HousingRooms.used(state, guid, unit_id)
     end
   end
 

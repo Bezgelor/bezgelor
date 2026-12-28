@@ -94,7 +94,7 @@ defmodule BezgelorWorld.PagePricedGoodsTest do
     {:ok, shop} = Vendor.open(@valanna, unit)
 
     session = %{character_id: character.id, world_id: world, instance_id: 1, entity_guid: guid}
-    state = %{session_data: session}
+    state = BezgelorWorld.VendorStand.beside(%{session_data: session}, unit)
     payload = <<Enum.find(shop.items, &(&1.item_id == @vind)).index::little-32, 1::little-32>>
 
     price = @prices[@vind]

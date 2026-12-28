@@ -35,7 +35,9 @@ defmodule BezgelorCore.Telegraph do
   # carry the shape (168 spells, Grond's Bone Trap 60618 among them); they keep hitting nothing until each is checked
   # against retail (designed, opt-in).
   #   7403: Exanite Shards - Damage (51860), the Ruins of Kel Voreth's Forgemaster Trogun: his blades' 2 m circle.
-  @ellipsoids [7403]
+  #   16373: Electro-Drill - Aura (87970 and its tiers, no other spell): the drill, 1.5 m to each side and 2 m along
+  #   its way. Its ability's lane (16374, a rectangle) has the same 1.5 m to each side and 1.5 m of height.
+  @ellipsoids [7403, 16_373]
 
   defstruct [:telegraph_damage, :position, :yaw, caster_hit_radius: 0.0, caster_is_player: true]
 

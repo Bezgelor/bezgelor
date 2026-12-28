@@ -13,6 +13,7 @@ defmodule BezgelorWorld.PublicEvent do
       definition: creature id, count, position, radius)
     * `{:despawn_units, guids}` - remove the event's spawned units
     * `{:reward, guid, character_id, tier, contribution}` - the end-of-event reward
+    * `{:music, guid, spell4_id, on?}` - the event's music (the definition's `music`, an aura) for one member, on or off
     * `{:vote_finished, vote_id, winner}`
 
   The design follows NexusForever's `PublicEvent`, `PublicEventTeam`,
@@ -351,7 +352,7 @@ defmodule BezgelorWorld.PublicEvent do
 
         {e,
          [{:send, player.guid, start_packet(e, team, now)} | unit_markers(e, player.guid)] ++
-           ability_shortcuts(e, player.guid, true) ++ rookie_out}
+           ability_shortcuts(e, player.guid, true) ++ music(e, player.guid, true) ++ rookie_out}
     end
   end
 
@@ -366,11 +367,20 @@ defmodule BezgelorWorld.PublicEvent do
       add: add
     }
 
-  # Every active objective's ability, for a member who joins (its own packets).
+  # Every active objective's ability, for a member who joins (`add`) or leaves (its own packets).
   defp ability_shortcuts(e, guid, add) do
     for {id, ability} <- Map.get(e.definition, :abilities, %{}),
         match?(%{status: :active}, e.objectives[id]),
         do: {:send, guid, ability_shortcut(id, ability, add)}
+  end
+
+  # The event's music for a member: from the joining to the leaving, or to the end. Nobody else hears it: a zone is a
+  # whole continent.
+  defp music(e, guid, on?) do
+    case Map.get(e.definition, :music) do
+      nil -> []
+      spell4_id -> [{:music, guid, spell4_id, on?}]
+    end
   end
 
   # One objective's ability, added or removed, for every member (nil: the objective has no ability).
@@ -455,7 +465,10 @@ defmodule BezgelorWorld.PublicEvent do
     end)
   end
 
-  @doc "A member leaves (NF `LeaveEvent`): ServerPublicEventLeave with the reason (`:left_area`, `:logout`)."
+  @doc """
+  A member leaves (NF `LeaveEvent`): the abilities it has on the tracker go (`abilities`) and the event's music
+  (`music`), then ServerPublicEventLeave with the reason (`:left_area`, `:logout`).
+  """
   @spec leave(t(), non_neg_integer(), atom()) :: {t(), out()}
   def leave(%__MODULE__{} = e, guid, reason) do
     case Map.pop(e.members, guid) do
@@ -466,7 +479,9 @@ defmodule BezgelorWorld.PublicEvent do
         code = if reason == :logout, do: @reason_logout, else: @reason_left_area
 
         {%{e | members: members},
-         [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
+         ability_shortcuts(e, guid, false) ++
+           music(e, guid, false) ++
+           [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
     end
   end
 
@@ -784,6 +799,7 @@ defmodule BezgelorWorld.PublicEvent do
       for {id, o} <- e.objectives,
           o.status == :active,
           id not in except,
+          not script_only?(e, id, what),
           not entry_done?(o, entry),
           n = credit_amount_for(e, o.def, what, guid),
           n > 0,
@@ -815,6 +831,12 @@ defmodule BezgelorWorld.PublicEvent do
 
   defp mark_entry(e, _id, _entry), do: e
 
+  # A use of a unit doesn't advance an objective the definition leaves to its script (`script_only`).
+  defp script_only?(e, id, {kind, _creature_id, _groups}) when kind in [:activate, :interact],
+    do: id in Map.get(e.definition, :script_only, [])
+
+  defp script_only?(_e, _id, _what), do: false
+
   # An entry already done counts once for the whole group: the second player at a closed vent adds nothing.
   defp entry_done?(o, entry) when is_integer(entry) and entry in 0..31,
     do: (Map.get(o, :entries, 0) &&& 1 <<< entry) != 0
@@ -825,7 +847,7 @@ defmodule BezgelorWorld.PublicEvent do
   @spec crediting(t(), tuple()) :: [non_neg_integer()]
   def crediting(%__MODULE__{status: :active} = e, what),
     do:
-      for({id, o} <- e.objectives, o.status == :active, credit_amount(e, o.def, what) > 0, do: id)
+      for({id, o} <- e.objectives, o.status == :active, not script_only?(e, id, what), credit_amount(e, o.def, what) > 0, do: id)
 
   def crediting(_e, _what), do: []
 
@@ -1304,8 +1326,8 @@ defmodule BezgelorWorld.PublicEvent do
   objective succeeds when the pool is empty, as an objective does at its maximum.
 
   The pool opens full (`then_activate/3`), and a definition's `counts` or an `activate` with a maximum sets how big
-  it is (Winterfest's Snowtron Smash opens its pilot objective at the Snowtron's health, which grows with the
-  players in the ring). A script drains it with `{:public_event, :drain, event_id, {objective_id, n, attacker}}`;
+  it is (Winterfest's Snowtron Smash opens its pilot objective at the Snowtron's health); `raise_pool/4` makes a
+  running one bigger. A script drains it with `{:public_event, :drain, event_id, {objective_id, n, attacker}}`;
   `Zone.PublicEvents.script_op/5` reaches it. `attacker` (a member's guid) is credited the contribution of the
   hit, as one objective credit.
   """
@@ -1341,6 +1363,36 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def drain(e, _objective_id, _amount, _now, _attacker), do: {e, []}
+
+  @doc """
+  Make a running ResourcePool (type 21) objective `amount` bigger: its maximum and what is left of it grow alike, so
+  the points already taken off stay off (`activate/4` with a maximum would open it full again). Winterfest's Snowtron
+  Smash does it for each player who joins the throwing; its script's action is
+  `{:public_event, :raise, event_id, {objective_id, amount}}`. A pool that isn't active, and any other objective, stays
+  as it is.
+  """
+  @spec raise_pool(t(), non_neg_integer(), integer(), integer()) :: {t(), out()}
+  def raise_pool(%__MODULE__{status: :active} = e, objective_id, amount, _now) when amount > 0 do
+    case e.objectives[objective_id] do
+      %{status: :active, def: %{type: :resource_pool}} = o ->
+        max = required(o) + amount
+        left = o.count + amount
+
+        e =
+          e
+          |> update_objective(objective_id, fn o ->
+            %{o | count: left, dynamic_max: max, ratio: left / max, health: {left, max}}
+          end)
+          |> mark(objective_id)
+
+        {e, []}
+
+      _ ->
+        {e, []}
+    end
+  end
+
+  def raise_pool(e, _objective_id, _amount, _now), do: {e, []}
 
   @doc "A member died: the deaths stat."
   def died(%__MODULE__{} = e, guid), do: add_stat(e, guid, :deaths, 1)
@@ -1502,6 +1554,14 @@ defmodule BezgelorWorld.PublicEvent do
               now - o.activated_at >= o.def.failure_ms ->
             then_status({e, out}, o.id, :succeeded, now)
 
+          # (the definition's `retry`: the clock starts again instead, with nothing counted)
+          o.def.failure_ms > 0 and o.def.type != :timed_win and
+            now - o.activated_at >= o.def.failure_ms and o.id in Map.get(e.definition, :retry, []) ->
+            again = %{o | count: 0, ratio: 0.0, activated_at: now}
+            tried = if o.count > 0, do: [{:transition, {:objective, o.id, :retry, o.count}}], else: []
+            update = {:members, %World.ServerPublicEventObjectiveUpdate{objective: objective_view(e, again, now)}}
+            {update_objective(e, o.id, fn _ -> again end), out ++ [update | tried]}
+
           o.def.failure_ms > 0 and o.def.type != :timed_win and
               now - o.activated_at >= o.def.failure_ms ->
             then_status({e, out}, o.id, :failed, now)
@@ -1615,10 +1675,18 @@ defmodule BezgelorWorld.PublicEvent do
     end)
   end
 
+  # When the time of an objective began: now, or with the definition's `same_clock` when that of the other one did.
+  defp clock_start(e, id, now) do
+    with other when is_integer(other) <- Map.get(Map.get(e.definition, :same_clock, %{}), id),
+         %{activated_at: at} when is_integer(at) <- e.objectives[other],
+         do: at,
+         else: (_ -> now)
+  end
+
   defp then_activate({e, out}, id, now) do
     case e.objectives[id] do
       %{status: :inactive} = o ->
-        o = %{o | status: :active, activated_at: now}
+        o = %{o | status: :active, activated_at: clock_start(e, id, now)}
         o = %{o | dynamic_max: if(o.dynamic_max == 0, do: dynamic_units(e, id, o), else: o.dynamic_max)}
         o = case Map.get(Map.get(e.definition, :counts, %{}), id) do
           n when is_integer(n) -> %{o | dynamic_max: n}
@@ -1999,7 +2067,7 @@ defmodule BezgelorWorld.PublicEvent do
           reward_thresholds: e.thresholds
         }
 
-        [{:send, guid, end_packet}] ++
+        [{:send, guid, end_packet} | music(e, guid, false)] ++
           if(result == :success, do: [{:reward, guid, cid, tier, contribution}], else: [])
       end
 
@@ -2110,10 +2178,13 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
-  @doc "End without packets or rewards (the zone stops, or nobody stayed): units go."
+  @doc """
+  End without a result or rewards (the zone stops, or nobody stayed): the members leave, with their abilities, and the
+  units go.
+  """
   def reset(%__MODULE__{} = e, now) do
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
-    leaves = for {guid, _} <- e.members, do: {:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: @reason_left_area}}
+    leaves = Enum.flat_map(e.members, fn {guid, _} -> elem(leave(e, guid, :left_area), 1) end)
     # (the units stay until the event leaves the zone, as in `finish/3`: their scripts hear the end)
     {%{e | status: :failure, finished_at: now, members: %{}, virtual_items: %{}},
      leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}

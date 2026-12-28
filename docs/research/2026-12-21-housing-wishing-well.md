@@ -69,7 +69,7 @@ the Groupie and the Stalker stayed, and whether the piles and the chest were loo
 
 * A finished Wishing Well stands Creature2 39042 at eight places around its fountain's centre, 5.5 m out and 1 m
   up, inside the rim and over the water, with the other units plugs stand on their props
-  (`Housing.Plugs.prop_unit/2`, `Zone.HousingPlugs`). Each is drawn as the invisible man (Creature2DisplayInfo
+  (`Housing.Plugs.prop_units/2`, `Zone.HousingPlugs`). Each is drawn as the invisible man (Creature2DisplayInfo
   21780). Wherever the player stands at the rim (6.2 m from the centre at its narrowest, 8.3 m at its widest), one
   is a few metres away, within the use's 5 m (Spell4 116), with nothing between them. Its own model, a smaller
   well, would stand in the fountain's column.

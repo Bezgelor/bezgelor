@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Zone.WeaponsLockerTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Zone.Instance
 
   @locker 52_716
@@ -54,6 +55,35 @@ defmodule BezgelorWorld.Zone.WeaponsLockerTest do
 
   defp auras(zone, guid),
     do: ((Instance.spell_state(zone, guid) || %{})[:auras] || []) |> Enum.map(& &1.spell4_id)
+
+  # The ServerShowActionBar of set 474 for `guid`, within `ms` of now however much else the zone sends; every packet on
+  # the way must be accepted by the client. The opcodes that came before it.
+  defp await_locker_bar(guid, ms),
+    do: await_locker_bar(guid, System.monotonic_time(:millisecond) + ms, ms, [])
+
+  defp await_locker_bar(guid, deadline, ms, before) do
+    receive do
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+
+        if op == :server_show_action_bar and bar(data) == {@bar_set, guid},
+          do: Enum.reverse(before),
+          else: await_locker_bar(guid, deadline, ms, [op | before])
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) ->
+        flunk(
+          "no ServerShowActionBar for set #{@bar_set} within #{ms} ms: #{inspect(Enum.reverse(before))}"
+        )
+    end
+  end
+
+  # ServerShowActionBar: the slot (4 bits), the ActionBarShortcutSet (14) and the unit (32).
+  defp bar(data) do
+    {:ok, _slot, reader} = PacketReader.read_bits(PacketReader.new(data), 4)
+    {:ok, set, reader} = PacketReader.read_bits(reader, 14)
+    {:ok, unit, _reader} = PacketReader.read_bits(reader, 32)
+    {set, unit}
+  end
 
   test "using the weapons locker shows the soldier weapons bar" do
     {zone, guid} = start()
@@ -109,18 +139,20 @@ defmodule BezgelorWorld.Zone.WeaponsLockerTest do
         )
 
       Instance.player_moved(zone, guid, @stand, nil)
-      collect_packets(500)
+      # Not until it is quiet: on Crimson Isle the player is drawn into a fight and never is.
+      collect_packets_for(500)
 
       assert [%{entity: %{guid: locker}} | _] = creatures_of(zone, @locker, @placed, 3.0)
 
       Instance.activate_unit(zone, guid, locker, :cast, 1)
-      packets = collect_packets(3_000)
+      # 2 s of cast, and the 3 s of quiet this test used to wait after it.
+      before = await_locker_bar(guid, 5_000)
 
       assert eventually(fn -> @locker_spell in auras(zone, guid) end, 2_000),
-             "the locker's bar aura (55640) on the player: #{inspect(auras(zone, guid))}; " <>
-               inspect(Enum.map(packets, &elem(&1, 0)))
+             "the locker's bar aura (55640) on the player: #{inspect(auras(zone, guid))}; #{inspect(before)}"
 
-      assert Enum.any?(packets, fn {op, _} -> op == :server_show_action_bar end)
+      # What else comes in the next 3 s: accepted by the client too.
+      collect_packets_for(3_000)
     end
   end
 end

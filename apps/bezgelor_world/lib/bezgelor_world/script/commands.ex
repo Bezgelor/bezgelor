@@ -38,7 +38,21 @@ defmodule BezgelorWorld.Script.Commands do
     "northern_wilds" => BezgelorWorld.Cinematic.NorthernWildsOnCreate,
     "everstar" => BezgelorWorld.Cinematic.EverstarGroveOnCreate,
     "crimson" => BezgelorWorld.Cinematic.CrimsonIsleOnCreate,
+    "crimson_shield" => BezgelorWorld.Cinematic.CrimsonIsleShieldGenerator,
+    "crimson_invasion" => BezgelorWorld.Cinematic.CrimsonIsleDominionInvasion,
+    "crimson_annihilator" => BezgelorWorld.Cinematic.CrimsonIsleEldanAnnihilator,
     "levian" => BezgelorWorld.Cinematic.LevianBayOnCreate,
+    "levian_starcomm" => BezgelorWorld.Cinematic.LevianBayStarCommStation,
+    "levian_elder_cube" => BezgelorWorld.Cinematic.LevianBayElderCube,
+    "levian_escape" => BezgelorWorld.Cinematic.LevianBayEscape,
+    "infestation_arrival" => BezgelorWorld.Cinematic.InfestationArrival,
+    "infestation_departure" => BezgelorWorld.Cinematic.InfestationDeparture,
+    "widowmaker_escape" => BezgelorWorld.Cinematic.CrashedShipEscape.Widowmaker,
+    "azrion_escape" => BezgelorWorld.Cinematic.CrashedShipEscape.FistOfAzrion,
+    "big_baby" => BezgelorWorld.Cinematic.DepartmentWeapon.BigBaby,
+    "x_periment" => BezgelorWorld.Cinematic.DepartmentWeapon.XPeriment,
+    "m13_arrival" => BezgelorWorld.Cinematic.OutpostM13Arrival,
+    "m13_departure" => BezgelorWorld.Cinematic.OutpostM13Departure,
     "tutorial" => BezgelorWorld.Cinematic.NoviceTutorialOnEnter
   }
 

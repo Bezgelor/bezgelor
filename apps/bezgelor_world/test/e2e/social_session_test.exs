@@ -37,6 +37,7 @@ defmodule BezgelorWorld.E2E.SocialSessionTest do
 
   setup do
     start_db()
+    on_exit(&BezgelorWorld.TestHelpers.stop_all_instances/0)
     {:ok, alpha: player("Alpha"), beta: player("Beta", {4155.0, -724.1, -5382.8})}
   end
 

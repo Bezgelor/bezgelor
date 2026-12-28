@@ -74,6 +74,49 @@ defmodule BezgelorProtocol.NetworkItemRuneCircuitTest do
     assert (item.random_circuit_data &&& 0x00FF_FFFF_FFFF_FFFF) == base
   end
 
+  describe "the chosen stats of crafted gear (#2158)" do
+    # What the client's item stat calculation reads from a socket's byte (WildStar64
+    # 0x14040e7a8-0x14040e7bf): 0 is property 197, none; anything else is reduced by one.
+    defp client_reads(data, socket) do
+      case data >>> (8 * socket) &&& 0xFF do
+        0 -> :none
+        byte -> byte - 1
+      end
+    end
+
+    test "the client reads the stored property of every socket back" do
+      props = [34, 33, 0, 58, 5]
+
+      item =
+        NetworkItem.from_db(stored(@armour, %{circuit: %{"props" => props, "mults" => [1.0]}}))
+
+      assert for(i <- 0..4, do: client_reads(item.random_circuit_data, i)) == [
+               34,
+               33,
+               :none,
+               58,
+               5
+             ]
+    end
+
+    test "a crafted item without rune slots carries the marker too, or the client clears its stats" do
+      # Apprentice's Prototype System Module: family 15, no rune slots.
+      item =
+        NetworkItem.from_db(
+          stored(84_036, %{circuit: %{"props" => [34, 32, 0, 0, 0], "mults" => [1.0, 1.0]}})
+        )
+
+      assert Map.get(item, :random_glyph_data, 0) == 0
+      assert item.random_circuit_data >>> 56 == 1
+      assert client_reads(item.random_circuit_data, 0) == 34
+    end
+
+    test "an item whose sockets are all empty sends no circuit" do
+      item = NetworkItem.from_db(stored(84_036, %{circuit: %{"props" => [0, 0, 0, 0, 0]}}))
+      assert item.random_circuit_data == 0
+    end
+  end
+
   describe "bought slots (bits 3-5 of RandomGlyphData)" do
     # The client's slot count is the item's base count plus RandomGlyphData bits 3-5
     # (0x14040cff6-0x14040d034): a slot the player bought is drawn only if it is counted there.

@@ -86,6 +86,8 @@ defmodule BezgelorWorld.Combat.NanoSkinAgileTest do
     Instance.spec_request(zone, player, {:set_stance, 2})
 
     creature = spawn_creature(world, ahead(@pos, 0.0, 2.0), level: 10, health: 1_000_000)
+    # It does not swing: its hit would break the stealth before the player's attack does (#2911).
+    :ok = Instance.update_creature(zone, creature, &Map.put(&1, :auto_attack, false))
     Instance.set_target(zone, player, creature)
     Instance.default_attack(zone, player)
     eventually(fn -> in_combat?(zone, player) end, 5_000, "never entered combat")

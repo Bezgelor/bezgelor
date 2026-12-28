@@ -24,6 +24,9 @@ defmodule BezgelorWorld.Quest.Communicator do
       (5548, Auroria) has no giver but the communicator-only Director Kalea
       25088, and its giver offers a flag-0x400 quest such as "Yeti
       Extermination" (4536) only once Mentioned (`Info.needs_mention?/1`).
+    * A server-started row that the touch of a unit rings (`BezgelorWorld.Zone.SpeedPads.calls/0`) does not
+      ring in its zone: call 3633 offers "A Purer Form" (7434) when the player touches a Pure Loftite
+      Crystal (`touch_call?/2`), as recorded, not on entering Shardspire Canyon.
 
   `meets?/2` is the client's condition check (0x14043d3d0), in its order:
   world, WorldZone, class, race, faction, level, quest conditions
@@ -97,6 +100,15 @@ defmodule BezgelorWorld.Quest.Communicator do
         meets?(m, player),
         uniq: true,
         do: m.id
+  end
+
+  @doc "Does server-started call `call_id`, which the touch of a unit rings, meet the player's conditions?"
+  @spec touch_call?(non_neg_integer(), player()) :: boolean()
+  def touch_call?(call_id, player) do
+    case Map.get(index().by_touch, call_id) do
+      nil -> false
+      m -> meets?(m, player)
+    end
   end
 
   @doc "Is there a server-started call (Flags & 1) with one of these WorldZones (a zone and its parents)?"
@@ -235,7 +247,8 @@ defmodule BezgelorWorld.Quest.Communicator do
   docs/design/designed-values.md, Quests: "Communicator calls with no WorldZone"). A client-started
   row, a row of neither, a quest its giver offers without a call (e.g. "Deadstar Annihilation" 3780:
   its call 2220 is not needed, and ringing it with the needed ones hid them), a quest with no zone
-  and a test or deleted quest (its title starts with "[") have none.
+  and a test or deleted quest (its title starts with "[") have none. A row that a touch rings
+  (`BezgelorWorld.Zone.SpeedPads.calls/0`) still has its zone here, but entering it does not ring it.
   """
   @spec call_zone(map()) :: non_neg_integer() | nil
   def call_zone(m) do
@@ -281,6 +294,7 @@ defmodule BezgelorWorld.Quest.Communicator do
     case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->
         rows = Store.list(:communicator_messages)
+        touched = MapSet.new(BezgelorWorld.Zone.SpeedPads.calls())
 
         delivering = Enum.filter(rows, &(f(&1, :questIdDelivered) != 0))
 
@@ -296,8 +310,9 @@ defmodule BezgelorWorld.Quest.Communicator do
               do: {f(m, q), m}
             )
             |> Enum.group_by(&elem(&1, 0), &elem(&1, 1)),
+          by_touch: for(m <- rows, m.id in touched, into: %{}, do: {m.id, m}),
           server_by_zone:
-            for(m <- rows, (zone = call_zone(m)) != nil, do: {zone, m})
+            for(m <- rows, m.id not in touched, (zone = call_zone(m)) != nil, do: {zone, m})
             |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
         }
 

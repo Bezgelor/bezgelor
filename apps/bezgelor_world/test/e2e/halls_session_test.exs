@@ -280,6 +280,8 @@ defmodule BezgelorWorld.E2E.HallsSessionTest do
     assert eventually(fn -> hold(key).round == 2 and hold(key).phase == :fight end),
            "round 2 did not begin"
 
+    guid_a = BezgelorCore.EntityId.player(cid_a)
+    guid_b = BezgelorCore.EntityId.player(cid_b)
     {:ok, ea} = Instance.get_entity(key, guid_a)
     {:ok, eb} = Instance.get_entity(key, guid_b)
     assert elem(ea.position, 2) < 650, "Red is now at the south end: #{inspect(ea.position)}"

@@ -10,14 +10,13 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     player who comes near on foot, on a mount or by taxi gets them.
 
   Who stands on a place the plug fills or walls in as it comes is taken to the nearest free place first
-  (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there. Who stands on a plug's
-  own ground when it goes is taken to a free place on the city's the same way: a client can leave its
-  player hanging in the air where the ground was. A fall meanwhile costs no health.
+  (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there. Who stands on a listed
+  place of a plug's own ground or props when it goes is taken to the city's floor the same way: a client can leave its
+  player hanging in the air where the ground was. A fall meanwhile costs no health. Nobody else is moved.
   """
 
   require Logger
 
-  alias BezgelorData.Terrain
   alias BezgelorProtocol.Connection
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
@@ -25,10 +24,6 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
 
   # A move that was refused (another teleport was on its way) is asked for again after this.
   @again_ms 3_000
-
-  # A player is on the city's ground when its feet are no farther from the terrain than this, as the list of safe
-  # spots has it (docs/design/designed-values.md).
-  @on_the_ground 0.3
 
   @doc "Player `guid` came into the zone."
   @spec entered(map(), non_neg_integer()) :: map()
@@ -72,55 +67,60 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     end
   end
 
-  # A plug's own ground (flag 1) goes with it, from under who stands in its rectangle: up to 19 m of fall that no
-  # player chose. It costs nothing (`BezgelorWorld.Zone.FallDamage`). Anywhere else a fall is the player's own.
-  # Who is not on the city's ground then has a move due (`info[:off_the_ground]`: the row, and when it was last asked for).
+  # A plug's own ground (flag 1) goes with it, from under who stands in its rectangle, and its props from under who stands
+  # on one: up to 19 m of fall that no player chose. It costs nothing (`BezgelorWorld.Zone.FallDamage`). Anywhere else a
+  # fall is the player's own. Who is on a place that only the plug makes, by the list, has a move due then
+  # (`info[:off_the_ground]`: the row, and when it was last asked for); on a floor of the city nobody has. A taxi's rider
+  # stands on nothing: it is set down on the city's floor.
   defp ground_goes(state, guid, going) do
-    with %{^guid => %{position: position}} <- state.entities,
-         %{} = row <- Enum.find(going, &(rem(&1.flags, 2) == 1 and Plugs.on?(&1, position))) do
-      state |> FallDamage.exempt(guid) |> due(guid, :off_the_ground, {row, nil})
+    with nil <- state.player_info[guid][:taxi],
+         %{^guid => %{position: position}} <- state.entities do
+      case Enum.find(going, &SafeSpots.after_plugs([&1], position)) do
+        nil ->
+          if Enum.any?(going, &own_ground?(&1, position)),
+            do: FallDamage.exempt(state, guid),
+            else: state
+
+        row ->
+          state |> FallDamage.exempt(guid) |> due(guid, :off_the_ground, {row, nil})
+      end
     else
       _ -> state
     end
   end
 
-  # That move, for as long as the player hangs there: not once its ground is back, nor when it is on the city's or out
-  # of the district by itself. The dead and a taxi's riders wait, as in `make_way/3`.
-  defp come_down(state, guid, rows) do
-    info = state.player_info[guid]
+  defp own_ground?(row, position), do: rem(row.flags, 2) == 1 and Plugs.on?(row, position)
 
-    with %{off_the_ground: {row, asked_at}} <- info,
-         {_, _, _} = spot <- down(state, guid, row, rows) do
-      if free?(state, guid, info) and (asked_at == nil or now() - asked_at >= @again_ms) do
+  # That move, for as long as the player is on such a place: not once the plug is back, nor when it is elsewhere by
+  # itself. The dead wait, as in `make_way/3`.
+  defp come_down(state, guid, rows) do
+    case state.player_info[guid] do
+      %{off_the_ground: {row, asked_at}} = info ->
+        case floor_under(state, guid, row, rows) do
+          nil ->
+            drop_due(state, guid, info, :off_the_ground)
+
+          spot ->
+            if free?(state, guid, info) and (asked_at == nil or now() - asked_at >= @again_ms),
+              do:
+                state
+                |> move(guid, info, spot, "its plug's ground went")
+                |> due(guid, :off_the_ground, {row, now()}),
+              else: state
+        end
+
+      _nothing_due ->
         state
-        |> move(guid, info, spot, "its plug's ground went")
-        |> due(guid, :off_the_ground, {row, now()})
-      else
-        state
-      end
-    else
-      nil -> drop_due(state, guid, info, :off_the_ground)
-      _nothing_due -> state
     end
   end
 
-  defp down(state, guid, row, rows) do
+  # The city's floor for a player on a place of the plug `row`, while that plug is not among the `rows` it has.
+  defp floor_under(state, guid, row, rows) do
     with %{^guid => %{position: position}} <- state.entities,
-         false <- Enum.any?(rows, &(&1.socket_id == row.socket_id)),
-         true <- Plugs.on?(row, position),
-         false <- on_the_ground?(state.zone_id, position) do
-      SafeSpots.down(row, position, guid)
+         false <- Enum.any?(rows, &(&1.socket_id == row.socket_id)) do
+      SafeSpots.after_plugs([row], position)
     else
       _ -> nil
-    end
-  end
-
-  # The server has the city's terrain, not the plug's: who is over it or under it may stand on the plug's ground, or on
-  # a floor of the city. Without a terrain file everybody may.
-  defp on_the_ground?(world_id, {x, y, z}) do
-    case Terrain.height_at(world_id, x, z) do
-      nil -> false
-      height -> abs(y - height) <= @on_the_ground
     end
   end
 

@@ -155,7 +155,7 @@ defmodule BezgelorWorld.Zone.LoftiteCrystalsTest do
     Enum.filter(:sys.get_state(via(zone), 60_000).speed_pads, &(&1.creature_id == 37_703))
   end
 
-  # The spawn point under a pad entry's trigger centre (the record's centre height above it).
+  # The spawn height of an upright mushroom under a pad entry's trigger centre (the record's centre height above it).
   defp spawn_y(center_y), do: center_y - SpeedPads.center_height(37_703)
 
   defp shroom_cast?(zone, timeout) do
@@ -183,13 +183,25 @@ defmodule BezgelorWorld.Zone.LoftiteCrystalsTest do
     assert shroom_cast?(zone, 3_000), "the Jumpshroom cast nothing"
   end
 
-  test "landing near the edge of a Jumpshroom's cap casts its jump spell", %{zone: zone} do
+  test "landing on the rim of a Jumpshroom's cap casts nothing, landing nearer the middle does", %{zone: zone} do
     %{position: {x, cy, z}} = hd(shrooms(zone))
     y = spawn_y(cy)
     enter(zone, {x + 2.6, y + 6.0, z})
     Instance.player_moved(zone, @player, {x + 2.6, y + @cap_top - 0.2, z}, {0.0, 0.0, 0.0})
+    refute shroom_cast?(zone, 700), "a player on the cap's rim was launched"
 
-    assert shroom_cast?(zone, 3_000), "a player on the cap's edge got nothing"
+    Instance.player_moved(zone, @player, {x + 2.0, y + @cap_top, z}, {0.0, 0.0, 0.0})
+    assert shroom_cast?(zone, 3_000), "a player 2 m from the middle got nothing"
+  end
+
+  test "the trigger of a leaning Jumpshroom is on its cap, along its own axis", %{zone: zone} do
+    # The one that leans the most: roll -0.657, pitch -0.120, yaw 2.404.
+    leaning = {2105.78, -854.2443, -1761.494}
+    %{position: {x, y, z}} = Enum.min_by(shrooms(zone), &dist(&1.position, leaning))
+    assert_in_delta dist({x, y, z}, leaning), @cap_top, 0.01
+    assert_in_delta x, 2104.284, 0.01
+    assert_in_delta y, -851.965, 0.01
+    assert_in_delta z, -1762.483, 0.01
   end
 
   test "walking past a Jumpshroom's stem on the ground casts nothing", %{zone: zone} do

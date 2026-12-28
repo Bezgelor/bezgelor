@@ -44,7 +44,9 @@ data, so keep it to yourself as you keep the client.
 Terrain heights and zone maps are optional. Add `--terrain` to the command above to write them as well (about two more
 minutes; the server reads them from `BEZGELOR_TERRAIN_DIR`, default `~/.local/share/bezgelor/terrain`). Without them
 the server still runs, with no ground heights to check positions against, and takes a player's zone from the
-client's report. [tools/extract](../../../tools/extract/README.md) explains every option.
+client's report. The [floors of buildings](../../../tools/extract/README.md#floors-of-buildings) are a separate optional
+step; without them a flying creature killed over a building can fall through its floor, and on a map without a terrain file,
+such as a dungeon, it stays in the air. [tools/extract](../../../tools/extract/README.md) explains every option.
 
 ## 3. Configure
 
@@ -56,7 +58,7 @@ Settings come from environment variables. The ones that matter for a server of y
 | `POSTGRES_HOST`, `POSTGRES_PORT` | localhost, 5433 | Where the database is |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | bezgelor, bezgelor_dev, bezgelor_dev | The database's user, password and name |
 | `BEZGELOR_DATA_DIR` | `~/.local/share/bezgelor/data` | The data you extracted |
-| `BEZGELOR_TERRAIN_DIR` | `~/.local/share/bezgelor/terrain` | The terrain heights, if you made them |
+| `BEZGELOR_TERRAIN_DIR` | `~/.local/share/bezgelor/terrain` | The terrain heights and the floors of buildings, if you made them |
 | `REALM_NAME` | Bezgelor | The realm's name in the client's realm list (used by a release's seeding) |
 | `AUTH_PORT`, `REALM_PORT`, `WORLD_PORT` | 6600, 23115, 24000 | The game servers' ports |
 | `STOREFRONT_MODE` | paid | `free` shows every store price as 0 |
@@ -152,6 +154,11 @@ It talks to the server over the client's own add-on channels (ICComm), not chat,
 chat tabs. It is optional: every request it sends stands for a `/c` command, needs that command's permission
 ([admin commands](admin-commands.md)) and writes the same audit log entry. A player without the add-on types
 the commands instead. The [design notes](../../design/field-kit.md) describe the protocol.
+
+## Bots (optional)
+
+Programs can play characters on your server through [Bot Link](../../design/bot-link.md); it is off unless you set
+`BOTS=on`, and only accounts with the **Bot User** role may use it.
 
 ## Store banners and crash reports (optional)
 

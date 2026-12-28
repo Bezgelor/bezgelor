@@ -157,6 +157,11 @@ defmodule BezgelorCore.AITest do
   end
 
   describe "respawn/1" do
+    test "a unit made before the field for units under way existed is idle again" do
+      old = AI.new({0.0, 0.0, 0.0}) |> Map.delete(:patrol_always)
+      assert %{state: :idle, movement_start_time: nil} = AI.respawn(old)
+    end
+
     test "returns to idle from dead" do
       ai = make_ai(%{state: :dead})
       ai = AI.respawn(ai)
@@ -184,6 +189,13 @@ defmodule BezgelorCore.AITest do
       ai = make_ai(%{threat_table: %{1 => 50, 2 => 100, 3 => 75}})
 
       assert AI.highest_threat_target(ai) == 2
+    end
+
+    test "highest_threat_target/1 keeps the current target on a tie, else takes the lowest guid" do
+      ai = %{AI.new({0.0, 0.0, 0.0}) | state: :combat, threat_table: %{1 => 100, 2 => 100, 3 => 50}}
+
+      assert AI.highest_threat_target(%{ai | target_guid: 2}) == 2
+      assert AI.highest_threat_target(%{ai | target_guid: 3}) == 1
     end
 
     test "highest_threat_target/1 returns nil when no threats" do

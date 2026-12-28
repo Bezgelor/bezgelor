@@ -5,7 +5,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   A plug with flag 1 raises the ground under everybody's feet, by up to 19 m, and the server keeps the city's
   heights. So whoever stands on the city's ground there must not be left under it: a player who logged out, one
   who is there when the event begins, a unit. When the event ends the ground is gone again: whoever stands on it
-  is taken to the city's, and a fall on the way must cost no health.
+  is taken to the city's, and a fall on the way must cost no health; whoever logged out on it comes in on the city's.
 
   The places are walkable ones of the plain city under each district's raised ground, and of the decorated city
   over the plain one, read from the client's maps.
@@ -18,7 +18,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   alias BezgelorData.Store
   alias BezgelorWorld.{DesignedSpawns, Instances, LiveEvents}
   alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
-  alias BezgelorWorld.Zone.{FallDamage, LiveEventPlugs}
+  alias BezgelorWorld.Zone.{FallDamage, LiveEventHooks, LiveEventPlugs}
 
   @event "winterfest"
   @deg0 {0.0, 0.0, 0.0}
@@ -74,6 +74,14 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   @filled %{
     1968 => [{3897.5, -842.8, -1912.3}, {3974.3, -811.1, -2064.4}],
     2293 => [{-3536.5, -878.1, -1026.5}]
+  }
+
+  # Places on the decoration's props: in the district of Thayd, whose ground stays, on one of its rocks, on a prop at the
+  # Court of Judgement and on one over the edge of the rectangle; beside two rectangles of Illium.
+  @on_props %{
+    1968 => [{3968.0, -839.2, -1892.0}, {3971.0, -808.7, -2056.5}, {3969.0, -840.8, -1888.0}],
+    2293 => [{-3403.99, -902.1, -894.5}],
+    2298 => [{-3394.0, -884.94, -623.5}]
   }
 
   # Units on a listed place, each with its place to 0.1 m: a prop stands on them or beside them, in the same cell of
@@ -181,11 +189,72 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     end
   end
 
-  test "who logged out on the raised ground comes in where it stood, while the event is on and after it" do
-    for {socket, %{over: places}} <- @raised, {place, _metres} <- places, mode <- [:on, :off] do
-      :ok = LiveEvents.override(@event, mode)
+  # Every place of the decoration that has no floor under it once it is gone: the raised ground, and props.
+  defp gone do
+    for({socket, %{over: places}} <- @raised, {place, _} <- places, do: {socket, place}) ++
+      for {socket, places} <- @on_props, place <- places, do: {socket, place}
+  end
+
+  test "who logged out on the raised ground or on a prop comes in where it stood while the event is on, and on the city's floor after it" do
+    assert Enum.sort(Enum.uniq(for {socket, _} <- gone(), do: socket)) ==
+             Enum.sort(for row <- rows(), do: row.socket_id)
+
+    for {socket, {x, y, z} = place} <- gone() do
       saved = saved(row!(socket).world_id, place)
-      assert {login(saved), arrive(saved)} == {place, place}, "#{socket}, event #{mode}"
+      :ok = LiveEvents.override(@event, :on)
+      assert {login(saved), arrive(saved)} == {place, place}, "#{socket}, event on"
+
+      :ok = LiveEvents.override(@event, :off)
+      {fx, fy, fz} = floor = login(saved)
+      assert arrive(saved) == floor
+      assert floor != place, "#{socket}: a login at #{inspect(place)} hangs in the air"
+      assert fy < y - 1.5, "#{socket}: #{inspect(place)} leads to #{inspect(floor)}"
+      assert :math.sqrt((fx - x) ** 2 + (fz - z) ** 2) < 10
+      # That floor is the city's own: nobody is moved off it.
+      assert {login(%{saved | position: floor}), arrive(%{saved | position: floor})} ==
+               {floor, floor}
+    end
+  end
+
+  # A unit stands on a floor the client has. So where one is, or a place of the plain city from the lists above, nobody
+  # may be moved while there is no decoration, which is most of the year.
+  test "without the decoration nobody is moved who stands where the plain city has a floor" do
+    :ok = LiveEvents.override(@event, :off)
+
+    for world <- rows() |> Enum.map(& &1.world_id) |> Enum.uniq() do
+      down = LiveEvents.plugs_down(world)
+      assert down != []
+      units = city(world)
+      assert length(units) > 500
+
+      for {creature, place} <- units,
+          do:
+            assert(
+              SafeSpots.after_plugs(down, place) == nil,
+              "#{world}: by unit #{creature} at #{inspect(place)}"
+            )
+    end
+
+    for {socket, place, _why} <- lost(),
+        do: assert(login(saved(row!(socket).world_id, place)) == place)
+  end
+
+  # They stay after the event for a player with a finished quest (docs/design/live-events.md, "After the end"), while the
+  # decoration goes: on a place that only a plug makes, one would hang in the air, and who came to it would be taken away.
+  test "who takes in a quest after the event stands on the city's floor" do
+    :ok = LiveEvents.override(@event, :off)
+
+    for world <- rows() |> Enum.map(& &1.world_id) |> Enum.uniq() do
+      down = LiveEvents.plugs_down(world)
+      staying = LiveEventHooks.hand_in_defs(world)
+      assert staying != []
+
+      for %{creature_id: creature, position: [x, y, z]} <- staying,
+          do:
+            assert(
+              SafeSpots.after_plugs(down, {x, y, z}) == nil,
+              "#{world}: #{creature} at #{inspect({x, y, z})} stands on the decoration"
+            )
     end
   end
 
@@ -193,11 +262,17 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     world = 980_000 + System.unique_integer([:positive])
 
     rows = for row <- rows(), do: %{row | world_id: world}
-    put_rows(%{@event => rows}, read("designed_live_event_safe_spots.json"))
+
+    put_rows(
+      %{@event => rows},
+      read("designed_live_event_safe_spots.json"),
+      read("designed_live_event_after_spots.json")
+    )
+
     zone = start_zone(world_id: world)
 
     under = for {_socket, place, _why} <- lost(), do: place
-    over = for {_s, %{over: places}} <- @raised, {place, _} <- places, do: place
+    over = for {_socket, place} <- gone(), do: place
 
     for {place, i} <- Enum.with_index(under ++ over),
         do: enter(zone, client(place), id: 7_800 + i, position: place)
@@ -222,10 +297,8 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
 
     :ok = LiveEvents.override(@event, :off)
 
-    free =
-      for {_socket, %{places: cells}} <- LiveEvents.safe_spots().sockets,
-          spot <- spots(cells),
-          do: spot
+    down = LiveEvents.plugs_down(world)
+    assert length(down) == length(rows)
 
     for place <- over do
       assert_receive {:gone, ^place}, 3_000
@@ -234,7 +307,63 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
                      3_000,
                      "#{inspect(place)} is left in the air"
 
-      assert spot in free
+      assert spot == SafeSpots.after_plugs(down, place)
+    end
+  end
+
+  # Places of the plain city in the raised districts that its terrain says nothing of: a stair, the roof of a building and a paved
+  # floor (a landing pad) of each. The decoration leaves them as they are, so they are there before, during and after it.
+  @of_the_city %{
+    2293 => [
+      stair: {-3458.99, -884.94, -1004.98},
+      roof: {-3544.49, -864.9, -967.98},
+      floor: {-3482.99, -869.18, -911.98}
+    ],
+    2296 => [
+      stair: {-3734.99, -869.43, -688.48},
+      roof: {-3752.99, -856.91, -752.98},
+      floor: {-3632.99, -861.29, -792.98}
+    ],
+    2298 => [
+      stair: {-3338.99, -895.06, -716.48},
+      roof: {-3316.99, -904.34, -627.98},
+      floor: {-3380.99, -882.15, -653.48}
+    ]
+  }
+
+  test "who stands on a stair, a roof or a paved floor of the city there as the ground goes is not touched" do
+    assert Enum.sort(Map.keys(@of_the_city)) == Enum.sort(Map.keys(@raised))
+
+    for {socket, places} <- @of_the_city, {what, place} <- places do
+      assert Plugs.on?(row!(socket), place)
+      :ok = LiveEvents.override(@event, :on)
+
+      # In a cast, on a mount, with a buff, as the zone keeps them.
+      held =
+        %{
+          connection: self(),
+          mount: %{guid: 8},
+          auras: %{1 => %{spell4_id: 34_801}},
+          caster: %{casts: [1]}
+        }
+        |> state(1000, 22)
+        |> put_in([:entities, 7, Access.key!(:position)], place)
+        |> LiveEventPlugs.sync()
+
+      assert held.player_info[7].live_plugs != []
+      :ok = LiveEvents.override(@event, :off)
+      gone = held |> LiveEventPlugs.sync() |> LiveEventPlugs.sync()
+      assert gone.player_info[7].live_plugs == []
+
+      refute_received {:teleport_to, _},
+                      "#{socket}: moved off a #{what} of the city, #{inspect(place)}"
+
+      kept = &Map.drop(&1.player_info[7], [:live_plugs, :fall_exempt_until])
+      assert kept.(gone) == kept.(held), "#{socket}: #{what}"
+      assert gone.entities == held.entities
+
+      saved = saved(22, place)
+      assert {login(saved), arrive(saved)} == {place, place}, "#{socket}: #{what}"
     end
   end
 
@@ -316,8 +445,9 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     end
   end
 
-  # Who logged out up there and comes in after the event has no grace: the first 15 m are free, then it is 2.5 % of
-  # the health a metre (`BezgelorCore.Fall`). Every place here that a player walks to is lower than that.
+  # Who comes in up there after the event all the same (a GM's teleport, a row taken out of the file) has no grace: the first
+  # 15 m are free, then it is 2.5 % of the health a metre (`BezgelorCore.Fall`). Every place here that a player walks to is
+  # lower than that.
   test "the fall of who logged out on the raised ground and comes in after the event takes no health" do
     for {socket, %{over: places}} <- @raised,
         {{x, y, z}, metres} <- places,
@@ -441,20 +571,24 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
 
   # Every unit of a world where its zone puts it: the captured ones with their moves, ours, and the event's.
   defp units(world) do
+    event = LiveEvents.spawn_defs(world)
+    assert event != []
+    city(world) ++ for unit <- event, do: {unit.creature_id, place(unit.position)}
+  end
+
+  # The same without the event's.
+  defp city(world) do
     {:ok, data} = Store.get_creature_spawns(world)
     captured = DesignedSpawns.apply_moves(data.creature_spawns, world)
     objects = for o <- Map.get(data, :object_spawns, []), o[:entity_type] in @objects, do: o
-    event = LiveEvents.spawn_defs(world)
-    assert captured != [] and event != []
+    assert captured != []
 
-    for unit <- captured ++ objects ++ DesignedSpawns.for_world(world) ++ event,
+    for unit <- captured ++ objects ++ DesignedSpawns.for_world(world),
         do: {unit.creature_id, place(unit.position)}
   end
 
   defp place([x, y, z]), do: {x, y, z}
   defp place({_, _, _} = place), do: place
-
-  defp spots(cells), do: Enum.uniq(for {_, bands} <- cells, {_, _, spot} <- bands, do: spot)
 
   # A zone with one player on foot or mounted (`info`), as far as the plugs and the falls read it.
   defp state(info, health, world) do

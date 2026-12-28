@@ -42,10 +42,10 @@ defmodule BezgelorProtocol.Packets.World.ServerStorePurchaseOfferResult do
   `ServerAccountCurrencyGrant` of the currency it spent (in the same flush).
 
   Failure reasons the store UI maps to text (`Storefront.lua`): 6 to 16 are the
-  payment-gateway ones; IneligibleGiftRecipient is the one it singles out (17 if the
-  enum continues in the order of the Lua error table: a guess). We use 2
-  InvalidOffer, 3 InvalidPrice, 4 GenericFail, 17 for a gift to an unknown
-  character.
+  payment-gateway ones; IneligibleGiftRecipient (18) is the one it singles out.
+  The numbers are the client's own list (WildStar64.exe, file offset 0xc34ff0). We
+  use 2 InvalidOffer, 3 InvalidPrice, 4 GenericFail, 18 for a gift that its
+  recipient cannot get.
   """
   @behaviour BezgelorProtocol.Packet.Writable
 

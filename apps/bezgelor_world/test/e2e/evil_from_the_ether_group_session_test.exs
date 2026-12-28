@@ -233,6 +233,9 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
         do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
   end
 
+  # A change of world gives the player's unit its other id.
+  defp same_player(guid), do: guid |> BezgelorCore.EntityId.character_id() |> BezgelorCore.EntityId.player()
+
   defp play(zone, clients, killer, second) do
     pacify(zone, killer)
 
@@ -254,6 +257,8 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
         {c, _} = TestClient.expect(c, :server_instance_settings)
         GroupRun.loaded(c)
       end
+
+    killer = same_player(killer)
 
     until(
       fn -> GroupRun.public_event(zone, @event).members == 5 end,
@@ -316,6 +321,8 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
         {c, _} = TestClient.expect(c, :server_instance_settings)
         GroupRun.loaded(c)
       end
+
+    killer = same_player(killer)
 
     until(
       fn -> GroupRun.public_event(zone, @event).members == 5 end,

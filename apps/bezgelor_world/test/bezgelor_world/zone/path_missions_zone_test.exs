@@ -226,6 +226,27 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert is_binary(await_packet(:server_path_soldier_holdout_status, 30_000))
     end
 
+    test "a holdout whose start failed doesn't hold the mission's place: the next start begins it" do
+      # 1.2.10: the start raised, the run stayed without a state (switched off after five errors), and every
+      # press after that joined the run that never began.
+      {{world_id, instance_id} = zone, guid} = start(0, 9_101_031)
+      key = {:path_holdout, @holdout_yeti}
+
+      :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+        scripts =
+          state
+          |> BezgelorWorld.Zone.ScriptHooks.scripts()
+          |> BezgelorWorld.Zone.Scripts.add(key, :map, BezgelorWorld.Scripts.PathHoldout, %{}, nil)
+          |> BezgelorWorld.Zone.Scripts.update(key, &%{&1 | disabled: true})
+
+        Map.put(state, :scripts, scripts)
+      end)
+
+      Instance.path_mission(zone, guid, {:start_holdout, @holdout_yeti})
+      assert is_binary(await_packet(:server_path_soldier_holdout_status, 30_000))
+      assert %{disabled: false} = script(zone, "PathHoldout")
+    end
+
     test "a wave is announced after the status that goes with it" do
       # (slower than the others: the zone's first wave loads its tables, longer than the whole event at 0.02)
       Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)

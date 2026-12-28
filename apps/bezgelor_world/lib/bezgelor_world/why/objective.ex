@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Why.Objective do
 
   For each step (objective) of the quest, in plain words:
 
-    * **what it counts** (defeating, using or talking to which creatures; an item in your bags;
+    * **what it counts** (defeating, using or talking to which creatures; being thrown up by a pad; an item in your bags;
       reaching the marked place; the waves of a quest holdout; arriving in a zone), from the same rules that advance it
       (`BezgelorWorld.Quest.ObjectiveRules`, `BezgelorWorld.TeleportShortcuts.objective_creatures/1`);
     * **what it is still waiting for**: how many are left, or the earlier step it follows
@@ -31,8 +31,9 @@ defmodule BezgelorWorld.Why.Objective do
 
   alias BezgelorData.{Names, Store}
   alias BezgelorWorld.BugReport.{Context, KnownIssues}
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Quest.{Info, KillCredit, ObjectiveRules, QuestLog, ZoneAbilities}
   alias BezgelorWorld.TeleportShortcuts
+  alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.{Hidden, Item, Quest}
 
   @accepted 1
@@ -41,7 +42,10 @@ defmodule BezgelorWorld.Why.Objective do
   @max_units 4
   @kinds [kill: "defeat", activate: "use", interact: "talk to"]
 
-  @doc "The creatures a quest's steps (or one step) count: what the snapshot should count."
+  @doc """
+  The creatures a quest's steps (or one step) count, and the unit a holdout starts with where its step is the use of
+  that unit: what the snapshot should count.
+  """
   @spec creature_ids(non_neg_integer(), non_neg_integer() | nil, keyword()) :: [non_neg_integer()]
   def creature_ids(quest_id, index, opts \\ []) do
     case Info.get(quest_id) do
@@ -63,8 +67,26 @@ defmodule BezgelorWorld.Why.Objective do
 
   defp creatures(objective, opts) do
     fun = Keyword.get(opts, :creatures, &TeleportShortcuts.objective_creatures/1)
-    fun.(objective)
+    starter = BezgelorData.QuestHoldouts.starter(BezgelorData.QuestHoldouts.get(objective.id))
+
+    cond do
+      # (the use of a stone does not count, but it is what the step needs: "Sanctuary Enshrined")
+      own_use?(objective, starter) ->
+        [starter]
+
+      # (the step is its script's; its units are the beasts: `BezgelorWorld.Scripts.Swallowed`)
+      objective.id in [4299, 14_378, 14_544] ->
+        beasts = BezgelorData.Paths.target_group_creatures(objective.target_group)
+        placed = TeleportShortcuts.spawn_worlds(beasts)
+        Enum.filter(beasts, &is_map_key(placed, &1))
+
+      true ->
+        fun.(objective)
+    end
   end
+
+  # Is the holdout's own step the use of the unit it starts with?
+  defp own_use?(objective, starter), do: starter != nil and objective.type == 12 and objective.data == starter
 
   @doc """
   Explain quest `quest_id` (all its steps, or step `index`, 0-based as the tracker counts) for
@@ -142,10 +164,24 @@ defmodule BezgelorWorld.Why.Objective do
       {:ok, {:ready, names}} ->
         {"ready", ["Every step of #{title} is done: hand it in#{to(names)}."], :nothing_wrong}
 
+      {:ok, {:far, []}} ->
+        {"ready", ["Every step of #{title} is done. The one who takes it is not near you."],
+         :blocked}
+
       {:ok, {:far, names}} ->
         {"ready",
          ["Every step of #{title} is done. Hand it in to #{join(names)}, who is not near you."],
          :blocked}
+
+      {:ok, :nobody} ->
+        {"ready",
+         [
+           "Every step of #{title} is done, but there is nobody on this server to hand it in to. You can abandon it."
+         ], :blocked}
+
+      {:ok, :communicator} ->
+        {"ready", ["Every step of #{title} is done: hand it in from your communicator."],
+         :nothing_wrong}
 
       _ ->
         {"ready", ["Every step of #{title} is done."], :nothing_wrong}
@@ -188,13 +224,14 @@ defmodule BezgelorWorld.Why.Objective do
     progress = Enum.at(quest.objectives, i, 0)
     max = Info.max_progress(o)
     done? = progress >= max or quest.state == @achieved
-    ids = creatures(o, opts)
-    {counts, unknown?} = counts_text(o, ids)
+    ids = o |> creatures(opts) |> usable_first(o)
+    {counts, unknown?} = counts(o, quest, ids)
     units = units(ids, snap, opts)
 
     {waiting, blocked?} =
       cond do
         done? -> {["This step is done."], false}
+        ObjectiveRules.by_chance?(o) -> {["It may happen while you do the other steps. The quest does not need it."], false}
         Info.undriven?(o) -> {["It finishes by itself when you finish the other steps."], false}
         not QuestLog.can_update?(quest, info, o, i) -> {[earlier(info, quest, i)], false}
         true -> waiting(o, progress, max, units)
@@ -202,7 +239,7 @@ defmodule BezgelorWorld.Why.Objective do
 
     %{
       index: i,
-      text: text(o) || "Step #{i + 1}",
+      text: text(o, quest) || "Step #{i + 1}",
       progress: progress,
       max: max,
       done: done?,
@@ -225,7 +262,7 @@ defmodule BezgelorWorld.Why.Objective do
       not Info.optional?(o) and Enum.at(quest.objectives, j, 0) < Info.max_progress(o)
     end)
     |> case do
-      {o, j} -> "It starts after step #{j + 1}: #{text(o) || "the step before it"}."
+      {o, j} -> "It starts after step #{j + 1}: #{text(o, quest) || "the step before it"}."
       nil -> "It starts after an earlier step."
     end
   end
@@ -238,7 +275,8 @@ defmodule BezgelorWorld.Why.Objective do
       cond do
         Info.dynamic?(o) ->
           done = div(progress, 10)
-          "Still to do: #{100 - done}% more (#{done}% so far; tougher enemies count for more)."
+          tougher = if KillCredit.plain_tally?(o.id), do: "", else: "; tougher enemies count for more"
+          "Still to do: #{100 - done}% more (#{done}% so far#{tougher})."
 
         max > 1 ->
           "Still to do: #{max - progress} more (#{progress} of #{max} so far)."
@@ -272,12 +310,26 @@ defmodule BezgelorWorld.Why.Objective do
 
   # -- what it counts --------------------------------------------------------------------------
 
+  # A work order counts the item it names (`Tradeskills.WorkOrders`).
+  defp counts(%{set_items: _} = o, quest, _ids) do
+    name = Item.name(WorkOrders.item(o, quest)) || "the item it names"
+    {"It counts #{name} in your bags. The hand-in takes #{o.count}.", false}
+  end
+
+  defp counts(o, _quest, ids), do: counts_text(o, ids)
+
   # Vital Harvest's farmers have no activation prompt. The tracker supplies the toss.
   defp counts_text(%{id: 9447} = o, _ids) do
     range = o.id |> ZoneAbilities.spell_for() |> ZoneAbilities.radius() |> round()
 
     {"After collecting Fresh Bingberries, target an unfed Famished Farmer within #{range} m. " <>
        "Use Bingberry Toss on the quest tracker.", false}
+  end
+
+  # Spy Hunter's saboteurs come out when the device finds a hidden one (`BezgelorWorld.Scripts.CovertATron`).
+  defp counts_text(%{id: 7306}, _ids) do
+    {"Go near a hidden, see-through Snowshadow Saboteur in Thermock Hold and use the Covert-A-Tron on the quest tracker. " <>
+       "It counts when you defeat the Snowshadow Saboteur who comes out.", false}
   end
 
   # Raving Ravenok's catch and return (`BezgelorWorld.Scripts.RavingRavenok`).
@@ -287,11 +339,127 @@ defmodule BezgelorWorld.Why.Objective do
      false}
   end
 
+  # Darkspur Karaoke's song (`BezgelorWorld.Scripts.DarkspurKaraoke`), whose script owns the step.
+  defp counts_text(%{id: 13_273}, _ids) do
+    {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
+  end
+
+  # The Protostar Formbot's quiz (`BezgelorWorld.Scripts.OnRecord`), whose script owns the step.
+  defp counts_text(%{id: 13_589}, _ids) do
+    {"Talk to the Protostar Formbot and answer its question, one question a talk, four in all. " <>
+       "A yes and a no both count.", false}
+  end
+
+  # The Kurg Caravan Dealer's question (`BezgelorWorld.Scripts.OnToSylvanGlade`), whose script owns the step.
+  defp counts_text(%{id: 12_987}, _ids) do
+    {"Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes: the step counts with the yes, and the ride to " <>
+       "Sylvan Glade starts.", false}
+  end
+
+  # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
+  defp counts_text(%{id: id}, _ids) when id in [14_378, 14_544],
+    do:
+      {"Defeat oozes in the Creeping Abyss: whoever was eaten is in the fifteenth you defeat, and comes out where it falls.",
+       false}
+
+  defp counts_text(%{id: 4299}, _ids),
+    do:
+      {"Defeat Stonetusk mammodins: Scout Furlo is in the fourth you defeat, and comes out where it falls.",
+       false}
+
+  # Not On My Watch's injured (`BezgelorWorld.Scripts.NotOnMyWatch`).
+  defp counts_text(%{id: 14_576}, _ids) do
+    {"Talk to an Injured Trooper at the crash site: they get up and follow you. This step is done when the last of the " <>
+       "ten reaches the E-Med Station. One can follow you at a time.", false}
+  end
+
+  defp counts_text(%{id: 14_577}, _ids) do
+    {"Talk to an Injured Trooper at the crash site: they get up and follow you. The step counts when the trooper " <>
+       "reaches the E-Med Station, not when you do. One can follow you at a time.", false}
+  end
+
+  defp counts_text(%{id: 14_204}, _ids) do
+    {"Talk to an Injured Soldier at the crash site: they get up and follow you. This step is done when the last of the " <>
+       "ten reaches the Radiant Med Outpost. One can follow you at a time.", false}
+  end
+
+  defp counts_text(%{id: 14_205}, _ids) do
+    {"Talk to an Injured Soldier at the crash site: they get up and follow you. The step counts when the soldier " <>
+       "reaches the Radiant Med Outpost, not when you do. One can follow you at a time.", false}
+  end
+
+  # Calling the Arkship: Nanci's scene (`BezgelorWorld.Scripts.CallingTheArkship`).
+  defp counts_text(%{id: 6960}, _ids) do
+    {"Talk to Technician Nanci behind the Chronicle House. It counts when her scene ends, about 16 seconds later.",
+     false}
+  end
+
   # Creative Marketing: the blimp is the ride, its bar's Plushie Cannon is what counts.
   defp counts_text(%{id: 8930}, _ids) do
     {"Board the Protostar B.L.I.M.P. in Prosperity Junction. On its flight over Augment Facility " <>
        "X426, use Plushie Cannon on the vehicle bar and aim at the Ascendancy: each one your " <>
        "plushies land on counts. Board it again if the flight ends before you are done.", false}
+  end
+
+  # The Calmwater Ritual: BezgelorWorld.Scripts.CalmwaterRitual.
+  defp counts_text(%{id: 8994}, _ids) do
+    {"Stay in the ritual circle until the ritual is complete (100 seconds). If you are outside it for " <>
+       "more than 10 seconds, or die, the ritual starts again when you are back.", false}
+  end
+
+  # Striking Morale's flag starts the last step (`BezgelorWorld.Scripts.StrikingMorale`).
+  defp counts_text(%{id: 7742}, _ids) do
+    {"Using the Crimson Legion Battle Flag starts the attack. This step counts when you have held out.", false}
+  end
+
+  # "Where Have All the Groomsmen Gone?" (`BezgelorWorld.Scripts.LoppGroomsmen`).
+  defp counts_text(%{id: 8204}, _ids) do
+    {"It counts when you come up to the Lopp Groomsman on the rock beside the broken caravan.", false}
+  end
+
+  # The holes of the Harrowing Heights (`BezgelorWorld.Scripts.TerrainTremors`).
+  defp counts_text(%{id: id}, _ids) when id in [16_322, 16_512] do
+    {"Use a hole near the marks on your map and press the key at both marks of the bar. Defeat the Grimwort that comes up " <>
+       "under you, and its parasites, and take the samples they leave.", false}
+  end
+
+  defp counts_text(%{id: 8307}, _ids) do
+    {"Talk to all four Lopp Groomsmen. One of them lies under a Sickly Snoglug: " <>
+       "inspect the snoglug first. Killing one does not count.", false}
+  end
+
+  # "Buried Shinies! Exploding Mines!" (`BezgelorWorld.Scripts.BuriedShinies`).
+  defp counts_text(%{id: 13_216}, _ids) do
+    {"Dig up a Dirt Pile, then take the Darkspur Treasure in it, or defeat the Venomtip Lootback that comes out " <>
+       "and pick up its loot. Digging alone does not count.", false}
+  end
+
+  # "Enemy at the Gates" (`BezgelorWorld.Scripts.DeathbringerKala`).
+  defp counts_text(%{id: id}, _ids) when id in [9618, 9774] do
+    {"It counts when Deathbringer Kala gives up the fight. Use the Banner of Trials to call her down, or attack her on " <>
+       "her platform.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [17_953, 17_957] do
+    {"After she gives up, Deathbringer Kala walks to the foot of the stairs. It counts when she gives you the sword there. " <>
+       "If you left the zone before that, fight her again.", false}
+  end
+
+  # "Side Effects" (`BezgelorWorld.Scripts.SideEffects`).
+  defp counts_text(%{id: id}, _ids) when id in [15_927, 15_931] do
+    {"Fight Researcher Anton at the Abandoned Research Camp. It counts when he gives up the fight. If he is not there, " <>
+       "he was just taken away: he is back a minute later.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [18_007, 14_316] do
+    {"After Researcher Anton gives up, two Containment Specialists come for him. It counts when they teleport away with him. " <>
+       "If you were not in the zone then, fight him again.", false}
+  end
+
+  # "Boon of Hydris" (`BezgelorWorld.Scripts.WaterTempleDoor`).
+  defp counts_text(%{id: 11_479}, _ids) do
+    {"It counts when you arrive in the Water Temple. The way in is the Eldan Door on the bed of Lake Larallen, which " <>
+       "opens as you swim up to it.", false}
   end
 
   defp counts_text(o, ids) do
@@ -305,12 +473,21 @@ defmodule BezgelorWorld.Why.Objective do
       zone = ObjectiveRules.destination_zone(o) ->
         {"It counts when you arrive in #{zone_name(zone)}.", false}
 
-      BezgelorData.QuestHoldouts.holdout?(o.id) ->
-        {"It counts when you defeat the waves of attackers at #{holdout_place(o.id)}." <>
-           holdout_start(o.id), false}
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
+        {holdout_counts(o.id) <> holdout_start(o.id), false}
 
-      ObjectiveRules.location_objective?(o) ->
+      ObjectiveRules.location_objective?(o) or BezgelorData.QuestCompanions.reached?(o.id) ->
         {"It counts when you reach the place marked on your map.", false}
+
+      ObjectiveRules.launch_step?(o, o.data) ->
+        {"It counts when you jump on the middle of this and it throws you up: " <> names(ids) <> ".", false}
+
+      ids != [] and ObjectiveRules.done_by_use?(o.id) ->
+        {used, others} = Enum.split_with(ids, &ObjectiveRules.usable?/1)
+        fought = Enum.filter(others, &BezgelorWorld.Faction.kill_target?/1)
+
+        {"It counts when you use: " <>
+           names(used) <> "." <> if(fought == [], do: "", else: " Killing does not count: " <> names(fought) <> "."), false}
 
       ids != [] ->
         {"It counts when you " <> kinds_text(o, ids) <> ": " <> names(ids) <> ".", false}
@@ -318,6 +495,11 @@ defmodule BezgelorWorld.Why.Objective do
       true ->
         {"I can't tell from the game data what this step counts.", true}
     end
+  end
+
+  # Where a use alone counts, the units to use come first, before those of the step nothing uses.
+  defp usable_first(ids, o) do
+    if ObjectiveRules.done_by_use?(o.id), do: Enum.sort_by(ids, &if(ObjectiveRules.usable?(&1), do: 0, else: 1)), else: ids
   end
 
   defp kinds_text(o, ids) do
@@ -439,7 +621,7 @@ defmodule BezgelorWorld.Why.Objective do
   """
   @spec where(non_neg_integer(), non_neg_integer() | nil, map()) :: {:ok, map()} | :none
   def where(quest_id, index, snap) do
-    me = %{world_id: snap.world_id, position: snap.position}
+    me = %{world_id: snap.world_id, instance_id: snap[:instance_id], position: snap.position}
     quest = Map.get(snap.log.quests, quest_id)
 
     step =
@@ -571,8 +753,8 @@ defmodule BezgelorWorld.Why.Objective do
 
   # -- names and text ----------------------------------------------------------------------------
 
-  defp text(o) do
-    case Context.objective_text(o.id) do
+  defp text(o, quest) do
+    case Context.objective_text(WorkOrders.shown_row(o, quest)) do
       nil ->
         nil
 
@@ -599,20 +781,39 @@ defmodule BezgelorWorld.Why.Objective do
   # (the steps of "Last One In, Shut the Door" mark the building's entrance, not the console they are fought at; "The
   # Lifeblood Pool" is fought at the root, inside its marker, not at Polovic who starts it)
   defp holdout_place(objective_id) do
-    case BezgelorData.QuestHoldouts.get(objective_id) do
+    case BezgelorData.QuestHoldouts.about(objective_id) do
       %{at_marker?: false, start: {:use, creature_id}} -> creature_name(creature_id)
       _ -> "the place marked on your map"
     end
   end
 
-  # The unit that has to be used before the attackers come, where the holdout is the quest's first step. ("Ravenous
-  # Dusk" and "The Lifeblood Pool" have a step of their own for it, and a lost one starts again for who stands at the
-  # place.)
+  # A timed one ("Striking Morale") is won when its time is up, with a wave still alive or coming.
+  defp holdout_counts(objective_id) do
+    place = holdout_place(objective_id)
+
+    if BezgelorWorld.Path.Holdout.timed?(BezgelorData.QuestHoldouts.about(objective_id)) do
+      "It counts when the time is up in the fight against the waves of attackers at #{place}."
+    else
+      "It counts when you defeat the waves of attackers at #{place}."
+    end
+  end
+
+  # The unit that has to be used or talked to before the attackers come. Where a step of the quest is done by it (an
+  # optional one in "Ravenous Dusk", "The Lifeblood Pool" and "Gruesome Secrets"), a lost one starts again for who
+  # stands at the place: the words hold then too. Where none is ("Gallow's Departed", and "Sanctuary Enshrined", whose
+  # own step is the use), or the holdout is the quest's first step, only it starts them.
   defp holdout_start(objective_id) do
-    with %{start: {:use, creature_id}, quest_id: quest_id} <-
-           BezgelorData.QuestHoldouts.get(objective_id),
-         {:ok, %{objectives: [%{id: ^objective_id} | _]}} <- Info.get(quest_id) do
-      " Using #{creature_name(creature_id)} starts them."
+    with %{start: {how, creature_id}, quest_id: quest_id} = holdout when how in [:use, :talk] <-
+           BezgelorData.QuestHoldouts.about(objective_id),
+         {:ok, %{objectives: [first | _]}} <- Info.get(quest_id) do
+      alone? = first.id == objective_id or BezgelorWorld.Scripts.QuestHoldouts.unit_step(holdout) == nil
+
+      case {alone?, how} do
+        {true, :use} -> " Using #{creature_name(creature_id)} starts them."
+        {true, :talk} -> " Talking to #{creature_name(creature_id)} starts them."
+        {false, :use} -> " They come once you have used #{creature_name(creature_id)}."
+        {false, :talk} -> " They come once you have talked to #{creature_name(creature_id)}."
+      end
     else
       _ -> ""
     end

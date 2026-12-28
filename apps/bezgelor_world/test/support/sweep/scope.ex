@@ -148,12 +148,10 @@ defmodule BezgelorWorld.Sweep.Scope do
 
   def places(creature_id) do
     scene = BezgelorWorld.Scripts.HostileNegotiations
-    trial = BezgelorWorld.Scripts.BlademothersTrial
     hold_line = BezgelorWorld.Scripts.HoldTheLine
 
     cond do
       creature_id in scene.attackers() -> [scene.site()]
-      creature_id in trial.attackers() -> trial.sites()
       creature_id in hold_line.attackers() -> hold_line.sites()
       (sites = holdout_sites(creature_id)) != [] -> sites
       true -> Map.get(spawn_places(), creature_id, [])

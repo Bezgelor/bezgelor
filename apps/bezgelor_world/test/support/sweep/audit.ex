@@ -245,7 +245,9 @@ defmodule BezgelorWorld.Sweep.Audit do
 
   # Activations of an objective count each unit once per player: it needs as many units as its count.
   defp too_few_spawns(o, ids) do
-    places = ids |> Enum.map(&length(Scope.places(&1))) |> Enum.sum()
+    # (A unit can count for several: `ObjectiveRules.pieces/1`.)
+    each = fn id -> if ObjectiveRules.counts_pieces?(o), do: ObjectiveRules.pieces(id), else: 1 end
+    places = ids |> Enum.map(&(length(Scope.places(&1)) * each.(&1))) |> Enum.sum()
 
     if o.count > 1 and places < o.count,
       do: [reason("target_too_few_spawns", "at_risk", "objective #{o.id} needs #{o.count} activations of distinct units, but #{names(ids)} have only #{places} spawn(s)", places: places, labels: ["activate"])],
@@ -575,7 +577,9 @@ defmodule BezgelorWorld.Sweep.Audit do
       for qr <- quests, q = by_id[qr.id], reduce: %{} do
         acc ->
           pushed = for {id, _} <- qr_pushed(qr), do: {id, :pushed}
-          collected = for o <- q.info.objectives, id = Info.collect_item(o), id not in [nil, 0], do: {id, :collect}
+
+          collected =
+            for o <- q.info.objectives, id <- Info.collect_items(o), id != 0, do: {id, :collect}
 
           # Items whose use casts the spell of a SpellSuccess objective (the quest item for the objective).
           cast =

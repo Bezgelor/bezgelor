@@ -2523,7 +2523,7 @@
         }
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived); the order (Thunderfoot, a branch, Octog, Mordechai) follows https://wildstaronline-archive.fandom.com/wiki/Skullcano and the anchors. Medals by points like the other dungeons: bosses 3 x 500 = 1500; optionals 321 Tugga 500, 440 Gruh'ar 500, six of 300 (333, 334, 335, 336, 365 and the path's own 337 or 338) and Kill Enemies 5345 2000 = 4800; the timer bonus 3203 2500; challenges 300 each: 841, 941-944 and the path's 838 or 839 = 1800 (840 has no points in the table). The two paths are worth the same, so the thresholds do not depend on the branch (guess: bronze = every boss and optional, the launch rule of https://wildstaronline-archive.fandom.com/wiki/Skullcano): bronze 6300; silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the research does not know how retail chose; guess) and its objectives, the other path's challenge failing, follow."
+      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived); the order (Thunderfoot, a branch, Octog, Mordechai) follows https://wildstaronline-archive.fandom.com/wiki/Skullcano and the anchors. Medals by points like the other dungeons: bosses 3 x 500 = 1500; optionals 321 Tugga 500, 440 Gruh'ar 500, six of 300 (333, 334, 335, 336, 365 and the path's own 337 or 338) and Kill Enemies 5345 2000 = 4800; the timer bonus 3203 2500; challenges 300 each: 841, 941-944 and the path's 838 or 839 = 1800 (840 has no points in the table). The two paths are worth the same, so the thresholds do not depend on the branch (guess: bronze = every boss and optional, the launch rule of https://wildstaronline-archive.fandom.com/wiki/Skullcano): bronze 6300; silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. On normal 943 does not open, because only the veteran fight has the Monkey Mines it wants, and gold is its 300 points less: 10300 (designed; Scripts.Skullcano). The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the research does not know how retail chose; guess) and its objectives, the other path's challenge failing, follow."
     },
     {
       "id": 151,
@@ -5253,7 +5253,7 @@
         ]
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s TimedWin: \"Listen to the briefing\"), 189 (meet Vesna Taranoft at WL13091; flag 0x10 completes the event) are in this order by their flags (2113 initial, 189 completes) (derived). The drop ship interior has no anchor: Dawson stands at the barn (guess)."
+      "basis": "designed. Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s TimedWin: \"Listen to the briefing\"), 189 (meet Vesna Taranoft at WL13091; flag 0x10 completes the event) are in this order by their flags (2113 initial, 189 completes) (derived). The group starts in the drop ship (Creature2 17722, parked at the first node of Spline2 4643, 100 m above the barn) where Dawson stands, as the Jabbithole sightings and a retail video (https://www.youtube.com/watch?v=yzNJAjNUurc&t=0) show (reference); it jumps out to the barn for 189."
     },
     {
       "id": 419,
@@ -5311,8 +5311,11 @@
           201
         ]
       ],
+      "script_only": [
+        201
+      ],
       "provenance": "guess",
-      "basis": "designed. Objectives 1731 (talk to Farmer Tarquim Arcwulff, TG6711 = 17773) then 201 (rescue Prema Arcwulff 17772 and the milk maid 49490, TG6973; flag 0x10) (derived, flags). The guides (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/); the Shatterforce Responsebot, 43k health, is the largest mob (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Tarquim stands at Arcwulff Farm (WL24811); the two captives are held at two silos of the fields (WL13111 and WL13130, guess) and appear when their guards are down (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 1731 (talk to Farmer Tarquim Arcwulff, TG6711 = 17773) then 201 (rescue Prema Arcwulff 17772 and the milk maid 49490, TG6973; flag 0x10) (derived, flags). The guides (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/); the Shatterforce Responsebot, 43k health, is the largest mob (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Tarquim stands at Arcwulff Farm (WL24811). Each captive is at one of three places at random, where the archived Jabbithole database saw them: Millithea among Predator Drones, Prema by the Responsebot (reference). They stand there while the fight goes on; when it is won a player talks to each, she thanks the group and is gone a few seconds later (retail video: https://youtu.be/B48tvnxukb0?t=82, https://youtu.be/B48tvnxukb0?t=95, https://youtu.be/B48tvnxukb0?t=213). That a talk counts only once her guards are down is a guess, and so are three drones a place. Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 421,
@@ -5367,8 +5370,13 @@
         1
       ],
       "sequence": [],
+      "succeed_with": {
+        "1732": [
+          191
+        ]
+      },
       "provenance": "guess",
-      "basis": "designed. Objectives 191 (steal Shield Parts: the unit \"Shield Parts\" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is \"Carrying Shield Parts\" 57748) and 1732 (return ten to Lysion's men in the granaries; both initial, 1732 completes) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Twelve parts (ten are needed) lie on a ring of 55 m round WL13115 (the event's anchor, 40 m radius); the three granaries are the silos and farmhouse of the Sunripe Fields (WL13111, WL13130, WL38895: the anchors of the Raid Warning skiffs, guess); one part per trip (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 191 (steal Shield Parts: the unit \"Shield Parts\" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is \"Carrying Shield Parts\" 57748) and 1732 (return ten to Lysion's men in the granaries; both initial, 1732 completes) (derived). The client offers a part only while 191 is active (Prerequisite 22044 of its Creature2 row), so 191 succeeds with 1732 and not at the first part (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of \"Shield Parts\"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The client offers no press for the Rebel Farmer 50713 (no activate spell, no prerequisite: derived), so a carrier who comes within 5 m of one has handed the part over (guess). The three granaries are the buildings the same database saw the Rebel Farmers in, two in each (reference; near WL13111, WL38895 and WL13099); one part per trip (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 423,
@@ -5391,7 +5399,7 @@
         ]
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives 203 (help three families escape) then 2171 (return to the barn, WL13091; flag 0x10) (derived). The families are the 12 NPCs tagged \"PE423 Merciful 2\" (Bell 50931-50934, Miller 50935-50938) and \"Side Mission #04\" (Thatcher 17884-17887), all faction 762 (derived). (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/, https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Houses: the Thatcher family at Sinnatus Farmstead (WL24808), the Bell family at the Bell Farmhouse (WL24806), the Millers at the Southern Orchards (WL40202) (derived zones, guess placement); they walk to the barn at 3.4 m/s while a player is within 30 m, meet a patrol on the road and an ambush at the barn (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 203 (help three families escape) then 2171 (return to the barn, WL13091; flag 0x10) (derived). The families are the 12 NPCs tagged \"PE423 Merciful 2\" (Bell 50931-50934, Miller 50935-50938) and \"Side Mission #04\" (Thatcher 17884-17887), all faction 762 (derived). (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/, https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The Thatchers live at WL13099, the Bells at WL13100 and the Millers at WL13101; each family goes the way the archived Jabbithole database saw it on, to WL45919, WL45920 and WL45921, where Dominion Soldiers and Techsmiths were seen (reference), at 3.4 m/s while a player is within 30 m; they meet a patrol half-way, and the three soldiers of the end come as an ambush (guess). No enemy attacks them: a retail video shows them duck during the fights, without a health bar (reference, https://www.youtube.com/watch?v=njFHvyNcXD8&t=546s). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 424,
@@ -5445,8 +5453,11 @@
       "may_fail": [
         1758
       ],
+      "retry": [
+        1758
+      ],
       "provenance": "guess",
-      "basis": "designed. Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: three more panel activations), 1737 (destroy the Chua Warblimp, TG6753 = 18214 + 17991), 1758 (overload the Balance Stabilizers 18235, TG6752, four within 11 s; flag 0x04 not required) and 2170 (hide in the farmhouse; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The stabilizer window is the objective's 11 s failure time (derived) counted by the script (an objective with a failure time is not activated early); the jetpack puts the player on the blimp (the Rocketeering spell 46658 is a forced move; guess: a push). The overload's CSI minigame (Overloading (CSI) 49353) is the client's. The panels, guards and the blimp stand at the Detention Center anchors WL13108, WL49629 (r50) and WL49634 (derived); the offsets and the guard packs are a guess. Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: a script objective of three; each group of guards on their way counts, guess), 1737 (destroy the Chua Warblimp, TG6753 = 18214 + 17991), 1758 (overload the Balance Stabilizers 18235, TG6752, four within 11 s; flag 0x04 not required) and 2170 (hide in the farmhouse; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The client offers the one panel only while 208 is active and the stabilizers only while 1758 is (Prerequisites 19667 and 20749), so 1758 opens with the blimp and its 11 s start again when they run out, with new stabilizers if some had been used (guess); the jetpack puts the player on the blimp (the Rocketeering spell 46658 is a forced move; guess: a push). The overload's CSI minigame (Overloading (CSI) 49353) is the client's. The panel, the stabilizers, the jetpacks, the rocketeers, the guards and the farmers' way are where the archived Jabbithole database saw them (reference); that three guards walk each of the three lines of sightings as a patrol is a guess. The blimp is over WL49634 (derived), at the height that puts the top of its hull under the stabilizers, and a Platform unit, which one can stand on (derived: its model). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 426,
@@ -5469,10 +5480,10 @@
         ]
       ],
       "counts": {
-        "1767": 2
+        "1767": 25
       },
       "provenance": "guess",
-      "basis": "designed. Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 \"T3 Merciful\", at WL13109) then 1767 (survive the ambush; flag 0x10) (derived). (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/) against (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/): the sources disagree, so he can be killed and he also leaves at 20% health (guess); the objective (count 2: him gone or down and the ambushers down) needs both. Ambusher 17954 has 18,780 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/dominion-ambusher-33; map point (-2368, -1747) next to WL13109). No buff spell of his exists in the tables, so there is nothing to dispel (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 \"T3 Merciful\", at WL13109: on the steps of the mill, looking out) then 1767 (survive the ambush; flag 0x10) (derived). Two retail videos (reference): the tracker counts the attackers still left, 25 at the start (https://www.youtube.com/watch?v=B48tvnxukb0&t=352s); Arsenax Severus stands at the mill's door beside Ayita, untouched, until one remains (t=372s, t=376s; also https://www.youtube.com/watch?v=fU8VxLH47Ag&t=975s): 24 Dominion Ambushers and him; at half his health he is immune, says that they win this round and is gone (26.7k of 58.9k when it shows, B48tvnxukb0 t=395s). The ambushers come from where the archived Jabbithole database saw them, outside the mill (reference); that they come in four waves of six, the next when one is down, is a guess (about six are seen at once, t=366s). Ambusher 17954 has 18,780 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/dominion-ambusher-33). No buff spell of his exists in the tables, so there is nothing to dispel (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 427,
@@ -5507,7 +5518,7 @@
         "1962": 38797
       },
       "provenance": "guess",
-      "basis": "designed. Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; the row has no anchor of its own: the basement, WL38797, is its area), 2173 (investigate the Dead Farmer 48399 at WL38797) and 563 (kill the perpetrators; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand at (-2508, -1799) and (-2492, -1799), the basement's anchor (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/ici-assassin-33, ici-agent-corkus-33; Drop 3). The second dagger sits by the basement, the first on the road (guess); the entrance door is outside the basement (guess: where the interior of \"Hycrest City Hall Basement\" lies is unknown). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; the row has no anchor of its own: the basement, WL38797, is its area), 2173 (investigate the Dead Farmer 48399 at WL38797) and 563 (kill the perpetrators; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand where the archived database saw them most, in the west half of the basement (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/ici-assassin-33, ici-agent-corkus-33; Drop 3). The basement lies 44 m under the town (WL38797 at -927, the terrain above it at -883.5: derived), so its door has to stand in the town: the archived Jabbithole database saw the Bloodstained Dagger at WL38788, WL38784 and WL38787, the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, \"PE427 Tactical 3\") at (-2505, -922, -1781), 8 m from WL38793, where one arrives (reference). Eight Hycrest Watchmen (17929) stand at the gate, on the town square and on the street to the church while the stage runs, each where the archived database saw one (reference; the video shows them there: https://youtu.be/XsdZ2TV0kv4?t=166; that these eight belong to this stage: guess). Any two of the three daggers count; the group may use any of the four entrances, and all lead to WL38793 (guess: retail may have opened one of them at a time); the exit leads back to the front of the entrance right above it, WL38789 (guess), and stays when the stage is done, so that nobody is locked in. Each player uses the doors for themselves and as often as they like, so one who died and woke at the start can come back (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 428,
@@ -5539,7 +5550,7 @@
         ]
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives 192 (get to Sinnatus's barn, WL13186), 1946 (gather five Weapon Parts, TG6921 = Pile of Parts 17955), 1950 (give Lysion the ammo, TG7290 = 21647, WL40202), 193 (take out the Warblimps overhead; flag 0x10) and 1956 (return to the Exile safehouse \"as fast as you can. And don't look back!\", WL13091) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The order 1956 before 193 follows the flags (193 completes the event); the Anti-Air Turret 49285 and the Mine Bomb 50596 are \"T3 Escape\" rows (derived): the turrets stand by Lysion, the Land Mines (21913, Detonate 29061: a 10 m circle, knockdown) are on the way home, the Warblimps fire until Lysion's flak takes them down after 45 s or the group is home (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 192 (get to Sinnatus's barn, WL13186), 1946 (gather five Weapon Parts, TG6921 = Pile of Parts 17955), 1950 (give Lysion the ammo, TG7290 = 21647, WL40202), 193 (take out the Warblimps overhead; flag 0x10) and 1956 (return to the Exile safehouse \"as fast as you can. And don't look back!\", WL13091) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). The order 1956 before 193 follows the flags (193 completes the event); the Anti-Air Turret 49285 and the Mine Bomb 50596 are \"T3 Escape\" rows (derived): the turrets stand by Lysion, the Land Mines (21913, Detonate 29061: a 10 m circle, knockdown) are on the way home, the nine piles lie where the archived Jabbithole database saw them (reference); the Warblimps fire until Lysion's flak takes them down after 45 s or the group is home (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 429,
@@ -5555,9 +5566,7 @@
       ],
       "sequence": [
         [
-          541
-        ],
-        [
+          541,
           1923
         ],
         [
@@ -5565,10 +5574,10 @@
         ]
       ],
       "counts": {
-        "1923": 6
+        "1923": 42
       },
       "provenance": "guess",
-      "basis": "designed. Objectives 541 (hack the Securitybot, TG1994 = faction 219: \"Securitybot (Vehicle) - PE429 Merciful 4\"), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the farmhouse, WL39450; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Piloting the bot (Piloting Securitybot 49814, a SummonVehicle) is the client's and the aura only marks it; a scan is an activation of a farmer (six are needed: guess; the table counts none). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/dominion-guardbot-33). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 541 (hack the Securitybot, TG1994 = faction 219: \"Securitybot (Vehicle) - PE429 Merciful 4\"; both initial by their flags, and the client offers the bot only while 1923 is active, Prerequisite 20789), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the farmhouse, WL39450; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). A player who uses a parked bot rides one with ActionBarShortcutSet 440 (the scan, Spell4 46792 \"Security Clearance\": a cone of 10 m whose area group, TargetGroup 6786, is the two farmers) and creatures leave the pilot alone (Piloting Security Bot 49814: AggroImmune) (derived; that it is a ride of ours and set 440 rather than its twin 1572: guess). 42 farmers are to be scanned, who stand in rows between barbed wire before the gate (retail video: https://youtu.be/B48tvnxukb0?t=446; the places are sightings). A used bot is back at its place after 30 s (guess). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/dominion-guardbot-33). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 430,
@@ -5588,24 +5597,11 @@
         ],
         [
           1814,
-          2161
-        ],
-        [
-          2148
-        ],
-        [
           1815,
-          2162
-        ],
-        [
-          2149
-        ],
-        [
           1816,
+          2161,
+          2162,
           2163
-        ],
-        [
-          2150
         ],
         [
           2169
@@ -5617,31 +5613,15 @@
         "1816": 1,
         "2161": 3,
         "2162": 3,
-        "2163": 3,
-        "2150": 0
+        "2163": 3
       },
-      "credit": {
-        "2161": {
-          "kill": [
-            49118,
-            50378
-          ]
-        },
-        "2162": {
-          "kill": [
-            49118,
-            50378
-          ]
-        },
-        "2163": {
-          "kill": [
-            49118,
-            50378
-          ]
-        }
-      },
+      "script_activates": [
+        2161,
+        2162,
+        2163
+      ],
       "provenance": "guess",
-      "basis": "designed. Objectives 205 (an 18 s TimedWin at the barn: \"Wait for Vesna to inspect the Weapons Skiff acquired by Thrumfort's team\", WL38898), 1814 / 1815 / 1816 (disarm the skiffs 50448 / 50449 / 50450 at the farmhouse, the silo and the silo by Checkpoint Gamma: ActivateTargetGroup), 2161 / 2162 / 2163 (eliminate the Dominion attackers at each), 2148-2150 (three more 18 s waits) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). The memory game is the client's (Disarming (CSI) 48637). The order puts each wait after its skiff (guess: nothing says where the four waits come); three attackers come for each skiff (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 205 (an 18 s TimedWin at the barn: \"Wait for Vesna to inspect the Weapons Skiff acquired by Thrumfort's team\", WL38898), 1814 / 1815 / 1816 (disarm the skiffs 50448 / 50449 / 50450 at the farmhouse, the silo and the silo by Checkpoint Gamma: ActivateTargetGroup), 2161 / 2162 / 2163 (eliminate the Dominion attackers at each: WL40215, WL40216, WL40217) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). The memory game is the client's (Disarming (CSI) 48637). All three skiffs are open at once, in any order, each with its three attackers when it is disarmed and no wait between (retail video: https://www.youtube.com/watch?v=sJxeHRUsXWs&t=850s, t=934: reference), so the client's three further 18 s waits 2148-2150 stay unused. The attackers go by the order: a Dominion Tracker 18516 and two Tracking Lizards 18517 first (t=940), an Engineering Officer 17949 and two Guardbots 49118 second (t=996), Engineering Officers last (t=1030: two are seen, the third is a guess); the archived Jabbithole database saw each kind at more than one of the places (reference). They stand at the three WorldLocation2 of their objectives (derived), 2 to 3 m apart (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 431,
@@ -5670,7 +5650,7 @@
         "1960": 1
       },
       "provenance": "guess",
-      "basis": "designed. Objectives 204 (recover the Datadisk 48457, TG6799, \"from the tunnels beneath the rubble of Sinnatus's Barn\", WL38816), 1960 (protect the Datadisk from ICI Agents) and 2168 (meet Lysion at the farmhouse near Hycrest, WL39000; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/) (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). Sinnatus's Armory is the tunnel region of WorldLocation2 13112 (entrance), 38835 (end) and 40635 (exit) in zones 1374 and 1326 (derived, WorldZone2605-2607 exits); the Cellar Door 48462 and the Bunker Door 50577 are teleports (guess); Falling Rocks (46833: a 7 m circle, 2 s cast, stun 2.5 s) fall on two players every 6 s while the group is down, Collapsing Mines (49464) lie on the way (guess: cadence, count, placement). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 204 (recover the Datadisk 48457, TG6799, \"from the tunnels beneath the rubble of Sinnatus's Barn\", WL38816), 1960 (protect the Datadisk from ICI Agents) and 2168 (meet Lysion at the farmhouse near Hycrest, WL39000; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/) (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). Sinnatus's Armory is the tunnel between WorldLocation2 38835 / 40635 and 13112, with WL38848-38892 strung along it from the one to the other (zones 1374 and 1326, derived). The archived Jabbithole database saw the Cellar Door at WL40634 (the barn, 3 m under the row's height, on the ground), the Bunker Door at WL40635 and the Datadisk at WL13112 (reference): the group comes in by the Bunker Door, the disk is at the far end and they run back. The doors are teleports of the player who uses them, as often as they are used, so that one who died and woke at the start can come back (guess); Falling Rocks (46833: a 7 m circle, 2 s cast, stun 2.5 s) fall on two players every 6 s from the first way down until the agents are dead, Collapsing Mines (49464) and the agents stand on positions of WL38848-38892 (guess: cadence, count, which of them). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 432,
@@ -5692,9 +5672,11 @@
           1976
         ],
         [
-          1887,
           190,
           2301
+        ],
+        [
+          1887
         ],
         [
           1868,
@@ -5703,10 +5685,22 @@
       ],
       "counts": {
         "1975": 1,
-        "2301": 1
+        "1976": 1,
+        "2301": 6
+      },
+      "credit": {
+        "2301": {
+          "kill": [
+            17742,
+            26360
+          ]
+        }
+      },
+      "same_clock": {
+        "1887": 190
       },
       "provenance": "guess",
-      "basis": "designed. Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 (get to the farmers, WL13142), 1887 (a 180 s TimedWin: \"Wait for Ayita to spring the trap at the checkpoint\", WL13143) with 190 (plant explosives in the lead transport car: a 180 s limit, the PEC Drive System 17939, TG6862) and 2301 (kill the guards), then 1868 (three waves of troops) and 2165 (the Suppressionbot Mk. II); no row has flag 0x10, so the event ends when every required Main objective is done (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/) (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). Guardbot health is 17,030 on the page (Drop 4: reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/dominion-guardbot-33). A failed 190 fails the stage and it starts again (the director's rule, guess). The lever 50775 (Pulling Lever, CSI) calls an orbital strike (Orbital Strike Cannon 49944) on the adds and the boss (guess: the tables name the spells, not their use). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 (get to the farmers), 1887 (a 180 s TimedWin: \"Wait for Ayita to spring the trap at the checkpoint\", WL13143) with 190 (plant explosives in the transport: a 180 s limit, the PEC Drive System 17939, TG6862) and 2301 (kill the guards), which the client shows one after the other under the same countdown (reference, https://www.youtube.com/watch?v=B48tvnxukb0&t=556s: 2:13 to plant, &t=684s: 0:05 to the trap), then 1868 (three waves of troops) and 2165 (the Suppressionbot Mk. II); no row has flag 0x10, so the event ends when every required Main objective is done (derived). The course is a retail recording's (reference, https://www.youtube.com/watch?v=B48tvnxukb0 from 8:55): the clock runs as soon as the group is out of the house, so 1976 is passed at once; the train drives down the road for those 180 s; four Suppression Specialists with flamethrowers on the lead car's rear deck and two Suppression Snipers on its roof are the six of 2301, the Tank Gun beside them does not count; the Force Field Lever on the deck takes down the shields of the cabin's two doors, inside it the drive system takes the charge; at 0 the lead car blows up and the train stands; 31 s later a dome closes over the field and the first wave stands there (Guardbots and Shocktroopers), the second follows, the third is the Suppressionbot alone, while the Battlecruiser above fires on the field (the Orbital Strike Cannon 49944 and Pulse 49969 of its unit 50761). The cars, their three splines and the 180 s of the first are the client's (derived), the places aboard from the car's model and the archived Jabbithole sightings along the road (derived / reference). Guess: how long the shields stay down (30 s; Ayita says it will not be long), two Guardbots and two Shocktroopers a wave and where they stand, how often the cannon and the pulse come, the visual of the blast, and that guards still alive count when the charge is planted and die in the blast. A failed 190 fails the stage and it starts again (the director's rule, guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 433,
@@ -5738,7 +5732,7 @@
         ]
       ],
       "counts": {
-        "196": 1
+        "196": 3
       },
       "credit": {
         "196": {
@@ -5748,7 +5742,7 @@
         }
       },
       "provenance": "guess",
-      "basis": "designed. Objectives 1969 (disable three Security Controls 49485, \"T5 Assassinate\"), 780 (gather outside the church, WL45894, r10), 195 (confront Arsenax Severus, TG7505 = 17928, at WL45046), 2177 (a 21 s TimedWin: \"Listen to Arsenax Severus\") and 196 (assassinate him; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/; https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). The Shatterforce Vanguards (\"Hide in Crowds - PE433\") have 15,880 health and stand at (-2304, -1873) (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/shatterforce-vanguard-33). The three systems lie round the rally point (guess); Arsenax stands in the church friendly until he has spoken (his table faction is 219) and then turns on the group (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 1969 (disable three Security Controls 49485, \"T5 Assassinate\"), 780 (gather outside the church, WL45894, r10), 195 (confront Arsenax Severus, TG7505 = 17928, at WL45046), 2177 (a 21 s TimedWin: \"Listen to Arsenax Severus\") and 196 (assassinate him; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/; https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). The three Security Controls are two desks of the Town Hall and a control panel of the barracks themselves: furniture of the client's map where the archived Jabbithole database saw the Security Controls (derived places, reference), and the whole desk lights up in a retail video (https://www.youtube.com/watch?v=sJxeHRUsXWs&t=1144s, t=1165, t=1220: reference). Two Shatterforce Troopers 17745 guard each, at places where that database saw them (reference; two each: guess). The Hycrest Church Door 27205, a force field 25 m wide, closes the open front of the church (derived model and opening; that it stands there: guess) until the third control is off, which the game then reports (t=1228: reference). Arsenax stands in the church friendly until he has spoken (his table faction is 219), then sends two Shatterforce Vanguards, and turns on the group once they are down: the tracker counts three left to kill while he is still friendly (t=1350 to 1358: reference; that the three are the two Vanguards and he: guess). Both Vanguards fight for the Dominion (1452), as the first of the two does by his table row; the second (52719) is of faction 219 there, friendly to everybody, and could not be fought (ours). A Hycrest Rebel 32047 waits before the church (t=1322: reference). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 434,
@@ -5793,8 +5787,11 @@
           ]
         }
       },
+      "early_kills": [
+        1829
+      ],
       "provenance": "guess",
-      "basis": "designed. Objectives 1841 (escort Lysion Sinnatus, TG6836 = 17777 / 18426 / 21647, to the Warblimp controls), 1823 (help him hack the controls: a Control Panel 48597, TG6821, WL38945), 1824 (protect him while he disables the Warblimps: three waves), 1826 + 1827 (incite the citizens and kill Major Rhadman in the Town Square, WL38946), 1828 (find Arsenax Severus, WL38947) and 1829 (kill Lieutenant Feraakh, WL39437; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/; https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). The citizens' help is a hit of 1.5% of his health for each one incited (guess); the escort is a walk of 3.6 m/s that waits for a player (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 1841 (escort Lysion Sinnatus, TG6836 = 17777 / 18426 / 21647, to the Warblimp controls), 1823 (help him hack the controls: a Control Panel 48597, TG6821, WL38945), 1824 (protect him while he disables the Warblimps: three waves), 1826 + 1827 (incite the citizens and kill Major Rhadman in the Town Square, WL38946), 1828 (find Arsenax Severus, WL38947) and 1829 (kill Lieutenant Feraakh, WL39437; flag 0x10) (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/; https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/). Feraakh can be fought as soon as Rhadman is down; if he falls before anyone has been to the place of 1828, his death counts when 1829 opens (ours: he does not come back). The citizens' help is a hit of 1.5% of his health for each one incited (guess); the escort is a walk of 3.6 m/s that waits for a player (guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 445,
@@ -5805,7 +5802,7 @@
       "scope": "instance",
       "sequence": [],
       "provenance": "guess",
-      "basis": "designed. Five gather objectives (1772 the abandoned barn WL24803, 1773 Ayita's Tavern WL24804, 1774 the Bell Farmhouse WL24806, 1775 Sinnatus's Barn WL24808, 1776 Arcwulff Farm WL24811), each flag 0x10 (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). After a stage the director activates the rally point of that stage (the stage's own last objective names it where there is one; the others are the nearest, guess) and the vote follows when the group is there."
+      "basis": "designed. Five gather objectives (1772 the abandoned barn WL24803, 1773 Ayita's Tavern WL24804, 1774 the Bell Farmhouse WL24806, 1775 Sinnatus's Barn WL24808, 1776 Arcwulff Farm WL24811), each flag 0x10 (derived). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). After a stage the director activates the rally point of that stage (the stage's own last objective names it where there is one; The Farmer's Daughter, Leveling the Field, Breach of Protocol and The Thresher Initiative as retail videos show it, reference; the others are the nearest, guess) and the vote follows when the group is there."
     },
     {
       "id": 513,

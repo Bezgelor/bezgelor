@@ -105,7 +105,7 @@ defmodule BezgelorProtocol.ClientOracle.WorldPacketsTest do
               %{type: :set_mode_default},
               %{type: :set_mode, mode: 3}
             ],
-            # Wrathbone's Flamelings growing with each Instability stack
+            # A unit drawn larger (SetScale), blended
             [%{type: :set_scale, scale: 1.21, blend: true}]
           ] do
         assert :ok =

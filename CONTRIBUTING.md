@@ -22,7 +22,7 @@ where we are guessing.
 
 ## Set up and run the tests
 
-The README's *Quick Start* and *Running the Server* sections explain how to run the servers. For the tests:
+The README's [Run your own server](README.md#run-your-own-server) section explains how to run the servers. For the tests:
 
 * The Elixir and Erlang versions are pinned in `mise.toml`; `mise install` and `eval "$(mise env -s bash)"`
   put them on your path. Then `mix deps.get`.
@@ -61,8 +61,8 @@ export WILDSTAR_CLIENT_INDEX="${XDG_DATA_HOME:-$HOME/.local/share}/bezgelor/clie
 python3 -I tools/placement_check/placement_check.py --changed-since origin/main --out .tmp/placement
 ```
 
-It needs NumPy, so run it from an environment that has it (`tools/traversal/requirements.txt`). It cannot run on
-CircleCI, which has no client files.
+It needs NumPy, so run it from an environment that has it (`tools/traversal/requirements.txt`). It cannot run in
+the checks on GitHub, which have no client files.
 
 ## Pull requests
 

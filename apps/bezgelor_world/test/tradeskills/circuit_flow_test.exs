@@ -83,7 +83,9 @@ defmodule BezgelorWorld.Crafting.CircuitFlowTest do
     assert %P.ServerCraftingFinish{pass: true, item_id: 81_281, earned_xp: 10} = List.last(packets)
 
     add = Enum.find(packets, &match?(%BezgelorProtocol.Packets.World.ServerItemAdd{item_id: 81_281}, &1))
-    assert Bitwise.band(add.random_circuit_data, 0xFF) == @crit
+    # the item carries the choice as the client's craft request did: the property id plus one (#2158)
+    assert Bitwise.band(add.random_circuit_data, 0xFF) == @crit + 1
+    assert Bitwise.band(add.random_circuit_data, 0xFF_FFFF_FFFF) == stats([@crit])
     # five float multipliers: 1.0625 for the charged socket, 1.0 for the rest
     <<one::little-32>> = <<1.0::float-little-32>>
     <<charged::little-32>> = <<1.0625::float-little-32>>

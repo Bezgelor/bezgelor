@@ -36,13 +36,16 @@ defmodule BezgelorDb.WornCache do
     {:ok, nil}
   end
 
-  @doc "The equipped items as `%{slot: EquippedItem index, item_id: id}`, in `Inventory.get_items/2` order."
-  @spec equipped(integer()) :: [%{slot: integer(), item_id: integer()}]
+  @doc """
+  The equipped items as `%{slot: EquippedItem index, item_id: id, imbuement_progress: imbuements done}`, in
+  `Inventory.get_items/2` order.
+  """
+  @spec equipped(integer()) :: [%{slot: integer(), item_id: integer(), imbuement_progress: integer() | nil}]
   def equipped(character_id) do
     fetch(:equipped, character_id, fn ->
       character_id
       |> Inventory.get_items(:equipped)
-      |> Enum.map(&%{slot: &1.slot, item_id: &1.item_id})
+      |> Enum.map(&%{slot: &1.slot, item_id: &1.item_id, imbuement_progress: &1.imbuement_progress})
     end)
   end
 

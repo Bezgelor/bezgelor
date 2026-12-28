@@ -99,6 +99,27 @@ defmodule BezgelorBots.RulesTest do
       assert {_, [["damage", 1, %{by: nil}]]} = seen(view, :server_spell_go, %{go | cast_id: 6})
     end
 
+    test "the bot's own unit has another id after a change of world, and is no unit in view" do
+      view = %View{guid: 10, character_id: 7, units: %{3 => %{}}}
+      world = %{world_id: 51, position: {1.0, 2.0, 3.0}, yaw: 0.0}
+      {view, _} = seen(view, :server_change_world, world)
+
+      own = %{
+        guid: 20,
+        type: 20,
+        model: %{character_id: 7, name: "Me"},
+        stats: %{},
+        properties: %{},
+        position: {4.0, 5.0, 6.0},
+        yaw: 1.0
+      }
+
+      assert {view, []} = seen(view, :server_entity_create, own)
+      {view, _} = seen(view, :server_player_changed, %{guid: 20})
+      assert %{guid: 20, units: units, position: {4.0, 5.0, 6.0}} = view
+      assert units == %{}
+    end
+
     test "the action set of another specialisation does not replace the one it plays" do
       {view, _} = seen(%View{}, :server_action_set, %{spec: 0, abilities: %{0 => 900}})
 

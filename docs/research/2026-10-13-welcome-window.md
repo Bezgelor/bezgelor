@@ -43,8 +43,8 @@ DailyRewards, LiveEvents, SuggestedContent, StoreContent.
 | Store | `StorefrontLib.GetBanners()` (RotatingBannerLocation) | an HTTP JSON file at an address in the client's tables (§4) |
 
 **When it opens (2026-10-14).** `OnCharacterCreated` has no other condition, and the client fires
-`CharacterCreated` on every ServerPlayerCreate. We sent one on every map entry (as NexusForever
-does), so the window reopened after every world change and teleport. ServerPlayerCreate now goes
+`CharacterCreated` on every ServerPlayerCreate. We sent one on every map entry,
+so the window reopened after every world change and teleport. ServerPlayerCreate now goes
 out at login only (the client keeps the character across a world change), and teleports within
 the open world move the player in place behind ServerLoadingScreen:
 `docs/research/2026-10-14-teleport-arrival-and-welcome.md` section 1.

@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Script.WinterfestSkyboxAuraTest do
 
   @thayd_spell 83_708
   @illium_spell 83_709
-  # Anomaly Jump's aura, which gm_aura_test puts on a player in any zone. A control: the zone runs the
+  # A plain buff's aura, which gm_aura_test puts on a player in any zone. A control: the zone runs the
   # requests it is sent in order, so once this aura is on, every earlier `/c script aura` has been run.
   @control 24_881
   @thayd 122

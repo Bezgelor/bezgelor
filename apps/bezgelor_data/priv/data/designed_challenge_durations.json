@@ -1903,6 +1903,27 @@
    "duration_ms": 360000,
    "provenance": "reference",
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=3261. Timer at the start: 6:00; 6:00 on two frames at 53% (kills started it and counted), 5:58 at 3262.5; no HUD at 3261."
+  },
+  {
+   "id": 1132,
+   "name": "Super Brawl!",
+   "duration_ms": 900000,
+   "provenance": "derived",
+   "basis": "The clock of the event the plug (the Boxing Gym) had before the challenge, which this challenge replaces: PublicEvent 645 has 15:00 in the client, and two recordings on the test server run from 15:00, https://www.youtube.com/watch?v=BfLi7E_T30g and https://www.youtube.com/watch?v=fUmGvAravgM. No recording of the challenge itself is known."
+  },
+  {
+   "id": 1135,
+   "name": "Ice-Shaper's Prize",
+   "duration_ms": 180000,
+   "provenance": "guess",
+   "basis": "No source shows its time. Ours: 15 snow formations, two every 4 s all over the lair, each there for 7.5 s."
+  },
+  {
+   "id": 1136,
+   "name": "Squirg Run",
+   "duration_ms": 180000,
+   "provenance": "guess",
+   "basis": "No source shows its time. Ours: 20 zombies, the last of them through a gate about 1:10 after the start at the earliest, and an element of 30 s for each trip to a station."
   }
  ]
 }

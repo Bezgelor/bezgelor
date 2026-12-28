@@ -141,7 +141,9 @@ To find the problem, a report automatically includes:
 
 A report **doesn't** include your chat messages or whispers, your e-mail address or your IP
 address. The only text in it is what you wrote. Reports are read by the people who work on
-Bezgelor. The public bug list never shows your character name or account.
+Bezgelor. Parts of a report also go to Discord and to LunaRoute; the
+[Privacy Policy](/privacy#bug-reports) says which. The public bug list never shows your character
+name or account.
 
 ## When not to use `/c bug`
 

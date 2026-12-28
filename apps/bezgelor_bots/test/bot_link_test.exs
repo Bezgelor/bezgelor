@@ -185,6 +185,28 @@ defmodule BezgelorBots.BotLinkTest do
   end
 
   describe "in the world" do
+    test "a bot that changes worlds hears the id its own unit has there", %{port: port} do
+      {program, _} = sign_in(port, person().token)
+      {program, [%{"character" => name}]} = create(program, [@warrior])
+      Program.tell(program, %{op: "attach", ref: 2, bots: [%{character: name}]})
+      {program, attached} = Program.hear(program, "attached", fn _ -> true end, 60_000)
+      %{"guid" => before, "pos" => [x, y, z]} = attached["self"]
+      {program, ["self", ^before]} = Program.see(program, &match?(["self", _], &1))
+
+      # (World 625: a small map without creatures.)
+      session = BezgelorWorld.WorldManager.get_session_by_character(character_id(attached["bot"]))
+      send(session.connection_pid, {:teleport_to, %{world_id: 625, position: {x, y, z}}})
+
+      # (`world` and `self` come in one message.)
+      {program, ["self", guid]} =
+        Program.see(program, &match?(["self", now] when now != before, &1))
+
+      Program.tell(program, %{op: "state", bot: attached["bot"], ref: 7})
+      {_, %{"state" => state}} = Program.hear(program, "state")
+      assert %{"guid" => ^guid, "world" => 625} = state["self"]
+      refute Enum.any?(state["units"], &(&1["guid"] == guid))
+    end
+
     test "a bot enters, sees, walks, and leaves", %{port: port} do
       {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
@@ -384,10 +406,14 @@ defmodule BezgelorBots.BotLinkTest do
       assert {_, [^bot]} = attach(program, [name])
     end
 
+    # A parked bot refuses the request before it can check the target or ability.
+    @tag bots: [activity: %{throttle: false}]
     test "what cannot be done is said", %{port: port} do
       {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
+
+      assert %{tier: "warm"} = Body.info(Body.whereis(character_id(bot)))
 
       for {intent, reason} <- [
             {%{intent: "dance"}, "unknown_intent"},
@@ -428,10 +454,14 @@ defmodule BezgelorBots.BotLinkTest do
       Program.close(program)
     end
 
+    # Exercise the warm bot's intent budget. A slow zone tick can otherwise park the bot
+    # during login and give it a different budget. RulesTest checks load-based parking.
+    @tag bots: [activity: %{throttle: false}]
     test "asking too fast is throttled, and says when to ask again", %{port: port} do
       {program, _} = sign_in(port, person().token)
       {program, [%{"character" => name}]} = create(program, [@warrior])
       {program, [bot]} = attach(program, [name])
+      assert %{tier: "warm"} = Body.info(Body.whereis(character_id(bot)))
       for id <- 1..40, do: Program.tell(program, %{op: "do", bot: bot, id: id, intent: "stop"})
       {program, last} = Program.hear(program, "result", &(&1["id"] == 40))
       results = Enum.filter(program.inbox, &(&1["op"] == "result")) ++ [last]

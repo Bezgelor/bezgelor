@@ -1,5 +1,4 @@
-# Pull request and release checks, the same two jobs as .circleci/config.yml. Both run side by side for now:
-# change them together. They are advisory: no check is required before a merge.
+# Pull request and release checks. They are advisory: no check is required before a merge.
 #
 # Runs for every pull request, for pushes to main and release/<version>, and for the release candidate and
 # release tags (v1.2.2-rc.1, v1.2.2).
@@ -13,12 +12,12 @@
 #
 # Not covered: the client oracle and the tests and generators that need data extracted from a game client.
 #
-# To move to a newer toolchain, change the Elixir image below (and in .circleci/config.yml) together with
-# mise.toml: the test job fails when they differ.
+# To move to a newer toolchain, change the Elixir image below together with mise.toml: the test job fails when
+# they differ.
 name: checks
 
 on:
-  # Every pull request, also one into another pull request's branch, as CircleCI does.
+  # Every pull request, also one into another pull request's branch.
   pull_request:
   push:
     branches: [main, "release/*"]
@@ -35,10 +34,10 @@ defaults:
     shell: bash
 
 env:
-  # The names the page checks read (tools/semantics below, apps/bezgelor_data/test/page_checks_helper.exs), with
-  # the values CircleCI gives them: the branch, pull/<number> for a pull request from a fork, empty for a tag.
-  CIRCLE_BRANCH: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || format('pull/{0}', github.event.pull_request.number)) || github.ref_type == 'branch' && github.ref_name || '' }}
-  CIRCLE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+  # What the page checks read (tools/semantics below, apps/bezgelor_data/test/page_checks_helper.exs): the branch,
+  # pull/<number> for a pull request from a fork (its branch may be called main too), empty for a tag.
+  CHECKS_BRANCH: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || format('pull/{0}', github.event.pull_request.number)) || github.ref_type == 'branch' && github.ref_name || '' }}
+  CHECKS_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
 jobs:
   test:
@@ -161,7 +160,7 @@ jobs:
       - name: Check the semantic registry
         if: ${{ !cancelled() }}
         run: |
-          case "${CIRCLE_BRANCH:-}" in
+          case "${CHECKS_BRANCH:-}" in
             main|batch/*|"")
               python3 -B -I tools/semantics/report.py --check
               ;;

@@ -10,6 +10,14 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
   @relentless 18309
   @menacing 39339
 
+  test "the two Bruiserbot summons choose one model by base faction even with a temporary faction" do
+    for current <- [391, 392, 166, 167], {base, own, other} <- [{166, 30_101, 30_100}, {167, 30_100, 30_101}] do
+      unit = %{faction: current, base_faction: base}
+      assert Prerequisite.met?(own, unit)
+      refute Prerequisite.met?(other, unit)
+    end
+  end
+
   test "no prerequisite is always met" do
     assert Prerequisite.met?(0, %{})
     assert Prerequisite.met?(nil, %{})
@@ -67,6 +75,21 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
     assert Prerequisite.met?(33154, %{auras: [42569]})
   end
 
+  test "type 280 counts an aura's stacks, as 59 (Surgical's every second cast)" do
+    # 43687: the counter 79283 below 1, and not under the Empower 79275; 43688: the counter above 0.
+    none = %{auras: [], aura_stacks: %{}}
+    counted = %{auras: [79_283], aura_stacks: %{79_283 => 1}}
+    empowered = %{auras: [79_275], aura_stacks: %{79_275 => 1}}
+
+    assert Prerequisite.met?(43_687, none)
+    refute Prerequisite.met?(43_687, counted)
+    refute Prerequisite.met?(43_687, empowered)
+
+    refute Prerequisite.met?(43_688, none)
+    assert Prerequisite.met?(43_688, counted)
+    refute Prerequisite.met?(43_688, empowered)
+  end
+
   # 43686 (Mending Probes' preferred AoE targets): type 130, NotEqual, Spell4Group 743, the
   # group of the probes' HoT 41334. The client (0x1404a2bd8 -> 0x140469a70) looks for a spell of
   # the group on the unit that the other unit cast.
@@ -80,6 +103,28 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
     assert Prerequisite.met?(43_686, %{auras: [], aura_casters: []}, medic)
     # Without the other unit, NotEqual holds, as in the client.
     assert Prerequisite.met?(43_686, mine)
+  end
+
+  # 40089 (Annihilation's Tier 8 procs, tooltip 514800 "your"): type 50, Equal, Spell4 77045.
+  test "type 50 of 40089 is a spell on the unit that the other unit (the caster) cast" do
+    medic = %{guid: 7}
+    mine = %{auras: [77_045], aura_casters: [{77_045, 7}]}
+    another_medics = %{auras: [77_045], aura_casters: [{77_045, 8}]}
+    both = %{auras: [77_045, 77_045], aura_casters: [{77_045, 8}, {77_045, 7}]}
+
+    assert Prerequisite.met?(40_089, mine, medic)
+    assert Prerequisite.met?(40_089, both, medic)
+    refute Prerequisite.met?(40_089, another_medics, medic)
+    refute Prerequisite.met?(40_089, %{auras: [], aura_casters: [{77_046, 7}]}, medic)
+    refute Prerequisite.met?(40_089, mine)
+  end
+
+  # 20118 (Spell Surge): type 50, NotEqual, 47439. Every other type 50 row ignores the caster, as before.
+  test "type 50 of any other prerequisite does not ask who cast the spell" do
+    surge = %{auras: [47_439], aura_casters: [{47_439, 8}]}
+
+    refute Prerequisite.met?(20_118, surge, %{guid: 7})
+    assert Prerequisite.met?(20_118, %{auras: [], aura_casters: []}, %{guid: 7})
   end
 
   test "unknown prerequisites and unhandled types fail, as in NexusForever" do
@@ -314,6 +359,21 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(4621, %{world_id: world, position: {x + 30.0, y, z}})
       refute Prerequisite.met?(4621, %{world_id: world + 1, position: {x, y, z}})
       refute Prerequisite.met?(1364, %{world_id: world, position: {x, y, z}})
+    end
+
+    test "type 141 is being in the area of a WorldLocation2 of the unit's world (client 0x14049e540)" do
+      # 31473: in 46720 (radius 60). The one NotEqual condition, 7963, names a location the client has no row of: false.
+      at = fn location, dx, dy ->
+        {:ok, l} = BezgelorData.Store.get_world_location(location)
+        %{world_id: l.worldId, position: {l.position0 + dx * l.radius, l.position1 + dy * l.radius, l.position2}}
+      end
+
+      assert Prerequisite.met?(31_473, at.(46_720, 0.95, 0.0))
+      refute Prerequisite.met?(31_473, at.(46_720, 1.05, 0.0))
+      # (the height counts too)
+      refute Prerequisite.met?(31_473, at.(46_720, 0.8, 0.8))
+      refute Prerequisite.met?(31_473, %{at.(46_720, 0.0, 0.0) | world_id: 51})
+      refute Prerequisite.met?(7963, at.(46_720, 1.05, 0.0))
     end
 
     test "type 107 is the other unit's bit in a path mission's objective flags (client 0x14049fff0)" do

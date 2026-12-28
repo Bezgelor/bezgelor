@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Group.CoreTest do
     ServerGroupInviteResult,
     ServerGroupJoin,
     ServerGroupLeave,
+    ServerGroupMarkUnit,
     ServerGroupMemberAdd,
     ServerGroupMemberFlagsChanged,
     ServerGroupMemberStatUpdate,
@@ -695,6 +696,46 @@ defmodule BezgelorWorld.Group.CoreTest do
       {s, _} = Core.mentor(s, @a, group_id, @b)
       {_s, out} = Core.player_offline(s, @b)
       assert {:mentor_level, @a, nil} in out
+    end
+  end
+
+  describe "a member's unit has another id in the next world" do
+    test "the target marker it carries follows it, and both members are told" do
+      s = group_of_two()
+      {s, _} = Core.mark(s, @a, 3, 2001)
+      {s, _} = Core.player_online(s, @b, info("Bob", guid: 2001))
+      {s, out} = Core.player_online(s, @b, info("Bob", guid: 2002, world_id: 51))
+
+      group_id = Core.group_of(s, @a)
+      assert s.groups[group_id].markers == %{3 => 2002}
+
+      for cid <- [@a, @b] do
+        assert [%{group_id: ^group_id, marker: 3, unit_id: 2002}] = sent(out, cid, ServerGroupMarkUnit)
+      end
+    end
+
+    test "it follows as well when the member comes back on another connection" do
+      s = group_of_two()
+      {s, _} = Core.player_online(s, @b, info("Bob", guid: 2001))
+      {s, _} = Core.mark(s, @a, 3, 2001)
+      {s, _} = Core.player_offline(s, @b)
+      other = spawn_link(fn -> Process.sleep(:infinity) end)
+      {s, out} = Core.player_online(s, @b, info("Bob", guid: 2002, connection: other))
+
+      assert s.groups[Core.group_of(s, @a)].markers == %{3 => 2002}
+      assert [%{marker: 3, unit_id: 2002}] = sent(out, @a, ServerGroupMarkUnit)
+      # Their own client learns the markers from ServerGroupJoin.
+      assert sent(out, @b, ServerGroupMarkUnit) == []
+      assert [%{group: %{markers: [{3, 2002}]}}] = sent(out, @b, ServerGroupJoin)
+    end
+
+    test "without a marker on them, or on another unit, nothing is sent" do
+      s = group_of_two()
+      {s, _} = Core.mark(s, @a, 3, 9999)
+      {s, _} = Core.player_online(s, @b, info("Bob", guid: 2001))
+      {s, out} = Core.player_online(s, @b, info("Bob", guid: 2002, world_id: 51))
+      assert s.groups[Core.group_of(s, @a)].markers == %{3 => 9999}
+      assert sent(out, @a, ServerGroupMarkUnit) == []
     end
   end
 end

@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
   use ExUnit.Case, async: false
   @moduletag :no_client_data
 
+  import BezgelorWorld.TestHelpers, only: [flush_collections: 0]
   import ExUnit.CaptureLog
   require Logger
 
@@ -450,6 +451,13 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
       def handle_call({_tag, ms}, _from, state), do: {:reply, Process.sleep(ms), state}
       def handle_cast({_tag, ms}, state), do: {:noreply, Process.sleep(ms) && state}
 
+      # What a zone with a large state holds, and a collection of all of it.
+      def handle_info({:hold, n}, state),
+        do: {:noreply, Map.put(state, :held, for(i <- 1..n, do: {i, i}))}
+
+      def handle_info(:log_again, state), do: {:noreply, %{state | slow_tick_logged_us: nil}}
+      def handle_info(:clean_up, state), do: {:noreply, :erlang.garbage_collect() && state}
+
       def handle_info({:creature_tick, ms, to}, state) do
         started = BezgelorWorld.Zone.TickPhases.now_us() - ms * 1_000
 
@@ -552,6 +560,82 @@ defmodule BezgelorWorld.Zone.TickPhasesTest do
 
         assert Map.take(m, Map.keys(zeros)) == zeros
       end)
+    end
+
+    test "a slow tick names the long clean-ups of its process since the tick before, and only those",
+         %{zone: zone} do
+      previous = :erlang.system_monitor()
+
+      on_exit(fn ->
+        case previous do
+          {pid, options} when is_pid(pid) -> :erlang.system_monitor(pid, options)
+          _ -> :erlang.system_monitor(:undefined)
+        end
+      end)
+
+      monitor =
+        {BezgelorWorld.Telemetry.SysMonitor,
+         name: :tick_phases_sys_monitor,
+         enabled: true,
+         long_gc_ms: nil,
+         count_gc_ms: 1,
+         long_schedule_ms: nil}
+
+      start_supervised!(monitor)
+
+      attach(zone)
+      send(zone, {:hold, 3_000_000})
+
+      tick = fn ms ->
+        # The zone has done what it was sent before (its state is too large to ask for).
+        :ok = GenServer.call(zone, {:update_entity, 0}, 30_000)
+        flush_collections()
+
+        capture_log(fn ->
+          send(zone, {:creature_tick, ms, self()})
+          assert_receive :ticked, 10_000
+        end)
+      end
+
+      # Whatever building the list took is counted up to this tick.
+      tick.(45)
+      assert_receive {:slow_tick, _, _}
+
+      # Nothing since: nothing named.
+      refute tick.(45) =~ "clean-ups"
+      assert_receive {:slow_tick, %{full_gcs: 0, full_gc_ms: 0, small_gcs: 0, small_gc_ms: 0}, _}
+
+      send(zone, :clean_up)
+      send(zone, :clean_up)
+      tick.(0)
+      refute_received {:slow_tick, _, _}
+      # They were the fast tick's, not this one's.
+      refute tick.(45) =~ "clean-ups"
+      assert_receive {:slow_tick, %{full_gcs: 0}, _}
+
+      send(zone, :clean_up)
+      send(zone, :clean_up)
+      send(zone, :log_again)
+
+      assert tick.(45) =~
+               ~r/other messages \d+\.\d ms x\d+; long clean-ups: 2 full \d+ ms(, \d+ small \d+ ms)?\)/
+
+      assert_receive {:slow_tick, %{full_gcs: 2, full_gc_ms: ms}, _}
+      assert ms >= 2
+
+      # A monitor that starts again counts from nothing: what it says then is all new, never less than nothing.
+      :ok = stop_supervised(BezgelorWorld.Telemetry.SysMonitor)
+      start_supervised!(monitor)
+      send(zone, :clean_up)
+      tick.(45)
+      assert_receive {:slow_tick, %{full_gcs: 1, full_gc_ms: ms, small_gc_ms: small_ms}, _}
+      assert ms >= 1 and small_ms >= 0
+    end
+
+    test "a line with small clean-ups only names no full ones" do
+      cleanups = %{full_gcs: 0, full_gc_ms: 0, small_gcs: 3, small_gc_ms: 41}
+      line = TickPhases.line(51, 1, 45_000, List.duplicate(0, 8), 3, 5, nil, 0, cleanups)
+      assert line =~ "; long clean-ups: 3 small 41 ms)"
     end
 
     test "no counts while Zone.SlowMessages is off" do

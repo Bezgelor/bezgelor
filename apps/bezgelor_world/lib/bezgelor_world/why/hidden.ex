@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Why.Hidden do
   (the units the player's gates hide), the target, and the quest units nearby.
   """
 
+  alias BezgelorData.{Names, Tradeskills}
   alias BezgelorWorld.BugReport.Context
   alias BezgelorWorld.Quest.{Info, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
@@ -173,8 +174,11 @@ defmodule BezgelorWorld.Why.Hidden do
   defp make_true({@type_quest_objective, @not_equal, quest_id, index}, _log, _depth),
     do: {:while, nil, quest_id, "you have done #{step(quest_id, index)}"}
 
-  defp make_true({@type_objective_active, @equal, quest_id, index}, _log, _depth),
-    do: {:until, @on_step, quest_id, "you reach #{step(quest_id, index)}"}
+  defp make_true({@type_objective_active, @equal, quest_id, index}, log, _depth) do
+    if QuestLog.objective_complete?(log, quest_id, index),
+      do: {:while, nil, quest_id, "you have done #{step(quest_id, index)}"},
+      else: {:until, @on_step, quest_id, "you reach #{step(quest_id, index)}"}
+  end
 
   defp make_true({@type_objective_active, @not_equal, quest_id, index}, _log, _depth),
     do: {:until, @step_done, quest_id, "you finish #{step(quest_id, index)}"}
@@ -220,8 +224,9 @@ defmodule BezgelorWorld.Why.Hidden do
   end
 
   # The tracker's text without its markup: `$(creature=26072)` and `$creature=53147` become the
-  # creature's name (`$p(...)` its possessive), other `$...(...)` tokens and `<text ...>` tags go.
-  @doc "Quest tracker text without its markup (creature tokens become names). Also used by `Why.Objective`."
+  # creature's name (`$p(...)` its possessive), `$(item=6998)` and `$m(schematic=5707)` the item's (a
+  # schematic is named by what it makes), other `$...(...)` tokens and `<text ...>` tags go.
+  @doc "Quest tracker text without its markup (creature, item and schematic tokens become names). Also used by `Why.Objective`."
   @spec plain(String.t()) :: String.t()
   def plain(text) do
     text
@@ -229,6 +234,11 @@ defmodule BezgelorWorld.Why.Hidden do
       &Regex.replace(~r/\$(\w?)\(creature=(\d+)\)|\$creature=(\d+)/, &1, fn _, form, id, bare ->
         name = creature_name(String.to_integer(if id == "", do: bare, else: id))
         if form == "p", do: name <> "'", else: name
+      end)
+    )
+    |> then(
+      &Regex.replace(~r/\$\w?\((item|schematic)=(\d+)\)/, &1, fn _, kind, id ->
+        item_name(kind, String.to_integer(id))
       end)
     )
     |> then(&Regex.replace(~r/\$\w*\([^)]*\)/, &1, ""))
@@ -243,6 +253,15 @@ defmodule BezgelorWorld.Why.Hidden do
       _ -> "someone"
     end
   end
+
+  defp item_name("schematic", id) do
+    case Tradeskills.schematic(id) do
+      %{item2IdOutput: item_id} -> item_name("item", item_id)
+      nil -> "an item"
+    end
+  end
+
+  defp item_name("item", id), do: Names.text(Names.text_id(:item, id)) || "an item"
 
   # -- words -----------------------------------------------------------------------------------
 

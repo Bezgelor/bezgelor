@@ -124,6 +124,11 @@ defmodule BezgelorWorld.Handler.HousingHandler do
         refused(guid, reason, state)
         reply(packets, state)
 
+      # No residence yet (below the housing level): the item stays in the bags and the player is told.
+      {:error, :no_residence} ->
+        refused(guid, :no_residence, state)
+        reply([Housing.not_a_homeowner()], state)
+
       {:error, reason} ->
         refused(guid, reason, state)
         {:ok, state}

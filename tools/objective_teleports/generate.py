@@ -6,7 +6,8 @@ enter, ride, launch, go through or activate a teleporter, transporter, portal, t
 A step is covered when something in the server already moves the player there:
 
   * an Eldan teleporter (`eldan_teleporters.json`) whose pad stands within 30 units of one of the
-    objective's places (its map markers and its QuestDirection's markers, but not the direction's entry for
+    objective's places (those a `replace` record of `designed_quest_areas.json` gives it, else its map markers
+    and its QuestDirection's markers, but not the direction's entry for
     "anywhere else", zone 0, which is the way to the area: a lab's outer door, the quest hub);
   * a unit (captured creature or object spawn, or a designed spawn) within 30 units of those places whose
     Creature2 activate spell has a Teleport-type effect (Teleport, RapidTransport, HousingTeleport,
@@ -86,8 +87,8 @@ COMMENT = ("Quest steps that move the player where nothing in the client data do
            "'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or "
            "by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in "
            "the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; "
-           "`used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
-           "(degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the "
+           "`used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
+           "(degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the "
            "destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; "
            "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). "
            "objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.")
@@ -363,7 +364,12 @@ def main():
             return []
         return [qe[d['questDirectionEntryId%02d' % i]] for i in range(16) if d['questDirectionEntryId%02d' % i] in qe]
 
+    # A step done at a designed place instead of its own markers (designed_quest_areas.json, `replace`).
+    moved_steps = {a['objective_id']: a['world_locations'] for a in load('designed_quest_areas.json') if a.get('replace')}
+
     def places(o):
+        if o['ID'] in moved_steps:
+            return [(wl[i]['worldId'], pos(wl[i])) for i in moved_steps[o['ID']] if i in wl]
         ids = [o['worldLocationsIdIndicator%02d' % i] for i in range(4) if o['worldLocationsIdIndicator%02d' % i]]
         # A direction's entry for "anywhere else" (zone 0) is the way to the area (a lab's outer door, the quest
         # hub), not the step's own teleporter.

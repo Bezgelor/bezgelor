@@ -10,10 +10,8 @@ defmodule BezgelorWorld.Zone.TremorRidgeCages do
   for the player whose progress opened it.
   """
 
-  import Bitwise
-
   alias BezgelorProtocol.CreatureMovement
-  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Quest.{Info, QuestLog}
 
   @world 51
   @quest 4520
@@ -64,9 +62,16 @@ defmodule BezgelorWorld.Zone.TremorRidgeCages do
   defp quest(%QuestLog{quests: quests}), do: quests[@quest]
   defp quest(_), do: nil
 
-  defp bit_set?(%{state: state, checklist: checklist}, objective, bit)
-       when state in [1, 2, 3] and is_integer(objective) and is_integer(bit) and bit in 0..31,
-       do: (Map.get(checklist, objective, 0) &&& 1 <<< bit) != 0
+  # The bit as the client is sent it (`QuestLog.checklist_bit?/4`): the cage opens by the same one.
+  defp bit_set?(%{state: state} = entry, index, bit)
+       when state in [1, 2, 3] and is_integer(index) and is_integer(bit) and bit in 0..31 do
+    with {:ok, info} <- Info.get(@quest),
+         %{} = objective <- Enum.at(info.objectives, index) do
+      QuestLog.checklist_bit?(entry, objective, index, bit)
+    else
+      _ -> false
+    end
+  end
 
   defp bit_set?(_, _, _), do: false
 end

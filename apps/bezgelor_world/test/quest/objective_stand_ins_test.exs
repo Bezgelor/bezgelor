@@ -194,7 +194,7 @@ defmodule BezgelorWorld.Quest.ObjectiveStandInsTest do
             ObjectiveRules.follow_up_stand_in?(o),
             do: o.id
 
-      assert Enum.sort(every) == [6459, 13_062, 13_692, 21_182, 21_183]
+      assert Enum.sort(every) == [6459, 13_062, 21_182, 21_183]
       refute ObjectiveRules.follow_up_stand_in?(objective(3132, 4100))
       refute ObjectiveRules.follow_up_stand_in?(objective(9829, 18_799))
     end
@@ -465,11 +465,11 @@ defmodule BezgelorWorld.Quest.ObjectiveStandInsTest do
     EntityId.player(character_id)
   end
 
-  describe "follow_up: the scenes after a step of Secure Landing, Mutually Assured Destruction and Forging Ahead" do
+  describe "follow_up: the scenes after a step of Secure Landing and Forging Ahead" do
     # Each is a visible sequential step with nothing to use, the scene retail played once the step before it was
     # done: our design, not retail evidence (docs/design/designed-values.md, Quests).
     test "the audited rows have the follow_up shape" do
-      for {quest, objective} <- [{4676, 6459}, {5727, 13_692}, {10_425, 21_183}, {10_431, 21_182}] do
+      for {quest, objective} <- [{4676, 6459}, {10_425, 21_183}, {10_431, 21_182}] do
         o = objective(quest, objective)
         assert ObjectiveRules.follow_up_stand_in?(o), "#{quest} #{objective}"
         assert Info.sequential?(o) and not Info.hidden?(o) and not Info.optional?(o)
@@ -485,13 +485,14 @@ defmodule BezgelorWorld.Quest.ObjectiveStandInsTest do
       assert progress(info, 4676).state == QuestLog.state(:achieved)
     end
 
-    test "Mutually Assured Destruction: decrypting the Terraformer's data is followed by the escape" do
-      # 13414 the jetpack (done), 8545 decrypt (SucceedCSI on 24943), 13692 escape.
+    test "Mutually Assured Destruction: decrypting the Terraformer's data leaves the escape to its script" do
+      # 13414 the jetpack (done), 8545 decrypt (SucceedCSI on 24943), 13692 escape
+      # (`BezgelorWorld.Scripts.MutuallyAssuredDestruction`).
       info = quest_info([%{id: 5727, state: 1, flags: 0, objectives: [1, 0, 0], reset: nil}], 25)
       {info, out} = PlayerQuests.activated(info, 24_943)
       assert {5727, 1} in updates(out)
-      assert {5727, 2} in updates(out)
-      assert progress(info, 5727).state == QuestLog.state(:achieved)
+      refute {5727, 2} in updates(out)
+      assert progress(info, 5727).state == QuestLog.state(:accepted)
     end
 
     test "Forging Ahead: accessing the Thought Forge is followed by its activation" do

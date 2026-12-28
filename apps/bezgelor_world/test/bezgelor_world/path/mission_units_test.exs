@@ -1,0 +1,255 @@
+defmodule BezgelorWorld.Path.MissionUnitsTest do
+  @moduledoc """
+  The units a path mission needs stand in the world: as many as it counts (2450 excepted), and a beacon for each faction.
+
+    * Report 3533 (#3057): "RESCUE OP: Buried Treasure Seekers" (2303) counts six Lopp Burrows and the capture has five.
+      The same gap was in the cages of "Exotic Extraterrestrials" (1563, 1676), the Meteor Mashers of "Meteor
+      Demolisher" (1533, 1603), the album of "Lingering Night" (1851) and the panels of "Ikthian Probe Data" (3162).
+    * 57 Soldier missions of both factions have a beacon for each, shown to that faction only
+      (`BezgelorWorld.Zone.VisibilityGates`). The world data has one of the two.
+  """
+  use ExUnit.Case, async: true
+
+  alias BezgelorData.{Paths, Store}
+  alias BezgelorWorld.Path.Missions
+  alias BezgelorWorld.Zone.{Creatures, SpawnOverlap, VisibilityGates}
+
+  @worlds [22, 51, 426, 870, 990, 1061, 1387, 1421, 1634, 2979]
+  @dominion 166
+  @exile 167
+
+  # Assassinate, Demolition, Rescue, SWAT; a holdout.
+  @beacon_types [0, 4, 5, 6, 7]
+
+  setup_all do
+    worlds =
+      Map.new(@worlds, fn world ->
+        {:ok, defs, _designed} = Creatures.world_spawn_defs(world)
+        {kept, _dropped} = SpawnOverlap.reject_overlapping(defs, &Creatures.variant_key/1)
+        {world, Enum.group_by(kept, & &1.creature_id)}
+      end)
+
+    %{worlds: worlds}
+  end
+
+  defp world_of(mission) do
+    case Store.get_world_location(mission.worldLocation2Id00) do
+      {:ok, %{worldId: world}} -> world
+      _ -> nil
+    end
+  end
+
+  defp placed(worlds, world, creatures),
+    do: Enum.flat_map(creatures, &Map.get(worlds[world], &1, []))
+
+  defp dist(a, b),
+    do: a |> Enum.zip(b) |> Enum.map(fn {x, y} -> (x - y) ** 2 end) |> Enum.sum() |> :math.sqrt()
+
+  defp missions, do: Store.list(:path_missions)
+
+  # The square metres of the archive's sightings (x and z cut toward zero), by `{world, Creature2}`.
+  @sightings %{
+    # Lopp Burrow, Datacube creatures 7214 and 29085
+    {22, 39_625} => [
+      {3438, -4695},
+      {3229, -4902},
+      {3407, -4704},
+      {3444, -4718},
+      {3373, -4986},
+      {3355, -4865},
+      {3323, -4916},
+      {3389, -4927}
+    ],
+    # Photo Album, 7968
+    {51, 34_284} => [{3657, -2702}],
+    # Ikthian Data Panel, 6231 and 30355
+    {22, 53_122} => [
+      {-615, -3634},
+      {-623, -3579},
+      {-787, -3562},
+      {-742, -3518},
+      {-838, -3516},
+      {-597, -3406},
+      {-836, -3597}
+    ],
+    # Meteor Masher, 15957
+    {1421, 28_729} => [
+      {3862, -5663},
+      {3924, -5663},
+      {3966, -5709},
+      {3876, -5660},
+      {3944, -5672},
+      {3976, -5729}
+    ],
+    # Dustrunner Transit Cage, 3639
+    {1421, 28_868} => [
+      {3298, -5700},
+      {3343, -5709},
+      {3305, -5762},
+      {3351, -5719},
+      {3282, -5709},
+      {3295, -5753},
+      {3300, -5690},
+      {3319, -5714}
+    ]
+  }
+
+  test "the units of these missions stand on the archive's places", %{worlds: worlds} do
+    for {{world, creature}, seen} <- @sightings do
+      places =
+        for %{position: [x, _y, z]} <- placed(worlds, world, [creature]), do: {trunc(x), trunc(z)}
+
+      assert Enum.sort(places) == Enum.sort(seen), "creature #{creature} of world #{world}"
+    end
+  end
+
+  # "DEMOLITION: Transistor Tamperin'": its target 48878 has no Creature2 row.
+  @no_units [2450]
+
+  test "an activation mission has as many units as it counts", %{worlds: worlds} do
+    short =
+      for mission <- missions(),
+          world = world_of(mission),
+          is_map_key(worlds, world),
+          {kind, target} when kind in [:activate, :activate_checklist] <- [
+            Missions.driver(mission)
+          ],
+          creatures =
+            Enum.uniq([
+              Map.get(target, :creature2Id, 0)
+              | Paths.target_group_creatures(target.targetGroupId)
+            ]) -- [0],
+          units = length(placed(worlds, world, creatures)),
+          units < Missions.needed(target),
+          do: {mission.id, units, Missions.needed(target)}
+
+    assert Enum.sort(for {mission, _, _} <- short, do: mission) == @no_units, inspect(short)
+  end
+
+  test "the added cages and data panels stand in place of the map's own props", %{worlds: worlds} do
+    for {world, creature, count} <- [{1421, 28_868, 8}, {22, 53_122, 7}] do
+      units = placed(worlds, world, [creature])
+      props = for unit <- units, do: unit[:active_prop_id]
+      assert length(props) == count
+      assert Enum.all?(props, &(is_integer(&1) and &1 > 0)), inspect(props)
+      assert props == Enum.uniq(props)
+    end
+  end
+
+  test "a Soldier mission with a beacon placed has one for every faction that plays it", %{
+    worlds: worlds
+  } do
+    # pathMissionFactionEnum: 0 both, 1 the Exiles, 2 the Dominion.
+    players = %{0 => [@dominion, @exile], 1 => [@exile], 2 => [@dominion]}
+
+    without =
+      for %{pathTypeEnum: 0} = mission <- missions(),
+          world = world_of(mission),
+          is_map_key(worlds, world),
+          %{beacons: beacons} <- [Paths.soldier_mission(mission.id) || Paths.holdout(mission.id)],
+          standing = Enum.filter(beacons, &(placed(worlds, world, [&1]) != [])),
+          standing != [],
+          faction <- players[mission.pathMissionFactionEnum],
+          limited = VisibilityGates.faction_limited(%{creatures: units(standing)}),
+          MapSet.size(VisibilityGates.faction_hidden(limited, faction)) == length(standing),
+          do: {mission.id, faction}
+
+    assert without == []
+  end
+
+  # Units as the zone holds them, by unit id.
+  defp units(creature_ids) do
+    for {id, i} <- Enum.with_index(creature_ids, 1),
+        into: %{},
+        do: {i, %{entity: %{creature_id: id}}}
+  end
+
+  describe "a Soldier mission of both factions" do
+    # `{mission, world, the Dominion's beacon, the Exiles' beacon}` of each mission with such a pair.
+    defp beacon_pairs(worlds) do
+      for %{pathTypeEnum: 0, pathMissionTypeEnum: type} = mission <- missions(),
+          type in @beacon_types,
+          world = world_of(mission),
+          is_map_key(worlds, world),
+          %{beacons: [_, _] = beacons} <- [
+            Paths.soldier_mission(mission.id) || Paths.holdout(mission.id)
+          ],
+          %{18 => dominion, 19 => exile} <- [Map.new(beacons, &{visibility(&1), &1})],
+          do: {mission.id, world, dominion, exile}
+    end
+
+    defp visibility(creature) do
+      {:ok, row} = Store.get_creature_full(creature)
+      row.prerequisiteIdVisibility
+    end
+
+    test "has the beacon of each faction, on one spot", %{worlds: worlds} do
+      pairs = beacon_pairs(worlds)
+      assert length(pairs) >= 57
+      assert {2303, 22, 39_497, 39_496} in pairs
+
+      for {mission, world, dominion, exile} <- pairs,
+          ds = placed(worlds, world, [dominion]),
+          es = placed(worlds, world, [exile]) do
+        assert [[d], [e]] = [ds, es], "mission #{mission}: beacons #{dominion} and #{exile}"
+        assert dist(d.position, e.position) < 0.01, "mission #{mission}"
+        assert dist(d.rotation, e.rotation) < 0.001, "mission #{mission}"
+      end
+    end
+
+    test "the same holdout reports each Soldier's own beacon when they join" do
+      plan = Paths.holdout(3077)
+      creatures = units(plan.beacons)
+      limited = VisibilityGates.faction_limited(%{creatures: creatures})
+      assert MapSet.new(Map.values(limited)) == MapSet.new([@dominion, @exile])
+
+      z = %{
+        zone_creatures: %{creatures: creatures},
+        faction_limited: limited,
+        # A zone keeps the player's character as the schema's struct, which has no `[]`.
+        player_info: Map.new(limited, fn {id, f} -> {100 + id, %{character: %BezgelorDb.Schema.Character{faction_id: f}}} end)
+      }
+
+      state = %{
+        done: false,
+        participants: MapSet.new(Map.keys(z.player_info)),
+        plan: plan,
+        wave: 0,
+        mode: :initial_delay,
+        started_at: 0
+      }
+
+      for start <- Map.keys(limited), expected <- Map.keys(limited) do
+        player = 100 + expected
+        ctx = %BezgelorWorld.Script.Context{z: z, args: %{beacon: start}, state: state, now: 0}
+
+        assert [{:packet, ^player, %{unit_id: ^expected}}] =
+                 BezgelorWorld.Scripts.PathHoldout.on_signal({:join, player}, nil, ctx)
+      end
+    end
+
+    test "shows a player their own faction's beacon only", %{worlds: worlds} do
+      for {world, pairs} <- Enum.group_by(beacon_pairs(worlds), &elem(&1, 1)) do
+        creatures =
+          worlds[world] |> Map.values() |> List.flatten() |> Enum.map(& &1.creature_id) |> units()
+
+        limited = VisibilityGates.faction_limited(%{creatures: creatures})
+
+        hidden = fn faction ->
+          MapSet.new(
+            VisibilityGates.faction_hidden(limited, faction),
+            &creatures[&1].entity.creature_id
+          )
+        end
+
+        for {mission, _world, dominion, exile} <- pairs do
+          assert exile in hidden.(@dominion) and dominion not in hidden.(@dominion),
+                 "mission #{mission}"
+
+          assert dominion in hidden.(@exile) and exile not in hidden.(@exile),
+                 "mission #{mission}"
+        end
+      end
+    end
+  end
+end

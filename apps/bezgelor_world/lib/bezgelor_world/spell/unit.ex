@@ -28,10 +28,11 @@ defmodule BezgelorWorld.Spell.Unit do
   """
 
   alias BezgelorData.Store
+  alias BezgelorProtocol.CreatureView
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Spell.{Auras, CooldownModifier, PlayerProperties, ThreatControl}
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, ForcedAction, PlayerProperties, ThreatControl}
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -117,7 +118,7 @@ defmodule BezgelorWorld.Spell.Unit do
 
   @doc """
   Every player field `BezgelorWorld.Spell.Prerequisite`'s clauses read, from a
-  character record and the online caches: `:level, :race, :class, :faction,
+  character record and the online caches: `:level, :race, :class, :faction, :base_faction,
   :path` (the active path), `:quests` (empty; a zone's log goes in `extra`),
   `:achievements` and `:titles` (`Progress.PlayerCache`), `:tradeskills`,
   `:world_id, :world_zone_id` and `:character_id` (for ItemOnCharacter).
@@ -138,6 +139,7 @@ defmodule BezgelorWorld.Spell.Unit do
       race: Map.get(character, :race),
       class: Map.get(character, :class),
       faction: Map.get(character, :faction_id),
+      base_faction: Map.get(character, :faction_id),
       path: Map.get(character, :active_path) || 0,
       quests: QuestLog.new(),
       achievements: facts.achievements,
@@ -181,7 +183,8 @@ defmodule BezgelorWorld.Spell.Unit do
   @doc """
   The fields of a creature's unit (`from_creature/1`) that say whether a player or its pet can attack it
   (`Spell.Caster.damageable?/2`, `Faction.units_hostile?/2`), with the same values and none of the rest: for a
-  class pet's search, which builds no whole unit. A field those rules come to read belongs here too.
+  class pet's search, which builds no whole unit. A field those rules come to read belongs here too. What a
+  pet has of its owner's duel and match the zone adds to either (`Zone.Pets.with_owner_side/2`).
   """
   @spec target_fields(map()) :: map()
   def target_fields(%{entity: entity} = creature_state) do
@@ -200,9 +203,15 @@ defmodule BezgelorWorld.Spell.Unit do
       health: entity.health || 0,
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       evading?: (ai && ai.state == :evade) || false,
-      owner_guid: get_in(spawn_def, [:pet, :owner])
+      hurtable_pet?: BezgelorWorld.Zone.Pets.hurtable?(spawn_def[:pet]),
+      untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
+      owner_guid: owner_guid(spawn_def)
     }
   end
+
+  # The player a creature stands for: a class pet's owner, or whose Tether a placed anchor holds
+  # (Zone.TetherAnchors): between players the anchor is its caster's, so only their foes can break it.
+  defp owner_guid(spawn_def), do: get_in(spawn_def, [:pet, :owner]) || spawn_def[:tether_owner]
 
   @doc "A creature's current state needed to settle an already-rolled damage hit."
   @spec damage_impact_fields(map()) :: map()
@@ -213,6 +222,7 @@ defmodule BezgelorWorld.Spell.Unit do
       guid: entity.guid,
       type: :creature,
       creature_id: entity.creature_id,
+      yields?: is_number(get_in(creature_state, [:spawn_def, :yields_at])),
       health: entity.health || 0,
       shield: 0,
       cc_states: Auras.cc_states(auras),
@@ -238,6 +248,8 @@ defmodule BezgelorWorld.Spell.Unit do
       rotation: entity.rotation,
       hit_radius: spawn_def[:hit_radius] || hit_radius(entity.creature_id),
       creature_id: entity.creature_id,
+      # Keep the part CreatureView.shown_to?/2 reads, separate from a pet's owner_guid.
+      spawn_def: Map.take(spawn_def, [:only_for]),
       # The Creature2DisplayInfo it shows: its model times its swings (Spell.HitTiming).
       display_info: Map.get(entity, :display_info),
       # A vendor spawn (the designed service-NPC protection, Faction.units_hostile?/2).
@@ -252,6 +264,8 @@ defmodule BezgelorWorld.Spell.Unit do
       field_unit?: spawn_def[:field_unit] != nil,
       # A dug-in node that dug itself out and ran (Zone.Creatures.maybe_scurry/3): it dies as a crab.
       scurried?: Map.get(creature_state, :scurried) == true,
+      # One that gives up instead of dying (a script's `yields_at:`): no hit kills it.
+      yields?: is_number(spawn_def[:yields_at]),
       faction: faction,
       level: entity.level || 1,
       health: entity.health || 0,
@@ -289,10 +303,15 @@ defmodule BezgelorWorld.Spell.Unit do
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       # (true, or a list of the proxied Spell4 ids that wait: Spell.Caster)
       # So does an ore wurm (Zone.OreWurms): Spew Ore's points fall one after another, over 4.5 s.
+      # So does a pet with a rotation (Zone.Pets.pet_rotation/1): the clone's three slashes, 300 ms apart.
       delay_proxies:
         (case get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) do
-           [_ | _] = ids -> ids
-           flag -> flag == true or Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm)
+           [_ | _] = ids ->
+             ids
+
+           flag ->
+             flag == true or Map.has_key?(creature_state, :pet_rotation) or
+               Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm)
          end),
       # A creature script's opt-in: the Proxy rows that would cast these spells cast nothing, the script
       # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime,
@@ -321,11 +340,17 @@ defmodule BezgelorWorld.Spell.Unit do
       in_combat?:
         get_in(creature_state, [Access.key(:script_flags, %{}), :combat_prerequisites]) == true and
           BezgelorCore.AI.in_combat?(ai),
+      # Whether it fights, whatever its script says: not for Prerequisite 28 (Spell.AuraEffects `used_unit_cc?/4`).
+      fighting?: BezgelorCore.AI.in_combat?(ai),
       # A script's `invulnerable` flag: spells still take it (an interrupt lands), but their damage is dropped
       # before it is shown (Spell.Caster `damage_target/6`).
       invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,
       # A script's `untargetable` flag: no spell takes it as a target (`attackable?/1`).
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
+      # An Engineer's bot (`Zone.Pets`).
+      bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
+      # A class pet that can be hurt: a bot or the Esper's Geist (`Zone.Pets.hurtable?/1`).
+      hurtable_pet?: BezgelorWorld.Zone.Pets.hurtable?(spawn_def[:pet]),
       # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
       # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
@@ -334,6 +359,7 @@ defmodule BezgelorWorld.Spell.Unit do
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
       cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
       threat_control: ThreatControl.damage_auras(Map.get(creature_state, :auras, %{})),
+      deflected_chance: ForcedAction.deflected_chance(Map.get(creature_state, :auras, %{})),
       personal_damage_modifiers:
         Auras.personal_damage_modifiers(Map.get(creature_state, :auras, %{})),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).
@@ -342,8 +368,10 @@ defmodule BezgelorWorld.Spell.Unit do
       # Spells it is immune to (SpellImmunity auras: Spell.Caster).
       spell_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.spell_immunities(),
-      # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners).
-      owner_guid: get_in(spawn_def, [:pet, :owner]),
+      # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners). What the owner's duel and match
+      # say of the pet the zone adds, which knows the owner (`Zone.Pets.with_owner_side/2`).
+      # So does a player's Tether anchor (`owner_guid/1`).
+      owner_guid: owner_guid(spawn_def),
       # The residence a housing plug or house belongs to (prerequisites 182, 186, 260).
       residence_id: get_in(spawn_def, [:housing, :residence_id]),
       # Base interrupt armor (spawn stat 21, see Zone.Creatures) plus auras'.
@@ -376,11 +404,13 @@ defmodule BezgelorWorld.Spell.Unit do
   `BezgelorWorld.Zone.SceneProps`: the Skywatch hologram, the dead of a scene), nor a unit a
   script made `untargetable` (Gromka's Fire Totems: a cast meant for her is not spent on them), nor the unit a
   ground cast placed at its point (`BezgelorWorld.Spell.FieldUnit`).
+  Of the class pets, an Engineer's bots and the Esper's Geist can be attacked (`Zone.Pets.hurtable?/1`).
   """
   @spec attackable?(map()) :: boolean()
   def attackable?(%{scene_prop?: true}), do: false
   def attackable?(%{untargetable?: true}), do: false
   def attackable?(%{field_unit?: true}), do: false
+  def attackable?(%{hurtable_pet?: true}), do: true
 
   def attackable?(%{entity_type: type}),
     do:
@@ -392,6 +422,23 @@ defmodule BezgelorWorld.Spell.Unit do
       ]
 
   @doc """
+  May an area or a trap of `caster` take `unit`? Not one that is there for another player alone (`only_for` in its spawn
+  definition, `CreatureView.shown_to?/2`): a player is not sent it, and it would fight them unseen. A player's own units (a
+  pet) go by their owner. The damage of such a unit asks the same the other way round, `unit` the one who strikes. True for
+  every other unit, in one pattern match: a light unit has a `spawn_def` only for this.
+  """
+  @spec shown_to_caster?(map(), map()) :: boolean()
+  def shown_to_caster?(%{spawn_def: %{only_for: _}} = unit, caster) do
+    case caster do
+      %{type: :player, guid: guid} -> CreatureView.shown_to?(unit, guid)
+      %{owner_guid: owner} when owner != nil -> CreatureView.shown_to?(unit, owner)
+      _ -> true
+    end
+  end
+
+  def shown_to_caster?(_unit, _caster), do: true
+
+  @doc """
   The unit as an aura stores it, or as a delayed shield heal carries it: without `:creature_near?`, the zone's
   creature lookup. The zone gives an aura's caster a current lookup for each tick; a shield heal reads none.
   """
@@ -401,7 +448,7 @@ defmodule BezgelorWorld.Spell.Unit do
   # Client-side defaults for the creature's level (CreatureLevel x multipliers).
   @doc """
   The few fields of `from_creature/1` a hit test reads (`guid`, `position`, `hit_radius`,
-  `field_unit?`), equal to those of the whole unit, without its properties: for picking the
+  `field_unit?`, and `spawn_def` for a unit that is there for one player alone, `shown_to_caster?/2`), equal to those of the whole unit, without its properties: for picking the
   creatures a telegraph covers before building the whole unit of each. `hit_radius` is
   `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id; a spawn that gives
   its own (`:hit_radius` in its spawn def, a designed spawn's) keeps it.
@@ -410,12 +457,18 @@ defmodule BezgelorWorld.Spell.Unit do
   def light_from_creature(%{entity: entity} = creature_state, hit_radius) do
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
 
-    %{
+    light = %{
       guid: entity.guid,
       position: entity.position,
       hit_radius: spawn_def[:hit_radius] || hit_radius,
       field_unit?: spawn_def[:field_unit] != nil
     }
+
+    # (this runs for each creature near every cast: nothing is built for an ordinary one)
+    case spawn_def do
+      %{only_for: player} when player != nil -> Map.put(light, :spawn_def, %{only_for: player})
+      _ -> light
+    end
   end
 
   @doc """

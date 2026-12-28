@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Scripts.SnowblowerSuit do
   (80397), and set 1646 for the Exiles, whose button (83760) takes off the one of base 58803 (83529). Thayd has both
   suits, and an Exile in the first one had a button that took nothing off. Its bar stands in the action bar's place, so
   either button takes off either suit (docs/design/designed-values.md, "Snowblower Stoppage's suits").
+  When the work is done the suit comes off by itself: `BezgelorWorld.Scripts.SnowblowerSuitOff`.
   """
   use BezgelorWorld.Script, spell: [80_398, 83_760]
 

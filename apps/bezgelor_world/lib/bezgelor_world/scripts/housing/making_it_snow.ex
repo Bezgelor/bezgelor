@@ -21,9 +21,11 @@ defmodule BezgelorWorld.Scripts.Housing.MakingItSnow do
       with the cog, as the ball takes its last breath of snow);
     * a pile shrinks as it is vacuumed up and is gone with the last of it (0:24).
 
-  The client draws a stacking Scale once, however many stacks it has (as Wrathbone's Flamelings), so
-  the script sends the size of the ball and of the piles for each further stack (`size/2`), and a ball
-  nobody blew at for 60 s is taken for a new, small one.
+  Every breath of snow and every quarter taken from a pile stays an application of its own
+  (`BezgelorWorld.Spell.Auras`), by which the client draws the unit larger or smaller; the script keeps
+  the size so far (`size/2`) for a client that is sent the unit later. Each breath leaves the ball 60 s
+  after it was blown, so the ten of a full ball fall within a minute; a ball with none left is
+  replaced by a new, small one.
 
   Designed (docs/design/designed-values.md, "Housing plug challenges"): the places and number of the
   piles (`piles/0`) and how soon one comes back (`pile_ms/0`); the ball's place (`ball_spot/0`) and how
@@ -41,8 +43,7 @@ defmodule BezgelorWorld.Scripts.Housing.MakingItSnow do
 
   require Logger
 
-  alias BezgelorCore.EntityClock
-  alias BezgelorProtocol.Packets.World.{ServerEntityCommand, ServerUnitInUse}
+  alias BezgelorProtocol.Packets.World.ServerUnitInUse
   alias BezgelorWorld.Housing.PlugChallenges
   alias BezgelorWorld.Script.Context
 
@@ -113,13 +114,12 @@ defmodule BezgelorWorld.Scripts.Housing.MakingItSnow do
   def full, do: 10
 
   @doc """
-  The size sent for a unit with `stacks` of Inflate or Vacuumed, on top of the one the client draws by
-  itself: the spells' own factors (Spell4Effects 18: 1.334 and 0.667). The ball grows no more than
-  ten times in all (a guess).
+  The size of a unit with `stacks` of Inflate or Vacuumed, as the client draws it: the spells' own
+  factor (Spell4Effects 18: 1.334 and 0.667) for each, and no more than ten times (the client's
+  limit, 0x1405b9160).
   """
-  def size(_spell, stacks) when stacks <= 1, do: 1.0
-  def size(@inflate, stacks), do: min(:math.pow(1.334, stacks), 10.0) / 1.334
-  def size(@vacuumed, stacks), do: :math.pow(0.667, stacks - 1)
+  def size(@inflate, stacks), do: min(:math.pow(1.334, stacks), 10.0)
+  def size(@vacuumed, stacks), do: :math.pow(0.667, stacks)
 
   @doc "Spell4 77914, Vacuumed: a pile's quarter gone."
   def vacuumed, do: @vacuumed
@@ -271,9 +271,10 @@ defmodule BezgelorWorld.Scripts.Housing.MakingItSnow do
     sizes =
       cond do
         blown == s.blown -> []
-        # The client took the size of every stack off a ball it had drawn once: a new one lies there.
+        # Its last breath is gone: a new one lies there, small for a client that came later too, which was
+        # sent the size and none of the breaths to take off.
         blown == 0 -> [{:despawn, {:spawned, :ball}} | ball_actions(ctx)]
-        true -> [set_size(ball, size(@inflate, blown))]
+        true -> [{:keep_scale, ball, size(@inflate, blown)}]
       end
 
     use =
@@ -297,18 +298,9 @@ defmodule BezgelorWorld.Scripts.Housing.MakingItSnow do
     {for(
        {pile, stacks} <- now,
        s.vacuumed[pile] != stacks,
-       do: set_size(pile, size(@vacuumed, stacks))
+       do: {:keep_scale, pile, size(@vacuumed, stacks)}
      ), %{s | vacuumed: now}}
   end
-
-  defp set_size(unit, size),
-    do:
-      {:packet, :players,
-       %ServerEntityCommand{
-         guid: unit,
-         time: EntityClock.now(),
-         commands: [%{type: :set_scale, scale: size, blend: true}]
-       }}
 
   defp in_use(ctx, players, in_use),
     do: for(p <- players, do: {:packet, p, %ServerUnitInUse{unit_id: ctx.owner, in_use: in_use}})
@@ -411,6 +403,13 @@ defmodule BezgelorWorld.Scripts.Housing.IceCrystalTranslocator do
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  # Started without this unit (the client's Start or Retry, a share): as its use does.
+  @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: id}, _ctx),
+    do: if(id == MakingItSnow.challenge(), do: [{:timer, {:held, player}, 0}], else: :ok)
+
+  def on_signal(_name, _data, _ctx), do: :ok
 
   # Started (not on cooldown, on its plot): the device, and the field hears of it.
   @impl true

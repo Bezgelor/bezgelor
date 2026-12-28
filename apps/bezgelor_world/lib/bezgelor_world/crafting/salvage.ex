@@ -38,6 +38,10 @@ defmodule BezgelorWorld.Crafting.Salvage do
   source (481383, 521656, 521657), and the chances are those of the archived
   item pages (`core/3`).
 
+  **Rune Fragments.** Gear of power level 10 and above can also hold one Rune Fragment, of the highest
+  fragment level it reaches. WildStar: Reloaded's notes name salvage as a source; the chances are an estimate
+  (`fragment/2`).
+
   Salvaging is one atomic order like a craft: the item (one of a stack) goes,
   the materials arrive in the supply satchel while it has room and in the bags
   after, and nothing changes if the bags have no room for the rest.
@@ -64,6 +68,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
   alias BezgelorData.Store
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
+  alias BezgelorDb.Schema.CharacterCurrency
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.ServerCombatReward
@@ -163,7 +168,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
       {primary, count * multiplier},
       if(secondary && rand.() < @secondary_chance, do: {secondary, multiplier}),
       if(rare && rand.() < @rare_chance, do: {rare, multiplier}),
-      if(core = holds_core?(type) && core(tier_for_level(level), quality, rand.()), do: {core, multiplier})
+      if(core = gear?(type) && core(tier_for_level(level), quality, rand.()), do: {core, multiplier}),
+      if(fragment = gear?(type) && fragment(level, rand.()), do: {fragment, multiplier})
     ]
     |> Enum.reject(&is_nil/1)
   end
@@ -189,7 +195,35 @@ defmodule BezgelorWorld.Crafting.Salvage do
   defp core_chances(@excellent), do: {0.15, 0.01}
   defp core_chances(_good_or_lower), do: {0.11, 0.0}
 
-  defp holds_core?(type), do: type != @decor and Data.salvage_type?(type)
+  # The Rune Fragments (Item2 78096 to 78103): the least power level of the gear that gives one, which is the
+  # fragment's own power level, and the chance.
+  @fragments [
+    {120, 78_103, 0.06},
+    {100, 78_102, 0.06},
+    {80, 78_101, 0.06},
+    {50, 78_100, 0.06},
+    {40, 78_099, 0.05},
+    {30, 78_098, 0.08},
+    {20, 78_097, 0.10},
+    {10, 78_096, 0.10}
+  ]
+
+  @doc """
+  The Rune Fragment a piece of gear of a power level gives for a roll in [0, 1), or nil: the one of the highest
+  fragment level the gear reaches, none below level 10. The chances are an estimate from the archived item pages
+  (docs/design/designed-values.md, "Salvage").
+  """
+  @spec fragment(integer() | nil, float()) :: non_neg_integer() | nil
+  def fragment(level, roll) when is_integer(level) do
+    case Enum.find(@fragments, fn {least, _id, _chance} -> level >= least end) do
+      {_least, id, chance} when roll < chance -> id
+      _ -> nil
+    end
+  end
+
+  def fragment(_level, _roll), do: nil
+
+  defp gear?(type), do: type != @decor and Data.salvage_type?(type)
 
   @doc "The quality's salvage crit chance (ItemQuality.salvageCritChance)."
   @spec crit_chance(non_neg_integer()) :: float()
@@ -232,7 +266,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
   satchel packets) or `{:error, reason}` (`:no_item`, `:not_in_bags`,
   `:not_salvageable`, `:item_inventory_full`, `:level_too_low` for a loot bag
   above the character's level, `:not_openable` for a loot bag with no designed
-  contents).
+  contents, `:currency_full` for a loot bag whose currency the wallet can't hold
+  in full).
   """
   @spec salvage(map(), term(), keyword()) :: {:ok, [struct()], [{non_neg_integer(), pos_integer()}]} | {:error, atom()}
   def salvage(%{id: cid} = character, guid, opts \\ []) do
@@ -250,6 +285,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
              omnibits = Map.get(pay, :omnibits, 0),
              model = remove_one(model, item),
              {:ok, model, satchel2} <- add_yield(model, satchel, yield),
+             :ok <- wallet_room(cid, currencies),
              {:ok, credit_packets} <- pay_out(cid, credits),
              {:ok, token_packets} <- pay_tokens(cid, tokens),
              {:ok, currency_packets} <- pay_currencies(cid, currencies),
@@ -362,14 +398,30 @@ defmodule BezgelorWorld.Crafting.Salvage do
   defp bag_yield(%{chest: chest} = bag, _cid, rand),
     do: {:ok, LootBags.open_chest(chest, rand), Map.put(bag, :account_items, chest.account_items)}
 
-  # One roll: one kind of item, no currency (the Winterfest packs, the Proto-Bow Collection)
+  # One roll: one kind of item, no currency (the Winterfest packs, the Proto-Bow Collection, the class weapon chests)
   defp bag_yield(%{pick: pick} = bag, cid, rand) do
     case BezgelorDb.Characters.get_character(cid) do
       %{class: class, level: level} ->
-        {:ok, LootBags.roll_pick(pick, %{class: class, level: level}, rand), bag}
+        case LootBags.roll_pick(pick, %{class: class, level: level}, rand) do
+          [] -> {:error, :not_openable}
+          items -> {:ok, items, bag}
+        end
 
       _ ->
         {:error, :not_openable}
+    end
+  end
+
+  # A dye crate: the dye goes to the bags as an item, so an opened crate always leaves something, also when the
+  # account knows the dye. With no dye to give, the crate is refused and stays.
+  defp bag_yield(%{dye: {:item, quality}} = bag, _cid, rand) do
+    case Unlocks.crate_dyes(quality) do
+      dyes when map_size(dyes) == 0 ->
+        {:error, :not_openable}
+
+      dyes ->
+        entry = dyes |> Map.keys() |> Enum.sort() |> LootBags.roll_dye(rand)
+        {:ok, [{Map.fetch!(dyes, entry), 1}], %{bag | dye: nil}}
     end
   end
 
@@ -423,7 +475,6 @@ defmodule BezgelorWorld.Crafting.Salvage do
 
     pool =
       case spec do
-        :any -> Unlocks.learnable_entry_ids()
         {:named, ramps} -> for ramp <- ramps, entry = Unlocks.entry_for_ramp(ramp), do: entry
         {:cost, cost} -> Unlocks.learnable_entry_ids(cost)
       end
@@ -443,6 +494,24 @@ defmodule BezgelorWorld.Crafting.Salvage do
           {:ok, packets ++ [ServerChat.system("You learned the dye #{Unlocks.dye_name(entry)}.")], entry}
         end
     end
+  end
+
+  # The most a wallet column (a 32-bit integer) holds, for a currency with no cap of its own
+  @wallet_max 2_147_483_647
+
+  # Every currency of the bag must fit whole; asked before anything is paid, so a refused item stays and
+  # no gain is logged (designed). The writer was drained when the transaction began.
+  defp wallet_room(_cid, []), do: :ok
+
+  defp wallet_room(cid, currencies) do
+    held = BezgelorDb.Inventory.money(cid, flush_pending: false)
+
+    fits? = fn {type, amount} ->
+      info = CharacterCurrency.currency_info(BezgelorDb.Inventory.currency_field(type))
+      Map.get(held, type, 0) + amount <= (info[:max] || @wallet_max)
+    end
+
+    if Enum.all?(currencies, fits?), do: :ok, else: {:error, :currency_full}
   end
 
   # Character currencies by CurrencyType id (a voucher's): each is told to the client at its new total

@@ -67,10 +67,34 @@ defmodule BezgelorWorld.Zone.VanityPets do
 
   def follow_distance, do: @follow_distance
   def recalculate_distance, do: @recalculate_distance
+  def teleport_distance, do: @teleport_distance
 
   @doc "The speed (m/s) at which a pet walks a leg of `distance` metres."
-  @spec speed(float()) :: float()
-  def speed(distance), do: (distance * 1000 / @leg_ms) |> max(@min_speed) |> min(@max_speed)
+  @spec speed(float(), pos_integer()) :: float()
+  def speed(distance, leg_ms \\ @leg_ms), do: (distance * 1000 / leg_ms) |> max(@min_speed) |> min(@max_speed)
+
+  @doc """
+  What a follower who stands at `here` does about an owner at `owner_position`: nil (near enough), `{:walk, to, speed}`,
+  or `{:place, to}` (too far away to walk). A pet's own rule, and that of a quest's companion
+  (`BezgelorWorld.Scripts.QuestCompanions`), who looks at the owner more often and so has a shorter `leg_ms`.
+  """
+  @spec leg({float(), float(), float()}, {float(), float(), float()}, pos_integer()) ::
+          nil | {:walk, {float(), float(), float()}, float()} | {:place, {float(), float(), float()}}
+  def leg(here, owner_position, leg_ms \\ @leg_ms) do
+    distance = distance(here, owner_position)
+
+    cond do
+      distance < @recalculate_distance ->
+        nil
+
+      distance > @teleport_distance ->
+        {:place, beside(owner_position, here)}
+
+      true ->
+        to = beside(owner_position, here)
+        {:walk, to, speed(distance(here, to), leg_ms)}
+    end
+  end
 
   @doc """
   A new pet for `owner` (`%{guid, position, rotation, faction}`) of `creature_id`,
@@ -137,14 +161,12 @@ defmodule BezgelorWorld.Zone.VanityPets do
   def follow(pet, owner_position, now) do
     pet = %{pet | next_follow_at: now + @follow_interval_ms}
     here = position(pet, now)
-    distance = distance(here, owner_position)
 
-    cond do
-      distance < @recalculate_distance ->
+    case leg(here, owner_position) do
+      nil ->
         {pet, []}
 
-      distance > @teleport_distance ->
-        target = beside(owner_position, here)
+      {:place, target} ->
         pet = %{pet | from: target, to: target, started_at: now, arrives_at: now}
 
         place = [
@@ -155,10 +177,8 @@ defmodule BezgelorWorld.Zone.VanityPets do
 
         {pet, [{:all, command(pet, place)}]}
 
-      true ->
-        target = beside(owner_position, here)
+      {:walk, target, speed} ->
         path = [here, target]
-        speed = speed(distance(here, target))
         duration = round(distance(here, target) / speed * 1000)
         rotation = CreatureMovement.path_end_rotation(path, here, pet.rotation)
         pet = %{pet | from: here, to: target, started_at: now, arrives_at: now + duration, rotation: rotation}

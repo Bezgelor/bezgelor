@@ -2,6 +2,7 @@ defmodule BezgelorPortalWeb.Admin.MatchingLiveTest do
   use BezgelorPortalWeb.AdminLiveCase, async: false
 
   alias BezgelorDb.Authorization
+  alias BezgelorWorld.Group
   alias BezgelorWorld.Matching.{Core, Manager, Match, Roles, Rules}
   alias BezgelorWorld.Portal
 
@@ -38,8 +39,13 @@ defmodule BezgelorPortalWeb.Admin.MatchingLiveTest do
   end
 
   # Two solo requests waiting (queued 12 s ago), a proposal for a third player
-  # who asked not to find others, and a running match of two more.
+  # who asked not to find others, and a running match of two more. The two are a
+  # real group: the finder's one-second tick takes a member who is not in the
+  # match's group out of the match. Returns the group's id.
   defp seed(map) do
+    {:ok, group_id} = Group.Manager.form_group([10, 11], 10)
+    on_exit(fn -> for cid <- [10, 11], do: Group.Manager.leave_group(cid, group_id) end)
+
     :sys.replace_state(Manager, fn state ->
       now = System.monotonic_time(:millisecond)
       level = max(map.min_level, 1)
@@ -55,12 +61,15 @@ defmodule BezgelorPortalWeb.Admin.MatchingLiveTest do
 
       {core, effects} = Core.force_match(core, [player(10, 1, "Bruiser", level), player(11, 3, "Sparkle", level)], map.id, now)
       [{:form_match, match_id}] = Enum.filter(effects, &match?({:form_match, _}, &1))
-      {core, _} = Match.ready(core, match_id, 77, {map.world_id, 4242}, now)
+      {core, _} = Match.ready(core, match_id, group_id, {map.world_id, 4242}, now)
+      # the tick's own check, so that a test shows here what a tick would do to it
+      {core, _} = Match.group_check(core, &Group.Manager.group_id/1, now)
 
       %{state | core: core}
     end)
 
     Manager.sync()
+    group_id
   end
 
   test "lists the queued players with their roles, match type, map and wait", %{conn: conn, map: map} do
@@ -104,7 +113,7 @@ defmodule BezgelorPortalWeb.Admin.MatchingLiveTest do
   end
 
   test "shows a match: members with roles, instance, group, closing", %{conn: conn, map: map} do
-    seed(map)
+    group_id = seed(map)
     [match] = Map.values(Manager.state().matches)
 
     {:ok, view, _html} = live(conn, ~p"/admin/matching")
@@ -112,7 +121,7 @@ defmodule BezgelorPortalWeb.Admin.MatchingLiveTest do
     assert has_element?(view, "#match-#{match.id}", "Bruiser")
     assert has_element?(view, "#match-#{match.id}", "Sparkle")
     assert has_element?(view, "#match-#{match.id}", "#{map.world_id}/4242")
-    assert has_element?(view, "#match-#{match.id}", "77")
+    assert has_element?(view, "#match-#{match.id}", to_string(group_id))
     assert has_element?(view, "#match-#{match.id}", "in_progress")
   end
 

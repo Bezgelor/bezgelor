@@ -48,7 +48,12 @@ defmodule BezgelorWorld.Zone.SpawnDefsHotLoadTest do
   # The modules the build reads but the list's own code is not: a hot load of one of them must not
   # leave a list built by the old code under a key that still looks current.
   test "a change to a module the build reads gives a new generation", %{tmp_dir: dir} do
-    for module <- [BezgelorWorld.Quest.Relations, BezgelorData.Names, BezgelorData] do
+    for module <- [
+          BezgelorWorld.Quest.Relations,
+          BezgelorData.Names,
+          BezgelorData.SingleUnits,
+          BezgelorData
+        ] do
       path = List.to_string(:code.which(module))
       before = SpawnDefs.generation()
       on_exit(fn -> HotLoad.apply([{module, path}], reset_caches: false) end)

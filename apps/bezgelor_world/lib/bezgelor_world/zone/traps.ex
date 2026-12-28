@@ -6,12 +6,15 @@ defmodule BezgelorWorld.Zone.Traps do
     * **Placed** (`summon/4`): the trap's Creature2 where the effect landed, facing as its owner,
       on the owner's faction and level, as the entity type its Creature2 `CreationTypeEnum` names;
       it never wanders, aggroes or comes back.
-    * **Armed** after the row's delay, it watches its reach every creature tick (`tick/3`): the
+    * **Armed** after the row's delay, it watches its reach every creature tick (`tick/5`): the
       first unit the owner may hurt within it (`Spell.Caster.damageable?/2`, the nearest) sets it
-      off, when it meets the trap's prerequisite (`dataBits05`: not a class pet, for Tether Mine).
+      off, when it meets the trap's prerequisite (`dataBits05`: not a class pet, for Tether Mine). A
+      trap whose spell is for allies (`for: :allies`: Mirage, Rejuvenator) watches for the nearest
+      unit the owner may heal instead (`Spell.SupportEffects.healable?/2`), the owner included.
       The owner casts the trap's spell at that unit, placed at the trap
       (`ground_position`), from the trap (`origin_unit`: a Tether it lands is anchored on it,
-      `Spell.Tether`), parented to the spell that placed it.
+      `Spell.Tether`), parented to the spell that placed it. A pickup (`Spell.Traps.pickup?/1`: the
+      Stalker's Suit Power Spark) is set off by its owner alone, never by a foe.
     * **Spent** once it went off: it goes off no more, and stays while what its spell put on the
       unit lasts (the longest `durationTime` of the spell's effects: Tether Mine's 7.5 s Tether),
       so the tether has its anchor.
@@ -26,6 +29,10 @@ defmodule BezgelorWorld.Zone.Traps do
 
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Zone.Creatures
+
+  @typedoc "Who sets a trap off, from its owner, position, radius and prerequisite (`tick/5`)."
+  @type finder :: (non_neg_integer(), tuple(), float(), non_neg_integer() ->
+                     non_neg_integer() | nil)
 
   @doc "The zone's traps (`%{guid => trap}`)."
   @spec traps(map()) :: %{non_neg_integer() => map()}
@@ -83,14 +90,21 @@ defmodule BezgelorWorld.Zone.Traps do
   @doc """
   Every trap's tick: an expired trap goes; an armed one whose reach holds a foe of its owner goes
   off. `foe.(owner, position, radius, prerequisite)` is the guid of the nearest unit the owner may
-  hurt within `radius` of `position` that meets the trap's `prerequisite`, or nil. Returns the
-  state and the casts (`{owner_guid, request}`) for the zone to run with the owners' casters.
+  hurt within `radius` of `position` that meets the trap's `prerequisite`, or nil. A pickup asks
+  `collector` instead, with the same arguments: the owner's own guid when it is there to collect
+  it, or nil. A trap for allies asks `ally` unless it is a pickup. Returns the state and the casts (`{owner_guid, request}`) for the zone to run with
+  the owners' casters.
   """
-  @spec tick(map(), integer(), (non_neg_integer(), tuple(), float(), non_neg_integer() ->
-                                  non_neg_integer() | nil)) ::
-          {map(), [{non_neg_integer(), map()}]}
-  def tick(state, now, foe) do
+  @spec tick(map(), integer(), finder(), finder(), finder()) :: {map(), [{non_neg_integer(), map()}]}
+  def tick(state, now, foe, collector \\ &no_target/4, ally \\ &no_target/4) do
     Enum.reduce(traps(state), {state, []}, fn {guid, trap}, {state, casts} ->
+      finder =
+        cond do
+          Map.get(trap, :pickup, false) -> collector
+          Map.get(trap, :for) == :allies -> ally
+          true -> foe
+        end
+
       cond do
         is_integer(trap.expires_at) and trap.expires_at <= now ->
           {remove(state, guid), casts}
@@ -98,7 +112,7 @@ defmodule BezgelorWorld.Zone.Traps do
         trap.armed_at > now or Map.get(trap, :spent, false) ->
           {state, casts}
 
-        target = foe.(trap.owner, trap.position, trap.radius, Map.get(trap, :prerequisite, 0)) ->
+        target = set_off_by(trap, finder) ->
           Logger.debug("[Traps] trap #{guid} of #{trap.owner} went off on #{target}")
           {spent(state, guid, now), casts ++ [{trap.owner, request(trap, target)}]}
 
@@ -107,6 +121,11 @@ defmodule BezgelorWorld.Zone.Traps do
       end
     end)
   end
+
+  defp no_target(_owner, _position, _radius, _prerequisite), do: nil
+
+  defp set_off_by(trap, finder),
+    do: finder.(trap.owner, trap.position, trap.radius, Map.get(trap, :prerequisite, 0))
 
   # It went off: it stays, spent, while its spell's effects last (none: it goes now).
   defp spent(state, guid, now) do

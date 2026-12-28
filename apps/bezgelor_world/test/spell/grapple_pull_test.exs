@@ -140,16 +140,18 @@ defmodule BezgelorWorld.Spell.GrapplePullTest do
     assert @root in cc_states(timed, target.guid)
   end
 
-  test "the Root lasts 1200 ms after the pull lands, not from the cast (Root at 532 ms, Pull at 266 ms)" do
+  test "the Root lands at its own 532 ms, after the pull (266 ms), for 1200 ms" do
     unit = player()
     target = creature(ahead(15.0))
 
     timed = run(%{spell4_base_id: @grapple, target_id: target.guid}, unit, [target])
 
-    assert [duration] =
-             for({_t, {:apply_aura, g, %{cc_state: @root, duration: d}}} <- timed, g == target.guid, do: d)
-
-    assert duration == 1_200 + (532 - 266)
+    assert [{532, 1_200}] =
+             for(
+               {t, {:apply_aura, g, %{cc_state: @root, duration: d}}} <- timed,
+               g == target.guid,
+               do: {t, d}
+             )
   end
 
   test "Grapple pulls nothing when the target's interrupt armor blocks the Pull" do

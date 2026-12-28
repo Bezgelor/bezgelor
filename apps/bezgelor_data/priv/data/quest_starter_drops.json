@@ -806,9 +806,9 @@
    "quest_id": 9476,
    "item_id": 42284,
    "creature_ids": [
-    42806
+    52295
    ],
-   "basis": "Jabbithole item page heart-of-elyona-the-mad-42284 (snapshot 2017-09-02T13:25:17Z) lists creature 42806 in its Dropped-by table",
+   "basis": "Datacube https://datacube.nexus/#/creatures/22134 (the Jabbithole archive), Elyona the Mad: 6,355 of them from her; its item page heart-of-elyona-the-mad-42284 maps only to the Invisible Loot Unit 42806",
    "provenance": "reference"
   },
   {

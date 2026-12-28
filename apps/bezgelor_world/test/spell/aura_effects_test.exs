@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorProtocol.ClientOracle
-  alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Spell.{Auras, Caster, PlayerProperties}
   alias BezgelorWorld.Test.SpellPacketDecode
 
   @pos {100.0, 0.0, 100.0}
@@ -211,13 +211,22 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     refute BezgelorWorld.Spell.Prerequisite.met?(36425, player(7, vitals: %{9 => 20.0}))
   end
 
-  # Damage cancels stealth only with the AMP 59389 ("Stalker - Utility - C7 -
-  # T3": the proc's caster prerequisite 31325); casting breaks it per spell.
-  test "Stealth On: a stealth aura until removed; the damage-cancel proc needs its AMP" do
-    stalker = player(5)
-    landed = for {_, a} <- auras(run(%{spell4_id: 38784}, stalker)), do: a
-    assert Enum.any?(landed, &(&1[:stealth] == true and &1.duration == 0))
+  # The Assassin AMP 59389 ("Stalker - Utility - C7 - T3") swaps the stealth row damage breaks
+  # (83834, dataBits02 0) for one it does not (95774, 1), and adds the 3 s damage-cancel proc.
+  test "Stealth On: a stealth aura until removed, which damage breaks without the Assassin AMP" do
+    landed = for {_, a} <- auras(run(%{spell4_id: 38784}, player(5))), do: a
+
+    assert [%{effect_id: 83_834, duration: 0, breaks_on_damage: true}] =
+             Enum.filter(landed, & &1[:stealth])
+
     refute Enum.any?(landed, &match?(%{proc: %{trigger: 16}}, &1))
+
+    with_amp = for {_, a} <- auras(run(%{spell4_id: 38784}, player(5, auras: [59_389]))), do: a
+
+    assert [%{effect_id: 95_774, duration: 0, breaks_on_damage: false}] =
+             Enum.filter(with_amp, & &1[:stealth])
+
+    assert Enum.any?(with_amp, &match?(%{proc: %{trigger: 16}, duration: 3_000}, &1))
   end
 
   # AggroImmune (77): the holoring speed boost (82414, 8.8 s, targetFlags 1) keeps creatures
@@ -295,10 +304,50 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert Enum.any?(actions, &match?({:remove_auras, 0x4000_0001, {:spell_class, 36}, :dispelled, [limit: 1]}, &1))
   end
 
+  # The event Dematerialize's Tier 4 proc listens for (GitHub #2911). Arcane Shock dispels whatever its
+  # target is under, so it shows the check that there was a buff to take. 4 is of spellClass 36, 110 is not.
+  test "a player's purge lands only when the target is under a dispellable buff" do
+    for {under, landed} <- [{[4], 1}, {[4, 110], 1}, {[110], 0}, {[], 0}] do
+      actions = run(%{spell4_id: 46160}, player(7), [creature(1, %{auras: under})])
+
+      assert Enum.count(
+               actions,
+               &match?(
+                 {:purge_landed, 0x2000_0001, 0x4000_0001, %{spell4_id: 46160, root_spell4_id: 46160}},
+                 &1
+               )
+             ) == landed,
+             "under #{inspect(under, charlists: :as_lists)}"
+    end
+  end
+
   test "Quantum Cascade's tier 8 removal stops the target's casts of its base (SpellForceRemoveChanneled)" do
     mob = creature(1)
     actions = run(%{spell4_id: 81_649, target_id: mob.guid, user_initiated: false}, player(5), [mob])
     assert Enum.any?(actions, &match?({:stop_casts, _, {:spell4_base, 26_061}, 81_649}, &1)), inspect(actions, limit: 20)
+  end
+
+  # 31322 (Settler "Physical Resistance" station buff) puts its aura on (row 58036, level 9 and below)
+  # and then has a SpellForceRemove of Spell4Base 17703, its own base (row 85279). Replayed in order on
+  # the holder, the buff this cast put on stays: only older casts of the base go.
+  test "a buff that force-removes its own base keeps what this cast put on (Settler 31322)" do
+    settler = player(1)
+    actions = run(%{spell4_id: 31_322}, settler) |> landed()
+
+    assert [{guid, aura} | _] = for({:apply_aura, g, %{spell4_id: 31_322} = a} <- actions, do: {g, a})
+    assert guid == settler.guid
+
+    assert [opts] = for({:remove_auras, ^guid, {:spell4_base, 17_703}, :removed, opts} <- actions, do: opts)
+    assert aura.effect_unique_id in opts[:keep]
+
+    held =
+      Enum.reduce(actions, %{}, fn
+        {:apply_aura, ^guid, a}, held -> held |> Auras.add(a, 0) |> elem(0)
+        {:remove_auras, ^guid, selector, reason, opts}, held -> held |> Auras.remove(selector, reason, opts) |> elem(0)
+        _, held -> held
+      end)
+
+    assert Enum.any?(Map.values(held), &(&1.spell4_id == 31_322))
   end
 
   test "Artillerybot summons its pet (the Exile model, by faction prerequisite)" do
@@ -458,7 +507,8 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
       aura = dot_on(mob)
       sleeper = player(2, guid: 0x2000_0009) |> Map.put(:cc_states, [1]) |> Map.put(:faction, 171)
 
-      assert [{0x2000_0009, {:cc_mask, 0b10}, _}] = wakes(Caster.periodic_tick(aura, sleeper))
+      # (a player deflects about one hit in twenty, and a deflected tick wakes nobody)
+      assert [{0x2000_0009, {:cc_mask, 0b10}, _}] = wakes(Caster.periodic_tick(aura, sleeper, no_deflect: true))
     end
 
     test "a tick an absorb takes whole wakes no one (designed)" do

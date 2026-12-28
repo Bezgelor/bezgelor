@@ -2,59 +2,112 @@ defmodule BezgelorProtocol.CustomizationTest do
   @moduledoc """
   A look holding a value its race and sex cannot wear (no CharacterCustomization
   row names it) is kept to one they can, at creation and in the character list,
-  so the body keeps its face, skin and ears (BezgelorProtocol.Customization).
+  so the body keeps its face, skin and ears (BezgelorProtocol.Customization). A label the
+  race, sex and faction's index does not have is not stored at creation, for any body, and is
+  logged. Expected values come
+  from the client tables (`BezgelorProtocol.CustomizationReference`, which reads the JSON on
+  its own).
   """
   use BezgelorDb.DataCase
 
+  import ExUnit.CaptureLog
+
   alias BezgelorDb.Characters
   alias BezgelorProtocol.{Customization, PacketReader, PacketWriter}
+  alias BezgelorProtocol.CustomizationReference, as: Ref
   alias BezgelorProtocol.Handler.CharacterCreateHandler
 
-  # Aurin (race 4), female (sex 1).
-  @aurin 4
-  @female 1
-  # CharacterCreation 511: Exile Aurin Spellslinger, female, Novice start.
-  @aurin_spellslinger 511
-  # The labels a creation screen sends for an Aurin woman: Face Style 1, Skin Color 2,
-  # Hair Style 3, Hair Color 4, Eye Color 7, Ear Style 10, Jewelry 16, Body Type 25.
-  @labels [1, 2, 3, 4, 7, 10, 16, 25]
-  # Values a live character was created with: Skin Color 19 and Hair Color 115, which
-  # no row of an Aurin woman names (both have 1 to 10).
-  @sent [6, 19, 1, 115, 8, 1, 1, 60]
-  # The same look with the lowest value of each of the two labels.
-  @kept [6, 1, 1, 1, 8, 1, 1, 60]
-  # The body slots an Aurin woman's look fills: face 24, skin 25, 26, ears and hair 27
-  # and 28, 39, body 70.
-  @body_slots [24, 25, 26, 27, 28, 39, 70]
+  # An Exile Aurin woman (faction 167, race 4, sex 1). Live characters were created with Skin
+  # Color 19 and Hair Color 115, which no row of hers names: the look sent here has, for Skin
+  # Color (label 2) and Hair Color (label 4), a value no row of any race names, and the first
+  # value of every other label.
+  @body {167, 4, 1}
+  @skin 2
+  @hair 4
 
-  describe "normalize/4" do
-    test "Skin Color 19 and Hair Color 115 become the lowest values an Aurin woman has" do
-      assert {@kept, [{2, 19, 1}, {4, 115, 1}]} =
-               Customization.normalize(@aurin, @female, @labels, @sent)
+  setup_all do
+    ref = Ref.load()
+    base = Ref.base(ref, @body)
+    offered = Ref.offered(ref, @body)
+    bad = %{@skin => Ref.unnamed_value(ref, @skin), @hair => Ref.unnamed_value(ref, @hair)}
+
+    {:ok,
+     ref: ref,
+     labels: Enum.map(base, &elem(&1, 0)),
+     kept: Enum.map(base, &elem(&1, 1)),
+     sent: Enum.map(base, fn {l, v} -> Map.get(bad, l, v) end),
+     fixes: for({l, v} <- bad, do: {l, v, hd(offered[l])}) |> Enum.sort()}
+  end
+
+  describe "normalize/5" do
+    test "values no row names become the first value the race and sex has for the label", ctx do
+      {faction, race, sex} = @body
+      {kept, fixes} = Customization.normalize(race, sex, faction, ctx.labels, ctx.sent)
+      assert kept == ctx.kept
+      assert Enum.sort(fixes) == ctx.fixes
     end
 
-    test "a look of values the race and sex have is kept as it is" do
-      assert {@kept, []} = Customization.normalize(@aurin, @female, @labels, @kept)
+    test "a look of values the race and sex have is kept as it is", ctx do
+      {faction, race, sex} = @body
+      assert {ctx.kept, []} == Customization.normalize(race, sex, faction, ctx.labels, ctx.kept)
     end
 
-    test "a label with no rows for the race and sex is kept as sent" do
-      assert {[6, 999], []} = Customization.normalize(@aurin, @female, [1, 9_999], [6, 999])
+    test "a label with no rows for the race and sex is kept as sent", %{ref: ref} do
+      {faction, race, sex} = @body
+      # a label of the body's at an offered value other than its first, from the client tables,
+      # and a label the tables do not have
+      {label, values} =
+        ref |> Ref.offered(@body) |> Enum.sort() |> Enum.find(&(length(elem(&1, 1)) > 1))
+
+      value = List.last(values)
+      refute Map.has_key?(ref.labels, 9_999)
+
+      assert {[value, 999], []} ==
+               Customization.normalize(race, sex, faction, [label, 9_999], [value, 999])
     end
 
-    test "the lowest value is the first one the race and sex's rows list for the label" do
-      allowed = BezgelorData.Store.customization_values(@aurin, @female)
-      assert hd(allowed[2]) == 1 and hd(allowed[4]) == 1
-      refute 19 in allowed[2] or 115 in allowed[4]
+    test "what every body can pick is the client table's list, of its faction", %{ref: ref} do
+      for {faction, race, sex} = body <- Ref.bodies(ref) do
+        assert Customization.pickable(race, sex, faction) == Ref.offered(ref, body),
+               inspect(body)
+      end
+    end
+
+    test "a value only race 0's rows name is replaced by the label's first value", %{ref: ref} do
+      # a Mordesh man's skin colour 4 with client build 16042's tables
+      cases =
+        for {_faction, race, sex} = body <- Ref.bodies(ref),
+            offered = Ref.offered(ref, body),
+            {label, value} <- Ref.race_zero_only(ref, race, sex),
+            Map.has_key?(offered, label),
+            do: {body, label, value}
+
+      assert cases != []
+
+      for {{faction, race, sex} = body, label, value} <- cases do
+        base = Ref.base(ref, body)
+        {labels, values} = Enum.unzip(base)
+        sent = for {l, v} <- base, do: if(l == label, do: value, else: v)
+        first = hd(Ref.offered(ref, body)[label])
+
+        assert {values, [{label, value, first}]} ==
+                 Customization.normalize(race, sex, faction, labels, sent),
+               inspect({body, label, value})
+      end
     end
   end
 
-  describe "visuals/4" do
-    test "the values sent leave out the face, the skin and the ears; the kept ones fill every slot" do
-      sent = slots(Customization.visuals(@aurin, @female, @labels, @sent))
-      kept = slots(Customization.visuals(@aurin, @female, @labels, @kept))
+  describe "visuals/5" do
+    test "the values sent leave body slots out; the kept ones draw the client table's look",
+         ctx do
+      {faction, race, sex} = @body
+      index = Ref.index(ctx.ref, @body)
+      sent = Customization.visuals(race, sex, faction, ctx.labels, ctx.sent)
+      kept = Customization.visuals(race, sex, faction, ctx.labels, ctx.kept)
 
-      assert Enum.all?([24, 25, 27], &(&1 not in sent))
-      assert kept == @body_slots
+      assert Ref.as_map(sent) == Ref.look(index, Enum.zip(ctx.labels, ctx.sent))
+      assert Ref.as_map(kept) == Ref.look(index, Enum.zip(ctx.labels, ctx.kept))
+      assert Map.keys(Ref.as_map(kept)) -- Map.keys(Ref.as_map(sent)) != []
     end
   end
 
@@ -65,69 +118,124 @@ defmodule BezgelorProtocol.CustomizationTest do
       {:ok, account: create_account("look")}
     end
 
-    test "a character created with values no row names is stored with values and a full body", %{
-      account: account
-    } do
-      character = create(account, @labels, @sent)
+    test "a character created with values no row names is stored with values and a full body",
+         %{account: account} = ctx do
+      character = create(ctx.ref, account, ctx.labels, ctx.sent)
 
-      assert character.appearance.labels == @labels
-      assert character.appearance.values == @kept
-      assert slots(character.appearance.visuals) == @body_slots
+      assert character.appearance.labels == ctx.labels
+      assert character.appearance.values == ctx.kept
+      assert Ref.as_map(character.appearance.visuals) == table_look(ctx, ctx.kept)
     end
 
-    test "a character created with values the rows name keeps them", %{account: account} do
-      character = create(account, @labels, @kept)
-      assert character.appearance.values == @kept
-      assert slots(character.appearance.visuals) == @body_slots
+    test "a character created with values the rows name keeps them", %{account: account} = ctx do
+      character = create(ctx.ref, account, ctx.labels, ctx.kept)
+      assert character.appearance.values == ctx.kept
+      assert Ref.as_map(character.appearance.visuals) == table_look(ctx, ctx.kept)
+    end
+
+    # The client never sends a label its index does not have (BezgelorProtocol.Customization):
+    # crafted ones, of no faction and of the other faction, are left out and logged.
+    test "labels outside the index, of no faction and of the other faction, are not stored and are logged, for every body",
+         %{ref: ref} do
+      failures =
+        for body <- Ref.bodies(ref),
+            problem <- outside_creation_problems(ref, body),
+            do: {body, problem}
+
+      assert failures == [], inspect(failures, limit: :infinity)
+    end
+  end
+
+  # One label of no faction and every label of the other faction, sent with the body's base
+  # look: stored without them, with the base look's values and visuals, and one log line.
+  defp outside_creation_problems(ref, body) do
+    {none, other} = Ref.outside_labels(ref, body)
+    base = Ref.base(ref, body)
+    extra = Enum.sort([hd(none) | other])
+    {labels, values} = Enum.unzip(Enum.sort(base ++ Enum.map(extra, &{&1, 1})))
+    account = create_account("look")
+
+    {character, log} = with_info_log(fn -> create(ref, account, labels, values, body) end)
+
+    line =
+      "[CharacterCreate] Account #{account.id}: labels outside the index left out: " <>
+        inspect(extra)
+
+    [
+      {:other_faction_labels, other != []},
+      {:labels, character.appearance.labels == Enum.map(base, &elem(&1, 0))},
+      {:values, character.appearance.values == Enum.map(base, &elem(&1, 1))},
+      {:visuals,
+       Ref.as_map(character.appearance.visuals) == Ref.look(Ref.index(ref, body), base)},
+      {:log_line_once, length(String.split(log, line)) == 2}
+    ]
+    |> Enum.reject(&elem(&1, 1))
+    |> Enum.map(&elem(&1, 0))
+  end
+
+  # `fun`'s result and its :info lines (the test config logs :warning and up; the level is put
+  # back after).
+  defp with_info_log(fun) do
+    level = Logger.level()
+    Logger.configure(level: :info)
+
+    try do
+      with_log([level: :info], fun)
+    after
+      Logger.configure(level: level)
     end
   end
 
   describe "repair/1 (run by the character list, see BezgelorWorld.Handler.CharacterListHandlerTest)" do
-    setup do
+    setup ctx do
       realm = ensure_realm()
       Application.put_env(:bezgelor_realm, :realm_id, realm.id)
       account = create_account("repair")
+      {faction, race, sex} = @body
 
-      broken_visuals = Customization.visuals(@aurin, @female, @labels, @sent)
+      broken_visuals = Customization.visuals(race, sex, faction, ctx.labels, ctx.sent)
 
       {:ok, character} =
         Characters.create_character(
           account.id,
           character_attrs(
-            race: @aurin,
-            sex: @female,
+            race: race,
+            sex: sex,
             class: 7,
-            faction_id: 167,
+            faction_id: faction,
             realm_id: realm.id
           ),
-          %{labels: @labels, values: @sent, bones: [], visuals: broken_visuals}
+          %{labels: ctx.labels, values: ctx.sent, bones: [], visuals: broken_visuals}
         )
 
       {:ok, account: account, character: character}
     end
 
-    test "a stored look with values no row names is saved with the kept values and every body slot",
-         %{account: account, character: character} do
+    test "a stored look with values no row names is saved with the kept values and the client table's look",
+         %{account: account, character: character} = ctx do
       repaired = Customization.repair(character)
-      assert repaired.appearance.values == @kept
-      assert slots(repaired.appearance.visuals) == @body_slots
+      assert repaired.appearance.values == ctx.kept
+      assert Ref.as_map(repaired.appearance.visuals) == table_look(ctx, ctx.kept)
 
       stored = Characters.get_character(account.id, character.id)
-      assert stored.appearance.values == @kept
-      assert stored.appearance.labels == @labels
-      assert slots(stored.appearance.visuals) == @body_slots
+      assert stored.appearance.values == ctx.kept
+      assert stored.appearance.labels == ctx.labels
+      assert Ref.as_map(stored.appearance.visuals) == table_look(ctx, ctx.kept)
     end
 
-    test "repair/1 leaves a character with a wearable look untouched", %{account: account} do
+    test "repair/1 leaves a character with a wearable look untouched",
+         %{account: account} = ctx do
+      {faction, race, sex} = @body
+
       {:ok, fine} =
         Characters.create_character(
           account.id,
-          character_attrs(race: @aurin, sex: @female, class: 7, faction_id: 167),
+          character_attrs(race: race, sex: sex, class: 7, faction_id: faction),
           %{
-            labels: @labels,
-            values: @kept,
+            labels: ctx.labels,
+            values: ctx.kept,
             bones: [],
-            visuals: Customization.visuals(@aurin, @female, @labels, @kept)
+            visuals: for({s, d} <- table_look(ctx, ctx.kept), do: %{slot: s, display_id: d})
           }
         )
 
@@ -135,7 +243,10 @@ defmodule BezgelorProtocol.CustomizationTest do
     end
   end
 
-  defp create(account, labels, values) do
+  defp table_look(ctx, values),
+    do: Ref.look(Ref.index(ctx.ref, @body), Enum.zip(ctx.labels, values))
+
+  defp create(ref, account, labels, values, body \\ @body) do
     name =
       "Look" <>
         (System.unique_integer([:positive])
@@ -144,7 +255,7 @@ defmodule BezgelorProtocol.CustomizationTest do
 
     writer =
       PacketWriter.new()
-      |> PacketWriter.write_uint32_bits(@aurin_spellslinger)
+      |> PacketWriter.write_uint32_bits(Ref.creation_row(ref, body)["ID"])
       |> PacketWriter.write_wide_string(name)
       |> PacketWriter.write_bits(1, 3)
       |> PacketWriter.write_uint32_bits(length(labels))
@@ -166,11 +277,5 @@ defmodule BezgelorProtocol.CustomizationTest do
     {:ok, result, _} = PacketReader.read_bits(r, 6)
     assert result == 3, "creation refused (result #{result})"
     Characters.get_character(account.id, id)
-  end
-
-  defp slots(visuals) do
-    visuals
-    |> Enum.map(fn v -> Map.get(v, :slot) || Map.get(v, "slot") end)
-    |> Enum.sort()
   end
 end

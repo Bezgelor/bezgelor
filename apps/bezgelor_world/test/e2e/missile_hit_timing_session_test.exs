@@ -16,7 +16,7 @@ defmodule BezgelorWorld.E2E.MissileHitTimingSessionTest do
 
   alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Characters, Realms}
-  alias BezgelorProtocol.{AbilityPackets, PacketWriter, TcpListener}
+  alias BezgelorProtocol.{AbilityPackets, PacketWriter, ServerMessages, TcpListener}
   alias BezgelorWorld.{CreatureManager, TestClient}
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
@@ -129,8 +129,14 @@ defmodule BezgelorWorld.E2E.MissileHitTimingSessionTest do
 
     after_go = Enum.filter(timeline, fn {_, _, at} -> at >= go end)
 
-    refute Enum.any?(after_go, &match?({:server_combat_log, _, _}, &1)),
-           "a ServerCombatLog entry for a hit the Go lists, a second event"
+    # The yeti can swing back during collection. Its deflected swing has a log
+    # entry of its own. A second event for the Esper's hit is still a failure.
+    for {:server_combat_log, data, _} <- after_go do
+      assert %{caster_id: caster, target_id: target} = ServerMessages.decode(:server_combat_log, data)
+
+      refute {caster, target} == {guid, yeti},
+             "a ServerCombatLog entry for a hit the Go lists, a second event"
+    end
 
     {_, _, health} =
       Enum.find(after_go, fn

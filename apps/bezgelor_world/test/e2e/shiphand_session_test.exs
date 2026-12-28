@@ -154,7 +154,6 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
 
   test "They Came from Fragment Zero!: the whole run, five bosses through their encounters, a gold medal", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
     handler = "e2e-shiphand-#{System.unique_integer([:positive])}"
 
@@ -172,6 +171,7 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @fz
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @fz))
     key = instance.key
@@ -457,12 +457,12 @@ defmodule BezgelorWorld.E2E.ShiphandSessionTest do
   # Into a mission by its world; returns {client, instance key, guid}.
   defp into(ctx, world) do
     p = player()
-    guid = EntityId.player(p.character.id)
     client = enter(ctx.port, p)
     client = chat(client, "!instance enter #{world}")
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == world
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == world))
     :ok = Instance.update_entity(instance.key, guid, &%{&1 | health: 1_000_000_000, max_health: 1_000_000_000})
     {client, instance.key, guid}

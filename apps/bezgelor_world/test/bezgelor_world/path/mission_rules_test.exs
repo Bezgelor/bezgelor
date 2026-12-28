@@ -80,6 +80,17 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
   end
 
   describe "Soldier holdouts" do
+    test "an attacker with several points gets one of them, no two of a wave the same while there are enough" do
+      points = [{1.0, 1.0}, {2.0, 2.0}, {3.0, 0.0, 3.0}]
+      draws = for _ <- 1..200, do: Holdout.draw_points([{7, {:any, points}}, {8, {:any, points}}])
+      for [{7, one}, {8, other}] <- draws, do: assert(one != other and one in points and other in points)
+      assert draws |> Enum.map(fn [{_, one}, _] -> one end) |> Enum.uniq() |> length() == 3
+
+      # (more attackers than points: shared, none left out)
+      assert length(Holdout.draw_points(for _ <- 1..5, do: {7, {:any, Enum.take(points, 2)}})) == 5
+      assert Holdout.draw_points([{1, nil}, {2, {1.0, 2.0}}]) == [{1, nil}, {2, {1.0, 2.0}}]
+    end
+
     test "the Northern Wilds holdouts have beacons and waves; the last has the boss" do
       plan = PathData.holdout(156)
       assert plan.event == 2 and plan.type == 0
@@ -220,6 +231,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
           plan: plan,
           participants: MapSet.new([7]),
           killed: MapSet.new(),
+          yielding: MapSet.new(),
           wave: 1,
           next_wave_at: 30_000,
           done: false
@@ -241,6 +253,41 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
         assert next == cleared_at + pause
       end
+    end
+
+    # ("Trial of Strength": who won in the last seconds lost by the clock, 10 s before the victory)
+    test "the last attacker to give up stops the limit" do
+      plan = BezgelorData.QuestHoldouts.get(9747)
+
+      run = fn wave, yielding ->
+        running = %{
+          plan: plan,
+          killed: MapSet.new(),
+          yielding: MapSet.new(yielding),
+          yields: length(yielding),
+          coming: 0,
+          wave: wave,
+          done: false
+        }
+
+        ctx =
+          BezgelorWorld.Script.Context.new(
+            %{zone_id: 22, instance_id: 0},
+            {:quest_holdout, 9747},
+            nil,
+            running,
+            %{},
+            %{wave: [5, 6]},
+            1_000
+          )
+
+        {actions, _} = BezgelorWorld.Scripts.PathHoldout.on_unit_yield(%{guid: 5, creature_id: 28_301}, 7, ctx)
+        {:cancel_timer, :time_up} in actions
+      end
+
+      assert run.(4, [6])
+      refute run.(4, [])
+      refute run.(3, [6])
     end
 
     test "waves appear on a ring around the holdout" do
@@ -331,22 +378,26 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Explorer.reached(vista, done, {x, y, z}) == []
     end
 
-    test "cartography completes after three quarters of the subzones" do
-      carto = row(1254)
-      subzones = Explorer.subzones(carto)
-      assert length(subzones) >= 4
+    test "cartography is the zone map its objectId names, and every such map but Halon Ring's has hex groups" do
+      cartography =
+        for m <- BezgelorData.Store.list(:path_missions),
+            m.pathMissionTypeEnum == Explorer.explore_zone_type(),
+            do: m
 
-      {p, steps} =
-        Enum.reduce(subzones, {Missions.new(carto), []}, fn zone, {p, steps} ->
-          case Explorer.explore_step(carto, p, zone) do
-            {:flags, f} -> {%{p | objective_flags: f}, [:flags | steps]}
-            :complete -> {p, [:complete | steps]}
-            nil -> {p, steps}
-          end
-        end)
+      assert length(cartography) == 20
+      assert Explorer.map_zone(row(1254)) == 1
 
-      assert :complete in steps
-      assert p.objective_flags > 0
+      for m <- cartography do
+        assert Explorer.map_zone(m) == m.objectId
+        assert %{} = BezgelorData.Lore.map_zone(m.objectId),
+               "mission #{m.id}: no MapZone #{m.objectId}"
+      end
+
+      # Halon Ring (2414, MapZone 48) has none: the client's tracker reads 0% there, and entering its subzone completes it.
+      no_groups =
+        for m <- cartography, BezgelorData.Lore.hex_groups(Explorer.map_zone(m)) == %{}, do: m.id
+
+      assert no_groups == [2414]
     end
 
     test "scavenger hunt clues and kinds" do

@@ -364,11 +364,16 @@ def pad_bindings(index_path):
 # model; Jabbithole's users saw the unit at the prop's place, (-4815, -959, -376). Unbound, the client drew the
 # corpse twice, one inside the other, and the prop's body blocked the use (a line of sight error, report 2320,
 # #1300). Bound and moved onto the prop, as Elderoot is.
+# The two Eldan Generator Controllers of the Scientist's "Power of the Resonator" (3242: 56563 west, 64849 east) are drawn
+# with PRP_ControlPanel_Eldan_towermonitor_000 and stand on the map's consoles of that model, as the captured Power Infuser
+# Control Panel (56579) of the same mission does, which is bound to its console (4459480).
 # creature -> (world, map prefix, prop model, how far the prop may be, what the unit is drawn as, the thing).
 PROP_UNITS = {
     26211: (22, 'map/western/western.', 'PRP_Corpse_Meomoth_Exotic_000.m3', 2.0, 'the mammodin corpse', 'corpse'),
     36247: (990, 'map/eastern/eastern.', 'Cine_EverstarGrove_ElderrootAwakened_EXPORT_elderoot.m3', 75.0,
             'the whole tree', 'tree'),
+    56563: (1061, 'map/newcentral/newcentral.', 'PRP_ControlPanel_Eldan_towermonitor_000.m3', 1.0, 'the console', 'console'),
+    64849: (1061, 'map/newcentral/newcentral.', 'PRP_ControlPanel_Eldan_towermonitor_000.m3', 1.0, 'the console', 'console'),
 }
 
 

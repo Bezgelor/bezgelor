@@ -266,6 +266,11 @@ M13_DOOR_CONTROLS = [-335.64, -501.54, 152.41]
 M13_DOOR_CONTROLS_YAW = -47.69
 # The bridge door (issue #965): the map's area prop 1057013, PRP_Shiphand_Door_000, and the place its unit stands.
 M13_BRIDGE_DOOR = [9782.28, -929.38, 5224.59]
+# The two ships the map has parked on the surface: (area prop, name, position, yaw = the prop's 2 atan2(y, w) + 180).
+M13_PARKED_SHIPS = [
+    (1050346, "Landed Ship", [-103.514, -526.743, -165.36], 111.08, 'PRP_Ship_Bandit_000', 'arrival (GC176) lands its own ship'),
+    (1250626, "Parked Shuttle", [-414.235, -487.49, 109.544], 82.75, 'PRP_Ship_SmugglerFighter_RustBrown_000', 'departure (GC179) starts its own shuttle'),
+]
 
 
 # The 17 shards of the hold, read off a retail screenshot whose perspective was fitted to three points
@@ -333,6 +338,14 @@ def m13_spawns():
     add(0, 41224, 'Barracks Door', M13_BARRACKS_GATE, -180.0,
         "The barracks' gate on the surface, the way to the mine: Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 2502137 here, 5.7 m from the Door Controls measured in the client. Creature2 41224 'W1319 - Barracks Door (Controller Unit)' (CreationTypeEnum 4, display group 27351 = display 24764, the bridge door's model) is bound to it by ActivePropId (an area prop's own id) (derived). Closed until the Door Controls (41221) are used (Scripts.OutpostM13; retail, a community tester); the facing as the bridge door's (guess)", 'derived')
     spawns[-1].update({'entity_type': 4, 'display_info': 24764, 'faction1': 219, 'faction2': 219, 'active_prop_id': 2502137})
+
+    # The parked ships: a cinematic hides the world's units, not the map's props. The cinematics take these
+    # away through a unit bound to each (Cinematic.ShiphandScene); this one gets the prop back.
+    for prop, name, pos, yaw, model, film in M13_PARKED_SHIPS:
+        add(0, 34156, name, pos, yaw,
+            "Map/ShiphandAsteroidMining places %s.m3 as area prop %d here (derived: the place and the facing). The %s in the same spot, and a cinematic hides the world's units but not the map's props: a community tester saw both ships. Creature2 34156 'Generic Unit - Cinematic Active Prop Controller 1' (no model of its own) is bound to the prop by ActivePropId, as the capture has it on the arrival props of other maps (Crimson Isle's 1622093, creature_spawns.json 971): the cinematic's own 34156 takes the ship away meanwhile (Cinematic.ShiphandScene), and this unit gets the prop back when it ends. That retail had one here is a guess" % (model, prop, film))
+        spawns[-1].update({'position': pos, 'entity_type': 10, 'display_info': 21780, 'keep_height': True, 'active_prop_id': prop})
+
     add(8, 41221, 'Door Controls', M13_DOOR_CONTROLS, M13_DOOR_CONTROLS_YAW,
         "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)", 'reference')
     spawns[-1].update({'faction1': 219, 'faction2': 219, 'keep_height': True})

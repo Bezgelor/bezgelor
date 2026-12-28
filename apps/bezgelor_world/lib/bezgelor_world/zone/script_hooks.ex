@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     * `zone_loaded/2` (after the static spawns), `reloaded/2`
     * `player_entered/4`, `player_logout/3`, `player_removed/3`,
-      `player_died/3`, `zone_entered/4`
+      `player_died/3`, `player_woke/3`, `zone_entered/4`
     * `creatures_ticked/4` (combat transitions, range checks, `update`)
     * `creature_damaged/6` (enter combat, `on_damaged`, health phases, death)
     * `quests_changed/5`, `spell_cast/5`
@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   `{:player_cast, guid, request}`, `{:introduce_creature, guid}`,
   `{:quest_advance, player, objective_id, amount}`, `{:quest_objective,
   player, type, data, amount}`, `{:damage, target, amount, source}`,
-  `{:award, player, achievement_id}`.
+  `{:award, player, achievement_id}`, `{:objective_teleport, player, objective_id}`.
   Everything else (creature state, packets, timers, cinematics, public event
   records) is done here.
 
@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.{Cinematic, CreatureViewers}
   alias BezgelorWorld.Script.{Actions, Context}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Scripts}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Platforms, QuestFoes, Scripts}
+  alias BezgelorWorld.Zone.PlayerChallenges
 
   @max_depth 8
   # NF WorldEntity.NpcSay / NpcYell ranges; ChatChannelType NPCSay, NPCYell, NPCWhisper
@@ -257,9 +258,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc "Is an instance loaded under `key`?"
   def running?(state, key), do: Scripts.get(scripts(state), key) != nil
 
+  @doc "The state of the instance `key`, or nil when none is loaded."
+  def run_state(state, key), do: with(%{state: s} <- Scripts.get(scripts(state), key), do: s)
+
   @doc "Fire a hook on one instance (on-demand scripts: `on_signal`)."
   def signal(state, key, name, data, effect),
     do: fire(state, key, :on_signal, [name, data], effect)
+
+  @doc "Fire `on_signal` on the scripts of creature `guid`."
+  def signal_unit(state, guid, name, data, effect),
+    do: Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &signal(&2, &1, name, data, effect))
 
   @doc """
   A player died: player on_death, map on_unit_death, and the scripts of the zone's running public
@@ -297,6 +305,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc "The match is over (`winner` 0, 1 or `:draw`): `on_pvp_match_finish/3` (NF `OnPvpMatchFinish`)."
   def pvp_finish(state, winner, reason, effect),
     do: fire_type(state, :map, :on_pvp_match_finish, [winner, reason], effect)
+
+  @doc "A dead player is alive again: the map scripts' on_wake."
+  def player_woke(state, guid, effect) do
+    case player_view(state, guid) do
+      nil -> state
+      player -> fire_type(state, :map, :on_wake, [player], effect)
+    end
+  end
 
   @doc "ClientZoneChange: map and player on_enter_zone (NF IWorldEntityScript.OnEnterZone)."
   def zone_entered(state, guid, world_zone_id, effect) do
@@ -567,17 +583,19 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc """
   A creature took damage (`result` from `Zone.Creatures.damage/5`): its
   scripts see the combat transition first, then `on_damaged`; on a kill,
-  `on_death` and the map's `on_unit_death`. A script-spawned creature that
+  `on_death` and the map's `on_unit_death`; on a hit that makes it give up,
+  the map's `on_unit_yield`. A script-spawned creature that
   doesn't respawn unloads its scripts after dying.
   """
   def creature_damaged(state, guid, attacker, amount, result, effect) do
     s = scripts(state)
     keys = Scripts.creature_keys(s, guid)
     killed? = match?({:ok, :killed, _}, result)
+    yielded? = match?({:ok, _, %{yielded: true}}, result)
     map_keys = Scripts.keys(s, :map)
 
     cond do
-      keys == [] and not (killed? and map_keys != []) ->
+      keys == [] and not ((killed? or yielded?) and map_keys != []) ->
         state
 
       true ->
@@ -593,17 +611,43 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               state
           end
 
-        if killed?, do: creature_died(state, guid, attacker, keys, effect), else: state
+        cond do
+          killed? -> creature_died(state, guid, attacker, elem(result, 2), keys, effect)
+          yielded? -> creature_yielded(state, guid, attacker, elem(result, 2), effect)
+          true -> state
+        end
     end
   end
 
-  defp creature_died(state, guid, killer, keys, effect) do
+  # `credited`: who its kill would have given quest credit to (`Instance`'s `credit_kill/3`).
+  defp creature_yielded(state, guid, attacker, info, effect) do
+    case state.zone_creatures.creatures[guid] do
+      nil ->
+        state
+
+      c ->
+        fire_type(state, :map, :on_unit_yield, [credited_view(state, c, attacker, info), attacker], effect)
+    end
+  end
+
+  defp credited_view(state, %{entity: entity} = c, attacker, info) do
+    fighters = [attacker | Enum.to_list(Map.get(info, :participants, []))] |> Enum.reject(&is_nil/1) |> Enum.uniq()
+
+    credited =
+      state
+      |> BezgelorWorld.Group.ZoneHooks.quest_credited(fighters, entity)
+      |> Enum.filter(&Map.has_key?(state.player_info, &1))
+
+    c |> Context.creature_view() |> Map.put(:credited, credited)
+  end
+
+  defp creature_died(state, guid, killer, info, keys, effect) do
     state = Enum.reduce(keys, state, &fire(&2, &1, :on_death, [killer], effect))
 
     state =
       case state.zone_creatures.creatures[guid] do
         nil -> state
-        c -> fire_type(state, :map, :on_unit_death, [Context.creature_view(c), killer], effect)
+        c -> fire_type(state, :map, :on_unit_death, [credited_view(state, c, killer, info), killer], effect)
       end
 
     s = scripts(state)
@@ -611,11 +655,32 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     case state.zone_creatures.creatures[guid] do
       %{spawn_def: %{respawn_time_ms: 0}} ->
-        Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &unload(&2, &1, effect))
+        detach_creature(state, guid, effect)
 
       _ ->
         state
     end
+  end
+
+  @doc """
+  A creature came back after its death: what was recorded of its last life (`seen`: dead) is dropped, so a fight that
+  starts before the zone has looked at it once alive still fires its `on_enter_combat`.
+  """
+  def creature_respawned(state, guid) do
+    case scripts(state) do
+      %{seen: seen} = s when is_map_key(seen, guid) -> put(state, %{s | seen: Map.delete(seen, guid)})
+      _ -> state
+    end
+  end
+
+  @doc "Load the scripts of the units added to a running zone, once all the new units are present."
+  def attach_creatures(state, guids, effect) do
+    Enum.reduce(guids, state, fn guid, state ->
+      case state.zone_creatures.creatures[guid] do
+        %{entity: %{creature_id: id}} -> attach_creature(state, guid, id, effect)
+        nil -> state
+      end
+    end)
   end
 
   defp attach_creature(state, guid, creature_id, effect) do
@@ -629,6 +694,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  @doc "Unload a departing creature's scripts, including their timers, while its owner is still present."
+  def detach_creature(state, guid, effect) do
+    Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &unload(&2, &1, effect))
+  end
+
   # -- quests and spells ---------------------------------------------------------------
 
   @doc """
@@ -640,6 +710,22 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
     |> map_quests_changed(guid, old_log, new_log, effect)
     |> quest_scripts_changed(guid, old_log, new_log, effect)
+  end
+
+  @doc """
+  A quest step is about to move a player (`BezgelorWorld.ObjectiveTeleports`): `{:held, state}` when a map
+  script answered `on_objective_teleport` with actions (it sends the player on itself, `{:objective_teleport, player,
+  objective_id}`), else `{:leave, state}`. A script that fails holds nobody.
+  """
+  def objective_teleport(state, guid, objective_id, effect) do
+    Enum.reduce(Scripts.keys(scripts(state), :map), {:leave, state}, fn key, {answer, state} ->
+      hook = :on_objective_teleport
+
+      case Scripts.invoke(scripts(state), key, hook, [guid, objective_id], state) do
+        {s, []} -> {answer, put(state, s)}
+        {s, actions} -> {:held, run(put(state, s), key, actions, effect)}
+      end
+    end)
   end
 
   # Map scripts that define the quest hooks (the tutorials) hear every quest of
@@ -765,13 +851,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   @doc """
   A player activated (`:activate`: ClientActivateUnitCast, `:plain`:
-  ClientActivateUnit), interacted with (`:interact`), collected (`:loot`:
-  ClientLootItem naming the unit, see `Zone.Instance`) or, with a Scientist's
+  ClientActivateUnit, or the "Collect" of a unit that
+  `ObjectiveRules.press_collectable?/1` names), interacted with (`:interact`), collected (`:loot`:
+  ClientLootItem naming any other unit, see `Zone.Instance`) or, with a Scientist's
   scanbot, scanned (`:scan`, `Zone.PathHooks`) creature unit
   `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts,
   of the unit's own scripts (an extension of NF: projectors, terminals and
   other scripted objects) and of the zone's running public events' scripts (a
-  station's gifts). A scan or a collect reaches the unit's own scripts
+  station's gifts). A `:scan` or a `:loot` reaches the unit's own scripts
   only: a map script's `on_activate` takes every use of its units for a click
   (an adventure's control points), and neither is one.
   """
@@ -810,8 +897,29 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   Whether a running public event's script refuses a press of unit `unit_id` (Creature2 `creature_id`) by
   `guid` before its cast starts: `refuses_use?/3` of the event's module, with the script's state. The
   refusal is the cast's, sent by the zone (`Zone.Instance`), so the press starts no cast and takes nothing.
+
+  A map script answers for the unit itself (`unit_id`): its `refuses_unit?/3`, where it has one, with the player,
+  the unit and the script's state (a Shade Trap with nothing in it, `Scripts.Housing.ContainmentUnit`).
   """
-  def use_refused?(state, guid, creature_id) do
+  def use_refused?(state, guid, creature_id, unit_id \\ nil),
+    do: event_refuses?(state, guid, creature_id) or (unit_id != nil and map_refuses?(state, guid, unit_id))
+
+  defp map_refuses?(state, guid, unit_id) do
+    s = scripts(state)
+
+    # (a map-wide script started with a key of its own, as a quest holdout's run is, has no say in a use)
+    Enum.any?(for({:map, module, _} = key <- Scripts.keys(s, :map), do: {module, key}), fn {module, key} ->
+      # A script that failed to load has no state yet, and a disabled one answers no use: neither refuses a press.
+      with true <- function_exported?(module, :refuses_unit?, 3),
+           %{disabled: false, state: %{} = script_state} <- Scripts.get(s, key) do
+        module.refuses_unit?(guid, unit_id, script_state)
+      else
+        _ -> false
+      end
+    end)
+  end
+
+  defp event_refuses?(state, guid, creature_id) do
     s = scripts(state)
 
     Enum.any?(
@@ -1024,6 +1132,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   @doc "A script timer fired (`{:script_timer, key, name, token, data}`); stale ones are ignored."
   def timer(state, key, name, token, data, effect) do
+    {name, data} = Scripts.current(scripts(state), {name, data})
+
     case Scripts.take_timer(scripts(state), key, name, token) do
       {:ok, s} -> state |> put(s) |> fire(key, :on_timer, [name, data], effect)
       :stale -> state
@@ -1168,6 +1278,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
       {:cinematic, guid, module} ->
         {:ok, play_cinematic(state, guid, module)}
+
+      # A player uses an exit portal of the instance (`Instances.portal_interact/2`): `:held` when a map script
+      # answered with actions (it lets the player out itself), else `:leave`. A script that fails holds nobody.
+      {:exit_portal, guid, creature_id} ->
+        exit_portal(state, guid, creature_id, effect)
 
       # The real outcome: `{:ok, health_left, lost_pct}` (what was truly taken, as a share of the maximum),
       # or `{:error, :no_target | :invulnerable | :evading | :creature_dead}` when the hit is refused
@@ -1340,6 +1455,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     Enum.reduce(Scripts.keys(scripts(state), type), state, &fire(&2, &1, hook, args, effect))
   end
 
+  defp exit_portal(state, guid, creature_id, effect) do
+    Enum.reduce(Scripts.keys(scripts(state), :map), {:leave, state}, fn key, {answer, state} ->
+      case Scripts.invoke(scripts(state), key, :on_exit_portal, [guid, creature_id], state) do
+        {s, []} -> {answer, put(state, s)}
+        {s, actions} -> {:held, run(put(state, s), key, actions, effect)}
+      end
+    end)
+  end
+
   @doc false
   # Call a hook of instance `key` and carry out its actions.
   def fire(state, key, hook, args, effect) do
@@ -1428,9 +1552,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   # `{:challenge, player, op, challenge_id}`: start, advance or fail the players' challenge
-  # (`Zone.PlayerChallenges.scripted/5`).
+  # (`Zone.PlayerChallenges.scripted/5`). A unit of a housing plot does nothing to a run of another plot.
   defp apply_action(state, key, {:challenge, player, op, id}, effect) when is_integer(id) do
-    for p <- units(state, key, player), reduce: state do
+    plot =
+      with %{spawn_def: %{script_data: %{plot: plot}}} <- creature(state, owner_of(state, key)),
+           do: plot,
+           else: (_ -> nil)
+
+    for p <- units(state, key, player),
+        op == :start or PlayerChallenges.of_plot?(state, p, id, plot),
+        reduce: state do
       state -> effect.(state, {:challenge, p, op, id})
     end
   end
@@ -1466,6 +1597,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:despawn, who}, effect),
     do: Enum.reduce(units(state, key, who), state, &despawn(&2, &1, effect))
+
+  # A body leaves before its time; its respawn stays as it was. A living unit is left alone.
+  defp apply_action(state, key, {:clear_corpse, who}, effect) do
+    for guid <- units(state, key, who),
+        match?(%{ai: %{state: :dead}}, state.zone_creatures.creatures[guid]),
+        reduce: state do
+      state ->
+        state = effect.(state, {:release_riders, guid})
+        %{state | zone_creatures: Creatures.despawn_corpse(state.zone_creatures, guid)}
+    end
+  end
+
+  # A platform sent off with the spawn's `rail:` stops where it is.
+  defp apply_action(state, key, {:halt_platform, who}, _e) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      {commands, state} = Platforms.halt(state, guid, now())
+      data = BezgelorProtocol.CreatureMovement.encode(guid, commands)
+      if commands != [], do: Enum.each(CreatureViewers.viewers(guid), &Connection.send_packet(&1, :server_entity_command, data))
+      state
+    end)
+  end
 
   defp apply_action(state, key, {:cast, who, spell4_id, target}, effect),
     do: apply_action(state, key, {:cast, who, spell4_id, target, []}, effect)
@@ -1561,6 +1713,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     update_creatures(state, units(state, key, who), &Map.put(&1, :next_attack_at, max(Map.get(&1, :next_attack_at) || at, at)))
   end
 
+  # Along a client spline, once, from its point nearest to where the creature stands; the client moves it by itself.
+  defp apply_action(state, key, {:follow_spline, who, spline_id, speed}, _e),
+    do: update_creatures(state, units(state, key, who), &Creatures.launch_spline(&1, spline_id, speed))
+
   defp apply_action(state, key, {:patrol, who, points, opts}, _e) do
     opts = Map.new(opts)
     # `ground: true`: the patrol walks on the terrain (BezgelorData.Terrain) under each point of its legs,
@@ -1584,6 +1740,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           patrol_mode: Map.get(opts, :mode, :cyclic),
           patrol_ground: ground && fn x, z -> ground.(x, z, elem(position, 1)) end
         )
+
+      # (who has hit a unit with a shared kill still has once it sets off)
+      ai =
+        if match?(%{script_flags: %{shared_kill: true}}, c),
+          do: %{ai | combat_participants: c.ai.combat_participants},
+          else: ai
 
       %{c | ai: ai} |> Map.put(:move, nil) |> then(&put_in(&1.entity.position, position))
     end)
@@ -1627,6 +1789,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         &CreatureCombat.script_pose(&1, samples, now(), still: true)
       )
 
+  defp apply_action(state, key, {:pose, who, [_ | _] = samples, :off_ground}, _e),
+    do:
+      update_creatures(
+        state,
+        units(state, key, who),
+        &CreatureCombat.script_pose(&1, samples, now(), off_ground: true)
+      )
+
   defp apply_action(state, key, {:settle, who}, _e) do
     guids = units(state, key, who)
     state = update_creatures(state, guids, &CreatureCombat.script_settle(&1, now()))
@@ -1637,8 +1807,19 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:settle, who, :idle}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_settle(&1, now()))
 
+  defp apply_action(state, key, {:leave, who}, effect) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      state = effect.(state, {:release_riders, guid})
+      %{state | zone_creatures: Creatures.despawn_unit(state.zone_creatures, guid)}
+    end)
+  end
+
   defp apply_action(state, key, {:stop, who}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_stop(&1, now()))
+
+  # Whoever walks a patrol stands still for `ms`, then walks on from there (a singer spoken with).
+  defp apply_action(state, key, {:pause_patrol, who, ms}, _e),
+    do: update_creatures(state, units(state, key, who), &CreatureCombat.script_pause_patrol(&1, now(), ms))
 
   # The casts the creatures have under way stop (a boss's channel as he leaps away: Wrathbone's transitions).
   defp apply_action(state, key, {:stop_casting, who}, effect),
@@ -1661,6 +1842,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  defp apply_action(state, key, {:turn_foes, who, player}, _e),
+    do: QuestFoes.turn_on(state, units(state, key, who), player)
+
+  defp apply_action(state, key, {:turn_back, who}, _e),
+    do: QuestFoes.turn_back(state, units(state, key, who))
+
   defp apply_action(state, key, {:set_flags, who, flags}, _e),
     do:
       update_creatures(
@@ -1668,6 +1855,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         units(state, key, who),
         &Map.update(&1, :script_flags, Map.new(flags), fn f -> Map.merge(f, Map.new(flags)) end)
       )
+
+  # (with the last flag gone the unit is no scripted one any more: `CreatureCombat` asks for the key itself)
+  defp apply_action(state, key, {:clear_flags, who, names}, _e) do
+    update_creatures(state, units(state, key, who), fn c ->
+      case Map.drop(Map.get(c, :script_flags) || %{}, names) do
+        left when left == %{} -> Map.delete(c, :script_flags)
+        left -> Map.put(c, :script_flags, left)
+      end
+    end)
+  end
 
   defp apply_action(state, key, {:set_leash, who, range}, _e),
     do: update_creatures(state, units(state, key, who), &Map.put(&1, :leash_range, range / 1))
@@ -1911,6 +2108,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  defp apply_action(state, key, {:show_fight, who, fighting?}, _e),
+    do: update_creatures(state, units(state, key, who), &CreatureCombat.show_fight(&1, fighting?))
+
   # (a creature's StandState stat, 12, is its spawn's: what `ServerEntityCreate` sends)
   defp apply_action(state, key, {:keep_stand_state, who, stand_state}, _e) do
     guids = units(state, key, who)
@@ -1923,6 +2123,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       others = Enum.reject(spawn_def[:stat_overrides] || [], &match?(%{stat_id: @stat_stand_state}, &1))
       overrides = others ++ [%{stat_id: @stat_stand_state, value: stand_state}]
       Map.put(c, :spawn_def, Map.put(spawn_def, :stat_overrides, overrides))
+    end)
+  end
+
+  # (`ServerEntityCreate`'s SetScale: a client that has the unit gets each growth from the spell itself)
+  defp apply_action(state, key, {:keep_scale, who, scale}, _e) do
+    update_creatures(state, units(state, key, who), fn c ->
+      Map.put(c, :spawn_def, Map.put(Map.get(c, :spawn_def) || %{}, :scale, scale))
     end)
   end
 
@@ -1958,6 +2165,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  defp apply_action(state, key, {:spent, player, who}, effect),
+    do: per_viewer(state, key, player, who, :unit_spent, effect)
+
   defp apply_action(state, key, {:hide_from, player, who}, effect),
     do: per_viewer(state, key, player, who, :hide_unit, effect)
 
@@ -1983,6 +2193,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     )
   end
 
+  defp apply_action(state, key, {:mount, player, creature_id}, effect),
+    do: apply_action(state, key, {:mount, player, creature_id, []}, effect)
+
+  defp apply_action(state, key, {:mount, player, creature_id, opts}, effect),
+    do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:mount, &1, creature_id, opts}))
+
+  defp apply_action(state, key, {:ride_route, player, creature_id}, effect),
+    do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:ride_route, &1, creature_id}))
+
+  defp apply_action(state, key, {:dismount, player}, effect),
+    do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:dismount, &1}))
+
+  defp apply_action(state, key, {:dismount, player, opts}, effect),
+    do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:dismount, &1, opts}))
+
   defp apply_action(state, key, {:quest_push, player, quest_id}, effect),
     do:
       Enum.reduce(
@@ -1992,6 +2217,18 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           &2,
           {:player_quests, &1,
            fn info -> BezgelorWorld.Zone.PlayerQuests.push(info, quest_id) end}
+        )
+      )
+
+  defp apply_action(state, key, {:reset_objective, player, quest_id, index}, effect),
+    do:
+      Enum.reduce(
+        units(state, key, player),
+        state,
+        &effect.(
+          &2,
+          {:player_quests, &1,
+           fn info -> BezgelorWorld.Zone.PlayerQuests.objective_reset(info, quest_id, index) end}
         )
       )
 
@@ -2072,6 +2309,24 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # A parked platform of the zone (Zone.Platforms) sent off along its spline; the players get its path.
+  defp apply_action(state, key, {:launch_platform, who}, _e) do
+    now = now()
+
+    Enum.reduce(platform_units(state, key, who), state, fn guid, state ->
+      case BezgelorWorld.Zone.Platforms.launch(state, guid, now) do
+        {state, nil} ->
+          state
+
+        {state, commands} ->
+          Logger.info("[Script] Platform #{guid} sets off", zone_id: state.zone_id)
+          data = BezgelorProtocol.CreatureMovement.encode(guid, commands)
+          for {_, %{connection: c}} <- state.player_info, do: Connection.send_packet(c, :server_entity_command, data)
+          state
+      end
+    end)
+  end
+
   defp apply_action(state, key, {:teleport, player, location}, _e) do
     location =
       case location do
@@ -2080,6 +2335,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             {:ok, loc} -> loc
             :error -> raise ArgumentError, "unknown WorldLocation2 #{id}"
           end
+
+        # A WorldLocation2 on a platform's deck, as it was while the platform was parked: the same place on the
+        # platform wherever it now is (Zone.Platforms.carried/3).
+        {:on_platform, _platform, _id} = on ->
+          on_platform(state, key, on)
 
         %{} = loc ->
           loc
@@ -2094,6 +2354,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
 
     state
+  end
+
+  defp apply_action(state, key, {:objective_teleport, player, objective_id}, effect) do
+    Enum.reduce(units(state, key, player), state, fn guid, state ->
+      effect.(state, {:objective_teleport, guid, objective_id})
+    end)
   end
 
   defp apply_action(state, key, {:cinematic, player, module}, _e),
@@ -2206,7 +2472,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A player casts a spell at a unit, as if the player had pressed it: `{:player_cast, who, spell4_id, target}`
   # (the Bone Pit's Spirit Zapper channel on the spirit the player selected, Scripts.Housing.ThatsTheSpirit).
-  defp apply_action(state, key, {:player_cast, who, spell4_id, target}, effect) do
+  # `pressed: true`: with the global cooldown and the checks of an ability the player presses.
+  defp apply_action(state, key, {:player_cast, who, spell4_id, target}, effect),
+    do: apply_action(state, key, {:player_cast, who, spell4_id, target, []}, effect)
+
+  defp apply_action(state, key, {:player_cast, who, spell4_id, target, opts}, effect) do
+    pressed? = Keyword.get(opts, :pressed, false)
+
     case one(state, key, target) do
       target_guid when is_integer(target_guid) ->
         Enum.reduce(units(state, key, who), state, fn guid, state ->
@@ -2215,7 +2487,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               effect.(
                 state,
                 {:player_cast, guid,
-                 %{spell4_id: spell4_id, target_id: target_guid, user_initiated: false}}
+                 %{spell4_id: spell4_id, target_id: target_guid, user_initiated: pressed?}}
               ),
             else: state
         end)
@@ -2226,24 +2498,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   # A spell's visuals alone on players, each casting it on itself with no effect row run: `{:visual, who, spell4_id}`.
-  # With `as_target: true` the player is listed as the cast's target too, so its target visuals play on them.
+  # With `as_target: true` the player is listed as the cast's target too, so its target visuals play on them; with
+  # `as_target: ms` the cast lasts that long on them, and the client shows its icon counting down.
   defp apply_action(state, key, {:visual, who, spell4_id}, effect),
     do: apply_action(state, key, {:visual, who, spell4_id, []}, effect)
 
   defp apply_action(state, key, {:visual, who, spell4_id, opts}, effect) when is_list(opts) do
+    as_target = Keyword.get(opts, :as_target, false)
+    timed = if is_integer(as_target), do: %{visual_ms: as_target, hold_finish_ms: as_target}, else: %{}
+
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
         do:
           effect.(
             state,
             {:player_cast, guid,
-             %{
+             Map.merge(timed, %{
                spell4_id: spell4_id,
                target_id: guid,
                user_initiated: false,
                visual_only: true,
-               visual_target: Keyword.get(opts, :as_target, false) == true
-             }}
+               visual_target: as_target == true or is_integer(as_target)
+             })}
           ),
         else: state
     end)
@@ -2251,8 +2527,25 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A VisualEffect row played on units or players with no spell: `{:visual_effect, who, visual_effect_id}`. It is a
   # keyframe of a cinematic (ServerCinematicVisualEffectAdd), and the client plays keyframes only inside one, so each is
-  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone.
+  # sent as a cinematic of its own with nothing else in it (no camera, no bars): one on a player to everybody in the zone,
+  # one on a creature to the players who can have it (`send_effect/3`), or with
+  # `{:visual_effect, who, visual_effect_id, range}` to those of them within `range` of it.
   @visual_effect_ms 4_000
+  defp apply_action(state, key, {:visual_effect, who, visual_effect_id, range}, effect) do
+    for guid <- units(state, key, who), %{} = c <- [creature(state, guid)] do
+      position = CreatureCombat.current_position(c, now())
+
+      near =
+        Map.filter(state.player_info, fn {pg, _info} ->
+          match?(%Entity{}, state.entities[pg]) and Context.distance(state.entities[pg].position, position) <= range
+        end)
+
+      apply_action(%{state | player_info: near}, key, {:visual_effect, guid, visual_effect_id}, effect)
+    end
+
+    state
+  end
+
   defp apply_action(state, key, {:visual_effect, who, visual_effect_id}, _effect) do
     for guid <- units(state, key, who) do
       packets = [
@@ -2267,9 +2560,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         {:server_cinematic_complete, %World.ServerCinematicComplete{}}
       ]
 
-      for {_pg, %{connection: conn}} <- state.player_info,
-          {opcode, packet} <- packets,
-          do: Connection.send_packet(conn, opcode, encode(packet))
+      send_effect(state, guid, packets)
     end
 
     state
@@ -2305,10 +2596,23 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         {:server_cinematic_complete, %World.ServerCinematicComplete{}}
       ]
 
-      for {_pg, %{connection: conn}} <- state.player_info,
-          {opcode, packet} <- packets,
-          do: Connection.send_packet(conn, opcode, encode(packet))
+      send_effect(state, guid, packets)
     end
+
+    state
+  end
+
+  # Units sent to the players in view range who do not have them: `{:bring_in, who}`.
+  defp apply_action(state, key, {:bring_in, who}, effect),
+    do: Enum.reduce(units(state, key, who), state, &effect.(&2, {:introduce_creature, &1}))
+
+  # The effects a creature is created with (`BezgelorData.CreatureVisualEffects`) end for who sees it.
+  defp apply_action(state, key, {:creation_effects_end, who}, _effect) do
+    for guid <- units(state, key, who),
+        %{entity: %{creature_id: creature_id}} <- [creature(state, guid)],
+        {opcode, data} <- BezgelorProtocol.CreatureView.visual_effects_remove_packet(guid, creature_id),
+        pid <- CreatureViewers.viewers(guid),
+        do: Connection.send_packet(pid, opcode, data)
 
     state
   end
@@ -2418,6 +2722,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  # What a residence keeps for a plug's script (`Zone.HousingPlugs.keep/3`).
+  defp apply_action(state, _key, {:residence_keeps, name, value}, _e) when is_binary(name),
+    do: BezgelorWorld.Zone.HousingPlugs.keep(state, name, value)
+
   # A battleground stat of a player: `{:pvp, :stat, player, stat, amount}`.
   defp apply_action(state, key, {:pvp, :stat, who, stat, amount}, _e) do
     Enum.reduce(
@@ -2501,12 +2809,30 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:push, who, position}, effect),
     do: apply_action(state, key, {:push, who, position, []}, effect)
 
+  defp apply_action(state, key, {:push, who, on, opts}, effect) when elem(on, 0) == :on_platform,
+    do: apply_action(state, key, {:push, who, on_platform(state, key, on).position, opts}, effect)
+
   defp apply_action(state, key, {:push, who, position, opts}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
         do: effect.(state, {:carry, guid, position, opts}),
         else: state
     end)
+  end
+
+  defp apply_action(state, key, {:put, who, {_, _, _} = position}, _e) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      %{state | zone_creatures: Creatures.forced_move(state.zone_creatures, guid, position, now(), blend: false)}
+    end)
+  end
+
+  # A player rides the vehicle a unit stands for, along its route: `{:ride_from, player, unit}` (`VehicleRoutes.boarded_from/2`;
+  # the Kurg Caravan Dealer's yes, "On to Sylvan Glade" 7006).
+  defp apply_action(state, key, {:ride_from, who, unit}, effect) do
+    case one(state, key, unit) do
+      nil -> state
+      unit_id -> Enum.reduce(units(state, key, who), state, &effect.(&2, {:ride_from, &1, unit_id}))
+    end
   end
 
   # Players get out of the world vehicle they sit in, where it stands (Dump Diving's garbage piles
@@ -2558,9 +2884,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A line the client looks up itself (ServerStoryTextUnit): its voice-over and its visual are the client's.
   defp talk(state, key, who, {:line, text_id}, _channel, range) when is_integer(text_id) do
-    for guid <- units(state, key, who), %{} = c <- [creature(state, guid)] do
-      position = CreatureCombat.current_position(c, now())
-
+    for guid <- units(state, key, who), {_name, position, heard?} <- speaker(state, guid) do
       data =
         encode(%World.ServerStoryTextUnit{
           text_id: text_id,
@@ -2571,7 +2895,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       for {pg, %{connection: conn} = info} <- state.player_info,
           %Entity{position: pp} <- [state.entities[pg]],
           Context.distance(pp, position) <= range,
-          heard?(c, guid, pg, info),
+          heard?.(pg, info),
           do: Connection.send_packet(conn, :server_story_text_unit, data)
     end
 
@@ -2581,12 +2905,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp talk(state, key, who, text, channel, range) do
     text = text(text)
 
-    for guid <- units(state, key, who), %{entity: e} = c <- [creature(state, guid)] do
-      position = CreatureCombat.current_position(c, now())
-
+    for guid <- units(state, key, who), {name, position, heard?} <- speaker(state, guid) do
       line = %ServerChat{
         channel_type: channel,
-        from_name: e.name || "",
+        from_name: name || "",
         text: text,
         unit_id: guid
       }
@@ -2596,11 +2918,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       for {pg, %{connection: conn} = info} <- state.player_info,
           %Entity{position: pp} <- [state.entities[pg]],
           Context.distance(pp, position) <= range,
-          heard?(c, guid, pg, info),
+          heard?.(pg, info),
           do: Connection.send_packet(conn, :server_chat, data)
     end
 
     state
+  end
+
+  # Who says a line: its name, where it is, and who can hear it. A creature, or a player a script gives a line to (the
+  # song of "Darkspur Karaoke": the recordings show it as "[NPC Say]" under the player's name).
+  defp speaker(state, guid) do
+    case {creature(state, guid), player_view(state, guid)} do
+      {%{entity: e} = c, _} -> [{e.name, CreatureCombat.current_position(c, now()), &heard?(c, guid, &1, &2)}]
+      {nil, %{name: name, position: position}} -> [{name, position, fn _, _ -> true end}]
+      _ -> []
+    end
   end
 
   # A unit's say and yell do not reach a player it is kept from: another player than the one it was
@@ -2627,8 +2959,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp spawn(state, key, creature_id, where, opts, effect) do
     count = Map.get(opts, :count, 1)
     positions = spawn_positions(state, key, where, count)
+    # (`aboard:` a platform the script sent off with `rail:`; the positions are then relative to it)
+    carrier = opts[:aboard] && state |> units(key, opts[:aboard]) |> List.first()
 
     Enum.reduce(positions, state, fn position, state ->
+      # `ride`: a unit standing on a platform (its Creature2 id; Zone.Platforms), at its place on the parked platform's
+      # deck: it stands where that place now is and the platform carries it (`spawn_def.riding`).
+      riding =
+        with cid when is_integer(cid) <- opts[:ride],
+             [platform | _] <- platform_units(state, key, {:creature_id, cid}) do
+          BezgelorWorld.Zone.Platforms.rider(state, platform, position, Map.get(opts, :yaw, 0.0) / 1, now())
+        else
+          _ -> nil
+        end
+
+      {position, riding} =
+        case riding do
+          {now_at, riding} -> {now_at, riding}
+          nil -> {position, nil}
+        end
+
+      relative = position
+      position = if carrier, do: on_carrier(state, carrier, position), else: position
       {x, y, z} = if opts[:ground], do: stand_on_ground(state, position), else: position
 
       level =
@@ -2649,6 +3001,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # A unit placed tipped over is created in the Free movement mode (3): in the Walk mode the client
         # keeps it upright and applies the yaw alone (a tester saw the pitch of a hull breach ignored).
         |> then(&if(tipped?(opts), do: Map.put(&1, :mode, @mode_free), else: &1))
+        |> then(&if(riding, do: Map.merge(&1, %{riding: riding, keep_height: true}), else: &1))
         |> then(
           &if(f = opts[:faction] || table_faction(creature_id, opts),
             do: Map.merge(&1, %{faction1: f, faction2: f}),
@@ -2665,12 +3018,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # its entity type, display and outfit.
         # `active_prop_id`: the prop of the client's own map the unit stands for (a door's gate,
         # ServerEntityCreate's WorldPlacement type 1); the client draws and animates that prop as the unit.
+        # `socket_id`: the residence's plot it belongs to (`Housing.Plugs.plot_socket_id/2`), as a plug's own units have.
         # `keep_height`: sent at its own height (a console on a wall), not set down on the terrain.
+        # `floor`: the height of the floor it is spawned on, a building's, where a flyer comes down (`Zone.CorpseFall`).
         # `scale`: ServerEntityCreate's SetScale, on top of the Creature2 modelScale.
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view, :experience])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :socket_id, :quest_checklist_idx, :keep_height, :floor, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at, :training_dummy, :wears])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.
@@ -2690,6 +3045,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
         {{:ok, guid}, cs} ->
           state = %{state | zone_creatures: cs}
+          state = if carrier, do: Platforms.board(state, guid, carrier, relative, Map.get(opts, :yaw, 0.0) / 1), else: state
+          state = send_off(state, guid, opts[:rail])
 
           state =
             put(state, Scripts.update(scripts(state), key, &tag_spawn(&1, opts[:tag], guid)))
@@ -2717,6 +3074,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           state
       end
     end)
+  end
+
+  # `rail:` the spawned unit runs that spline of the client's once (`Zone.Platforms.start/4`).
+  defp send_off(state, _guid, nil), do: state
+
+  defp send_off(state, guid, spline_id) do
+    case Platforms.start(state, guid, spline_id, now()) do
+      {:ok, state} ->
+        state
+
+      :error ->
+        Logger.warning("[Script] No spline #{spline_id} for the platform #{guid}", zone_id: state.zone_id)
+        state
+    end
+  end
+
+  defp on_carrier(state, carrier, relative) do
+    case Platforms.get(state, carrier) do
+      nil -> relative
+      platform -> Platforms.to_world(platform, now(), relative)
+    end
   end
 
   # A unit a boss spawns without a rank of its own (Creature2 difficulty 0, or a hazard caster)
@@ -2890,14 +3268,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  # (its owner's tank, not the pet the owner may be fighting: `Creatures.tank/3`)
   defp aggro_spawn(state, key, guid) do
     target =
-      with owner when is_integer(owner) <- owner_of(state, key),
-           %{ai: %{target_guid: t}} when is_integer(t) <- state.zone_creatures.creatures[owner] do
-        t
-      else
-        _ -> nearest_player(state, guid, Map.keys(state.player_info))
-      end
+      Creatures.tank(state.zone_creatures, owner_of(state, key), state.player_info) ||
+        nearest_player(state, guid, Map.keys(state.player_info))
 
     attack(state, guid, target)
   end
@@ -2924,8 +3299,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       # A player seated in the unit gets down before it goes (Instance `release_riders/2`).
       state = effect.(state, {:release_riders, guid})
 
-      state =
-        Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &unload(&2, &1, effect))
+      state = detach_creature(state, guid, effect)
 
       state =
         if view, do: fire_type(state, :map, :on_remove_from_map, [view], effect), else: state
@@ -2975,6 +3349,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     # (`hold_finish_ms:` its Finish held that long after its last execution, as a cast's)
     skip = if is_integer(opts[:hold_finish_ms]), do: Map.put(skip, :hold_finish_ms, opts[:hold_finish_ms]), else: skip
 
+    # (`keep_cast:` a cast the creature has under way goes on, its facing held)
+    skip = if opts[:keep_cast], do: Map.put(skip, :keep_cast, true), else: skip
+
     parent |> Map.merge(origin) |> Map.merge(at) |> Map.merge(skip)
   end
 
@@ -3022,9 +3399,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         busy = max(busy, stand_ms)
 
         # A proxy of a cast the creature has under way (`parent:`, Wrathbone's Instability on his Flamelings) is part of
-        # that cast: the caster keeps its facing and stays busy as long as the parent does.
+        # that cast: the caster keeps its facing and stays busy as long as the parent does. So does one that is to leave
+        # a cast under way alone (`keep_cast:`, the Failed Experiment growing in its Rumbleclaw).
+        {keep?, extra} = Map.pop(extra, :keep_cast, false)
+        until = Map.get(c, :casting_until)
+
         state =
-          if Map.has_key?(extra, :parent_spell4_id),
+          if Map.has_key?(extra, :parent_spell4_id) or (keep? and is_integer(until) and until > now + busy),
             do: state,
             else:
               update_creatures(state, [guid], fn c ->
@@ -3186,16 +3567,37 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         effect
       )
 
+    # The unit's own script may have spawned more as it loaded (a plug's controller lays out its piles): the unit is
+    # the first made of its kind.
     guid =
-      state.zone_creatures.creatures
-      |> Map.keys()
-      |> Enum.find(&(not Map.has_key?(before, &1)))
+      for(
+        {guid, %{entity: %{creature_id: ^creature_id}}} <- state.zone_creatures.creatures,
+        not Map.has_key?(before, guid),
+        do: guid
+      )
+      |> Enum.min(fn -> nil end)
 
     {state, guid}
   end
 
   @doc "Remove a creature another zone system spawned."
   def despawn_unit(state, guid, effect), do: despawn(state, guid, effect)
+
+  @doc """
+  Remove a creature another zone system spawned, with the units its scripts brought (`{:spawn, ...}` with a `tag`)
+  that still stand, and what those brought in their turn: a housing plug that is taken away.
+  """
+  def despawn_brood(state, guid, effect) do
+    brought =
+      for key <- Scripts.creature_keys(scripts(state), guid),
+          %{spawned: spawned} <- [Scripts.get(scripts(state), key)],
+          {_tag, units} <- spawned,
+          unit <- units,
+          uniq: true,
+          do: unit
+
+    Enum.reduce(brought, despawn(state, guid, effect), &despawn_brood(&2, &1, effect))
+  end
 
   # -- cinematics --------------------------------------------------------------------------
 
@@ -3313,6 +3715,38 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       _ -> nil
     end
   end
+
+  # WorldLocation2 `id` on the deck of the platform `platform` names, as it was while the platform was parked: the
+  # location (world, position, rotation) of that place on the platform now (`Zone.Platforms.carried/3`).
+  # (`ahead_ms`: where that place will be so much later, for a unit that only gets there then)
+  defp on_platform(state, key, {:on_platform, platform, id}), do: on_platform(state, key, {:on_platform, platform, id, 0})
+
+  defp on_platform(state, key, {:on_platform, platform, id, ahead_ms}) do
+    loc =
+      case BezgelorProtocol.Teleport.world_location(id) do
+        {:ok, loc} -> loc
+        :error -> raise ArgumentError, "unknown WorldLocation2 #{id}"
+      end
+
+    with [guid | _] <- platform_units(state, key, platform),
+         %{} = p <- BezgelorWorld.Zone.Platforms.get(state, guid) do
+      %{position: position, turned: turned} = BezgelorWorld.Zone.Platforms.carried(p, now() + ahead_ms, loc.position)
+      {yaw, pitch, roll} = loc.rotation
+      %{loc | position: position, rotation: {yaw + turned, pitch, roll}}
+    else
+      _ -> loc
+    end
+  end
+
+  # The platform units `who` names: a creature id names the zone's platforms of that creature (they have no AI).
+  defp platform_units(state, _key, {:creature_id, id}) do
+    for c <- Creatures.list(state.zone_creatures),
+        c.entity.creature_id == id,
+        Map.has_key?(Map.get(state, :platforms) || %{}, c.entity.guid),
+        do: c.entity.guid
+  end
+
+  defp platform_units(state, key, who), do: units(state, key, who)
 
   # Every unit id a reference names.
   defp units(state, key, who) do
@@ -3445,6 +3879,31 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       viewers ->
         data = encode(packet)
         Enum.each(viewers, &Connection.send_packet(&1, module.opcode(), data))
+    end
+  end
+
+  # A cinematic for a unit's visual effect ends the cutscene a client is showing (a Notify adds an end to the one that
+  # runs), so one on a creature stays with the players near enough to have it. By distance, not by `CreatureViewers`: a
+  # client is counted there only once it was sent the creature, too late for an effect that comes with the spawn.
+  defp send_effect(state, guid, packets) do
+    encoded = for {opcode, packet} <- packets, do: {opcode, encode(packet)}
+
+    for conn <- effect_viewers(state, guid), {opcode, data} <- encoded, do: Connection.send_packet(conn, opcode, data)
+  end
+
+  defp effect_viewers(state, guid) do
+    case creature(state, guid) do
+      nil ->
+        for {_pg, %{connection: conn}} <- state.player_info, do: conn
+
+      c ->
+        position = CreatureCombat.current_position(c, now())
+
+        for {pg, %{connection: conn}} <- state.player_info,
+            %Entity{position: pp} <- [state.entities[pg]],
+            Context.distance(pp, position) <= CreatureView.forget_range(),
+            CreatureView.shown_to?(c, pg),
+            do: conn
     end
   end
 

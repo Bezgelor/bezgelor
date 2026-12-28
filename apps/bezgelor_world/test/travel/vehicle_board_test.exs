@@ -50,7 +50,8 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
   # objective names: no route.
   @guardian 47_728
   @guardian_at {1245.04, -949.091, -2578.234}
-  # Every quest vehicle with a route (tools/vehicle_routes/generate.py).
+  # Every quest vehicle with a route that is boarded where it stands (tools/vehicle_routes/generate.py; the Caravan
+  # Kurg 34531, the yes to a question, has on_to_sylvan_glade_test.exs).
   @routed [
     20_169,
     27_086,
@@ -58,7 +59,6 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
     31_734,
     34_026,
     34_027,
-    34_531,
     69_653,
     69_654,
     69_655,
@@ -663,74 +663,6 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
 
       # The rider is set down at the end of the tour: done.
       assert eventually(fn -> objectives(id, @tour) == [1, 1] end, 2_000), inspect(objectives(id, @tour))
-    end
-  end
-
-  describe "at Hijunga Village: the Caravan Kurg rides to Sylvan Glade (On to Sylvan Glade, 7006)" do
-    # Production report 1009: after the Kurg Caravan Dealer's talk "you should be able to get on the
-    # Kurg and it brings you to Sylvan Glade, however it's not interactable". The capture's Caravan
-    # Kurg (34038) has no UnitVehicle; the client's Taxi version (34531, UnitVehicle 420, one
-    # passenger seat, questAnimStateId 7006) had no spawn.
-    @kurg 34_531
-    @old_kurg 34_038
-    @kurg_at {2175.351, -921.6198, -1993.167}
-
-    setup do
-      zone = start_zone(world_id: 51, instance_id: 830_000 + System.unique_integer([:positive]))
-      {:ok, zone: zone}
-    end
-
-    test "the Kurg stands where the capture's Caravan Kurg stood, as a Taxi with a passenger seat",
-         %{zone: zone} do
-      assert [kurg] = creatures_of(zone, @kurg, @kurg_at, 1.0)
-      assert VehicleSeats.vehicle_spawn?(kurg.spawn_def)
-
-      assert %{entity_type: 9, unit_vehicle_id: 420} =
-               ServerEntityCreate.from_creature(kurg)
-
-      # one Kurg there, not the old one beside it that cannot be ridden
-      assert creatures_of(zone, @old_kurg, @kurg_at, 50.0) == []
-    end
-
-    test "its ride ends where 'Travel to Sylvan Glade' (16393) is done" do
-      {x, y, z} = @kurg_at
-      %{unit_vehicle_id: vehicle_id} = VehicleSeats.vehicle(@kurg)
-      unit = %{position: {x, y, z}, rotation: {0.0, 0.0, 0.0}, display_info: 1, faction: 219}
-
-      assert %{splines: [%BezgelorCore.Spline{spline_id: 10_473}], destination: destination} =
-               VehicleRoutes.flight(51, @kurg, vehicle_id, unit)
-
-      {:ok, info} = BezgelorWorld.Quest.Info.get(7006)
-      travel = Enum.find(info.objectives, &(&1.id == 16_393))
-      assert ObjectiveRules.at_location?(travel, 51, destination.position)
-    end
-
-    # Reports 1009, 1101, 1175, 1742: the dealer talked to (12987 done), "Travel to Sylvan Glade"
-    # (16393) at 0/1, and no ride. Through the normal path: board the Kurg, ride to the end.
-    test "after the dealer's talk, boarding the Kurg rides to Sylvan Glade and does 16393",
-         %{zone: zone} do
-      id = 77_000 + System.unique_integer([:positive])
-      MemoryStore.reset(id)
-      on_exit(fn -> MemoryStore.reset(id) end)
-      MemoryStore.save_quest(id, %{id: 7006, state: 1, flags: 2, objectives: [1, 0], reset: nil})
-
-      [kurg] = creatures_of(zone, @kurg, @kurg_at, 1.0)
-      guid = enter_near(zone, id, @kurg_at)
-      collect_packets(300)
-
-      Instance.board_vehicle(zone, guid, kurg.entity.guid, 3, 0)
-      assert_receive {:connection_message, {:vehicle_route, flight}}, 1_000
-      assert %{splines: [%{spline_id: 10_473}], vehicle: %{creature_id: @kurg}} = flight
-
-      {_packets, state} = TaxiFlight.start(connection_state(zone, guid), flight)
-      state = Enum.reduce_while(1..10, state, fn _, state -> fly_on(state) end)
-      refute Map.has_key?(state.session_data, :taxi_flight)
-
-      {:ok, rider} = Instance.get_entity(zone, guid)
-      assert rider.position == flight.destination.position
-
-      assert eventually(fn -> objectives(id, 7006) == [1, 1] end, 2_000),
-             inspect(objectives(id, 7006))
     end
   end
 

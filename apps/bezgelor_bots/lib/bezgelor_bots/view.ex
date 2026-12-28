@@ -105,6 +105,16 @@ defmodule BezgelorBots.View do
     {%{view | position: m.position || view.position, yaw: m.yaw || view.yaw}, []}
   end
 
+  # After a change of world the bot's own unit has another id, and its create comes before
+  # ServerPlayerChanged says so: known by the character.
+  def apply(
+        %{character_id: me} = view,
+        :server_entity_create,
+        %{type: @type_player, model: %{character_id: me}} = m
+      )
+      when me != nil,
+      do: __MODULE__.apply(%{view | guid: m.guid}, :server_entity_create, m)
+
   def apply(view, :server_entity_create, m) do
     unit = unit(view, m)
     view = put_in(view.units[m.guid], unit)

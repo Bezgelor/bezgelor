@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Combat.MissileImpactTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 120_000
@@ -96,6 +97,105 @@ defmodule BezgelorWorld.Combat.MissileImpactTest do
     assert opcode == :server_spell_effect_result_announce
     assert_receive {:sent, 1, :server_spell_finish, <<^cast_id::little-32>>}, 2_000
     refute Map.has_key?(zone_state(zone).player_info[caster].caster.finishing, cast_id)
+  end
+
+  # Mortar Strike's blast is a second spell, cast as the shell arrives (500 ms at 15 m): a dead player casts none.
+  test "a player who dies with the shell in the air: no blast, and Mortar Strike finishes", ctx do
+    target = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 15.0), health: 100_000)
+    {player, cast_id} = shoot_and_die(ctx.zone, target)
+
+    assert_receive {:sent, 1, :server_spell_finish, <<^cast_id::little-32>>}, 3_000
+    refute Map.has_key?(zone_state(ctx.zone).player_info[player].caster.finishing, cast_id)
+    assert health(ctx.zone, target) == 100_000
+  end
+
+  test "the same with no foe in the lane: the unit at its end goes too", ctx do
+    {player, cast_id} = shoot_and_die(ctx.zone, 0)
+
+    assert_receive {:sent, 1, :server_spell_finish, <<^cast_id::little-32>>}, 3_000
+    refute Map.has_key?(zone_state(ctx.zone).player_info[player].caster.finishing, cast_id)
+    eventually(fn -> field_units(ctx.zone) == [] end, 2_000, "the unit at the lane's end stayed")
+  end
+
+  @mortar_strike 25_739
+
+  defp mortar_blast?(packets) do
+    Enum.any?(packets, fn
+      {:server_spell_start, data} ->
+        {:ok, _, reader} = PacketReader.read_uint32(PacketReader.new(data))
+        {:ok, spell, _} = PacketReader.read_bits(reader, 18)
+        spell == 41_457
+
+      _ ->
+        false
+    end)
+  end
+
+  test "an empty lane loses its field unit when the shooter leaves before impact", %{zone: zone} do
+    player = enter_player(zone, 1, class: 2, level: 15, position: @pos)
+    Instance.change_vital(zone, player, 6, 50)
+    flush_sent()
+    cast(zone, player, @mortar_strike, 0)
+    assert_receive {:sent, 1, :server_spell_go, _}, 2_000
+    assert [_] = field_units(zone)
+    Instance.leave(zone, player)
+    refute zone_state(zone).player_info[player]
+    eventually(fn -> field_units(zone) == [] end, 2_000, "the old visit left a field unit behind")
+  end
+
+  for scenario <- [:same_visit, :new_visit] do
+    test "the player who fired the mortar at impact: #{scenario}", ctx do
+      zone = ctx.zone
+      connection = connection(1)
+      opts = [class: 2, level: 15, position: @pos, connection: connection]
+      player = enter_player(zone, 1, opts)
+      before = zone_state(zone).player_info[player].monitor
+      target = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 20.0), health: 100_000)
+      view(target, connection)
+      Instance.change_vital(zone, player, 6, 50)
+      flush_sent()
+      cast(zone, player, @mortar_strike, target)
+      assert_receive {:sent, 1, :server_spell_go, <<cast_id::little-32, _::binary>>}, 2_000
+      assert health(zone, target) == 100_000
+      assert zone_state(zone).player_info[player].caster.finishing[cast_id]
+
+      if unquote(scenario) == :new_visit do
+        Instance.leave(zone, player)
+        refute zone_state(zone).player_info[player]
+        assert ^player = enter_player(zone, 1, opts)
+        refute zone_state(zone).player_info[player].monitor == before
+        refute zone_state(zone).player_info[player].caster.finishing[cast_id]
+        assert health(zone, target) == 100_000
+      end
+
+      packets = collect(1_500, 1)
+
+      if unquote(scenario) == :new_visit do
+        assert health(zone, target) == 100_000
+        refute mortar_blast?(packets)
+      else
+        assert health(zone, target) < 100_000
+        assert mortar_blast?(packets)
+      end
+    end
+  end
+
+  defp shoot_and_die(zone, target) do
+    player = enter_player(zone, 1, class: 2, level: 15, position: @pos)
+    if target != 0, do: view(target, conn(zone, player))
+    Instance.change_vital(zone, player, 6, 50)
+    flush_sent()
+    cast(zone, player, @mortar_strike, target)
+
+    assert_receive {:sent, 1, :server_spell_go, <<cast_id::little-32, _::binary>>}, 2_000
+    if target == 0, do: assert([_] = field_units(zone))
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+    assert zone_state(zone).player_info[player].ghost
+    {player, cast_id}
+  end
+
+  defp field_units(zone) do
+    for {guid, %{spawn_def: %{field_unit: _}}} <- zone_state(zone).zone_creatures.creatures, do: guid
   end
 
   test "a creature that dies before the missile arrives takes nothing; no crash", ctx do

@@ -17,23 +17,33 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
       cast, 8 s cooldown), **Eject** (80188), **Shield** (80190), **Grace Period** (80289) and
       **Piloted Snowtron** (80301).
 
-  **Designed** (docs/design/designed-values.md, "Public events"): the client has no health for a
-  public event unit, no damage for a snowball and no rule for who wins. So
+  **What retail did** (a recording of the event in Thayd of December 2015, and prerequisite 37802): players
+  drove several Snowtrons, a snowball counted on a piloted one, and hits put its pilot out of the seat for the
+  next player. There was no meter and no winner: the recorded run ends as "Failed", and the players are paid
+  ColdCash for their hits and for their time in a Snowtron. None of that is built here.
+
+  **Designed, to tune** (docs/design/designed-values.md, "Public events"): one Snowtron without a pilot, a meter
+  and a win, all ours. So
 
     * a snowball thrown at the Snowtron is one hit, and it takes the one point of health the event
       counts off it (no ordinary spell of a player's does: the Snowtron is invulnerable, and a
       snowball is what the objectives ask for);
-    * its health is `base + per participant x members`, so a solo player's five minutes are the same
-      work as a full raid's;
-    * the pilot objective (4868 / 4870) is the meter under the objective: the script opens it at the
-      Snowtron's health and takes a point off it per hit;
+    * its health is 20, and 20 more for each player who throws: 40 for one player alone. The meter opens
+      with the first thrower's share in it, and grows with the first hit of every further one
+      (`share/1`): by less the later in the run it comes, so a latecomer who goes on throwing always helps.
+      The members of the event don't count: they are everybody within 80 m in the middle of a capital, and
+      a passer-by must not make it harder;
+    * the pilot objective (4868 / 4870) keeps the count, but the client knows it as ScriptWithoutCount.
+      The Snowtron shows the remaining hits as its health and calls them out on the first hit, every
+      tenth hit and at the win. The event ends without killing the unit;
     * when the last hit lands the pilot objective succeeds and the event is won;
     * the throwing timer (4809 / 4869) is the five-minute countdown that does not end the event by
       itself (`no_complete`): when its 300000 ms are up the Snowtron leaves, and the event is lost;
-    * while the event runs, every member hears the event's music (Spell4 83876 on them).
+    * while the event runs, every member hears the event's music (Spell4 83876 on them): the event's own work, the
+      definition's `music`, from a member's joining to the leaving or the end.
 
-  Its own abilities are cast on the cooldowns the client's rows give (Speed Boost on itself, Ice Blast
-  at the nearest player in the ring); the Eject, the Shield, the Grace Period and the Pilot spell are
+  It casts Speed Boost on itself on cooldown. Ice Blast is disabled because a player remained
+  unable to move after the freeze wore off. Eject, Shield, Grace Period and the Pilot spell are
   left out, as their rows give no cadence and the tables say nothing about what they did.
 
   ## When the event starts
@@ -52,19 +62,18 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
   alias BezgelorWorld.Zone.PublicEvents
 
   @speed_boost 80_189
-  @ice_blast 80_267
-
-  # The event's own music (Spell4 83876, an endless Fluff aura), played on every member while it runs.
-  @music 83_876
 
   # The countdown objective's failure time, the client's row (4809 and 4869: 300000 ms).
   @departure_ms 300_000
 
   # Designed (docs/design/designed-values.md, "Public events"): the health of the Snowtron, and what
   # one snowball takes off it.
-  @base_health 40
-  @health_per_participant 20
+  @base_health 20
+  @health_per_thrower 20
   @snowball_damage 1
+
+  # The script's state with no run on.
+  @resting %{event: nil, pilot: nil, max: 0, hits: 0, throwers: [], since: 0}
 
   # The pilot objective of each capital's event (the ResourcePool the Snowtron's health is kept in).
   @pilot %{733 => 4868, 776 => 4870}
@@ -78,11 +87,18 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
   @doc "The pilot objective of `event_id` (the ResourcePool the Snowtron's health is kept in)."
   def pilot_objective(event_id), do: Map.get(@pilot, event_id)
 
-  @doc "The event's own music (Spell4 83876)."
-  def music, do: @music
+  @doc "The health a run opens with: the base and the share of its first thrower."
+  def health, do: @base_health + @health_per_thrower
 
-  @doc "The health a Snowtron has with `members` in the event."
-  def health(members), do: @base_health + @health_per_participant * max(members, 1)
+  @doc """
+  What a further player's first hit adds to the health, `elapsed_ms` into the run: the full share at its start,
+  half of it in the middle, nothing at its end.
+  """
+  @spec share(integer()) :: non_neg_integer()
+  def share(elapsed_ms) do
+    left_ms = @departure_ms |> Kernel.-(elapsed_ms) |> max(0) |> min(@departure_ms)
+    round(@health_per_thrower * left_ms / @departure_ms)
+  end
 
   @doc "The health one snowball takes off it."
   def snowball_damage, do: @snowball_damage
@@ -94,57 +110,66 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
     [{:set_flags, :self, %{passive: true, stationary: true, invulnerable: true}}]
   end
 
-  # The event it belongs to began: the meter opens at its health, the five minutes start, and every
-  # member hears its music.
+  # The event it belongs to began: the meter opens at its health and the five minutes start.
   @impl true
   def on_public_event_status(:active, ctx) do
     case running_event(ctx) do
       nil ->
         :ok
 
-      %{id: event, members: members} ->
-        max = health(members)
+      event ->
+        max = health()
         pilot = pilot_objective(event)
 
         {[
            {:set_flags, :self, %{passive: true, stationary: true, invulnerable: true}},
            {:set_max_health, :self, max},
            {:public_event, :activate, event, {pilot, max}},
-           {:apply_aura, :players, @music},
            {:timer, :boost, 7_000},
-           {:timer, :blast, 8_000},
            {:timer, :leave, @departure_ms}
-         ], %{event: event, pilot: pilot, max: max, hits: 0}}
+         ],
+         %{
+           event: event,
+           pilot: pilot,
+           max: max,
+           hits: 0,
+           throwers: [],
+           since: Context.now(ctx)
+         }}
     end
   end
 
-  # The event ended, won or lost: its timers stop and its music comes off. A Snowtron the zone stood
+  # The event ended, won or lost: its timers stop. A Snowtron the zone stood
   # there itself (`spawned: false`, the festival's) stays where it is for the next run; one the event
   # spawned goes.
   def on_public_event_status(result, _ctx) when result in [:success, :failure, :reset] do
-    {[{:cancel_timers}, remove_music()], %{event: nil, pilot: nil, max: 0, hits: 0}}
+    {[{:cancel_timers}, {:set_max_health, :self, health()}], @resting}
   end
 
   def on_public_event_status(_status, _ctx), do: :ok
 
-  # The unit goes (the event's own copy at the end of a run, or the zone stopping): its timers stop and
-  # the members lose the event's music.
-  @impl true
-  def on_unload(ctx) do
-    if started?(ctx), do: remove_music(), else: :ok
-  end
-
-  # A snowball thrown at it (`BezgelorWorld.Scripts.SnowtronSnowball`): one point off the meter the
-  # pilot objective shows. The last one wins the event.
+  # A new thrower adds a share before the hit. Setting the maximum fills the unit, so
+  # follow it with the remaining health. Zero would kill it through the damage path.
   @impl true
   def on_signal(:snowball, data, ctx) do
     case Context.state(ctx) do
-      %{event: event, pilot: pilot, max: max, hits: hits} = s when is_integer(event) ->
+      %{event: event, pilot: pilot, hits: hits} = s when is_integer(event) ->
+        thrower = thrower(data)
+        more = added(s, thrower, Context.now(ctx))
+        max = s.max + more
         hits = hits + snowball_damage()
         left = max(max - hits, 0)
 
+        raise_pool =
+          if more > 0,
+            do: [{:public_event, :raise, event, {pilot, more}}, {:set_max_health, :self, max}],
+            else: []
+
         hit =
-          [{:public_event, :drain, event, {pilot, snowball_damage(), thrower(data)}}] ++
+          raise_pool ++
+            if(left > 0, do: [{:set_health, :self, left}], else: []) ++
+            announce(hits, left) ++
+            [{:public_event, :drain, event, {pilot, snowball_damage(), thrower}}] ++
             if(left == 0,
               do: [
                 {:cancel_timers},
@@ -154,7 +179,7 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
               else: []
             )
 
-        {hit, %{s | hits: hits}}
+        {hit, %{s | max: max, hits: hits, throwers: Enum.uniq([thrower | s.throwers])}}
 
       _ ->
         :ok
@@ -163,7 +188,14 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
 
   def on_signal(_name, _data, _ctx), do: :ok
 
-  # Its own abilities, on the cooldowns of their rows.
+  defp announce(_hits, 0), do: [{:say, :self, "No hits left! Snowtron signing off!"}]
+
+  defp announce(hits, left) when hits == 1 or rem(hits, 10) == 0,
+    do: [{:say, :self, if(left == 1, do: "One hit to go!", else: "#{left} hits to go!")}]
+
+  defp announce(_, _), do: []
+
+  # Speed Boost on its own cooldown.
   @impl true
   def on_timer(:boost, _data, ctx) do
     if started?(ctx),
@@ -171,18 +203,11 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
       else: :ok
   end
 
-  def on_timer(:blast, _data, ctx) do
-    if started?(ctx),
-      do: [{:cast, :self, @ice_blast, nearest_player(ctx)}, {:timer, :blast, 8_000}],
-      else: :ok
-  end
-
   # The five minutes ran out with it still standing: it leaves, and the event is lost.
   def on_timer(:leave, _data, ctx) do
     case Context.state(ctx) do
       %{event: event} when is_integer(event) ->
-        {[{:public_event, :complete, event, :failure}],
-         %{event: nil, pilot: nil, max: 0, hits: 0}}
+        {[{:public_event, :complete, event, :failure}], @resting}
 
       _ ->
         :ok
@@ -191,13 +216,19 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
-  # The running Snowtron Smash of the zone (the Snowtron stands in exactly one capital's ring), with
-  # its member count.
+  # What a hit by `thrower` adds to the meter: nothing for the run's first thrower, whose share it opened
+  # with, and nothing for one who has hit before.
+  defp added(%{throwers: []}, _thrower, _now), do: 0
+
+  defp added(%{throwers: throwers, since: since}, thrower, now),
+    do: if(thrower in throwers, do: 0, else: share(now - since))
+
+  # The running Snowtron Smash of the zone (the Snowtron stands in exactly one capital's ring).
   defp running_event(ctx) do
     PublicEvents.summaries(ctx.z)
     |> Enum.find_value(fn
-      {event, %{status: :active} = summary} ->
-        if Map.has_key?(@pilot, event), do: %{id: event, members: Map.get(summary, :members, 0)}
+      {event, %{status: :active}} ->
+        if Map.has_key?(@pilot, event), do: event
 
       _ ->
         nil
@@ -208,8 +239,6 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
   defp thrower(data) when is_map(data), do: Map.get(data, :player) || Map.get(data, "player")
   defp thrower(_data), do: nil
 
-  defp remove_music, do: {:remove_aura, :players, @music}
-
   defp started?(ctx) do
     case Context.state(ctx) do
       %{event: event} when is_integer(event) ->
@@ -217,19 +246,6 @@ defmodule BezgelorWorld.Scripts.SnowtronSmash do
 
       _ ->
         false
-    end
-  end
-
-  # Ice Blast goes at whoever is nearest of those in the ring; with nobody there, it stands still.
-  defp nearest_player(ctx) do
-    case Context.owner(ctx) do
-      %{position: at} ->
-        ctx
-        |> Context.players_in_range(at, 40.0)
-        |> Enum.min_by(&Context.distance(&1.position, at), fn -> :self end)
-
-      _ ->
-        :self
     end
   end
 end
