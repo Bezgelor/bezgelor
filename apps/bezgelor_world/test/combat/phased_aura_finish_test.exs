@@ -117,17 +117,29 @@ defmodule BezgelorWorld.Combat.PhasedAuraFinishTest do
     end
   end
 
+  # As a single cast's (`Zone.SpellFinish.leave/3`, GitHub #3709): its Finish would drop the player's stun early.
   @tag foe_casts: 63_698
-  test "a creature due to leave does not wait for the auras of its cast, which ends on the clients first", ctx do
+  test "a creature due to leave waits for the stun its cast left on a player, then goes", ctx do
     {id, left} =
       when_over(ctx, fn state ->
         incarnation = Map.get(state.zone_creatures.creatures[ctx.foe], :incarnation, 0)
+        # (no further cast that would hold it as well)
+        state = update_in(state.zone_creatures.creatures[ctx.foe], &Map.merge(&1, %{auto_attack: false, attack_override: nil}))
         {:noreply, state} = Instance.handle_info({:despawn_unit, ctx.foe, incarnation}, state)
         {state.zone_creatures.creatures[ctx.foe], state}
       end)
 
-    assert left == nil or left.ai.state == :dead, "it waited for the stun it left"
+    assert left != nil and left.ai.state != :dead, "it went while the player was stunned"
     assert_receive {:sent, @id, :server_spell_finish, <<^id::little-32>>}, 30_000
+    held = zone_state(ctx.zone).player_info[ctx.player].auras |> Map.values() |> Enum.filter(&(&1.cast_key == {ctx.foe, id}))
+    assert held == [], "the cast ended on the client before the stun"
+
+    gone? = fn ->
+      foe = zone_state(ctx.zone).zone_creatures.creatures[ctx.foe]
+      foe == nil or foe.ai.state == :dead
+    end
+
+    eventually(gone?, 2_000, "it stayed after its cast had ended")
   end
 
   # Runs `fun.(state)` in the zone as soon as a cast of the foe is over with its Finish still to come: its id and the reply.

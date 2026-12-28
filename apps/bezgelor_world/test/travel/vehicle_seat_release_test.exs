@@ -10,14 +10,14 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
   stays attached to a bike it cannot see and can never get out: the riding pose in combat, no held
   attack. The server never learned of it and kept `:vehicle` and the passenger.
 
-  Unit: the Dominion Corpse Rider hoverbike 46129 (a Vehicle, one pilot seat).
+  Unit: the Stolen Hoverbike 12046 of Deradune (a Vehicle, one pilot seat, no bar of its own).
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Quest.MemoryStore
 
-  @bike 46_129
-  @bike_at {4223.262, -943.042, 330.166}
+  @bike 12_046
+  @bike_at {-4372.536, -953.202, 312.13}
 
   defmodule Fixtures do
     @moduledoc false
@@ -35,7 +35,7 @@ defmodule BezgelorWorld.Travel.VehicleSeatReleaseTest do
   setup do
     zone =
       start_zone(
-        world_id: 51,
+        world_id: 22,
         instance_id: 870_000 + System.unique_integer([:positive]),
         scripts: [{:map, :all, Fixtures, nil}]
       )

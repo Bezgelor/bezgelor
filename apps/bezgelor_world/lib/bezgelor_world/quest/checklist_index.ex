@@ -45,7 +45,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.{Info, Relations}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, Relations}
 
   # QuestObjectiveType: Unknown10, ActivateTargetGroupChecklist, TalkToTargetGroup.
   # (13, SpellSuccess2, names a spell, not units.)
@@ -319,9 +319,15 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
     tg = Map.get(o, :targetGroupIdRewardPane, 0)
 
     cond do
-      data > 0 -> [{:creature, data}, {:group, data}]
-      tg > 0 -> [{:group, tg}]
-      true -> []
+      data > 0 ->
+        [{:creature, data}, {:group, data}]
+
+      tg > 0 ->
+        [{:group, tg}]
+
+      # (the units our rules give it: the forges of "Firebomb the Forges", 14311)
+      true ->
+        o |> Map.get(:id) |> ObjectiveRules.designed_use_units() |> Enum.map(&{:creature, &1})
     end
   end
 

@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
-  alias BezgelorWorld.Crafting.{LootBags, Salvage}
+  alias BezgelorWorld.Crafting.{LootBags, QuestMaterials, Salvage}
   alias BezgelorWorld.SupplySatchel.Moves
 
   require Logger
@@ -238,7 +238,16 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   defp station(m), do: m
 
   defp reply({:ok, []}, state), do: {:ok, state}
-  defp reply({:ok, packets}, state), do: {:reply_multi_world_encrypted, Enum.map(packets, &Housing.encode/1), state}
+
+  defp reply({:ok, packets}, state) do
+    # The character has now read the warning about the materials of Basic Rune Crafting: once per session.
+    state =
+      if Enum.any?(packets, &QuestMaterials.warning?/1),
+        do: put_in(state.session_data[:quest_materials_warned], state.session_data.character.id),
+        else: state
+
+    {:reply_multi_world_encrypted, Enum.map(packets, &Housing.encode/1), state}
+  end
 
   defp reply({:error, :not_openable}, state) do
     text = "Opening this item isn't enabled on this server. It's still in your inventory."

@@ -5,8 +5,8 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
   the bot walks, activates and digs in a real world, then the stored mission progress is read.
 
     * Vista (15) and Area (3): walk to the nodes of the mission's PathExplorerArea (missions 703, 846).
-    * Cartography (16): enter the subzones of the episode's zone (1674); a mission whose subzones are deeper
-      zones than the server counts is reported as a server gap (1783).
+    * Cartography (16): walk the mission's zone map until it is revealed (1674); a map with no hex groups
+      (Halon Ring) is reported as a server gap (2414).
     * Power map (18): reported as a server gap (1097).
     * Scavenger hunt (13): start it, activate / kill / dig for its clues (816, 843); a hunt with a clue that
       names no creature (815) or only objects (879) is reported as a server gap.
@@ -289,12 +289,18 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Cartography: the bot enters the subzones and the mission completes", ctx do
-    # Mission 1674 (world 990, Exile): ten subzones, eight complete it; eight have a place that reports the subzone.
+  # The walk of 39 groups took 540 s of its 600 s slice on the first run: room past the module's timeout.
+  @tag timeout: 900_000
+  test "Cartography: the bot walks the zone map and the mission completes", ctx do
+    # Mission 1674 (world 990, Exile): the zone map is MapZone 27, 39 hex groups. The bot starts near the
+    # spot of the first one.
     row = BezgelorData.Paths.mission(1674)
     world = BezgelorData.Paths.episode(row.pathEpisodeId).worldId
-    place = &BezgelorWorld.DayOne.Knowledge.place_in_zone(world, &1)
-    {:ok, [first | _]} = BezgelorWorld.DayOne.ExplorerPlan.cartography_plan(row, 0, place)
+    spots = BezgelorWorld.DayOne.ExplorerPlan.spots(world)
+
+    {:ok, %{map: 27, visits: [first | _]}} =
+      BezgelorWorld.DayOne.ExplorerPlan.cartography_plan(row, MapSet.new(), spots)
+
     {x, y, z} = first.position
 
     s = bot_at(ctx.port, world, {x, y, z - 60.0})
@@ -302,21 +308,21 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
 
     s = Bot.sweep_path_mission(s, 1674, 600)
 
-    assert Bot.sweep_path_completed?(s, 1674),
-           "flags #{Bot.sweep_path_flags(s, 1674)} " <> Enum.join(Enum.take(s.report.notes, -25), "\n")
+    assert Bot.sweep_path_completed?(s, 1674), Enum.join(Enum.take(s.report.notes, -25), "\n")
     assert s.report.counters.path_missions_unsupported == 0
     Bot.sweep_close(s)
   end
 
-  test "Cartography: subzones that hold deeper zones are reported as a server gap", ctx do
+  test "Cartography: a zone map with no hex groups is reported as a server gap", ctx do
+    # Mission 2414 (Halon Ring): its map, MapZone 48, has no hex groups.
     s = bot_near_node(ctx.port, 703)
-    s = Bot.sweep_path_mission(s, 1783)
+    s = Bot.sweep_path_mission(s, 2414)
 
-    refute Bot.sweep_path_completed?(s, 1783)
-    assert %{result: :unsupported} = s.report.paths.missions[1783]
+    refute Bot.sweep_path_completed?(s, 2414)
+    assert %{result: :unsupported} = s.report.paths.missions[2414]
     assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
     assert detail =~ "server gap"
-    assert detail =~ "cartography"
+    assert detail =~ "MapZone 48"
     Bot.sweep_close(s)
   end
 

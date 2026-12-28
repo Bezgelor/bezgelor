@@ -16,12 +16,14 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   re-entry effect, group 4358, `Teleporter_Eldan_ReEntry_GRN`, sound 41024, 4333 ms). The
   client's own scripted teleport spells use the pair the same way: "Return to Entrance?"
   (Spell4 43116, Grimvault) proxies 29073 and teleports 500 ms later; the Datascape's Fire Room
-  teleports (75962, 75963) proxy 29073 and 29569 around their Teleport effect.
+  teleports (75962, 75963) proxy 29073 and 29569 around their Teleport effect. A record with `"plain": true` plays
+  neither: two recordings of the live game show none on a player who swims through the Water Temple's door.
 
   A move costs a lookup of the world's pads (none in most worlds) and, in a world with pads,
   a distance check per pad. The per-player state (`:teleporters` in `player_info`) is the set
   of pads the player may not fire yet (see `Teleporters.step/3`); it goes with the player's
-  entry, so a player arriving by teleport starts disarmed in the pad it arrives on. A player
+  entry, so a player arriving by teleport starts disarmed in the pad it arrives on (the Water
+  Temple's portal excepted, `at_the_door/3`). A player
   on its way (`:teleporter_carry`) gets the arrival effect when it lands.
 
   Logs `[Teleporter]` (info when a player is carried); telemetry
@@ -29,7 +31,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   """
 
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames}
+  alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames, WaterTempleDoor}
   alias BezgelorWorld.{Stuck, Teleporters}
   alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
 
@@ -42,12 +44,36 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   # leaves the mark behind; another teleport later must not play it).
   @carry_window_ms 15_000
 
+  @water_temple_in "water-temple:in"
+
   @doc "Player `guid` moved to `position`: carry it through a pad it stepped into."
   @spec moved(map(), non_neg_integer(), {float(), float(), float()}, cast()) :: map()
   def moved(state, guid, position, cast \\ fn state, _spell -> state end) do
+    if quiet?(state, guid, position),
+      do: state,
+      else: step(state, guid, position, cast)
+  end
+
+  # A step with no pad near (`Teleporters.any_within?/4`, within the near-miss margin) by a player
+  # disarmed for none and near none: it fires nothing, logs nothing, and the sets `step/4` would store
+  # are the empty ones the player has. Most steps of a walk in the open world.
+  defp quiet?(state, guid, position) do
+    with %{teleporters: %MapSet{} = disarmed, teleporter_near: %MapSet{} = near} <-
+           state.player_info[guid],
+         0 <- MapSet.size(disarmed),
+         0 <- MapSet.size(near) do
+      not Teleporters.any_within?(state.zone_id, position, Teleporters.near_margin())
+    else
+      _ -> false
+    end
+  end
+
+  defp step(state, guid, position, cast) do
     with [_ | _] = pads <- Teleporters.live(state.zone_id),
          %{} = info <- state.player_info[guid] do
-      {fired, disarmed} = Teleporters.step(pads, position, Map.get(info, :teleporters))
+      prior = Map.get(info, :teleporters)
+      {fired, disarmed} = Teleporters.step(pads, position, prior)
+      disarmed = at_the_door(state, prior, disarmed)
 
       info =
         info |> Map.put(:teleporters, disarmed) |> note_near(guid, pads, position, fired, state)
@@ -70,7 +96,9 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   """
   @spec fall_exempt(map(), non_neg_integer(), tuple()) :: map()
   def fall_exempt(state, guid, position) do
-    with [_ | _] = pads <- Teleporters.live(state.zone_id),
+    # A pad fires only for a player inside its sphere: with none about the step, nothing can.
+    with true <- Teleporters.any_within?(state.zone_id, position, 0.0),
+         [_ | _] = pads <- Teleporters.live(state.zone_id),
          %{} = info <- state.player_info[guid],
          {%{} = fired, _} <- Teleporters.step(pads, position, Map.get(info, :teleporters)),
          true <- available?(state, guid, fired) do
@@ -145,13 +173,25 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
-  # Only the inbound pad is gated. Leave the return trip and the legacy
+  # Only the inbound pads are gated. Leave the return trip and the legacy
   # location fallback available even when no event data is installed.
   defp available?(state, guid, %{id: "exo-lab-prime-genesis-chamber:in"}) do
     OpeningDoors.chamber_open?(lab_run(state, guid))
   end
 
+  # The portal behind the Water Temple's door on the lake bed.
+  defp available?(state, _guid, %{id: @water_temple_in}), do: WaterTempleDoor.open?(state)
+
   defp available?(_state, _guid, _pad), do: true
+
+  # A player who waited at the shut door, or logged in at it (`prior` nil), goes through with a move once it is open, without
+  # backing off first: the way out lands outside that portal.
+  defp at_the_door(state, prior, disarmed) do
+    if MapSet.member?(disarmed, @water_temple_in) and
+         (prior == nil or not WaterTempleDoor.open?(state)),
+       do: MapSet.delete(disarmed, @water_temple_in),
+       else: disarmed
+  end
 
   # A debug line when a player comes near a pad without stepping into its trigger (within a few units of it,
   # sideways): its distance, the trigger's radius, and where the player and the trigger are, once each time the
@@ -180,7 +220,8 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
 
   @doc """
   Player `guid` was carried within the zone (an in-world teleport): it arrives as at a
-  world entry, so the next move disarms the pads it stands in instead of firing them.
+  world entry, so the next move disarms the pads it stands in instead of firing them (a pit,
+  `band`, fires; the Water Temple's portal stays armed, `at_the_door/3`).
   """
   @spec arrived(map(), non_neg_integer()) :: map()
   def arrived(state, guid) do
@@ -212,6 +253,14 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
+  # The pad's effect on the player, and the mark for the one on arriving (`landed/3`).
+  defp depart(state, guid, pad, cast) do
+    until = System.monotonic_time(:millisecond) + @carry_window_ms
+
+    state = put_in(state.player_info[guid][:teleporter_carry], {pad.id, until})
+    cast.(state, Teleporters.depart_spell())
+  end
+
   defp use_pad(state, guid, info, pad, cast) do
     case info do
       %{connection: connection} when is_pid(connection) ->
@@ -228,9 +277,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
           %{id: pad.id, rule: pad.rule, provenance: pad.provenance, world_id: state.zone_id}
         )
 
-        until = System.monotonic_time(:millisecond) + @carry_window_ms
-        state = put_in(state.player_info[guid][:teleporter_carry], {pad.id, until})
-        state = cast.(state, Teleporters.depart_spell())
+        state = if Map.get(pad, :plain), do: state, else: depart(state, guid, pad, cast)
 
         # An instance exit goes to the place the player entered from (`Instances.exit_instance/2`, the same
         # call as the exit portal and `/c leave`); any other pad carries the player to its fixed destination.

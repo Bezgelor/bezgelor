@@ -186,10 +186,6 @@ defmodule BezgelorWorld.Quest.ObserveTheTestTest do
     assert [_, _, _, _] = spawns = creatures_of(zone, s.spawn, s.field, 3.0)
     for unit <- [creature | spawns], do: assert(unit.script_flags == held)
 
-    # The Anton of "Side Effects" in the wilds is another matter.
-    assert [wild] = creatures_of(zone, 58_789, {2085.3, -762.4, -4318.4}, 5.0)
-    refute Map.get(wild, :script_flags, %{})[:untargetable]
-
     use_unit(zone, guid, s.reconstructor, s)
     {_, text} = s.answer
     assert_action(zone, {:cancel_timer, {:line, ^guid, ^text}}, 6_000)

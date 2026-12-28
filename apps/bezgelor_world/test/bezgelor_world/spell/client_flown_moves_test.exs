@@ -148,6 +148,14 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     assert thrown(70_394, target, player(), 0x04) == [{:thrown, 7, 0, 500}]
   end
 
+  # "Exploding Scrabs": the body of a Cankertail, friendly to everyone, with a charge in it.
+  test "the blast of a rigged Cankertail throws who stands by it, and the landing is free" do
+    assert %{dataBits00: 4, dataBits03: 500} = move(41_355)
+    body = unit(9, :creature, 219)
+    assert land(41_355, body, [{player(), 0x04}]) == {%{7 => [4]}, []}
+    assert thrown(41_355, body, player(), 0x04) == [{:thrown, 7, 0, 500}]
+  end
+
   test "a creature is not moved by these kinds" do
     assert %{dataBits00: 6} = move(@meteorite)
     assert land(@meteorite, player(), [{unit(9, :creature, 170), 0x04}]) == {%{9 => []}, []}
