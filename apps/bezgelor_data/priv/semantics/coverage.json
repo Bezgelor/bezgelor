@@ -4587,7 +4587,8 @@
       "errors": [],
       "handled": 124,
       "routes": {
-        "spell": 120,
+        "quest_script": 1,
+        "spell": 119,
         "spell_effect": 4
       },
       "rows": 128,
@@ -5275,7 +5276,7 @@
         "event": 448,
         "follows_previous": 5,
         "launch": 2,
-        "location": 305,
+        "location": 304,
         "purchase": 1,
         "quest_ability": 56,
         "quest_script": 50,

@@ -47,12 +47,13 @@ defmodule BezgelorWorld.Quest.Abilities do
   Krazog's Gutpunch Brew 5126 and its twin 5463: Spell4 28451). Of the five SpellSuccess objectives with no
   spell, these two have such a spell; the other three have none.
 
+  Not the spells of a quest's form, which are on the form's own bar (`@on_the_forms_bar`).
+
   Where the button goes: the tracker draws an objective's ability only on the rows
   `Quest:GetVisibleObjectiveData()` returns (QuestTracker.lua `DrawObjective`), so a hidden objective
   (QuestObjective flag 0x08) would carry an ability nobody sees. Its shortcut goes on the quest
   instead (reason 1, `DrawQuestSpell`: "Use quest ability" under the quest), once for all the
-  quest's hidden objectives that want it: the three hidden digs of Sylvan Test of Spirit (7023,
-  Spell4 38040 "Q7023 Dig"). Designed, docs/design/designed-values.md, "Quest abilities".
+  quest's hidden objectives that want it. Designed, docs/design/designed-values.md, "Quest abilities".
 
   A fifth: an ability that does no step, the Marauder costume of "So, Ye Wanna Be a Pirate" (`@costume_lines`).
 
@@ -144,6 +145,10 @@ defmodule BezgelorWorld.Quest.Abilities do
   @quest_line_devices %{5074 => {@covert_a_tron, [7272, 7491, 7492]}}
   @quest_line_steps for {quest_id, {_, steps}} <- @quest_line_devices, step <- steps, into: %{}, do: {step, quest_id}
 
+  # Spells of a quest's form, on the form's own bar (`BezgelorWorld.Quest.StepForms`): the tracker shows no button for them.
+  # The vind's Sense and Dig (Sylvan Test of Spirit 7023): a recording has none (L5Cy1bhWilY 1:08 to 2:36).
+  @on_the_forms_bar [36_715, 38_040]
+
   # Quest2's objective columns.
   @quest_objective_keys [
     :objective0,
@@ -169,6 +174,14 @@ defmodule BezgelorWorld.Quest.Abilities do
   @doc "QuestObjectiveTypes whose `data` is a Spell4 id the player must cast."
   def spell_success_types, do: @spell_success_types
 
+  @doc "Is Spell4 `spell4_id` on the bar of a quest's form, and so not on the tracker?"
+  @spec on_the_forms_bar?(non_neg_integer()) :: boolean()
+  def on_the_forms_bar?(spell4_id), do: spell4_id in @on_the_forms_bar
+
+  @doc "The open steps of `log` done with a spell of a quest form's bar, as `wanted/1` has those of the tracker."
+  @spec on_the_forms_bar(QuestLog.t()) :: MapSet.t(shortcut())
+  def on_the_forms_bar(log), do: for({cast, step} <- open_casts(log), cast in @on_the_forms_bar, into: MapSet.new(), do: {cast, step})
+
   @doc """
   The shortcuts `log` calls for: unfinished SpellSuccess objectives of Accepted quests, and
   unfinished objectives with a zone ability (`BezgelorWorld.Quest.ZoneAbilities`) or
@@ -176,6 +189,13 @@ defmodule BezgelorWorld.Quest.Abilities do
   """
   @spec wanted(QuestLog.t()) :: MapSet.t(shortcut())
   def wanted(log) do
+    for {cast, step} <- open_casts(log),
+        cast not in @on_the_forms_bar,
+        into: MapSet.union(costumes(log), quest_line_devices(log)),
+        do: {shortcut_spell(cast), step}
+  end
+
+  defp open_casts(log) do
     accepted = QuestLog.state(:accepted)
 
     for quest <- QuestLog.active(log),
@@ -184,8 +204,7 @@ defmodule BezgelorWorld.Quest.Abilities do
         {cast, o, index} <- objective_casts(quest.id, info),
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
         QuestLog.can_update?(quest, info, o, index),
-        into: MapSet.union(costumes(log), quest_line_devices(log)),
-        do: {shortcut_spell(cast), o.id}
+        do: {cast, o.id}
   end
 
   defp quest_line_devices(log) do

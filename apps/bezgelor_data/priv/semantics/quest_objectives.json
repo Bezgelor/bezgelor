@@ -983,10 +983,11 @@
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
      "match": "@anywhere",
      "ids": [
-      28343
+      28343,
+      38040
      ],
      "issue": "#3742",
-     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide."
+     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide. The vind's Dig (38040, Sylvan Test of Spirit 7023, #3918) goes off anywhere: the last of its rows is for a dig beyond 5 m of all three Dig Spots (prerequisite 12679)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
@@ -1426,7 +1427,27 @@
     "apps/bezgelor_world/test/quest/quest_abilities_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@on_the_forms_bar",
+     "ids": [
+      36715,
+      38040
+     ],
+     "issue": "#3918",
+     "reason": "The vind's Sense and Dig (Sylvan Test of Spirit 7023) stand on the bar of the quest's form, ActionBarShortcutSet 333; three recordings show no button for them on the quest tracker."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/step_forms.ex",
+     "match": "@texts",
+     "ids": [
+      36424
+     ],
+     "issue": "#3918",
+     "reason": "Texts of the client's that no table ties to the vind form (Spell4 36424): 494859 as its player leaves Sylvan Glade, 347862 as they get out of it. Designed, no recording shows either."
+    }
+   ],
    "next_experiment": "What distinguishes 11/13/35/36 on the client? Look for the objective type in the quest-ability shortcut code (ServerQuestSpellShortcut 0x0176).",
    "coverage": "data names an existing Spell4"
   },

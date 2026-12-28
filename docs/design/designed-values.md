@@ -2499,18 +2499,6 @@ Within each area the most gameplay-relevant entries come first.
   when the cast has no field unit. dataBits01 (91) and dataBits02 (1) are not read. Basis: the
   rows and the creatures' names and activate spells; no column names the creature. Where:
   `spell/settler_campfire.ex`. Status: derived (creature, duration), designed (position).
-- **A summoned trail runs straight to the unit of the step it is for, at its run speed**: a
-  SummonCreature row whose caster prerequisite is only "objective N of quest Q is active"
-  (prerequisite type 43, Equal), where objective N is about a unit (its `data` is a Creature2), puts
-  a creature that runs, in a straight line and at its own run speed, to the nearest live unit of
-  that Creature2 in the zone. It still goes when the row's duration runs out. Three rows match in
-  the client data: Sylvan Test of Spirit's Sense (Spell4 36715) puts the Scent Trail 33496, 33498
-  or 33499 for the dig the player is on, each running to its Dig Spot (33216, 33224, 33225).
-  Retail moved the trail from a server script; the data gives no path or speed, so the straight
-  line and the speed are guesses, chosen by the owner over a trail that stands still. Basis:
-  Spell4Effects 77273, 77289, 77290; prerequisites 12683-12685; QuestObjectives 12826-12828.
-  Where: `spell/summons.ex` `goal_creature_id/1`, `zone/summons.ex` `send_off/4`. Status: guess,
-  needs confirmation from footage of the original game.
 - **"Create Portal - Capital City" puts the usable portal to the caster's capital** (GitHub #2589,
   #2574): the Scientist ability (Spell4Base 38229; tiers 58860, 60703, 60704) has two SummonCreature
   rows, "Scientist - Invis Unit - Portal to Illium" (68264, caster prerequisite 18: Dominion) and
@@ -9190,7 +9178,9 @@ first; everything after them is ours and gives way to any recording of the event
   takes it off when the objective is done or the quest ends; sequential
   objectives show theirs when those before are done. ClientCastObjectiveAbility
   (the `CastObjectiveAbility` key) casts it, and only if an objective calls for
-  it. When the objective's spell is the child of a Proxy effect and no item
+  it. A spell of a quest form's own bar has no button there (`@on_the_forms_bar`), and the shortcut of a
+  hidden objective goes on its quest (reason 1), once for all of them, because the tracker draws no row
+  for it. When the objective's spell is the child of a Proxy effect and no item
   casts the parent, the shortcut is the parent (Moodoo Voodoo: 34610 "Fear
   Fetish Mojo", which proxies 46291 on each target), as the parent has the
   caster's visual and the child's SpellSuccess credits one per target. Basis: for most of these spells no client table says how the player gets
@@ -9662,56 +9652,51 @@ first; everything after them is ours and gives way to any recording of the event
   player's view, so the Brood-Mother can take the quest in. The lake step
   (10548) is a place (its marker). The ball's flight (the Proxy) is not shown.
   Status: designed, client check pending.
-- **A spell whose RavelSignals wait on the caster standing near a place is the
-  quest ability of the quest's SucceedCSI steps (Sylvan Test of Spirit 7023,
-  the three digs).** QuestObjectives 12826, 12827 and 12828 are SucceedCSI (12)
-  on the Dig Spots 33216, 33224 and 33225, none with an activate spell, so a
-  right-click on them sends nothing and nobody had finished the quest. Basis:
-  Spell4 38040 "Q7023 Dig" (tooltip, 5 s cast, 5 s cooldown) sits only in
-  ActionBarShortcutSet 333 with Sense (36715) and Jump Hover (37447), the bar
-  the quest's Spirit Vind disguise (36424, Spell4Effects type 23 with 333) sets;
-  nothing casts the disguise and the server models no disguise bars. Its four
-  effects are RavelSignals behind caster prerequisites of type 16 (distance to a
-  WorldLocation2): 12675-12677 "within 5 m of" 25525, 25526, 25527, the places
-  of the three Dig Spots (each spawn within 1.5 m of one), and 12679 "beyond
-  5 m of all three". Dig goes on the tracker for the three digs like the
-  abilities above (`tools/quest_zone_abilities.py`, fifth rule; it finds these
-  three links in all quests). Reach (derived): 5 m, the prerequisites' distance,
-  measured from the nearest unused Dig Spot; a press with none in reach is
-  refused (CastResult SpellPreRequisites, designed as for Call of the Guardian),
-  a cast that goes off does that spot's step. Not modelled: the disguise, its
-  bar and Jump Hover, and whatever retail's script showed when digging. The
-  Sense step (12879, SpellSuccess on 36715) was already on the tracker.
-  The three digs are hidden objectives (flag 0x08, no full text), and the
-  client's QuestTracker draws an objective's ability only on the rows
-  `Quest:GetVisibleObjectiveData()` returns, so Dig on the objectives was never
-  drawn (owner's check of 1.1.4 r1, A28). A quest ability of a hidden objective
-  now goes on the quest instead (ServerQuestSpellShortcut reason 1, source the
-  quest; the tracker's `DrawQuestSpell`, "Use quest ability" under the quest),
-  once for all its hidden objectives, and leaves with the last of them.
-  Status: designed, client check pending.
-- **A quest step done in a form: Sylvan Test of Spirit (7023) puts the player
-  in vind form after the talk with Yaenna (#1075).** The quest text says "Speak
-  to Yaenna to be transformed" (step 12825, "Ask Yaenna to restore your vind
-  form"). The form is Spell4 36424 "Q7023 - Spirit Vind Disguise": a Disguise
-  as the Spirit Vind (33217) and an ActionBarSet of ActionBarShortcutSet 333,
-  which holds Sense (36715, the next step's SpellSuccess spell), Dig (38040)
-  and Jump Hover (37447). Nothing in the client data casts 36424; retail's
-  script did at the talk, so players kept their own look and had no vind bar.
-  The rule (`BezgelorWorld.Quest.StepForms`): a spell with a Disguise and an
-  ActionBarSet effect whose set holds the spell of a SpellSuccess objective `i` > 0 of a
-  quest is the quest's form from step `i` on; the player casts it on itself
-  when step `i - 1` is complete while the quest is Accepted, again on entering
-  a zone, and it is taken off when the quest is no longer Accepted (the last
-  dig makes it Achieved, or the quest is dropped). It is for the zone step `i - 1`
-  is done in and the zones inside that one (GitHub #2685: Sylvan Glade, 300, which holds
-  all three digs): it goes when the player leaves, comes back with them, and is put on
-  without the spell's own 2 s cast, which movement interrupts. A player who takes it off there
-  has it again at the next change of a quest or of the area. Over the client data the
-  rule finds this quest only. Designed: when and where the form goes (retail's "Leave
-  Vind", 38035, is only a RavelSignal to its script). Not modelled: Leave Vind.
-  (The Scent Trail units Sense summons run to the Dig Spots, see their own entry.)
-  Status: designed, client check pending.
+- **Sylvan Test of Spirit (7023) as recorded** (GitHub #3918, #1075, #2685; a recording of the live servers,
+  [Wildstar Quest Trials Of Matria, 2016](https://www.youtube.com/watch?v=L5Cy1bhWilY), 1:04 to 2:46;
+  two more, 6ehzLJ84t5w, 16:02 to 17:52, and BQ7s95mSNBI, 1:12 to 3:24, have the same course):
+  - **The Spirit Vind is ridden, not worn.** The form is Spell4 36424, which no table casts: an ActionBarSet of
+    ActionBarShortcutSet 333 (Sense 36715, Dig 38040, Jump Hover 37447 and GameCommand 8) and a row of effect type 31 that
+    names Creature2 33217, a Vehicle (CreationTypeEnum 3, UnitVehicle 417, one pilot). In the recording bar 333 stands in
+    the class bar's place, its fourth button is "Dismount", and "You're dismounted" is in the chat as the form ends. So
+    the player pilots 33217 with bar 333 in the VehicleBar slot, a press of a class ability starts nothing, and the
+    vind moves at its pilot's own pace with the foot sprint (recording: its icon; 203 m in 22 s). Status: reference.
+    Two more spells with such a row and a bar name a Vehicle with a seat: 35271 (Maintenance Bot, quest 6794) and 80380 (ICI Agent, quest
+    10031). They are not changed: there is no evidence for them. Where: `Quest.StepForms` (`vehicle`), `Zone.Mounts`
+    (`@forms`).
+  - **When it comes and goes.** The rule (`Quest.StepForms`): a spell with a Disguise and an ActionBarSet effect whose set
+    holds the spell of a SpellSuccess objective `i` > 0 is the quest's form from step `i` on, in the zone step `i - 1` is
+    done in and the zones inside it (#2685: Sylvan Glade, 300). Taking the quest beside Yaenna does step 0, "Ask Yaenna to
+    restore your vind form" (12825, optional), at once, with a yellow mask and about 2 s of black (reference; that the mask is Spell4 37443's is inferred; the
+    10 m within which it counts as taken from her, designed). The third dig ends the form (reference). A death, a change of
+    world and an abandon end it, and it comes back when the player wakes in the glade or returns to it (designed). It takes the place of a mount the
+    player rides; a taxi's passenger gets it on landing in the glade, a duellist when the duel is over (designed; as with any mount, a
+    challenge not answered yet is off).
+  - **Leaving the glade** shows text 494859 and ends the form 10 s later; who is back sooner keeps it, who is back later has
+    it again (the text: client; its window, the 10 s and the return: designed, no recording).
+  - **Getting out** (the bar's Dismount, the mount key, the start of a duel) shows text 347862 and undoes step 12825, so the tracker asks the
+    player to ask Yaenna again; she says 341558 and gives the form back. The texts and the step's own wording are the
+    client's; that they belong together is ours. Status: designed, no recording. While that step is open the client itself
+    rings Queen Myala's two calls (CommunicatorMessages 3428 and 3429 wait on "objective 0 not complete"), so she speaks of the
+    transformation then; at the accept the step is done at once and she does not call, as in the recordings of 2016 and 2017.
+    An item used in the form leaves it on, as a cast does (the recording keeps the potion's button in the form). At the form's
+    end the combat log has its dismount entry, the recording's "You're dismounted" (reference).
+  - **The two steps on the tracker**, 12879 (Sense) and 12896 (follow and dig), stay open until the third dig and are done
+    with it (reference). A log saved with all three digs done before
+    this is finished by the next Sense or Dig. The tracker shows no button for Sense or Dig (reference). Where: `Scripts.SylvanTestOfSpirit`.
+  - **The Scent Trails** (33496, 33498, 33499) run along the splines 9890, 9891 and 9892, which no other table names: from Yaenna
+    to the first Dig Spot and on to the second and the third. Sense sends that of the next dig; after the first and the
+    second dig the next sets out by itself (reference). It runs at 10 m/s (chosen; the recording has about 9.4) and is gone when it is there (measured: a second
+    recording, https://www.youtube.com/watch?v=6ehzLJ84t5w, 16:52.75 to 17:10.5 for the 167 m of the second way), which is within
+    the 20 s of the rows' durationTime. For a player more than 40 m off the way, after a dig out of the recorded order,
+    it runs straight to the Dig Spot (designed).
+  - **Dig** goes off anywhere, as its row for "beyond 5 m of all three" (prerequisite 12679) says. Within 5 m of a Dig Spot not dug yet it
+    does that spot's step (12826 to 12828, prerequisites 12675 to 12677), in any order; after the first and the second the
+    window of text 303817 comes (reference). Anywhere else text 303785 comes in the same window (the text: client; that it
+    comes then: designed, no recording). The windows stand a little below the middle of the screen (StoryPanelType Center) and stay 5 s (reference, to a second).
+  Checked in the client on 2026-12-28 against the recording: the whole quest with the client's own keys, a dig at a wrong
+  place, getting out and asking again, leaving the glade, a death, a logout, an abandon, and a log from before. Not seen there:
+  an item used in the form, and the dismount line, which goes to a chat tab the check did not show.
 - **A bar button the client numbers with the vehicle slot (Sylvan Test of Spirit's vind bar).** The vind
   form's bar (ActionBarShortcutSet 333, shown in the floating slot 7 like Show and Tell's) was shown, but the
   server log of the 1.2.4 candidate's client check has its three buttons arriving as ClientGameCommand with
@@ -9719,7 +9704,8 @@ first; everything after them is ours and gives way to any recording of the event
   where no bar is. Why the client numbers this bar 0 is not settled (the press path in the client builds
   (set, index) from state held when the button is armed; the bar of a challenge arrives as 7). Rule
   (`Zone.Instance`, `bar_button`): a press numbered 0 with no bar in the vehicle slot is read against the
-  floating bar (7). Status: designed, client check pending.
+  floating bar (7). Status: designed, client check pending. The vind is a vehicle and its bar now stands in slot 0 ("Sylvan
+  Test of Spirit (7023) as recorded"); no other bar is known to need the rule.
 - **Designed link: Vital Harvest (6215), "Feed Famished Farmers at the Bingberry
   Distillery".** QuestObjective 9447 is ActivateEntity (data 0, count 6) on
   TargetGroup 3279, Famished Farmer 27490 and 27491, which have no activate

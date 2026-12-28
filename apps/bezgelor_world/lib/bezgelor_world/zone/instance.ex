@@ -59,6 +59,7 @@ defmodule BezgelorWorld.Zone.Instance do
     ServerResurrectionState,
     ServerSpellCastResult,
     ServerSpellInterrupted1,
+    ServerStoryPanelCustomShow,
     ServerUnitEnteredCombat
   }
 
@@ -2182,7 +2183,7 @@ defmodule BezgelorWorld.Zone.Instance do
             {:noreply, state}
 
           mount_slot? and mount_key_dismounts?(info) ->
-            {:noreply, dismount_player(state, guid, falling: falling)}
+            {:noreply, get_out(state, guid, falling: falling)}
 
           true ->
             handle_cast({:cast_spell, guid, Map.delete(request, :released)}, state)
@@ -2208,7 +2209,8 @@ defmodule BezgelorWorld.Zone.Instance do
     # A player the server is flying (a launcher's throw, `carry/4` with `flight:`) casts nothing
     # until the flight is over: the throw's spell restricts the abilities for as long (Spell4
     # 77524's AbilityRestriction effect, which the pipeline does not apply).
-    if Map.get(request, :user_initiated, true) and in_flight?(state, guid, now) do
+    # Nor does a player in a quest's form start an ability of the class (`other_bar?/3`).
+    if Map.get(request, :user_initiated, true) and (in_flight?(state, guid, now) or other_bar?(state, guid, request)) do
       if is_map_key(request, :spell4_id),
         do: refuse_cast(state, guid, request, @cast_result_in_flight)
 
@@ -2383,7 +2385,7 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
 
-    {:noreply, dismount_player(state, guid, falling: falling)}
+    {:noreply, get_out(state, guid, falling: falling)}
   end
 
   def handle_cast({:board_vehicle, guid, unit_id, seat_type, seat_position}, state),
@@ -4655,6 +4657,28 @@ defmodule BezgelorWorld.Zone.Instance do
          guid,
          &BezgelorWorld.Zone.SpellFinish.due(state, &1, guid, cast_id)
        )}
+
+  # A duel is over: the quest's form that waited for its end (`sync_step_forms/4`).
+  def handle_info({:step_forms, guid}, state), do: {:noreply, step_forms(state, guid)}
+
+  # A quest's form ridden out of its place goes now, unless its player came back (`form_leaving/3`).
+  def handle_info({:step_form_leaves, guid, mark}, state) do
+    case state.player_info[guid] do
+      %{form_leaving: ^mark, mount: mount} = info ->
+        state = put_in(state.player_info[guid], Map.delete(info, :form_leaving))
+
+        # (a step back in that no zone report has told of counts too)
+        back? =
+          with %Entity{position: position} <- state.entities[guid],
+               place = step_form_place(state, info, position),
+               do: MapSet.size(BezgelorWorld.Quest.StepForms.wanted(info[:quests], place)) > 0
+
+        {:noreply, if(Mounts.form?(mount) and back? != true, do: dismount_player(state, guid), else: state)}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
 
   # A player's delayed Proxy (Spell.Caster `{:delayed_cast, ...}`): cast from where the player
   # is now (Leap's landing). A player who left or logged out meanwhile casts nothing; nor does one who is dead, whose
@@ -10227,6 +10251,10 @@ defmodule BezgelorWorld.Zone.Instance do
       if property in BezgelorProtocol.MovementCheck.speed_properties() and
            is_pid(info[:connection]),
          do: send(info.connection, {:speed_property, property, value})
+
+      # (a quest's form moves at its player's pace, sprint included: as a drone, above)
+      if property == @move_speed_multiplier and Mounts.form?(info[:mount]),
+        do: send_packet_to_player(state, guid, %{packet | unit_id: info.mount.guid})
     end
   end
 
@@ -10333,7 +10361,8 @@ defmodule BezgelorWorld.Zone.Instance do
       info ->
         ctx = %{
           in_combat?: MapSet.member?(state.players_in_combat, guid),
-          mounted?: info[:mount] != nil,
+          # (in a quest's form a player sprints as on foot: a recording has the foot sprint's icon over the vind)
+          mounted?: info[:mount] != nil and not Mounts.form?(info[:mount]),
           mount_sprint?: Mounts.sprint_follows_mode?(info[:mount]),
           board?: Mounts.trail?(info[:mount]),
           flies?: Mounts.flies?(info[:mount]),
@@ -11310,7 +11339,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     {state, guids} = Summons.summon(state, owner, summon, [now: now] ++ opts)
     Enum.each(guids, &introduce_creature(state, &1))
-    Summons.send_off(state, guids, summon, now)
+    state
   end
 
   # (an instance's `skip_summons`: `Spell.Summons.skipped?/3`)
@@ -12826,16 +12855,19 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A quest step done in a form (Quest.StepForms: Sylvan Test of Spirit's Spirit Vind, 36424, after the
-  # talk with Yaenna): the player casts the form on itself while the log calls for it here, as a script's
-  # `{:player_cast, ...}` does, and it is taken off when the log no longer does or the player is no longer
-  # where the quest's step before it is done. What is eligible is compared with what the player actually
-  # holds (the auras it wears and the casts still under way), so a form that did not land is put on at the
-  # next change and one already on is not cast again. Runs at entry, after every quest change and zone
-  # change, including one that leaves the log alone, and when a dead player wakes: a ghost casts nothing.
+  # talk with Yaenna): the player is put in the form while the log calls for it here (a ridden form as a mount,
+  # any other as a cast on themselves), and out of it when the log no longer does or the player is no longer
+  # where the quest's step before it is done; a ridden form lasts `StepForms.leave_ms/0` longer out of that place. What is
+  # eligible is compared with what the player actually holds (the form ridden, the auras worn and the casts still
+  # under way), so a form that did not land is put on at the next change and one already on is not put on again.
+  # Runs at entry, after every quest change and zone change, including one that leaves the log alone, when a dead
+  # player wakes, and when a taxi ride or a duel ends.
   defp step_forms(state, guid) do
     with %{} = info <- Map.get(state.player_info, guid),
          %Entity{position: position} <- Map.get(state.entities, guid) do
+      ridden = BezgelorWorld.Quest.StepForms.rule_of(info[:mount][:creature_id])
       held = MapSet.intersection(held_forms(info), form_spells())
+      held = if ridden, do: MapSet.put(held, ridden.spell4_id), else: held
 
       # (the many players with no form: nothing to look up, no map read)
       if MapSet.size(held) == 0 and
@@ -12845,10 +12877,57 @@ defmodule BezgelorWorld.Zone.Instance do
         place = step_form_place(state, info, position)
         wanted = BezgelorWorld.Quest.StepForms.wanted(info[:quests], place, held)
 
-        sync_step_forms(state, guid, held, wanted)
+        # A form that is ridden lasts a little longer out of its place, while the quest still asks for it.
+        if ridden != nil and ridden.spell4_id not in wanted and place.open and
+             ridden.spell4_id in BezgelorWorld.Quest.StepForms.wanted(info[:quests]) do
+          form_leaving(state, guid, ridden)
+        else
+          state
+          |> update_player_info(guid, &Map.delete(&1, :form_leaving))
+          |> sync_step_forms(guid, held, wanted)
+        end
       end
     else
       _ -> state
+    end
+  end
+
+  # The player rides a quest's form out of its place: they are warned, and it goes in a while (`:step_form_leaves`).
+  defp form_leaving(state, guid, rule) do
+    case state.player_info[guid] do
+      %{form_leaving: _} ->
+        state
+
+      info ->
+        mark = make_ref()
+        Process.send_after(self(), {:step_form_leaves, guid, mark}, BezgelorWorld.Quest.StepForms.leave_ms())
+        form_text(state, guid, rule, :leaving)
+        put_in(state.player_info[guid], Map.put(info, :form_leaving, mark))
+    end
+  end
+
+  defp form_text(state, guid, rule, which) do
+    if text = BezgelorWorld.Quest.StepForms.text(rule.spell4_id, which),
+      do: send_packet_to_player(state, guid, ServerStoryPanelCustomShow.new(:center, text))
+  end
+
+  # A press that names a Spell4Base (a class ability, a recall, a mount's button) by a player in a quest's form: it starts
+  # nothing (the mount key is served before this and gets them out). The buttons of the form's own bar name their Spell4
+  # (`bar_button`).
+  defp other_bar?(state, guid, request),
+    do: is_map_key(request, :spell4_base_id) and Mounts.form?(get_in(state.player_info, [guid, :mount]))
+
+  # A player gets out of their ride (its exit button, the mount key, the start of a duel). A quest's form has to be asked for
+  # again then: the step it came with is undone (`Quest.StepForms`).
+  defp get_out(state, guid, opts) do
+    rule = BezgelorWorld.Quest.StepForms.rule_of(get_in(state.player_info, [guid, :mount])[:creature_id])
+    state = dismount_player(state, guid, opts)
+
+    if rule do
+      form_text(state, guid, rule, :lost)
+      update_quests(state, guid, &PlayerQuests.objective_reset(&1, rule.quest, rule.index - 1))
+    else
+      state
     end
   end
 
@@ -12862,17 +12941,37 @@ defmodule BezgelorWorld.Zone.Instance do
           guid,
           &PlayerAuras.remove(&1, guid, {:spell4, spell4_id}, :removed)
         )
+        |> form_ride_over(guid, spell4_id)
       end)
 
     # Without the spell's 2 s cast: movement interrupts it (propertyFlags 0x200), and a player who comes
     # back to the place is on the move.
     Enum.reduce(MapSet.difference(wanted, held), state, fn spell4_id, state ->
-      script_effect(
-        state,
-        {:player_cast, guid,
-         %{spell4_id: spell4_id, target_id: guid, user_initiated: false, instant: true}}
-      )
+      case Enum.find(BezgelorWorld.Quest.StepForms.rules(), &(&1.spell4_id == spell4_id)) do
+        %{vehicle: vehicle} when is_integer(vehicle) ->
+          # (a taxi's passenger is on it to its end, and a duel is lost by mounting: asked again as either is over,
+          # `taxi_off/3` and `DuelHooks`)
+          if state.player_info[guid][:taxi] || DuelHooks.fighting?(state, guid),
+            do: state,
+            else:
+              state
+              |> dismount_player(guid)
+              |> script_effect({:mount, guid, vehicle})
+              |> tap(&send_modified_property(&1, guid, @move_speed_multiplier))
+
+        _ ->
+          script_effect(
+            state,
+            {:player_cast, guid,
+             %{spell4_id: spell4_id, target_id: guid, user_initiated: false, instant: true}}
+          )
+      end
     end)
+  end
+
+  defp form_ride_over(state, guid, spell4_id) do
+    rule = BezgelorWorld.Quest.StepForms.rule_of(get_in(state.player_info, [guid, :mount])[:creature_id])
+    if rule != nil and rule.spell4_id == spell4_id, do: dismount_player(state, guid), else: state
   end
 
   # The spells of the quest forms (Quest.StepForms.rules/0), already built from the client tables.
@@ -12955,9 +13054,9 @@ defmodule BezgelorWorld.Zone.Instance do
       StepBars.shown_bar(info, slot)
   end
 
-  # The client numbers the press of a button of the form bar of a quest step (Sylvan Test of Spirit's
-  # vind bar, 23:24 on the 1.2.4 candidate: set 0, index 0 to 2) 0, the vehicle slot, though the
-  # server shows that bar in the floating slot (7), where the press of a challenge's bar arrives as 7.
+  # The client numbered the press of a button of the form bar of a quest step (Sylvan Test of Spirit's
+  # vind bar, 23:24 on the 1.2.4 candidate: set 0, index 0 to 2) 0, the vehicle slot, when the server
+  # showed that bar in the floating slot (7), where the press of a challenge's bar arrives as 7. The vind's bar stands in slot 0.
   # With no bar in the vehicle slot, a press numbered 0 is read against the floating bar.
   @vehicle_bar_slot 0
   @floating_bar_slot 7
@@ -14741,7 +14840,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
         true ->
           now = System.monotonic_time(:millisecond)
-          state = dismount_player(state, guid)
+
+          # (as a cast: `Mounts.cast_dismounts?/1`)
+          state =
+            if Mounts.cast_dismounts?(info[:mount]), do: dismount_player(state, guid), else: state
 
           {state, actions} =
             update_caster_actions(state, guid, fn caster, unit, info ->
@@ -16729,7 +16831,7 @@ defmodule BezgelorWorld.Zone.Instance do
             else: state
 
         Logger.info("Player #{guid} left taxi #{taxi.guid}")
-        ride_over(state, guid, taxi)
+        state |> ride_over(guid, taxi) |> step_forms(guid)
 
       _ ->
         state

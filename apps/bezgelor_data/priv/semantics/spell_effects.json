@@ -8858,6 +8858,15 @@
         },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@forms",
+            "ids": [
+              33217
+            ],
+            "issue": "#3918",
+            "reason": "The Spirit Vind (Creature2 33217, CreationTypeEnum 3, UnitVehicle 417) of Sylvan Test of Spirit is ridden with ActionBarShortcutSet 333, which its form's spell 36424 names, in the vehicle slot; recordings show the bar in the class bar's place and \"You're dismounted\" at the end."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
             "match": "@vehicle_bars",
             "ids": [
               22404
