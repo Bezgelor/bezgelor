@@ -151,7 +151,7 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
 
       for ctx <- [first, second] do
         {packets, effects} = Items.take(ctx, stored.id)
-        assert List.last(packets) == answer(@ok), "account item #{row.id} refused"
+        assert hd(packets) == answer(@ok), "account item #{row.id} refused"
         refute Enum.any?(packets, &is_struct(&1, ServerAccountItemRemove))
         assert {:redeemed, row.item2Id} in effects
         assert held(ctx, row) == 1
@@ -194,7 +194,7 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
 
     lose(ctx, row)
     {packets, _} = Items.take(ctx, stored.id)
-    assert List.last(packets) == answer(@ok)
+    assert hd(packets) == answer(@ok)
     assert held(ctx, row) == 1
   end
 
@@ -292,7 +292,7 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
 
     for _ <- 1..div(max, row.entitlementCount)//1 do
       {packets, _} = Items.take(ctx, stored.id)
-      assert List.last(packets) == answer(@ok)
+      assert hd(packets) == answer(@ok)
     end
 
     assert {[answer], []} = Items.take(ctx, stored.id)
@@ -310,7 +310,7 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
 
     assert %{character_id: nil, realm_id: 0} = Items.wire_item(stored)
     {packets, _} = Items.take(ctx, stored.id)
-    assert List.last(packets) == answer(@ok)
+    assert hd(packets) == answer(@ok)
 
     single = single()
     {:ok, stored} = AccountItems.add(account.id, single.id, character_id: other.id)

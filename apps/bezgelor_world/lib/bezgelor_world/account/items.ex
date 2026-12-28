@@ -271,7 +271,7 @@ defmodule BezgelorWorld.Account.Items do
         account_item_id: row.account_item_id
       })
 
-      {removal(row, entry) ++ grants.packets ++ [result(@op_take_item, @ok)],
+      {taken(row, entry, grants.packets),
        if(grants.items_changed?, do: [:items_changed, {:redeemed, entry.item2Id}], else: []) ++
          if(multi_claim?(entry), do: [{:multi_claim_taken, row.id}], else: [])}
     else
@@ -427,8 +427,16 @@ defmodule BezgelorWorld.Account.Items do
     if multi_claim?(entry), do: row, else: Db.take(ctx.account_id, row.id)
   end
 
-  defp removal(row, entry) do
-    if multi_claim?(entry), do: [], else: [%ServerAccountItemRemove{id: row.id}]
+  # What a take sends. After the Ok the client's Account Inventory waits for the next bag update to draw its
+  # list again, and with it the lock on what the character can't take (`OnAccountOperationResults` of the
+  # client's AccountInventory.lua). So the Ok goes before the item of a row that stays: after it, the window
+  # kept showing the row as free until it was opened again. A row that goes is taken off the list by its removal.
+  defp taken(row, entry, granted) do
+    ok = result(@op_take_item, @ok)
+
+    if multi_claim?(entry),
+      do: [ok | granted],
+      else: [%ServerAccountItemRemove{id: row.id} | granted] ++ [ok]
   end
 
   # The deleted row stops the second take of any other item, and the prerequisite that of most
