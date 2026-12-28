@@ -12214,12 +12214,12 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   - Left: units that hang on purpose (Protostar Employees 26138 under their abductor ships, Dominion Soldiers 47687 and
     47688 in abduction beams, a rider on a swing), and units with a surface less than 1.5 m over them (a Wounded
     Soldier 31807, Unafflicted Prisoners 30826 and 30827, Squirg Ripfangs 45799): they are sunk into a floor, not in
-    the air. A Darkfang Prowler (30266) is 0.7 m over water that is 1.4 m deep: whether it stood or swam there is not
-    known. Not known where they belong: Doctor Ziggle 22859, 19.8 m up, and the Mindbreaks of Murkmire (42440, 41486),
-    whose marker has no floor.
+    the air. A Darkfang Prowler (30266) has a captured place 0.7 m over water that is 1.4 m deep; the client shows it
+    in the water, its back over the surface, so it is left as captured. Not known where they belong: Doctor Ziggle
+    22859, 19.8 m up, and the Mindbreaks of Murkmire (42440, 41486), whose marker has no floor.
   Basis: derived (the client's map). The rule for what is lowered is ours. Status: designed. Seen in the client: the
-  bullies of Gallow, the Colossal Gronyx, the ruins of Elderoot Refuge in view of the platform and the Lugwrench units
-  of Murkmire; the others were compared with the client's map only.
+  bullies of Gallow, the Colossal Gronyx, the ruins of Elderoot Refuge in view of the platform, the Lugwrench units of
+  Murkmire, Wheez Nokenti (52555) and the Rusthoof Corpse (26232); the others were compared with the client's map only.
 - **A giver must stand in the zone its quest's accept prerequisite names**
   (2026-10-17, `:prerequisites` at accept for Levian Bay 10088-10090): some
   quests exist as per-zone copies that exclude each other (Crimson Isle's 10084
