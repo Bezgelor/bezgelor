@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Combat.TransferenceDrainZoneTest do
   @energy_siphon 82_335
   # Its eighth tier: the Transference row at 300 ms.
   @nano_virus_t8 60_357
+  @nano_virus_t8_row 145_750
   @capacity 1_000_000
 
   setup do
@@ -51,16 +52,36 @@ defmodule BezgelorWorld.Combat.TransferenceDrainZoneTest do
     assert rest > 0
   end
 
+  # No row of the client has both a delay and dataBits01 2, so Nano Virus's is given the 2.
+  test "a drain to the shield that lands later restores the shield, not health", ctx do
+    override(@nano_virus_t8_row, %{dataBits01: 2})
+    put_shield(ctx, 0)
+    set_player_health(ctx.zone, ctx.player, 5_000)
+    cast(ctx.zone, ctx.player, {:spell4, @nano_virus_t8}, foe(ctx, 3.0))
+
+    # (the foe may strike the shield or the health meanwhile, so the line is read, not the values)
+    assert [%{amount: amount, vital: 3, overheal: 0}] = heals(700)
+    assert amount > 0
+    assert shield(ctx) > 0
+  end
+
+  defp override(row, fields) do
+    table = :bezgelor_data_spell_effect_overrides
+    assert :ets.lookup(table, row) == []
+    :ets.insert(table, {row, %{fields: fields}})
+    on_exit(fn -> :ets.delete(table, row) end)
+  end
+
   defp foe(ctx, distance),
     do: spawn_creature(ctx.world_id, ahead(@pos, 0.0, distance), health: 1_000_000)
 
   defp put_shield(%{zone: {world_id, instance}, player: player}, shield) do
     :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
       update_in(state.player_info[player], fn info ->
-        # (ShieldRegenPct 0: it does not recharge meanwhile)
+        # (ShieldRegenPct 0: it does not recharge meanwhile; BaseMultiHitChance 0: no second heal, in an entry of its own)
         Map.merge(info, %{
           shield: shield,
-          properties: Map.merge(info.properties, %{41 => @capacity / 1, 176 => 0.0})
+          properties: Map.merge(info.properties, %{41 => @capacity / 1, 176 => 0.0, 154 => 0.0})
         })
       end)
     end)
