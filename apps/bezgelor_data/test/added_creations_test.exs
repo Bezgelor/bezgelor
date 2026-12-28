@@ -8,6 +8,8 @@ defmodule BezgelorData.AddedCreationsTest do
 
   import ExUnit.CaptureLog
 
+  require Logger
+
   alias BezgelorData.Store
 
   # id => {the row it copies, race}: the list the add-on is made from (DRED, expanded-race-class-choices.json)
@@ -44,14 +46,23 @@ defmodule BezgelorData.AddedCreationsTest do
     {:ok, client_rows: client_rows, json: Path.join(dir, "CharacterCreation.json"), etf: Path.join([dir, ".cache", "CharacterCreation.etf"]), dir: dir}
   end
 
-  # Load the table from `dir` and give back what was logged from :info up.
+  # Load the table from `dir` and give back what was logged from :info up. The app's own log formatter lives in
+  # bezgelor_core, which this app's test run does not have. The line of its own shows that :info lines arrive, so
+  # that a log without a line of the loader's means there was none.
   defp load_from(dir) do
     Application.put_env(:bezgelor_data, :extracted_dir, dir)
     System.put_env("BEZGELOR_COMPILED_DIR", Path.join(dir, ".cache"))
     level = Logger.level()
     Logger.configure(level: :info)
-    log = capture_log([level: :info], fn -> assert :ok = Store.reload_character_creations() end)
+
+    log =
+      capture_log([level: :info, format: "[$level] $message\n"], fn ->
+        Logger.info("captured")
+        assert :ok = Store.reload_character_creations()
+      end)
+
     Logger.configure(level: level)
+    assert log =~ "[info] captured"
     log
   end
 
