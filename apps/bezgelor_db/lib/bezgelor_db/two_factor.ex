@@ -198,31 +198,53 @@ defmodule BezgelorDb.TwoFactor do
     account = Repo.get(Account, account.id) || account
     meta = %{account_id: account.id, channel: Keyword.get(opts, :channel), ip: ip_string(opts[:ip])}
 
-    cond do
-      not enabled?(account) ->
+    with true <- enabled?(account),
+         {:ok, attempt} <- take_attempt(account, now) do
+      {:ok, secret} = secret(account)
+
+      case accept(account, secret, code, now_unix, Keyword.get(opts, :backup, true)) do
+        {:ok, method} ->
+          Logger.info("[TwoFactor] code accepted (#{method})", account_id: account.id, channel: meta.channel)
+          emit(:login_2fa_succeeded, Map.put(meta, :method, method))
+          {:ok, method}
+
+        :error ->
+          failed(account, attempt, meta)
+      end
+    else
+      false ->
         {:error, :not_enabled}
 
-      locked_until(account, now) ->
-        Logger.warning("[TwoFactor] code refused: locked until #{locked_until(account, now)}",
-          account_id: account.id,
-          channel: meta.channel
-        )
-
+      :locked ->
+        Logger.warning("[TwoFactor] code refused: locked", account_id: account.id, channel: meta.channel)
         emit(:login_2fa_failed, Map.put(meta, :reason, :locked))
         {:error, :locked}
+    end
+  end
 
-      true ->
-        {:ok, secret} = secret(account)
+  # Counts the attempt before its code is looked at, in one conditional UPDATE, so that of any
+  # number of guesses made at once only @max_failures are judged. The last of them sets the lock
+  # (and starts the count again for when it ends); an accepted code clears both.
+  defp take_attempt(account, now) do
+    until = now |> DateTime.add(@lockout_seconds, :second) |> DateTime.truncate(:second)
 
-        case accept(account, secret, code, now_unix, Keyword.get(opts, :backup, true)) do
-          {:ok, method} ->
-            Logger.info("[TwoFactor] code accepted (#{method})", account_id: account.id, channel: meta.channel)
-            emit(:login_2fa_succeeded, Map.put(meta, :method, method))
-            {:ok, method}
+    query =
+      from a in Account,
+        where: a.id == ^account.id and (is_nil(a.totp_locked_until) or a.totp_locked_until <= ^now),
+        update: [
+          set: [
+            totp_failed_attempts:
+              fragment("CASE WHEN ? + 1 >= ? THEN 0 ELSE ? + 1 END", a.totp_failed_attempts, ^@max_failures, a.totp_failed_attempts),
+            totp_locked_until:
+              fragment("CASE WHEN ? + 1 >= ? THEN ? END", a.totp_failed_attempts, ^@max_failures, type(^until, :utc_datetime))
+          ]
+        ],
+        select: a.totp_failed_attempts
 
-          :error ->
-            record_failure(account, now, meta)
-        end
+    case Repo.update_all(query, []) do
+      {1, [0]} -> {:ok, @max_failures}
+      {1, [attempt]} -> {:ok, attempt}
+      {0, _} -> :locked
     end
   end
 
@@ -258,35 +280,26 @@ defmodule BezgelorDb.TwoFactor do
     end
   end
 
-  defp record_failure(account, now, meta) do
-    {1, [attempts]} =
-      from(a in Account, where: a.id == ^account.id, select: a.totp_failed_attempts)
-      |> Repo.update_all(inc: [totp_failed_attempts: 1])
+  defp failed(account, @max_failures, meta) do
+    Logger.warning("[TwoFactor] #{@max_failures} wrong codes: locked for #{@lockout_seconds} s",
+      account_id: account.id,
+      channel: meta.channel,
+      ip: meta.ip
+    )
 
-    if attempts >= @max_failures do
-      until = DateTime.add(now, @lockout_seconds, :second) |> DateTime.truncate(:second)
+    emit(:login_2fa_locked, Map.merge(meta, %{attempts: @max_failures, lockout_s: @lockout_seconds}))
+    {:error, :locked}
+  end
 
-      from(a in Account, where: a.id == ^account.id)
-      |> Repo.update_all(set: [totp_failed_attempts: 0, totp_locked_until: until])
+  defp failed(account, attempt, meta) do
+    Logger.warning("[TwoFactor] wrong code (#{attempt}/#{@max_failures})",
+      account_id: account.id,
+      channel: meta.channel,
+      ip: meta.ip
+    )
 
-      Logger.warning("[TwoFactor] #{attempts} wrong codes: locked until #{until}",
-        account_id: account.id,
-        channel: meta.channel,
-        ip: meta.ip
-      )
-
-      emit(:login_2fa_locked, Map.merge(meta, %{attempts: attempts, lockout_s: @lockout_seconds}))
-      {:error, :locked}
-    else
-      Logger.warning("[TwoFactor] wrong code (#{attempts}/#{@max_failures})",
-        account_id: account.id,
-        channel: meta.channel,
-        ip: meta.ip
-      )
-
-      emit(:login_2fa_failed, Map.merge(meta, %{reason: :invalid_code, attempts: attempts}))
-      {:error, :invalid_code}
-    end
+    emit(:login_2fa_failed, Map.merge(meta, %{reason: :invalid_code, attempts: attempt}))
+    {:error, :invalid_code}
   end
 
   # ---- Trusted IPs -------------------------------------------------------------
