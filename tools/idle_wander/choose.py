@@ -63,6 +63,10 @@ POSES = ['modelSequenceIdAnimationPriority%02d' % i for i in range(5)]     # an 
 USED = PRESSED + ['taxiNodeId', 'bindPointId', 'instancePortalId', 'datacubeId', 'datacubeVolumeId', 'tradeSkillIdStation',
                   'tradeSkillIdTrainer', 'trainerClassIdMask', 'unitVehicleId', 'tradeskillHarvestingInfoId',
                   'genericStringGroupsIdInteractContext']
+# A gossip set is no use: a line or two, said when a player comes near or clicks. By our choice such a unit walks (a click stops
+# it), unless the lines are a quest's: at least half of them wait for one (Prerequisite types: a quest's state, a step active, a step done).
+LINES, QUEST_LINES = 'gossipSetId', {6, 43, 68}
+PLACES = {38976, 44886}     # numbers in scripts that are places (WorldLocation2), not the guards with the same ids
 ASKED_THE_WAY = 0x800000    # Creature2.activationFlags of the city guards alone; any other of these flags is a use (a bank, an auction)
 DEAD, THING = 0x100, 0xaf   # Creature2.uiFlags: the client draws it dead, or as an object
 ASLEEP = 6523       # VisualEffect: the green Zs over a sleeper
@@ -105,7 +109,8 @@ PLACED = re.compile(r'\b(birther|hatcher|queen|empress|energy field|memory core|
                     r'\b(burrow\w*|hoverboard|stranded|distressed|gossip)\b', re.I)
 # For our choice. TRADES stay at their stand whatever else walks; GUARDS and RANKS pace.
 TRADES = re.compile(r'\b(merchant|vendor|trader|patron|turret|employee|salesman|machinist|coordinator|dispenser|gambler|drunk|'
-                    r'drunkard|valet|loader|dockhand|laborer|farmhand|pilot|forger|chainforger|bladesmith|sniper|gossip\w*|quiggles)\b', re.I)
+                    r'drunkard|valet|loader|dockhand|laborer|farmhand|pilot|forger|chainforger|bladesmith|sniper|gossip\w*|quiggles|consort|'
+                    r'supervisor|administrator|specialist|supply handler|inmate|spectator|convert)\b', re.I)
 GUARDS = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|lookout|watchman|gunner|marine|officer|'
                     r'captain|commander|sergeant|security\w*|watcher|keeper)\b', re.I)
 # Of the group ranks only these walk; and those of a town or a camp who are no fighters stroll, they don't pace.
@@ -143,7 +148,7 @@ class Rules:
     chose = {}          # id of a unit that walks by our choice besides the animals: its kind (`ours`)
     parades = None
     plays = {}
-    lifeless = asleep = talking = audience = frozenset()
+    lifeless = asleep = talking = audience = told = frozenset()
 
     def __init__(self, table, units, objects=()):
         """`units`: the captured creatures everywhere; `objects`: every captured unit of the open worlds, the objects too."""
@@ -174,6 +179,7 @@ class Rules:
                        captured.load('creature_visual_effects.json')['creature_visual_effects'].items() if ASLEEP in effects}
         self.talking = {id(units[i]) for i in around.talking(units)}
         self.audience = around.audience(units, objects)
+        self.told = self._told()
         self.asked = self._asked()
         self.attending = around.attending(units, [u for u in objects if self.scene(u)])
 
@@ -185,6 +191,23 @@ class Rules:
         text = text[text.index('@passive MapSet.new('):]
         text = re.sub(r'#.*', '', text[:text.index('\n           )')])
         return {int(n.replace('_', '')) for n in re.findall(r'\d[\d_]*', text)}
+
+    @staticmethod
+    def _told():
+        """The gossip sets at least half of whose lines wait for a quest."""
+        rows = {p['ID']: p for p in captured.rows('prerequisites.json')}
+
+        def types(i, seen=()):
+            row = rows.get(i)
+            if not row or i in seen:
+                return set()
+            parts = [(row['prerequisiteTypeId%d' % k], row['objectId%d' % k]) for k in range(3)]
+            return {t for t, _ in parts if t} | {t for kind, o in parts if kind == 11 for t in types(o, (*seen, i))}
+        lines, of = collections.Counter(), collections.Counter()
+        for entry in captured.rows('gossip_entries.json'):
+            lines[entry['gossipSetId']] += 1
+            of[entry['gossipSetId']] += bool(types(entry['prerequisiteId']) & QUEST_LINES)
+        return {i for i, n in lines.items() if 2 * of[i] >= n}
 
     def _asked(self):
         """The creatures a quest step has the player talk to or interact with. Those to press have an activate spell or
@@ -350,8 +373,9 @@ class Rules:
             return 'keeps its place although part of its kind moved'
         return None
 
-    def busy(self, unit):
-        """Why a unit stands whatever its kind did: people come to it, it is part of a scene, or it can't walk."""
+    def busy(self, unit, ours=False):
+        """Why a unit stands whatever its kind did: people come to it, it is part of a scene, or it can't walk. `ours`: for our
+        choice, where lines said to who comes by are no reason."""
         row, i = self.table[unit['creature']], unit['creature']
         if id(unit) in self.squaring:
             return 'a staged fight'
@@ -371,15 +395,17 @@ class Rules:
             return 'drawn dead or as a thing'
         if i in self.asleep:
             return 'asleep'
-        if any(row[c] for c in USED) or row['CreationTypeEnum'] or (row['activationFlags'] or 0) & ~ASKED_THE_WAY:
+        if any(row[c] for c in USED if not (ours and c == LINES)) or row['CreationTypeEnum'] or (row['activationFlags'] or 0) & ~ASKED_THE_WAY:
             return 'used or talked to'
+        if row[LINES] in self.told:
+            return 'its lines are a quest\'s'
         if i in self.asked:
             return 'a quest step talks to it or interacts with it'
         if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState'] or row['questAnimStateId']:
             return 'a quest scene'
         if unit['race'] in PEOPLE and id(unit) in self.talking:
             return 'one of two people in a talk'
-        if i in self.scripted:
+        if i in self.scripted and not (ours and i in PLACES):
             return 'named by a script'
         if i in self.staged or i in self.moved:
             return 'a rest cycle, an escort or a moved unit'
@@ -407,7 +433,7 @@ class Rules:
         if unit['race'] in EFFECTS or THINGS.search(name) or TRADES.search(name) or PLACED.search(name) or \
                 re.search(r'\bburrow', words, re.I):
             return None
-        if self.still(unit) or self.busy(unit) or self.parade(unit):
+        if self.still(unit) or self.busy(unit, ours=True) or self.parade(unit):
             return None
         side = unit['race'] in PEOPLE and row.get('factionId') in SIDES and not CIVIL.search(name) and self.hostile(unit)
         if FOLK.search(name):

@@ -311,12 +311,21 @@ class OurChoice(unittest.TestCase):
             self.assertIsNone(self.may(name), name)
         for race in (270, 61):
             self.assertIsNone(self.may('Unseen Boar', race=race))
-        for row in ({'questIdGiven00': 5}, {'gossipSetId': 5}, {'prerequisiteIdVisibility': 5}, {'description': 'Boar [BAM]'},
+        for row in ({'questIdGiven00': 5}, {'taxiNodeId': 5}, {'prerequisiteIdVisibility': 5}, {'description': 'Boar [BAM]'},
                     {'creature2DifficultyId': 8}, {'modelSequenceIdAnimationPriority01': 5555}, {'creature2ModelInfoId': 8},
                     {'description': 'Boar Burrow'}, {'description': 'Boar- Gorganoth - Boss'}, {'description': '[Rare] Boar'},
                     {'description': 'Boar_Attacking Miners'}, {'uiFlags': 0x100}, {'uiFlags': 0xAF}, {'questAnimStateId': 5},
                     {'activationFlags': 0x80}, {'genericStringGroupsIdInteractContext': 5}):
             self.assertIsNone(self.may('Unseen Boar', **row), row)
+        # Lines the client says by itself hold nobody, unless they are a quest's.
+        self.assertEqual(self.may('Thayd Guardsman', gossipSetId=5), choose.POST)
+        units = self.some('Thayd Guardsman')
+        rules = self.rules(units, gossipSetId=5)
+        self.assertEqual(rules.busy(units[0]), 'used or talked to')
+        rules.told = {5}
+        self.assertIsNone(rules.may(units[0]))
+        for name in ('Deadrock Inmate', 'Hellrose Bowl Spectator'):
+            self.assertIsNone(self.may(name, gossipSetId=5), name)
         # A city guard, whom players only ask the way, paces; a raised flag beside that one is a use.
         self.assertEqual(self.may('Illium Guardsman', activationFlags=0x800000), choose.POST)
         self.assertIsNone(self.may('Illium Guardsman', activationFlags=0x800080))
