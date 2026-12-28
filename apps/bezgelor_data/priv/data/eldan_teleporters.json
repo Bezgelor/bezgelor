@@ -118,12 +118,12 @@
    "from_marker": 24552,
    "id": "water-temple:in",
    "name": "The Water Temple: in through the lake-bed door",
+   "plain": true,
    "provenance": "guess",
    "quests": [
     6785,
     6794
    ],
-   "plain": true,
    "radius": 5.0,
    "reverse": "water-temple:out",
    "rule": "designed",
@@ -1845,6 +1845,98 @@
    "to_marker": 30508
   },
   {
+   "basis": "QuestDirection 492 lists a door (WorldLocation2 33429, zone 4262 Bio-Mech Facility Alpha) after the entries of The Divergence; WorldZone 2299 exits at WorldLocation2 33438 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:46), from the platform of Bio-Mech Facility Alpha to the south pad of the Divergence (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -1023.562,
+     -1199.869,
+     -4095.991
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4262
+   },
+   "from_marker": 33429,
+   "id": "wl33429-wl33438:in",
+   "name": "The Divergence: in",
+   "provenance": "derived",
+   "quests": [
+    8164
+   ],
+   "reverse": "wl33429-wl33438:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     -1279.371,
+     -1019.042,
+     -5335.951
+    ],
+    "position": [
+     -1279.371,
+     -1019.042,
+     -5335.951
+    ],
+    "rotation": [
+     0.0303,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "to_marker": 33438
+  },
+  {
+   "basis": "QuestDirection 492 lists a door (WorldLocation2 33429, zone 4262 Bio-Mech Facility Alpha) after the entries of The Divergence; WorldZone 2299 exits at WorldLocation2 33438 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:46), from the platform of Bio-Mech Facility Alpha to the south pad of the Divergence (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -1279.371,
+     -1019.042,
+     -5335.951
+    ],
+    "rotation": [
+     0.0303,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "from_marker": 33438,
+   "id": "wl33429-wl33438:out",
+   "name": "The Divergence: out",
+   "provenance": "derived",
+   "quests": [
+    8164
+   ],
+   "reverse": "wl33429-wl33438:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     -1023.562,
+     -1199.869,
+     -4095.991
+    ],
+    "position": [
+     -1023.562,
+     -1199.869,
+     -4095.991
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4262
+   },
+   "to_marker": 33429
+  },
+  {
    "basis": "QuestDirection 480, 483 lists a door (WorldLocation2 33448, zone 947 Murkmire) after the entries of Integral Functions Lab; WorldZone 2324 exits at WorldLocation2 33449 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
    "from": {
     "position": [
@@ -1939,6 +2031,98 @@
     "zone_id": 947
    },
    "to_marker": 33448
+  },
+  {
+   "basis": "QuestDirection 492 lists a door (WorldLocation2 33463, zone 2299 The Divergence) after the entries of Phagelab Level 1; WorldZone 2336 exits at WorldLocation2 33464 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 2:36), from the north-east pad of the Divergence to the first level of the Phagelab, where the step \"Enter the Phagelabs\" is done (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -1259.833,
+     -1019.134,
+     -5369.799
+    ],
+    "rotation": [
+     2.5245,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "from_marker": 33463,
+   "id": "wl33463-wl33464:in",
+   "name": "Phagelab Level 1: in",
+   "provenance": "derived",
+   "quests": [
+    8164
+   ],
+   "reverse": "wl33463-wl33464:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     -817.471,
+     -1018.576,
+     -5340.237
+    ],
+    "position": [
+     -817.471,
+     -1018.576,
+     -5340.237
+    ],
+    "rotation": [
+     -0.8125,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2336
+   },
+   "to_marker": 33464
+  },
+  {
+   "basis": "QuestDirection 492 lists a door (WorldLocation2 33463, zone 2299 The Divergence) after the entries of Phagelab Level 1; WorldZone 2336 exits at WorldLocation2 33464 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 2:36), from the north-east pad of the Divergence to the first level of the Phagelab, where the step \"Enter the Phagelabs\" is done (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -817.471,
+     -1018.576,
+     -5340.237
+    ],
+    "rotation": [
+     -0.8125,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2336
+   },
+   "from_marker": 33464,
+   "id": "wl33463-wl33464:out",
+   "name": "Phagelab Level 1: out",
+   "provenance": "derived",
+   "quests": [
+    8164
+   ],
+   "reverse": "wl33463-wl33464:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     -1259.833,
+     -1019.134,
+     -5369.799
+    ],
+    "position": [
+     -1259.833,
+     -1019.134,
+     -5369.799
+    ],
+    "rotation": [
+     2.5245,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "to_marker": 33463
   },
   {
    "basis": "The Eldan teleport platform of Facility Beta (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 34947, its twin on the other side, numbered with Facility Beta's 34949; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). A player arrives on the inner pod.",

@@ -14070,6 +14070,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   That the pad asks for no quest is our choice, as for the vault's other pads. Where: `eldan_teleporters.json`
   (`wl20585-wl19336:out`, rule designed), `test/bezgelor_world/zone/elder_vault_surface_pad_test.exs`. Status: derived
   (the pad, the far end) / designed (no quest needed).
+- **The platform of Bio-Mech Facility Alpha (Western Grimvault) leads into the Divergence, and the Divergence into the
+  Phagelab** (2026-12-28, GitHub #2453, reports 2928, 3651, 3976 and 4317 on "Down into the Phagelabs" 8164). "Enter the
+  Phagelabs" (15231) asks for WorldZone 2819, and nothing led there. QuestDirection 492 names the way: from the hall to
+  WorldLocation2 33429, from the Divergence (WorldZone 2299, exit marker 33438) to 33463, and the first level of the Phagelab
+  (WorldZone 2336) has the exit marker 33464. All four markers stand on teleporter pads of the client's own map. A [recording
+  of the live game](https://www.youtube.com/watch?v=Lrd1_zXyoVw&t=80s) takes both pads (1:46 and 2:36) and shows the step
+  open in the Divergence and done on the arrival in the Phagelab (2:41). The ways back are read from the same pairs. The
+  third pad of the Divergence (33437, north-west) and those between the levels of the Phagelab are not joined. Where:
+  `CHAIN_ZONES` in `tools/teleporters/generate.py`, `eldan_teleporters.json` (`wl33429-wl33438`, `wl33463-wl33464`),
+  `test/quest/into_the_phagelabs_test.exs`. Status: reference (the ways in) / derived (the ways back).
 - **The Eldan teleport platforms of Facility Beta and Facility Gamma (Grimvault) lead into the Conduit, and its two pods
   lead back** (2026-12-15, report 2639 on 1.2.2, "On Through the Light" 8598). The platforms (43098 "Phagelab Surface to
   Spire Teleport", no activate spell) credited "Use the Eldan teleport platform to enter the Conduit" (15346) and moved

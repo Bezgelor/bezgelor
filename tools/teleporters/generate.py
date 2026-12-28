@@ -121,6 +121,13 @@ CHAIN_ZONES = {
            '(https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the '
            'Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers '
            'one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions'),
+    # The way into the Phagelab (GitHub #2453), two rooms in a row under Western Grimvault: "Down into the Phagelabs" (8164).
+    2299: ({8164},
+           'A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:46), from the '
+           'platform of Bio-Mech Facility Alpha to the south pad of the Divergence'),
+    2298: ({8164},
+           'A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 2:36), from the '
+           'north-east pad of the Divergence to the first level of the Phagelab, where the step "Enter the Phagelabs" is done'),
 }
 # The Sim Cores (rule `sim_core_pads`): their parent zone, their door pad unit (Creature2 47375) and the hub unit in
 # each room ("Astrovoid Adventure Hub - Illium Sim Core", 53446).
