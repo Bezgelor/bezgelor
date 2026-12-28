@@ -126,12 +126,12 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
       assert progress(info, 10_126) == [0]
     end
 
-    test "a CompleteEvent objective is still done by its own event (Experiment Extermination 8914, event 553)" do
-      {:ok, q} = Info.get(8914)
-      start = for o <- q.objectives, do: if(o.type == @complete_event and o.data == 553, do: 0, else: Info.max_progress(o))
-      index = Enum.find_index(q.objectives, &(&1.type == @complete_event and &1.data == 553))
-      {info, _} = PlayerQuests.objective(info(8914, start), @complete_event, 553)
-      assert Enum.at(progress(info, 8914), index) == 1
+    test "a CompleteEvent objective is still done by the event with its number (Here They Come 5655, event 163)" do
+      {:ok, q} = Info.get(5655)
+      start = for o <- q.objectives, do: if(o.type == @complete_event and o.data == 163, do: 0, else: Info.max_progress(o))
+      index = Enum.find_index(q.objectives, &(&1.type == @complete_event and &1.data == 163))
+      {info, _} = PlayerQuests.objective(info(5655, start), @complete_event, 163)
+      assert Enum.at(progress(info, 5655), index) == 1
     end
 
     test "Deep Space Exploration's first step keeps its place in the instance" do

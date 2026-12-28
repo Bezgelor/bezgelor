@@ -45,7 +45,9 @@ defmodule BezgelorWorld.Housing.Commands do
     teleported(Housing.enter(state, :own, :gm), "your residence")
   end
 
-  def run(["visit", name], state) do
+  # (A character's name may be of two words, here as in `neighbour`.)
+  def run(["visit" | [_ | _] = words], state) do
+    name = Enum.join(words, " ")
     log(state, "visit #{name}")
 
     case Db.by_owner_name(name) do
@@ -242,8 +244,12 @@ defmodule BezgelorWorld.Housing.Commands do
     reply(state, "You may make another wish at a Wishing Well today.")
   end
 
-  def run(["neighbour", name | rest], state), do: neighbour(state, name, rest)
-  def run(["neighbor", name | rest], state), do: neighbour(state, name, rest)
+  def run([command | [_ | _] = words], state) when command in ["neighbour", "neighbor"] do
+    case Enum.split(words, -1) do
+      {[_ | _] = name, ["roommate"]} -> neighbour(state, Enum.join(name, " "), ["roommate"])
+      _ -> neighbour(state, Enum.join(words, " "), [])
+    end
+  end
 
   def run(["reset" | rest], state) do
     character = state.session_data[:character]

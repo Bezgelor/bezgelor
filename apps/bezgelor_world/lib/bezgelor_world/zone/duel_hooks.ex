@@ -296,7 +296,7 @@ defmodule BezgelorWorld.Zone.DuelHooks do
   # The zone's own dismount (a cast to itself, handled right after this message).
   defp effect(state, {:dismount, guid}) do
     if state.player_info[guid] && state.player_info[guid][:mount],
-      do: GenServer.cast(self(), {:dismount, guid})
+      do: GenServer.cast(self(), {:take_off_ride, guid})
 
     state
   end

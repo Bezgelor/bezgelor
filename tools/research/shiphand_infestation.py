@@ -199,9 +199,11 @@ b.definition = definition(
     enter=[], counts={229: 6, 231: 4, 1006: 1, 1500: 1},
     extra={'locations': {'1438': 16400}, 'not_required': [4698],
            # 1005 "Proceed onto the cargo ship": the table's marker (WorldLocation2 33174, r1) lies at the far end of the Blue Sparrow;
-           # in retail the step completes a few metres into the Blue Sparrow (a community tester: 0.03 -499.88 20.49 with 10 m fired already at the start point 0.03 -499.92 11.48; now 26.0 with 5 m).
+           # in retail the step completes a few metres into the Blue Sparrow (a community tester: 0.03 -499.88 20.49 with 10 m fired already at the start point 0.03 -499.92 11.48).
+           # The area begins there, at z 21, and holds the rest of the ship up to its airlock (z 101): it is looked at once a second for one
+           # player (the table's count is 1), and a circle of 5 m in a hall 26 m wide could be walked round or run through between two looks: then no vent came and the airlock stayed shut (issue 2581).
            # 1438 "Find the Medical Bay" completes at the door to it, in the hallway (a community tester: -34.41 -522.47 87.21; 6 m: 3 m was too small to notice).
-           'centers': {'1005': [0.03, -499.88, 26.0], '1438': [-34.41, -522.47, 87.21]}, 'radii': {'1005': 5.0, '1438': 6.0}})
+           'centers': {'1005': [0.03, -499.88, 71.0], '1438': [-34.41, -522.47, 87.21]}, 'radii': {'1005': 50.0, '1438': 6.0}})
 
 # -- the encounters -------------------------------------------------------------------------------------------------------------
 b.encounters = [

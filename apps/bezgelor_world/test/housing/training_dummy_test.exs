@@ -46,7 +46,7 @@ defmodule BezgelorWorld.Housing.TrainingDummyTest do
     }
 
     state = %{
-      housing: %{residence: %{id: 7, decor: %{55 => decor}}},
+      housing: %{residence: %{id: 7, property_info_id: 35, decor: %{55 => decor}}},
       zone_creatures: Creatures.new(@residence),
       player_info: %{}
     }

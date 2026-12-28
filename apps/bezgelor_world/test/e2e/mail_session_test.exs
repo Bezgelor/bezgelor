@@ -12,7 +12,7 @@ defmodule BezgelorWorld.E2E.MailSessionTest do
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.{Accounts, Characters, Realms, Repo}
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
-  alias BezgelorWorld.TestClient
+  alias BezgelorWorld.{MailWire, TestClient}
 
   @moduletag :database
   @moduletag timeout: 600_000
@@ -145,59 +145,7 @@ defmodule BezgelorWorld.E2E.MailSessionTest do
   end
 
   # ServerMailAvailable -> {new_mail?, [mail map]}
-  defp decode_available(payload) do
-    r = PacketReader.new(payload)
-    {:ok, new, r} = PacketReader.read_bits(r, 1)
-    {:ok, count, r} = PacketReader.read_uint32(r)
-    {mails, _r} = Enum.map_reduce(List.duplicate(nil, count), r, fn _, r -> decode_mail(r) end)
-    {new == 1, mails}
-  end
-
-  defp decode_mail(r) do
-    {:ok, id, r} = PacketReader.read_uint64(r)
-    {:ok, sender_type, r} = PacketReader.read_bits(r, 32)
-    {:ok, _content, r} = PacketReader.read_bits(r, 14)
-    {:ok, subject, r} = PacketReader.read_wide_string(r)
-    {:ok, message, r} = PacketReader.read_wide_string(r)
-    {:ok, _, r} = PacketReader.read_bits(r, 21)
-    {:ok, _, r} = PacketReader.read_bits(r, 21)
-    {:ok, creature, r} = PacketReader.read_bits(r, 18)
-    {:ok, _, r} = PacketReader.read_bits(r, 4)
-    {:ok, credits, r} = PacketReader.read_uint64(r)
-    {:ok, cod, r} = PacketReader.read_uint64(r)
-    {:ok, days, r} = PacketReader.read_float32(r)
-    {:ok, flags, r} = PacketReader.read_bits(r, 32)
-    {:ok, realm, r} = PacketReader.read_bits(r, 14)
-    {:ok, sender, r} = PacketReader.read_uint64(r)
-    {:ok, n, r} = PacketReader.read_uint32(r)
-
-    {attachments, r} =
-      Enum.map_reduce(List.duplicate(nil, n), r, fn _, r ->
-        {:ok, item, r} = PacketReader.read_bits(r, 18)
-        {:ok, stack, r} = PacketReader.read_uint32(r)
-        {:ok, _charges, r} = PacketReader.read_uint32(r)
-        {:ok, _, r} = PacketReader.read_uint64(r)
-        {:ok, _, r} = PacketReader.read_uint32(r)
-        {:ok, _, r} = PacketReader.read_uint64(r)
-        {:ok, _, r} = PacketReader.read_bits(r, 18)
-        {:ok, _, r} = PacketReader.read_bytes(r, 20 + 32)
-        {{item, stack}, r}
-      end)
-
-    {%{
-       id: id,
-       sender_type: sender_type,
-       subject: subject,
-       message: message,
-       creature: creature,
-       credits: credits,
-       cod: cod,
-       days: days,
-       flags: flags,
-       sender: {realm, sender},
-       attachments: attachments
-     }, r}
-  end
+  defp decode_available(payload), do: MailWire.decode_available(payload)
 
   # ServerMailResult -> {action, mail_id, result}
   defp result(<<action::little-32, id::little-64, result::8, _::bits>>), do: {action, id, result}
@@ -397,6 +345,174 @@ defmodule BezgelorWorld.E2E.MailSessionTest do
 
     TestClient.close(a)
     TestClient.close(b2)
+  end
+
+  # The ServerMailAvailable parts of a login, in order, each decoded whole, collected
+  # until together they hold `stored` mails: the end of the login is that count, not a
+  # pause. Each part is awaited with the test client's usual limit, so a mail that never
+  # arrives fails here naming both what arrived and what is stored.
+  defp login_mails(client, stored, timeout \\ 30_000) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+    collect_login(client, stored, deadline, [], 0)
+  end
+
+  defp collect_login(client, stored, _deadline, parts, received) when received >= stored,
+    do: {client, Enum.reverse(parts)}
+
+  defp collect_login(client, stored, deadline, parts, received) do
+    left = deadline - System.monotonic_time(:millisecond)
+
+    if left <= 0 do
+      flunk(missing_mail(received, stored, parts))
+    end
+
+    {client, payload} =
+      try do
+        TestClient.expect(client, :server_mail_available, left)
+      rescue
+        error in ExUnit.AssertionError ->
+          flunk(missing_mail(received, stored, parts) <> ": " <> Exception.message(error))
+      end
+
+    {_new, mails} = part = decode_available(payload)
+    collect_login(client, stored, deadline, [part | parts], received + length(mails))
+  end
+
+  defp missing_mail(received, stored, parts) do
+    "the login sent #{received} of the #{stored} stored mails, in #{length(parts)} message(s)"
+  end
+
+  # A full inbox stored straight in the tables, `count` mails with `items` attachments each
+  # (none when `items` is 0).
+  defp seed_inbox(character, count, items) do
+    now = DateTime.utc_now()
+
+    for id <- 1..count//1 do
+      {:ok, mail} =
+        Db.insert_mail(
+          %{
+            recipient_id: character.id,
+            sender_type: 2,
+            sender_id: 0,
+            sender_name: "Server",
+            subject: "Mail #{id}",
+            message: "Stored mail #{id}",
+            flags: 0x08,
+            create_time: now,
+            deliver_at: now,
+            expires_at: DateTime.add(now, 30 * 86_400, :second)
+          },
+          for(_ <- 1..items//1, do: %{item_id: @stackable, quantity: 1, max_stack: 6})
+        )
+
+      mail
+    end
+  end
+
+  test "a very full inbox arrives whole, and a mail emptied from the last part can be deleted",
+       ctx do
+    beta = ctx.beta
+    mails = seed_inbox(beta.character, 700, 1)
+    last_id = List.last(mails).id
+
+    b = enter(ctx.port, beta)
+    {b, parts} = login_mails(b, 700)
+
+    assert length(parts) > 1
+    assert Enum.count(parts, fn {new, _} -> new end) == 1
+    assert hd(parts) |> elem(0)
+
+    arrived = Enum.flat_map(parts, fn {_new, list} -> list end)
+    assert Enum.map(arrived, & &1.id) == Enum.map(mails, & &1.id)
+    assert Enum.all?(arrived, &(&1.attachments == [{@stackable, 1}]))
+
+    b = TestClient.clear(b)
+
+    # The mail of the last part: take its item, then delete the emptied mail.
+    unit = mailbox_unit(@position)
+    assert unit, "no mailbox near the test position"
+
+    b = mail_op(b, :client_mail_take_attachment, last_id, unit, 0)
+    {b, _} = TestClient.expect(b, :server_item_add)
+    {b, took} = TestClient.expect(b, :server_mail_take_attachment)
+    assert {^last_id, 0x00, 0} = taken(took)
+
+    assert DbInventory.get_items(beta.character.id, :bag)
+           |> Enum.any?(&(&1.item_id == @stackable))
+
+    # The attachment row is gone, so a second take has nothing to hand over.
+    assert Db.get_mail(last_id).attachments == []
+
+    b = mail_op(b, :client_mail_take_attachment, last_id, unit, 0)
+    {b, again} = TestClient.expect(b, :server_mail_take_attachment)
+    assert {^last_id, 0x42, 0} = taken(again)
+
+    b = ids_packet(b, :client_mail_delete, [last_id])
+    {b, _} = TestClient.expect(b, :server_mail_unavailable)
+    {b, deleted} = TestClient.expect(b, :server_mail_result)
+    assert {5, ^last_id, 0} = result(deleted)
+    assert Db.get_mail(last_id) == nil
+
+    TestClient.close(b)
+    Process.sleep(500)
+
+    b2 = enter(ctx.port, beta)
+    {b2, after_relogin} = login_mails(b2, 699)
+    arrived = Enum.flat_map(after_relogin, fn {_new, list} -> list end)
+    expected = Enum.map(mails, & &1.id) -- [last_id]
+    assert length(expected) == 699
+    assert Enum.map(arrived, & &1.id) == expected
+
+    TestClient.close(b2)
+  end
+
+  test "a mail from another player still arrives at once while the inbox has room", ctx do
+    alpha = ctx.alpha
+    beta = ctx.beta
+    seed_inbox(beta.character, 199, 0)
+
+    a = enter(ctx.port, alpha)
+    b = enter(ctx.port, beta)
+    {b, _login} = login_mails(b, 199)
+    b = TestClient.clear(b)
+
+    unit = mailbox_unit(@position)
+    assert unit, "no mailbox near the test position"
+
+    a = mail_send(a, beta.character.name, unit: unit, subject: "One more")
+    {a, _} = TestClient.expect(a, :server_mail_result)
+
+    # One message with the flag set, and it is the pushed mail: the login's parts were
+    # all taken above, so `expect` cannot hand back one of those.
+    {b, pushed} = TestClient.expect(b, :server_mail_available)
+    assert {true, [mail]} = decode_available(pushed)
+    assert mail.subject == "One more"
+
+    TestClient.close(a)
+    TestClient.close(b)
+  end
+
+  test "a mail from another player is refused once the inbox holds 200", ctx do
+    alpha = ctx.alpha
+    beta = ctx.beta
+    seed_inbox(beta.character, 200, 0)
+
+    a = enter(ctx.port, alpha)
+    b = enter(ctx.port, beta)
+    {b, _login} = login_mails(b, 200)
+    b = TestClient.clear(b)
+
+    unit = mailbox_unit(@position)
+    assert unit, "no mailbox near the test position"
+
+    a = mail_send(a, beta.character.name, unit: unit, subject: "Too many")
+    {a, refused} = TestClient.expect(a, :server_mail_result)
+    # MailFailedToCreate: the inbox is full.
+    assert {1, 0, 0x36} = result(refused)
+    assert Db.count(beta.character.id) == 200
+
+    TestClient.close(a)
+    TestClient.close(b)
   end
 
   defp combat_reward(payload) do

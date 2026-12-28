@@ -20,7 +20,10 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityCreate,
     ServerEntityDestroy,
     ServerEntityStandState,
-    ServerEntityVisualUpdate
+    ServerEntityVisualUpdate,
+    ServerSpellFinish,
+    ServerSpellGo,
+    ServerSpellStart
   }
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
@@ -45,15 +48,17 @@ defmodule BezgelorProtocol.CreatureView do
   Initial view on world entry: returns the packets to send and the updated
   session_data (visible set registered).
   """
-  @spec enter_world(map(), non_neg_integer(), {float(), float(), float()}) :: {list(), map()}
-  def enter_world(session_data, world_id, position) do
+  @spec enter_world(map(), non_neg_integer() | pid(), {float(), float(), float()}) :: {list(), map()}
+  def enter_world(session_data, world_or_pid, position) do
     clear(session_data)
+    # A connection already admitted by one zone must not wait on its successor.
+    zone = if is_pid(world_or_pid), do: world_or_pid, else: zone(session_data, world_or_pid)
 
     # (The units the zone keeps from this player: their quest state does not show them.)
-    hidden = hidden_units(zone(session_data, world_id), session_data[:entity_guid])
+    hidden = hidden_units(zone, session_data[:entity_guid])
 
     creatures =
-      zone(session_data, world_id)
+      zone
       |> creatures_in_range(position, @view_range)
       |> Enum.reject(&MapSet.member?(hidden, &1.entity.guid))
       |> Enum.filter(&shown_to?(&1, session_data[:entity_guid]))
@@ -128,6 +133,8 @@ defmodule BezgelorProtocol.CreatureView do
         _ -> create
       end
 
+    create = %{create | visible_items: with_worn(create.visible_items, creature_state)}
+
     # One that dug itself out and ran (BezgelorWorld.Zone.Creatures.maybe_scurry/3) stands as a crab.
     scurried? = Map.get(creature_state, :scurried) == true
     create = if scurried?, do: %{create | stats: List.keydelete(create.stats, 12, 0)}, else: create
@@ -187,8 +194,71 @@ defmodule BezgelorProtocol.CreatureView do
 
     [
       create_packet
-      | mimic_packets(creature_state) ++ flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand
+      | mimic_packets(creature_state) ++
+          flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand ++ standing_aura_packets(creature_state)
     ]
+  end
+
+  @doc """
+  The aura a unit carries for as long as it stands (`BezgelorData.StandingAuras`), `[]` when it has none or is dead: a
+  ServerSpellStart and a ServerSpellGo with no ServerSpellFinish after them, so the client keeps the telegraph and the
+  visual on the unit. A ServerSpellFinish comes first: a start with the id of a cast the client still
+  holds re-uses the old spell object (`BezgelorWorld.Spell.Caster`, `next_cast_id`).
+  """
+  @spec standing_aura_packets(map()) :: [{atom(), binary()}]
+  def standing_aura_packets(%{ai: %{state: :dead}}), do: []
+
+  def standing_aura_packets(%{entity: entity}) do
+    case BezgelorData.StandingAuras.get(Map.get(entity, :creature_id)) do
+      nil -> []
+      spell4_id -> open_cast_packets(entity, spell4_id)
+    end
+  end
+
+  # SpellEffectType Fluff: a row that only holds the spell's visuals on its target.
+  @effect_fluff 0x11
+  # TargetInfo flags: the caster's own entry, as `BezgelorWorld.Spell.Caster` sends it for a spell that strikes others.
+  @caster 0x1
+
+  defp open_cast_packets(%{guid: guid, position: position} = entity, spell4_id) do
+    cast_id = BezgelorData.StandingAuras.cast_id(guid)
+    yaw = elem(entity.rotation || {0.0, 0.0, 0.0}, 0)
+    initial = [%{unit_id: guid, position: position, yaw: yaw}]
+
+    telegraphs =
+      for row <- BezgelorData.Store.get_spell4_telegraphs(spell4_id),
+          do: %{telegraph_id: row.id, attached_unit_id: guid, position: position, yaw: yaw}
+
+    held =
+      for row <- BezgelorData.Store.get_spell4_effects(spell4_id),
+          Map.get(row, :effectType) == @effect_fluff,
+          do: %{spell4_effect_id: row.id, effect_unique_id: :erlang.phash2({guid, row.id}, 0x7FFFFFFF) + 1}
+
+    [
+      server_spell_finish: %ServerSpellFinish{server_unique_id: cast_id},
+      server_spell_start: %ServerSpellStart{
+        server_unique_id: cast_id,
+        spell4_id: spell4_id,
+        caster_id: guid,
+        primary_target_id: guid,
+        field_position: position,
+        yaw: yaw,
+        initial_positions: initial,
+        telegraph_positions: telegraphs,
+        user_initiated_spell_cast: false
+      },
+      server_spell_go: %ServerSpellGo{
+        server_unique_id: cast_id,
+        primary_destination: position,
+        target_infos: [%{unit_id: guid, target_flags: @caster, effects: held}],
+        initial_positions: initial,
+        telegraph_positions: telegraphs
+      }
+    ]
+    |> Enum.map(fn {opcode, %module{} = packet} ->
+      {:ok, writer} = module.write(packet, PacketWriter.new())
+      {opcode, PacketWriter.to_binary(writer)}
+    end)
   end
 
   # A unit's lasting effects as it is now. Not for a corpse: death clears a unit's effects for those who watched. Nor in a
@@ -219,8 +289,47 @@ defmodule BezgelorProtocol.CreatureView do
     end
   end
 
+  # The outfits a unit wears by an aura (DisguiseOutfit, Spell4 effect 112) over its own visuals, slot by slot, the newest on
+  # top: the squirg on a soldier's head (45290, "The Squirg and I"). The client does not draw them from the spell; it does
+  # from the unit's visuals (seen in the client, 2026-12-26). A player's are `BezgelorWorld.Zone.OutfitAuras`'. A unit a script
+  # brings in wearing one (`wears` in its spawn definition) is created with it: sent right after the create, the client
+  # lost it when the unit's model was not loaded yet. The dead wear none.
+  defp with_worn(visuals, creature_state) do
+    Enum.reduce(worn(creature_state), visuals, fn {slot, display, colour}, visuals ->
+      List.keystore(visuals, slot, 0, {slot, display, colour, 0})
+    end)
+  end
+
+  # ItemSlot WeaponPrimary, as for a player's (`BezgelorWorld.Zone.OutfitAuras`).
+  @weapon_slot 20
+
   @doc """
-  What a unit's viewers are sent when its `look/1` came or went: the display it shows now (ServerEntityVisualUpdate).
+  The item visuals of the outfits a unit wears over its own (a DisguiseOutfit's), `[]` for the dead and for one under
+  another look (`look/1`): that is another body, as a player's disguise shows none of their gear.
+  """
+  @spec worn(map()) :: [{non_neg_integer(), non_neg_integer(), non_neg_integer()}]
+  def worn(%{ai: %{state: :dead}}), do: []
+
+  def worn(creature_state) do
+    worn = for {_id, %{outfit_info: _} = aura} <- Map.get(creature_state, :auras) || %{}, do: aura
+    brought = Map.get(Map.get(creature_state, :spawn_def) || %{}, :wears)
+
+    # The weapon such a row puts in the hand (dataBits01, an ItemDisplay): the training spells of the Siege of Tempest Refuge
+    # (34372 to 34395) give a trooper outfit and weapon.
+    held = for %{weapon_display: display} when display > 0 <- worn, do: {@weapon_slot, display, 0}
+
+    # (nearly every unit wears none, and each is asked as it comes into somebody's view)
+    if (worn == [] and brought == nil) or look(creature_state) != nil do
+      []
+    else
+      [brought | worn |> Enum.sort_by(&(Map.get(&1, :applied_at) || 0)) |> Enum.map(& &1.outfit_info)]
+      |> Enum.flat_map(&BezgelorData.Store.outfit_visuals/1)
+      |> Kernel.++(held)
+    end
+  end
+
+  @doc """
+  What a unit's viewers are sent when its `look/1` or an outfit it wears came or went: what it shows now (ServerEntityVisualUpdate).
   The client drops the unit's lasting effects with the model: back in its own look it needs them again
   (`lasting_effects_packets/1`, `Zone.Creatures`).
   """
@@ -235,7 +344,7 @@ defmodule BezgelorProtocol.CreatureView do
       creature_id: Map.get(creature_state.entity, :creature_id) || 0,
       display_info: look(creature_state) || node_display(creature_state) || create.display_info,
       outfit_info: create.outfit_info,
-      item_visuals: create.visible_items
+      item_visuals: with_worn(create.visible_items, creature_state)
     }
 
     {:ok, writer} = ServerEntityVisualUpdate.write(visual, PacketWriter.new())

@@ -774,6 +774,11 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert count_of(zone, 429, 1923) == 0 and length(farmers.()) == before, "they are scanned before the bar is full"
       assert eventually(fn -> count_of(zone, 429, 1923) > 0 end, 5_000), inspect(script_errors(zone), limit: 2)
       scanned = count_of(zone, 429, 1923)
+
+      # The scan's Root row (118454, 3 s on its caster) does not land: the bar's spells are not the ride's own.
+      held = for %{spell4_id: 46_792} = aura <- Instance.spell_state(zone, player).auras, do: Map.get(aura, :cc_state)
+      refute 2 in held
+
       assert eventually(fn -> length(farmers.()) == before - scanned end, 3_000)
       assert mount_of(zone, player) != nil
 

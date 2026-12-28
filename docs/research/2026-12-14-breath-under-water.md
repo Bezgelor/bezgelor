@@ -44,8 +44,8 @@ can hold several surfaces, one over the other. `tools/terrain/extract_terrain.py
 
 ## What is not known
 
-* The unit of BreathDecay (per second, per tick) and the refill and damage rates. They are designed
-  values (docs/design/designed-values.md, "Breath under water").
+* The damage rate of an empty meter. It is a designed value (docs/design/designed-values.md, "Breath under water").
+  The decay (0.8 points a second) and the refill (25 points every 2 s) are read from a retail recording since 2026-12-26.
 * How deep the client holds a swimmer who floats at the surface. The server's 2.5 m is designed.
 * Whether the client sends SetMode as a single command or as keyframes (SetModeKeys) when it enters
   water. Only the single command is read.

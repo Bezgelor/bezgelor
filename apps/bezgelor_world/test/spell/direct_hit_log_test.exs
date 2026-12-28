@@ -215,6 +215,53 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
     assert decode_transference(bin).heals == []
   end
 
+  # A player's Transference row later than its spell's earliest row lands at its own delayTime, its damage,
+  # log entry and heal together (GitHub #2911). {name, spell, class, ms after the execution, heal share}
+  for {name, spell4, class, ms, share} <- [
+        # The self-aimed Proxy (Focus Add) at 0, the strike at 200.
+        {"Psychic Frenzy, tier 4", 55_377, 3, 200, 0.25},
+        # A self-aimed Proxy (79002) at 0, the strike and its damage over time at 300.
+        {"Nano Virus, tier 8", 60_357, 5, 300, 1.0}
+      ] do
+    test "#{name}'s Transference lands #{ms} ms after the spell's first row" do
+      caster = player(unquote(class), %{health: 500})
+      foe = creature(5.0)
+      actions = run(%{spell4_id: unquote(spell4), target_id: foe.guid}, caster, [foe])
+
+      assert [] == for({:damage, _, _, _} = hit <- actions, do: hit),
+             "the strike landed with the first row"
+
+      assert [{unquote(ms), target, landed}] =
+               for({:impact, at, guid, l, _} <- actions, do: {at, guid, l})
+
+      assert target == foe.guid
+
+      # A Stalker's hit is rolled at the cast and settled against the foe as it lands.
+      landed =
+        Enum.flat_map(landed, fn
+          {:resolve_hit, _guid, hit} -> Caster.resolve_hit(foe, hit)
+          action -> [action]
+        end)
+
+      assert [dealt] = for({:damage, guid, n, _} when guid == foe.guid <- landed, do: n)
+      assert dealt > 0
+
+      assert [round(dealt * unquote(share))] ==
+               for({:heal, guid, n} when guid == caster.guid <- landed, do: n)
+
+      assert [15] == for({:to_all, :server_combat_log, bin} <- landed, do: entry_type(bin))
+    end
+  end
+
+  test "a Transference at its spell's earliest delay lands with the execution, which waited for it" do
+    stalker = player(5, %{health: 500})
+    foe = creature(5.0)
+    actions = run(%{spell4_id: @nano_virus, target_id: foe.guid}, stalker, [foe])
+
+    assert [] == for({:impact, _, _, _, _} = i <- actions, do: i)
+    assert [_] = for({:damage, guid, _, _} when guid == foe.guid <- actions, do: guid)
+  end
+
   defp entry_type(bin) do
     {:ok, type, _} = PacketReader.read_bits(PacketReader.new(bin), 6)
     type

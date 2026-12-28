@@ -12,8 +12,10 @@ defmodule BezgelorWorld.Spell.IllusionaryBladesTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Spell.DamageCalculator
+  alias BezgelorWorld.Zone.{Instance, PlayerResources}
 
   @pos {1000.0, 10.0, 1000.0}
   @illusionary_blades 43_568
@@ -22,6 +24,11 @@ defmodule BezgelorWorld.Spell.IllusionaryBladesTest do
   @illusion 83_072
   @extra_damage 83_069
   @psi_points 6
+  # Illusionary Blades at tiers 4 and 8 in game, and the stack auras they give (83072, 83137).
+  @tier_4 51_910
+  @tier_8 54_814
+  @illusions [83_072, 83_137]
+  @melee_damage_dealt 138
 
   setup do
     {zone, world_id} = start_zone()
@@ -142,6 +149,89 @@ defmodule BezgelorWorld.Spell.IllusionaryBladesTest do
       starts(500)
       press(ctx, @psychic_frenzy, 4)
       assert unquote(extra) in starts(2_500)
+    end
+  end
+
+  # {Illusion stacks, effective melee damage multiplier}, both from one read of the zone.
+  defp empower(ctx) do
+    info = zone_state(ctx.zone).player_info[ctx.player]
+
+    stacks =
+      for(%{spell4_id: id, stacks: n} <- Map.values(info[:auras] || %{}), id in @illusions, do: n)
+      |> Enum.max(fn -> 0 end)
+
+    {stacks, Map.get(PlayerResources.effective_properties(info), @melee_damage_dealt, 1.0)}
+  end
+
+  # Cast number `n` gives stack `n`.
+  defp gain_empower(ctx, blades, n) do
+    press(ctx, blades, n)
+    eventually(fn -> elem(empower(ctx), 0) == n end, 5_000, "no stack #{n}")
+    empower(ctx)
+  end
+
+  # What a hit of the damage row `effect_id` deals with this melee multiplier; rolls are fixed.
+  defp hit(effect_id, multiplier) do
+    {:ok, effect} = Store.get(:spell4_effects, effect_id)
+    # Ratings high enough that rounding to whole damage does not hide 1%.
+    properties = %{35 => 500_000.0, 36 => 500_000.0, @melee_damage_dealt => multiplier}
+    caster = %{type: :player, level: 50, health: 1_000, max_health: 1_000, properties: properties}
+    victim = %{level: 50, health: 1_000, max_health: 1_000, shield: 0, properties: %{}}
+
+    random = fn
+      95, 103 -> 100
+      _low, high -> high - 1
+    end
+
+    assert {:hit, %{adjusted_damage: damage}} =
+             DamageCalculator.calculate(caster, victim, effect, random: random)
+
+    damage
+  end
+
+  # Text 726693 (tier 8): "Empower: Increases the Damage Dealt by [Psychic Frenzy], [Blade Dance],
+  # and [Illusionary Blades] by $(eff=219304.data02pctAdd) per stack." Row 219304: property 138 x1.01.
+  @tag timeout: 60_000
+  test "Tier 8: each Illusion adds 1% damage, and the bonus leaves with the stacks", ctx do
+    assert empower(ctx) == {0, 1.0}
+
+    {1, one} = gain_empower(ctx, @tier_8, 1)
+    assert_in_delta one, 1.01, 0.00001
+    Process.sleep(1_000)
+    gain_empower(ctx, @tier_8, 2)
+    Process.sleep(1_000)
+    {3, three} = gain_empower(ctx, @tier_8, 3)
+    assert_in_delta three, 1.03, 0.00001
+
+    # The hit rows of Psychic Frenzy, Blade Dance and Illusionary Blades (tier 8).
+    for effect_id <- [73_825, 79_030, 219_217] do
+      plain = hit(effect_id, 1.0)
+      assert plain > 1_000
+      assert_in_delta hit(effect_id, one) / plain, 1.01, 0.001
+      assert_in_delta hit(effect_id, three) / plain, 1.03, 0.001
+    end
+
+    # Quick Draw is no melee spell: the bonus is not for it.
+    assert hit(99_526, three) == hit(99_526, 1.0)
+
+    # 8 s without a cast, then one stack a second.
+    for left <- [2, 1, 0] do
+      multiplier =
+        eventually(
+          fn -> with({^left, m} <- empower(ctx), do: m, else: (_ -> nil)) end,
+          12_000,
+          "never at #{left} stacks"
+        )
+
+      assert_in_delta multiplier, 1.0 + 0.01 * left, 0.00001
+    end
+  end
+
+  @tag timeout: 60_000
+  test "below Tier 8 three Illusions add no damage bonus", ctx do
+    for n <- 1..3 do
+      assert gain_empower(ctx, @tier_4, n) == {n, 1.0}
+      Process.sleep(1_000)
     end
   end
 

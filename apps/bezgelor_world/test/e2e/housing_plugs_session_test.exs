@@ -178,7 +178,6 @@ defmodule BezgelorWorld.E2E.HousingPlugsSessionTest do
     port = TcpListener.get_port(:e2e_housing_plugs_listener)
     who = new_character()
     cid = who.character.id
-    player = BezgelorCore.EntityId.player(cid)
 
     {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 50_000)
     {:ok, _} = Tradeskills.learn(%{id: cid, name: who.character.name}, 13, 0)
@@ -206,6 +205,7 @@ defmodule BezgelorWorld.E2E.HousingPlugsSessionTest do
     # Gather a node: pinatas, the satchel, Mining XP.
     [node | _] = nodes(rid)
     key = Enum.find_value(Instances.list(), fn i -> if Map.has_key?(i.occupants, cid), do: i.key end)
+    player = BezgelorCore.EntityId.player(cid)
     :ok = Instance.player_moved(key, player, node.position, {0.0, 0.0, 0.0})
     client = TestClient.send_packet(client, :client_activate_unit, u32s([node.guid]))
     {client, _} = TestClient.expect(client, :server_loot_notify, 30_000)
@@ -239,7 +239,7 @@ defmodule BezgelorWorld.E2E.HousingPlugsSessionTest do
     client = TestClient.send_packet(client, :client_housing_decor_update, decor_update(rid, bdecor.id, buff_info, {60.0, -700.0, -110.0}))
     {client, _} = TestClient.expect(client, :server_housing_residence_decor)
 
-    :ok = Instance.player_moved(key, player, {-30_465.0, -1221.0, -30_464.0}, {0.0, 0.0, 0.0})
+    :ok = Instance.player_moved(key, player, {1482.4, -811.4, 1444.5}, {0.0, 0.0, 0.0})
     assert poll(fn -> match?({:ok, %{^player => %{spells: [^buff_spell]}}}, Housing.call_zone(rid, :interior)) end, 10_000)
     {client, _} = TestClient.collect(client, 500)
 

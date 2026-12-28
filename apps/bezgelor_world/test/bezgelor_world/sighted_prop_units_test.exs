@@ -22,7 +22,7 @@ defmodule BezgelorWorld.SightedPropUnitsTest do
       for zone <- path |> File.read!() |> Jason.decode!() |> Map.fetch!("zone_spawns"),
           into: %{} do
         {zone["world_id"],
-         for s <- zone["creature_spawns"] do
+         for s <- zone["creature_spawns"] ++ zone["object_spawns"] do
            %{
              creature_id: s["creature_id"],
              position: s["position"],
@@ -67,6 +67,60 @@ defmodule BezgelorWorld.SightedPropUnitsTest do
 
       props = for {_, to} <- bound, do: to.active_prop_id
       assert props == Enum.uniq(props), "world #{world}"
+    end
+  end
+
+  # {world, Creature2, how many of its units are a prop of the client's map}: the six conduits of the laboratory nodes
+  # ("Bio-Analysis" 7920 and its sisters), three each; Pell Control Point, Tanglevine Cage Door, Fresh Crystal, Ikthian
+  # Incubator Controls. The other control points and the other panel have no prop.
+  @on_props [
+    {1421, 38_539, 3},
+    {1421, 38_540, 3},
+    {1421, 38_541, 3},
+    {1421, 39_897, 3},
+    {1421, 39_898, 3},
+    {1421, 39_899, 3},
+    {1421, 38_667, 15},
+    {1421, 38_508, 12},
+    {1421, 38_816, 14},
+    {2979, 64_950, 1}
+  ]
+
+  test "an object that is a prop of the map is bound to it", %{worlds: worlds} do
+    for {world, creature, bound} <- @on_props do
+      units = PropBindings.apply(worlds[world], world)
+
+      assert Enum.count(units, &(&1.creature_id == creature and &1[:active_prop_id])) == bound,
+             "#{creature}"
+    end
+  end
+
+  # {world, Creature2, how many the archive saw}: objects that stand closer to one of their own than the import's
+  # spacing (25 m, collectables 35 m).
+  @close_objects [
+    # Pell Control Point ("Viral Countermeasures" 7941), Tanglevine Cage Door ("Explorer Extraction" 7732)
+    {1421, 38_667, 20},
+    {1421, 38_508, 12},
+    # Derelict Silo Egg ("Decontamination Protocol: Sterilize" 6157, which asks for 50)
+    {1421, 27_378, 110},
+    # Exile Mine and Dominion Mine ("Disarming the Enemy" 7079, 7080), Ammunition Crate (7093, 7094)
+    {1658, 34_017, 32},
+    {1658, 34_018, 27},
+    {1658, 34_101, 48},
+    # Strain Growth ("It Looked Back!" 1090), Ikthian Incubator Controls ("Ikthian Deviled Eggs" 9387), Ikthian Vent
+    {2979, 59_683, 32},
+    {2979, 64_950, 2},
+    {2979, 59_001, 47},
+    # Toxic Egg ("Slash And Burn" 7453), Dreg Grill ("BBQ Blast" 7446)
+    {2997, 36_128, 29},
+    {2997, 36_237, 20}
+  ]
+
+  test "an object a quest or challenge counts stands on every place it was seen at", %{
+    worlds: worlds
+  } do
+    for {world, creature, seen} <- @close_objects do
+      assert Enum.count(worlds[world], &(&1.creature_id == creature)) == seen, "#{creature}"
     end
   end
 end

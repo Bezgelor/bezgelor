@@ -219,8 +219,9 @@ defmodule BezgelorData.VendorInventoriesTest do
 
     # As served: {creature, in the recorded list only, added}.
     for {creature, kept, added} <- [
-          {56_787, [48_115, 48_214], []},
-          {45_676, [18_593], []},
+          # (48214 and 21418 are decor nothing else gives: BezgelorData.DecorSources)
+          {56_787, [48_115], [48_214]},
+          {45_676, [18_593], [21_418]},
           {59_880, [47_563], [14_963, 18_605]}
         ] do
       inv = Enum.find(listed, &(&1["creature_id"] == creature))

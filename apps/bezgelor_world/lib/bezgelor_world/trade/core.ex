@@ -135,7 +135,9 @@ defmodule BezgelorWorld.Trade.Core do
          quantity: entry.quantity,
          random_circuit_data: Map.get(entry, :random_circuit_data, 0),
          random_glyph_data: Map.get(entry, :random_glyph_data, 0),
-         threshold_data: Map.get(entry, :threshold_data, 0)
+         threshold_data: Map.get(entry, :threshold_data, 0),
+         core_item_id: Map.get(entry, :core_item_id, 0),
+         microchips: Map.get(entry, :microchips, [0, 0, 0, 0, 0])
        }}
     ]
   end

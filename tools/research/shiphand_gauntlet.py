@@ -18,6 +18,8 @@ sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
 from shiphand_common import Build, definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals, cname
 import shiphand_kits as K  # noqa: E402
+from expedition_door_props import (GAUNTLET_AIRLOCK_BASIS, GAUNTLET_AIRLOCK_DOORS, GAUNTLET_GATE, GAUNTLET_GATE_BASIS,  # noqa: E402
+                                   GAUNTLET_GATES, INFESTATION_DOOR)
 
 VET_OVERRIDE.update({48454: 69280, 48458: 69281, 48516: 69302, 48518: 69303, 48519: 69304, 48554: 69305, 48557: 69306, 48558: 69307, 48588: 69309,
                      48589: 69310, 48591: 69311, 48590: 0, 48461: 69237, 48765: 69239, 48793: 69240, 48833: 69241, 48835: 69242, 48842: 69243, 48843: 69244,
@@ -89,6 +91,14 @@ for cid, p in zip([48589, 48591, 48590], ring(off(MAIN, 0.0, -14.0), 6.0, 3)):
 b.add(8, 48557, off(MAIN, -8.0, -12.0), facing(off(MAIN, -8.0, -12.0), MAIN), basis='Objective 1871 "Defeat Slice and Dice" (2, TargetGroup 6865 = Creature2 48557 Slice / 48558 Dice) in the Main Event (derived)', prov='derived', role='miniboss', encounter='slice')
 b.add(8, 48558, off(MAIN, 8.0, -12.0), facing(off(MAIN, 8.0, -12.0), MAIN), basis='Objective 1871 "Defeat Slice and Dice": Dice, Creature2 48558 (derived)', prov='derived', role='miniboss', encounter='dice')
 b.add(9, 48554, off(MAIN, 0.0, -14.0), facing(off(MAIN, 0.0, -14.0), MAIN), basis='Objective 1874 "Defeat the Shock King" (TargetGroup 6867 = Creature2 48554, difficulty 5, level 42) in the Main Event (derived)', prov='derived', role='boss', encounter='shock_king')
+
+# The shuttle's airlock door and the arena ship's gates (issue 2720): a door unit bound to each prop, open from the start.
+for doors, cid, name, display, basis in ((GAUNTLET_AIRLOCK_DOORS, INFESTATION_DOOR, 'Shuttle Airlock Door', 24764, GAUNTLET_AIRLOCK_BASIS),
+                                         (GAUNTLET_GATES, GAUNTLET_GATE, 'Fence Gate', 28548, GAUNTLET_GATE_BASIS)):
+    for prop, pos, yaw in doors:
+        s = b.add(0, cid, pos, yaw, basis=basis % (prop >> 32), prov='derived', name=name, faction=219, entity_type=4, display=display)
+        s['active_prop_id'] = prop
+        s['open'] = True
 
 # -- the event ------------------------------------------------------------------------------------------------------------------
 # 1821 (talk to Pilot Taboro) comes first and 1818 (everyone into the shuttle's airlock, WorldLocation2 38909) second: 1821 carries the

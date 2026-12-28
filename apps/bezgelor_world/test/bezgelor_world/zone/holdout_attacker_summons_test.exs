@@ -2,11 +2,13 @@ defmodule BezgelorWorld.Zone.HoldoutAttackerSummonsTest do
   @moduledoc """
   A creature with a creature script puts no creatures through its own SummonCreature rows: they are left to that script
   (`BezgelorWorld.Zone.Summons`). Every attacker of a quest's holdout is given `PathHoldout.Attacker`, which only listens
-  for who hits it and places nothing, so an attacker that summons keeps its creatures.
+  for who hits it and places nothing, so an attacker that summons keeps its creatures; so does `FightStep`, which only
+  listens for the fight of a "Check on" step.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.FightStep
   alias BezgelorWorld.Scripts.PathHoldout.Attacker
 
   # The Shadow Master's "Summon Minions In Combat" (five rows of one minion each round its caster, for 70 s).
@@ -54,9 +56,10 @@ defmodule BezgelorWorld.Zone.HoldoutAttackerSummonsTest do
     there.()
   end
 
-  test "an attacker the holdout listens to still summons" do
+  test "a unit a script only listens to still summons" do
     assert minions([]) == 5
     assert minions([Attacker]) == 5
+    assert minions([FightStep]) == 5
   end
 
   test "one with a script of its own leaves them to that script" do

@@ -99,7 +99,8 @@ defmodule BezgelorWorld.Script.WarOfTheWildsTest do
 
       assert script_of(by_id["giant_totem"])["tuning"]["normal"]["health"] == 285_761
       assert script_of(by_id["giant_totem"])["tuning"]["veteran"]["health"] == 825_002
-      assert script_of(by_id["hoarfrost"])["interrupt_armor"] == 1 or true
+      # each shrine boss has interrupt armor 1
+      for id <- ~w(hoarfrost corrupter glaciax), do: assert(script_of(by_id[id])["interrupt_armor"] == 1, id)
     end
 
     test "ten classes of champions on each side; the Dominion-named have veteran rows, the Exile-named use the Dominion counterpart's page for what was not archived" do
@@ -143,7 +144,7 @@ defmodule BezgelorWorld.Script.WarOfTheWildsTest do
         assert List.flatten(chain) == objectives
         defn = Definitions.get(event)
         assert defn.credit != %{} and defn.counts != %{}
-        assert hd(objectives) in Map.keys(defn.counts) or true
+        assert hd(objectives) in Map.keys(defn.counts), "event #{event}"
       end
     end
 

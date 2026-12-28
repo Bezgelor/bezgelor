@@ -30,6 +30,12 @@
   "instances"
  ],
  "records": {
+  "single_units.json": {
+   "area": "Open world and spawns: Creature spawns",
+   "sections": [
+    "units"
+   ]
+  },
   "creature_pre_fight_look.json": {
    "area": "Combat and classes: Creature visual effects",
    "sections": [
@@ -78,6 +84,22 @@
     "chests"
    ]
   },
+  "decor_finds.json": {
+   "area": "Housing",
+   "sections": [
+    "bosses",
+    "events",
+    "challenges",
+    "chests"
+   ]
+  },
+  "decor_vendors.json": {
+   "area": "Housing",
+   "sections": [
+    "vendors",
+    "prices"
+   ]
+  },
   "housing_plot_sockets.json": {
    "area": "Housing",
    "sections": [
@@ -101,6 +123,12 @@
    "area": "Open world and spawns: Omni-Plasm Laboratories",
    "sections": [
     "labs",
+    "spawns"
+   ]
+  },
+  "crashed_ships.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "sections": [
     "spawns"
    ]
   },
@@ -132,6 +160,12 @@
    "area": "Quests: Area objectives",
    "sections": [
     "areas"
+   ]
+  },
+  "designed_object_panels.json": {
+   "area": "Quests: Objects that show a text",
+   "sections": [
+    "panels"
    ]
   },
   "designed_quest_holdouts.json": {
@@ -222,6 +256,12 @@
    "area": "PvP: Battlegrounds",
    "sections": [
     "events"
+   ]
+  },
+  "specimen_survey_objectives.json": {
+   "area": "Quests and paths: Path missions",
+   "sections": [
+    "missions"
    ]
   },
   "path_mission_targets.json": {
@@ -316,6 +356,7 @@
    "area": "Quests: Teleporter steps",
    "sections": [
     "ships",
+    "biome_portals",
     "held_back"
    ]
   },
@@ -371,7 +412,7 @@
   "store_catalog.json": {
     "area": "Economy: Store catalog",
     "provenance": "reference",
-    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us. One price is a guess and not from the captures: the 1350 Omnibits of offer 2630, taken from an old private server's price list (NexusForever's store SQL of 2019), while the captures have that offer for Protobucks only."
+    "basis": "The store catalog a contributor (quanticascience) reports retail sold at the end, from retail packet captures: categories, offers, prices, and the store's own names and descriptions, which are the game publisher's text and are included by the maintainer's decision. Not checked by us. One price is a guess and not from the captures: the 1350 Omnibits of offer 2630, taken from an old private server's price list (NexusForever's store SQL of 2019), while the captures have that offer for Protobucks only. The 595 Omnibits of offer 2572 are not from the captures either: a contributor (LaughingWS) gives them from the store list proposed to NexusForever."
   },
   "reward_rotations.json": {
    "area": "Economy: Reward rotations",
@@ -406,7 +447,7 @@
   "creature_respawns.json": {
    "area": "Open world and spawns: Respawn delays",
    "provenance": "reference",
-   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only."
+   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters). The Power Core 33721 (10 s) is chosen (docs/design/designed-values.md, Caretaker Showdown)."
   },
   "jabbithole_positions.json": {
    "area": "Open world and spawns: Quest spawns",
@@ -418,10 +459,20 @@
    "provenance": "reference",
    "basis": "Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300 units of the challenge's indicator, one per object; written by tools/ground_truth/jabbithole_challenge_units.py."
   },
+  "jabbithole_quest_places.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "provenance": "reference",
+   "basis": "Where Jabbithole's users saw the units of quests no capture has enough of (its public copy, Datacube, https://datacube.nexus): whole metres of x and z. The heights are derived: the client's surface in that square metre, where it is settled which; written by tools/ground_truth/quest_places.py."
+  },
   "loot/families.json": {
    "area": "Economy: Loot",
    "provenance": "guess",
    "basis": "Drop pools per creature family are built by rule from Item2, Creature2 and Quest2Reward rows; which creature drops which pool, and the rates, are designed (docs/design/designed-values.md, Loot). Archived Jabbithole creature pages (crowd-sourced by an addon, 2014-2016) list what a creature dropped, but each percentage is the item's share of that creature's recorded drops (Stormtalon: the shares of 244 rows sum to exactly 629/629), not a per-kill rate, so they can settle which pools a creature draws from and not the rates (http://web.archive.org/web/20140626055410/http://www.jabbithole.com/npcs/stormtalon-19; docs/research/2026-10-12-ground-truth-sources.md)."
+  },
+  "loot/imbuements.json": {
+   "area": "Economy: Loot",
+   "provenance": "reference",
+   "basis": "Who dropped the items that carry an imbuement, as Jabbithole's users recorded it (its archive read through Datacube, https://datacube.nexus): the items many creatures dropped, and the lists of rare and world bosses with the recorded counts. The counts are weights within a list, not chances per kill; how many pieces a kill gives is designed (docs/design/designed-values.md, Loot). Written by tools/loot/imbuement_drops.py; the pieces of veteran creatures come from the archived pages themselves (tools/loot/veteran_imbuements.py)."
   },
   "loot/gear.json": {
    "area": "Economy: Loot",

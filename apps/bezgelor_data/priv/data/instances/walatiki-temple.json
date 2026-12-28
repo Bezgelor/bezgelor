@@ -108,6 +108,56 @@
   "objectives": [],
   "spawns": [],
   "encounters": [],
+  "doors": [
+    {
+      "creature_id": 66081,
+      "name": "Red start, north door",
+      "team": 0,
+      "position": [479.27, -514.6, 44.91],
+      "yaw": -3.2,
+      "display_info": 27700,
+      "active_prop_id": 5676230,
+      "opens_on": "in_progress",
+      "provenance": "derived",
+      "basis": "Bound to map prop 5676230 as its ActivePropId (WorldPlacement type 1): the unit's creation names that prop and carries a StandState, and its later StandState says the same of the change, which is what the zone test reads on the wire (BezgelorWorld.DoorWire; WorldPlacement type 1 is how a unit names the prop it stands for, as stormtalons-lair's doors do: derived). The prop's id, place and facing are the map's own. Creature2 66081 'Generic Door - Default Closed' (CreationType 4, a door) stands in, created with the prop's model Creature2DisplayInfo 27700, PRP_Door_Moodie_000 (the only entry of display group 30044: derived): the client's four door rows drawn with that model, 34333, 42282, 42359 and 68122, each carry an animation prerequisite. Two of them are this map's own gates: 34333 'PvP Overload - Fence Door - Quarry - Exile' (prerequisite 35969: faction 392 and event objective 1383 active) and 68122 '... - Dominion' (35970: faction 391 and 1383 active), which the client draws open for their own team while 1383 'Participate in the Smash and Grab' is active; they back the time the gates open. That 66081 stands in for them, and so that every gate opens for both teams, is our choice (designed); the client's own rows have not been tried. The team is that of the nearer of the two starts (derived; the zone test checks each door against both); which start is whose is a guess, as the entrances say. Shut from the load and sent open when the match is in progress: designed (a pre-release account of Walatiki has the gates open with the battle horn as the battle starts; the client's own rows open while 1383 is active, which starts at the same step; the :in_progress state is our implementation; docs/design/designed-values.md), while the bindings above are derived."
+    },
+    {
+      "creature_id": 66081,
+      "name": "Red start, east door",
+      "team": 0,
+      "position": [521.39, -517.21, 25.64],
+      "yaw": 51.6,
+      "display_info": 27700,
+      "active_prop_id": 1765846,
+      "opens_on": "in_progress",
+      "provenance": "derived",
+      "basis": "Bound to map prop 1765846 as its ActivePropId (WorldPlacement type 1); the prop's id, place and facing are the map's own (derived). As the first door, which says how the prop is read."
+    },
+    {
+      "creature_id": 66081,
+      "name": "Blue start, west door",
+      "team": 1,
+      "position": [632.08, -517.85, 229.99],
+      "yaw": -137.6,
+      "display_info": 27700,
+      "active_prop_id": 1766242,
+      "opens_on": "in_progress",
+      "provenance": "derived",
+      "basis": "Bound to map prop 1766242 as its ActivePropId (WorldPlacement type 1); the prop's id, place and facing are the map's own (derived). As the first door, which says how the prop is read."
+    },
+    {
+      "creature_id": 66081,
+      "name": "Blue start, south door",
+      "team": 1,
+      "position": [676.46, -514.75, 210.11],
+      "yaw": -172.9,
+      "display_info": 27700,
+      "active_prop_id": 5677058,
+      "opens_on": "in_progress",
+      "provenance": "derived",
+      "basis": "Bound to map prop 5677058 as its ActivePropId (WorldPlacement type 1); the prop's id, place and facing are the map's own (derived). As the first door, which says how the prop is read."
+    }
+  ],
   "notes": "Walatiki Temple is world 797 (asset KevinVortexQuarry). Mechanics are in the map script BezgelorWorld.Scripts.WalatikiTemple; the values chosen are in docs/design/designed-values.md under Battlegrounds.",
-  "sources": ["Client tables: MatchingGameMap, MatchingGameType, PublicEvent, PublicEventObjective, PublicEventObjectiveGatherResource, Creature2, Spell4, WorldLocation2, LuaEvent", "Ten Ton Hammer, 10 Walatiki Temple Tips (2014)"]
+  "sources": ["Client tables: MatchingGameMap, MatchingGameType, PublicEvent, PublicEventObjective, PublicEventObjectiveGatherResource, Creature2, Spell4, WorldLocation2, LuaEvent", "Ten Ton Hammer, 10 Walatiki Temple Tips (2014)", "Gareth Harmer, \"PvP - Chaotic & Strategic\", MMORPG.com, 12 December 2013, https://www.mmorpg.com/general-articles/pvp-chaotic-and-strategic-2000095151 (a pre-release account of Walatiki's gated spawn)"]
 }

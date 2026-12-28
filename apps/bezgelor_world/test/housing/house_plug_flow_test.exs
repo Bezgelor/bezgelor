@@ -31,7 +31,8 @@ defmodule BezgelorWorld.Housing.HousePlugFlowTest do
   @house_plot_info 165
   @house_plug 293
   @yard 531
-  @inside {-30_465.0, -1221.0, -30_464.0}
+  # In the residence, on its arrival platform (not in the house: whoever is in it is put out when it changes).
+  @inside {1573.5, -707.9, 1322.7}
 
   setup do
     {:ok, account} =

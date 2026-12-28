@@ -40,6 +40,8 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
               Relations.receivers(q.id) != [],
               # work orders nobody could finish are refused (Tradeskills.WorkOrders)
               BezgelorWorld.Tradeskills.WorkOrders.offered?(info),
+              # a task that nobody would take back is refused (Quest.TaskHandIn)
+              BezgelorWorld.Quest.TaskHandIn.offered?(info),
               # a holiday daily the day's rotation does not offer is refused before the log's
               # own rules run (Quest.HolidayDailies): not what these properties are about.
               not BezgelorWorld.Quest.HolidayDailies.rotation?(q.id),

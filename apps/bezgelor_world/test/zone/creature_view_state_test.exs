@@ -57,6 +57,8 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"node_display", plain, Map.put(plain, :node_display, 12_345)},
       {"scurried", standing, Map.put(standing, :scurried, true)},
       {"pose", plain, Map.put(plain, :pose, {8, 0})},
+      {"held_stand", plain, Map.put(plain, :held_stand, {3, 5_122})},
+      {"mimic", plain, Map.put(plain, :mimic, %{race: 1, sex: 1, item_visuals: [], bones: [0.5]})},
       {"still", plain, Map.put(plain, :still, true)},
       {"door_open", plain, Map.put(plain, :door_open, true)},
       {"platform", plain, Map.put(plain, :platform, %{spline: spline(), started: System.monotonic_time(:millisecond)})},
@@ -67,6 +69,10 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"spawn_def pet owner", put_spawn(plain, :entity_type, 24),
        plain |> put_spawn(:entity_type, 24) |> put_spawn(:pet, %{owner: EntityId.player(7), level: 3})},
       {"spawn_def birth", plain, put_spawn(plain, :birth, true)},
+      # What an aura has it wear (a DisguiseOutfit): the squirg helm's outfit, a rifle in the hand (34374), and a unit made so.
+      {"an aura's outfit", plain, Map.put(plain, :auras, %{1 => %{outfit_info: 9_486, weapon_display: 0, applied_at: 0}})},
+      {"an aura's weapon", plain, Map.put(plain, :auras, %{1 => %{outfit_info: 0, weapon_display: 149, applied_at: 0}})},
+      {"spawn_def wears", plain, put_spawn(plain, :wears, 9_486)},
       # (`:keep_scale`: a ball of snow the player's casts have made larger)
       {"spawn_def scale", plain, put_spawn(plain, :scale, 1.5625)},
       {"spawn_def interrupt_armor_max", plain, put_spawn(plain, :interrupt_armor_max, 3)},

@@ -30,6 +30,16 @@ defmodule BezgelorWorld.KillExperienceTest do
     assert KillExperience.for_kill(@snowstalker, 50, 49) == 6199
   end
 
+  test "at the level cap a kill still counts for the guild, by the same formula" do
+    assert KillExperience.for_kill(@snowstalker, 49, 49) == 5_820
+    assert KillExperience.for_guild(@snowstalker, 50, 50) == 6_078
+    assert KillExperience.for_guild(@frostclaw, 50, 50) == 3_039
+    # nothing for a creature that is grey to a level 50
+    assert KillExperience.for_guild(@snowstalker, 47, 50) > 0
+    assert KillExperience.for_guild(@snowstalker, 46, 50) == 0
+    assert KillExperience.for_guild(nil, 50, 50) == 0
+  end
+
   test "higher creatures are worth more, lower ones less, grey ones nothing" do
     same = KillExperience.for_kill(@snowstalker, 5, 5)
     assert KillExperience.for_kill(@snowstalker, 7, 5) > same

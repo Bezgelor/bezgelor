@@ -414,7 +414,11 @@ defmodule BezgelorWorld.DeathZoneTest do
       assert limiter_stacks(zone, guid) == 2
     end
 
-    test "upgrading Artillerybot replaces its previous tier without taking another slot" do
+    # The client's button casts the bot's ability only while a pet of that very rank's summon is out
+    # (0x1405a4b80, 0x1403a8000). For any other rank it is the summon again, and with two bots out the
+    # client refuses that press itself (prerequisite 23199, its sum of the limiter's stacks, 0x1404a4f60):
+    # a bot left out at its old rank could be neither ordered nor summoned again (a player, 2026-12-26).
+    test "a bot whose summon changes rank goes, and its button summons the new rank" do
       zone = start_zone()
       guid = enter(zone, connection(), id: 7_723, character: [class: 2, level: 22])
       artillery = 27_002
@@ -430,27 +434,41 @@ defmodule BezgelorWorld.DeathZoneTest do
       await_bot_cooldowns(zone, guid, [rank_one])
 
       assert request_bot_action_set(zone, guid, actions, [{artillery, 2}]) == 1
-      assert pet_guids(zone, guid) == MapSet.new([first])
-      upgraded = summon_bot(zone, guid, rank_two, artillery)
-      refute upgraded == first
+      assert pet_guids(zone, guid) == MapSet.new()
       assert Instance.get_creature(zone, first) == nil
+      assert limiter_stacks(zone, guid) == 0
+      assert <<^first::little-32>> = await_packet(:server_pet_despawned)
+      upgraded = summon_bot(zone, guid, rank_two, artillery)
       assert pet_guids(zone, guid) == MapSet.new([upgraded])
-      assert limiter_stacks(zone, guid) == 1
+      assert eventually(fn -> limiter_stacks(zone, guid) == 1 end, 2_000)
 
       bruiser_pet = summon_bot(zone, guid, 42_894, bruiser)
       assert pet_guids(zone, guid) == MapSet.new([upgraded, bruiser_pet])
       assert eventually(fn -> limiter_stacks(zone, guid) == 2 end, 2_000)
 
-      await_bot_cooldowns(zone, guid, [rank_two])
-      assert request_bot_action_set(zone, guid, actions, [{artillery, 3}]) == 1
+      # A save that leaves both ranks as they are keeps both bots.
+      assert request_bot_action_set(zone, guid, actions, [{artillery, 2}]) == 1
       assert pet_guids(zone, guid) == MapSet.new([upgraded, bruiser_pet])
-
-      Instance.cast_spell(zone, guid, %{spell4_base_id: artillery, tier: 1, target_id: 0})
-      assert_receive {:sent, :server_pet_despawned, <<^upgraded::little-32>>, :ok}, 2_000
-      replaced_at_cap = await_bot_spawn(rank_three)
-      assert Instance.get_creature(zone, upgraded) == nil
-      assert pet_guids(zone, guid) == MapSet.new([replaced_at_cap, bruiser_pet])
       assert limiter_stacks(zone, guid) == 2
+
+      # With two out, only the bot whose rank changes goes, and the client is told one is left.
+      await_bot_cooldowns(zone, guid, [rank_two])
+      assert %{cast_id: limiter_cast} = Enum.find(Instance.spell_state(zone, guid).auras, &(&1.spell4_id == 56_487))
+      collect_packets(100)
+      assert request_bot_action_set(zone, guid, actions, [{artillery, 3}]) == 1
+      assert_receive {:sent, :server_pet_despawned, <<^upgraded::little-32>>, :ok}, 2_000
+
+      assert_receive {:sent, :server_spell_buffs_update,
+                      <<1::little-32, ^limiter_cast::little-32, ^guid::little-32, 1::little-32>>, :ok},
+                     2_000
+
+      assert pet_guids(zone, guid) == MapSet.new([bruiser_pet])
+      assert Instance.get_creature(zone, upgraded) == nil
+      assert limiter_stacks(zone, guid) == 1
+
+      new_rank = summon_bot(zone, guid, rank_three, artillery)
+      assert pet_guids(zone, guid) == MapSet.new([new_rank, bruiser_pet])
+      assert eventually(fn -> limiter_stacks(zone, guid) == 2 end, 2_000)
     end
 
     test "replacing a summon on the active action set frees only that bot's slot" do

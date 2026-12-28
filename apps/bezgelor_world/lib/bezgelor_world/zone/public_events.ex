@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards, Run}
   alias BezgelorWorld.Instances.Rules, as: InstanceRules
+  alias BezgelorWorld.Loot.DecorFinds
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Auras
   alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
@@ -237,6 +238,18 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   def script_op(state, :start, id, _arg, effect), do: elem(start(state, id, :script, effect), 0)
 
+  # Who takes part in an event whose script says so (`scope: :script`): these players and nobody else.
+  def script_op(state, :members, id, guids, effect) when is_list(guids) do
+    pe = get(state)
+
+    if Map.has_key?(pe.events, id),
+      do:
+        state
+        |> put(%{pe | meta: Map.update!(pe.meta, id, &Map.put(&1, :named, guids))})
+        |> update_members(id, effect),
+      else: state
+  end
+
   def script_op(state, :advance, id, {objective_id, amount}, effect),
     do: with_event(state, id, effect, &PublicEvent.advance(&1, objective_id, amount, &2))
 
@@ -378,14 +391,21 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end)
   end
 
+  @doc "End closed holidays' runs while their creatures can still hear the reset."
+  def live_events_changed(state, active, effect) do
+    Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
+      end_with_live_event(state, id, effect, &(&1 in active))
+    end)
+  end
+
   # A running event ends with the live event it names (a holiday switched off, or its last day over): quietly, with
   # no result and no pay, as `stop/4`'s `:reset`; its members' buttons go, and its scripts hear the end. An event of a
   # whole instance (`scope: :instance`, the SuperMall) is left alone: a mall that shuts sends its players home itself.
-  defp end_with_live_event(state, id, effect) do
+  defp end_with_live_event(state, id, effect, on? \\ &BezgelorWorld.LiveEvents.active?/1) do
     case get(state).events[id] do
       %PublicEvent{status: :active, definition: %{live_event: live_event} = d}
       when is_binary(live_event) ->
-        if Map.get(d, :scope) == :instance or live_event_on?(d) do
+        if Map.get(d, :scope) == :instance or on?.(live_event) do
           state
         else
           Logger.info("[PublicEvent] #{name(id)} (#{id}) reset: #{live_event} is over",
@@ -557,6 +577,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  # Whom the script names (`scope: :script`) is where the event's gather objectives want them.
+  defp presence(_state, %{definition: %{scope: :script}} = event) do
+    for {oid, %{def: %{type: :participants_in_trigger_volume}}} <- event.objectives,
+        into: %{},
+        do: {oid, map_size(event.members)}
+  end
+
   # Members within an objective's WorldLocation2 radius (ParticipantsInTriggerVolume).
   defp presence(state, event) do
     enter = Map.get(event.definition, :enter, [])
@@ -572,7 +599,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       # (the definition's radius where it gives one, `radii`)
       r = radii[oid] || max(wl_radius || 0.0, 5.0)
 
-      # An `enter` objective of `enter_zones` is also done by a member inside that WorldZone (as its client last reported it).
+      # For an `enter` objective of `enter_zones` a member inside that WorldZone (as its client last reported it) is there too.
       zone = if oid in enter, do: enter_zones[oid]
 
       {oid,
@@ -664,23 +691,37 @@ defmodule BezgelorWorld.Zone.PublicEvents do
               into: MapSet.new(),
               do: guid
 
-        joining = for guid <- inside, not PublicEvent.member?(event, guid), do: guid
-        leaving = for {guid, _} <- event.members, not MapSet.member?(inside, guid), do: guid
-        state = Enum.reduce(joining, state, &join(&2, id, &1, effect))
+        set_members(state, id, event, inside, effect)
 
-        Enum.reduce(leaving, state, fn guid, state ->
-          leave(
-            state,
-            id,
-            guid,
-            if(Map.has_key?(state.player_info, guid), do: :left_area, else: :logout),
-            effect
-          )
-        end)
+      %PublicEvent{status: :active, definition: %{scope: :script}} = event ->
+        named =
+          for guid <- Map.get(pe.meta[id], :named, []),
+              Map.has_key?(state.player_info, guid),
+              into: MapSet.new(),
+              do: guid
+
+        set_members(state, id, event, named, effect)
 
       _ ->
         update_area_members(state, id, effect)
     end
+  end
+
+  # The event's members are `players`, no more and no fewer.
+  defp set_members(state, id, event, players, effect) do
+    joining = for guid <- players, not PublicEvent.member?(event, guid), do: guid
+    leaving = for {guid, _} <- event.members, not MapSet.member?(players, guid), do: guid
+    state = Enum.reduce(joining, state, &join(&2, id, &1, effect))
+
+    Enum.reduce(leaving, state, fn guid, state ->
+      leave(
+        state,
+        id,
+        guid,
+        if(Map.has_key?(state.player_info, guid), do: :left_area, else: :logout),
+        effect
+      )
+    end)
   end
 
   defp update_area_members(state, id, effect) do
@@ -1176,7 +1217,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   defp pay_reward(state, id, guid, character_id, tier, contribution, ts, effect) do
     level = (state.entities[guid] && state.entities[guid].level) || 1
-    class = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{}) |> Map.get(:class)
+    character = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{})
+    class = Map.get(character, :class)
 
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
     gear =
@@ -1184,11 +1226,21 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         :event,
         tier,
         level,
-        class,
-        BezgelorWorld.Loot.Seed.rand({:event_reward, id, class})
+        BezgelorWorld.Loot.Roller.looter(character),
+        BezgelorWorld.Loot.Seed.rand({:event_reward, id, class}),
+        BezgelorWorld.Loot.Place.of_reward(state.zone_id, get_in(state, [:zone_data, :instance]))
       )
 
-    actions = Rewards.for_event(tier, level) ++ gear
+    # Housing decor of the content's end chest, and an expedition's supplies (Loot.DecorFinds).
+    decor =
+      DecorFinds.event(id, BezgelorWorld.Loot.Seed.rand({:event_decor, id, class})) ++
+        DecorFinds.expedition(
+          ContentSteps.content_kind(id, get_in(state, [:zone_data, :instance])),
+          state.zone_id,
+          tier
+        )
+
+    actions = Rewards.for_event(tier, level) ++ gear ++ decor
 
     Logger.info(
       "[PublicEvent] Character #{character_id} completed #{name(id)} (#{id}): tier #{tier}, contribution #{contribution}",
@@ -1351,6 +1403,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   defp record_run(state, event, meta, result, now) do
     if Application.get_env(:bezgelor_world, :public_event_history, true) and
+         Map.get(event.definition, :scope) != :script and
          not Map.get(event.template, :synthetic, false) do
       finished_at = DateTime.utc_now()
       started_at = Map.get(meta, :started_at, finished_at)

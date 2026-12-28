@@ -111,7 +111,7 @@ defmodule BezgelorProtocol.ClientOracle.TradeskillPacketsTest do
       assert hd(packet.microchips) == charged
       assert length(packet.microchips) == 5
       assert packet.core_item_id == 13_940
-      assert Bitwise.band(packet.random_circuit_data, 0xFFFF) == 34 + Bitwise.bsl(32, 8)
+      assert Bitwise.band(packet.random_circuit_data, 0xFFFF) == 35 + Bitwise.bsl(33, 8)
 
       payload = ClientOracle.encode(ServerItemAdd, packet)
       assert :ok = ClientOracle.accepts?(:server_item_add, payload)

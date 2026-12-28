@@ -27,7 +27,8 @@ defmodule BezgelorWorld.DefensiveEffectsCase do
 
   # Fix the incoming hit, not the defense. Roll against the live aura properties and
   # let the same zone callback as a timed hit settle shields, absorbs and health.
-  def fixed_hit(zone, attacker_guid, target_guid, damage_type, amount \\ 200) do
+  # `extra` is merged into the hit (`attack:`, the attack it belongs to).
+  def fixed_hit(zone, attacker_guid, target_guid, damage_type, amount \\ 200, extra \\ %{}) do
     test = self()
     ref = make_ref()
 
@@ -67,7 +68,7 @@ defmodule BezgelorWorld.DefensiveEffectsCase do
       callback =
         if EntityId.player?(attacker_guid), do: :spell_impact, else: :creature_spell_impact
 
-      actions = [{:resolve_hit, target_guid, hit}]
+      actions = [{:resolve_hit, target_guid, Map.merge(hit, extra)}]
 
       {:noreply, state} =
         Instance.handle_info({callback, attacker_guid, target_guid, actions, nil}, state)

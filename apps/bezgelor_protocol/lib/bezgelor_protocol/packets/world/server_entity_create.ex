@@ -286,7 +286,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
             item_count: 0,
             loot_type: 0,
             # Plug entity model fields (type = 15): world socket, plug world, flags. The socket is also that of
-            # active_prop_id's prop, for one of a plug's cell
+            # active_prop_id's prop, for one of a plug's cell, and of any other unit on a housing plot
             socket_id: 0,
             plug_id: 0,
             plug_flags: 63,
@@ -410,9 +410,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       |> PacketWriter.write_bits(0, 1)
       # WorldPlacement: type 1 (ActivePropId 64 bits, SocketId 14 bits) for a unit bound to a
       # prop of the client's own world, else type 0 and a false bool
-      |> write_world_placement(packet.active_prop_id, packet.socket_id)
+      |> write_world_placement(packet)
       # UnknownC8: type 1 (a 32-bit value, kept at unit+0x138, and an 18-bit one, kept at unit+0x140)
-      # for a creature a TargetGroup of type 9 lists, else type 0 and a false bool
+      # where the packet has a unit name id (`from_creature/1`: BezgelorData.UnitNameGroups.name_id/1),
+      # else type 0 and a false bool
       |> write_unknown_c8(packet.unit_name_id)
       # MiniMapMarker (14 bits)
       |> PacketWriter.write_bits(0, 14)
@@ -448,14 +449,26 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # shows the unit's model in place of that prop; without it prop and unit are drawn on top
   # of each other, which flickers, and the prop cannot be selected. A prop of a cell placed at a world
   # socket (a housing plot's plug) is known by that socket too; the map's own props have socket 0.
-  defp write_world_placement(writer, prop, socket_id) when is_integer(prop) and prop > 0 do
+  defp write_world_placement(writer, %{active_prop_id: prop, socket_id: socket}) when is_integer(prop) and prop > 0 do
     writer
     |> PacketWriter.write_bits(1, 2)
     |> PacketWriter.write_bits(prop, 64)
-    |> PacketWriter.write_bits(socket_id || 0, 14)
+    |> PacketWriter.write_bits(socket || 0, 14)
   end
 
-  defp write_world_placement(writer, _prop, _socket_id) do
+  # A unit on a housing plot that stands for no prop: the WorldSocket alone. By it the client knows whose residence
+  # the unit belongs to, which the residence prerequisites (182 owner, 186 neighbour, 260 plug use) ask of the unit.
+  # The models of the types below carry their socket themselves.
+  defp write_world_placement(writer, %{socket_id: socket, entity_type: type})
+       when is_integer(socket) and socket > 0 and
+              type not in [@entity_type_plug, @entity_type_housing_harvest_plug, @entity_type_housing_plant] do
+    writer
+    |> PacketWriter.write_bits(1, 2)
+    |> PacketWriter.write_bits(0, 64)
+    |> PacketWriter.write_bits(socket, 14)
+  end
+
+  defp write_world_placement(writer, _packet) do
     writer
     |> PacketWriter.write_bits(0, 2)
     |> PacketWriter.write_bits(0, 1)
@@ -987,31 +1000,36 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   A player's mount (NexusForever `MountEntity` / `VehicleEntity.Initialise`):
   entity type 7 with its creature, UnitVehicle, owner and passengers; Health
   800, Level 3 and Sheathed 800 (NexusForever's placeholder stats, "temp") and
-  BaseHealth 800; at the owner's position and facing, with the creature's
+  BaseHealth 800, or the `:health`, `:max_health` and `:level` of a vehicle that fights
+  with its own (the client draws them in the pilot's frame); at the owner's position and facing, with the creature's
   display info and the default commands of a new entity.
 
   `mount` has `:guid, :creature_id, :vehicle_id, :owner_id, :display_info,
   :position, :rotation, :passengers, :faction`, `:visible_items` (its flair, as
   item visuals) and `:create_flags` (UseDefaultBirthSequence 0x01 when it
   appears, Immediate 0x02 for later viewers, as NexusForever's
-  MountEntity.OnAddToMap).
+  MountEntity.OnAddToMap). With `vehicle: true` it is a Vehicle (3) instead: the client's player
+  is then in a vehicle and not mounted, and their frame shows the vehicle's health (TargetFrame.lua,
+  `IsInVehicle`).
   """
   @spec mount(map()) :: t()
   def mount(mount) do
+    max_health = Map.get(mount, :max_health) || 800
+
     %__MODULE__{
       guid: mount.guid,
-      entity_type: @entity_type_mount,
+      entity_type: if(Map.get(mount, :vehicle, false), do: @entity_type_vehicle, else: @entity_type_mount),
       creature_id: mount.creature_id,
       unit_vehicle_id: mount.vehicle_id,
       owner_id: mount.owner_id,
       passengers: Map.get(mount, :passengers, []),
       create_flags: Map.get(mount, :create_flags, 0x01),
       stats: [
-        {@stat_health, @stat_type_integer, 800},
-        {@stat_level, @stat_type_integer, 3},
+        {@stat_health, @stat_type_integer, Map.get(mount, :health) || 800},
+        {@stat_level, @stat_type_integer, Map.get(mount, :level) || 3},
         {@stat_sheathed, @stat_type_integer, 800}
       ],
-      properties: [{@property_base_health, 800.0, 800.0}],
+      properties: [{@property_base_health, max_health / 1, max_health / 1}],
       time: BezgelorCore.EntityClock.now(),
       faction1: Map.get(mount, :faction, 0),
       faction2: Map.get(mount, :faction, 0),
@@ -1027,7 +1045,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   A taxi vehicle (EntityType 9, `BezgelorWorld.Zone.TaxiVehicle`): its creature,
   UnitVehicle and passengers, with the creature's display info and faction;
   Health 800, Level 3 and BaseHealth 800 like a mount (NexusForever's vehicle
-  placeholders). Its commands are explicit (state 0, not lowered onto the
+  placeholders), or its `:level`. Its commands are explicit (state 0, not lowered onto the
   ground): it is created at the passenger and then flown along a spline.
 
   Its StandState (Stat 12) is the taxi model's animated-prop state: State0 (3)
@@ -1049,7 +1067,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       create_flags: Map.get(taxi, :create_flags, 0x01),
       stats: [
         {@stat_health, @stat_type_integer, 800},
-        {@stat_level, @stat_type_integer, 3},
+        {@stat_level, @stat_type_integer, Map.get(taxi, :level) || 3},
         {@stat_stand_state, @stat_type_data, Map.get(taxi, :stand_state, 4)}
       ],
       properties: [{@property_base_health, 800.0, 800.0}],
@@ -1130,8 +1148,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       else
         character.id
         |> WornCache.equipped()
-        |> BezgelorProtocol.EquippedSlot.visuals()
-        |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
+        |> BezgelorProtocol.EquippedSlot.coloured_visuals()
       end
 
     # The worn costume (BezgelorProtocol.Appearance) lies over the gear.
@@ -1364,7 +1381,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       unit_name_id: BezgelorData.UnitNameGroups.name_id(creature_id),
       # (a pet's owner, or the unit a spawn belongs to: a Subdue's Disarmed Weapon, Zone.SubdueHooks)
       owner_id: get_in(spawn_def, [:pet, :owner]) || spawn_def[:owner] || 0,
-      create_flags: creature_create_flags(spawn_def),
+      create_flags: creature_create_flags(spawn_def) + stealth_flag(creature_id),
       stats: stats,
       properties: properties,
       time: BezgelorCore.EntityClock.now(),
@@ -1500,6 +1517,15 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       if spawn_def[:birth], do: @create_flag_birth_sequence, else: 0
   end
 
+  # IsStealthed: the client draws the unit see-through (`ServerUnitStealth`). The hidden Snowshadow Saboteur of "Spy Hunter" (5075,
+  # GitHub #3741), "Stealthed No Combat" in the client's own words, is seen so by who hunts him in three recordings
+  # (https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=166s); with the flag the client shows the same.
+  @create_flag_stealthed 0x10
+  @stealthed [19_899]
+
+  defp stealth_flag(creature_id) when creature_id in @stealthed, do: @create_flag_stealthed
+  defp stealth_flag(_creature_id), do: 0
+
   # Per-spawn stats captured by NexusForever (entity_stats), e.g. the level a
   # creature was seen at, sheathed weapons, StandState (sitting, lying down).
   # They replace our computed values; Health and Shield are ours.
@@ -1592,11 +1618,10 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
     # Try to get display_ids from inventory items using ItemDisplaySourceEntry lookup
     # Visible equipped items, keyed by the item's ItemSlot (ItemDisplaySourceEntry
-    # resolves display ids for items with item_source_id > 0)
+    # resolves the display ids of items without one of their own)
     gear_from_inventory =
       equipped_items
-      |> BezgelorProtocol.EquippedSlot.visuals()
-      |> Enum.map(fn {slot, display_id} -> {slot, display_id, 0, 0} end)
+      |> BezgelorProtocol.EquippedSlot.coloured_visuals()
 
     # If we have gear with display_ids, use that; otherwise fall back to class defaults
     if Enum.any?(gear_from_inventory) do

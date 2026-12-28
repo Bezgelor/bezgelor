@@ -18,6 +18,12 @@ defmodule BezgelorWorld.Quest.KillDrops do
   and 2 as often. A step of five or fewer without a row leaves one piece at every kill, as "Fragments are Better than
   Nothing" (6579) did. No client table gives any of this; the numbers are fitted (docs/design/designed-values.md, Quests).
 
+  A row can also name units whose use leaves such a bag (`used`, `use_bag/3`): the crates of "Frozen Dinners" (7068),
+  which hold four or five of the supplies a Skeech drops one or two of. The use itself then counts nothing.
+
+  Or units whose use counts several pieces by itself, a draw as well, with nothing left on the ground (`collected`,
+  `collected_pieces/2`): the piles of "Moodoo Voodoo" (6667), which hold one to three bones.
+
   `BezgelorWorld.Zone.PlayerQuests.kill_drops/3` says what a player's quests want from a kill,
   `BezgelorWorld.Zone.Loot.virtual_killed/4` lays it down.
   """
@@ -39,17 +45,22 @@ defmodule BezgelorWorld.Quest.KillDrops do
 
   @type row :: %{
           amount: {non_neg_integer(), non_neg_integer()} | nil,
-          creatures: %{pos_integer() => {non_neg_integer(), non_neg_integer()}}
+          creatures: %{pos_integer() => {non_neg_integer(), non_neg_integer()}},
+          used: %{pos_integer() => {non_neg_integer(), non_neg_integer()}},
+          collected: %{pos_integer() => {pos_integer(), pos_integer()}}
         }
 
   @doc """
   Does a kill leave this step's virtual item to pick up, instead of counting for the step itself? Every VirtualCollect
-  does, except those whose unit drops the item when it is used (`ObjectiveRules.looted?/1`) and the hidden ones: the
-  tracker does not show them, so a player who left the bag would not learn what is missing.
+  does, except those whose unit drops the item when it is used (`ObjectiveRules.looted?/1`), the fragments of a primal
+  crystal, which count as it breaks (`ObjectiveRules.crystal?/1`), and the hidden ones: the tracker does not show them,
+  so a player who left the bag would not learn what is missing.
   """
   @spec drops?(map()) :: boolean()
   def drops?(%{type: @virtual_collect} = objective),
-    do: not ObjectiveRules.looted?(objective) and not Info.hidden?(objective)
+    do:
+      not ObjectiveRules.looted?(objective) and not ObjectiveRules.crystal?(objective) and
+        not Info.hidden?(objective)
 
   def drops?(_objective), do: false
 
@@ -63,7 +74,7 @@ defmodule BezgelorWorld.Quest.KillDrops do
 
     pieces =
       case Map.get(row.creatures, creature_id, row.amount) do
-        {least, most} -> least + trunc(random.() * (most - least + 1))
+        {_least, _most} = range -> draw(range, random)
         nil -> general(count, KillCredit.weight(creature_id), random)
       end
 
@@ -72,6 +83,32 @@ defmodule BezgelorWorld.Quest.KillDrops do
       n -> [n]
     end
   end
+
+  @doc "Does the use of `creature_id` leave this step's item to pick up (a row's `used`), instead of counting itself?"
+  @spec use_leaves?(map(), non_neg_integer()) :: boolean()
+  def use_leaves?(%{type: @virtual_collect, id: id}, creature_id) do
+    case rows() do
+      %{^id => %{used: used}} -> is_map_key(used, creature_id)
+      _ -> false
+    end
+  end
+
+  def use_leaves?(_objective, _creature_id), do: false
+
+  @doc "How many pieces the bag holds that the use of `creature_id` leaves for `objective` (`use_leaves?/2`)."
+  @spec use_bag(map(), non_neg_integer(), (-> float())) :: non_neg_integer()
+  def use_bag(%{id: id, count: count}, creature_id, random \\ &:rand.uniform/0),
+    do: rows() |> Map.fetch!(id) |> Map.fetch!(:used) |> Map.fetch!(creature_id) |> draw(random) |> min(count)
+
+  @doc "How many pieces the use of `creature_id` counts by itself (a row's `collected`), or nil when no row says so."
+  @spec collected_pieces(non_neg_integer(), (-> float())) :: pos_integer() | nil
+  def collected_pieces(creature_id, random \\ &:rand.uniform/0) do
+    with {_least, _most} = range <-
+           Enum.find_value(rows(), fn {_id, row} -> row.collected[creature_id] end),
+         do: draw(range, random)
+  end
+
+  defp draw({least, most}, random), do: least + trunc(random.() * (most - least + 1))
 
   @doc "The mean of the general draw for a step of `count` and a creature of XpMultiplier `weight`."
   @spec mean(pos_integer(), number()) :: float()
@@ -128,8 +165,9 @@ defmodule BezgelorWorld.Quest.KillDrops do
       {String.to_integer(id),
        %{
          amount: row["amount"] && range(row["amount"]),
-         creatures:
-           Map.new(row["creatures"] || %{}, fn {c, r} -> {String.to_integer(c), range(r)} end)
+         creatures: ranges(row["creatures"]),
+         used: ranges(row["used"]),
+         collected: ranges(row["collected"])
        }}
     ]
   rescue
@@ -137,6 +175,9 @@ defmodule BezgelorWorld.Quest.KillDrops do
       Logger.error("[KillDrops] row #{id} of #{@file_name} left out: #{Exception.message(error)}")
       []
   end
+
+  defp ranges(by_creature),
+    do: Map.new(by_creature || %{}, fn {c, r} -> {String.to_integer(c), range(r)} end)
 
   defp range([least, most])
        when is_integer(least) and is_integer(most) and 0 <= least and least <= most,

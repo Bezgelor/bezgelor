@@ -304,6 +304,23 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert Enum.any?(actions, &match?({:remove_auras, 0x4000_0001, {:spell_class, 36}, :dispelled, [limit: 1]}, &1))
   end
 
+  # The event Dematerialize's Tier 4 proc listens for (GitHub #2911). Arcane Shock dispels whatever its
+  # target is under, so it shows the check that there was a buff to take. 4 is of spellClass 36, 110 is not.
+  test "a player's purge lands only when the target is under a dispellable buff" do
+    for {under, landed} <- [{[4], 1}, {[4, 110], 1}, {[110], 0}, {[], 0}] do
+      actions = run(%{spell4_id: 46160}, player(7), [creature(1, %{auras: under})])
+
+      assert Enum.count(
+               actions,
+               &match?(
+                 {:purge_landed, 0x2000_0001, 0x4000_0001, %{spell4_id: 46160, root_spell4_id: 46160}},
+                 &1
+               )
+             ) == landed,
+             "under #{inspect(under, charlists: :as_lists)}"
+    end
+  end
+
   test "Quantum Cascade's tier 8 removal stops the target's casts of its base (SpellForceRemoveChanneled)" do
     mob = creature(1)
     actions = run(%{spell4_id: 81_649, target_id: mob.guid, user_initiated: false}, player(5), [mob])
@@ -490,7 +507,8 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
       aura = dot_on(mob)
       sleeper = player(2, guid: 0x2000_0009) |> Map.put(:cc_states, [1]) |> Map.put(:faction, 171)
 
-      assert [{0x2000_0009, {:cc_mask, 0b10}, _}] = wakes(Caster.periodic_tick(aura, sleeper))
+      # (a player deflects about one hit in twenty, and a deflected tick wakes nobody)
+      assert [{0x2000_0009, {:cc_mask, 0b10}, _}] = wakes(Caster.periodic_tick(aura, sleeper, no_deflect: true))
     end
 
     test "a tick an absorb takes whole wakes no one (designed)" do

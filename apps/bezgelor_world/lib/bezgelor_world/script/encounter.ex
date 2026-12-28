@@ -98,10 +98,14 @@ defmodule BezgelorWorld.Script.Encounter do
   the instance JSON): `use BezgelorWorld.Script.Encounter` makes every hook of
   the generic runner the module's own (overridable; call `super` for the
   runner's part and `chain/3` to add to it).
+
+  A boss of the open world that is no world boss has no instance JSON: its module names its creature
+  (`use BezgelorWorld.Script.Encounter, creature: 52_295`) and gives its spec in `encounter/0`
+  (`EncounterSpec.parse_encounter/1` of Elixir data), which the registry passes as the args.
   """
-  defmacro __using__(_opts) do
+  defmacro __using__(opts) do
     quote do
-      use BezgelorWorld.Script
+      use BezgelorWorld.Script, unquote(opts)
 
       alias BezgelorWorld.Script.Encounter
 
@@ -774,15 +778,16 @@ defmodule BezgelorWorld.Script.Encounter do
 
   def resolve_target(kind, ctx, range) when kind in [:random_player, :random_other, :nearest, :farthest] do
     case owner(ctx) do
-      %{position: position} = me ->
+      %{position: position} ->
         players = Context.players_in_range(ctx, position, range)
+        tank = Context.tank(ctx)
 
         pick =
           case {kind, players} do
             {_, []} -> nil
             {:random_player, ps} -> Enum.random(ps)
-            # Anyone but its current target (the tank), when there is someone else.
-            {:random_other, ps} -> Enum.random(Enum.reject(ps, &(&1.guid == me.target)) |> then(&if(&1 == [], do: ps, else: &1)))
+            # Anyone but the tank, when there is someone else.
+            {:random_other, ps} -> Enum.random(Enum.reject(ps, &(&1.guid == tank)) |> then(&if(&1 == [], do: ps, else: &1)))
             {:nearest, ps} -> Enum.min_by(ps, &Context.distance(&1.position, position))
             {:farthest, ps} -> Enum.max_by(ps, &Context.distance(&1.position, position))
           end

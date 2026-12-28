@@ -459,10 +459,6 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     end
   end
 
-  defp real_creature?(id) do
-    creature(id) != nil and not String.starts_with?(creature_name(id) || "", "[TEMPLATE]")
-  end
-
   defp tutorial_projector(zone_id) do
     with %{projectors: projectors, factions: factions} <- BezgelorWorld.Tutorial.spec(3460) do
       docking = for {_k, f} <- factions, do: f.zone_docking
@@ -532,10 +528,12 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   end
 
   # The quest vehicle whose route belongs to objective `o` (vehicle_routes.json `objective_id`), or nil. One
-  # boarded from its twin (`boarded_from`: the housing trams) is not in the world: the objective's own units are.
+  # boarded from its twin (`boarded_from`: the housing trams) is not in the world: the objective's own units are. Nor
+  # is one that takes its rider in the air (`taken_in_air`: the leap of 7414).
   defp boarding_vehicle(%{id: objective_id}) when is_integer(objective_id) do
     Enum.find_value(Store.list(:vehicle_routes), fn
       %{boarded_from: _twin} -> nil
+      %{taken_in_air: true} -> nil
       %{objective_id: ^objective_id, creature_id: creature_id} -> creature_id
       _ -> nil
     end)
@@ -550,8 +548,8 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
     cond do
       # A holdout, whatever the type of its step (a stone of "Sanctuary Enshrined" is a unit to use).
-      BezgelorData.QuestHoldouts.holdout?(o.id) ->
-        {:holdout, BezgelorData.QuestHoldouts.get(o.id)}
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
+        {:holdout, BezgelorData.QuestHoldouts.about(o.id)}
 
       # The tutorial's sim-mines: the table's data names the wrong unit; the server credits the
       # objective on the mine (BezgelorWorld.Tutorial.activated/5), so use the mine.
@@ -572,7 +570,9 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
       # A ride (BezgelorWorld.Escorts): board the quest vehicle (ClientVehicleBoard) and stay on to
       # the end of its route.
-      (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil ->
+      # (One that a yes to a question starts stands nowhere to board, the Caravan Kurg 34531: its step is a place too.)
+      (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil and
+          not match?({:ok, %{asked_by: _}}, BezgelorData.Store.get_vehicle_route(vehicle)) ->
         {:ride, vehicle}
 
       # An ActivateEntity with no TargetGroup that is no place and that the server credits on a designed unit
@@ -607,12 +607,9 @@ defmodule BezgelorWorld.DayOne.Knowledge do
            group_members(data) ++ BezgelorWorld.Quest.Relations.faction_group_creatures(data)
          )}
 
-      # data can be a deleted or "[TEMPLATE]" creature; the objective's TargetGroup then names the targets (ObjectiveRules)
+      # The units of a kill cluster, as the server counts them (its `data` is no creature).
       type == 15 ->
-        {:kill,
-         Enum.uniq(
-           if(real_creature?(data), do: [data], else: group_members(data)) ++ group_members(tg)
-         )}
+        {:kill, BezgelorWorld.Quest.KillClusters.units(o)}
 
       # A reputation threshold ("Raise your Reputation with ...") is the standing itself.
       BezgelorWorld.Quest.ObjectiveRules.reputation_objective?(o) ->
@@ -879,6 +876,7 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   """
   def usable?(creature_id) do
     activatable?(creature_id) or starts_holdout?(creature_id) or
+      BezgelorWorld.Quest.ObjectiveRules.press_collectable?(creature_id) or
       case creature(creature_id) do
         nil -> false
         c -> Map.get(c, :localizedTextIdActivateSpellText, 0) != 0
@@ -925,9 +923,11 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   `creature_id` spawned at `position`, `BezgelorWorld.Quest.ObjectiveRules.pass_through_unit?/1`)
   in `world_id`, for objective `o`. Its spawn point is often no place a player can be: the Primal
   Manifestations' lie 4.7 to 5.1 m under the walkway (player report 60), the stasis-field
-  soldiers float 3 to 6 m up. In order: a marker of the objective's QuestDirection in the
-  unit's column (the walkway: WorldLocation2 51698 to 51700 above the manifestations), the
-  terrain under the unit when it is within the column's reach, the spawn point's own height.
+  soldiers float 3 to 6 m up. A target that an objective's means reaches
+  (`BezgelorWorld.Quest.ObjectiveRules.means_target?/1`) is met at its spawn point's own height.
+  For any other unit, in order: a marker of the objective's QuestDirection in the unit's column
+  (the walkway: WorldLocation2 51698 to 51700 above the manifestations), the terrain under the
+  unit when it is within the column's reach, the spawn point's own height.
   """
   def pass_through_height(world_id, creature_id, {x, y, z}, o) do
     radius = BezgelorWorld.Zone.PassThrough.radius(creature_id)
@@ -949,6 +949,8 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     ground = BezgelorData.Terrain.height_at(world_id, x, z)
 
     cond do
+      # Touched, not passed above or below (`Zone.PassThrough`): a Ripe Bingberry.
+      BezgelorWorld.Quest.ObjectiveRules.means_target?(creature_id) -> y
       marker != [] -> hd(marker)
       is_number(ground) and abs(ground - y) <= reach -> ground
       true -> y

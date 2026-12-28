@@ -7,21 +7,27 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   """
   use BezgelorDb.DataCase
 
+  import Ecto.Query, only: [from: 2]
+
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorDb.{Accounts, ActionSets, Characters, Realms}
+  alias BezgelorDb.{Accounts, ActionSets, CharacterBuffs, Characters, Realms}
   alias BezgelorProtocol.{Connection, PacketReader, PacketWriter, Teleport}
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
-  alias BezgelorWorld.{Death, Instances}
+  alias BezgelorWorld.{Death, Instances, WorldManager}
   alias BezgelorWorld.Handler.{ClientChatHandler, ClientCheatHandler}
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Social.Friends
-  alias BezgelorWorld.Spell.{Caster, Vital}
+  alias BezgelorWorld.Spell.{CarriedBuffs, Caster, Vital}
   alias BezgelorWorld.TestHelpers
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   # Small real worlds (World table entries without creature spawns).
   @world_a 625
   @world_b 170
+  @flask 52_848
+  # "To the Pain - Cooldown", a persistent buff of 2 minutes.
+  @short 41_138
+  @licence 77_503
   @protogames_academy 3173
   # Palaver Point (Map\MordechaiReturns): no creature spawns, no zone map.
   @palaver_point 3519
@@ -164,11 +170,16 @@ defmodule BezgelorWorld.Travel.TeleportTest do
              :server_movement_control_remove,
              :server_entity_command,
              :server_loading_screen,
-             :server_movement_control
+             :server_movement_control,
+             :server_game_camera_rotation
            ] = opcodes(packets)
 
+    # The camera looks the way the player was turned, a little down.
+    {:server_game_camera_rotation, <<1.5::float-little-32, pitch::float-little-32>>} = List.last(packets)
+    assert pitch < 0
+
     # A door between two places the client has loaded (`loading_screen: false`) cuts from one to the other.
-    near = %{world_id: @world_a, position: {90.0, 50.0, -200.0}, loading_screen: false, source: :objective}
+    near = %{world_id: @world_a, position: {90.0, 50.0, -200.0}, rotation: {1.5, 0.0, 0.0}, loading_screen: false, source: :objective}
     assert {:ok, cut, _state} = Teleport.teleport_to(state, near)
 
     assert [:server_movement_control_remove, :server_entity_command, :server_movement_control] =
@@ -202,7 +213,9 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert {saved.world_id, saved.location_x} == {@world_a, 100.0}
 
     # The next teleport needs no ClientEnteredWorld first.
-    assert {:ok, [_ | _], _state} = Teleport.teleport_to(state, %{world_id: @world_a, position: {0.0, 0.0, 0.0}})
+    assert {:ok, plain, _state} = Teleport.teleport_to(state, %{world_id: @world_a, position: {0.0, 0.0, 0.0}})
+    # No rotation named: the camera stays as it is.
+    refute :server_game_camera_rotation in opcodes(plain)
   end
 
   test "a mounted player takes the full world change" do
@@ -268,7 +281,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
              :server_costume_list,
              :server_costume_item_list,
              # No ServerPlayerCreate after login (its CharacterCreated event opens the
-             # Welcome window); NexusForever sends it here.
+             # Welcome window).
              :server_titles | _spells
            ] = opcodes(packets)
 
@@ -297,6 +310,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     state = enter_world(state)
     refute Map.has_key?(state.session_data, :pending_teleport)
     assert state.session_data.world_id == @world_a
+    guid = state.session_data.entity_guid
     assert {:ok, %Entity{position: ^destination}} = Instance.get_entity(zone, guid)
     assert Instance.player_count(zone) == 2
   end
@@ -304,7 +318,6 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   test "teleport to another world: leaves the old instance and joins the new one on entry",
        %{character: character, state: state} do
     state = log_in(state, character)
-    guid = EntityId.player(character.id)
 
     assert {:ok, packets, state} =
              Teleport.teleport_to(state, %{world_id: @world_b, position: {-5.0, 1.0, 7.0}})
@@ -321,12 +334,287 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     refute :server_quest_list in opcodes(entry)
     refute :server_spec_changed in opcodes(entry)
     assert state.session_data.world_id == @world_b
+    guid = state.session_data.entity_guid
     assert {:ok, %Entity{position: {-5.0, 1.0, 7.0}}} = Instance.get_entity({@world_b, 1}, guid)
     assert Instance.player_count({@world_a, 1}) == 0
 
     # Logging out afterwards saves the new world.
     _state = Connection.leave_world(state)
     assert Characters.get_character(character.id).world_id == @world_b
+  end
+
+  # The client's player frame binds its buff bars to the player's unit when its id is another one than before
+  # (`BezgelorCore.EntityId`): with one id for the whole session no buff icon showed after a change of world.
+  describe "the player's unit id" do
+    defp changed_to(packets) do
+      {:server_player_changed, <<guid::little-32, _::bitstring>>} = List.keyfind(packets, :server_player_changed, 0)
+      guid
+    end
+
+    defp to(world), do: %{world_id: world, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+
+    test "is the other one in the next world and the first again at home; the zones and the session agree",
+         %{character: character, state: state} do
+      state = log_in(state, character)
+      first = state.session_data.entity_guid
+      assert first == EntityId.player(character.id)
+
+      {:ok, out, state} = Teleport.teleport_to(state, to(@world_b))
+      second = changed_to(out)
+      assert second != first
+      assert EntityId.character_id(second) == character.id
+      assert Instance.get_entity({@world_a, 1}, first) == :error
+
+      state = enter_world(state)
+      assert state.session_data.entity_guid == second
+      assert {:ok, %Entity{guid: ^second}} = Instance.get_entity({@world_b, 1}, second)
+
+      {:ok, home, state} = Teleport.teleport_to(state, to(@world_a))
+      assert changed_to(home) == first
+      state = enter_world(state)
+      assert state.session_data.entity_guid == first
+      assert {:ok, %Entity{guid: ^first}} = Instance.get_entity({@world_a, 1}, first)
+      assert Instance.get_entity({@world_b, 1}, second) == :error
+    end
+
+    test "is the other one after a world change into the same world, and the same after a move within it",
+         %{character: character, state: state} do
+      state = log_in(state, character)
+      first = state.session_data.entity_guid
+
+      {:ok, moved, state} = Teleport.teleport_to(state, to(@world_a))
+      refute List.keymember?(moved, :server_player_changed, 0)
+      assert EntityId.player(character.id) == first
+
+      {:ok, reloaded, state} = Teleport.teleport_to(state, Map.put(to(@world_a), :world_change, true))
+      second = changed_to(reloaded)
+      assert second != first
+      state = enter_world(state)
+      assert state.session_data.entity_guid == second
+      assert {:ok, _} = Instance.get_entity({@world_a, 1}, second)
+      assert Instance.get_entity({@world_a, 1}, first) == :error
+    end
+
+    test "stays when a teleport is refused", %{character: character, state: state} do
+      state = log_in(state, character)
+      first = EntityId.player(character.id)
+      assert {:error, :invalid_world, [], _state} = Teleport.teleport_to(state, to(999_999))
+      assert EntityId.player(character.id) == first
+      assert {:ok, _} = Instance.get_entity({@world_a, 1}, first)
+    end
+
+    test "stays when a second world change is refused while the first one loads", %{character: character, state: state} do
+      state = log_in(state, character)
+      {:ok, one, state} = Teleport.teleport_to(state, to(@world_b))
+      assert {:error, :pending, _packets, ^state} = Teleport.teleport_to(state, to(@palaver_point))
+      assert EntityId.player(character.id) == changed_to(one)
+      assert enter_world(state).session_data.entity_guid == changed_to(one)
+    end
+
+    test "another connection cannot take the unit out or finish its transfer", %{
+      character: character,
+      state: state
+    } do
+      state = log_in(state, character)
+      guid = state.session_data.entity_guid
+      other = Task.async(fn -> Teleport.teleport_to(state, to(@world_b)) end)
+      assert {:error, :not_in_world, [], ^state} = Task.await(other)
+      assert {:ok, _} = Instance.get_entity({@world_a, 1}, guid)
+      assert EntityId.player(character.id) == guid
+
+      {:ok, _, loading} = Teleport.teleport_to(state, to(@world_b))
+      other = Task.async(fn -> WorldEntryHandler.handle(<<>>, loading) end)
+      assert {:error, :stale_transfer} = Task.await(other)
+      stale = put_in(loading.session_data.map_entry_ref, make_ref())
+      assert {:error, :stale_transfer} = WorldEntryHandler.handle(<<>>, stale)
+      assert enter_world(loading).session_data.entity_guid == EntityId.other(guid)
+    end
+
+    # Both connections enter through the handlers. Keep the first alive so a delayed
+    # objective can run in the process that owned the original unit.
+    defp replace_connection(state, character) do
+      parent = self()
+
+      old =
+        Task.async(fn ->
+          original = log_in(state, character)
+          send(parent, {:registered, self()})
+
+          receive do
+            {:run_old, fun} -> fun.(original)
+          end
+        end)
+
+      pid = old.pid
+      assert_receive {:registered, ^pid}, 5_000
+      assert WorldManager.get_session(state.session_data.account_id).connection_pid == pid
+      current = log_in(state, character)
+      assert WorldManager.get_session(state.session_data.account_id).connection_pid == self()
+      {old, current}
+    end
+
+    test "a replaced connection cannot move the current unit in place", ctx do
+      {old, current} = replace_connection(ctx.state, ctx.character)
+      guid = current.session_data.entity_guid
+      position = current.session_data.entity.position
+      target = %{to(@world_a) | source: :objective}
+      send(old.pid, {:run_old, fn state -> Teleport.teleport_to(state, target) end})
+      result = Task.await(old)
+      assert {:ok, %{position: ^position}} = Instance.get_entity({@world_a, 1}, guid)
+      saved = Characters.get_character(ctx.character.id)
+      assert {saved.location_x, saved.location_y, saved.location_z} == position
+      assert {:error, :not_in_world, [], _} = result
+    end
+
+    test "a replaced connection cannot change the destination or id while its successor loads", ctx do
+      {old, current} = replace_connection(ctx.state, ctx.character)
+      first = current.session_data.entity_guid
+      assert {:ok, packets, loading} = Teleport.teleport_to(current, to(@world_b))
+      guid = changed_to(packets)
+      assert Instance.get_entity({@world_a, 1}, first) == :error
+      assert Instance.get_entity({@world_a, 1}, guid) == :error
+
+      target = %{to(@palaver_point) | position: {7.0, 8.0, 9.0}, source: :objective}
+      send(old.pid, {:run_old, fn state -> Teleport.teleport_to(state, target) end})
+      result = Task.await(old)
+      assert EntityId.player(ctx.character.id) == guid
+      saved = Characters.get_character(ctx.character.id)
+      assert saved.world_id == @world_b
+      assert {saved.location_x, saved.location_y, saved.location_z} == to(@world_b).position
+      assert {:error, :not_in_world, [], _} = result
+      assert enter_world(loading).session_data.entity_guid == guid
+      assert {:ok, %{position: {1.0, 2.0, 3.0}}} = Instance.get_entity({@world_b, 1}, guid)
+    end
+
+    test "a late logout cannot overwrite the replacement's pending destination", ctx do
+      {old, current} = replace_connection(ctx.state, ctx.character)
+      assert {:ok, packets, loading} = Teleport.teleport_to(current, to(@world_b))
+      send(old.pid, {:run_old, &Connection.leave_world/1})
+      Task.await(old)
+      saved = Characters.get_character(ctx.character.id)
+      assert saved.world_id == @world_b
+      assert {saved.location_x, saved.location_y, saved.location_z} == to(@world_b).position
+      assert enter_world(loading).session_data.entity_guid == changed_to(packets)
+    end
+
+    test "logging out a replacement and playing another character cannot revive the first visit", ctx do
+      {old, current} = replace_connection(ctx.state, ctx.character)
+      assert {:ok, _, loading} = Teleport.teleport_to(current, to(@world_b))
+      loading |> enter_world() |> Connection.leave_world()
+
+      account = ctx.state.session_data.account_id
+      other = create_character!(account, %{world_id: @world_a, world_zone_id: 0})
+      second = log_in(ctx.state, other)
+      send(old.pid, {:run_old, &Connection.leave_world/1})
+      Task.await(old)
+
+      saved = Characters.get_character(ctx.character.id)
+      assert saved.world_id == @world_b
+      assert {saved.location_x, saved.location_y, saved.location_z} == to(@world_b).position
+      assert WorldManager.get_session(account).character_id == other.id
+      Connection.leave_world(second)
+    end
+
+    test "a login cannot enter on an id different from the one announced at selection", ctx do
+      current = log_in(ctx.state, ctx.character)
+      parent = self()
+
+      login =
+        Task.async(fn ->
+          {:reply_multi_world_encrypted, packets, selected} =
+            CharacterSelectHandler.handle(<<ctx.character.id::little-64>>, ctx.state)
+
+          send(parent, {:selected, changed_to(packets)})
+
+          receive do
+            :enter -> WorldEntryHandler.handle(<<>>, selected)
+          end
+        end)
+
+      first = current.session_data.entity_guid
+      assert_receive {:selected, ^first}, 5_000
+      assert {:ok, packets, loading} = Teleport.teleport_to(current, to(@world_b))
+      refute changed_to(packets) == first
+      send(login.pid, :enter)
+      assert {:error, :stale_transfer} = Task.await(login)
+      assert WorldManager.get_session(ctx.state.session_data.account_id).connection_pid == self()
+      assert enter_world(loading).session_data.entity_guid == changed_to(packets)
+    end
+
+    # A quest vehicle is requested by the zone and flown by the connection. A
+    # world change can already be ahead of that request in the connection's mailbox.
+    defp stinger_ride(state) do
+      unit = %{position: {4619.56, -846.473, -2291.065}}
+      flight = BezgelorWorld.VehicleRoutes.flight(51, 20_169, 288, unit)
+      {:vehicle_route, Map.put(flight, :map_entry_ref, state.session_data.map_entry_ref)}
+    end
+
+    test "a queued quest ride cannot start while a world change is loading", ctx do
+      state = log_in(ctx.state, ctx.character)
+      ride = stinger_ride(state)
+      assert {:ok, _, loading} = Teleport.teleport_to(state, to(@world_b))
+      assert {:noreply, ^loading} = Connection.handle_info(ride, loading)
+    end
+
+    test "a queued quest ride cannot take a player back to the old route after entry", ctx do
+      state = log_in(ctx.state, ctx.character)
+      ride = stinger_ride(state)
+      assert {:ok, _, loading} = Teleport.teleport_to(state, to(@world_b))
+      entered = %{enter_world(loading) | client: self()}
+      assert {:noreply, ^entered} = Connection.handle_info(ride, entered)
+      assert {:ok, %{position: {1.0, 2.0, 3.0}}} = Instance.get_entity({@world_b, 1}, entered.session_data.entity_guid)
+    end
+
+    test "an admitted player can start a ride from the current visit", ctx do
+      state = %{log_in(ctx.state, ctx.character) | client: self()}
+      assert {:noreply, riding} = Connection.handle_info(stinger_ride(state), state)
+      assert riding.session_data.taxi_flight.guid == state.session_data.entity_guid
+      Connection.leave_world(riding)
+    end
+
+    test "a waiting login expires even when two world changes restore its announced id", ctx do
+      current = log_in(ctx.state, ctx.character)
+      first = current.session_data.entity_guid
+      parent = self()
+
+      login =
+        Task.async(fn ->
+          {:reply_multi_world_encrypted, packets, selected} =
+            CharacterSelectHandler.handle(<<ctx.character.id::little-64>>, ctx.state)
+
+          send(parent, {:selected, changed_to(packets)})
+
+          receive do
+            :enter -> WorldEntryHandler.handle(<<>>, selected)
+          end
+        end)
+
+      assert_receive {:selected, ^first}, 5_000
+      assert {:ok, packets, loading} = Teleport.teleport_to(current, to(@world_b))
+      refute changed_to(packets) == first
+      current = enter_world(loading)
+      reload = Map.put(to(@world_b), :world_change, true)
+      assert {:ok, packets, loading} = Teleport.teleport_to(current, reload)
+      assert changed_to(packets) == first
+      assert enter_world(loading).session_data.entity_guid == first
+
+      send(login.pid, :enter)
+      assert {:error, :stale_transfer} = Task.await(login)
+      assert WorldManager.get_session(ctx.state.session_data.account_id).connection_pid == self()
+      assert Instance.player_count({@world_a, 1}) == 0
+      assert Instance.player_count({@world_b, 1}) == 1
+      assert {:ok, %{position: {1.0, 2.0, 3.0}}} = Instance.get_entity({@world_b, 1}, first)
+    end
+
+    test "a zone that ends while the client loads it: the client's id is the one the session keeps",
+         %{character: character, state: state} do
+      state = log_in(state, character)
+      {:ok, out, state} = Teleport.teleport_to(state, to(@world_b))
+      InstanceSupervisor.stop_instance(@world_b, 1)
+      state = quiet(fn -> enter_world(state) end)
+      assert state.session_data.entity_guid == changed_to(out)
+      assert EntityId.player(character.id) == changed_to(out)
+    end
   end
 
   test "the number the client draws its rotating quests from stays the one of the login",
@@ -344,12 +632,12 @@ defmodule BezgelorWorld.Travel.TeleportTest do
 
     state = enter_world(state)
     assert state.session_data.daily_seed == 4_711
-    assert zone_seed(@world_b, guid) == 4_711
+    assert zone_seed(@world_b, state.session_data.entity_guid) == 4_711
 
     # The next login sends the day's.
     state = Connection.leave_world(state)
     state = log_in(state, Characters.get_character(character.id))
-    assert zone_seed(state.session_data.world_id, guid) == QuestLog.daily_seed()
+    assert zone_seed(state.session_data.world_id, state.session_data.entity_guid) == QuestLog.daily_seed()
   end
 
   defp zone_seed(world, guid) do
@@ -396,6 +684,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
       assert {:reply_multi_world_encrypted, entry, state} = WorldEntryHandler.handle(<<>>, state)
       assert {:server_player_entered_world, _} = List.last(entry)
       assert state.session_data.world_id == @world_b
+      guid = state.session_data.entity_guid
       destination = GenServer.call(destination_zone, :get_state)
       assert_fresh_builder_state(destination, guid)
       assert resource_updates(transfer ++ entry ++ take_stat_packets(), guid) == []
@@ -525,6 +814,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
 
         state = enter_world(state)
         assert state.session_data.zone_key == destination
+        guid = state.session_data.entity_guid
         info = GenServer.call(Instance.via_tuple(world, instance), :get_state).player_info[guid]
         assert info.properties[5] == full_focus
         assert Vital.value(info, focus) == full_focus
@@ -610,6 +900,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     state = enter_world(state)
     assert_ability_charges(base, 1)
 
+    guid = state.session_data.entity_guid
     destination_caster = live_caster(destination, guid)
     assert %{spent: 1, due_at: ^deadline} = destination_caster.charges[base]
     now = System.monotonic_time(:millisecond)
@@ -634,6 +925,326 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert {:ok, 0xB6, _reader} = PacketReader.read_bits(reader, 9)
   end
 
+  test "a persistent buff goes to the next world with the time it has left", %{character: character, state: state} do
+    {state, guid, first} = with_flask(state, character)
+    zone = GenServer.whereis(Instance.via_tuple(@world_a, 1))
+
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    {:ok, original} = InstanceSupervisor.get_or_start_instance(@world_b, 1)
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    assert :ok = InstanceSupervisor.stop_instance(@world_b, 1)
+    state = enter_world(state)
+    {:ok, restarted} = InstanceSupervisor.get_or_start_instance(@world_b, 1)
+    refute original == restarted
+    new = EntityId.player(character.id)
+    refute new == guid
+    assert flask_ends({@world_b, 1}, new) == first
+
+    assert {:ok, _, state} = Teleport.teleport_to(state, %{target | world_id: @world_a})
+    assert enter_world(state).session_data.entity_guid == guid
+    assert flask_ends({@world_a, 1}, guid) == first
+    assert GenServer.whereis(Instance.via_tuple(@world_a, 1)) == zone
+  end
+
+  test "a persistent buff is on again after a logout, and only once", %{character: character, state: state} do
+    {state, guid, first} = with_flask(state, character)
+    zone = GenServer.whereis(Instance.via_tuple(@world_a, 1))
+    # (so that the write of the logout is needed, not only that of the flask's start)
+    an_hour_passes(guid)
+    out = Connection.leave_world(state, :logout)
+    refute live_info({@world_a, 1}, guid)
+
+    back = log_in(out, character)
+    assert_in_delta flask_ends({@world_a, 1}, EntityId.player(character.id)), first - 3_600_000, 30_000
+    # The zone lived through it: one that crashes on the way out comes back empty, too.
+    assert GenServer.whereis(Instance.via_tuple(@world_a, 1)) == zone
+
+    # Taken off in the game, it does not come back at the next login.
+    Instance.clear_auras({@world_a, 1}, EntityId.player(character.id))
+    assert CharacterBuffs.get(character.id) == []
+    back |> Connection.leave_world(:logout) |> log_in(character)
+    Process.sleep(300)
+    refute has_aura?({@world_a, 1}, EntityId.player(character.id), @flask)
+  end
+
+  test "over a logout the time of a persistent buff stands still, that of a real-time one runs on",
+       %{character: character} do
+    # A house's statue (31164) has the bit for real time, the flask has not.
+    with_bits(%{@flask => 0x0800_0000, 31_164 => 0x1800_0000})
+    now = System.monotonic_time(:millisecond)
+    buffs = for spell <- [@flask, 31_164], do: %{spell4_id: spell, stacks: 1, rows: %{1 => now + 600_000, 2 => nil}}
+    CarriedBuffs.store(character.id, buffs, now)
+    BezgelorDb.WriteBehind.flush(character.id)
+    a_minute_ago = DateTime.add(DateTime.utc_now(), -60, :second)
+    BezgelorDb.Repo.update_all(BezgelorDb.Schema.CharacterBuff, set: [kept_at: a_minute_ago])
+
+    assert [flask, statue] = character.id |> CharacterBuffs.get() |> CarriedBuffs.stored(now)
+    assert flask.rows == %{1 => now + 600_000, 2 => nil}
+    assert_in_delta statue.rows[1], now + 540_000, 30_000
+    assert statue.rows[2] == nil
+  end
+
+  test "a persistent buff is written down as it goes on and every few minutes, for a server that crashes",
+       %{character: character, state: state} do
+    {state, guid, _ends} = with_flask(state, character)
+    # (no logout was needed)
+    assert [%{spell4_id: @flask, rows: rows}] = CharacterBuffs.get(character.id)
+    assert [left] = Map.values(rows)
+    assert_in_delta left, 14_400_000, 2_000
+
+    # An hour later: the periodic save brings the time up to date.
+    an_hour_passes(guid)
+    {:noreply, _} = Connection.handle_info({:save_played, state.session_data.played_token}, state)
+    _ = live_info({@world_a, 1}, guid)
+    assert [%{rows: rows}] = CharacterBuffs.get(character.id)
+    assert_in_delta hd(Map.values(rows)), 10_800_000, 30_000
+  end
+
+  defp an_hour_passes(guid) do
+    :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
+      update_in(zone.player_info[guid].auras, &Map.new(&1, fn {key, aura} -> {key, an_hour_later(aura)} end))
+    end)
+  end
+
+  defp an_hour_later(%{spell4_id: @flask} = aura), do: %{aura | expires_at: aura.expires_at - 3_600_000}
+  defp an_hour_later(aura), do: aura
+
+  test "a persistent buff outlives a logout while a world change loads", %{character: character, state: state} do
+    {state, guid, first} = with_flask(state, character)
+    an_hour_passes(guid)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    Connection.leave_world(state, :logout)
+    now = System.monotonic_time(:millisecond)
+    assert [%{spell4_id: @flask, stacks: 1} = kept] = character.id |> CharacterBuffs.get() |> CarriedBuffs.stored(now)
+    assert [ends] = Map.values(kept.rows)
+    # (with the time it had as they left, not that of the write before)
+    assert_in_delta ends, first - 3_600_000, 30_000
+  end
+
+  test "a login beside the unit of a lost connection takes its buffs, with the time they have now",
+       %{character: character, state: state} do
+    {_lost, guid, first} = with_flask(state, character)
+    put_on(guid, @short)
+    an_hour_passes(guid)
+    log_in(state, character)
+    new = EntityId.player(character.id)
+    TestHelpers.wait_until(fn -> has_aura?({@world_a, 1}, new, @short) end)
+    assert_in_delta flask_ends({@world_a, 1}, new), first - 3_600_000, 1_500
+  end
+
+  test "so does a login in another world, and one after a connection that broke off", %{character: character, state: state} do
+    {_lost, guid, first} = with_flask(state, character)
+    an_hour_passes(guid)
+
+    # The unit of the lost connection stands in the first world, the character is stored in the second.
+    from(c in BezgelorDb.Schema.Character, where: c.id == ^character.id)
+    |> BezgelorDb.Repo.update_all(set: [world_id: @world_b])
+
+    log_in(state, character)
+    new = EntityId.player(character.id)
+    assert_in_delta flask_ends({@world_b, 1}, new), first - 3_600_000, 1_500
+    refute live_info({@world_a, 1}, guid)
+
+    # The zone hears of a connection that ends without a word: the time is written down.
+    zone = :sys.get_state(Instance.via_tuple(@world_b, 1))
+
+    half = fn
+      %{spell4_id: @flask} = aura -> %{aura | expires_at: aura.expires_at - 1_800_000}
+      aura -> aura
+    end
+
+    zone = update_in(zone.player_info[new].auras, &Map.new(&1, fn {key, aura} -> {key, half.(aura)} end))
+    {:noreply, _} = Instance.handle_info({:DOWN, zone.player_info[new].monitor, :process, self(), :killed}, zone)
+    assert [%{rows: rows}] = CharacterBuffs.get(character.id)
+    assert_in_delta hd(Map.values(rows)), 14_400_000 - 5_400_000, 30_000
+  end
+
+  test "buffs that cannot be read stay in the table, and are on again once they can", %{character: character, state: state} do
+    with_bits(%{@flask => 0x0800_0000, @short => 0x0800_0000})
+    row = %{character_id: character.id, spell4_id: @flask, stacks: 1, kept_at: DateTime.utc_now()}
+    kept = fn -> BezgelorDb.Repo.all(from(b in BezgelorDb.Schema.CharacterBuff, select: {b.spell4_id, b.rows})) end
+    # (a row's id is a number: reading this one raises)
+    BezgelorDb.Repo.insert_all(BezgelorDb.Schema.CharacterBuff, [Map.put(row, :rows, %{"x" => 14_000_000})])
+
+    state = quiet(fn -> log_in(state, character) end)
+    guid = EntityId.player(character.id)
+    refute has_aura?({@world_a, 1}, guid, @flask)
+    # A class ability's buff: written as the player leaves, in place of all others.
+    put_on(guid, @short)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    BezgelorDb.WriteBehind.flush(character.id)
+    assert kept.() == [{@flask, %{"x" => 14_000_000}}]
+
+    # The next entry reads them, and the other one is still on.
+    BezgelorDb.Repo.update_all(BezgelorDb.Schema.CharacterBuff, set: [rows: %{"125147" => 14_000_000}])
+    enter_world(state)
+    new = EntityId.player(character.id)
+    TestHelpers.wait_until(fn -> has_aura?({@world_b, 1}, new, @flask) and has_aura?({@world_b, 1}, new, @short) end)
+    BezgelorDb.WriteBehind.flush(character.id)
+    assert [{@flask, %{"125147" => _}}] = kept.()
+  end
+
+  test "buffs a stopped zone cannot hand over come from the table", %{character: character, state: state} do
+    {state, _guid, first} = with_flask(state, character)
+    assert [_] = CharacterBuffs.get(character.id)
+    assert :ok = InstanceSupervisor.stop_instance(@world_a, 1)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    enter_world(state)
+    assert_in_delta flask_ends({@world_b, 1}, EntityId.player(character.id)), first, 30_000
+  end
+
+  test "a buff in its last second does not come back from an older write", %{character: character, state: state} do
+    for leave <- [:logout, :travel] do
+      {state, guid, _ends} = with_flask(state, character)
+
+      :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
+        ending = &if(&1.spell4_id == @flask, do: %{&1 | expires_at: System.monotonic_time(:millisecond) + 900}, else: &1)
+        update_in(zone.player_info[guid].auras, &Map.new(&1, fn {key, aura} -> {key, ending.(aura)} end))
+      end)
+
+      target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+
+      if leave == :travel,
+        do: assert({:ok, _, _} = Teleport.teleport_to(state, target)),
+        else: Connection.leave_world(state, :logout)
+
+      assert CharacterBuffs.get(character.id) == []
+    end
+  end
+
+  test "a logout without a persistent buff leaves the table alone", %{character: character, state: state} do
+    state = log_in(state, character)
+    kept = [%{spell4_id: @flask, stacks: 1, rows: %{125_147 => 600_000}}]
+    CharacterBuffs.put(character.id, kept)
+    Connection.leave_world(state, :logout)
+    assert [%{spell4_id: @flask}] = CharacterBuffs.get(character.id)
+  end
+
+  test "a player who leaves as soon as the buffs they came with are on keeps them", %{character: character, state: state} do
+    {_state, guid, _ends} = with_flask(state, character)
+    now = System.monotonic_time(:millisecond)
+    rows = fn ms -> %{125_147 => now + ms} end
+    carried = [%{spell4_id: @flask, stacks: 1, rows: rows.(14_000_000)}, %{spell4_id: @short, stacks: 1, rows: %{92_095 => now + 100_000}}]
+
+    # The zone's own steps, on its state, with nothing in between.
+    zone = :sys.get_state(Instance.via_tuple(@world_a, 1))
+    zone = put_in(zone.player_info[guid].auras, %{})
+    {:noreply, zone} = Instance.handle_info({:carried_buffs, guid, zone.player_info[guid].monitor, carried}, zone)
+    assert {:reply, {:ok, _, _}, _} = Instance.handle_call({:leave_status, guid}, {self(), make_ref()}, zone)
+    # (the time that came, not that of the flask's start before)
+    # (Two that go on in the same millisecond have no order of their own.)
+    assert [%{spell4_id: @short, rows: %{92_095 => short}}, %{spell4_id: @flask, rows: %{125_147 => left}}] =
+             Enum.sort_by(CharacterBuffs.get(character.id), & &1.spell4_id)
+
+    assert_in_delta left, 14_000_000, 30_000
+    assert_in_delta short, 100_000, 30_000
+  end
+
+  test "a buff that came with the player and did not go on is out of the table a second later",
+       %{character: character, state: state} do
+    {_state, guid, _ends} = with_flask(state, character)
+    zone = :sys.get_state(Instance.via_tuple(@world_a, 1))
+    zone = put_in(zone.player_info[guid].auras, %{})
+    visit = zone.player_info[guid].monitor
+    ends = System.monotonic_time(:millisecond) + 14_000_000
+    # A row the spell does not have: nothing of it goes on, as if it were refused here.
+    carried = [%{spell4_id: @flask, stacks: 1, rows: %{999_999 => ends}}]
+    {:noreply, zone} = Instance.handle_info({:carried_buffs, guid, visit, carried}, zone)
+
+    assert zone.player_info[guid].auras == %{}
+    assert_receive {:carried_buffs_on, ^guid, ^visit} = message, 5_000
+    {:noreply, _} = Instance.handle_info({:carried_buffs_on, guid, make_ref()}, zone)
+    assert [%{spell4_id: @flask}] = CharacterBuffs.get(character.id)
+    {:noreply, _} = Instance.handle_info(message, zone)
+    assert CharacterBuffs.get(character.id) == []
+  end
+
+  test "a mount licence outlasts a death", %{character: character, state: state} do
+    {_state, guid, _ends} = with_flask(state, character)
+    put_on(guid, @licence)
+    put_on(guid, @short)
+    assert {:ok, :killed} = Instance.death_admin({@world_a, 1}, guid, :kill)
+    assert has_aura?({@world_a, 1}, guid, @licence)
+    refute has_aura?({@world_a, 1}, guid, @short)
+    assert @licence in Enum.map(CharacterBuffs.get(character.id), & &1.spell4_id)
+  end
+
+  defp put_on(guid, spell) do
+    Instance.cast_spell({@world_a, 1}, guid, %{spell4_id: spell, target_id: guid, user_initiated: false})
+    TestHelpers.wait_until(fn -> has_aura?({@world_a, 1}, guid, spell) end)
+  end
+
+  # Logged in, with the Flask of Experience (4 h) on; its persistent bit is put into the casting table (Spell.CarriedBuffs).
+  defp with_flask(state, character) do
+    with_bits(%{@flask => 0x0800_0000, @short => 0x0800_0000})
+    state = log_in(state, character)
+    guid = EntityId.player(character.id)
+    put_on(guid, @flask)
+    {state, guid, flask_ends({@world_a, 1}, guid)}
+  end
+
+  defp with_bits(flags) do
+    table = :bezgelor_data_spell4_casting
+
+    for {spell, bits} <- flags do
+      before = :ets.lookup(table, spell)
+      :ets.insert(table, {spell, %{ID: spell, propertyFlags: bits}})
+
+      on_exit(fn ->
+        :ets.delete(table, spell)
+        :ets.insert(table, before)
+      end)
+    end
+  end
+
+  defp flask_ends(zone, guid) do
+    TestHelpers.wait_until(fn -> has_aura?(zone, guid, @flask) end)
+    [ends] = for {_, %{spell4_id: @flask} = aura} <- live_info(zone, guid).auras, do: aura.expires_at
+    ends
+  end
+
+  test "a logout during a world change leaves nothing of it for the next character",
+       %{character: character, state: state} do
+    state = log_in(state, character)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    assert Map.has_key?(state.session_data, :pending_teleport)
+    # (it has the key when a spell of its own is on cooldown)
+    state = put_in(state.session_data[:carried_cooldowns], %{1 => 1})
+
+    state = Connection.leave_world(state, :logout)
+    for key <- [:pending_teleport, :carried_cooldowns, :in_world], do: refute(Map.has_key?(state.session_data, key))
+  end
+
+  @tag class: 7
+  test "Regenerative Pulse keeps the original window on the new unit across worlds",
+       %{character: character, state: state} do
+    state = log_in(state, character)
+    guid = EntityId.player(character.id)
+    source = {@world_a, 1}
+    {:ok, _} = InstanceSupervisor.get_or_start_instance(@world_b, 1)
+
+    Instance.cast_spell(source, guid, %{spell4_id: 78_082, target_id: guid, user_initiated: false})
+
+    TestHelpers.wait_until(fn -> has_aura?(source, guid, 78_082) end)
+
+    [deadline] =
+      for {_, %{spell4_id: 78_082} = row} <- live_info(source, guid).auras, do: row.expires_at
+
+    assert {:ok, _, state} =
+             Teleport.teleport_to(state, %{world_id: @world_b, position: {-5.0, 1.0, 7.0}})
+
+    new = enter_world(state).session_data.entity_guid
+    refute new == guid
+    assert System.monotonic_time(:millisecond) < deadline
+
+    assert [%{expires_at: ^deadline, caster_guid: ^new}] =
+             for({_, %{spell4_id: 78_082} = row} <- live_info({@world_b, 1}, new).auras, do: row)
+  end
+
   @tag class: 7
   test "active shared cooldown resets keep their original deadlines across a world transfer",
        %{character: character, state: state} do
@@ -650,7 +1261,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
              Teleport.teleport_to(state, %{world_id: @world_b, position: {-5.0, 1.0, 7.0}})
 
     enter_world(state)
-    assert live_caster({@world_b, 1}, guid).shared_cooldown_resets == active_resets
+    assert live_caster({@world_b, 1}, EntityId.player(character.id)).shared_cooldown_resets == active_resets
     assert state.session_data.pending_teleport.shared_cooldown_resets == active_resets
   end
 
@@ -705,6 +1316,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
 
       state = enter_world(state)
       zone = {world, 1}
+      guid = state.session_data.entity_guid
       TestHelpers.wait_until(fn -> has_aura?(zone, guid, stealth_mastery) end)
       now = System.monotonic_time(:millisecond)
       caster = live_caster(zone, guid)
@@ -761,15 +1373,15 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert state.session_data.character.active_spec == 0
 
     assert {:ok, lowered} = Characters.admin_set_level(character, 5)
-    state = transfer_with_spec(state, @world_b, guid, 0)
+    state = transfer_with_spec(state, @world_b, 0)
     assert ActionSets.load(character.id).active == 1
 
     assert {:ok, _} = Characters.admin_set_level(lowered, 17)
-    _state = transfer_with_spec(state, @world_a, guid, 1)
+    _state = transfer_with_spec(state, @world_a, 1)
     assert ActionSets.load(character.id).active == 1
   end
 
-  defp transfer_with_spec(state, world, guid, expected) do
+  defp transfer_with_spec(state, world, expected) do
     assert {:ok, packets, state} =
              Teleport.teleport_to(state, %{world_id: world, position: {1.0, 2.0, 3.0}})
 
@@ -785,7 +1397,7 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     assert state.session_data.character.active_spec == expected
 
     {:ok, zone} = InstanceSupervisor.get_or_start_instance(world, 1)
-    assert :sys.get_state(zone).player_info[guid].spec.active == expected
+    assert :sys.get_state(zone).player_info[state.session_data.entity_guid].spec.active == expected
     state
   end
 

@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
       objective 410 (guess; "Skywalker" counts 36 = "more than 35 lost", so
       there are more than 36);
     * a player whose position is on no standing platform for two floor checks
-      in a row (1 s apart: the server has no floor geometry, so one stride over
+      in a row (1 s apart: the check reads no floor geometry, so one stride over
       a gap is allowed; designed) falls: killed.
 
   **What destroys platforms** (reference: the wiki and Origination guides):
@@ -45,6 +45,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Scripts.BossKit
 
   @shockwave 47_271
   @globule 47_316
@@ -181,9 +182,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   # Strain Bomb: every 4th on the tank (reference: RaidCore).
   def on_timer(:strain_bomb, _data, ctx) do
     s = state(ctx)
-    owner = Context.owner(ctx)
     n = s.bombs + 1
-    target = if rem(n, 4) == 0 and owner && owner.target, do: owner.target, else: Encounter.resolve_target(:random_other, ctx)
+    target = (rem(n, 4) == 0 && Context.tank(ctx)) || Encounter.resolve_target(:random_other, ctx)
 
     cond do
       s.phase == nil ->
@@ -205,7 +205,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
 
     with true <- s.phase != nil,
          %{target: t, position: bp} when is_integer(t) <- Context.owner(ctx),
-         %{position: tp} <- Context.player(ctx, t),
+         %{position: tp} <- Context.unit(ctx, t),
          true <- Context.distance(bp, tp) > @leap_range do
       Logger.info("[Script] Experiment X-89: Mighty Leap", zone_id: ctx.world_id)
       [{:cast, :self, @mighty_leap, t}, {:move_to, :self, tp, 40.0}, {:timer, :leap_check, 6_000}]
@@ -225,11 +225,12 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   def on_spell_hit(@shockwave, _hit, ctx) do
     s = state(ctx)
 
+    # The line is the one his telegraph is drawn on: the way he faces, which he holds for the cast. His target may be
+    # another by now.
     # (one platform per cast: the spell reports a hit per telegraph and proxy)
     with true <- s[:shockwave_at] == nil or now(ctx) - s.shockwave_at > 2_000,
-         %{position: bp, target: t} when is_integer(t) <- Context.owner(ctx),
-         %{position: tp} <- Context.player(ctx, t),
-         [_ | _] = line <- shockwave_line(s.hexes, bp, tp) do
+         %{position: bp} = boss <- Context.owner(ctx),
+         [_ | _] = line <- shockwave_line(s.hexes, bp, BossKit.offset(bp, BossKit.yaw(boss), 0, 1.0)) do
       {actions, s} = destroy(ctx, [List.last(line)], "shockwave")
       {actions, Map.put(s, :shockwave_at, now(ctx))}
     else

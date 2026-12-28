@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Scripts.SnowblowerSuitCity do
   the terrain), with none between that finds them neither. A look that finds them in the very same place off the ground
   tells nothing, since a client sends nothing while its player does not move and nothing when its line hangs: it does
   not count. On a taxi nobody stands. A long level glide looks like a floor. Whoever is back in the city by then keeps
-  it. To another world no suit goes along (`Zone.Instance`: a player's auras stay behind).
+  it. To another world no suit goes along (`Spell.CarriedBuffs`: its aura is not persistent).
 
   Whoever comes back puts the suit on again at its stand, which the quest's own optional step says ("Re-equip the
   Snowblower Power Suit ... if it's removed", QuestObjective 19133 and 21155): `Zone.PlayerQuests.unit_usable?/3` keeps the

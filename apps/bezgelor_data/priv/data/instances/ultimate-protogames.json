@@ -27718,8 +27718,8 @@
   },
   "order": {
    "boss_rooms": [
-    "bev_o_rage",
     "slimy_feast",
+    "bev_o_rage",
     "hut_hut"
    ],
    "event_pool": [
@@ -27734,7 +27734,22 @@
    "not_built": [
     "proto_plunge"
    ],
-   "basis": "Six rooms per run (reference https://wildstaronline-archive.fandom.com/wiki/Ultimate_Protogames; https://web.archive.org/web/20150316193131/https://forums.wildstar-online.com/forums/index.php?/topic/121661-game-update-03-feb-2015-the-protogames-initiative/: \"a variety of randomly selected event rooms\"). The client has three boss slots (\"[DNT] Boss 1 / 2 / 3 Medal Holder\", objectives 4660-4662) and Hut-Hut is the final boss (reference, a gold medal run), so we run rooms 2, 4 and 6 as the boss rooms with Hut-Hut last; Bev-O-Rage and Slimy Feast come in either order (reference, a 2016 run, https://www.youtube.com/watch?v=eZsj02Rm_NA: Elemental Hospital, Slimy Feast, the Prototentiary, Bev-O-Rage at 23:46, the Petting Zoo, Hut-Hut at 35:26) and draw rooms 1, 3 and 5 from the seven event rooms we built (guess: which rooms fill the fixed slots is documented nowhere). Proto-Plunge needs the Power Plunge jump action (Spell4 71497) and is not drawn.",
+   "event_groups": [
+    [
+     "hms_phineas",
+     "squirgnasium",
+     "elemental_hospital"
+    ],
+    [
+     "lost_and_found",
+     "prototentiary",
+     "destruct_o_derby"
+    ],
+    [
+     "petting_zoo"
+    ]
+   ],
+   "basis": "Six rooms per run (reference https://wildstaronline-archive.fandom.com/wiki/Ultimate_Protogames; https://web.archive.org/web/20150316193131/https://forums.wildstar-online.com/forums/index.php?/topic/121661-game-update-03-feb-2015-the-protogames-initiative/: \"a variety of randomly selected event rooms\"). The client has three boss slots (\"[DNT] Boss 1 / 2 / 3 Medal Holder\", objectives 4660-4662) and Hut-Hut is the final boss (reference, a gold medal run), so we run rooms 2, 4 and 6 as the boss rooms with Hut-Hut last; Slimy Feast, then Bev-O-Rage (reference: a player who ran it on retail, \"Bev-O-Rage always comes after Slimy Feast\"; a 2016 run, https://www.youtube.com/watch?v=eZsj02Rm_NA: Elemental Hospital, Slimy Feast, the Prototentiary, Bev-O-Rage at 23:46, the Petting Zoo, Hut-Hut at 35:26) and draw rooms 1, 3 and 5 from the seven event rooms we built (guess: which rooms fill the fixed slots is documented nowhere). Proto-Plunge needs the Power Plunge jump action (Spell4 71497) and is not drawn. The event rooms come in three groups, one per event slot (`event_groups`; the same player: \"You won't see a random room from group 1 as your second or third random room\"): group 1 H.M.S. Phineas, the Squirgnasium, Elemental Hospital; group 2 Lost and Found (the player), the Prototentiary (the 2016 run has it as the second event room) and Destruct-O-Derby (a 2015 gold run, https://www.youtube.com/watch?v=bi1o8FO5EnI, read from the minimap: H.M.S. Phineas, Employee Cafeteria, Waste Management Facility, The Break Room, Protostar Petting Zoo, Intern Disposal Facility 74); group 3 the Petting Zoo and Proto-Plunge (the player; Proto-Plunge is not built, so the third event room is always the Petting Zoo for now). The player may have forgotten a room of group 1 (reference).",
    "provenance": "guess"
   },
   "lobby": {

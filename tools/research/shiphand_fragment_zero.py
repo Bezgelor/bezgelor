@@ -183,7 +183,9 @@ for k, a in enumerate(CRECHE[:8]):
 # Phase 6: Hugo, who has a way out (objective 4641); phase 7: the way back (objectives 4447, 4642).
 b.add(6, 68886, wl(49299), facing(wl(49299), wl(48683)), basis='Objective 4641 "See if Captain Hugo has a way out of this mess!" (talk, TargetGroup 12471 = Creature2 68886) at WorldLocation2 49299 (derived)', prov='derived')
 ship = wl(48683)
-b.add(7, 68854, ship, facing(ship, wl(49299)), basis='Objective 4642 "Speak with Captain Hugo before leaving Fragment Zero" (talk, TargetGroup 12458 = Creature2 68854, completes the event) at WorldLocation2 48683 (derived)', prov='derived')
+b.add(7, 68854, ship, facing(ship, wl(49299)), basis='Objective 4642 "Speak with Captain Hugo before leaving Fragment Zero" (talk, TargetGroup 12458 = Creature2 68854, completes the event) at WorldLocation2 48683 (derived).'
+      ' It replaces 68886, the Hugo who is talked to at the Creche\'s door (4641): he sets off with the group when this phase begins (4447), so none is left standing at the door (derived: the client has one '
+      'Creature2 for each part of Hugo\'s way, and hides 67961, the first, once he is found: visibility prerequisite 36463)', prov='derived')['replaces'] = 68886
 
 # -- the event --------------------------------------------------------------------------------------------------------------
 SEQ = [[4397], [4422], [4425], [4426], [4421], [4423, 4449, 4450, 4424], [4427], [4429], [4420], [4417, 4432], [4418], [4430], [4443], [4444], [4445], [4446], [4641], [4447], [4642]]
@@ -208,7 +210,7 @@ b.definition = definition(
     'and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684, 4686 and 4693 are not built: the notes of the instance document)',
     SEQ, CREDIT, PHASE_ON,
     bonus=[4416, 4690], hold=[],
-    enter=[4397, 4421, 4420, 4443, 4447],
+    enter=[4397, 4421, 4420, 4430, 4443, 4447],
     counts={4397: 1, 4421: 1, 4420: 1, 4443: 1, 4445: 1, 4641: 1, 4642: 1, 4425: 8, 4447: 1},
     extra={'locations': {'4447': 48683},
            # 4421 "Search inside the Incubation Complex for $(creature=67966)" (Script): its WorldLocation2 48521 is a 1 m marker
@@ -220,12 +222,18 @@ b.definition = definition(
            # the marker's 5 m once a second, so a group that walks or fights round it reaches Syrus with the search open and his
            # corpse (4432) shut (report 2301). Being in any room of the Biomatics Chamber (4622, the parent of 4626-4631) does it
            # as well; the step before (4429) is done in its airlock 4630, so it is done on entering (designed reading).
-           'enter_zones': {'4421': 4625, '4420': 4622},
+           # The Creche's two steps want every member of the group (ParticipantsInTriggerVolume, count 0): 4430 "Continue the search
+           # for Captain Hugo" at 48713, 4443 "Search inside the Life-Overseer's Creche for Captain Hugo" at 48680, both 1 m markers.
+           # The Life-Overseer stands from 4430 on; a group that was never together within 5 m of each marker could kill him and find
+           # Hugo (4445) shut (report 2912 fits this). A member in any room of the Creche (4623, the parent of 4632-4635) is there for
+           # both, so the steps are done once everybody is inside, whenever the last one comes (designed reading).
+           # (4443 in `counts` above has no effect on that: a gather step without a count in the table asks for the members present.)
+           'enter_zones': {'4421': 4625, '4420': 4622, '4430': 4623, '4443': 4623},
            # The prototypes (4423, 4449, 4450) stand from the airlock on and open after 4421; one killed before then used to count
            # for nothing and never came back (reports 1720, 1859). Keep early credit for Project "Matron" (4417) as a fallback,
            # although her regular spawn now waits for the kill objective (report 2273). Designed.
            # The Life-Overseer (4444) is the same: he stands from the Creche's step (4430) on, 35 m past the 1 m marker 48680
-           # of the search 4443 that opens his kill step; killed before a member stood on it, he never counted.
+           # of the search 4443 that opens his kill step; killed before the search was done, he never counted.
            'early_kills': [4423, 4449, 4450, 4417, 4444]})
 
 # -- the encounters ---------------------------------------------------------------------------------------------------------

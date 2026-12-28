@@ -406,7 +406,7 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
 
   test "Evil from the Ether: Kondovich and Katja Zarkhov cast their kits at a group of five clients",
        ctx do
-    {_players, group, clients, zone} = group_in(ctx, "Etherw", 22, @ether, @ether_event)
+    {players, group, clients, zone} = group_in(ctx, "Etherw", 22, @ether, @ether_event)
     killer = hd(group)
     pacify(zone, killer)
 
@@ -426,6 +426,10 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
         {c, _} = TestClient.expect(c, :server_instance_settings)
         GroupRun.loaded(c)
       end
+
+    # (another unit id after each change of world)
+    group = BossWire.guids(players)
+    killer = hd(group)
 
     until(
       fn -> GroupRun.public_event(zone, @ether_event).members == 5 end,
@@ -505,6 +509,9 @@ defmodule BezgelorWorld.E2E.BossAbilities2025SessionTest do
         {c, _} = TestClient.expect(c, :server_instance_settings)
         GroupRun.loaded(c)
       end
+
+    group = BossWire.guids(players)
+    killer = hd(group)
 
     until(
       fn -> GroupRun.public_event(zone, @ether_event).members == 5 end,

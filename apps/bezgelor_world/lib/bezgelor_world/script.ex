@@ -43,6 +43,10 @@ defmodule BezgelorWorld.Script do
   also completed once the quest's required ones are done. For a step retail's server script ran in its
   own order (Show and Tell's illusions, return and epilogue).
 
+  A script that turns a quest's foes itself, after a scene of theirs, names the creatures: `turns: [20_305, 20_306]`.
+  `BezgelorWorld.Quest.Foes` then does not turn them as the kill step opens (`Registry.scripted_turn?/1`): the script's
+  `{:turn_foes, ...}` does.
+
   Scripts are found at boot among the world app's modules
   (`BezgelorWorld.Script.Registry`); data-driven encounters come from the
   instance JSON (`BezgelorWorld.Script.Encounter`).
@@ -54,6 +58,10 @@ defmodule BezgelorWorld.Script do
     * `:ok` or `nil` - nothing to do;
     * a list of actions - the state is unchanged;
     * `{actions, new_state}`.
+
+  A player's guid can be another one when they come back to the zone (`BezgelorCore.EntityId`). The zone
+  renames it in a script's state, timers and spawn tags (`BezgelorWorld.Zone.ReturningPlayer`); a function
+  that closed over it keeps the old one, so a script must not hold a guid in a closure over an absence.
 
   ## Hooks
 
@@ -69,15 +77,18 @@ defmodule BezgelorWorld.Script do
   Map (NF IMapScript, IInstancedMapScript, IContentMapScript, IContentPvpMapScript):
   `on_add_to_map(entity, ctx)` (players, and creatures spawned by scripts),
   `on_remove_from_map(entity, ctx)`, `on_enter_zone(player, world_zone_id, ctx)`
-  (NF IWorldEntityScript.OnEnterZone), `on_cinematic_end(player_guid, cinematic, ctx)` (the
+  (NF IWorldEntityScript.OnEnterZone), `on_wake(player, ctx)` (a dead player is alive again: what a script gave them
+  while they were dead did not land; not in NF), `on_cinematic_end(player_guid, cinematic, ctx)` (the
   client reported the player's cinematic `cinematic` Ended; not in NF),
   `on_exit_portal(player_guid, creature_id, ctx)` (the player uses an exit portal of the instance; a script that
   answers with actions keeps them in and lets them out itself with `{:leave_instance, player}`, after a cinematic
   say; not in NF),
   `on_objective_teleport(player_guid, objective_id, ctx)` (the player did a quest step that moves them,
   `BezgelorWorld.ObjectiveTeleports`; a script that answers with actions keeps them here and sends them on itself
-  with `{:objective_teleport, player, objective_id}`, after a cinematic say; not in NF), `on_unit_death(unit, killer_guid, ctx)`,
-  `on_unit_yield(unit, attacker_guid, ctx)` (a hit made a creature spawned with `yields_at:` give up instead of dying),
+  with `{:objective_teleport, player, objective_id}`, after a cinematic say; not in NF), `on_unit_death(unit, killer_guid, ctx)`
+  (for a creature that a hit killed, `unit.credited` are the players who take quest credit for it),
+  `on_unit_yield(unit, attacker_guid, ctx)` (a hit made a creature spawned with `yields_at:` give up instead of dying;
+  `unit.credited` are the players its kill would have given quest credit to),
   `on_unit_evade(creature, ctx)` (a creature lost its targets or was leashed and resets: a wipe),
   `on_public_event_finish(event_id, result, ctx)`, `on_public_event_objective(event_id,
   objective_id, status, count, ctx)` (an objective of any event of the zone became `:active`, progressed or
@@ -201,6 +212,7 @@ defmodule BezgelorWorld.Script do
   @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
+  @callback on_wake(entity(), Context.t()) :: result()
   @callback on_login(entity(), Context.t()) :: result()
   @callback on_logout(entity(), Context.t()) :: result()
   @callback on_death(entity(), non_neg_integer() | nil, Context.t()) :: result()
@@ -277,6 +289,7 @@ defmodule BezgelorWorld.Script do
                       on_cast_completed: 3,
                       on_interrupted: 2,
                       on_creature_spell: 4,
+                      on_wake: 2,
                       on_login: 2,
                       on_logout: 2,
                       on_death: 3,
@@ -313,7 +326,7 @@ defmodule BezgelorWorld.Script do
 
   @doc false
   # The binding from `use` options:
-  # %{type, ids, kind, range, range_height, sweep, name, objectives}.
+  # %{type, ids, kind, range, range_height, sweep, name, objectives, turns}.
   def binding!(opts, module) do
     {type, ids} =
       case Enum.filter(opts, fn {k, _} -> k in @types end) do
@@ -338,7 +351,8 @@ defmodule BezgelorWorld.Script do
       range_height: Keyword.get(opts, :range_height, 0.0) / 1,
       sweep: Keyword.get(opts, :sweep, false) == true,
       name: Keyword.get(opts, :name, module |> Module.split() |> List.last()),
-      objectives: List.wrap(Keyword.get(opts, :objectives, []))
+      objectives: List.wrap(Keyword.get(opts, :objectives, [])),
+      turns: List.wrap(Keyword.get(opts, :turns, []))
     }
   end
 end

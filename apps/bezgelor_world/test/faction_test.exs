@@ -109,6 +109,16 @@ defmodule BezgelorWorld.FactionTest do
       refute Faction.units_hostile?(@player, %{type: :creature, faction: 219})
     end
 
+    test "the Overbot of Crimelords of Whitevale, spawned Friendly To All, can be fought on both difficulties" do
+      # A unit of event 367 (objective 1400 names it in no table). It was a kill target only by chance: 23809 is also
+      # the number of a kill cluster (8354 of quest 5578).
+      for id <- [23_809, 52_097], side <- [166, 167] do
+        overbot = %{type: :creature, faction: 219, creature_id: id}
+        assert Faction.kill_target?(id)
+        assert Faction.units_hostile?(%{type: :player, faction: side, reputation: %{}}, overbot)
+      end
+    end
+
     test "kill targets: quests, challenges, public events and Soldier holdouts" do
       # Q5905's Skeledroid Scrapper (219, KillTargetGroup), the NPE construct (219, KillCreature).
       assert Faction.kill_target?(26_326)

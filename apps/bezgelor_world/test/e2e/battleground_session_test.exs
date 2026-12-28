@@ -317,6 +317,15 @@ defmodule BezgelorWorld.E2E.BattlegroundSessionTest do
     {x, y, z} = @blue_totem_pos
     Instance.player_moved(key, guid_a, {x + 1.0, y, z + 1.0}, {0.0, 0.0, 0.0})
     Instance.player_moved(key, guid_b, {x, y, z}, {0.0, 0.0, 0.0})
+
+    # Both punches should land unless preparation protects the victim. Remove only the
+    # victim's avoid rating and base deflect chance so neither punch can miss at random.
+    :ok =
+      Instance.update_entity(key, guid_b, fn entity ->
+        properties = Map.merge(Map.get(entity, :properties) || %{}, %{33 => 0.0, 101 => 0.0})
+        Map.put(entity, :properties, properties)
+      end)
+
     {:ok, before} = Instance.get_entity(key, guid_b)
 
     a = TestClient.send_packet(a, :client_entity_select, <<guid_b::little-32>>)
@@ -355,6 +364,7 @@ defmodule BezgelorWorld.E2E.BattlegroundSessionTest do
     # the map again (a teleport within an instance reloads it) and enters.
     {b, 797} = change_world(b)
     _ = loaded(b)
+    guid_b = BezgelorCore.EntityId.player(cid_b)
     assert eventually(fn -> match?({:ok, %{health: h}} when h > 3, Instance.get_entity(key, guid_b)) end, 15_000)
     {:ok, back} = Instance.get_entity(key, guid_b)
     assert elem(back.position, 2) > 250, "back at the Blue start: #{inspect(back.position)}"

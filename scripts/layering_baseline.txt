@@ -65,7 +65,7 @@ bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world B
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Zone.PlayerQuests
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Account.Login
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Account.TwoStepReward
-bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Bank
+bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Bank.Slots
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Crafting
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Harvest.StarterTools
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Housing.Login

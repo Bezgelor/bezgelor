@@ -136,4 +136,28 @@ defmodule BezgelorWorld.Zone.DisguiseVisualTest do
     assert own.display_info == 0
     assert own.item_visuals == plain.item_visuals
   end
+
+  # "Polymorph to splorg" (Spell4 47545, quest 8910): its Disguise (row 111723) has a delayTime of 500 ms, as has the
+  # MovementSpeed row (111722) that lasts while the player is in Southern Wilderrun (WorldZone 1405).
+  test "a look that comes later than its spell's first row lands as that cast's aura, beside its others", %{
+    zone: {world_id, instance_id} = zone,
+    character: character
+  } do
+    guid = enter(zone, character)
+    Instance.zone_entered(zone, guid, 1405)
+    drain()
+
+    auras = fn ->
+      state = :sys.get_state(Instance.via_tuple(world_id, instance_id))
+      for %{spell4_id: 47_545} = a <- state.player_info[guid].auras |> Map.values() |> List.flatten(), do: a
+    end
+
+    Instance.cast_spell(zone, guid, %{spell4_id: 47_545, user_initiated: false})
+    assert %{creature_id: 32_327} = next_visual_update()
+
+    assert look = Enum.find(auras.(), &(&1.effect_id == 111_723))
+    assert speed = Enum.find(auras.(), &(&1.effect_id == 111_722))
+    assert is_integer(look.cast_id)
+    assert look.cast_id == speed.cast_id
+  end
 end

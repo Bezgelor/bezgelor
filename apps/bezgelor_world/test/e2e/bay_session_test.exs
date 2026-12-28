@@ -150,7 +150,6 @@ defmodule BezgelorWorld.E2E.BaySessionTest do
 
   test "enter, the intro and the Trial of Will skipped, Team Alpha engaged and its first member killed to the loot; no lockout", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
     handler = "e2e-bay-#{System.unique_integer([:positive])}"
 
@@ -169,6 +168,7 @@ defmodule BezgelorWorld.E2E.BaySessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @bay
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     assert_receive {:event, :instance_entered, %{world_id: @bay}}, 5_000
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @bay))

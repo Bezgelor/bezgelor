@@ -29,12 +29,37 @@ defmodule BezgelorWorld.Zone.SpellFinish do
 
     outcome = if Enum.any?(actions, &match?({:to_all, :server_spell_finish, _}, &1)), do: :sent, else: :waiting
 
+    # Only its auras hold it back now (`leave/3`).
+    caster =
+      if match?([{:schedule_finish, _, _}], actions),
+        do: put_in(caster.finishing[cast_id][:aura_wait], true),
+        else: caster
+
     if actions != [] do
       Logger.debug("[Cast] #{guid} cast #{cast_id} finish #{outcome}")
       :telemetry.execute([:bezgelor, :spell, :finish], %{count: 1}, %{outcome: outcome})
     end
 
     {caster, actions}
+  end
+
+  @doc """
+  The creature `guid` is due to leave (DespawnUnit): finish its casts whose own effects are over and of which only
+  other creatures still hold an aura. Such an aura runs on without the cast, so it need not keep its caster in the
+  world; a player's (its buff ends on the client with the Finish) and one on the unit itself still do.
+  """
+  @spec leave(map(), Caster.t(), non_neg_integer()) :: {Caster.t(), [Caster.action()]}
+  def leave(state, caster, guid) do
+    now = System.monotonic_time(:millisecond)
+
+    for {cast_id, %{aura_wait: true, aura_targets: targets}} <- Caster.finishing(caster),
+        held = Enum.filter(targets, &(&1 == guid or is_map_key(state.player_info, &1))),
+        auras_left(state, held, {guid, cast_id}) == :none,
+        reduce: {caster, []} do
+      {caster, actions} ->
+        {caster, finished} = Caster.finish_due(caster, cast_id, fn _targets -> :none end, now)
+        {caster, actions ++ finished}
+    end
   end
 
   @doc """

@@ -36,6 +36,7 @@ defmodule BezgelorWorld.WarmupTest do
     ObjectiveRules,
     BezgelorWorld.Quest.ChecklistIndex,
     BezgelorWorld.Quest.DesignedCalls,
+    BezgelorWorld.Quest.KillClusters,
     ScanSteps,
     TagAuras,
     StarterItems,
@@ -45,7 +46,12 @@ defmodule BezgelorWorld.WarmupTest do
     BezgelorWorld.Zone.CreatureCombat,
     AuraEffects,
     SettlerStructures,
-    StepForms
+    StepForms,
+    BezgelorWorld.DesignedSpawns,
+    BezgelorWorld.Harvest.Tools,
+    BezgelorWorld.Crafting.QuestSalvage,
+    BezgelorWorld.Scripts.CombatTrainingRoom,
+    BezgelorWorld.TeleportShortcuts
   ]
 
   # Tables of modules whose others are built elsewhere at start-up, or are none of the warm-up's.
@@ -57,6 +63,7 @@ defmodule BezgelorWorld.WarmupTest do
   # Static data read from JSON files at the first use (the loot tables are 10 MB of JSON: 0.3 s in the
   # zone that rolled the first drop).
   @data_modules [
+    BezgelorData.Instances,
     BezgelorData.Loot,
     BezgelorData.CreatureAbilities,
     BezgelorData.AmbientEmotes,
@@ -75,7 +82,7 @@ defmodule BezgelorWorld.WarmupTest do
   defp owned?(key),
     do: is_tuple(key) and tuple_size(key) > 1 and elem(key, 0) in (@modules ++ @data_modules)
 
-  # The tables read whole (`BezgelorData.Store.list/1`) while `fun` runs in this process.
+  # The tables read whole (`BezgelorData.Store.list/1`, `list_referencing/2`) while `fun` runs in this process.
   defp scans(fun) do
     parent = self()
 
@@ -87,6 +94,7 @@ defmodule BezgelorWorld.WarmupTest do
       end)
 
     :erlang.trace_pattern({BezgelorData.Store, :list, 1}, true, [:local])
+    :erlang.trace_pattern({BezgelorData.Store, :list_referencing, 2}, true, [:local])
     :erlang.trace(self(), true, [:call, {:tracer, collector}])
 
     try do
@@ -103,6 +111,7 @@ defmodule BezgelorWorld.WarmupTest do
   defp collect(acc) do
     receive do
       {:trace, _pid, :call, {BezgelorData.Store, :list, [table]}} -> collect([table | acc])
+      {:trace, _pid, :call, {BezgelorData.Store, :list_referencing, [table, _field]}} -> collect([table | acc])
     after
       200 -> acc
     end
@@ -115,8 +124,11 @@ defmodule BezgelorWorld.WarmupTest do
     Faction.protected_defender?(%{creature_id: 1, faction: 0})
     Faction.protected_escort?(%{creature_id: 1, faction: 0})
     ObjectiveRules.inert_steps()
+    ObjectiveRules.anim_unit_steps()
     ObjectiveRules.touch_collectables()
+    ObjectiveRules.press_collectables()
     ObjectiveRules.event_success_objectives()
+    BezgelorWorld.Quest.KillClusters.mates(1)
     ScanSteps.unit?(1)
     TagAuras.for_activation(1, QuestLog.new())
     StarterItems.items(1)
@@ -130,6 +142,23 @@ defmodule BezgelorWorld.WarmupTest do
     Relations.faction_group_creatures(3513)
     AuraEffects.activate_spell?(1)
     SettlerStructures.units(Paths.row(:improvement_group, 733), 0)
+    BezgelorWorld.DesignedSpawns.all()
+    BezgelorData.Instances.all()
+    BezgelorWorld.Harvest.Tools.tool_spell?(1)
+    BezgelorWorld.Crafting.QuestSalvage.all()
+    BezgelorWorld.Scripts.CombatTrainingRoom.quests()
+  end
+
+  # The cold controls clear the same keys that the application built before its zones.
+  # Leave the next test module the tables it would have had without this one.
+  setup_all do
+    :ok = BezgelorWorld.StartUp.await_tables(:infinity)
+    saved = for {key, value} <- :persistent_term.get(), owned?(key), do: {key, value}
+
+    on_exit(fn ->
+      reset_tables()
+      for {key, value} <- saved, do: :persistent_term.put(key, value)
+    end)
   end
 
   setup do
@@ -148,12 +177,62 @@ defmodule BezgelorWorld.WarmupTest do
     assert scans(&first_uses/0) == []
   end
 
+  # The lists added for the first gather, crafting window, training room visit, instance entry and
+  # connection `/c tp`: after the warm-up their first call reads no table whole.
+  test "after run/0 the first use of each added list reads no table" do
+    reset_tables()
+    Warmup.run()
+
+    for first_use <- [
+          fn -> BezgelorWorld.DesignedSpawns.all() end,
+          fn -> BezgelorWorld.DesignedSpawns.for_world(51) end,
+          fn -> BezgelorData.Instances.all() end,
+          fn -> BezgelorData.Instances.for_world(51) end,
+          fn -> BezgelorWorld.Harvest.Tools.tool_spell?(1) end,
+          fn -> BezgelorWorld.Crafting.QuestSalvage.all() end,
+          fn -> BezgelorWorld.Scripts.CombatTrainingRoom.quests() end,
+          fn -> BezgelorWorld.Zone.Creatures.encounter_armor_ids() end,
+          fn -> BezgelorWorld.Tutorial.unit_objective?(1) end
+        ] do
+      assert scans(first_use) == []
+    end
+  end
+
+  # The `/c tp` command tables (the spawn index reads every world's spawns).
+  test "after run/0 the first /c tp lookup reads no table" do
+    reset_tables()
+    Warmup.run()
+
+    for first_use <- [
+          fn -> BezgelorWorld.TeleportShortcuts.to_npc(1, %{}) end,
+          fn -> BezgelorWorld.TeleportShortcuts.resolve_quest("test", %{}) end,
+          fn -> BezgelorWorld.TeleportShortcuts.run(["challenge", "test"], %{}) end,
+          fn -> BezgelorWorld.TeleportShortcuts.place_of(1, :giver, %{world_id: 51, instance_id: 1, position: nil}) end
+        ] do
+      assert scans(first_use) == []
+    end
+  end
+
   # The first Holo-Crypt wake after a start: the zone built the bind points for it and answered nobody for
   # 0.35 to 0.6 s (DeadPoseTest).
   test "after run/0 the bind points are built" do
     refute loaded?(BezgelorWorld.BindPoint)
     Warmup.run()
     assert loaded?(BezgelorWorld.BindPoint)
+  end
+
+  test "before the late warm-up, the first activation already has both quest tag rules" do
+    # A first ride can reach this lookup before the low-priority task, even with no tag quest.
+    refute loaded?(TagAuras)
+    BezgelorWorld.StartUp.run(BezgelorWorld.StartUp.tables(false))
+    assert loaded?(TagAuras), "the first activation would build the giver map in the zone"
+
+    log = QuestLog.new([%{id: 5343, state: 1}, %{id: 5707, state: 1}])
+
+    assert scans(fn ->
+             assert TagAuras.for_activation(34_645, log) == [29_564]
+             assert TagAuras.for_activation(45_445, log) == [44_437]
+           end) == []
   end
 
   # The first use of a quest unit after a start: the zone read the 53,000 creatures whole for each of these, and
@@ -217,6 +296,7 @@ defmodule BezgelorWorld.WarmupTest do
   # As `scans/1`, for the zone process.
   defp zone_scans(zone, pid, fun) do
     :erlang.trace_pattern({BezgelorData.Store, :list, 1}, true, [:local])
+    :erlang.trace_pattern({BezgelorData.Store, :list_referencing, 2}, true, [:local])
     1 = :erlang.trace(pid, true, [:call])
     fun.()
     _ = Instance.info(zone)
@@ -229,6 +309,7 @@ defmodule BezgelorWorld.WarmupTest do
   defp zone_tables(acc) do
     receive do
       {:trace, _pid, :call, {BezgelorData.Store, :list, [table]}} -> zone_tables([table | acc])
+      {:trace, _pid, :call, {BezgelorData.Store, :list_referencing, [table, _field]}} -> zone_tables([table | acc])
     after
       0 -> acc
     end

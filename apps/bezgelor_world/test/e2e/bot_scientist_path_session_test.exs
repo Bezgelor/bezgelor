@@ -141,15 +141,15 @@ defmodule BezgelorWorld.E2E.BotScientistPathSessionTest do
   end
 
   test "Scan checklist: more scans than the world has units is reported as a server gap", ctx do
-    # Mission 3156 (Exile, Galeras): eight bits, but the two derived creatures spawn twice in all.
-    s = bot_at(ctx.port, 51, {4463.1, -680.1, -2814.0})
-    s = Bot.sweep_path_mission(s, 3156)
+    # Mission 1693 (Ellevar): the bot plans five scans, and the world has four units (the server ends it after four).
+    s = bot_at(ctx.port, 22, {-2648.9, -860.0, -3143.0})
+    s = Bot.sweep_path_mission(s, 1693)
 
-    refute Bot.sweep_path_completed?(s, 3156)
-    assert %{result: :unsupported} = s.report.paths.missions[3156]
+    refute Bot.sweep_path_completed?(s, 1693)
+    assert %{result: :unsupported} = s.report.paths.missions[1693]
     assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
-    assert detail =~ "8 scan(s)"
-    assert detail =~ "2 live unit(s)"
+    assert detail =~ "5 scan(s)"
+    assert detail =~ "4 live unit(s)"
     Bot.sweep_close(s)
   end
 

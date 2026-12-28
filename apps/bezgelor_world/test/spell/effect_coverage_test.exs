@@ -35,6 +35,9 @@ defmodule BezgelorWorld.Spell.EffectCoverageTest do
       assert EffectCoverage.outcome(%{effectType: type, dataBits00: 1}) == :handled, "type #{type}"
     end
 
+    # DamageShields dispatches a shield drain on the wearer of an imbued item.
+    assert EffectCoverage.outcome(%{effectType: 0x8A}) == :handled
+
     # DistributedDamage (Warrior Rive): Caster.dispatch_effect/6 deals it as a shared Damage.
     assert EffectCoverage.outcome(%{effectType: 0x21, dataBits00: 1_065_353_216}) == :handled
   end

@@ -7,7 +7,7 @@ defmodule BezgelorApi.HealthTest do
 
   alias BezgelorApi.{Health, Router}
   alias BezgelorWorld.Telemetry.Store
-  alias BezgelorWorld.Zone.InstanceSupervisor
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @opts Router.init([])
 
@@ -64,8 +64,10 @@ defmodule BezgelorApi.HealthTest do
 
   test "counts running zones and reports the tick numbers" do
     zone_id = System.unique_integer([:positive])
-    {:ok, _} = InstanceSupervisor.start_instance(zone_id, 1, %{id: zone_id, name: "Health Zone"})
+    {:ok, zone} = InstanceSupervisor.start_instance(zone_id, 1, %{id: zone_id, name: "Health Zone"})
     on_exit(fn -> InstanceSupervisor.stop_instance(zone_id, 1) end)
+    # Loaded first: a zone started while the server builds its lookup tables waits for them (`StartUp.await_tables/1`).
+    :ok = Instance.await_loaded(zone)
 
     # Wait for the zone's first tick to be recorded.
     deadline = System.monotonic_time(:millisecond) + 2_000

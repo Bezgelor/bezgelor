@@ -81,7 +81,8 @@ defmodule BezgelorWorld.Guild.Types do
   # The client sets the size of a guild and a circle: it silently blanks the guild window when the
   # roster message (ServerGuildRoster, sent whole) is over about 89,700 bytes.
   # 500 always fits, even with 24-letter names and 32-character notes (measured
-  # 81,958 bytes in game). Going higher needs the roster sent in pieces first.
+  # 81,958 bytes in game). The 29 letters a name may have add 10 bytes a member, about 5,000 in all,
+  # which still fits. Going higher needs the roster sent in pieces first.
   def max_members(1), do: 500
   def max_members(2), do: 500
   def max_members(3), do: 30
@@ -138,8 +139,14 @@ defmodule BezgelorWorld.Guild.Types do
   @doc "Most influence a guild can hold: GameFormula 744 (2,500,000)."
   def influence_cap, do: formula(744, 2_500_000)
 
-  @doc "Influence the daily bonus can add: GameFormula 1020 `dataint0` (200,000)."
+  @doc "Most influence a guild can earn in a day: GameFormula 1020 `dataint0` (200,000), the client's daily bonus."
   def daily_bonus, do: formula(1020, 200_000)
+
+  @doc """
+  The guild tax in percent: "5% of looted money is sent to the guild bank. This does not include
+  item sales, auctions, public event rewards, or quest rewards." (client text 620531).
+  """
+  def tax_percent, do: 5
 
   @doc "What changing the holomark costs in influence: GameFormula 945 (100)."
   def holomark_cost, do: formula(945, 100)

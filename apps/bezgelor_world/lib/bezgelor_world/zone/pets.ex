@@ -32,16 +32,18 @@ defmodule BezgelorWorld.Zone.Pets do
       its place beside the owner's line (two on one point walked one path,
       merged); Go To sends each bot to its place beside the point.
     * **Threat and credit:** the pet's damage counts as its owner's (the
-      creature fights the owner, the owner gets the kill): a pet is never on a
-      threat list.
+      creature fights the owner, the owner gets the kill). A pet is on a threat
+      list only with what it took from its owner: a Tier 8 Geist takes 75% of
+      the owner's threat as it appears (`Creatures.take_threat/5`).
     * **Blitz** (the Bruiser Bot's Taunt): the creatures it holds attack the bot
       until it ends.
-    * **Health** (the bots): a bot can be attacked and has its owner's maximum
-      health; area attacks do it a tenth of their damage (`Spell.DamageCalculator`),
-      an attack aimed at it all. Other players and their pets can hurt it only where they can hurt its
-      owner, in a duel or a running match (`with_owner_side/2`). At 0 it is gone like a dismissed one (`died/3`) and is
-      summoned again with its button; out of combat it is whole again. The other
-      pets (the Geist, Phantoms) take no attack.
+    * **Health** (the bots and the Esper's Geist, `hurtable?/1`): such a pet can be attacked and has its owner's
+      maximum health at the summon; a creature's area attacks do it a tenth of their damage, an attack aimed at it
+      all (`Spell.DamageCalculator`). Between players a bot takes a tenth of an area attack too, a Geist all. Other players and their pets can hurt it only where they can hurt its
+      owner, in a duel or a running match (`with_owner_side/2`). At 0 it is gone like a dismissed one (`died/3`),
+      with what it gave its owner (the Geist's 15% less damage taken, Spell4 70277) and what it took of
+      their threat, and is summoned again with its button, whose cooldown its death does not change. Out of combat a
+      bot is whole again; a Geist is not. The other pets (Phantoms, the Figment, the Clone) take no attack.
     * **Bot bars** (retail's, from a contributor's packet logs): while the owner has a bot (a
       lasting, non-passive pet, not a companion), ServerShowActionBar shows ActionBarShortcutSet 299 in the pet
       bar slot (1): the pet commands 0, 1, 2 and "Go To Location" (41693). The first bot also
@@ -62,7 +64,8 @@ defmodule BezgelorWorld.Zone.Pets do
           2 "Bot Command (Despawn)": dismissed; from slot 2 or 3, only that bar's bot.
         * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
-          `@stances`): Assist (the default) attacks the owner's target; Stay as Assist, from
+          `@stances`): Assist (the default) attacks the owner's target once the two fight
+          (`joined?/4`), not when it is only selected (GitHub #3551); Stay as Assist, from
           the spot where it was given; Passive attacks nothing; Defensive the owner's target
           when it fights the owner, else the nearest creature that does (30 m); Aggressive
           the owner's target, else the nearest hostile creature (15 m). The client names the
@@ -71,7 +74,7 @@ defmodule BezgelorWorld.Zone.Pets do
       Despawn order and by GM action (`dismiss_all/2`). The owner's client is told
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
-      A bot also goes when its summon leaves the active action set or ability book.
+      A bot also goes when its summon leaves the active action set or ability book, or changes rank in the set.
       The buff a Tier 4 bot gives its owner (`Spell.DesignedLinks.bot_buff/1`) goes with it.
     * **On-death effects** (`death_effects/1`, `Zone.Instance` `hold_pet_death/3`): a pet that
       is killed holding a mode 2 DelayDeath casts its spell (Self-Destruct, Spectral Swarm
@@ -135,6 +138,8 @@ defmodule BezgelorWorld.Zone.Pets do
   @bot_limiter 56_487
   @bot_count_prerequisite 23_199
   @bot_limit 2
+  # The Esper's Geist (Spell4Base): its nine summons, 36155 and 55888 to 55895.
+  @geist_base 21_743
 
   @doc "The aura whose stacks limit active Engineer bots."
   def bot_limiter, do: @bot_limiter
@@ -272,7 +277,7 @@ defmodule BezgelorWorld.Zone.Pets do
           zone_creatures =
             Creatures.update(zone_creatures, guid, fn c ->
               c = Map.put(c, :swing_phase, swing_phase(spell4_id, siblings))
-              c = if bot?(pet), do: with_owner_health(c, entity), else: c
+              c = if hurtable?(pet), do: with_owner_health(c, entity), else: c
 
               c =
                 case {pet_rotation(spell4_id), pet_attack(spell4_id)} do
@@ -516,11 +521,23 @@ defmodule BezgelorWorld.Zone.Pets do
   # The Figment's attack (41906): its AMP's tooltip (text 364188) says that attack's damage row
   # (94422) is dealt "per second". No table holds the interval; the spell's global cooldown (750 ms)
   # is only the least it could be.
-  @attack_intervals %{41_906 => 1_000}
+  #
+  # The Engineer's bots, by the tooltips of all their tiers: the Artillerybot (34521, text 390382) and
+  # the Diminisherbot (34429, 390920) "every 2s", the Bruiserbot (35503, 392827) "twice every
+  # $(eff=97895.data03MS)s", 2000 in that SummonPet row, one cast being both hits, and the Repairbot
+  # (49983, 390229) "every 3s".
+  @attack_intervals %{
+    41_906 => 1_000,
+    34_521 => 2_000,
+    34_429 => 2_000,
+    35_503 => 2_000,
+    49_983 => 3_000
+  }
 
   @doc """
-  The time (ms) between two of a pet's attacks with `attack`, where the client says it in words
-  only; nil for the pets that keep the creatures' pace (`CreatureCombat`, at least 2.5 s).
+  The time (ms) between two of a pet's attacks with `attack`, read from a tooltip
+  (`@attack_intervals`); nil for the pets not listed there, which keep the creatures' pace
+  (`CreatureCombat`, at least 2.5 s).
   """
   @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
   def attack_interval(attack), do: Map.get(@attack_intervals, attack)
@@ -787,7 +804,12 @@ defmodule BezgelorWorld.Zone.Pets do
   def dismiss_spell(state, owner, spell4_id),
     do: dismiss_where(state, owner, fn _guid, pet -> pet.spell4_id == spell4_id end)
 
-  @doc "Dismiss Engineer bots whose summon bases left the owner's active build."
+  @doc """
+  Dismiss Engineer bots whose summon bases left the owner's active build, or changed rank in it. The client's
+  button casts a bot's ability only while a pet of its present rank's summon is out (`Spell.Caster` `pet_switch/3`);
+  otherwise it is the summon, which the client refuses by itself while two bots are out (prerequisite 23199, the sum of
+  the limiter's stacks on the player, WildStar64.exe 0x1404a4f60).
+  """
   @spec dismiss_bots(map(), non_neg_integer(), [non_neg_integer()]) :: map()
   def dismiss_bots(state, _owner, []), do: state
 
@@ -938,7 +960,7 @@ defmodule BezgelorWorld.Zone.Pets do
     %{state | zone_creatures: zone_creatures}
   end
 
-  # A bot's health is its owner's maximum health.
+  # The health of a pet that can be hurt (`hurtable?/1`) is its owner's maximum health.
   defp with_owner_health(%{entity: pet} = c, %{max_health: max}) when is_integer(max) and max > 0,
     do: %{c | entity: %{pet | health: max, max_health: max}}
 
@@ -1037,7 +1059,7 @@ defmodule BezgelorWorld.Zone.Pets do
       send_to_all(state, outbound)
       properties = Map.get(changes, :properties, [])
       # The zone works out a player's properties (Zone.Instance).
-      if properties != [], do: send(self(), {:bot_buff_ended, owner, properties})
+      if properties != [], do: send(self(), {:pet_buff_ended, owner, properties})
       put_in(state.player_info[owner], info)
     end
   end
@@ -1173,8 +1195,18 @@ defmodule BezgelorWorld.Zone.Pets do
         owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
 
       _assist_or_stay ->
-        owners
+        if owners && joined?(state, owners.guid, owner, pet), do: owners
     end
+  end
+
+  # May an Assist or Stay bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
+  # the owner selected). A unit that never fights back (an object to destroy) is on nobody's threat list: it counts once it
+  # is hurt. A pet that is no bot (the Esper's Phantoms) has no stance to choose, and attacks the target it was summoned at.
+  defp joined?(state, guid, owner, pet) do
+    c = Map.get(state.zone_creatures.creatures, guid)
+
+    not bot?(pet) or fighting?(state, guid, owner) or
+      (not Creatures.fights?(c) and c.entity.health < c.entity.max_health)
   end
 
   # A creature in combat with `owner` on its threat list.
@@ -1225,11 +1257,14 @@ defmodule BezgelorWorld.Zone.Pets do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
+         owner = owner || owner_unit(info),
+         # Not a unit that is there for another player alone.
+         true <- CreatureView.shown_to?(c, owner.guid),
          # Not the whole unit: a pet asks this of the creatures around it four times a second.
          unit = c |> BezgelorWorld.Spell.Unit.target_fields() |> with_owner_side(state.player_info),
          # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
-         true <- owner_may_hurt?(owner || owner_unit(info), unit) do
+         true <- owner_may_hurt?(owner, unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
     else
       _ -> nil
@@ -1306,7 +1341,8 @@ defmodule BezgelorWorld.Zone.Pets do
   # The auras a summon put on its owner through its Proxy rows (the Engineer's bots: "Engineer -
   # Limiter" 56487, a lasting Fluff) go with its pets, unless a pet left was summoned by a spell
   # that proxies the same one, including an incoming replacement. The limiter is synced
-  # separately from the live roster. Other removals are told to the owner only.
+  # separately from the live roster. Other removals are told to the owner only, and so are the
+  # properties they changed (the Geist's "Damage Taken is reduced by 15%", 70277).
   defp drop_summon_auras(info, owner, gone, kept, replacing_with) do
     still = Enum.flat_map(kept, fn {_, p} -> summon_proxies(p.spell4_id) end)
     still = MapSet.new(if replacing_with, do: summon_proxies(replacing_with) ++ still, else: still)
@@ -1322,10 +1358,12 @@ defmodule BezgelorWorld.Zone.Pets do
     if spells == [] do
       info
     else
-      {info, outbound, _changes} =
+      {info, outbound, changes} =
         BezgelorWorld.Zone.PlayerAuras.remove(info, owner, &(&1.spell4_id in spells), :removed)
 
       for {_to, opcode, bin} <- outbound, do: Connection.send_packet(info.connection, opcode, bin)
+      properties = Map.get(changes, :properties, [])
+      if properties != [], do: send(self(), {:pet_buff_ended, owner, properties})
       info
     end
   end
@@ -1374,6 +1412,19 @@ defmodule BezgelorWorld.Zone.Pets do
   @spec bot?(map() | nil) :: boolean()
   def bot?(%{expires_at: nil, passive: passive} = pet), do: not passive and not is_map_key(pet, :companion)
   def bot?(_pet), do: false
+
+  @doc """
+  Can this pet (a spawn definition's `:pet`) be hurt and killed? An Engineer's bot and the Esper's Geist, of any
+  tier. Everything else a bot has (bars, stances, orders, the limit, its recovery) is `bot?/1`'s.
+  """
+  @spec hurtable?(map() | nil) :: boolean()
+  def hurtable?(nil), do: false
+  def hurtable?(pet), do: bot?(pet) or geist?(pet)
+
+  defp geist?(%{spell4_id: spell4_id}) when is_integer(spell4_id),
+    do: AbilityPackets.spell4_base(spell4_id) == @geist_base
+
+  defp geist?(_pet), do: false
 
   defp has_bot?(info), do: Enum.any?(Map.get(info || %{}, :pets, %{}), fn {_, p} -> bot?(p) end)
 

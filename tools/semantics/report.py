@@ -332,9 +332,10 @@ def subsystem_section(sub, reg, cov, findings):
         lines += ["", "Types in %s that no %s row uses (%d) are in the registry but not in this table." % (source, reg["table"], len(unused))]
     if any("static_handled" in c for c in covs.values()):
         static = sum(c.get("static_handled", 0) for c in covs.values())
-        lines += ["", "`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls %d of the %d rows handled or "
-                  "visual; the dispatch handles %d. Where they differ the row's conditions stop it (self-targeted crowd control, "
-                  "damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler." % (static, rows, handled)]
+        lines += ["", "`EffectCoverage.outcome/1` classifies %d of the %d rows as handled or visual for telemetry and the portal. "
+                  "The dispatch check handles %d. A row can be classified as handled even when its conditions prevent it from "
+                  "running, as with self-targeted crowd control. The caster can also run a row that the classification misses." %
+                  (static, rows, handled)]
     lines.append("")
     # a subsystem whose meaning lives in its fields (creature properties): list them
     if reg.get("static_coverage"):

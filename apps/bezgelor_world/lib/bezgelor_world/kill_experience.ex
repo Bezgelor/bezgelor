@@ -26,7 +26,7 @@ defmodule BezgelorWorld.KillExperience do
   3,839).
 
   There is no kill XP at the level cap here (the bar is Elder Points there): `for_kill/3`
-  is 0 for a level 50 player.
+  is 0 for a level 50 player. Their guild counts the kill (`for_guild/3`).
   """
 
   alias BezgelorData.Store
@@ -51,13 +51,27 @@ defmodule BezgelorWorld.KillExperience do
 
   @doc "Experience a player at `player_level` earns for killing `creature_id` at `creature_level`."
   @spec for_kill(non_neg_integer() | nil, pos_integer(), pos_integer()) :: non_neg_integer()
-  def for_kill(nil, _creature_level, _player_level), do: 0
-
   def for_kill(_creature_id, _creature_level, player_level) when player_level >= @max_level, do: 0
 
-  def for_kill(creature_id, creature_level, player_level) do
-    diff = creature_level - player_level
+  def for_kill(creature_id, creature_level, player_level),
+    do: worth(creature_id, creature_level, creature_level - player_level)
 
+  @doc """
+  What a kill by a player at the level cap counts as for the guild's influence: the same formula, whose
+  base has a value for level 50 creatures too (6,078). Only the guild counts it: `for_kill/3` stays 0
+  at the cap.
+  """
+  @spec for_guild(non_neg_integer() | nil, pos_integer(), pos_integer()) :: non_neg_integer()
+  def for_guild(creature_id, creature_level, player_level),
+    do: worth(creature_id, creature_level, creature_level - player_level)
+
+  @doc "Is `level` the level cap, where nothing gives experience any more?"
+  @spec capped?(pos_integer()) :: boolean()
+  def capped?(level), do: level >= @max_level
+
+  defp worth(nil, _creature_level, _diff), do: 0
+
+  defp worth(creature_id, creature_level, diff) do
     with true <- diff > @grey_diff,
          base when base > 0 <- base(creature_level),
          weight when weight > 0 <- xp_weight(creature_id, creature_level) do
@@ -84,7 +98,7 @@ defmodule BezgelorWorld.KillExperience do
 
   @doc "The XP a level needs to reach the next (XpPerLevel.MinXpForLevel); 0 at the cap (50)."
   @spec level_span(pos_integer()) :: non_neg_integer()
-  def level_span(level) when level >= 50, do: 0
+  def level_span(level) when level >= @max_level, do: 0
 
   def level_span(level) do
     with {:ok, this} <- Store.get_xp_per_level(level),

@@ -83,6 +83,7 @@ It reads these units:
 
 * `designed_spawns.json`
 * `designed_scenery.json`
+* `crashed_ships.json`
 * every event of `designed_live_event_spawns.json`
 * the new positions in `designed_spawn_moves.json`
 * every unit with a creature and a position in `instances/*.json`, such as spawns, doors, entrances and totems

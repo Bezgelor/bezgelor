@@ -67,6 +67,27 @@ defmodule BezgelorWorld.Spell.CooldownModifier do
   @doc "The cooldown-modifier records to include in a unit view."
   def auras(auras), do: for(%{cooldown_mod: _} = aura <- auras, do: aura)
 
+  # Regenerative Pulse uses the Fluff row of 78082 to test its second cast.
+  # Carry only that timer. Casting 78082 again would also reset shared cooldown 217.
+  @doc "The player's active second-cast windows, with their original expiry times."
+  def windows(auras, guid, now) do
+    for {id,
+         %{spell4_id: 78_082, effect_id: 204_584, caster_guid: ^guid, expires_at: deadline} = row} <-
+          auras,
+        is_integer(deadline) and deadline > now,
+        into: %{},
+        do: {id, row}
+  end
+
+  @doc "Rebind live windows to the player's new unit before the first cast."
+  def restore_windows(info, windows, now) do
+    for {id, row} <- windows, row.expires_at > now, reduce: info do
+      acc ->
+        row = %{row | caster_guid: info.guid, cast_key: {info.guid, row.cast_id}}
+        Map.update(acc, :auras, %{id => row}, &Map.put(&1, id, row))
+    end
+  end
+
   @doc "The self-applied modifier effects already running when a player transfers."
   def active_effects(container, guid, now) do
     for {_, %{cooldown_mod: _, caster_guid: ^guid} = aura} <- container,
