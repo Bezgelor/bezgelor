@@ -178,16 +178,15 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     c = state(zone, guid)
     stood = c.entity.position
     assert AI.distance(stood, place) > 1.0
-    assert_told(guid)
+    assert AI.distance(await_stop(guid), stood) < 0.01
 
     # It stands for ten seconds at the least, and the player is told of nothing more.
     assert c.wander_at - System.monotonic_time(:millisecond) > CreatureWander.hold_ms() - 2_500
-    flush()
     Process.sleep(CreatureWander.hold_ms() - 3_000)
     c = state(zone, guid)
     assert c.ai.state == :idle
     assert c.entity.position == stood
-    refute told?(guid)
+    assert told(guid) == []
 
     # Then it goes on, and home to its post.
     walk(zone, guid)
@@ -203,16 +202,30 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     home?
   end
 
-  # Was the player sent a movement of this creature among what has come so far?
-  defp told?(guid) do
+  # Where the player was told that the creature stops. (The way it was on may come first: the packets take a moment.)
+  defp await_stop(guid) do
+    with %{guid: ^guid, commands: commands} <-
+           SpellPacketDecode.entity_command(await_packet(:server_entity_command, 5_000)),
+         {:set_position, at} <- List.keyfind(commands, :set_position, 0) do
+      at
+    else
+      _other -> await_stop(guid)
+    end
+  end
+
+  # The commands for this creature among what the player has been sent so far.
+  defp told(guid) do
     receive do
       {:sent, :server_entity_command, data, _verdict} ->
-        SpellPacketDecode.entity_command(data).guid == guid or told?(guid)
+        case SpellPacketDecode.entity_command(data) do
+          %{guid: ^guid, commands: commands} -> [commands | told(guid)]
+          _other -> told(guid)
+        end
 
       {:sent, _opcode, _data, _verdict} ->
-        told?(guid)
+        told(guid)
     after
-      0 -> false
+      0 -> []
     end
   end
 
