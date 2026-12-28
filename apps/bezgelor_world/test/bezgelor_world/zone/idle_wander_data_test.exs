@@ -38,6 +38,20 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     for world <- Map.keys(IdleWander.all()), do: refute(Rules.instanced?(world), "world #{world}")
   end
 
+  test "the animals that walk by our choice are plain ones" do
+    ours = for {_world, {id, _, _, _}, entry} <- units(), entry.evidence == :ours, do: {id, entry}
+    assert ours != []
+
+    for {id, entry} <- ours do
+      assert entry.kind == "our choice: animal", "#{id}: #{entry.kind}"
+      assert entry.home == 0.12, "#{id}: #{entry.home}"
+
+      assert {:ok, row} = Store.get_creature_full(id)
+      difficulty = row[:creature2DifficultyId]
+      assert difficulty in 1..5, "#{id}: difficulty #{inspect(difficulty)}"
+    end
+  end
+
   test "none gives or takes a quest, sells, is a hazard or is a script's" do
     scripted = Registry.ids(:creature)
 
