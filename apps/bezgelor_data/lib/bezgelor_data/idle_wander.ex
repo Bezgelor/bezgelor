@@ -6,9 +6,9 @@ defmodule BezgelorData.IdleWander do
   between them, checked against the client's floors, walls, props and water. Nothing about the ground is
   looked up while the server runs.
 
-  A creature is found by its world, Creature2 id and captured position. Place 0 is that position, its home.
-  Distances in an entry are whole centimetres from home. Read once, when the application starts: a file that is
-  missing or broken is logged as an error then, and every creature stands.
+  A creature is found by its world, Creature2 id and position: the captured one, or the one we placed it at. Place 0
+  is that position, its home. Distances in an entry are whole centimetres from home. Read once, when the application
+  starts: a file that is missing or broken is logged as an error then, and every creature stands.
   """
 
   require Logger

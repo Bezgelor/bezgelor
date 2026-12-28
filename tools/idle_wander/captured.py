@@ -1,4 +1,5 @@
-"""The captured NPC units of the open world (creature_spawns.json) with what the client's tables say of each."""
+"""The captured NPC units of the open world (creature_spawns.json) with what the client's tables say of each, and those
+we placed by hand (designed_spawns.json)."""
 
 import json
 import os
@@ -62,13 +63,40 @@ def routes():
     return out
 
 
+def _unit(table, texts, on_route, world, s):
+    row, p = table.get(s['creature_id']) or {}, s['position']
+    return {
+        'world': world, 'creature': s['creature_id'], 'position': p,
+        'name': re.sub(r'\s*[\[{]p:.*$', '', texts.get(str(row.get('localizedTextIdName'))) or '').strip(),
+        'race': row.get('unitRaceId') or 0,
+        'type': s['entity_type'] or 0, 'yaw': s['rotation'][0], 'faction': s.get('faction1') or 0,
+        'display': s.get('display_info') or 0,
+        'route': bool(s.get('patrol_path_id')) or (world, s['creature_id'], round(p[0], 1), round(p[2], 1)) in on_route}
+
+
+def _texts():
+    texts = load('texts.json')
+    return texts.get('texts', texts)
+
+
+def placed(table):
+    """The units that we placed by hand (designed_spawns.json), the objects too, as `units` gives the captured ones. `for`: what the unit is
+    there for, None when its entry says how it stands (its height, its pose, a prop it is part of) or that it moves. One without a
+    facing is `blind`."""
+    texts, out = _texts(), []
+    for s in load('designed_spawns.json')['spawns']:
+        own = any(s.get(k) for k in ('keep_height', 'active_prop_id', 'stand_state', 'mode', 'switch', 'wander',
+                                          'patrol_path_id'))
+        out.append({**_unit(table, texts, (), s['world_id'], s), 'for': None if own else s['role'],
+                    **({} if any(s['rotation']) else {'blind': True})})
+    return out
+
+
 def units(table=None, worlds=None):
     """Every captured unit: world, creature, entity type, position, yaw, faction, name, race and whether it has a route.
     Without `worlds` those of entity type 0 (creatures) everywhere; with it all of those worlds, the objects too."""
     table = table or creatures()
-    texts = load('texts.json')
-    texts = texts.get('texts', texts)
-    on_route, out = routes(), []
+    texts, on_route, out = _texts(), routes(), []
     keep = ('creature_id', 'entity_type', 'position', 'rotation', 'faction1', 'display_info', 'patrol_path_id')
     for zone in load('creature_spawns.json', keep)['zone_spawns']:
         if worlds and zone['world_id'] not in worlds:
@@ -76,14 +104,5 @@ def units(table=None, worlds=None):
         for s in zone['creature_spawns'] + (zone['object_spawns'] if worlds else []):
             if (s['entity_type'] or 0) and not worlds:
                 continue
-            row, p = table.get(s['creature_id']) or {}, s['position']
-            out.append({
-                'world': zone['world_id'], 'creature': s['creature_id'], 'position': p,
-                'name': re.sub(r'\s*[\[{]p:.*$', '', texts.get(str(row.get('localizedTextIdName'))) or '').strip(),
-                'race': row.get('unitRaceId') or 0,
-                'type': s['entity_type'] or 0, 'yaw': s['rotation'][0], 'faction': s.get('faction1') or 0,
-                'display': s.get('display_info') or 0,
-                'route': bool(s.get('patrol_path_id')) or
-                (zone['world_id'], s['creature_id'], round(p[0], 1), round(p[2], 1)) in on_route,
-            })
+            out.append(_unit(table, texts, on_route, zone['world_id'], s))
     return out

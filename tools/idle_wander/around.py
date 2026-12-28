@@ -13,6 +13,10 @@
     their two bodies are wide.
   * `Around.quiet`: a walker that starts fights keeps SERVICE metres from the people players come to.
 
+A unit whose facing nobody knows (`blind`) counts by its distance alone where that keeps it in place: at a corpse,
+a captive or something players use, and one of the peoples beside another of them (CLOSE metres). Whether it squares off with
+somebody, or listens to one, can't be told.
+
 A walker that was captured nearer than that to something may walk, but no nearer to it than its own captured spot.
 """
 
@@ -45,8 +49,11 @@ CRYPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_
 DESIGNED = ('designed_spawns.json', 'designed_scenery.json')
 
 
-def turn(a, b):
-    """How far unit `a` would have to turn to face unit `b`: a unit faces atan2(dx, dz) = yaw + 180 degrees."""
+def turn(a, b, unknown=math.pi):
+    """How far unit `a` would have to turn to face unit `b`: a unit faces atan2(dx, dz) = yaw + 180 degrees. `unknown`: the answer for
+    one whose facing nobody knows."""
+    if a.get('blind'):
+        return unknown
     to = math.atan2(b['position'][0] - a['position'][0], b['position'][2] - a['position'][2])
     return abs((to - a['yaw'] - math.pi + math.pi) % (2 * math.pi) - math.pi)
 
@@ -88,9 +95,11 @@ def staged(units):
             turn(units[i], units[j]) <= FACING and turn(units[j], units[i]) <= FACING}
 
 
-def talking(units):
-    """The ids of the creatures of every two that stand near and face each other."""
+def talking(units, people=frozenset()):
+    """The ids of the creatures of every two that stand near and face each other. `people`: the races of the peoples."""
     def face(a, b):
+        if a.get('blind') or b.get('blind'):
+            return {a['race'], b['race']} <= people and math.dist(a['position'], b['position']) <= CLOSE
         most = CLOSE_FACING if math.dist(a['position'], b['position']) <= CLOSE else RING_FACING
         return turn(a, b) <= most and turn(b, a) <= most
     return {i for i, j in neighbours(units, TALK)
@@ -121,7 +130,7 @@ def attending(units, things):
     out = set()
     for u in units:
         cx, cz = cell(u['position'])
-        if any(math.dist(u['position'], t['position']) <= SCENE and key(t) != key(u) and turn(u, t) <= RING_FACING
+        if any(math.dist(u['position'], t['position']) <= SCENE and key(t) != key(u) and turn(u, t, 0.0) <= RING_FACING
                for a in (-1, 0, 1) for b in (-1, 0, 1) for t in grid.get((u['world'], cx + a, cz + b), ())):
             out.add(key(u))
     return out

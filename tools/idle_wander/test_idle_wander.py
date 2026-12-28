@@ -127,6 +127,30 @@ class Attending(unittest.TestCase):
                          [2, 3, 4, 5, 6])
 
 
+class Blind(unittest.TestCase):
+    """Units without a facing: a yaw of 0 says nothing."""
+
+    def blind(self, *units, race=0):
+        return [{**u, 'blind': True, 'race': race, 'name': 'inmate'} for u in units]
+
+    def test_neither_a_fight_nor_a_ring_nor_an_audience_can_be_told(self):
+        self.assertEqual(around.staged(self.blind(Staged.ONE, Staged.OTHER)), set())
+        self.assertEqual(around.ringed([Scenes.ENEMY, *self.blind(*Scenes.RING)]), set())
+        listeners = self.blind(*(unit(i, 0, 5 + i) for i in range(1, 5)))
+        self.assertEqual(around.audience(listeners, [unit(9, 0, 0, 4)]), set())
+
+    def test_who_is_near_a_corpse_stays_at_it_wherever_it_looks(self):
+        eater, = self.blind(unit(1, 0, 0))
+        self.assertEqual(around.attending([eater], [unit(2, 0, -2.9), eater]), {around.key(eater)})
+        self.assertEqual(around.attending([eater], [unit(2, 0, -3.1)]), set())
+
+    def test_two_people_close_together_talk_and_two_animals_do_not(self):
+        two = unit(1, 0, 0), unit(2, 2.4, 0)
+        self.assertEqual(around.talking(self.blind(*two, race=69), choose.PEOPLE), {0, 1})
+        self.assertEqual(around.talking(self.blind(*two, race=31), choose.PEOPLE), set())
+        self.assertEqual(around.talking(self.blind(two[0], unit(2, 2.6, 0), race=69), choose.PEOPLE), set())
+
+
 class Mixed(unittest.TestCase):
     def test_a_race_counts_only_when_more_of_it_moved_than_stood(self):
         rules = choose.Rules.__new__(choose.Rules)
@@ -847,7 +871,7 @@ class Elsewhere(unittest.TestCase):
     ROW, rules = OurChoice.ROW, OurChoice.rules
 
     def boars(self, creature, x, n):
-        return [{**unit(creature, x + 2.0 * i, 0), 'name': 'Roaming Boar', 'race': 31, 'late': True} for i in range(n)]
+        return [{**unit(creature, x + 2.0 * i, 0), 'name': 'Roaming Boar', 'race': 31, 'blind': True} for i in range(n)]
 
     def test_they_keep_the_crowd_whatever_the_evidence_says_and_nobody_else_s_kind_changes(self):
         old = [{**unit(1, 0.5 * i, 40), 'name': 'Y', 'race': 31} for i in range(choose.FULL - choose.PEOPLE_CROWD - 3)]
@@ -857,22 +881,32 @@ class Elsewhere(unittest.TestCase):
         got = choose.elsewhere(rules, new, new, old, set())
         self.assertEqual((len(got), [u for u in got if u in old]), (3, []))
         self.assertEqual((rules.camps[0], rules.chose[5]), ('before', choose.POST))
+        self.assertEqual(rules.named['Roaming Boar'], 9)
 
     def test_a_rare_seen_in_several_places_and_those_read_by_hand_stand_there(self):
-        for creature, world in ((62104, 1421), (75049, 51)):         # (Cerebros, a soldier)
+        for creature, world in ((62104, 1421), (30600, 51)):         # (Cerebros, who lies in ambush)
             new = [{**u, 'world': world} for u in self.boars(creature, 0, 3)]
             self.assertEqual(choose.elsewhere(self.rules(new), new, new, [], set()), [])
-            seen = [{k: v for k, v in u.items() if k != 'late'} for u in new]
+            seen = [{k: v for k, v in u.items() if k != 'blind'} for u in new]
             self.assertEqual(len(choose.elsewhere(self.rules(seen), seen, seen, [], set())), 3)
 
     def test_nobody_walks_in_the_place_of_who_was_read_by_hand(self):
-        camp = [{**u, 'creature': 75049 if i < 4 else 1} for i, u in enumerate(self.boars(1, 0, 8))]
+        camp = [{**u, 'creature': 30600 if i < 4 else 1} for i, u in enumerate(self.boars(1, 0, 8))]
         with unittest.mock.patch.object(choose, 'added', lambda *_: []), unittest.mock.patch.object(choose, 'critters', lambda *_: []), \
                 unittest.mock.patch.object(choose, 'lookers', lambda *_: []), unittest.mock.patch.object(choose, 'people', lambda *_: []):
             rules = self.rules(camp)
             rules.most = lambda _u: (choose.OTHERS, choose.THREE_QUARTERS)
             got = choose.elsewhere(rules, camp, camp, [], set())
         self.assertEqual([u['creature'] for u in got], [1, 1])      # three quarters of the eight, of whom four stand by hand
+
+    def test_one_placed_by_hand_is_asked_only_when_it_is_there_to_be_fought_and_stands_as_any_other(self):
+        entry = {'world_id': 51, 'creature_id': 1, 'entity_type': 0, 'position': [0, 0, 0], 'rotation': [0, 0, 0], 'role': 'kill'}
+        load, given = gen.captured.load, [entry, {**entry, 'keep_height': True}, {**entry, 'wander': 5},
+                                          {**entry, 'rotation': [1, 0, 0]}, {**entry, 'role': 'talk'}]
+        with unittest.mock.patch.object(gen.captured, 'load', lambda name, *more: {'spawns': given}
+                                        if name == 'designed_spawns.json' else load(name, *more)):
+            got = [(u['for'], u.get('blind', False)) for u in gen.captured.placed({})]
+        self.assertEqual(got, [('kill', True), (None, True), (None, True), ('kill', False), ('talk', True)])
 
     def test_what_moved_is_said_by_the_captured_ones_alone(self):
         rules = self.rules([])

@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Zone.CreatureWander do
   @moduledoc """
   Idle creatures that walk about (issue #1291): the animals and other kinds an archive of the retail game shows
-  away from one spot take a short walk now and then, in a circle round the spot they were captured at.
+  away from one spot take a short walk now and then, in a circle round the spot they were captured at, or the one we
+  placed them at. Vendors stand, and so does everything on a patrol or at rest.
 
   Which creatures, how wide a circle and the walks themselves are data (`BezgelorData.IdleWander`), made with the
   client's floors, walls, props and water: a creature walks only a leg that is in it, and every place has a leg
@@ -115,7 +116,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @spec spawned(map()) :: map()
   def spawned(%{spawn_def: spawn_def, ai: %AI{} = ai, entity: entity} = c) do
     with true <- (spawn_def[:entity_type] || 0) == 0,
-         false <- spawn_def[:vendor] == true or spawn_def[:designed] == true,
+         false <- spawn_def[:vendor] == true,
          false <- ai.patrol_enabled or ai.wander_enabled or CreatureRest.rests?(c),
          %{} = walks <- IdleWander.get(c.world_id, entity.creature_id, c.spawn_position) do
       Map.merge(c, %{
