@@ -14,6 +14,9 @@ defmodule BezgelorWorld.Zone.Admission do
     probe = {:enter, entity, %{prepare_login: timer}, self(), %{}, ref, spells}
     gate = :atomics.new(1, [])
 
+    # Before the zone is asked: it would wait for these writes with everyone in it.
+    BezgelorDb.WriteBehind.flush(character.id, [:quests], remaining(deadline))
+
     with :ready <- prepare(zone, probe, deadline),
          {:ok, tracker} <- Progress.reserve_login(character, gate, remaining(deadline)) do
       guard = %{zone: zone, timer: timer, deadline: deadline, tracker: tracker, gate: gate}

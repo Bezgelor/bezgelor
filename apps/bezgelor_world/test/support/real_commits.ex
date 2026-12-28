@@ -1,0 +1,175 @@
+defmodule BezgelorWorld.RealCommits do
+  @moduledoc """
+  Tests of what survives a crash or a lost connection need real transactions: the sandbox's never commit, and its one
+  connection is shared by every process, so a slow write would hold up everyone's reads too.
+
+  `setup/1` gives the test the pool as it is live. What the test makes is deleted afterwards: the accounts of
+  `player/1` with all their rows, and the triggers of `slow/2` and `refuse/1`.
+
+  `lost_answers/0` puts a relay between the server and PostgreSQL. After `lose_answer/1` the next COMMIT of a transaction
+  that wrote to the named table reaches the database, and the connection is cut before its answer comes back: the
+  write is stored, and the server sees a failure.
+  """
+
+  alias BezgelorDb.{Characters, Repo, WriteBehind}
+  alias Ecto.Adapters.SQL.Sandbox
+
+  import ExUnit.Callbacks, only: [on_exit: 1]
+
+  @word __MODULE__.Word
+
+  @doc "Real commits for this test, with the quest and progress stores on the database."
+  def setup(env \\ [quest_store: BezgelorWorld.Quest.DbStore]) do
+    Sandbox.mode(Repo, :auto)
+    saved = for {key, _} <- env, do: {key, Application.fetch_env(:bezgelor_world, key)}
+    for {key, value} <- env, do: Application.put_env(:bezgelor_world, key, value)
+    {:ok, made} = Agent.start(fn -> [] end)
+    Process.put(__MODULE__, made)
+    # These tests end more writers than the supervisor puts up with in five seconds.
+    restarts(1_000)
+
+    on_exit(fn ->
+      for {key, value} <- saved do
+        case value do
+          {:ok, value} -> Application.put_env(:bezgelor_world, key, value)
+          :error -> Application.delete_env(:bezgelor_world, key)
+        end
+      end
+
+      for undo <- Agent.get(made, & &1), do: undo.()
+      Agent.stop(made)
+      restarts(3)
+      Sandbox.mode(Repo, :manual)
+    end)
+
+    :ok
+  end
+
+  defp restarts(max),
+    do: :sys.replace_state(BezgelorDb.WriteBehind.Supervisor, &%{&1 | max_restarts: max})
+
+  defp undo(fun), do: Agent.update(Process.get(__MODULE__), &[fun | &1])
+
+  @doc "An account with one character at `level` with `gold`."
+  def player(opts \\ []) do
+    {account, character} = BezgelorDb.DataCase.account_with_character()
+    level = Keyword.get(opts, :level, 3)
+
+    :ok =
+      Characters.set_experience(
+        character.id,
+        BezgelorWorld.Quest.Experience.min_xp_for_level(level) + 10,
+        level
+      )
+
+    if gold = opts[:gold], do: {:ok, _} = Characters.add_currency(character.id, :gold, gold)
+
+    undo(fn ->
+      WriteBehind.Tables.forget(character.id)
+      Repo.query!("DELETE FROM write_receipts WHERE writer_id = $1", [character.id])
+      Repo.query!("DELETE FROM characters WHERE id = $1", [character.id])
+      Repo.query!("DELETE FROM accounts WHERE id = $1", [account.id])
+    end)
+
+    Characters.get_character(character.id)
+  end
+
+  @doc "Every insert or update of `table` takes `ms` longer, 0 for no longer."
+  def slow(table, ms), do: trigger(table, "PERFORM pg_sleep(#{ms / 1000});")
+
+  @doc "Every insert or update of `table` is refused, until `slow(table, 0)`."
+  def refuse(table), do: trigger(table, "RAISE EXCEPTION 'refused by the test';")
+
+  defp trigger(table, body) do
+    name = "test_#{table}"
+
+    Repo.query!(
+      "CREATE OR REPLACE FUNCTION #{name}() RETURNS trigger AS $$ BEGIN #{body} RETURN NEW; END $$ LANGUAGE plpgsql"
+    )
+
+    Repo.query!(
+      "CREATE OR REPLACE TRIGGER #{name} BEFORE INSERT OR UPDATE ON #{table} FOR EACH ROW EXECUTE FUNCTION #{name}()"
+    )
+
+    undo(fn -> Repo.query!("DROP FUNCTION IF EXISTS #{name}() CASCADE") end)
+    :ok
+  end
+
+  # -- lost answers -------------------------------------------------------------------
+
+  @doc "Reach the database through the relay from now on."
+  def lost_answers do
+    direct = Application.get_env(:bezgelor_db, Repo)
+    config = Repo.config()
+    :persistent_term.put(@word, nil)
+
+    {:ok, listen} =
+      :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}])
+
+    {:ok, port} = :inet.port(listen)
+    to = {String.to_charlist(config[:hostname]), config[:port]}
+    relay = spawn(fn -> accept(listen, to) end)
+    :ok = :gen_tcp.controlling_process(listen, relay)
+
+    # Before what the test made is deleted (`setup/1`): that goes to the database directly again.
+    on_exit(fn ->
+      restart_repo(direct)
+      Process.exit(relay, :kill)
+    end)
+
+    restart_repo(Keyword.merge(direct, hostname: "127.0.0.1", port: port))
+  end
+
+  @doc "Lose the answer to the next COMMIT of a transaction that names `table`."
+  def lose_answer(table), do: :persistent_term.put(@word, table)
+
+  @doc "Has it been lost?"
+  def answer_lost?, do: :persistent_term.get(@word) == nil
+
+  defp restart_repo(config) do
+    Application.put_env(:bezgelor_db, Repo, config)
+    :ok = Supervisor.terminate_child(BezgelorDb.Supervisor, Repo)
+    {:ok, _} = Supervisor.restart_child(BezgelorDb.Supervisor, Repo)
+    :ok = Sandbox.mode(Repo, :auto)
+  end
+
+  defp accept(listen, to) do
+    {:ok, client} = :gen_tcp.accept(listen)
+    pid = spawn(fn -> receive(do: (:go -> relay(client, to))) end)
+    :ok = :gen_tcp.controlling_process(client, pid)
+    send(pid, :go)
+    accept(listen, to)
+  end
+
+  defp relay(client, {host, port}) do
+    {:ok, server} = :gen_tcp.connect(host, port, [:binary, active: true])
+    :ok = :inet.setopts(client, active: true)
+    pump(client, server, "", false)
+  end
+
+  # `sent`: what the server sent since its last BEGIN.
+  defp pump(client, server, sent, cut?) do
+    receive do
+      {:tcp, ^client, data} ->
+        sent = if data =~ ~r/begin/i, do: data, else: sent <> data
+        word = :persistent_term.get(@word)
+        cut? = cut? or (word != nil and data =~ ~r/commit/i and String.contains?(sent, word))
+        :gen_tcp.send(server, data)
+        pump(client, server, sent, cut?)
+
+      {:tcp, ^server, data} ->
+        if cut? do
+          :persistent_term.put(@word, nil)
+          :gen_tcp.close(client)
+          :gen_tcp.close(server)
+        else
+          :gen_tcp.send(client, data)
+          pump(client, server, sent, cut?)
+        end
+
+      {:tcp_closed, _} ->
+        :gen_tcp.close(client)
+        :gen_tcp.close(server)
+    end
+  end
+end

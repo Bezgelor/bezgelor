@@ -10350,8 +10350,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the items are written in one database transaction; any failed write or crash
   undoes all of them and the quest stays Achieved, so rewards come exactly once
   (before, the completion was written last, so a crash after the experience
-  left the quest turn-in-able again: a second payout). Reputation commands wait
-  for the commit. Where: `zone/player_quests.ex` `atomically/3`,
+  left the quest turn-in-able again: a second payout). It is written beside the
+  zone, which goes on for everyone meanwhile ("Told once it is stored", under
+  Persistence). What it announces (the event stream and with it the achievements,
+  the guild's share of the experience) waits for the commit. The reputation it
+  gives is stored with it as owed, and the player's progress tracker adds it up and
+  takes it off in one transaction, at once or at the next login. Where:
+  `zone/player_quests.ex` `hand_in/5` and `as_one/2`, `progress/owed.ex`,
   `quest/db_store.ex` `safely/2`. Status: designed (reliability).
 - **Quest Training dummies are credited by their room's script only.** Pressing
   F on or talking to M.A.C. or a Holo-Assailant doesn't heal or taunt it. Where:
@@ -16993,12 +16998,25 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   designed, NF deviation.
 - **What stays synchronous** (confirmed before the next action): trades,
   mail (sending, taking, cash on delivery), the marketplace, vendor buy, sell
-  and repair, every spend of currency, crafting and salvage, quest turn-ins
-  (one transaction with their rewards), bag moves and splits, the guild bank
+  and repair, every other spend of currency, crafting and salvage, bag moves and splits, the guild bank
   and the guild registration fee. Each first waits for the character's queued
   writes (`WriteBehind.flush/2`), before it opens its transaction, so it sees
   them and a crash never leaves an item or credits in two places
   (`BezgelorWorld.WriteBehind.NoDuplicateTest`). Status: designed.
+- **Told once it is stored: quest hand-ins.** The zone checks
+  the request, gives the write to the character's writer as one transaction of its own that waits for the disk
+  (`WriteBehind.confirm/4`), and goes on for everyone else. The player is told, and has the reward, when the writer
+  answers. Until then what would change their quests, experience, bags or money waits its turn in the zone, in order
+  (kills, loot, a second hand-in, leaving). A save that fails five times gives and takes nothing, and the player reads
+  "The server could not save this quest. Nothing was given and nothing was taken: please hand it in again." While the
+  database cannot be reached it waits, and a crash of the server then loses what that player earned
+  meanwhile, as it loses what is queued. A save of 1 s and more is logged. A tester's `/c quest finish` still waits
+  in the zone. Where: `BezgelorWorld.Zone.PendingSaves`; test `zone/pending_save_test.exs`. Basis: our choice; the
+  live server's way is not known. Status: designed.
+- **A write is stored once, also when the database's answer is lost.** Every transaction of a writer stores the number
+  of its last job in the character's row of `write_receipts`, and a job whose transaction seemed to fail is tried again only if that
+  number does not cover it. The numbers are of one run of the server. Where: `BezgelorDb.WriteBehind.Receipts`.
+  Status: designed.
 - **What a crash can lose:** a node crash loses the writes still queued: in
   normal operation the last few hundred milliseconds of a character's loot,
   credits, experience and quest progress; under heavy disk contention more,

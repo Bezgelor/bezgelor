@@ -44,6 +44,12 @@ defmodule BezgelorWorld.Progress.Store do
   @callback save_tutorial(integer(), integer()) :: :ok
   @callback delete_tutorials(integer(), integer() | :all) :: :ok
 
+  @doc """
+  Run `fun` (the writes of the reputation a hand-in gave) and take the entry `ref` off what the character is owed, as one
+  (`BezgelorWorld.Progress.Owed`). `{:error, :settled}`, without running it, when that was done before.
+  """
+  @callback settle(character_id :: integer(), ref :: String.t(), (-> term())) :: {:ok, term()} | {:error, term()}
+
   @doc "The configured implementation."
   @spec impl() :: module()
   def impl, do: Application.get_env(:bezgelor_world, :progress_store, BezgelorWorld.Progress.DbStore)
@@ -58,12 +64,17 @@ defmodule BezgelorWorld.Progress.DbStore do
   @behaviour BezgelorWorld.Progress.Store
 
   alias BezgelorDb.{Achievements, Lore, Reputations, Titles}
+  alias BezgelorDb.WriteBehind.Receipts
 
   require Logger
 
   @impl true
   def load(character_id) do
+    # Before the reputations: an entry settled in between is then found settled, not missing from both.
+    owed = Receipts.owed(character_id)
+
     %{
+      owed: owed,
       achievements:
         for a <- Achievements.list(character_id) do
           %{achievement_id: a.achievement_id, data0: a.data0, data1: a.data1, date_completed: a.date_completed}
@@ -110,6 +121,13 @@ defmodule BezgelorWorld.Progress.DbStore do
   @impl true
   def delete_reputation(character_id, faction_id),
     do: safely("delete reputation", fn -> Reputations.delete(character_id, faction_id) end)
+
+  @impl true
+  def settle(character_id, ref, fun) do
+    Receipts.settle(character_id, ref, fun)
+  rescue
+    error -> {:error, Exception.message(error)}
+  end
 
   @impl true
   def completed_by_others?(character_id, achievement_id) do
@@ -186,6 +204,9 @@ defmodule BezgelorWorld.Progress.MemoryStore do
     :ets.delete(@table, character_id)
     :ok
   end
+
+  @impl true
+  def settle(_character_id, _ref, fun), do: {:ok, fun.()}
 
   @impl true
   def load(character_id) do

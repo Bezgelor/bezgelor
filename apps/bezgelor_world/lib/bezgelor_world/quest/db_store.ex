@@ -9,8 +9,9 @@ defmodule BezgelorWorld.Quest.DbStore do
   character's writer persists in order, retrying a failed write. A quest
   state and the experience are "latest value" writes (keys `{:quest, id}` and
   `:experience`), so a burst of kills writes the last value once. Inside a
-  turn-in's transaction (`Zone.PlayerQuests`, `:quest_tx`) every write is
-  synchronous, after the queued ones, so the transaction can roll it back.
+  turn-in's transaction (`Zone.PlayerQuests`, `:quest_tx`; it runs on the
+  character's writer, `Zone.PendingSaves`) every write is made at once, after
+  the queued ones, so the transaction can roll it back.
   `load/1` waits for the queued writes first (a zone change reloads the quest
   log from here).
   """
