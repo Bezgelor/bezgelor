@@ -168,7 +168,7 @@ class May(unittest.TestCase):
             gen.client, gen.captured.load = client, load
         self.assertEqual(dict(got), {1: [9, 7], 2: [8, 11], 4: [11]})
 
-    def test_who_holds_a_drawn_weapon_does_not(self):
+    def test_who_holds_a_drawn_weapon_gestures_seldom(self):
         def unit_of(creature, *stats):
             return {'creature_id': creature, 'stat_overrides': [{'stat_id': i, 'value': v} for i, v in stats]}
         spawns = [unit_of(1, (15, 1.0)), unit_of(1, (0, 0.0), (15, 0.0)), unit_of(2, (15, 1.0)), unit_of(3, (15, 0.0)), unit_of(4),
@@ -180,7 +180,7 @@ class May(unittest.TestCase):
         finally:
             gen.captured.load = load
         self.assertEqual(got, {1})
-        self.assertEqual(gen.Who(rules({1: row()}), armed={1}).never(unit(1)), 'a weapon or a tool in the hand')
+        self.assertEqual(gen.seldom(('folk, race 70', {'gap_ms': 8000, 'emotes': [[75, 100]]})), ('folk, race 70, armed', {'gap_ms': 45000, 'emotes': [[75, 100]]}))
 
     def test_who_is_always_on_a_round_has_no_row(self):
         who = gen.Who(rules({1: row(), 2: row()}))
@@ -189,7 +189,7 @@ class May(unittest.TestCase):
 
 
 class TheFile(unittest.TestCase):
-    KEY = r'(folk|people), race \d+|creature \d+'
+    KEY = r'(folk|people), race \d+(, armed)?|creature \d+'
 
     def test_no_key_holds_a_name(self):
         keys = gen.unnamed({'31': 'name Hill Watchman, race 69', '7': 'name Hill Watchman, race 69', '5': 'folk, race 70'})
@@ -199,7 +199,7 @@ class TheFile(unittest.TestCase):
         for key in json.loads(text)['pools']:
             self.assertRegex(key, '^(%s)$' % self.KEY)
         words = set(re.findall(r'[A-Za-z_]+', text))
-        self.assertEqual(words, {'range_m', 'pools', 'creatures', 'creature', 'gap_ms', 'emotes', 'folk', 'people', 'race'})
+        self.assertEqual(words, {'range_m', 'pools', 'creatures', 'creature', 'gap_ms', 'emotes', 'folk', 'people', 'race', 'armed'})
 
     # Read by hand in the first version of the file: wounded on the ground, caged, tortured, kneeling, eating, at work,
     # carrying, aiming, crouching, boxing, on the shooting range, on parade, in a film, ravenous, writhing, insane, shouting inmates.
@@ -227,9 +227,13 @@ class TheFile(unittest.TestCase):
 
     def test_nobody_read_by_hand_as_out_of_place(self):
         with open(gen.OUT) as f:
-            ids = {i for some in json.load(f)['creatures'].values() for i in some}
+            data = json.load(f)
+        ids = {i for some in data['creatures'].values() for i in some}
         self.assertEqual(self.NEVER & ids, set())
-        self.assertEqual(self.ARMED & ids, set() if gen.ARMED_STAND else self.ARMED)
+        self.assertEqual(self.ARMED & ids, self.ARMED)
+        for pool, some in data['creatures'].items():
+            if pool.endswith(', armed') or self.ARMED & set(some):
+                self.assertEqual(data['pools'][pool]['gap_ms'], gen.ARMED_GAP, pool)
 
     def test_what_is_written(self):
         with open(gen.OUT) as f:

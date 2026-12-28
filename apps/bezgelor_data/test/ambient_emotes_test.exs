@@ -37,10 +37,10 @@ defmodule BezgelorData.AmbientEmotesTest do
     assert length(chosen) > 500
   end
 
-  test "ours are standing gestures with a gap of 8 to 30 s, for players within 80 m" do
+  test "ours are standing gestures with a gap of 8 to 30 s, armed people's 45 s, for players within 80 m" do
     for {id, %{gap_ms: gap, emotes: emotes, within: within}} <- ours() do
       assert within == 80
-      assert gap in 8_000..30_000, "creature #{id}: #{gap}"
+      assert gap in 8_000..30_000 or gap == 45_000, "creature #{id}: #{gap}"
       assert Enum.reject(emotes, fn {emote, _} -> emote in @gestures end) == [], "creature #{id}"
     end
   end
