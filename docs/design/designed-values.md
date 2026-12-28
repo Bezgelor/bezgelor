@@ -2821,15 +2821,16 @@ Within each area the most gameplay-relevant entries come first.
   at a target out of the slash's reach and within Pounce's 25 m, once in its 15 s cooldown. Basis: each
   tier's tooltip names the three spells' effect rows and gives the times; range, cooldown and delays are
   the spells' own. Before, it swung one model attack. The strike takes a slash's place: the next slash is
-  1.25 s after it, which makes three slashes to a strike. On WildStar Logs a slash's first hit came at least 0.9 s after a
-  Tier 0 strike (73 of them, median 1.5 s), and no more than three slashes came between two strikes. A slash
+  1.25 s after it, which makes three slashes to a strike. On WildStar Logs the next slash's first hit came about 1.5 s after a
+  strike (the median at Tiers 1 and 9): never less than 0.9 s after one of Tiers 1, 4, 5 and 8, while at Tier 9 about one
+  in twenty-five came sooner. No more than three slashes came between two strikes. A slash
   right behind the strike began before its hit (400 ms into the animation) and hid it on the client. The hits are
   timed by the model and weapon it copies from its owner. Ours: the strike goes first, at once on reaching
   the target; an attack up to 500 ms late keeps its beat; and a slash never becomes Shred's second hit (38766), which Slash - Base's
   Spell4Thresholds row names. The tooltip's Knockdown is not done. Where: `zone/pets.ex`
   `pet_rotation/1`, `zone/creature_combat.ex` `rotate/3`, `spell/hit_timing.ex` `caster_model/1`,
-  `spell/caster.ex` `threshold_step/4`. Status: derived (spells and times), reference (a slash's beat after the
-  strike), designed (the order).
+  `spell/caster.ex` `threshold_step/4`. Status: derived (spells and times), reference (a pause after a strike),
+  designed (the order, and the 1.25 s after a strike).
 - **The Figment AMP's Figment attacks with "Esper - Figment - Auto Attack - Tier 1" (41906) every
   1000 ms:** the AMP's tooltip (text 364188) says the Figment deals that spell's damage row (94422)
   "per second". Before, it swung its model's attack (Shadow Peep's 4495 and 4496) every 2.5 s. The
@@ -3209,7 +3210,10 @@ Within each area the most gameplay-relevant entries come first.
   float, 1.0 in the kits), per hit and per DoT tick; only player casters. Each hit and each tick is sent as one
   Transference combat log entry (type 15), which the client's FloaterTransference makes the number from. It builds no
   damage object for the type (0x140718120), so a tick cannot be announced, and a plain damage entry shows no number.
-  WildStar Logs has a damage and an equal heal in the same millisecond for each retail tick (70749, 78918).
+  Basis: on WildStar Logs a tick and its heal come in the same millisecond and are equal once overheal is counted
+  (78918, 172 moments). A heal at full health was logged as 0 with all of it as overheal (647 of the 969 heals of
+  79002), so the entry lists it that way. A record holds either all of a player's heals or none (70749 has 134 damage
+  events and no heal), so a tick without one says nothing about the entry.
   Where: `spell/caster.ex` `transfer_heal/3`, `transference_log/6`. Status: designed.
 - **When a Transference lands:** a player's instant row later than its spell's earliest row lands at its own
   delayTime, damage, log entry and heal together (Psychic Frenzy from its fourth tier 200 ms, Nano Virus at its

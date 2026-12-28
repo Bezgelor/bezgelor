@@ -207,12 +207,24 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
     end
   end
 
-  test "a Transference hit by a caster at full health lists no heal" do
-    stalker = player(5)
+  # As the retail servers logged it: amount 0 and all of it overheal.
+  test "a Transference hit by a caster at full health lists its heal as overheal" do
+    assert [%{amount: 0, overheal: overheal}] = transference_heals(player(5))
+    assert overheal > 0
+  end
+
+  test "a Transference's heal is capped at the health its caster misses, and the rest is overheal" do
+    assert [%{amount: 0, overheal: whole}] = transference_heals(player(5))
+    assert whole > 3
+    assert [%{amount: 3, overheal: rest}] = transference_heals(player(5, %{health: 997}))
+    assert rest == whole - 3
+  end
+
+  defp transference_heals(stalker) do
     foe = creature(5.0)
     actions = run(%{spell4_id: @nano_dart, target_id: foe.guid}, stalker, [foe])
     [bin] = for {:server_combat_log, bin} <- packets(actions), entry_type(bin) == 15, do: bin
-    assert decode_transference(bin).heals == []
+    decode_transference(bin).heals
   end
 
   # A player's Transference row later than its spell's earliest row lands at its own delayTime, its damage,

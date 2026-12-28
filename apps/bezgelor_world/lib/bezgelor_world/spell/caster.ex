@@ -9089,7 +9089,8 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # The Transference entry of a hit or a tick (type 15, FloaterTransference in the client): the damage and, for a
-  # player caster, the heal it gives (`transfer_heal/3`), capped at the health the caster misses as it struck. It has no
+  # player caster, the heal it gives (`transfer_heal/3`): the health the caster misses as it struck, and the rest as
+  # overheal. At full health that is all of it, with an amount of 0, as the retail servers logged it. It has no
   # periodic mark; the client's table for it holds none.
   defp transference_log(effect, d, cast_data, caster_unit, dealt, live) do
     amount = transfer_amount(caster_unit, effect, dealt)
@@ -9102,7 +9103,7 @@ defmodule BezgelorWorld.Spell.Caster do
     healed = min(amount, missing)
 
     heals =
-      if healed > 0,
+      if amount > 0,
         do: [%{unit_id: caster_unit.guid, amount: healed, overheal: amount - healed, vital: 0}],
         else: []
 

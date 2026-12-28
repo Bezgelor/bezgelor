@@ -5,8 +5,9 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
 
   The client builds no damage object for the type (factory 0x140718120), so a tick cannot be announced, and it shows no
   number for a plain damage entry (type 3): a tester saw none for Decimate, sent that way. The Transference entry fires
-  its FloaterTransference event, which the FloatText add-on draws. On the retail servers each tick was one damage and
-  one heal of the same amount in the same millisecond (WildStar Logs, spells 70749 and 78918).
+  its FloaterTransference event, which the FloatText add-on draws. On the retail servers a tick's damage and
+  its heal came in the same millisecond, equal once overheal is counted, and a heal at full health was logged as 0 with
+  all of it as overheal (WildStar Logs, spells 78918 and 79002).
   """
   use BezgelorDb.DataCase
 
@@ -39,10 +40,8 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
 
   for spell <- @ticks do
     test "each tick of #{spell} is one Transference entry with the health the foe lost and what it healed", ctx do
-      cast(ctx.zone, ctx.player, {:spell4, unquote(spell)}, ctx.foe)
-      # Hurt only once the DoT is on: the heal is told by what the Stalker misses at the tick.
-      eventually(fn -> creature(ctx.zone, ctx.foe)[:auras] not in [nil, %{}] end)
-      set_player_health(ctx.zone, ctx.player, 1_000)
+      # Hurt once the DoT is on, before its first tick: the heal is told by what the Stalker misses at the tick.
+      cast_then(ctx, unquote(spell), &put_in(&1.entities[ctx.player].health, 1_000))
 
       entries = entries_until_over(ctx)
       lost = @health - creature(ctx.zone, ctx.foe).entity.health
@@ -55,8 +54,30 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
       told = for {15, entry} <- entries, do: entry
       assert Enum.sum(Enum.map(told, & &1.damage)) == lost
       assert Enum.all?(told, &(&1.spell4_id == unquote(spell) and &1.target_id == ctx.foe))
-      assert Enum.all?(told, &(&1.heals == [{ctx.player, &1.damage}])), inspect(told)
+      assert Enum.all?(told, &(&1.heals == [{ctx.player, &1.damage, 0}])), inspect(told)
     end
+  end
+
+  test "at full health a tick's heal is all overheal", ctx do
+    # Hurt at the cast and whole before the first tick: what counts is what the Stalker misses at the tick.
+    set_player_health(ctx.zone, ctx.player, 1_000)
+    cast_then(ctx, hd(@ticks), &put_in(&1.entities[ctx.player].health, &1.entities[ctx.player].max_health))
+
+    told = for {15, entry} <- entries_until_over(ctx), do: entry
+    assert told != [], "no tick was told"
+    assert Enum.all?(told, &(&1.heals == [{ctx.player, 0, &1.damage}])), inspect(told)
+  end
+
+  # Casts `spell` at the foe and changes the zone's state with `fun` as soon as the DoT is on it.
+  defp cast_then(ctx, spell, fun) do
+    look = fn
+      %{zone_creatures: %{creatures: creatures}} -> creatures[ctx.foe][:auras] not in [nil, %{}]
+      _ -> false
+    end
+
+    catch_state(ctx.zone, look, fn true, state -> {:ok, fun.(state)} end, fn ->
+      cast(ctx.zone, ctx.player, {:spell4, spell}, ctx.foe)
+    end)
   end
 
   # The combat log entries until the DoT has left the foe, however long that takes.
@@ -84,9 +105,9 @@ defmodule BezgelorWorld.Combat.TransferenceTickTest do
         {:ok, unit, r} = PacketReader.read_uint32(r)
         {:ok, amount, r} = PacketReader.read_uint32(r)
         {:ok, _vital, r} = PacketReader.read_bits(r, 5)
-        {:ok, _overheal, r} = PacketReader.read_uint32(r)
+        {:ok, overheal, r} = PacketReader.read_uint32(r)
         {:ok, _absorption, r} = PacketReader.read_uint32(r)
-        {{unit, amount}, r}
+        {{unit, amount, overheal}, r}
       end)
 
     {:ok, _caster, r} = PacketReader.read_uint32(r)

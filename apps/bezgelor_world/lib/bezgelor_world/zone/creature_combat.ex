@@ -1393,8 +1393,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   # One tick of a rotation in reach: the strike when it is due, else the slash. The strike takes a slash's place: the next
-  # slash is a beat after it, as on the retail servers (WildStar Logs, 73 strikes of Clone: at least 0.9 s, 1.5 s in the
-  # middle). Its hit lands 400 ms into its animation, and a slash right behind it cut both short on the client.
+  # slash is a beat after it (designed; on the retail servers it came about 1.5 s after, WildStar Logs). Its hit lands
+  # 400 ms into its animation, and a slash right behind it cut both short on the client.
   defp rotate(%{pet_rotation: rotation} = c, target_guid, now) do
     cond do
       now >= (Map.get(c, :next_strike_at) || now) ->
