@@ -305,8 +305,8 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
                     stands_new[world].append([*row, reason])
             if n % 25 == 0:
                 print('%d of %d areas, %s' % (n + 1, len(boxes), dict(why)), file=sys.stderr, flush=True)
-    for path, error in sorted(bad)[:20]:
-        print('not read: %s: %s' % (path, error), file=sys.stderr)
+    for name, error in sorted({(u.name, str(u.why)) for u in bad})[:20]:
+        print('not read: %s: %s' % (name, error), file=sys.stderr)
     print(why.most_common(), file=sys.stderr)
     for w in worlds:
         out[w], stands_new[w] = settle(out[w], stands_new[w], others[w], lambda r: rules.body({'creature': r[0]}))
