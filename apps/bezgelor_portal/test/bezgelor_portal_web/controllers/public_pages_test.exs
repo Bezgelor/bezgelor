@@ -202,6 +202,12 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       assert by_name["Human"] == ["Warrior", "Engineer", "Esper", "Medic", "Stalker", "Spellslinger"]
       assert by_name["Cassian"] == by_name["Human"]
     end
+
+    test "the pairs that need the add-on (BezgelorData.AddedCreations) are not on the page" do
+      by_name = Map.new(Races.all(), &{&1.name, &1.classes})
+      assert by_name["Chua"] == ["Warrior", "Engineer", "Esper", "Medic", "Spellslinger"]
+      assert by_name["Draken"] == ["Warrior", "Stalker", "Spellslinger"]
+    end
   end
 
   describe "dungeons page" do
