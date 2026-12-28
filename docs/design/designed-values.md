@@ -7675,6 +7675,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   visual and three RavelSignals) belongs to the quest but nothing links it, so it is
   not cast. The cheer, its delay and the 1.5-unit trap radius are our choices. Where:
   `zone/instance.ex` `passed_unit_spent/5`, `captive_freed/4`. Status: designed.
+- **An Eldan Energy Shard bursts as it is taken** (2026-12-28, #2483, "Tresayne's Late Arrival" 7759, objective 18016).
+  The shard (58900) a player passes through is dead for that player's client (ServerEntityDeathState) and is hidden from
+  that player alone 1,000 ms later. Basis: in a recording of the live quest
+  (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1424, 23:44 to 24:01) each of the five bursts into light cubes as it
+  counts, the last one too, the cubes are gone 0.7 s later and that shard is not seen again; the client's tables say what
+  bursts it: the one row of the shard's own Creature2ActionSet (3914) is "SFX on Death" (event 1, VisualEffect 43699), and
+  its model's Default_Death lasts 667 ms. Of the 17 units a player passes through, five have an action set, and only this
+  one has a row for death. The delay is that animation and a third of a second for the packet's way, our choice; the
+  shard that ends the step, whose gate (prerequisite 28688) closes with it, stays that long too. Where:
+  `quest/objective_rules.ex` `bursting_unit?/1`, `zone/instance.ex` `passed_unit_spent/5`. Status: reference (that it
+  bursts and goes), derived (how), designed (the 1,000 ms).
 - **A checklist objective's progress is a bitmask on the wire** (reports 20
   and 21, "Lighting the Way" 6780): for QuestObjectiveType 10, 13, 14 and 18
   the client keeps the progress as one bit per unit, the unit's

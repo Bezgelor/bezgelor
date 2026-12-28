@@ -215,13 +215,14 @@ defmodule BezgelorWorld.Zone.TresayneShardsTest do
       unit_id
     end
 
-    # The units the zone takes from the player's view within the next `ms`.
+    # The units the zone takes from the player's view within the next `ms` (one both used up and out by its gate is told twice).
     defp hidden_within(ms, acc \\ [], from \\ System.monotonic_time(:millisecond)) do
       receive do
         {:connection_message, {:hide_creature, unit_id}} ->
           hidden_within(ms, [unit_id | acc], from)
       after
-        max(0, from + ms - System.monotonic_time(:millisecond)) -> Enum.reverse(acc)
+        max(0, from + ms - System.monotonic_time(:millisecond)) ->
+          acc |> Enum.reverse() |> Enum.uniq()
       end
     end
   end
