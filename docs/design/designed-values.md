@@ -13456,7 +13456,8 @@ messages; everything below is ours.
   scanbot hovering beside the scanned unit and a glow on the unit while it scans. Now, for the scan,
   the bot holds a spot 3 m from the unit on the player's side, at the higher of the unit's and the
   player's height (a unit's origin can lie in the ground; inside every
-  profile's scanAOERange: 4, 6 or 20 m), and once it is within scanAOERange (checked at the scan's
+  profile's scanAOERange: 4, 6 or 20 m; it goes to within 1 m of that spot, not the 5 m at which a pet follows its owner,
+  or it would not set out at all for an owner 6 to 8 m from the unit), and once it is within scanAOERange (checked at the scan's
   start and each 1 s tick) it casts Spell4 45403 "Scientist Scanbot Scan" at the unit, sent to the
   players within 200 m of the bot as a cast with no effect: ServerSpellStart, then at the scan's end
   ServerSpellGo on the unit and ServerSpellFinish (a dismissed bot's cast gets only the Finish). The
