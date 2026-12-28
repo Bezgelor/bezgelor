@@ -283,6 +283,7 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_sap_vital 0x1E
   # SapVital dataBits00: Health.
   @vital_health 1
+  @vital_shield 3
   @effect_damage_shields 0x8A
   @effect_damage 0x08
   # Heal (Spell.SupportEffects): a cast's damage or heal effect that selected no target is logged.
@@ -7974,11 +7975,15 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # Transference (5, the Stalker's Nano Virus): Damage that heals the caster by what it did times dataBits05 (a float,
+  # Transference (5, the Stalker's Nano Virus): Damage that restores its caster by what it did times dataBits05 (a float,
   # 1.0; `drains/3`); periodic rows too (the DoT's ticks heal). Designed: NexusForever has no handler. The direct hit's
   # combat log is the client's Transference entry; a tick's is a Damage entry and a Heal entry.
-  defp apply_effect(@effect_transference, effect, effect_id, t, index, spell4, caster_unit, opts, acc),
-    do: apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc)
+  defp apply_effect(@effect_transference, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
+    {_targets, before, _proxies} = acc
+    # (what its hits on earlier targets restored counts: each entry says what this hit gives)
+    opts = Keyword.put(opts, :drain_to, restored_by(caster_unit, before))
+    apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc)
+  end
 
   defp apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {targets, actions, proxies} = acc
@@ -8813,11 +8818,13 @@ defmodule BezgelorWorld.Spell.Caster do
         :combat_level,
         :health,
         :max_health,
+        :shield,
+        :max_shield,
         :threat_transfers,
         :personal_mods
       ])
       |> Map.put(:properties, properties),
-      Map.take(effect, [:id, :effectType, :threatMultiplier, :dataBits05]),
+      Map.take(effect, [:id, :effectType, :threatMultiplier, :dataBits01, :dataBits05]),
       %{id: spell4.id}
     }
   end
@@ -8832,6 +8839,8 @@ defmodule BezgelorWorld.Spell.Caster do
       :properties,
       :health,
       :max_health,
+      :shield,
+      :max_shield,
       :threat_transfers,
       :personal_mods,
       :pvp_team,
@@ -8866,7 +8875,8 @@ defmodule BezgelorWorld.Spell.Caster do
     {_damage, _dealt, actions} =
       hit_actions(victim, caster, effect, spell4, d, source,
         defer_hit: true,
-        announce_cast_id: hit.announce_cast_id
+        announce_cast_id: hit.announce_cast_id,
+        drain_to: opts[:drain_to]
       )
 
     actions
@@ -8900,6 +8910,8 @@ defmodule BezgelorWorld.Spell.Caster do
     periodic? = Keyword.get(opts, :periodic, false)
     deferred? = Keyword.get(opts, :defer_hit, false)
     announce_cast_id = opts[:announce_cast_id]
+    # The caster with the health and shield it has now, where they are known.
+    drain_to = opts[:drain_to] || caster_unit
 
     packets =
       cond do
@@ -8909,8 +8921,8 @@ defmodule BezgelorWorld.Spell.Caster do
           [announce_effect_result(announce_cast_id, effect.id, victim.guid, result) | multi_log(d, cast_data)]
 
         not periodic? and Map.get(effect, :effectType) == @effect_transference ->
-          [transference_log(d, cast_data, caster_unit, drains) | multi_log(d, cast_data)] ++
-            multi_drain_log(caster_unit, spell4, drains)
+          [transference_log(d, cast_data, drain_to, drains) | multi_log(d, cast_data)] ++
+            multi_drain_log(drain_to, spell4, drains)
 
         periodic? or deferred? or Map.get(effect, :effectType) not in @client_hit_results ->
           log =
@@ -8998,14 +9010,14 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # The Transference entry of a direct hit: the damage and, for a player caster, the heal the hit gives (`drains/3`):
-  # the health the caster misses as it struck, and the rest as overheal. At full health that is all of it, with an
-  # amount of 0, as the retail servers logged it.
-  defp transference_log(d, cast_data, caster_unit, {amount, _multi} = drains) do
+  # what the caster misses of the vital as it struck, and the rest as overheal. At full health that is all of it, with
+  # an amount of 0, as the retail servers logged it.
+  defp transference_log(d, cast_data, caster_unit, {vital, amount, _multi} = drains) do
     {{healed, overheal}, _multi} = drain_split(caster_unit, drains)
 
     heals =
       if amount > 0,
-        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: overheal, vital: @vital_health}],
+        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: overheal, vital: vital}],
         else: []
 
     log =
@@ -9178,7 +9190,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # What a Transference's hit and its Multi-Hit each heal their player caster: all that the hit did to the target, to its
   # health, its shield and its absorb, without the overkill, times dataBits05 (a float, 1.0), rounded down. No other
-  # effect drains.
+  # effect drains. dataBits01 says what it restores: 1 the health, 2 the shield (Energy Siphon 82335 and three more
+  # rows), which are the Vitals 1 and 3. `{vital, hit, multi}`.
+  @drains_to_shield 2
   defp drains(%{type: :player}, %{effectType: @effect_transference} = effect, d) do
     ratio =
       case <<Map.get(effect, :dataBits05, 0) || 0::unsigned-32>> do
@@ -9197,22 +9211,41 @@ defmodule BezgelorWorld.Spell.Caster do
         _ -> 0
       end
 
-    {drain.(d, d.shield_absorb_amount), multi}
+    vital = if Map.get(effect, :dataBits01) == @drains_to_shield, do: @vital_shield, else: @vital_health
+    {vital, drain.(d, d.shield_absorb_amount), multi}
   end
 
-  defp drains(_caster, _effect, _d), do: {0, 0}
+  defp drains(_caster, _effect, _d), do: {@vital_health, 0, 0}
 
-  # Each drain as {healed, overheal}, by the health the caster misses as it struck: the Multi-Hit's gets what the hit's
-  # has left. The zone caps the heal itself (`Zone.Instance` heal_player).
-  defp drain_split(caster, {main, multi}) do
-    missing = max((Map.get(caster, :max_health) || 0) - (Map.get(caster, :health) || 0), 0)
+  # Each drain as {healed, overheal}, by what the caster misses of the vital as it struck: the Multi-Hit's gets what the
+  # hit's has left. The zone caps the heal itself (`Zone.Instance` heal_player, `Zone.PlayerResources.heal_shield/3`).
+  defp drain_split(caster, {vital, main, multi}) do
+    {has, most} = if vital == @vital_shield, do: {:shield, :max_shield}, else: {:health, :max_health}
+    missing = max((Map.get(caster, most) || 0) - (Map.get(caster, has) || 0), 0)
     healed = min(main, missing)
     more = min(multi, missing - healed)
     {{healed, main - healed}, {more, multi - more}}
   end
 
-  defp drain_heal(_caster, {main, multi}) when main + multi <= 0, do: []
-  defp drain_heal(caster, {main, multi}), do: [{:heal, caster.guid, main + multi}]
+  # The shield goes up as by any shield heal, a broken one too, and its reboot time runs on.
+  defp drain_heal(_caster, {_vital, main, multi}) when main + multi <= 0, do: []
+  defp drain_heal(caster, {@vital_shield, main, multi}), do: [{:heal_shield, caster.guid, main + multi}]
+  defp drain_heal(caster, {_vital, main, multi}), do: [{:heal, caster.guid, main + multi}]
+
+  # The unit with what `actions`, those of its cast so far, restore to it, the hits still to land with them.
+  defp restored_by(%{guid: guid} = unit, actions) do
+    Enum.reduce(actions, unit, fn
+      {:heal, ^guid, amount}, unit -> restored(unit, :health, :max_health, amount)
+      {:heal_shield, ^guid, amount}, unit -> restored(unit, :shield, :max_shield, amount)
+      {:impact, _ms, _target, landed, _blocked}, unit -> restored_by(unit, landed)
+      _action, unit -> unit
+    end)
+  end
+
+  defp restored(unit, has, most, amount) do
+    now = Map.get(unit, has) || 0
+    Map.put(unit, has, min(now + amount, max(Map.get(unit, most) || 0, now)))
+  end
 
   # A tick's own entry holds no heal, so its drain is a CombatLogHeal, which the client shows as a heal number.
   defp tick_drain_log(caster, spell4, drains) do
@@ -9222,8 +9255,9 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # The Multi-Hit's drain, after its damage: the client's CombatLogMultiHeal (type 13).
-  defp multi_drain_log(_caster, _spell4, {_main, multi}) when multi <= 0, do: []
+  # The Multi-Hit's drain, after its damage: the client's CombatLogMultiHeal (type 13). It names no vital, and a shield's
+  # is no HealShields entry either: WildStar Logs, which tells those apart, has none among Energy Siphon's.
+  defp multi_drain_log(_caster, _spell4, {_vital, _main, multi}) when multi <= 0, do: []
 
   defp multi_drain_log(caster, spell4, drains) do
     {_main, {healed, overheal}} = drain_split(caster, drains)

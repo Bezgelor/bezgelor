@@ -7241,6 +7241,19 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The player a landing Transference (effect type 5) restores, with its health and shield as they are now: other hits
+  # may have come in since the cast.
+  defp drain_to(state, %{effect: %{effectType: 5}, caster: %{guid: guid} = caster}) do
+    with %{} = info <- state.player_info[guid], %Entity{} = entity <- state.entities[guid] do
+      {shield, max_shield} = PlayerResources.shield_values(info)
+      Map.merge(caster, %{health: entity.health, max_health: entity.max_health, shield: shield, max_shield: max_shield})
+    else
+      _ -> nil
+    end
+  end
+
+  defp drain_to(_state, _hit), do: nil
+
   # A forced deflect leaves :avoided. Even after the roll, a creature can refuse
   # damage, so keep the grant with the hit until the zone accepts it.
   defp resolve_impact_actions(state, [{:on_hit, cast_id} | landed]) do
@@ -7260,7 +7273,7 @@ defmodule BezgelorWorld.Zone.Instance do
             []
 
           victim ->
-            opts = [now: at] ++ live_damage_auras(state, hit.caster.guid)
+            opts = [now: at, drain_to: drain_to(state, hit)] ++ live_damage_auras(state, hit.caster.guid)
 
             victim
             |> Caster.resolve_hit(hit, opts)

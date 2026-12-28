@@ -187,8 +187,8 @@ defmodule BezgelorWorld.Combat.LifestealTest do
   end
 
   # Nano Virus's damage over time (Spell4 70744): a Transference, dataBits05 the share it heals.
-  defp transference_tick(target) do
-    caster = attacker(:player, nil)
+  defp transference_tick(target, type \\ :player) do
+    caster = attacker(type, nil)
 
     drain = %{
       effect_unique_id: 8,
@@ -258,6 +258,12 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     actions = transference_tick(victim(health: 10))
     assert dealt(actions) == 10
     assert heals(actions) == [10]
+  end
+
+  test "a creature's Transference tick heals nothing" do
+    actions = transference_tick(victim(), :creature)
+    assert dealt(actions) > 0
+    refute Enum.any?(actions, &(elem(&1, 0) in [:heal, :heal_shield]))
   end
 
   defp periodic_damage_amounts(bin) do

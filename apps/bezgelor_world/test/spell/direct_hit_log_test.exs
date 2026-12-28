@@ -387,25 +387,104 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
       assert %{amount: 1, overheal: rest} = drain(nearly, unquote(spell4), foe).multi_heal
       assert rest == more - 1
 
+      # The Multi-Hit's overkill does not heal: the foe has half of its damage left.
+      left = div(extra, 2)
+      dying = drain(multi, unquote(spell4), %{foe | health: main + left})
+      assert dying.multi_damage == extra
+      assert %{amount: healed, overheal: 0} = dying.multi_heal
+      assert healed == trunc(left * unquote(share))
+      assert dying.healed == own + healed
+
       # An absorb's part of the Multi-Hit heals too.
       assert %{multi_damage: 0, multi_heal: %{amount: ^more}} =
                drain(multi, unquote(spell4), absorbing(foe, 1_000_000))
     end
   end
 
+  # Energy Siphon (the shield rune's proc): dataBits01 2, "heal your shields for the same amount" (text 702703). On
+  # WildStar Logs its heal is overheal when the shield is full (385 heals with health missing) and none at full health
+  # with shield missing (276).
+  @energy_siphon 82_335
+  test "Energy Siphon restores its caster's shield, not health, up to the shield's maximum" do
+    foe = creature(5.0)
+    hurt = player(5, %{health: 500, shield: 100, max_shield: 5_000})
+
+    assert %{entry: %{damage: total, heals: [heal]}, healed: 0, shielded: total} = drain(hurt, @energy_siphon, foe)
+    assert total > 3
+    # The Vital ShieldCapacity (3 in the client's CodeEnumVital; 2 is Breath).
+    assert heal == %{unit: hurt.guid, amount: total, vital: 3, overheal: 0, absorption: 0}
+
+    # A broken shield too, as any shield heal.
+    assert %{shielded: ^total, healed: 0} = drain(%{hurt | shield: 0}, @energy_siphon, foe)
+
+    assert %{entry: %{heals: [%{amount: 3, vital: 3, overheal: rest}]}} =
+             drain(%{hurt | shield: 4_997}, @energy_siphon, foe)
+
+    assert rest == total - 3
+
+    assert %{entry: %{heals: [%{amount: 0, vital: 3, overheal: ^total}]}, healed: 0} =
+             drain(%{hurt | shield: 5_000}, @energy_siphon, foe)
+  end
+
+  test "Energy Siphon's Multi-Hit restores the shield too, from what the hit's part leaves" do
+    foe = creature(5.0)
+    caster = player(5, %{health: 500, shield: 100, max_shield: 5_000})
+    multi = %{caster | properties: Map.merge(caster.properties, %{154 => 1.0, 112 => 0.3, 29 => 0.0, 60 => 0.0})}
+
+    assert %{entry: %{damage: main}, types: [15, 6, 13], healed: 0} = hit = drain(multi, @energy_siphon, foe)
+    extra = hit.multi_damage
+    assert extra > 1
+    assert hit.shielded == main + extra
+    # (not HealShields: the logs' 105 such heals with an amount came from an entry of another type)
+    assert %{amount: ^extra, overheal: 0, effect_type: 0x0A} = hit.multi_heal
+
+    nearly = %{multi | shield: multi.max_shield - main - 1}
+    assert %{amount: 1, overheal: rest} = drain(nearly, @energy_siphon, foe).multi_heal
+    assert rest == extra - 1
+  end
+
+  # Designed: only players drain. (On WildStar Logs creatures' Transferences healed them too.)
+  test "a creature's Transference deals its damage and heals nothing" do
+    foe = creature(5.0)
+    actions = run(%{spell4_id: 60_357, target_id: foe.guid}, player(5, %{health: 500}), [foe])
+    # The Stalker's hit as it lands, then the same one struck by a creature.
+    [hit] = for {:impact, _, _, landed, _} <- actions, {:resolve_hit, _, hit} <- landed, do: hit
+
+    [healed, bare] =
+      for type <- [:player, :creature] do
+        landed = Caster.resolve_hit(foe, put_in(hit.caster.type, type))
+        [entry] = for {:to_all, :server_combat_log, bin} <- landed, entry_type(bin) == 15, do: decode_transference(bin)
+        {entry.damage, length(entry.heals), Enum.count(landed, &(elem(&1, 0) in [:heal, :heal_shield]))}
+      end
+
+    assert {damage, 1, 1} = healed
+    assert damage > 0
+    assert bare == {damage, 0, 0}
+  end
+
+  # Each foe's line is capped at the health the foes before it left missing.
+  test "the heals of a Transference on several foes add up to the health its caster gains" do
+    foes = for n <- 0..1, do: %{creature(3.0 + n) | guid: creature(5.0).guid + n}
+    caster = player(3, %{health: 500})
+    lines = &drain_lines(&1, 55_377, foes)
+
+    assert [%{amount: first, overheal: 0}, %{amount: second, overheal: 0}] = lines.(caster)
+    assert first > 1 and second > 2
+
+    nearly = %{caster | health: caster.max_health - first - 1}
+    assert [%{amount: ^first, overheal: 0}, %{amount: 1, overheal: rest}] = lines.(nearly)
+    assert rest == second - 1
+  end
+
+  defp drain_lines(caster, spell4, [foe | _] = foes) do
+    actions = run(%{spell4_id: spell4, target_id: foe.guid}, caster, foes)
+
+    for {:server_combat_log, bin} <- packets(actions), entry_type(bin) == 15, heal <- decode_transference(bin).heals, do: heal
+  end
+
   # One Transference hit of `spell4` on `foe`, landed: its log entries, their types in order, and the health it gives.
   defp drain(caster, spell4, foe) do
-    actions =
-      %{spell4_id: spell4, target_id: foe.guid}
-      |> run(caster, [foe])
-      |> Enum.flat_map(fn
-        {:impact, _ms, _guid, landed, _blocked} -> landed
-        action -> [action]
-      end)
-      |> Enum.flat_map(fn
-        {:resolve_hit, _guid, hit} -> Caster.resolve_hit(foe, hit)
-        action -> [action]
-      end)
+    actions = %{spell4_id: spell4, target_id: foe.guid} |> run(caster, [foe]) |> landed(foe)
 
     logs =
       for {:to_all, :server_combat_log, bin} <- actions,
@@ -419,8 +498,22 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
       entry: decode_transference(find.(15)),
       multi_damage: if(bin = find.(6), do: first_amount(bin)),
       multi_heal: if(bin = find.(13), do: decode_heal(bin)),
-      healed: Enum.sum(for {:heal, guid, n} when guid == caster.guid <- actions, do: n)
+      healed: Enum.sum(for {:heal, guid, n} when guid == caster.guid <- actions, do: n),
+      shielded: Enum.sum(for {:heal_shield, guid, n} when guid == caster.guid <- actions, do: n)
     }
+  end
+
+  # The actions with each timed hit's own, settled against `victim`.
+  defp landed(actions, victim) do
+    actions
+    |> Enum.flat_map(fn
+      {:impact, _ms, _guid, landed, _blocked} -> landed
+      action -> [action]
+    end)
+    |> Enum.flat_map(fn
+      {:resolve_hit, _guid, hit} -> Caster.resolve_hit(victim, hit)
+      action -> [action]
+    end)
   end
 
   defp first_amount(bin) do
