@@ -14967,7 +14967,7 @@ defmodule BezgelorWorld.Zone.Instance do
          true <- unit_done?(state, guid, unit_id, creature_id),
          :idle <- own_cast_left(state, unit_id),
          :now <-
-           if(now? or not (PlayerQuests.done_look?(creature_id) or StandingSpells.of(creature_id)),
+           if(now? or not (PlayerQuests.done_look?(creature_id) or StandingSpells.of(creature_id) != nil),
              do: :now,
              else: :later
            ) do
