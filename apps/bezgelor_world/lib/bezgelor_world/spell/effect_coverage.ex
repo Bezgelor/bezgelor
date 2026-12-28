@@ -30,10 +30,10 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
   # Resurrect (the caster offers it to the dead players it hits: it was missing here
   # too, its 20 rows counted as unhandled), AchievementAdvance, GiveItemToPlayer,
   # AddSpell, Disembark, PathXpModify, ModifyRestedXP and PetCastSpell (the zone has the pets cast), and
-  # ProxyLinearAE (Spell.LinearProxy).
+  # ProxyLinearAE (Spell.LinearProxy) and DamageShields (the shield drain).
   @core [0x01, 0x07, 0x08, 0x1A, 0x2A, 0x41, 0x8B, 0x24, 0x06, 0x7D, 0x05, 0x14, 0x4E, 0x7F, 0x26] ++
           [0x16, 0x74, 0x42, 0x6E, 0x7B, 0x88, 0x89, 0x80, 0x21, 0x10, 0x5C, 0x2B, 0x39, 0x84] ++
-          [0x5D, 0x86, 0x6F, 0x13]
+          [0x5D, 0x86, 0x6F, 0x13, 0x8A]
   @fluff 0x11
 
   @doc "Create the counters table. Called from `BezgelorWorld.Application.start/2`."

@@ -1,0 +1,11613 @@
+{
+ "_comment": "The units Settler improvements put up where the client names none: Jabbithole's users' sightings beside each depot, matched to the improvement by kind and name; written by tools/ground_truth/jabbithole_settler_structures.py, do not edit. Read by BezgelorWorld.Path.SettlerStructures after settler_structures.json.",
+ "provenance": "reference",
+ "radius": 40.0,
+ "groups": [
+  {
+   "group_id": 18,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3552.9,
+    -1026.6,
+    -4508.4
+   ],
+   "name": "Guard Outpost",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      3536.5,
+      -1027.3,
+      -4495.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Pioneering League Rifleman",
+     "sighted_at": [
+      3536.5,
+      -1025.0,
+      -4495.5
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 33,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3664.5,
+    -1050.4,
+    -4111.0
+   ],
+   "name": "Jeric's Claim Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      3648.0,
+      -1050.0,
+      -4108.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 39,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3664.5,
+    -1050.4,
+    -4111.0
+   ],
+   "name": "Consumables Vendor",
+   "units": [
+    {
+     "creature_id": 35743,
+     "position": [
+      3675.0,
+      -1050.0,
+      -4110.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Merchant Gideon"
+    }
+   ]
+  },
+  {
+   "group_id": 20,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3352.9,
+    -1048.3,
+    -4062.0
+   ],
+   "name": "Guard Outpost",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      3344.0,
+      -1046.0,
+      -4076.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Pioneering League Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 1432,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3352.9,
+    -1048.3,
+    -4062.0
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      3362.0,
+      -1049.0,
+      -4062.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 164,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5313.3,
+    -893.7,
+    -1942.3
+   ],
+   "name": "Recycling Aurin",
+   "units": [
+    {
+     "creature_id": 21105,
+     "position": [
+      5317.0,
+      -893.0,
+      -1942.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Recycler Valgas Sunsprout"
+    }
+   ]
+  },
+  {
+   "group_id": 150,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5142.3,
+    -908.6,
+    -2014.6
+   ],
+   "name": "Settler Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      5132.0,
+      -908.0,
+      -2017.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 154,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5143.7,
+    -894.2,
+    -2336.6
+   ],
+   "name": "Digital Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      5147.0,
+      -895.0,
+      -2353.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 148,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4615.2,
+    -847.3,
+    -2359.8
+   ],
+   "name": "Recycling Aurin",
+   "units": [
+    {
+     "creature_id": 21105,
+     "position": [
+      4612.0,
+      -846.0,
+      -2353.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Recycler Valgas Sunsprout"
+    }
+   ]
+  },
+  {
+   "group_id": 26,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3330.3,
+    -825.8,
+    -4915.3
+   ],
+   "name": "Cold Weather Farming",
+   "units": [
+    {
+     "creature_id": 58735,
+     "position": [
+      3314.0,
+      -826.0,
+      -4904.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hydro-Grow Sprinkler System"
+    }
+   ]
+  },
+  {
+   "group_id": 1458,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4656.8,
+    -1102.1,
+    -3838.9
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      4658.0,
+      -1102.0,
+      -3847.5
+     ],
+     "sightings": 4,
+     "jabbithole": "Pioneering League Rifleman"
+    },
+    {
+     "creature_id": 43631,
+     "position": [
+      4647.0,
+      -1102.0,
+      -3855.0
+     ],
+     "sightings": 21,
+     "jabbithole": "Mercenary Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 1458,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    4656.8,
+    -1102.1,
+    -3838.9
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      4658.0,
+      -1102.0,
+      -3847.5
+     ],
+     "sightings": 4,
+     "jabbithole": "Pioneering League Rifleman"
+    },
+    {
+     "creature_id": 43631,
+     "position": [
+      4647.0,
+      -1102.0,
+      -3855.0
+     ],
+     "sightings": 21,
+     "jabbithole": "Mercenary Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 1463,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4656.8,
+    -1102.1,
+    -3838.9
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 36243,
+     "position": [
+      4638.0,
+      -1102.0,
+      -3852.0
+     ],
+     "sightings": 1,
+     "jabbithole": "XAS Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1457,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4794.2,
+    -1069.4,
+    -4302.2
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      4794.0,
+      -1069.0,
+      -4295.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Pioneering League Rifleman"
+    },
+    {
+     "creature_id": 43631,
+     "position": [
+      4797.0,
+      -1070.5,
+      -4272.0
+     ],
+     "sightings": 8,
+     "jabbithole": "Mercenary Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 1457,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    4794.2,
+    -1069.4,
+    -4302.2
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      4794.0,
+      -1069.0,
+      -4295.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Pioneering League Rifleman"
+    },
+    {
+     "creature_id": 43631,
+     "position": [
+      4797.0,
+      -1070.5,
+      -4272.0
+     ],
+     "sightings": 8,
+     "jabbithole": "Mercenary Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 92,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4615.0,
+    -938.0,
+    -620.8
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      4616.0,
+      -939.0,
+      -616.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 90,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4626.5,
+    -939.6,
+    -164.1
+   ],
+   "name": "Recycling Aurin",
+   "units": [
+    {
+     "creature_id": 21105,
+     "position": [
+      4619.0,
+      -940.0,
+      -163.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Recycler Valgas Sunsprout"
+    }
+   ]
+  },
+  {
+   "group_id": 97,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4626.5,
+    -939.6,
+    -164.1
+   ],
+   "name": "Grok's Boy's Bikes",
+   "units": [
+    {
+     "creature_id": 21109,
+     "position": [
+      4637.0,
+      -938.0,
+      -161.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Grok's Boy's Westside Bikes"
+    }
+   ]
+  },
+  {
+   "group_id": 91,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5145.5,
+    -941.0,
+    -270.9
+   ],
+   "name": "Recycling Aurin",
+   "units": [
+    {
+     "creature_id": 21105,
+     "position": [
+      5145.0,
+      -940.0,
+      -274.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Recycler Valgas Sunsprout"
+    }
+   ]
+  },
+  {
+   "group_id": 89,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5431.7,
+    -959.9,
+    -461.4
+   ],
+   "name": "Recycling Aurin",
+   "units": [
+    {
+     "creature_id": 21105,
+     "position": [
+      5433.0,
+      -959.0,
+      -463.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Recycler Valgas Sunsprout"
+    }
+   ]
+  },
+  {
+   "group_id": 94,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5202.5,
+    -973.5,
+    15.0
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      5206.0,
+      -973.0,
+      7.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 99,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5202.5,
+    -973.5,
+    15.0
+   ],
+   "name": "Grok's Boy's Bikes",
+   "units": [
+    {
+     "creature_id": 21111,
+     "position": [
+      5199.0,
+      -973.0,
+      25.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Grok's Boy's Southside Bikes"
+    }
+   ]
+  },
+  {
+   "group_id": 101,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5202.5,
+    -973.5,
+    15.0
+   ],
+   "name": "Snowfade Grounds Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      5200.5,
+      -972.5,
+      4.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 93,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5806.1,
+    -939.7,
+    -1088.5
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      5816.0,
+      -940.0,
+      -1085.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 98,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5806.1,
+    -939.7,
+    -1088.5
+   ],
+   "name": "Grok's Boy's Bikes",
+   "units": [
+    {
+     "creature_id": 21110,
+     "position": [
+      5798.0,
+      -939.0,
+      -1093.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Grok's Boy's Eastside Bikes"
+    }
+   ]
+  },
+  {
+   "group_id": 100,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5806.1,
+    -939.7,
+    -1088.5
+   ],
+   "name": "Locus Dawn Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      5796.0,
+      -938.0,
+      -1096.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 123,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2239.6,
+    -982.4,
+    117.3
+   ],
+   "name": "Gold Legion Transport",
+   "units": [
+    {
+     "creature_id": 23076,
+     "position": [
+      2246.0,
+      -981.0,
+      103.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Gold Legion Camp Virtue Transport"
+    }
+   ]
+  },
+  {
+   "group_id": 127,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2239.6,
+    -982.4,
+    117.3
+   ],
+   "name": "Camp Virtue Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      2249.0,
+      -982.1,
+      107.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Mailbox",
+     "sighted_at": [
+      2249.0,
+      -980.0,
+      107.5
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 136,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2239.6,
+    -982.4,
+    117.3
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2238.0,
+      -981.0,
+      102.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 124,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2655.8,
+    -975.6,
+    -222.5
+   ],
+   "name": "Gold Legion Transport",
+   "units": [
+    {
+     "creature_id": 23077,
+     "position": [
+      2661.0,
+      -975.0,
+      -224.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Gold Legion Abandoned XAS Research Site Transport"
+    }
+   ]
+  },
+  {
+   "group_id": 125,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3025.5,
+    -944.2,
+    -790.1
+   ],
+   "name": "Gold Legion Transport",
+   "units": [
+    {
+     "creature_id": 23078,
+     "position": [
+      3031.0,
+      -944.0,
+      -798.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Gold Legion Shatterforce Outpost Transport"
+    }
+   ]
+  },
+  {
+   "group_id": 137,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3025.5,
+    -944.2,
+    -790.1
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      3021.0,
+      -944.0,
+      -781.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 126,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1664.6,
+    -997.7,
+    -225.6
+   ],
+   "name": "Deadrock Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      1659.0,
+      -997.0,
+      -223.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 138,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2101.1,
+    -960.0,
+    -718.6
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2101.0,
+      -959.0,
+      -732.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1285,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3995.8,
+    -968.5,
+    214.8
+   ],
+   "name": "Crafting Vendor",
+   "units": [
+    {
+     "creature_id": 24836,
+     "position": [
+      3995.0,
+      -964.0,
+      242.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1272,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4287.3,
+    -948.2,
+    108.7
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      4278.0,
+      -949.0,
+      104.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1282,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4287.3,
+    -948.2,
+    108.7
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24832,
+     "position": [
+      4274.0,
+      -949.0,
+      102.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1282,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    4287.3,
+    -948.2,
+    108.7
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24835,
+     "position": [
+      4274.0,
+      -949.0,
+      102.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Standard Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2538,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4287.3,
+    -948.2,
+    108.7
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      4296.0,
+      -949.0,
+      102.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 1273,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3871.9,
+    -931.8,
+    -375.1
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      3879.0,
+      -931.0,
+      -374.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1286,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3550.6,
+    -943.7,
+    -459.4
+   ],
+   "name": "Crafting Vendor",
+   "units": [
+    {
+     "creature_id": 24836,
+     "position": [
+      3551.0,
+      -943.0,
+      -465.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1283,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4118.8,
+    -950.1,
+    -571.4
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24832,
+     "position": [
+      4132.0,
+      -950.0,
+      -579.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1283,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    4118.8,
+    -950.1,
+    -571.4
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24835,
+     "position": [
+      4132.0,
+      -950.0,
+      -579.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Standard Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1274,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3970.0,
+    -916.9,
+    -932.5
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      3973.0,
+      -917.0,
+      -932.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1284,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3970.0,
+    -916.9,
+    -932.5
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24832,
+     "position": [
+      3980.0,
+      -916.0,
+      -944.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1284,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    3970.0,
+    -916.9,
+    -932.5
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24835,
+     "position": [
+      3980.0,
+      -916.0,
+      -944.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Standard Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 420,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2413.1,
+    -880.1,
+    -1930.6
+   ],
+   "name": "Hycrest Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      -2417.5,
+      -880.0,
+      -1936.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 454,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2413.1,
+    -880.1,
+    -1930.6
+   ],
+   "name": "Tech Goods Vendor",
+   "units": [
+    {
+     "creature_id": 25209,
+     "position": [
+      -2405.0,
+      -880.0,
+      -1922.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Commodities Broker Rastius"
+    }
+   ]
+  },
+  {
+   "group_id": 413,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2385.0,
+    -923.8,
+    -1463.0
+   ],
+   "name": "Security Turrets",
+   "units": [
+    {
+     "creature_id": 25176,
+     "position": [
+      -2391.0,
+      -922.0,
+      -1435.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Dominion Defense Turret"
+    }
+   ]
+  },
+  {
+   "group_id": 423,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2385.0,
+    -923.8,
+    -1463.0
+   ],
+   "name": "Farmers Market",
+   "units": [
+    {
+     "creature_id": 25161,
+     "position": [
+      -2377.0,
+      -927.0,
+      -1487.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Produce Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 414,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2354.6,
+    -918.5,
+    -1170.3
+   ],
+   "name": "Security Turrets",
+   "units": [
+    {
+     "creature_id": 31889,
+     "position": [
+      -2357.0,
+      -919.0,
+      -1180.0
+     ],
+     "sightings": 9,
+     "jabbithole": "Gold Legion Sentry"
+    },
+    {
+     "creature_id": 25176,
+     "position": [
+      -2349.0,
+      -913.0,
+      -1158.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Dominion Defense Turret"
+    }
+   ]
+  },
+  {
+   "group_id": 418,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2354.6,
+    -918.5,
+    -1170.3
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -2361.0,
+      -918.0,
+      -1177.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 421,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2354.6,
+    -918.5,
+    -1170.3
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 49234,
+     "position": [
+      -2351.0,
+      -919.0,
+      -1179.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Vendbot"
+    },
+    {
+     "creature_id": 25153,
+     "position": [
+      -2363.0,
+      -916.0,
+      -1157.0
+     ],
+     "sightings": 1,
+     "jabbithole": "General Goods Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 425,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2354.6,
+    -918.5,
+    -1170.3
+   ],
+   "name": "Hycrest Stables Transport",
+   "units": [
+    {
+     "creature_id": 25211,
+     "position": [
+      -2345.0,
+      -918.0,
+      -1172.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Camp Reclamation Horse Rancher"
+    }
+   ]
+  },
+  {
+   "group_id": 415,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2095.8,
+    -913.1,
+    -1476.9
+   ],
+   "name": "Security Turrets",
+   "units": [
+    {
+     "creature_id": 31889,
+     "position": [
+      -2095.0,
+      -911.0,
+      -1491.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Gold Legion Sentry"
+    },
+    {
+     "creature_id": 25176,
+     "position": [
+      -2092.0,
+      -911.0,
+      -1515.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Dominion Defense Turret"
+    }
+   ]
+  },
+  {
+   "group_id": 419,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2095.8,
+    -913.1,
+    -1476.9
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -2093.5,
+      -912.0,
+      -1475.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 422,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2095.8,
+    -913.1,
+    -1476.9
+   ],
+   "name": "Farmers Market",
+   "units": [
+    {
+     "creature_id": 25161,
+     "position": [
+      -2080.0,
+      -908.0,
+      -1441.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Produce Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 426,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2095.8,
+    -913.1,
+    -1476.9
+   ],
+   "name": "Hycrest Stables Transport",
+   "units": [
+    {
+     "creature_id": 25212,
+     "position": [
+      -2073.0,
+      -909.0,
+      -1484.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Arvina Farmstead Horse Rancher"
+    }
+   ]
+  },
+  {
+   "group_id": 424,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2423.7,
+    -903.7,
+    -1763.0
+   ],
+   "name": "Hycrest Stables Transport",
+   "units": [
+    {
+     "creature_id": 25210,
+     "position": [
+      -2420.0,
+      -903.0,
+      -1767.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Greenfield Estate Horse Rancher"
+    },
+    {
+     "creature_id": 49971,
+     "position": [
+      -2417.0,
+      -904.0,
+      -1770.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hycrest Equivar"
+    }
+   ]
+  },
+  {
+   "group_id": 2535,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2543.8,
+    -929.6,
+    -1234.8
+   ],
+   "name": "Hydro-Grow Sprinkler",
+   "units": [
+    {
+     "creature_id": 58735,
+     "position": [
+      -2534.0,
+      -929.0,
+      -1253.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hydro-Grow Sprinkler System"
+    }
+   ]
+  },
+  {
+   "group_id": 560,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3006.8,
+    -1036.2,
+    752.4
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      3004.0,
+      -1036.0,
+      758.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 592,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3006.8,
+    -1036.2,
+    752.4
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      3011.0,
+      -1036.0,
+      758.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 595,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3944.3,
+    -909.1,
+    722.8
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26610,
+     "position": [
+      3944.5,
+      -908.0,
+      730.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Basic Eldan Tech Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 595,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    3944.3,
+    -909.1,
+    722.8
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26612,
+     "position": [
+      3944.5,
+      -908.0,
+      730.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Standard Eldan Tech Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 595,
+   "tier": 2,
+   "world_id": 51,
+   "depot": [
+    3944.3,
+    -909.1,
+    722.8
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26615,
+     "position": [
+      3944.5,
+      -908.0,
+      730.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Enhanced Eldan Tech Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 597,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3944.3,
+    -909.1,
+    722.8
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 53246,
+     "position": [
+      3949.0,
+      -908.0,
+      738.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 593,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4168.5,
+    -879.1,
+    1155.5
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      4180.0,
+      -879.0,
+      1162.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 561,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2179.7,
+    -1040.6,
+    1289.6
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      2189.0,
+      -1042.0,
+      1283.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 598,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2179.7,
+    -1040.6,
+    1289.6
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 53246,
+     "position": [
+      2165.0,
+      -1041.0,
+      1285.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 607,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2179.7,
+    -1040.6,
+    1289.6
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      2179.0,
+      -1041.0,
+      1284.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 596,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2463.5,
+    -1039.1,
+    431.6
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26610,
+     "position": [
+      2444.5,
+      -1038.45,
+      425.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Basic Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 596,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    2463.5,
+    -1039.1,
+    431.6
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26612,
+     "position": [
+      2444.5,
+      -1038.45,
+      425.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Standard Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 596,
+   "tier": 2,
+   "world_id": 51,
+   "depot": [
+    2463.5,
+    -1039.1,
+    431.6
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26615,
+     "position": [
+      2444.5,
+      -1038.45,
+      425.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Enhanced Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 599,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2463.5,
+    -1039.1,
+    431.6
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 53246,
+     "position": [
+      2458.0,
+      -1039.0,
+      423.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 594,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2090.5,
+    -1032.0,
+    450.8
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2097.0,
+      -1031.0,
+      451.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 634,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3077.3,
+    -1033.5,
+    822.9
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      3082.0,
+      -1033.0,
+      824.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 636,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3077.3,
+    -1033.5,
+    822.9
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      3084.0,
+      -1033.0,
+      819.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 639,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3961.6,
+    -909.1,
+    744.1
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26616,
+     "position": [
+      3944.5,
+      -908.0,
+      730.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Basic Eldan Tech Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 639,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    3961.6,
+    -909.1,
+    744.1
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26617,
+     "position": [
+      3944.5,
+      -908.0,
+      730.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Standard Eldan Tech Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 639,
+   "tier": 2,
+   "world_id": 51,
+   "depot": [
+    3961.6,
+    -909.1,
+    744.1
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26618,
+     "position": [
+      3944.5,
+      -908.0,
+      730.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Enhanced Eldan Tech Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 641,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3961.6,
+    -909.1,
+    744.1
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 29129,
+     "position": [
+      3949.0,
+      -908.0,
+      738.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 637,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4031.4,
+    -879.1,
+    1278.2
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      4035.0,
+      -879.0,
+      1291.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 635,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2224.2,
+    -1040.7,
+    1330.4
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      2212.0,
+      -1038.0,
+      1334.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 642,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2224.2,
+    -1040.7,
+    1330.4
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 29129,
+     "position": [
+      2236.0,
+      -1040.0,
+      1332.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 651,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2224.2,
+    -1040.7,
+    1330.4
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      2224.0,
+      -1039.0,
+      1334.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 640,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2424.5,
+    -1039.1,
+    419.1
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26616,
+     "position": [
+      2444.5,
+      -1038.45,
+      425.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Basic Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 640,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    2424.5,
+    -1039.1,
+    419.1
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26617,
+     "position": [
+      2444.5,
+      -1038.45,
+      425.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Standard Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 640,
+   "tier": 2,
+   "world_id": 51,
+   "depot": [
+    2424.5,
+    -1039.1,
+    419.1
+   ],
+   "name": "Eldan Tech Vendor",
+   "units": [
+    {
+     "creature_id": 26618,
+     "position": [
+      2444.5,
+      -1038.45,
+      425.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Enhanced Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 643,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2424.5,
+    -1039.1,
+    419.1
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 29129,
+     "position": [
+      2437.5,
+      -1039.0,
+      417.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 638,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2021.3,
+    -1032.0,
+    502.9
+   ],
+   "name": "Digitally Linked Banking Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2021.0,
+      -1031.0,
+      508.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 709,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2022.4,
+    -876.1,
+    -2022.4
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      -2025.0,
+      -876.1,
+      -2015.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor",
+     "sighted_at": [
+      -2025.0,
+      -873.0,
+      -2015.0
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 622,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1516.5,
+    -948.0,
+    -1728.5
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      -1512.0,
+      -947.0,
+      -1729.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1578,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1516.5,
+    -948.0,
+    -1728.5
+   ],
+   "name": "Tech Vendor",
+   "units": [
+    {
+     "creature_id": 38663,
+     "position": [
+      -1511.0,
+      -947.0,
+      -1738.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Freebot Tech Merchant"
+    }
+   ]
+  },
+  {
+   "group_id": 621,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1310.3,
+    -860.3,
+    -2265.6
+   ],
+   "name": "Taxi -  Protostar Transport",
+   "units": [
+    {
+     "creature_id": 26676,
+     "position": [
+      -1279.0,
+      -881.0,
+      -2273.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Protostar Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1581,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -957.5,
+    -834.0,
+    -2343.8
+   ],
+   "name": "Guards for Mondo Zax",
+   "units": [
+    {
+     "creature_id": 38662,
+     "position": [
+      -963.0,
+      -834.3,
+      -2353.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settlement Authority Rifleman",
+     "sighted_at": [
+      -963.0,
+      -831.5,
+      -2353.0
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 681,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5171.9,
+    -935.6,
+    -1807.5
+   ],
+   "name": "Tech Merchant",
+   "units": [
+    {
+     "creature_id": 35069,
+     "position": [
+      -5174.0,
+      -936.0,
+      -1797.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Purveyor Pobex"
+    }
+   ]
+  },
+  {
+   "group_id": 682,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5171.9,
+    -935.6,
+    -1807.5
+   ],
+   "name": "Hillscourge Taxi",
+   "units": [
+    {
+     "creature_id": 35088,
+     "position": [
+      -5165.0,
+      -936.0,
+      -1806.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Hillscourge Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 683,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5171.9,
+    -935.6,
+    -1807.5
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -5172.5,
+      -935.5,
+      -1804.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 696,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4995.0,
+    -963.3,
+    -1853.1
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -4999.0,
+      -963.0,
+      -1856.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 698,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5353.8,
+    -928.5,
+    -1858.3
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -5359.0,
+      -927.0,
+      -1857.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 685,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4741.1,
+    -914.5,
+    -1275.6
+   ],
+   "name": "Quartermaster Merchant",
+   "units": [
+    {
+     "creature_id": 35076,
+     "position": [
+      -4752.0,
+      -913.0,
+      -1284.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Purveyor Pohex"
+    }
+   ]
+  },
+  {
+   "group_id": 685,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    -4741.1,
+    -914.5,
+    -1275.6
+   ],
+   "name": "Quartermaster Merchant",
+   "units": [
+    {
+     "creature_id": 35077,
+     "position": [
+      -4752.0,
+      -913.0,
+      -1284.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Purveyor Pohex"
+    }
+   ]
+  },
+  {
+   "group_id": 686,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4741.1,
+    -914.5,
+    -1275.6
+   ],
+   "name": "Feralplain Taxi",
+   "units": [
+    {
+     "creature_id": 35091,
+     "position": [
+      -4725.0,
+      -914.0,
+      -1276.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Feralplain Testing Range Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 687,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4741.1,
+    -914.5,
+    -1275.6
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -4746.0,
+      -914.0,
+      -1277.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 700,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4830.2,
+    -933.2,
+    -1064.1
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -4823.0,
+      -933.0,
+      -1066.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 702,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4653.4,
+    -913.7,
+    -1297.1
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -4651.0,
+      -913.0,
+      -1303.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 695,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4625.2,
+    -941.1,
+    -1071.5
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -4617.5,
+      -940.5,
+      -1069.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 794,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2009.7,
+    -900.3,
+    -917.1
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      -2010.0,
+      -900.0,
+      -913.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 796,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2009.7,
+    -900.3,
+    -917.1
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -2016.0,
+      -898.0,
+      -939.0
+     ],
+     "sightings": 5,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1744,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2009.7,
+    -900.3,
+    -917.1
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      -2011.0,
+      -899.0,
+      -925.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1745,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1768.0,
+    -939.5,
+    -1207.0
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -1768.0,
+      -939.0,
+      -1203.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 988,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2314.9,
+    -838.1,
+    -1809.9
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      2323.0,
+      -838.0,
+      -1816.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 990,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2314.9,
+    -838.1,
+    -1809.9
+   ],
+   "name": "Bank",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2326.0,
+      -838.0,
+      -1799.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2550,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2314.9,
+    -838.1,
+    -1809.9
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      2302.0,
+      -838.0,
+      -1829.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 999,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2263.1,
+    -687.3,
+    -2485.7
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 49236,
+     "position": [
+      2259.0,
+      -687.0,
+      -2482.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1000,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2263.1,
+    -687.3,
+    -2485.7
+   ],
+   "name": "Wilderrun Trader",
+   "units": [
+    {
+     "creature_id": 49237,
+     "position": [
+      2261.0,
+      -687.0,
+      -2487.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Trader Morningdew"
+    },
+    {
+     "creature_id": 49238,
+     "position": [
+      2253.0,
+      -696.0,
+      -2470.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Trader Reize Maxia"
+    }
+   ]
+  },
+  {
+   "group_id": 2530,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2263.1,
+    -687.3,
+    -2485.7
+   ],
+   "name": "Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      2258.0,
+      -687.0,
+      -2486.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 2126,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1621.3,
+    -909.5,
+    -1904.9
+   ],
+   "name": "Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      1631.5,
+      -909.5,
+      -1900.5
+     ],
+     "sightings": 4,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 2128,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1621.3,
+    -909.5,
+    -1904.9
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 28961,
+     "position": [
+      1641.0,
+      -910.0,
+      -1898.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 2525,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1621.3,
+    -909.5,
+    -1904.9
+   ],
+   "name": "Farmer's Market",
+   "units": [
+    {
+     "creature_id": 59761,
+     "position": [
+      1618.0,
+      -910.0,
+      -1917.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Farmer's Market Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1025,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2685.7,
+    -793.1,
+    -3770.5
+   ],
+   "name": "Lightreach Recycler",
+   "units": [
+    {
+     "creature_id": 31338,
+     "position": [
+      -2669.0,
+      -793.0,
+      -3770.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Lightreach Recycler"
+    }
+   ]
+  },
+  {
+   "group_id": 1026,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -3144.6,
+    -796.3,
+    -3682.7
+   ],
+   "name": "Lightreach Recycler",
+   "units": [
+    {
+     "creature_id": 31338,
+     "position": [
+      -3144.0,
+      -796.0,
+      -3673.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Lightreach Recycler"
+    }
+   ]
+  },
+  {
+   "group_id": 1023,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -3147.4,
+    -807.8,
+    -3323.3
+   ],
+   "name": "Larallen Guards",
+   "units": [
+    {
+     "creature_id": 31383,
+     "position": [
+      -3140.0,
+      -807.0,
+      -3318.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settlement Authority Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 1423,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -3147.4,
+    -807.8,
+    -3323.3
+   ],
+   "name": "Lightreach Recycler",
+   "units": [
+    {
+     "creature_id": 31338,
+     "position": [
+      -3152.0,
+      -807.0,
+      -3324.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Lightreach Recycler"
+    }
+   ]
+  },
+  {
+   "group_id": 1024,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -3619.2,
+    -740.1,
+    -3422.6
+   ],
+   "name": "Larallen Guards",
+   "units": [
+    {
+     "creature_id": 31383,
+     "position": [
+      -3623.0,
+      -739.0,
+      -3419.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settlement Authority Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 1027,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -3619.2,
+    -740.1,
+    -3422.6
+   ],
+   "name": "Lightreach Recycler",
+   "units": [
+    {
+     "creature_id": 31338,
+     "position": [
+      -3619.0,
+      -740.0,
+      -3428.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Lightreach Recycler"
+    }
+   ]
+  },
+  {
+   "group_id": 1014,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1130.8,
+    -903.2,
+    -1406.0
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      1141.0,
+      -902.0,
+      -1397.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1016,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1510.5,
+    -940.8,
+    -2048.3
+   ],
+   "name": "Tasty Veggie Juice",
+   "units": [
+    {
+     "creature_id": 31342,
+     "position": [
+      1509.0,
+      -941.0,
+      -2051.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Tasty Veggie Juice"
+    }
+   ]
+  },
+  {
+   "group_id": 1702,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1199.5,
+    -888.5,
+    -1068.5
+   ],
+   "name": "Consumables Vendor",
+   "units": [
+    {
+     "creature_id": 39548,
+     "position": [
+      -1200.0,
+      -888.0,
+      -1062.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Merchant Balian Froux"
+    },
+    {
+     "creature_id": 39564,
+     "position": [
+      -1193.0,
+      -888.0,
+      -1067.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Johan Desoran"
+    }
+   ]
+  },
+  {
+   "group_id": 1702,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    -1199.5,
+    -888.5,
+    -1068.5
+   ],
+   "name": "Consumables Vendor",
+   "units": [
+    {
+     "creature_id": 39556,
+     "position": [
+      -1200.0,
+      -888.0,
+      -1062.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Merchant Balian Froux"
+    },
+    {
+     "creature_id": 39565,
+     "position": [
+      -1193.0,
+      -888.0,
+      -1067.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Johan Desoran"
+    }
+   ]
+  },
+  {
+   "group_id": 1044,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2243.0,
+    -918.1,
+    -428.0
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      -2242.0,
+      -918.0,
+      -433.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1045,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2243.0,
+    -918.1,
+    -428.0
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -2242.0,
+      -917.0,
+      -422.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1046,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2243.0,
+    -918.1,
+    -428.0
+   ],
+   "name": "Taxi to the Assault on Kel Voreth",
+   "units": [
+    {
+     "creature_id": 31962,
+     "position": [
+      -2239.0,
+      -917.0,
+      -416.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Taxi to the Assault on Kel Voreth"
+    }
+   ]
+  },
+  {
+   "group_id": 1704,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2243.0,
+    -918.1,
+    -428.0
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 39305,
+     "position": [
+      -2237.0,
+      -918.0,
+      -435.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Dominion Soldier"
+    },
+    {
+     "creature_id": 38662,
+     "position": [
+      -2249.0,
+      -911.5,
+      -442.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settlement Authority Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 1704,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    -2243.0,
+    -918.1,
+    -428.0
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 39305,
+     "position": [
+      -2237.0,
+      -918.0,
+      -435.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Dominion Soldier"
+    },
+    {
+     "creature_id": 38662,
+     "position": [
+      -2249.0,
+      -911.5,
+      -442.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settlement Authority Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 1015,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1070.7,
+    -904.8,
+    -1486.6
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      1047.0,
+      -908.0,
+      -1505.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1057,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1778.8,
+    -708.2,
+    -4009.2
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -1768.0,
+      -706.5,
+      -4022.5
+     ],
+     "sightings": 4,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 2371,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1778.8,
+    -708.2,
+    -4009.2
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      -1784.0,
+      -708.0,
+      -4013.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2372,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1778.8,
+    -708.2,
+    -4009.2
+   ],
+   "name": "Tech Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      -1769.0,
+      -708.0,
+      -4012.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1087,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2500.1,
+    -764.0,
+    -2944.7
+   ],
+   "name": "Mistymurk Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -2508.0,
+      -763.0,
+      -2950.0
+     ],
+     "sightings": 6,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1104,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2941.4,
+    -766.9,
+    -2819.7
+   ],
+   "name": "Camp Alpha Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -2940.0,
+      -767.0,
+      -2816.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1082,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -3280.1,
+    -751.1,
+    -2939.9
+   ],
+   "name": "Armor Vendbot",
+   "units": [
+    {
+     "creature_id": 52462,
+     "position": [
+      -3283.0,
+      -750.0,
+      -2935.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Armor Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1082,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    -3280.1,
+    -751.1,
+    -2939.9
+   ],
+   "name": "Armor Vendbot",
+   "units": [
+    {
+     "creature_id": 52463,
+     "position": [
+      -3283.0,
+      -750.0,
+      -2935.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Armor Vendbot Mk. II"
+    },
+    {
+     "creature_id": 33958,
+     "position": [
+      -3283.0,
+      -750.0,
+      -2935.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Armor Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2144,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -3280.1,
+    -751.1,
+    -2939.9
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 47788,
+     "position": [
+      -3262.0,
+      -753.0,
+      -2960.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bio-Mech Transport Technician"
+    },
+    {
+     "creature_id": 34500,
+     "position": [
+      -3262.0,
+      -757.0,
+      -2959.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Taxi Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 1083,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2878.0,
+    -732.4,
+    -2521.7
+   ],
+   "name": "Weapons Vendbot",
+   "units": [
+    {
+     "creature_id": 49234,
+     "position": [
+      -2908.0,
+      -1091.0,
+      -2525.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Vendbot"
+    },
+    {
+     "creature_id": 52460,
+     "position": [
+      -2873.0,
+      -731.0,
+      -2517.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Weapons Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1083,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    -2878.0,
+    -732.4,
+    -2521.7
+   ],
+   "name": "Weapons Vendbot",
+   "units": [
+    {
+     "creature_id": 49234,
+     "position": [
+      -2908.0,
+      -1091.0,
+      -2525.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Vendbot"
+    },
+    {
+     "creature_id": 52461,
+     "position": [
+      -2873.0,
+      -731.0,
+      -2517.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Weapons Vendbot Mk. II"
+    },
+    {
+     "creature_id": 33957,
+     "position": [
+      -2873.0,
+      -731.0,
+      -2517.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Weapons Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2143,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2878.0,
+    -732.4,
+    -2521.7
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 34500,
+     "position": [
+      -2888.0,
+      -740.0,
+      -2538.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Taxi Platform"
+    },
+    {
+     "creature_id": 47789,
+     "position": [
+      -2886.0,
+      -735.0,
+      -2536.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Calidor's Excavation Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1084,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2521.2,
+    -729.3,
+    -2747.2
+   ],
+   "name": "Consumables Vendbot",
+   "units": [
+    {
+     "creature_id": 33256,
+     "position": [
+      -2518.0,
+      -729.0,
+      -2740.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Consumables Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2145,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -2521.2,
+    -729.3,
+    -2747.2
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 47790,
+     "position": [
+      -2533.0,
+      -730.0,
+      -2747.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Webwood Transport Technician"
+    },
+    {
+     "creature_id": 34500,
+     "position": [
+      -2536.0,
+      -735.0,
+      -2749.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Taxi Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 1091,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2154.8,
+    -883.4,
+    -1924.5
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2161.0,
+      -883.0,
+      -1927.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1131,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2154.8,
+    -883.4,
+    -1924.5
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 34010,
+     "position": [
+      2134.0,
+      -920.0,
+      -1894.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hijunga Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1092,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2664.2,
+    -927.7,
+    -2353.2
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 50196,
+     "position": [
+      2685.0,
+      -928.0,
+      -2362.0
+     ],
+     "sightings": 9,
+     "jabbithole": "Caravan Kurg"
+    },
+    {
+     "creature_id": 33335,
+     "position": [
+      2677.0,
+      -927.0,
+      -2343.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sylvan Glade Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1099,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2664.2,
+    -927.7,
+    -2353.2
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      2660.0,
+      -927.0,
+      -2343.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1152,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3218.9,
+    -899.1,
+    -2207.0
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 34015,
+     "position": [
+      3211.0,
+      -899.0,
+      -2200.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Shroud Gloom Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 2419,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3218.9,
+    -899.1,
+    -2207.0
+   ],
+   "name": "Armor Vendbot",
+   "units": [
+    {
+     "creature_id": 52462,
+     "position": [
+      3218.0,
+      -899.0,
+      -2212.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Armor Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2419,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    3218.9,
+    -899.1,
+    -2207.0
+   ],
+   "name": "Armor Vendbot",
+   "units": [
+    {
+     "creature_id": 52459,
+     "position": [
+      3218.0,
+      -899.0,
+      -2212.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Armor Vendbot Mk. II"
+    },
+    {
+     "creature_id": 52455,
+     "position": [
+      3218.0,
+      -899.0,
+      -2212.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Armor Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1138,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2624.1,
+    -953.8,
+    -1671.1
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 34014,
+     "position": [
+      2625.0,
+      -952.0,
+      -1683.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Camp Viridian Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1112,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3716.5,
+    -840.1,
+    -2641.3
+   ],
+   "name": "Exile Securitybots",
+   "units": [
+    {
+     "creature_id": 33818,
+     "position": [
+      3707.0,
+      -840.0,
+      -2629.0
+     ],
+     "sightings": 11,
+     "jabbithole": "Exile Securitybots"
+    }
+   ]
+  },
+  {
+   "group_id": 1159,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3716.5,
+    -840.1,
+    -2641.3
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      3723.0,
+      -840.0,
+      -2640.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1160,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3716.5,
+    -840.1,
+    -2641.3
+   ],
+   "name": "Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      3723.0,
+      -840.0,
+      -2634.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1183,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3716.5,
+    -840.1,
+    -2641.3
+   ],
+   "name": "Secured Taxi",
+   "units": [
+    {
+     "creature_id": 34487,
+     "position": [
+      3722.0,
+      -840.0,
+      -2677.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Quarantine Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1073,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4968.9,
+    -910.7,
+    -2676.5
+   ],
+   "name": "Settler Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      4969.0,
+      -909.0,
+      -2687.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1117,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4968.9,
+    -910.7,
+    -2676.5
+   ],
+   "name": "Recycling Aurin",
+   "units": [
+    {
+     "creature_id": 21105,
+     "position": [
+      4967.0,
+      -909.0,
+      -2682.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Recycler Valgas Sunsprout"
+    }
+   ]
+  },
+  {
+   "group_id": 1121,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4447.3,
+    -965.9,
+    -378.1
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -4447.0,
+      -965.0,
+      -368.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1122,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4470.0,
+    -967.8,
+    -136.7
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -4478.0,
+      -967.0,
+      -131.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1139,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4470.0,
+    -967.8,
+    -136.7
+   ],
+   "name": "Consumables Vendbot",
+   "units": [
+    {
+     "creature_id": 33956,
+     "position": [
+      -4475.0,
+      -967.0,
+      -140.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Consumables Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1136,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4913.7,
+    -936.7,
+    -151.5
+   ],
+   "name": "Digitally Linked Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      -4926.0,
+      -936.0,
+      -158.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1148,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4913.7,
+    -936.7,
+    -151.5
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 29129,
+     "position": [
+      -4897.0,
+      -936.0,
+      -158.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 1123,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5174.3,
+    -975.4,
+    12.4
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -5180.0,
+      -976.0,
+      1.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1141,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5174.3,
+    -975.4,
+    12.4
+   ],
+   "name": "Weapons Vendbot",
+   "units": [
+    {
+     "creature_id": 52460,
+     "position": [
+      -5183.0,
+      -975.0,
+      11.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Weapons Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2524,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5174.3,
+    -975.4,
+    12.4
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      -5169.0,
+      -976.0,
+      -8.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 1124,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4727.8,
+    -948.2,
+    263.6
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -4735.0,
+      -948.0,
+      255.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1137,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4727.8,
+    -948.2,
+    263.6
+   ],
+   "name": "Digitally Linked Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      -4727.0,
+      -947.0,
+      258.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1142,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4727.8,
+    -948.2,
+    263.6
+   ],
+   "name": "Armor Vendbot",
+   "units": [
+    {
+     "creature_id": 52462,
+     "position": [
+      -4723.0,
+      -948.0,
+      260.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Armor Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1125,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4358.1,
+    -951.8,
+    300.8
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -4359.0,
+      -951.0,
+      296.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1140,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -4358.1,
+    -951.8,
+    300.8
+   ],
+   "name": "Consumables Vendbot",
+   "units": [
+    {
+     "creature_id": 33956,
+     "position": [
+      -4346.0,
+      -952.0,
+      301.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Consumables Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2420,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2400.8,
+    -936.3,
+    -2439.9
+   ],
+   "name": "Weapon Vendbot",
+   "units": [
+    {
+     "creature_id": 52460,
+     "position": [
+      2395.0,
+      -936.0,
+      -2442.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Weapons Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2420,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    2400.8,
+    -936.3,
+    -2439.9
+   ],
+   "name": "Weapon Vendbot",
+   "units": [
+    {
+     "creature_id": 52458,
+     "position": [
+      2395.0,
+      -936.0,
+      -2442.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Weapons Vendbot Mk. II"
+    },
+    {
+     "creature_id": 52454,
+     "position": [
+      2395.0,
+      -936.0,
+      -2442.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Weapons Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1182,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2562.4,
+    -791.2,
+    -3135.9
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 34486,
+     "position": [
+      2552.0,
+      -795.4,
+      -3115.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Godwood Transport Technician",
+     "sighted_at": [
+      2552.0,
+      -790.0,
+      -3115.0
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 1156,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2022.5,
+    -913.5,
+    -2760.0
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      2021.0,
+      -913.0,
+      -2754.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1157,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2132.9,
+    -935.7,
+    -2476.2
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      2137.0,
+      -934.0,
+      -2479.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1162,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3562.1,
+    -844.2,
+    -2642.0
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      3558.0,
+      -844.0,
+      -2641.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1163,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3573.2,
+    -840.1,
+    -2475.9
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      3567.0,
+      -840.0,
+      -2475.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1235,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5514.3,
+    -1005.0,
+    -3046.0
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      5506.0,
+      -1004.0,
+      -3046.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1199,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5081.3,
+    -874.1,
+    -3201.0
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      5074.0,
+      -874.0,
+      -3200.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1219,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5081.3,
+    -874.1,
+    -3201.0
+   ],
+   "name": "Consumables Vendor",
+   "units": [
+    {
+     "creature_id": 34556,
+     "position": [
+      5075.0,
+      -873.0,
+      -3208.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Consumables Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1202,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4780.9,
+    -895.0,
+    -3044.6
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      4780.0,
+      -894.0,
+      -3049.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1221,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4780.9,
+    -895.0,
+    -3044.6
+   ],
+   "name": "Consumables Vendor",
+   "units": [
+    {
+     "creature_id": 34556,
+     "position": [
+      4788.0,
+      -896.0,
+      -3046.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Consumables Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1222,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4866.3,
+    -921.4,
+    -3524.7
+   ],
+   "name": "Consumables Vendor",
+   "units": [
+    {
+     "creature_id": 34556,
+     "position": [
+      4863.0,
+      -921.0,
+      -3532.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Consumables Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1203,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5176.8,
+    -836.4,
+    -3600.4
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      5174.0,
+      -836.0,
+      -3596.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1223,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5176.8,
+    -836.4,
+    -3600.4
+   ],
+   "name": "Consumables Vendor",
+   "units": [
+    {
+     "creature_id": 34556,
+     "position": [
+      5180.0,
+      -836.0,
+      -3605.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Consumables Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1218,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5129.3,
+    -755.7,
+    -3935.3
+   ],
+   "name": "Digital Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      5135.0,
+      -755.0,
+      -3942.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1224,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5129.3,
+    -755.7,
+    -3935.3
+   ],
+   "name": "Consumables Vendor",
+   "units": [
+    {
+     "creature_id": 34556,
+     "position": [
+      5118.0,
+      -755.0,
+      -3921.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Consumables Vendbot"
+    },
+    {
+     "creature_id": 53735,
+     "position": [
+      5107.0,
+      -751.0,
+      -3916.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Mini Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2533,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    5129.3,
+    -755.7,
+    -3935.3
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      5111.0,
+      -755.0,
+      -3928.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 1303,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5319.5,
+    -953.4,
+    -1239.0
+   ],
+   "name": "Game Huntress Milaena",
+   "units": [
+    {
+     "creature_id": 9363,
+     "position": [
+      -5307.0,
+      -953.0,
+      -1215.0
+     ],
+     "sightings": 7,
+     "jabbithole": "Game Huntress Milaena"
+    }
+   ]
+  },
+  {
+   "group_id": 1304,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5319.5,
+    -953.4,
+    -1239.0
+   ],
+   "name": "Recycler",
+   "units": [
+    {
+     "creature_id": 35207,
+     "position": [
+      -5313.0,
+      -952.0,
+      -1243.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settlement Authority Recycler"
+    }
+   ]
+  },
+  {
+   "group_id": 1337,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5319.5,
+    -953.4,
+    -1239.0
+   ],
+   "name": "Camp Guards",
+   "units": [
+    {
+     "creature_id": 35031,
+     "position": [
+      -5309.0,
+      -952.0,
+      -1233.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Milaena's Camp Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 2529,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5319.5,
+    -953.4,
+    -1239.0
+   ],
+   "name": "Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -5311.0,
+      -952.0,
+      -1238.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1308,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5787.0,
+    -998.4,
+    152.4
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -5781.0,
+      -998.0,
+      152.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 2522,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -5482.7,
+    -966.0,
+    -1090.3
+   ],
+   "name": "Deradune Farming",
+   "units": [
+    {
+     "creature_id": 58735,
+     "position": [
+      -5513.0,
+      -963.0,
+      -1066.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hydro-Grow Sprinkler System"
+    }
+   ]
+  },
+  {
+   "group_id": 1326,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3507.4,
+    -962.3,
+    207.2
+   ],
+   "name": "Crafting Vendor",
+   "units": [
+    {
+     "creature_id": 24836,
+     "position": [
+      3533.0,
+      -962.0,
+      220.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1313,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3295.0,
+    -957.1,
+    417.4
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      3293.0,
+      -957.0,
+      412.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1323,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3295.0,
+    -957.1,
+    417.4
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24832,
+     "position": [
+      3295.0,
+      -956.0,
+      422.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1323,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    3295.0,
+    -957.1,
+    417.4
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24835,
+     "position": [
+      3295.0,
+      -956.0,
+      422.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Standard Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2540,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3295.0,
+    -957.1,
+    417.4
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      3279.0,
+      -956.0,
+      413.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 1314,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3812.7,
+    -928.9,
+    -405.7
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      3811.0,
+      -928.0,
+      -411.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1327,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3428.4,
+    -943.9,
+    -428.7
+   ],
+   "name": "Crafting Vendor",
+   "units": [
+    {
+     "creature_id": 24836,
+     "position": [
+      3412.0,
+      -943.0,
+      -419.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2541,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3428.4,
+    -943.9,
+    -428.7
+   ],
+   "name": "Hydro-Grow Sprinkler",
+   "units": [
+    {
+     "creature_id": 58735,
+     "position": [
+      3409.0,
+      -943.0,
+      -404.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hydro-Grow Sprinkler System"
+    }
+   ]
+  },
+  {
+   "group_id": 1324,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3056.6,
+    -960.6,
+    -28.1
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24832,
+     "position": [
+      3063.0,
+      -960.0,
+      -41.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1324,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    3056.6,
+    -960.6,
+    -28.1
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24835,
+     "position": [
+      3063.0,
+      -960.0,
+      -41.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Standard Potions Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1315,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3983.2,
+    -907.8,
+    -979.6
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      3983.0,
+      -907.0,
+      -984.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1325,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3983.2,
+    -907.8,
+    -979.6
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24832,
+     "position": [
+      3982.5,
+      -912.6,
+      -956.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Basic Potions Vendbot",
+     "sighted_at": [
+      3981.5,
+      -912.0,
+      -959.0
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 1325,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    3983.2,
+    -907.8,
+    -979.6
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 24835,
+     "position": [
+      3982.5,
+      -912.6,
+      -956.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Standard Potions Vendbot",
+     "sighted_at": [
+      3981.5,
+      -912.0,
+      -959.0
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 1864,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1535.4,
+    -962.8,
+    4064.1
+   ],
+   "name": "Taxi Service",
+   "units": [
+    {
+     "creature_id": 41892,
+     "position": [
+      1548.0,
+      -962.0,
+      4035.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Fort Dominus Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1860,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1841.8,
+    -944.7,
+    4154.2
+   ],
+   "name": "Taxi Service",
+   "units": [
+    {
+     "creature_id": 41960,
+     "position": [
+      1834.0,
+      -945.0,
+      4148.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Redsand Station Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1357,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1923.3,
+    -950.0,
+    3861.3
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      1918.0,
+      -950.0,
+      3858.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1358,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1923.3,
+    -950.0,
+    3861.3
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      1918.0,
+      -950.0,
+      3871.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1861,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1923.3,
+    -950.0,
+    3861.3
+   ],
+   "name": "Taxi Service",
+   "units": [
+    {
+     "creature_id": 41926,
+     "position": [
+      1932.0,
+      -949.0,
+      3860.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Gravestone Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1388,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1842.3,
+    -955.8,
+    3892.8
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      1837.0,
+      -955.0,
+      3891.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1389,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1842.3,
+    -955.8,
+    3892.8
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      1830.0,
+      -955.0,
+      3891.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1865,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1842.3,
+    -955.8,
+    3892.8
+   ],
+   "name": "Taxi Service",
+   "units": [
+    {
+     "creature_id": 41926,
+     "position": [
+      1836.5,
+      -955.0,
+      3899.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Gravestone Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1360,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2128.8,
+    -921.7,
+    3922.1
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      2124.0,
+      -922.0,
+      3918.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1391,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2115.7,
+    -917.7,
+    3843.2
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      2123.0,
+      -917.0,
+      3842.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1366,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    961.1,
+    -946.9,
+    3745.3
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      966.0,
+      -945.0,
+      3737.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1397,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    892.0,
+    -947.8,
+    3727.6
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      889.0,
+      -947.0,
+      3735.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1370,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    587.4,
+    -977.4,
+    3898.4
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      575.0,
+      -977.0,
+      3897.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1371,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    587.4,
+    -977.4,
+    3898.4
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      599.0,
+      -976.0,
+      3900.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1402,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    642.3,
+    -975.2,
+    3976.1
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      631.0,
+      -975.0,
+      3973.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1374,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2197.8,
+    -911.2,
+    4220.2
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      2189.0,
+      -911.0,
+      4209.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1405,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2270.8,
+    -902.7,
+    4115.3
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      2265.0,
+      -903.0,
+      4115.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1376,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3343.6,
+    -809.8,
+    4430.9
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      3339.0,
+      -809.0,
+      4438.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1378,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3343.6,
+    -809.8,
+    4430.9
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      3333.0,
+      -809.0,
+      4421.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1863,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3343.6,
+    -809.8,
+    4430.9
+   ],
+   "name": "Taxi Service",
+   "units": [
+    {
+     "creature_id": 41927,
+     "position": [
+      3326.0,
+      -809.0,
+      4428.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Kateela Flats Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1407,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3282.3,
+    -808.0,
+    4497.7
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      3275.0,
+      -808.0,
+      4506.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1409,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3282.3,
+    -808.0,
+    4497.7
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      3275.0,
+      -808.0,
+      4497.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1867,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3282.3,
+    -808.0,
+    4497.7
+   ],
+   "name": "Taxi Service",
+   "units": [
+    {
+     "creature_id": 41927,
+     "position": [
+      3290.5,
+      -808.0,
+      4497.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Kateela Flats Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 1381,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3019.6,
+    -806.1,
+    4585.1
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      3014.0,
+      -806.0,
+      4580.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1412,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2930.6,
+    -806.8,
+    4513.2
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      2924.0,
+      -807.0,
+      4512.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1425,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    2947.6,
+    -971.9,
+    -3853.1
+   ],
+   "name": "Quartermaster",
+   "units": [
+    {
+     "creature_id": 35745,
+     "position": [
+      2957.0,
+      -972.0,
+      -3856.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Quartermaster Dorne"
+    }
+   ]
+  },
+  {
+   "group_id": 1425,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    2947.6,
+    -971.9,
+    -3853.1
+   ],
+   "name": "Quartermaster",
+   "units": [
+    {
+     "creature_id": 52446,
+     "position": [
+      2957.0,
+      -972.0,
+      -3856.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Quartermaster Dorne"
+    }
+   ]
+  },
+  {
+   "group_id": 60,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4218.7,
+    -1020.2,
+    -4329.8
+   ],
+   "name": "Crowe to Gallow Taxi",
+   "units": [
+    {
+     "creature_id": 20500,
+     "position": [
+      4210.0,
+      -1020.0,
+      -4337.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Gallow Speeder Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1447,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4218.7,
+    -1020.2,
+    -4329.8
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      4205.0,
+      -1026.0,
+      -4303.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 2526,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4085.1,
+    -1055.6,
+    -4005.7
+   ],
+   "name": "Farmer's Market Vendor",
+   "units": [
+    {
+     "creature_id": 59701,
+     "position": [
+      4081.0,
+      -1055.0,
+      -4010.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Farmer's Market Vendor"
+    },
+    {
+     "creature_id": 59806,
+     "position": [
+      4079.0,
+      -1055.0,
+      -4009.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Farmer's Market Table"
+    }
+   ]
+  },
+  {
+   "group_id": 61,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4190.4,
+    -970.5,
+    -3474.9
+   ],
+   "name": "Grim to Gallow Taxi",
+   "units": [
+    {
+     "creature_id": 20500,
+     "position": [
+      4179.0,
+      -971.0,
+      -3479.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Gallow Speeder Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 1445,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4190.4,
+    -970.5,
+    -3474.9
+   ],
+   "name": "Grim Valley Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      4195.0,
+      -970.0,
+      -3472.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1448,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4190.4,
+    -970.5,
+    -3474.9
+   ],
+   "name": "Pioneering League Riflemen",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      4192.5,
+      -968.5,
+      -3464.5
+     ],
+     "sightings": 6,
+     "jabbithole": "Pioneering League Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 1450,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4190.4,
+    -970.5,
+    -3474.9
+   ],
+   "name": "Quartermaster Zadok",
+   "units": [
+    {
+     "creature_id": 36049,
+     "position": [
+      4187.0,
+      -968.0,
+      -3463.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Quartermaster Zadok"
+    }
+   ]
+  },
+  {
+   "group_id": 1450,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    4190.4,
+    -970.5,
+    -3474.9
+   ],
+   "name": "Quartermaster Zadok",
+   "units": [
+    {
+     "creature_id": 52403,
+     "position": [
+      4187.0,
+      -968.0,
+      -3463.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Quartermaster Zadok"
+    }
+   ]
+  },
+  {
+   "group_id": 1439,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3940.5,
+    -1053.9,
+    -4092.2
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      3935.0,
+      -1053.0,
+      -4090.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1444,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3940.5,
+    -1053.9,
+    -4092.2
+   ],
+   "name": "Burk's Claim Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      3943.0,
+      -1055.0,
+      -4087.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1438,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4430.5,
+    -922.8,
+    -3360.3
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      4437.0,
+      -922.0,
+      -3362.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1459,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4411.4,
+    -1058.6,
+    -4010.6
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      4385.0,
+      -1057.0,
+      -4022.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Pioneering League Rifleman"
+    },
+    {
+     "creature_id": 43631,
+     "position": [
+      4382.5,
+      -1057.0,
+      -4028.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Mercenary Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 1459,
+   "tier": 1,
+   "world_id": 51,
+   "depot": [
+    4411.4,
+    -1058.6,
+    -4010.6
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 14226,
+     "position": [
+      4385.0,
+      -1057.0,
+      -4022.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Pioneering League Rifleman"
+    },
+    {
+     "creature_id": 43631,
+     "position": [
+      4382.5,
+      -1057.0,
+      -4028.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Mercenary Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 1461,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4411.4,
+    -1058.6,
+    -4010.6
+   ],
+   "name": "Base Camp Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      4410.5,
+      -1056.5,
+      -4032.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1462,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4411.4,
+    -1058.6,
+    -4010.6
+   ],
+   "name": "Taxi",
+   "units": [
+    {
+     "creature_id": 36242,
+     "position": [
+      4424.0,
+      -1057.0,
+      -4018.0
+     ],
+     "sightings": 1,
+     "jabbithole": "XAS Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 2515,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    4411.4,
+    -1058.6,
+    -4010.6
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      4372.0,
+      -1058.0,
+      -4014.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 1511,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1584.5,
+    -840.3,
+    2621.6
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      1592.0,
+      -842.0,
+      2634.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1513,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1584.5,
+    -840.3,
+    2621.6
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      1595.0,
+      -839.0,
+      2623.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1483,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1681.9,
+    -833.4,
+    2596.8
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      1667.0,
+      -833.0,
+      2584.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 1516,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1445.8,
+    -964.7,
+    3025.8
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      1463.5,
+      -964.0,
+      3025.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1518,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1445.8,
+    -964.7,
+    3025.8
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      1445.0,
+      -964.0,
+      3017.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1486,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1484.2,
+    -965.0,
+    3025.3
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      1463.5,
+      -964.0,
+      3025.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1488,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1484.2,
+    -965.0,
+    3025.3
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      1488.0,
+      -964.0,
+      3019.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1525,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1327.1,
+    -830.3,
+    2487.0
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      1312.0,
+      -829.0,
+      2473.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 1526,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2527.9,
+    -825.0,
+    3046.1
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      2527.0,
+      -825.0,
+      3051.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1528,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2527.9,
+    -825.0,
+    3046.1
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      2519.0,
+      -824.0,
+      3042.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1497,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2592.2,
+    -825.3,
+    2980.4
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      2595.0,
+      -825.0,
+      2984.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1499,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2592.2,
+    -825.3,
+    2980.4
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      2589.0,
+      -825.0,
+      2975.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1535,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2848.2,
+    -865.7,
+    3760.7
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      2844.0,
+      -866.0,
+      3764.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1538,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2848.2,
+    -865.7,
+    3760.7
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      2851.0,
+      -865.0,
+      3757.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1506,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2854.8,
+    -877.3,
+    3843.8
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      2851.0,
+      -876.0,
+      3839.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1509,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2854.8,
+    -877.3,
+    3843.8
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 60082,
+     "position": [
+      2859.0,
+      -877.0,
+      3838.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Basic Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 1567,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2761.2,
+    -1007.7,
+    408.7
+   ],
+   "name": "Bankbox",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2752.0,
+      -1007.0,
+      416.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2134,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2761.2,
+    -1007.7,
+    408.7
+   ],
+   "name": "Bazooka Dispenser",
+   "units": [
+    {
+     "creature_id": 47490,
+     "position": [
+      2775.0,
+      -1007.0,
+      408.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bazooka Dispenser"
+    }
+   ]
+  },
+  {
+   "group_id": 2135,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3145.5,
+    -968.2,
+    690.6
+   ],
+   "name": "Corruptive Aura Center",
+   "units": [
+    {
+     "creature_id": 47566,
+     "position": [
+      3148.0,
+      -968.0,
+      698.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Corruptive Aura Center"
+    }
+   ]
+  },
+  {
+   "group_id": 2527,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1328.3,
+    -980.0,
+    -1763.4
+   ],
+   "name": "Farmer's Market",
+   "units": [
+    {
+     "creature_id": 59701,
+     "position": [
+      1336.0,
+      -979.0,
+      -1763.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Farmer's Market Vendor"
+    },
+    {
+     "creature_id": 59806,
+     "position": [
+      1334.0,
+      -979.0,
+      -1763.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Farmer's Market Table"
+    }
+   ]
+  },
+  {
+   "group_id": 2423,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2651.8,
+    -875.1,
+    860.9
+   ],
+   "name": "Emergency Aid Platform",
+   "units": [
+    {
+     "creature_id": 53628,
+     "position": [
+      2646.0,
+      -875.0,
+      875.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settlement Authority Platform Technician"
+    },
+    {
+     "creature_id": 53626,
+     "position": [
+      2646.0,
+      -878.0,
+      873.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Emergency Aid Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 2424,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    837.0,
+    -946.7,
+    774.2
+   ],
+   "name": "Emergency Aid Platform",
+   "units": [
+    {
+     "creature_id": 49989,
+     "position": [
+      843.0,
+      -947.0,
+      755.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Pioneering League Platform Tech"
+    },
+    {
+     "creature_id": 53626,
+     "position": [
+      844.0,
+      -950.0,
+      756.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Emergency Aid Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 663,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1840.8,
+    -893.3,
+    -2134.9
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -1833.0,
+      -892.0,
+      -2112.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 609,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1928.9,
+    -871.0,
+    -1913.1
+   ],
+   "name": "Taxi - Protostar Transport",
+   "units": [
+    {
+     "creature_id": 26676,
+     "position": [
+      -1922.0,
+      -871.0,
+      -1913.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Protostar Transport Technician"
+    }
+   ]
+  },
+  {
+   "group_id": 620,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1273.0,
+    -928.1,
+    -1647.1
+   ],
+   "name": "Taxi - Freebot Transport",
+   "units": [
+    {
+     "creature_id": 26708,
+     "position": [
+      -1267.0,
+      -927.0,
+      -1645.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Transport Coordinator"
+    }
+   ]
+  },
+  {
+   "group_id": 1579,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1273.0,
+    -928.1,
+    -1647.1
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      -1245.0,
+      -926.0,
+      -1638.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 670,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -850.3,
+    -834.8,
+    -2147.9
+   ],
+   "name": "Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      -852.0,
+      -834.0,
+      -2143.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 710,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1532.6,
+    -922.5,
+    -1998.2
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      -1533.0,
+      -922.9,
+      -1991.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor",
+     "sighted_at": [
+      -1533.0,
+      -920.0,
+      -1991.0
+     ]
+    }
+   ]
+  },
+  {
+   "group_id": 608,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -974.7,
+    -791.5,
+    -2494.7
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -978.0,
+      -790.0,
+      -2494.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1595,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1575.2,
+    -923.1,
+    -1093.5
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      -1570.0,
+      -923.0,
+      -1094.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1598,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1722.6,
+    -920.2,
+    -836.7
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      -1724.0,
+      -920.0,
+      -840.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 2246,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2789.8,
+    -801.1,
+    -3912.2
+   ],
+   "name": "Kurg Taxi",
+   "units": [
+    {
+     "creature_id": 50192,
+     "position": [
+      2774.0,
+      -799.0,
+      -3919.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Kurg Master"
+    },
+    {
+     "creature_id": 50196,
+     "position": [
+      2768.0,
+      -798.0,
+      -3915.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Caravan Kurg"
+    }
+   ]
+  },
+  {
+   "group_id": 2275,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2715.3,
+    -790.4,
+    -3931.4
+   ],
+   "name": "Kurg Taxi",
+   "units": [
+    {
+     "creature_id": 50192,
+     "position": [
+      2731.0,
+      -791.0,
+      -3917.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Kurg Master"
+    },
+    {
+     "creature_id": 50196,
+     "position": [
+      2730.0,
+      -794.0,
+      -3963.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Caravan Kurg"
+    }
+   ]
+  },
+  {
+   "group_id": 2248,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2549.8,
+    -773.7,
+    -4679.2
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49225,
+     "position": [
+      2540.5,
+      -773.0,
+      -4684.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Pioneering League Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2277,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2804.6,
+    -771.9,
+    -4633.0
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49228,
+     "position": [
+      2795.5,
+      -772.0,
+      -4633.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settlement Authority Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2537,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1869.4,
+    -894.1,
+    -1420.1
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      -1869.0,
+      -892.0,
+      -1427.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 1835,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -1654.2,
+    -849.6,
+    -2446.5
+   ],
+   "name": "Sanctuary",
+   "units": [
+    {
+     "creature_id": 25450,
+     "position": [
+      -1662.0,
+      -848.0,
+      -2446.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Sanctuary Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 1840,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    -3304.7,
+    -900.2,
+    -1041.0
+   ],
+   "name": "Illium Market Vendor Discounts",
+   "units": [
+    {
+     "creature_id": 20816,
+     "position": [
+      -3304.0,
+      -897.0,
+      -1034.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Vendor Discount Sale"
+    }
+   ]
+  },
+  {
+   "group_id": 2148,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    1248.2,
+    -717.2,
+    -1967.3
+   ],
+   "name": "Tech-Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      1253.5,
+      -717.0,
+      -1965.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 2150,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    1248.2,
+    -717.2,
+    -1967.3
+   ],
+   "name": "Bank",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      1245.0,
+      -717.0,
+      -1961.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2169,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2253.9,
+    -696.6,
+    -2465.8
+   ],
+   "name": "Wilderrun Trader",
+   "units": [
+    {
+     "creature_id": 49237,
+     "position": [
+      2261.0,
+      -687.0,
+      -2487.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Trader Morningdew"
+    },
+    {
+     "creature_id": 49238,
+     "position": [
+      2253.0,
+      -696.0,
+      -2470.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Trader Reize Maxia"
+    }
+   ]
+  },
+  {
+   "group_id": 2170,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2253.9,
+    -696.6,
+    -2465.8
+   ],
+   "name": "Vendbot",
+   "units": [
+    {
+     "creature_id": 49234,
+     "position": [
+      2259.0,
+      -687.0,
+      -2482.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Vendbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2531,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2253.9,
+    -696.6,
+    -2465.8
+   ],
+   "name": "Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      2258.0,
+      -687.0,
+      -2486.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 2185,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    1979.0,
+    -783.1,
+    -2925.3
+   ],
+   "name": "Bank",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      1974.0,
+      -783.0,
+      -2919.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2179,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    1992.6,
+    -777.7,
+    -3020.1
+   ],
+   "name": "Bank",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      1988.0,
+      -777.0,
+      -3011.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2238,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2315.6,
+    -755.0,
+    -2641.5
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49228,
+     "position": [
+      2330.0,
+      -756.0,
+      -2648.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settlement Authority Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2238,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    2315.6,
+    -755.0,
+    -2641.5
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49228,
+     "position": [
+      2330.0,
+      -756.0,
+      -2648.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Settlement Authority Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2232,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2376.3,
+    -762.4,
+    -2746.0
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49225,
+     "position": [
+      2386.0,
+      -764.0,
+      -2740.0
+     ],
+     "sightings": 7,
+     "jabbithole": "Pioneering League Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2232,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    2376.3,
+    -762.4,
+    -2746.0
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49225,
+     "position": [
+      2386.0,
+      -764.0,
+      -2740.0
+     ],
+     "sightings": 7,
+     "jabbithole": "Pioneering League Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2196,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1398.9,
+    -935.1,
+    -2746.6
+   ],
+   "name": "Reputation Boost Field",
+   "units": [
+    {
+     "creature_id": 33320,
+     "position": [
+      1421.0,
+      -935.0,
+      -2769.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Reputation Boost Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 2197,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    1398.9,
+    -935.1,
+    -2746.6
+   ],
+   "name": "Hunters' Supper",
+   "units": [
+    {
+     "creature_id": 48266,
+     "position": [
+      1400.0,
+      -938.0,
+      -2737.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hunters' Supper"
+    }
+   ]
+  },
+  {
+   "group_id": 2205,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    910.3,
+    -924.5,
+    78.8
+   ],
+   "name": "Bankbox",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      897.5,
+      -924.0,
+      79.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2212,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    910.3,
+    -924.5,
+    78.8
+   ],
+   "name": "Bazooka Dispenser",
+   "units": [
+    {
+     "creature_id": 47490,
+     "position": [
+      919.0,
+      -924.0,
+      89.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bazooka Dispenser"
+    }
+   ]
+  },
+  {
+   "group_id": 2230,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    910.3,
+    -924.5,
+    78.8
+   ],
+   "name": "Aurin Girl Band!",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      911.0,
+      -919.0,
+      101.0
+     ],
+     "sightings": 13,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 2203,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    690.7,
+    -944.2,
+    435.6
+   ],
+   "name": "Merchant",
+   "units": [
+    {
+     "creature_id": 48544,
+     "position": [
+      677.0,
+      -944.0,
+      445.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Mallo Greenblade"
+    }
+   ]
+  },
+  {
+   "group_id": 2213,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    690.7,
+    -944.2,
+    435.6
+   ],
+   "name": "Corruptive Aura Center",
+   "units": [
+    {
+     "creature_id": 47566,
+     "position": [
+      676.0,
+      -944.0,
+      432.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Corruptive Aura Center"
+    }
+   ]
+  },
+  {
+   "group_id": 2204,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    815.8,
+    -977.0,
+    -718.3
+   ],
+   "name": "Mailbox",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      808.0,
+      -976.0,
+      -718.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 2528,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1001.9,
+    -967.7,
+    -1709.9
+   ],
+   "name": "Farmer's Market",
+   "units": [
+    {
+     "creature_id": 59701,
+     "position": [
+      1002.0,
+      -967.0,
+      -1702.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Farmer's Market Vendor"
+    },
+    {
+     "creature_id": 59806,
+     "position": [
+      1002.0,
+      -967.0,
+      -1704.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Farmer's Market Table"
+    }
+   ]
+  },
+  {
+   "group_id": 2233,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2180.0,
+    -754.3,
+    -2167.2
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49225,
+     "position": [
+      2179.5,
+      -754.0,
+      -2165.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Pioneering League Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2233,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    2180.0,
+    -754.3,
+    -2167.2
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49225,
+     "position": [
+      2179.5,
+      -754.0,
+      -2165.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Pioneering League Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2234,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2180.0,
+    -754.3,
+    -2167.2
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 49280,
+     "position": [
+      2186.0,
+      -754.0,
+      -2168.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 2551,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2180.0,
+    -754.3,
+    -2167.2
+   ],
+   "name": "Hydro-Grow Sprinkler",
+   "units": [
+    {
+     "creature_id": 58735,
+     "position": [
+      2168.0,
+      -754.0,
+      -2186.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hydro-Grow Sprinkler System"
+    }
+   ]
+  },
+  {
+   "group_id": 2239,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    1333.7,
+    -774.7,
+    -2482.0
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49228,
+     "position": [
+      1330.5,
+      -773.0,
+      -2474.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settlement Authority Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2239,
+   "tier": 1,
+   "world_id": 22,
+   "depot": [
+    1333.7,
+    -774.7,
+    -2482.0
+   ],
+   "name": "Guards",
+   "units": [
+    {
+     "creature_id": 49228,
+     "position": [
+      1330.5,
+      -773.0,
+      -2474.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settlement Authority Rifleman"
+    }
+   ]
+  },
+  {
+   "group_id": 2240,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    1333.7,
+    -774.7,
+    -2482.0
+   ],
+   "name": "Bounty Board",
+   "units": [
+    {
+     "creature_id": 49279,
+     "position": [
+      1334.0,
+      -774.0,
+      -2488.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Bounty Board"
+    }
+   ]
+  },
+  {
+   "group_id": 2554,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    1333.7,
+    -774.7,
+    -2482.0
+   ],
+   "name": "Hydro-Grow Sprinkler",
+   "units": [
+    {
+     "creature_id": 58735,
+     "position": [
+      1367.0,
+      -776.0,
+      -2488.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hydro-Grow Sprinkler System"
+    }
+   ]
+  },
+  {
+   "group_id": 2555,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    1333.7,
+    -774.7,
+    -2482.0
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      1348.0,
+      -776.0,
+      -2493.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 2249,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2473.4,
+    -773.7,
+    -4788.4
+   ],
+   "name": "Kurg Taxi",
+   "units": [
+    {
+     "creature_id": 50193,
+     "position": [
+      2456.5,
+      -773.0,
+      -4793.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Kurg Master"
+    },
+    {
+     "creature_id": 50196,
+     "position": [
+      2452.0,
+      -773.0,
+      -4777.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Caravan Kurg"
+    }
+   ]
+  },
+  {
+   "group_id": 2278,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2438.7,
+    -773.7,
+    -4808.6
+   ],
+   "name": "Kurg Taxi",
+   "units": [
+    {
+     "creature_id": 50193,
+     "position": [
+      2456.5,
+      -773.0,
+      -4793.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Kurg Master"
+    },
+    {
+     "creature_id": 50196,
+     "position": [
+      2448.0,
+      -773.0,
+      -4797.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Caravan Kurg"
+    }
+   ]
+  },
+  {
+   "group_id": 2250,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    3473.7,
+    -572.6,
+    -4105.9
+   ],
+   "name": "Tactical Platform",
+   "units": [
+    {
+     "creature_id": 49885,
+     "position": [
+      3459.0,
+      -575.0,
+      -4106.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Tactical Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 2279,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    3473.7,
+    -572.6,
+    -4216.4
+   ],
+   "name": "Tactical Platform",
+   "units": [
+    {
+     "creature_id": 49885,
+     "position": [
+      3459.0,
+      -575.0,
+      -4217.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Tactical Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 2254,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2381.6,
+    -790.3,
+    -4007.8
+   ],
+   "name": "Bank",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2383.0,
+      -789.0,
+      -4005.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2283,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2601.2,
+    -776.2,
+    -4303.7
+   ],
+   "name": "Bank",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2603.0,
+      -775.0,
+      -4309.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2255,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2297.5,
+    -585.7,
+    -4594.6
+   ],
+   "name": "Observation Platform",
+   "units": [
+    {
+     "creature_id": 49886,
+     "position": [
+      2289.5,
+      -588.0,
+      -4587.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Observation Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 2284,
+   "tier": 0,
+   "world_id": 22,
+   "depot": [
+    2308.4,
+    -585.7,
+    -4593.0
+   ],
+   "name": "Observation Platform",
+   "units": [
+    {
+     "creature_id": 49886,
+     "position": [
+      2289.5,
+      -588.0,
+      -4587.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Observation Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 2312,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    273.1,
+    -884.7,
+    -4187.0
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      277.0,
+      -884.0,
+      -4191.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2440,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    273.1,
+    -884.7,
+    -4187.0
+   ],
+   "name": "Tech Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      278.0,
+      -884.0,
+      -4186.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 2340,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    272.8,
+    -885.5,
+    -4005.4
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      278.0,
+      -885.0,
+      -3998.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2441,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    272.8,
+    -885.5,
+    -4005.4
+   ],
+   "name": "Tech Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      278.0,
+      -885.0,
+      -4005.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 2346,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1441.6,
+    -965.8,
+    -5230.1
+   ],
+   "name": "Warbot Protection",
+   "units": [
+    {
+     "creature_id": 51434,
+     "position": [
+      1445.5,
+      -965.0,
+      -5259.0
+     ],
+     "sightings": 20,
+     "jabbithole": "Dominion Warbot Guard"
+    }
+   ]
+  },
+  {
+   "group_id": 2347,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1441.6,
+    -965.8,
+    -5230.1
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      1432.0,
+      -960.0,
+      -5211.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2380,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1520.1,
+    -955.5,
+    -4890.2
+   ],
+   "name": "Warbot Protection",
+   "units": [
+    {
+     "creature_id": 52349,
+     "position": [
+      1526.0,
+      -953.0,
+      -4928.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Exile Warbot"
+    }
+   ]
+  },
+  {
+   "group_id": 2381,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    1520.1,
+    -955.5,
+    -4890.2
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      1487.0,
+      -949.0,
+      -4884.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2314,
+   "tier": 0,
+   "world_id": 51,
+   "depot": [
+    3816.0,
+    -842.8,
+    -1800.5
+   ],
+   "name": "Thayd Vendor Discounts",
+   "units": [
+    {
+     "creature_id": 20816,
+     "position": [
+      3810.0,
+      -842.0,
+      -1800.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Vendor Discount Sale"
+    }
+   ]
+  },
+  {
+   "group_id": 2504,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3060.7,
+    -953.5,
+    -5906.7
+   ],
+   "name": "Military Garrison",
+   "units": [
+    {
+     "creature_id": 51434,
+     "position": [
+      3077.0,
+      -953.0,
+      -5932.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Dominion Warbot Guard"
+    },
+    {
+     "creature_id": 56391,
+     "position": [
+      3057.0,
+      -953.5,
+      -5902.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2504,
+   "tier": 1,
+   "world_id": 1061,
+   "depot": [
+    3060.7,
+    -953.5,
+    -5906.7
+   ],
+   "name": "Military Garrison",
+   "units": [
+    {
+     "creature_id": 51434,
+     "position": [
+      3077.0,
+      -953.0,
+      -5932.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Dominion Warbot Guard"
+    },
+    {
+     "creature_id": 56391,
+     "position": [
+      3057.0,
+      -953.5,
+      -5902.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2504,
+   "tier": 2,
+   "world_id": 1061,
+   "depot": [
+    3060.7,
+    -953.5,
+    -5906.7
+   ],
+   "name": "Military Garrison",
+   "units": [
+    {
+     "creature_id": 51434,
+     "position": [
+      3077.0,
+      -953.0,
+      -5932.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Dominion Warbot Guard"
+    },
+    {
+     "creature_id": 56391,
+     "position": [
+      3057.0,
+      -953.5,
+      -5902.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2510,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3060.7,
+    -953.5,
+    -5906.7
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      3065.0,
+      -953.0,
+      -5906.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2512,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3060.7,
+    -953.5,
+    -5906.7
+   ],
+   "name": "Tradeskill Station",
+   "units": [
+    {
+     "creature_id": 40348,
+     "position": [
+      3068.0,
+      -949.0,
+      -5922.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Station"
+    },
+    {
+     "creature_id": 56413,
+     "position": [
+      3063.0,
+      -952.0,
+      -5921.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 2503,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2900.2,
+    -967.7,
+    -6033.5
+   ],
+   "name": "FCON Garrison",
+   "units": [
+    {
+     "creature_id": 52349,
+     "position": [
+      2867.0,
+      -962.0,
+      -6020.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Exile Warbot"
+    },
+    {
+     "creature_id": 56391,
+     "position": [
+      2897.0,
+      -967.5,
+      -6026.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2503,
+   "tier": 1,
+   "world_id": 1061,
+   "depot": [
+    2900.2,
+    -967.7,
+    -6033.5
+   ],
+   "name": "FCON Garrison",
+   "units": [
+    {
+     "creature_id": 52349,
+     "position": [
+      2867.0,
+      -962.0,
+      -6020.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Exile Warbot"
+    },
+    {
+     "creature_id": 56391,
+     "position": [
+      2897.0,
+      -967.5,
+      -6026.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2503,
+   "tier": 2,
+   "world_id": 1061,
+   "depot": [
+    2900.2,
+    -967.7,
+    -6033.5
+   ],
+   "name": "FCON Garrison",
+   "units": [
+    {
+     "creature_id": 52349,
+     "position": [
+      2867.0,
+      -962.0,
+      -6020.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Exile Warbot"
+    },
+    {
+     "creature_id": 56391,
+     "position": [
+      2897.0,
+      -967.5,
+      -6026.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2509,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2900.2,
+    -967.7,
+    -6033.5
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      2896.0,
+      -967.0,
+      -6019.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2511,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    2900.2,
+    -967.7,
+    -6033.5
+   ],
+   "name": "Tradeskill Station",
+   "units": [
+    {
+     "creature_id": 40349,
+     "position": [
+      2882.0,
+      -962.0,
+      -6023.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Station"
+    },
+    {
+     "creature_id": 56413,
+     "position": [
+      2888.0,
+      -966.0,
+      -6023.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Platform"
+    }
+   ]
+  },
+  {
+   "group_id": 2444,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4170.6,
+    -964.7,
+    -5067.8
+   ],
+   "name": "Tech Totem Vendor",
+   "units": [
+    {
+     "creature_id": 26606,
+     "position": [
+      4158.0,
+      -964.0,
+      -5071.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 2446,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4170.6,
+    -964.7,
+    -5067.8
+   ],
+   "name": "Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      4160.5,
+      -964.0,
+      -5084.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 2445,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3920.8,
+    -965.7,
+    -4883.6
+   ],
+   "name": "Tech Totem Vendor",
+   "units": [
+    {
+     "creature_id": 25931,
+     "position": [
+      3919.0,
+      -965.0,
+      -4893.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Tech-Totem Vendor"
+    }
+   ]
+  },
+  {
+   "group_id": 2447,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3920.8,
+    -965.7,
+    -4883.6
+   ],
+   "name": "Mail Box",
+   "units": [
+    {
+     "creature_id": 18829,
+     "position": [
+      3910.0,
+      -966.0,
+      -4886.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Mailbox"
+    }
+   ]
+  },
+  {
+   "group_id": 2559,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3920.8,
+    -965.7,
+    -4883.6
+   ],
+   "name": "Hydro-Grow Sprinkler",
+   "units": [
+    {
+     "creature_id": 58735,
+     "position": [
+      3925.0,
+      -966.0,
+      -4913.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Hydro-Grow Sprinkler System"
+    }
+   ]
+  },
+  {
+   "group_id": 2452,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4137.4,
+    -997.1,
+    -4925.9
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      4139.0,
+      -997.0,
+      -4922.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 2453,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4089.1,
+    -995.3,
+    -4873.3
+   ],
+   "name": "Combat Healing Field",
+   "units": [
+    {
+     "creature_id": 25442,
+     "position": [
+      4083.0,
+      -994.0,
+      -4873.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Combat Healing Field Generator"
+    }
+   ]
+  },
+  {
+   "group_id": 2454,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3976.6,
+    -933.8,
+    -4427.8
+   ],
+   "name": "Weapon Crafting Stations",
+   "units": [
+    {
+     "creature_id": 40349,
+     "position": [
+      3970.0,
+      -934.0,
+      -4401.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Station"
+    },
+    {
+     "creature_id": 56413,
+     "position": [
+      3951.5,
+      -930.0,
+      -4429.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Crafting Platform"
+    },
+    {
+     "creature_id": 56723,
+     "position": [
+      3950.0,
+      -927.0,
+      -4423.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Weapons Crafting Station"
+    }
+   ]
+  },
+  {
+   "group_id": 2456,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3976.6,
+    -933.8,
+    -4427.8
+   ],
+   "name": "Armor Crafting Stations",
+   "units": [
+    {
+     "creature_id": 56725,
+     "position": [
+      3954.0,
+      -927.0,
+      -4433.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Armor Crafting Station"
+    }
+   ]
+  },
+  {
+   "group_id": 2458,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3976.6,
+    -933.8,
+    -4427.8
+   ],
+   "name": "Quartermaster",
+   "units": [
+    {
+     "creature_id": 56720,
+     "position": [
+      3965.5,
+      -933.0,
+      -4412.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Trader Dorne"
+    }
+   ]
+  },
+  {
+   "group_id": 2462,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    3976.6,
+    -933.8,
+    -4427.8
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      3968.0,
+      -933.5,
+      -4405.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2455,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4169.9,
+    -936.5,
+    -4441.4
+   ],
+   "name": "Weapon Crafting Stations",
+   "units": [
+    {
+     "creature_id": 56413,
+     "position": [
+      4177.0,
+      -936.0,
+      -4451.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Crafting Platform"
+    },
+    {
+     "creature_id": 56722,
+     "position": [
+      4176.0,
+      -932.0,
+      -4451.0
+     ],
+     "sightings": 3,
+     "jabbithole": "Weapons Crafting Station"
+    }
+   ]
+  },
+  {
+   "group_id": 2459,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4169.9,
+    -936.5,
+    -4441.4
+   ],
+   "name": "Quartermaster",
+   "units": [
+    {
+     "creature_id": 56721,
+     "position": [
+      4159.0,
+      -936.0,
+      -4421.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Trader Felicity"
+    }
+   ]
+  },
+  {
+   "group_id": 2463,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4169.9,
+    -936.5,
+    -4441.4
+   ],
+   "name": "Bank Box",
+   "units": [
+    {
+     "creature_id": 18838,
+     "position": [
+      4168.0,
+      -935.0,
+      -4415.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Settler Digital Bank Box"
+    }
+   ]
+  },
+  {
+   "group_id": 2465,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4169.9,
+    -936.5,
+    -4441.4
+   ],
+   "name": "DRED Cyber-Augmentor",
+   "units": [
+    {
+     "creature_id": 56711,
+     "position": [
+      4201.0,
+      -940.0,
+      -4431.0
+     ],
+     "sightings": 1,
+     "jabbithole": "DRED Cyber-Augmentor"
+    }
+   ]
+  },
+  {
+   "group_id": 2558,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4683.6,
+    -975.3,
+    -4337.5
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      4669.0,
+      -975.0,
+      -4346.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 2560,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4595.6,
+    -977.2,
+    -4273.7
+   ],
+   "name": "Relic Swap Meet",
+   "units": [
+    {
+     "creature_id": 58741,
+     "position": [
+      4608.0,
+      -976.0,
+      -4276.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Relic Swap Meet Manager"
+    }
+   ]
+  },
+  {
+   "group_id": 2476,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    5043.7,
+    -915.7,
+    -4729.0
+   ],
+   "name": "Tactical Elevator",
+   "units": [
+    {
+     "creature_id": 53987,
+     "position": [
+      5028.0,
+      -915.0,
+      -4732.0
+     ],
+     "sightings": 1,
+     "jabbithole": "FCON Elite"
+    }
+   ]
+  },
+  {
+   "group_id": 2478,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    5043.7,
+    -915.7,
+    -4729.0
+   ],
+   "name": "Troops",
+   "units": [
+    {
+     "creature_id": 56391,
+     "position": [
+      5041.0,
+      -915.0,
+      -4725.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2478,
+   "tier": 1,
+   "world_id": 1061,
+   "depot": [
+    5043.7,
+    -915.7,
+    -4729.0
+   ],
+   "name": "Troops",
+   "units": [
+    {
+     "creature_id": 56391,
+     "position": [
+      5041.0,
+      -915.0,
+      -4725.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2478,
+   "tier": 2,
+   "world_id": 1061,
+   "depot": [
+    5043.7,
+    -915.7,
+    -4729.0
+   ],
+   "name": "Troops",
+   "units": [
+    {
+     "creature_id": 56391,
+     "position": [
+      5041.0,
+      -915.0,
+      -4725.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2477,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4986.6,
+    -915.7,
+    -4820.5
+   ],
+   "name": "Tactical Elevator",
+   "units": [
+    {
+     "creature_id": 56743,
+     "position": [
+      4996.0,
+      -916.0,
+      -4825.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Tactical Elevator"
+    },
+    {
+     "creature_id": 53984,
+     "position": [
+      4981.5,
+      -915.0,
+      -4821.5
+     ],
+     "sightings": 2,
+     "jabbithole": "Legionnaire"
+    }
+   ]
+  },
+  {
+   "group_id": 2479,
+   "tier": 0,
+   "world_id": 1061,
+   "depot": [
+    4986.6,
+    -915.7,
+    -4820.5
+   ],
+   "name": "Troops",
+   "units": [
+    {
+     "creature_id": 56391,
+     "position": [
+      4989.0,
+      -915.0,
+      -4805.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2479,
+   "tier": 1,
+   "world_id": 1061,
+   "depot": [
+    4986.6,
+    -915.7,
+    -4820.5
+   ],
+   "name": "Troops",
+   "units": [
+    {
+     "creature_id": 56391,
+     "position": [
+      4989.0,
+      -915.0,
+      -4805.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  },
+  {
+   "group_id": 2479,
+   "tier": 2,
+   "world_id": 1061,
+   "depot": [
+    4986.6,
+    -915.7,
+    -4820.5
+   ],
+   "name": "Troops",
+   "units": [
+    {
+     "creature_id": 56391,
+     "position": [
+      4989.0,
+      -915.0,
+      -4805.0
+     ],
+     "sightings": 1,
+     "jabbithole": "Battlebot"
+    }
+   ]
+  }
+ ],
+ "display_spells": [
+  {
+   "display_spell": 27380,
+   "description": "Settler Template - Improvement - HP Regen Aura Buff - dmarsh/KLW - Tier 1",
+   "creature_id": 25442,
+   "tiers": 12
+  },
+  {
+   "display_spell": 31165,
+   "description": "Settler Template - Improvement - Sanctuary Aura Buff - Aggro Immune - dmarsh/KLW - Tier 1",
+   "creature_id": 25450,
+   "tiers": 39
+  },
+  {
+   "display_spell": 40752,
+   "description": "Mailbox - Settler Improvemnt  - JGP - Tier 1",
+   "creature_id": 18829,
+   "tiers": 32
+  },
+  {
+   "display_spell": 40755,
+   "description": "Bank Box - Settler Improvement - JGP - Tier 1",
+   "creature_id": 18838,
+   "tiers": 41
+  },
+  {
+   "display_spell": 69071,
+   "description": "Sprinkler -  Path Crossing - Settler - JGP - Tier 1",
+   "creature_id": 58735,
+   "tiers": 7
+  },
+  {
+   "display_spell": 69377,
+   "description": "Relic Swap Meet - Settler Improvemnt - JGP - Tier 1",
+   "creature_id": 58741,
+   "tiers": 10
+  }
+ ],
+ "unmatched": [
+  {
+   "group_id": 9,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 80,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 141,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 144,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 436,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 673,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 845,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 879,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 986,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1033,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1034,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1072,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1120,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1179,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1184,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1241,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1242,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1270,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1296,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1336,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1338,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1339,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1340,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1341,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1435,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1464,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1705,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1706,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1747,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1805,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1833,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1851,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1858,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1859,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1883,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1884,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2137,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2141,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2210,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2244,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2245,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2286,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2287,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2316,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2342,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2376,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2400,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2417,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2499,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2500,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2513,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2616,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2617,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2656,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2657,
+   "tier": 0,
+   "depot": 0,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2,
+   "tier": 0,
+   "depot": 12454,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2,
+   "tier": 1,
+   "depot": 12454,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1003,
+   "tier": 0,
+   "depot": 12454,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1003,
+   "tier": 1,
+   "depot": 12454,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 3,
+   "tier": 0,
+   "depot": 12456,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 3,
+   "tier": 1,
+   "depot": 12456,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 4,
+   "tier": 0,
+   "depot": 12458,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 4,
+   "tier": 1,
+   "depot": 12458,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 8,
+   "tier": 0,
+   "depot": 12458,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 5,
+   "tier": 0,
+   "depot": 12459,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 6,
+   "tier": 0,
+   "depot": 12460,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 6,
+   "tier": 1,
+   "depot": 12460,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 7,
+   "tier": 0,
+   "depot": 12462,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 7,
+   "tier": 1,
+   "depot": 12462,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 77,
+   "tier": 0,
+   "depot": 13334,
+   "name": "Grubb's Tavern",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2532,
+   "tier": 0,
+   "depot": 18791,
+   "name": "Hydro-Grow Sprinkler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 63,
+   "tier": 0,
+   "depot": 20493,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 62,
+   "tier": 0,
+   "depot": 20494,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 118,
+   "tier": 0,
+   "depot": 23042,
+   "name": "Scrap Collector Chua",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 120,
+   "tier": 0,
+   "depot": 23051,
+   "name": "Scrap Collector Chua",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 119,
+   "tier": 0,
+   "depot": 23067,
+   "name": "Scrap Collector Chua",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2539,
+   "tier": 0,
+   "depot": 24806,
+   "name": "Hydro-Grow Sprinkler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 450,
+   "tier": 0,
+   "depot": 24882,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2621,
+   "tier": 0,
+   "depot": 24882,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 393,
+   "tier": 0,
+   "depot": 24975,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 406,
+   "tier": 0,
+   "depot": 24975,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 394,
+   "tier": 0,
+   "depot": 24976,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 407,
+   "tier": 0,
+   "depot": 24976,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 395,
+   "tier": 0,
+   "depot": 24977,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 408,
+   "tier": 0,
+   "depot": 24977,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 455,
+   "tier": 0,
+   "depot": 25105,
+   "name": "Arcane Goods Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 416,
+   "tier": 0,
+   "depot": 25106,
+   "name": "Hazmat Suit Dispenser",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 399,
+   "tier": 0,
+   "depot": 25222,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 403,
+   "tier": 0,
+   "depot": 25239,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 403,
+   "tier": 1,
+   "depot": 25239,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 403,
+   "tier": 2,
+   "depot": 25239,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 468,
+   "tier": 0,
+   "depot": 26351,
+   "name": "Royal Collegium Camp",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2620,
+   "tier": 0,
+   "depot": 26351,
+   "name": "Digitally Linked Banking Box",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 491,
+   "tier": 0,
+   "depot": 26503,
+   "name": "Reputation Boost Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2542,
+   "tier": 0,
+   "depot": 26527,
+   "name": "Mining Operation",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2543,
+   "tier": 0,
+   "depot": 26540,
+   "name": "Mining Operation",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 708,
+   "tier": 0,
+   "depot": 26577,
+   "name": "Combat Healing Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2536,
+   "tier": 0,
+   "depot": 26577,
+   "name": "Mining Operation",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 678,
+   "tier": 0,
+   "depot": 27157,
+   "name": "Feralplain Collective Taxi",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 689,
+   "tier": 0,
+   "depot": 27173,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 689,
+   "tier": 1,
+   "depot": 27173,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 690,
+   "tier": 0,
+   "depot": 27173,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 691,
+   "tier": 0,
+   "depot": 27173,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2523,
+   "tier": 0,
+   "depot": 27173,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 693,
+   "tier": 0,
+   "depot": 27200,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 793,
+   "tier": 0,
+   "depot": 28896,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 812,
+   "tier": 0,
+   "depot": 28898,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1608,
+   "tier": 0,
+   "depot": 28898,
+   "name": "Hazmat Suit Dispenser",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 821,
+   "tier": 0,
+   "depot": 28997,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 824,
+   "tier": 0,
+   "depot": 28998,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 824,
+   "tier": 1,
+   "depot": 28998,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 842,
+   "tier": 0,
+   "depot": 28998,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 822,
+   "tier": 0,
+   "depot": 28999,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 843,
+   "tier": 0,
+   "depot": 28999,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 825,
+   "tier": 0,
+   "depot": 29000,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 825,
+   "tier": 1,
+   "depot": 29000,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 834,
+   "tier": 0,
+   "depot": 29000,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2546,
+   "tier": 0,
+   "depot": 29000,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 826,
+   "tier": 0,
+   "depot": 29001,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 826,
+   "tier": 1,
+   "depot": 29001,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 835,
+   "tier": 0,
+   "depot": 29001,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 827,
+   "tier": 0,
+   "depot": 29002,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 827,
+   "tier": 1,
+   "depot": 29002,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 836,
+   "tier": 0,
+   "depot": 29002,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 844,
+   "tier": 0,
+   "depot": 29002,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2547,
+   "tier": 0,
+   "depot": 29002,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 823,
+   "tier": 0,
+   "depot": 29003,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 855,
+   "tier": 0,
+   "depot": 29004,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 858,
+   "tier": 0,
+   "depot": 29005,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 858,
+   "tier": 1,
+   "depot": 29005,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 876,
+   "tier": 0,
+   "depot": 29005,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 856,
+   "tier": 0,
+   "depot": 29006,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 877,
+   "tier": 0,
+   "depot": 29006,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 859,
+   "tier": 0,
+   "depot": 29007,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 859,
+   "tier": 1,
+   "depot": 29007,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 868,
+   "tier": 0,
+   "depot": 29007,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2548,
+   "tier": 0,
+   "depot": 29007,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 860,
+   "tier": 0,
+   "depot": 29008,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 860,
+   "tier": 1,
+   "depot": 29008,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 869,
+   "tier": 0,
+   "depot": 29008,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 861,
+   "tier": 0,
+   "depot": 29009,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 861,
+   "tier": 1,
+   "depot": 29009,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 870,
+   "tier": 0,
+   "depot": 29009,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 878,
+   "tier": 0,
+   "depot": 29009,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2549,
+   "tier": 0,
+   "depot": 29009,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 857,
+   "tier": 0,
+   "depot": 29010,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2516,
+   "tier": 0,
+   "depot": 30768,
+   "name": "Celestion Farming",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2519,
+   "tier": 0,
+   "depot": 31351,
+   "name": "Ellevar Farming",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2194,
+   "tier": 0,
+   "depot": 31467,
+   "name": "Hunter Yaless",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1703,
+   "tier": 0,
+   "depot": 31769,
+   "name": "Weapon Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1703,
+   "tier": 1,
+   "depot": 31769,
+   "name": "Weapon Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1038,
+   "tier": 0,
+   "depot": 31772,
+   "name": "Combat Healing Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1040,
+   "tier": 0,
+   "depot": 31772,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1042,
+   "tier": 0,
+   "depot": 31773,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1047,
+   "tier": 0,
+   "depot": 31773,
+   "name": "Gold Legion Sentries",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1041,
+   "tier": 0,
+   "depot": 31775,
+   "name": "General Goods Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2366,
+   "tier": 0,
+   "depot": 32144,
+   "name": "Combat Healing Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2367,
+   "tier": 0,
+   "depot": 32144,
+   "name": "Combat Healing Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2368,
+   "tier": 0,
+   "depot": 32144,
+   "name": "Reinforcements",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2368,
+   "tier": 1,
+   "depot": 32144,
+   "name": "Reinforcements",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1054,
+   "tier": 0,
+   "depot": 32155,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2521,
+   "tier": 0,
+   "depot": 32155,
+   "name": "Mining Equipment",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1056,
+   "tier": 0,
+   "depot": 32196,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1060,
+   "tier": 0,
+   "depot": 32216,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1061,
+   "tier": 0,
+   "depot": 32265,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1079,
+   "tier": 0,
+   "depot": 33258,
+   "name": "Mistymurk Vendor Discounts",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1180,
+   "tier": 0,
+   "depot": 33258,
+   "name": "Chua Bike Flinger",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1076,
+   "tier": 0,
+   "depot": 33259,
+   "name": "Camp Alpha Vendor Discounts",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2142,
+   "tier": 0,
+   "depot": 33259,
+   "name": "Taxi",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2520,
+   "tier": 0,
+   "depot": 33262,
+   "name": "Relic Swap Meet",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1090,
+   "tier": 0,
+   "depot": 33311,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2517,
+   "tier": 0,
+   "depot": 33311,
+   "name": "Relic Swap Meet",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1110,
+   "tier": 0,
+   "depot": 33796,
+   "name": "Auto-Recycler Machine",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1135,
+   "tier": 0,
+   "depot": 33992,
+   "name": "Small Vendor Discount",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1149,
+   "tier": 0,
+   "depot": 33992,
+   "name": "Auction House",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1181,
+   "tier": 0,
+   "depot": 34325,
+   "name": "Taxi",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2518,
+   "tier": 0,
+   "depot": 34325,
+   "name": "Mining Equipment",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1551,
+   "tier": 0,
+   "depot": 34522,
+   "name": "Recycling",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1217,
+   "tier": 0,
+   "depot": 34525,
+   "name": "Recycling",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1552,
+   "tier": 0,
+   "depot": 34526,
+   "name": "Recycling",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1204,
+   "tier": 0,
+   "depot": 34534,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1234,
+   "tier": 0,
+   "depot": 34535,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1306,
+   "tier": 0,
+   "depot": 34749,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1299,
+   "tier": 0,
+   "depot": 34776,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1862,
+   "tier": 0,
+   "depot": 35280,
+   "name": "Taxi Service",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1866,
+   "tier": 0,
+   "depot": 35281,
+   "name": "Taxi Service",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1401,
+   "tier": 0,
+   "depot": 35285,
+   "name": "Tech-Totem Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 52,
+   "tier": 0,
+   "depot": 35951,
+   "name": "Grim Valley Speeder",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 58,
+   "tier": 0,
+   "depot": 35951,
+   "name": "Crowe Outpost Speeder",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1441,
+   "tier": 0,
+   "depot": 35951,
+   "name": "Tech Totem Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1452,
+   "tier": 0,
+   "depot": 35954,
+   "name": "Reputation Boost Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1451,
+   "tier": 0,
+   "depot": 35956,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1460,
+   "tier": 0,
+   "depot": 36205,
+   "name": "Bank Box",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1481,
+   "tier": 0,
+   "depot": 37002,
+   "name": "Mailbox",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1496,
+   "tier": 0,
+   "depot": 37008,
+   "name": "Mailbox",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1533,
+   "tier": 0,
+   "depot": 37012,
+   "name": "Mailbox",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1504,
+   "tier": 0,
+   "depot": 37013,
+   "name": "Mailbox",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1547,
+   "tier": 0,
+   "depot": 37684,
+   "name": "Scaffolding",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2534,
+   "tier": 0,
+   "depot": 37684,
+   "name": "Mining Operation",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1570,
+   "tier": 0,
+   "depot": 38514,
+   "name": "Housing Portal",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2198,
+   "tier": 0,
+   "depot": 38514,
+   "name": "Chua Boy Band!",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1563,
+   "tier": 0,
+   "depot": 38515,
+   "name": "Merchant",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1565,
+   "tier": 0,
+   "depot": 38515,
+   "name": "Mailbox",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1564,
+   "tier": 0,
+   "depot": 38516,
+   "name": "Merchant",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1556,
+   "tier": 0,
+   "depot": 38517,
+   "name": "Friend or Foe Protection",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2165,
+   "tier": 0,
+   "depot": 38517,
+   "name": "Divine Blessings",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2428,
+   "tier": 0,
+   "depot": 38521,
+   "name": "Rebuilt Eldan Platform",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2427,
+   "tier": 0,
+   "depot": 38522,
+   "name": "Rebuilt Eldan Platform",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2429,
+   "tier": 0,
+   "depot": 38523,
+   "name": "Chua Chop Shop",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2430,
+   "tier": 0,
+   "depot": 38524,
+   "name": "Auction House",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2425,
+   "tier": 0,
+   "depot": 38526,
+   "name": "Guards",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2425,
+   "tier": 1,
+   "depot": 38526,
+   "name": "Guards",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2426,
+   "tier": 0,
+   "depot": 38527,
+   "name": "Guards",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2426,
+   "tier": 1,
+   "depot": 38527,
+   "name": "Guards",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 671,
+   "tier": 0,
+   "depot": 38900,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1790,
+   "tier": 0,
+   "depot": 39175,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1793,
+   "tier": 0,
+   "depot": 39175,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1797,
+   "tier": 0,
+   "depot": 39175,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1818,
+   "tier": 0,
+   "depot": 39177,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1821,
+   "tier": 0,
+   "depot": 39177,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1825,
+   "tier": 0,
+   "depot": 39177,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1792,
+   "tier": 0,
+   "depot": 39178,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1794,
+   "tier": 0,
+   "depot": 39178,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1820,
+   "tier": 0,
+   "depot": 39179,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1822,
+   "tier": 0,
+   "depot": 39179,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1787,
+   "tier": 0,
+   "depot": 39180,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1795,
+   "tier": 0,
+   "depot": 39180,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1798,
+   "tier": 0,
+   "depot": 39180,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1815,
+   "tier": 0,
+   "depot": 39181,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1823,
+   "tier": 0,
+   "depot": 39181,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1826,
+   "tier": 0,
+   "depot": 39181,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1788,
+   "tier": 0,
+   "depot": 39182,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1799,
+   "tier": 0,
+   "depot": 39182,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1804,
+   "tier": 0,
+   "depot": 39182,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1816,
+   "tier": 0,
+   "depot": 39183,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1827,
+   "tier": 0,
+   "depot": 39183,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1832,
+   "tier": 0,
+   "depot": 39183,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1791,
+   "tier": 0,
+   "depot": 39184,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1796,
+   "tier": 0,
+   "depot": 39184,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1819,
+   "tier": 0,
+   "depot": 39185,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1824,
+   "tier": 0,
+   "depot": 39185,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1789,
+   "tier": 0,
+   "depot": 39186,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1800,
+   "tier": 0,
+   "depot": 39186,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1817,
+   "tier": 0,
+   "depot": 39187,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1828,
+   "tier": 0,
+   "depot": 39187,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1589,
+   "tier": 0,
+   "depot": 39212,
+   "name": "Commando Team",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1589,
+   "tier": 1,
+   "depot": 39212,
+   "name": "Commando Team",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1599,
+   "tier": 0,
+   "depot": 39212,
+   "name": "Reputation Boost Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1655,
+   "tier": 0,
+   "depot": 39250,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1667,
+   "tier": 0,
+   "depot": 39251,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1669,
+   "tier": 0,
+   "depot": 39251,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2544,
+   "tier": 0,
+   "depot": 39252,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1657,
+   "tier": 0,
+   "depot": 39254,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1659,
+   "tier": 0,
+   "depot": 39254,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1656,
+   "tier": 0,
+   "depot": 39255,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1668,
+   "tier": 0,
+   "depot": 39255,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1653,
+   "tier": 0,
+   "depot": 39256,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2075,
+   "tier": 0,
+   "depot": 39256,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2075,
+   "tier": 1,
+   "depot": 39256,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1654,
+   "tier": 0,
+   "depot": 39258,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1658,
+   "tier": 0,
+   "depot": 39258,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1660,
+   "tier": 0,
+   "depot": 39258,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2076,
+   "tier": 0,
+   "depot": 39258,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2076,
+   "tier": 1,
+   "depot": 39258,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1678,
+   "tier": 0,
+   "depot": 39259,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1690,
+   "tier": 0,
+   "depot": 39260,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1692,
+   "tier": 0,
+   "depot": 39260,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2545,
+   "tier": 0,
+   "depot": 39261,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1680,
+   "tier": 0,
+   "depot": 39262,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1682,
+   "tier": 0,
+   "depot": 39262,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1679,
+   "tier": 0,
+   "depot": 39263,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1691,
+   "tier": 0,
+   "depot": 39263,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1676,
+   "tier": 0,
+   "depot": 39264,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2077,
+   "tier": 0,
+   "depot": 39264,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2077,
+   "tier": 1,
+   "depot": 39264,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1677,
+   "tier": 0,
+   "depot": 39265,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1681,
+   "tier": 0,
+   "depot": 39265,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1683,
+   "tier": 0,
+   "depot": 39265,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2079,
+   "tier": 0,
+   "depot": 39265,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2079,
+   "tier": 1,
+   "depot": 39265,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 1718,
+   "tier": 0,
+   "depot": 39587,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2247,
+   "tier": 0,
+   "depot": 39587,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2267,
+   "tier": 0,
+   "depot": 39588,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2276,
+   "tier": 0,
+   "depot": 39588,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1723,
+   "tier": 0,
+   "depot": 39590,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2256,
+   "tier": 0,
+   "depot": 39590,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2272,
+   "tier": 0,
+   "depot": 39591,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2285,
+   "tier": 0,
+   "depot": 39591,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 1834,
+   "tier": 0,
+   "depot": 40720,
+   "name": "Scaffolding",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2184,
+   "tier": 0,
+   "depot": 48048,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2553,
+   "tier": 0,
+   "depot": 48048,
+   "name": "Mining Operation",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2178,
+   "tier": 0,
+   "depot": 48049,
+   "name": "Recycler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2552,
+   "tier": 0,
+   "depot": 48049,
+   "name": "Mining Operation",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2187,
+   "tier": 0,
+   "depot": 48050,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2195,
+   "tier": 0,
+   "depot": 48202,
+   "name": "Hunters' Lodge",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2208,
+   "tier": 0,
+   "depot": 48386,
+   "name": "Housing Portal",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2202,
+   "tier": 0,
+   "depot": 48388,
+   "name": "Merchant",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2229,
+   "tier": 0,
+   "depot": 48389,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2199,
+   "tier": 0,
+   "depot": 48391,
+   "name": "Friend or Foe Protection",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2219,
+   "tier": 0,
+   "depot": 48391,
+   "name": "Divine Blessings",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2288,
+   "tier": 0,
+   "depot": 50346,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2296,
+   "tier": 0,
+   "depot": 50348,
+   "name": "Recycling Machine",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2297,
+   "tier": 0,
+   "depot": 50348,
+   "name": "Specialty Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2301,
+   "tier": 0,
+   "depot": 50349,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2302,
+   "tier": 0,
+   "depot": 50349,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2308,
+   "tier": 0,
+   "depot": 50350,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2317,
+   "tier": 0,
+   "depot": 50767,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2325,
+   "tier": 0,
+   "depot": 50769,
+   "name": "Recycling Machine",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2326,
+   "tier": 0,
+   "depot": 50769,
+   "name": "Specialty Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2330,
+   "tier": 0,
+   "depot": 50770,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2331,
+   "tier": 0,
+   "depot": 50770,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2336,
+   "tier": 0,
+   "depot": 50771,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2401,
+   "tier": 0,
+   "depot": 51426,
+   "name": "Jump Booster",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2355,
+   "tier": 0,
+   "depot": 51427,
+   "name": "Combat Healing Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2356,
+   "tier": 0,
+   "depot": 51427,
+   "name": "Consumable Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2357,
+   "tier": 0,
+   "depot": 51427,
+   "name": "Lifestealer",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2361,
+   "tier": 0,
+   "depot": 51428,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2363,
+   "tier": 0,
+   "depot": 51429,
+   "name": "Recycle Station",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2365,
+   "tier": 0,
+   "depot": 51429,
+   "name": "Augmented Reputation Booster",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2402,
+   "tier": 0,
+   "depot": 52345,
+   "name": "Jump Booster",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2389,
+   "tier": 0,
+   "depot": 52346,
+   "name": "Combat Healing Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2390,
+   "tier": 0,
+   "depot": 52346,
+   "name": "Consumable Vendor",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2391,
+   "tier": 0,
+   "depot": 52346,
+   "name": "Lifestealer",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2395,
+   "tier": 0,
+   "depot": 52347,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2397,
+   "tier": 0,
+   "depot": 52348,
+   "name": "Recycle Station",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2399,
+   "tier": 0,
+   "depot": 52348,
+   "name": "Augmented Reputation Booster",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2506,
+   "tier": 0,
+   "depot": 56365,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2508,
+   "tier": 0,
+   "depot": 56365,
+   "name": "Mail Box",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2505,
+   "tier": 0,
+   "depot": 56366,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2507,
+   "tier": 0,
+   "depot": 56366,
+   "name": "Mail Box",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2556,
+   "tier": 0,
+   "depot": 56589,
+   "name": "Hydro-Grow Sprinkler",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2460,
+   "tier": 0,
+   "depot": 56593,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2464,
+   "tier": 0,
+   "depot": 56593,
+   "name": "War-Chanter",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2457,
+   "tier": 0,
+   "depot": 56594,
+   "name": "Armor Crafting Stations",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2461,
+   "tier": 0,
+   "depot": 56594,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2480,
+   "tier": 0,
+   "depot": 56597,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2481,
+   "tier": 0,
+   "depot": 56598,
+   "name": "Friend or Foe Field",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2482,
+   "tier": 0,
+   "depot": 56599,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2483,
+   "tier": 0,
+   "depot": 56600,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2488,
+   "tier": 0,
+   "depot": 56601,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2490,
+   "tier": 0,
+   "depot": 56602,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2494,
+   "tier": 0,
+   "depot": 56603,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2557,
+   "tier": 0,
+   "depot": 56603,
+   "name": "Mining Operation",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2561,
+   "tier": 0,
+   "depot": 56604,
+   "name": "Mining Operation",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2562,
+   "tier": 0,
+   "depot": 56604,
+   "name": "Sanctuary",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2514,
+   "tier": 0,
+   "depot": 58858,
+   "name": "Strip Mining Gear",
+   "why": "no sighting matched"
+  },
+  {
+   "group_id": 2563,
+   "tier": 0,
+   "depot": 66202,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2564,
+   "tier": 0,
+   "depot": 66202,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2565,
+   "tier": 0,
+   "depot": 66202,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2596,
+   "tier": 0,
+   "depot": 70618,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2605,
+   "tier": 0,
+   "depot": 70618,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2597,
+   "tier": 0,
+   "depot": 70619,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2613,
+   "tier": 0,
+   "depot": 70619,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2598,
+   "tier": 0,
+   "depot": 70620,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2614,
+   "tier": 0,
+   "depot": 70620,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2599,
+   "tier": 0,
+   "depot": 70621,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2611,
+   "tier": 0,
+   "depot": 70621,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2575,
+   "tier": 0,
+   "depot": 70622,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2584,
+   "tier": 0,
+   "depot": 70622,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2576,
+   "tier": 0,
+   "depot": 70623,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2593,
+   "tier": 0,
+   "depot": 70623,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2577,
+   "tier": 0,
+   "depot": 70624,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2594,
+   "tier": 0,
+   "depot": 70624,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2578,
+   "tier": 0,
+   "depot": 70625,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2591,
+   "tier": 0,
+   "depot": 70625,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2643,
+   "tier": 0,
+   "depot": 74839,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2626,
+   "tier": 0,
+   "depot": 74840,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2651,
+   "tier": 0,
+   "depot": 74841,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2634,
+   "tier": 0,
+   "depot": 74842,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2647,
+   "tier": 0,
+   "depot": 74843,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2630,
+   "tier": 0,
+   "depot": 74844,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2655,
+   "tier": 0,
+   "depot": 74845,
+   "why": "depot not spawned"
+  },
+  {
+   "group_id": 2638,
+   "tier": 0,
+   "depot": 74846,
+   "why": "depot not spawned"
+  }
+ ]
+}

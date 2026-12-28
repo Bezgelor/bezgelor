@@ -6,7 +6,7 @@ defmodule BezgelorWorld.DayOne.ScientistPlan do
   The rules are the server's (`BezgelorWorld.Path.Scientist`, `BezgelorWorld.Path.Missions`,
   `BezgelorWorld.Zone.PathHooks`); this module reads them through those modules and invents none.
 
-    * **Scan** (2): with the scanbot out, the player's target is scanned when it is one of the
+    * **Scan** (2): with the scanbot out, the Scan key scans the player's target when it is one of the
       mission's target creatures within the scanbot's seek distance; each scan adds
       `Scientist.scan_percent/0` percent, so five scans of five distinct units.
     * **Checklist kinds** (ScanChecklist 14, FieldStudy 20, SpecimenSurvey 23): one bit per scanned
@@ -97,7 +97,7 @@ defmodule BezgelorWorld.DayOne.ScientistPlan do
         do: {creature, length(Map.get(spawns, creature, []))}
   end
 
-  @doc "How the mission's targets were found: the archive, `derived`, or `guess (name holds 'X')`."
+  @doc "How the mission's targets were found: the archive, `derived`, `derived (list by hand)`, or `guess (name holds 'X')`."
   @spec basis(map()) :: String.t()
   def basis(%{id: id}), do: PathData.scan_basis(id) || "unknown"
 

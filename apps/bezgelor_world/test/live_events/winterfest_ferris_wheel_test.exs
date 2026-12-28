@@ -23,8 +23,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelTest do
   # TargetGroup 12343 (type 1): the three Festive Slank Nests of objective 4488.
   @nests [68_124, 68_140, 68_141]
   # TargetGroup 12344 (type 1): Festive Slank 68121, Mall Slank 68123, Nest Slank 72562 (objective 4566);
-  # 68123 is also TargetGroup 12400, the unique Mall Slank of objective 4489.
-  @slanks [68_121, 68_123, 72_562]
+  # 68123 is also TargetGroup 12400, the unique Mall Slank of objective 4489. The Nest Slanks (72562) are not
+  # placed: a destroyed nest lets them out (`BezgelorWorld.Scripts.Winterfest.FerrisSlanks`, tested in
+  # `winterfest_ferris_slanks_test.exs`).
+  @slanks [68_121, 68_123]
+  @nest_slank 72_562
   # Creature 68397, "Gather Marker PO4567 Slanks": where the gather objective 4567 sends the players.
   @gather_marker 68_397
 
@@ -60,11 +63,15 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelTest do
     assert nests == 14, "the mall places #{nests} nests for the 14 that objective 4488 destroys"
 
     # Objective 4566 captures 20 of the Festive Slanks and Nest Slanks together, and a slank counts
-    # again on the next throw (the throw leaves it standing): 24 are placed.
-    slanks = Enum.sum(for id <- [68_121, 72_562], do: counts()[id])
+    # once (`once_per_unit`, and its net holds it): 24 Festive Slanks are placed, enough for the 20 without
+    # one nest destroyed. The Nest Slanks are not placed: a destroyed nest lets them out.
+    slanks = counts()[68_121]
 
     assert slanks == 24,
-           "the mall places #{slanks} capturable slanks for the 20 objective 4566 counts"
+           "the mall places #{slanks} Festive Slanks for the 20 objective 4566 counts"
+
+    assert counts()[@nest_slank] == nil,
+           "the mall places #{counts()[@nest_slank]} Nest Slanks (72562) from the start; a destroyed nest lets them out"
 
     # The unique Mall Slank stands once.
     assert counts()[68_123] == 1, "the Mall Slank is placed #{counts()[68_123]} times"

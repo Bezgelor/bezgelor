@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Quest.ExaniteExaminationTest do
     assert {@base_health, max_health / 1.0, max_health / 1.0} in packet.properties
   end
 
-  test "destroying a deposit advances the objective" do
+  test "a destroyed deposit leaves ore, and picking it up advances the objective" do
     {:ok, info} = Info.get(@quest)
     objective = Enum.find(info.objectives, &(&1.id == @objective))
 
@@ -84,7 +84,11 @@ defmodule BezgelorWorld.Quest.ExaniteExaminationTest do
       guid: 1
     }
 
+    # (virtual item 137, the ore; a count of 35, so a deposit always leaves some)
+    assert [{137, pieces}] = PlayerQuests.kill_drops(player, @deposit, nil)
     {player, _out} = PlayerQuests.creature_killed(player, @deposit)
-    assert [%{id: @quest, objectives: [1]}] = QuestLog.active(player.quests)
+    assert [%{id: @quest, objectives: [0]}] = QuestLog.active(player.quests)
+    {player, _out} = PlayerQuests.virtual_looted(player, 137, pieces, :kill)
+    assert [%{id: @quest, objectives: [^pieces]}] = QuestLog.active(player.quests)
   end
 end

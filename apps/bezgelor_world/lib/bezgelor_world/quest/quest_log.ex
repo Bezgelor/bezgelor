@@ -12,6 +12,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
     * `{:item, item_id, count}` - reward an item
     * `{:push_item, item_id, count}` / `{:take_item, item_id, count}` - quest items
       given on accept and reclaimed on completion
+    * `{:hand_in_item, item_id, count}` - the items a work order asked for, taken at its hand-in; all
+      of them or the hand-in is undone
+    * `{:reopened, packet}` - a ready work order whose items are gone is Accepted again
+      (`recount_order/3`): the state packet, without what an accept sets off
     * `{:return_item, item_id, 1}` - the starter item an abandoned quest gives back
       (`Quest.StarterItems`; mailed when the bags are full)
     * `{:supply_item, item_id, count}` - a quest-gated item nothing else supplies,
@@ -47,6 +51,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
+  alias BezgelorWorld.Scripts.{NotOnMyWatch, OnToSylvanGlade}
+
   alias BezgelorWorld.Quest.{
     Communicator,
     DesignedCalls,
@@ -60,7 +66,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   }
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.UnservedDailies
+  alias BezgelorWorld.Progress.Reputation
+  alias BezgelorWorld.Quest.{TaskHandIn, UnservedDailies}
   alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Tradeskills.WorkOrders
 
@@ -103,6 +110,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @inactive_states [@botched, @mentioned, @ignored]
 
   @type quest :: %{
+          optional(:drawn) => non_neg_integer(),
           id: non_neg_integer(),
           state: non_neg_integer(),
           flags: non_neg_integer(),
@@ -149,6 +157,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> Enum.take(count)
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
           |> reopen_checklist_followers(quest.state, info.objectives)
+          |> reopen_rescue(id, quest.state)
+          |> reopen_kurg(id, quest.state)
+          |> fill_alternatives(info.objectives)
 
         normalised = %{
           id: id,
@@ -175,11 +186,64 @@ defmodule BezgelorWorld.Quest.QuestLog do
               normalised
           end
 
+        normalised =
+          if quest.state in @active_states,
+            do: mend_order(normalised, info, Map.get(quest, :drawn)),
+            else: normalised
+
         {id, normalised}
       end
 
-    %__MODULE__{quests: quests}
+    %__MODULE__{quests: Map.new(quests, fn {id, quest} -> {id, mend_agent(quest, quests)} end)}
   end
+
+  # A save from before the accept did the steps of the other openers (`other_openers/3`).
+  defp mend_agent(%{state: @accepted} = quest, quests) do
+    {:ok, info} = Info.get(quest.id)
+    info |> other_openers(quests, quest) |> Enum.reduce(quest, &fill_step(&2, info, &1))
+  end
+
+  defp mend_agent(quest, _quests), do: quest
+
+  # Of the steps that stand for each other (`ObjectiveRules.alternatives/1`) those that are not the player's: all but the step
+  # of a quest they completed of those that lead to one. Of several the one whose step is open, so that a quest completed
+  # after the accept changes nothing, else the first in the order of the steps. [] when they completed none (a quest given by
+  # a command): any of the steps will do then.
+  defp other_openers(info, quests, quest) do
+    steps =
+      for {o, index} <- Enum.with_index(info.objectives),
+          opener = ObjectiveRules.alternative_opener(o.id),
+          opener != nil,
+          do: {index, opener}
+
+    mine = for {index, opener} <- steps, match?(%{state: @completed}, quests[opener]), do: index
+
+    case Enum.find(mine, List.first(mine), &(Enum.at(quest.objectives, &1) == 0)) do
+      nil -> []
+      mine -> for {index, _} <- steps, index != mine, do: index
+    end
+  end
+
+  defp fill_step(quest, info, index) do
+    max = info.objectives |> Enum.at(index) |> Info.max_progress()
+    %{quest | objectives: List.replace_at(quest.objectives, index, max)}
+  end
+
+  # A work order saved before its row was drawn: it names one now, and one that was ready at the count its
+  # objective had then (1) is Accepted again until it has the row's count.
+  defp mend_order(quest, info, kept) do
+    case put_drawn(quest, WorkOrders.drawn(info, kept)) do
+      %{drawn: _, state: @achieved} = order ->
+        if all_complete?(order, info), do: order, else: %{order | state: @accepted}
+
+      quest ->
+        quest
+    end
+  end
+
+  # The QuestObjective row a work order names (`Tradeskills.WorkOrders`); other quests have none.
+  defp put_drawn(quest, nil), do: quest
+  defp put_drawn(quest, row), do: Map.put(quest, :drawn, row)
 
   # Older saves could finish the visible objective on the first unit (Survey Says).
   # Reopen it only while its own hidden checklist still has units left.
@@ -193,6 +257,28 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp reopen_checklist_followers(progress, _state, _objectives), do: progress
+
+  # Older saves of Not On My Watch: a talk finished its first and its hidden step, standing at the station the one between.
+  # The client offers the talk only while the first and the hidden step are open, and `BezgelorWorld.Scripts.NotOnMyWatch`
+  # finishes the first with the last arrival, so an open quest goes on with both open and one arrival left at least.
+  defp reopen_rescue(progress, id, @accepted) do
+    case Enum.find(NotOnMyWatch.missions(), &(&1.quest == id)) do
+      nil ->
+        progress
+
+      %{index: lead, count: count} ->
+        for {value, index} <- Enum.with_index(progress),
+            do: if(index == lead, do: min(value, count - 1), else: 0)
+    end
+  end
+
+  defp reopen_rescue(progress, _id, _state), do: progress
+
+  # On to Sylvan Glade (7006): the dealer's talk is done and the glade not reached, so the ride is owed (saves from before
+  # the talk asked, or a ride cut short). The client offers the talk only while its step is open
+  # (`BezgelorWorld.Scripts.OnToSylvanGlade`).
+  defp reopen_kurg(progress, id, @accepted), do: OnToSylvanGlade.owed_ride(id, progress)
+  defp reopen_kurg(progress, _id, _state), do: progress
 
   @doc "A quest's state, or nil."
   @spec quest_state(t(), non_neg_integer()) :: non_neg_integer() | nil
@@ -303,7 +389,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           info.objectives
           |> Enum.with_index()
           |> Enum.any?(fn {o, i} ->
-            o.type == @complete_event and o.data == event_id and
+            o.type == @complete_event and o.data == event_id and not BezgelorData.QuestHoldouts.holdout?(o.id) and
               not complete?(o, Enum.at(quest.objectives, i))
           end)
 
@@ -351,11 +437,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
            :ok <- check_contract(info),
            :ok <- check_daily_served(info),
            :ok <- check_work_order(info),
+           :ok <- check_hand_in(quest, info),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_offered_today(log, info, ctx),
            :ok <- check_starter(info, ctx),
            :ok <- check_prerequisites(log, info, ctx) do
-        add(log, info)
+        add(log, info, now(ctx))
       end
     end
   end
@@ -365,9 +452,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp check_not_in_progress(_), do: :ok
 
-  # A quest given by a live event's unit only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`):
-  # its giver stands only then (`BezgelorWorld.Zone.LiveEventHooks`), so a player cannot talk to it
-  # outside the event; a share or a command must not take the quest either.
+  # A live event's quest is accepted only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`),
+  # whoever offers it. This does not rest on the giver being gone: one can stand while the event is off.
   defp check_live_event(info, ctx) do
     case LiveEventGivers.event_of(info.id) do
       nil -> :ok
@@ -391,9 +477,21 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp check_daily_served(info),
     do: if(UnservedDailies.unserved?(info.id), do: {:error, :daily_not_served}, else: :ok)
 
-  # A work order whose item we do not know could never progress (Tradeskills.WorkOrders).
-  defp check_work_order(info),
-    do: if(WorkOrders.offered?(info), do: :ok, else: {:error, :work_order_unknown})
+  # A work order that could never be finished: we cannot name its set of items, or nobody can learn to
+  # craft them (Tradeskills.WorkOrders).
+  defp check_work_order(info) do
+    case WorkOrders.refusal(info) do
+      nil -> :ok
+      reason -> {:error, reason}
+    end
+  end
+
+  # A task that nobody would take back (Quest.TaskHandIn). One the player failed is in the log already, and may be
+  # started again.
+  defp check_hand_in(%{state: @botched}, _info), do: :ok
+
+  defp check_hand_in(_quest, info),
+    do: if(TaskHandIn.offered?(info), do: :ok, else: {:error, :no_hand_in})
 
   defp check_repeatable(%{state: @completed} = quest, info, now) do
     cond do
@@ -536,27 +634,47 @@ defmodule BezgelorWorld.Quest.QuestLog do
     cond do
       not identity_suits?(info, ctx) -> false
       not level_and_previous_met?(log, info, ctx) -> false
-      excluded?(log, info) -> false
+      shut_out_by(log, info, now(ctx)) != [] -> false
       not prerequisite_met?(info, ctx) -> false
       not Info.contract?(info) and counted_active(log) >= max_active_quests() -> false
       true -> true
     end
   end
 
-  # Quest2 questIdExclusionPreq0-2: alternatives that shut each other out ("From
-  # the Wreckage" 3479 and "Reporting for Duty" 3480: the two ways into the same
-  # chain). A quest is refused while one of its exclusions is in the log, in
-  # progress or completed; an abandoned one doesn't exclude. NexusForever and
-  # the earlier port ignored the columns (136 of the 427 quests the Exile
-  # 1-15 path offers have one), so both alternatives could be taken and paid.
-  defp excluded?(log, info) do
-    Enum.any?(~w(questIdExclusionPreq0 questIdExclusionPreq1 questIdExclusionPreq2)a, fn key ->
-      case Info.field(info, key) do
-        0 -> false
-        other -> quest_state(log, other) in [@accepted, @achieved, @completed]
-      end
-    end)
+  @doc """
+  The quests in the log that shut `info` out at `now`: Quest2 questIdExclusionPreq0-2, alternatives that
+  shut each other out ("From the Wreckage" 3479 and "Reporting for Duty" 3480: the two ways into the same
+  chain). A quest is refused while one of its exclusions is in the log, in progress or completed; an
+  abandoned one doesn't exclude. NexusForever and the earlier port ignored the columns (136 of the 427
+  quests the Exile 1-15 path offers have one), so both alternatives could be taken and paid.
+
+  A work order of an earlier quest day shuts nothing out (`past_order?/2`).
+  """
+  @spec shut_out_by(t(), Info.t(), DateTime.t()) :: [non_neg_integer()]
+  def shut_out_by(log, info, now \\ BezgelorCore.WallClock.now()) do
+    for other <- Info.exclusions(info),
+        %{state: state} = quest <- [Map.get(log.quests, other)],
+        state in [@accepted, @achieved, @completed],
+        not past_order?(quest, now),
+        do: other
   end
+
+  # A daily work order handed in on an earlier quest day. The same order of two towns names the other town's
+  # as its exclusion, and three name themselves (10308, 10368, 10378): held for ever, the first hand-in would
+  # end the order for good (docs/design/designed-values.md, "Work orders").
+  defp past_order?(%{state: @completed} = quest, now) do
+    with false <- completed_today?(quest, now),
+         {:ok, info} <- Info.get(quest.id) do
+      WorkOrders.order?(info)
+    else
+      _ -> false
+    end
+  end
+
+  defp past_order?(_quest, _now), do: false
+
+  defp completed_today?(quest, now),
+    do: quest.reset != nil and DateTime.compare(now, quest.reset) == :lt
 
   defp level_and_previous_met?(log, info, ctx) do
     if level_or_previous_quests?(info),
@@ -620,19 +738,20 @@ defmodule BezgelorWorld.Quest.QuestLog do
       quest = Map.get(log.quests, quest_id)
 
       with :ok <- check_not_in_progress(quest),
+           :ok <- check_live_event(info, ctx),
            :ok <- check_repeatable(quest, info, now(ctx)),
            :ok <- check_prerequisites(log, info, ctx) do
-        add(log, info)
+        add(log, info, now(ctx))
       end
     end
   end
 
   @doc """
   Add a quest without any checks (NexusForever `QuestAdd(info)`): push its
-  items, track it and set it Accepted.
+  items, track it and set it Accepted. A work order draws the item it names from the day of `now`.
   """
-  @spec add(t(), Info.t()) :: {:ok, t(), [event()]}
-  def add(log, %Info{} = info) do
+  @spec add(t(), Info.t(), DateTime.t()) :: {:ok, t(), [event()]}
+  def add(log, %Info{} = info, now \\ BezgelorCore.WallClock.now()) do
     # TODO(inventory): NexusForever refuses with GenericError ItemInventoryFull
     # when there's no room for the pushed items; the inventory isn't visible here.
     pushed = for {item_id, count} <- Info.pushed_items(info), do: {:push_item, item_id, count}
@@ -655,11 +774,20 @@ defmodule BezgelorWorld.Quest.QuestLog do
       reset: nil
     }
 
+    quest = put_drawn(quest, WorkOrders.draw(info, daily_seed(now)))
+
     # A starter item the quest's own units ask the player not to hold is used up by the accept
     # (`Quest.StarterItems`); the take is a no-op for a quest taken without the item.
     used = for item_id <- StarterItems.items(info.id), do: {:take_item, item_id, 1}
 
     events = pushed ++ supplied ++ used ++ [state_change(quest)]
+
+    # The steps of the other quests that lead to this one are done with the accept.
+    {quest, events} =
+      Enum.reduce(other_openers(info, log.quests, quest), {quest, events}, fn index, {quest, events} ->
+        quest = fill_step(quest, info, index)
+        {quest, events ++ [objective_packet(quest, Enum.at(info.objectives, index), index)]}
+      end)
 
     # Deviation: a quest without objectives is Achieved straight away (and so
     # is one whose objectives are all optional or undriven, once they're filled).
@@ -696,9 +824,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @typedoc """
   What an update adds: a number of units, or `{:kill, creature_id}`, a kill, which is one unit
   except on a dynamic kill objective, where the creature's difficulty sets its per mille
-  (`BezgelorWorld.Quest.KillCredit`).
+  (`BezgelorWorld.Quest.KillCredit`), or `{:pieces, n}`, a used or broken unit that counts `n` for a step that counts what a
+  unit holds (`ObjectiveRules.counts_pieces?/1`; `n`: `ObjectiveRules.pieces/1`,
+  `BezgelorWorld.Quest.KillDrops.collected_pieces/2`) and one for any other objective.
   """
-  @type progress :: integer() | {:kill, non_neg_integer()}
+  @type progress :: integer() | {:kill, non_neg_integer()} | {:pieces, pos_integer()}
 
   @doc """
   Progress every active quest objective for which `match?.(quest_id, objective)`
@@ -724,20 +854,41 @@ defmodule BezgelorWorld.Quest.QuestLog do
   already advanced for the player (an activation of it, `quest.used_units`) is skipped, so a unit
   that is both used and killed (the Murgh a Rocket Barrage hits: its Activate effect, then its
   death, both count for the ActivateEntity objective "Use the rockets to kill Murgh") counts once.
-  Nothing is recorded: a unit dies once a life.
+  The unit is not recorded: it dies once a life.
+
+  `checklist_bit` is the unit's QuestChecklistIdx, recorded as by `objective_update_by_unit/5`: a checklist objective
+  (`Info.checklist?/1`) counts the unit of one index once, also when that unit stands again. Of the checklist objectives a
+  kill does only those of type 10 with `data` 0 ("Destroy the Power Cores", 6972: two cores, which come back within seconds).
   """
-  @spec objective_update_unless_used(t(), (non_neg_integer(), map() -> boolean()), progress(), term()) ::
-          {:ok, t(), [event()]}
-  def objective_update_unless_used(log, match?, progress, nil),
+  @spec objective_update_unless_used(
+          t(),
+          (non_neg_integer(), map() -> boolean()),
+          progress(),
+          term(),
+          non_neg_integer() | nil
+        ) :: {:ok, t(), [event()]}
+  def objective_update_unless_used(log, match?, progress, unit_key, checklist_bit \\ nil)
+
+  def objective_update_unless_used(log, match?, progress, nil, nil),
     do: objective_update_matching(log, match?, progress)
 
-  def objective_update_unless_used(log, match?, progress, unit_key) do
+  def objective_update_unless_used(log, match?, progress, unit_key, checklist_bit) do
     update_active(log, fn quest, info ->
+      done? = fn o ->
+        index = Enum.find_index(info.objectives, &(&1.id == o.id))
+        checklist_bit?(quest, o, index, checklist_bit)
+      end
+
       quest_objective_update(
         quest,
         info,
-        fn o -> match?.(quest.id, o) and not unit_used?(quest, o.id, unit_key) end,
-        &apply_progress(&1, &2, progress)
+        fn o ->
+          match?.(quest.id, o) and not (unit_key != nil and unit_used?(quest, o.id, unit_key)) and
+            not done?.(o)
+        end,
+        &apply_progress(&1, &2, progress),
+        nil,
+        checklist_bit
       )
     end)
   end
@@ -746,7 +897,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   `objective_update_matching/3` for an activation of the unit `unit_key`: an
   objective that this unit already advanced for the player (`quest.used_units`)
   is skipped, unless the step counts its unit again (`Info.counts_again?/1`,
-  QuestObjective flag 0x4), and every objective that moves records the unit, so pressing one
+  the designed list), and every objective that moves records the unit, so pressing one
   unit N times credits an N-count objective once while a later objective of the
   same quest (Veggie Cannon, quest 2716: four steps on one unit) can still use
   it. The record is part of the quest map, so it is saved with the progress and
@@ -756,7 +907,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   (`Info.checklist?/1`) that moves records it (`quest.checklist`), so the client sees
   that unit done (`wire_progress/3`). Two units that share an index (spawn data
   without indices, a script's spawn) still count apart: the count is the server's,
-  and the mask carries it with a high bit.
+  and the mask carries it with one more bit.
   """
   @spec objective_update_by_unit(
           t(),
@@ -782,19 +933,55 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
+  Record the use of the unit `unit_key` for every active objective for which `match?.(quest_id, objective)` is true,
+  without progress: the use left the step's item as loot, and the pickup is the progress
+  (`BezgelorWorld.Quest.KillDrops.use_leaves?/2`).
+  """
+  @spec record_use(t(), (non_neg_integer(), map() -> boolean()), term()) :: {:ok, t(), [event()]}
+  def record_use(log, match?, unit_key) do
+    update_active(log, fn quest, info ->
+      used =
+        for {o, index} <- Enum.with_index(info.objectives),
+            objective_active?(log, quest.id, index),
+            match?.(quest.id, o),
+            do: o.id
+
+      case used do
+        [] ->
+          {quest, []}
+
+        ids ->
+          quest = Enum.reduce(ids, quest, &use_unit(&2, &1, unit_key))
+          {quest, [{:save, quest}]}
+      end
+    end)
+  end
+
+  @doc """
   The progress of objective `index` (`objective`, its info) as the client reads it: the
   count for most objectives, a bitmask for a checklist (`Info.checklist?/1`). The mask
   holds the bits of the units that advanced it (their QuestChecklistIdx, `quest.checklist`)
   and, for progress that came without such a unit (a script, an objective completed with
   the quest, a unit without an index), as many more bits from bit 31 down as the count
   needs, so the client counts the same number and the units' own low bits stay clear.
+
+  A step that is done (a required one: an optional or undriven one can be completed with the quest, its units never
+  used) takes them from bit 0 up instead: none of its units is left to do, and most checklists number them from 0. The
+  red standards of "Striking Morale" (4805), whose gates read the bit and the quest's state, stood beside the blue
+  ones, whose gates read the bit or the step, for a character whose step was done without the bits (`/c quest step`, a
+  save from before 2026-10-17).
   """
   @spec wire_progress(map(), Info.objective(), non_neg_integer()) :: non_neg_integer()
   def wire_progress(quest, objective, index) do
     progress = Enum.at(quest.objectives, index) || 0
 
     if Info.checklist?(objective) do
-      quest |> Map.get(:checklist, %{}) |> Map.get(index, 0) |> checklist_mask(progress)
+      recorded = quest |> Map.get(:checklist, %{}) |> Map.get(index, 0)
+
+      if popcount(recorded) < progress and progress >= Info.max_progress(objective) and
+           not Info.optional?(objective) and not Info.undriven?(objective),
+         do: done_mask(recorded, progress),
+         else: checklist_mask(recorded, progress)
     else
       progress
     end
@@ -803,6 +990,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc "A checklist mask holding `recorded` and `count` set bits in all (the rest from bit 31 down)."
   @spec checklist_mask(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
   def checklist_mask(recorded, count), do: fill_mask(recorded, 31, count - popcount(recorded))
+
+  # The same with the rest from bit 0 up.
+  defp done_mask(recorded, count) do
+    Enum.reduce_while(0..31, recorded, fn bit, mask ->
+      if popcount(mask) >= count, do: {:halt, mask}, else: {:cont, mask ||| 1 <<< bit}
+    end)
+  end
 
   defp fill_mask(mask, _bit, missing) when missing <= 0, do: mask
   defp fill_mask(mask, bit, _missing) when bit < 0, do: mask
@@ -838,7 +1032,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
-  @doc "Did `ref` already advance objective `objective_id` of `quest`, not longer ago than its period?"
+  @doc "Is `ref` recorded as used for objective `objective_id` of `quest`, not longer ago than its period?"
   @spec unit_used?(map(), non_neg_integer(), term()) :: boolean()
   def unit_used?(quest, objective_id, ref) do
     key = ref_key(ref)
@@ -899,6 +1093,62 @@ defmodule BezgelorWorld.Quest.QuestLog do
       end)
     end)
   end
+
+  @doc """
+  Take objective `index` of quest `quest_id` back to 0 while the quest is Accepted, and forget the units used for it,
+  so they can be used again: a script's step that a failed public event undoes (Exo-Lab 14's Avatar Control Panel,
+  whose use starts "Security Avatar Shutdown"). Nothing changes for an achieved or absent quest, or a step at 0.
+  """
+  @spec objective_reset(t(), non_neg_integer(), non_neg_integer()) :: {:ok, t(), [event()]}
+  def objective_reset(%__MODULE__{quests: quests} = log, quest_id, index) do
+    with %{state: @accepted} = quest <- Map.get(quests, quest_id),
+         {:ok, info} <- Info.get(quest_id),
+         %{} = objective <- Enum.at(info.objectives, index),
+         current when is_integer(current) and current > 0 <- Enum.at(quest.objectives, index) do
+      used = Enum.reject(Map.get(quest, :used_units) || [], fn {o, _k, _at} -> o == objective.id end)
+
+      quest =
+        %{quest | objectives: List.replace_at(quest.objectives, index, 0)}
+        |> Map.put(:used_units, used)
+
+      {:ok, put_quest(log, quest), [objective_packet(quest, objective, index), {:save, quest}]}
+    else
+      _ -> {:ok, log, []}
+    end
+  end
+
+  @doc """
+  A ready work order whose items are not all in the bags any more (sold, lost, or taken by the hand-in of
+  another order that asks for the same) is Accepted again with the count they hold, so that it can be
+  filled again. `held` counts an item in the bags. An order that has its items is unchanged.
+  """
+  @spec recount_order(t(), non_neg_integer(), (non_neg_integer() -> non_neg_integer())) ::
+          {:ok, t(), [event()]}
+  def recount_order(log, quest_id, held) do
+    with %{state: @achieved} = quest <- Map.get(log.quests, quest_id),
+         {:ok, info} <- Info.get(quest_id),
+         [_ | _] = items <- WorkOrders.hand_in(info, quest),
+         false <- held_all?(items, held) do
+      counted =
+        for {o, i} <- Enum.with_index(info.objectives), item = WorkOrders.item(o, quest) do
+          {o, i, min(held.(item), Info.max_progress(o))}
+        end
+
+      objectives =
+        Enum.reduce(counted, quest.objectives, fn {_o, i, n}, all ->
+          List.replace_at(all, i, n)
+        end)
+
+      quest = %{quest | state: @accepted, objectives: objectives}
+      {:send, packet} = state_change(quest)
+      updates = for {o, i, _n} <- counted, do: objective_packet(quest, o, i)
+      {:ok, put_quest(log, quest), [{:reopened, packet}] ++ updates ++ [{:save, quest}]}
+    else
+      _ -> {:ok, log, []}
+    end
+  end
+
+  defp held_all?(items, held), do: Enum.all?(items, fn {item, n} -> held.(item) >= n end)
 
   defp update_active(log, fun) do
     log
@@ -966,6 +1216,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
         end
       end)
 
+    {quest, events} = complete_alternatives(quest, info, events)
     {quest, events} = complete_optional_objectives(quest, info, events)
     {quest, events} = complete_paired_events(quest, info, events)
 
@@ -1017,9 +1268,39 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
+  # One of several steps that stand for each other is done: the others are done with it.
+  defp complete_alternatives(quest, info, events) do
+    filled = fill_alternatives(quest.objectives, info.objectives)
+    done = %{quest | objectives: filled}
+
+    updates =
+      for {o, i} <- Enum.with_index(info.objectives),
+          Enum.at(filled, i) != Enum.at(quest.objectives, i),
+          do: objective_packet(done, o, i)
+
+    {done, events ++ updates}
+  end
+
+  # The progress with every step done that one of its alternatives has done
+  # (`ObjectiveRules.alternatives/1`). Asked on loading a log too: one saved with one agent of
+  # The Emissary (5263) spoken with goes on to Avra, and its tracker shows no open agent. One step that is open alone is
+  # not filled here: the accept leaves the player's own so (`other_openers/3`).
+  defp fill_alternatives(progress, objectives) do
+    done = for {o, value} <- Enum.zip(objectives, progress), complete?(o, value), do: o.id
+
+    for {o, value} <- Enum.zip(objectives, progress) do
+      others = ObjectiveRules.alternatives(o.id)
+
+      if not complete?(o, value) and Enum.any?(others, &(&1 in done)) and not Enum.all?(others, &(&1 in done)),
+        do: Info.max_progress(o),
+        else: value
+    end
+  end
+
   # When every required objective is done, the optional ones are completed too,
   # and so are hidden objectives nothing can drive (see `Info.undriven?/1`) and the visible
-  # face of a hidden checklist (`Info.checklist_follower?/2`).
+  # face of a hidden checklist (`Info.checklist_follower?/2`). Not one that records what may not have happened
+  # (`ObjectiveRules.by_chance?/1`), which the quest is done without.
   defp complete_optional_objectives(quest, info, events) do
     follows? = fn o ->
       Info.optional?(o) or Info.undriven?(o) or Info.checklist_follower?(o, info.objectives)
@@ -1035,7 +1316,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
       info.objectives
       |> Enum.with_index()
       |> Enum.reduce({quest, events}, fn {o, i}, {quest, events} ->
-        if follows?.(o) and not complete?(o, Enum.at(quest.objectives, i)) do
+        if follows?.(o) and not ObjectiveRules.by_chance?(o) and
+             not complete?(o, Enum.at(quest.objectives, i)) do
           max = Info.max_progress(o)
           quest = %{quest | objectives: List.replace_at(quest.objectives, i, max)}
           {quest, events ++ [objective_packet(quest, o, i)]}
@@ -1090,7 +1372,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp all_complete?(quest, info) do
     info.objectives
     |> Enum.with_index()
-    |> Enum.all?(fn {o, i} -> complete?(o, Enum.at(quest.objectives, i)) end)
+    |> Enum.all?(fn {o, i} ->
+      ObjectiveRules.by_chance?(o) or complete?(o, Enum.at(quest.objectives, i))
+    end)
   end
 
   defp complete?(objective, progress), do: progress >= Info.max_progress(objective)
@@ -1103,6 +1387,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
       _ -> apply_progress(objective, current, 1)
     end
   end
+
+  defp apply_progress(objective, current, {:pieces, n}),
+    do: apply_progress(objective, current, if(ObjectiveRules.counts_pieces?(objective), do: n, else: 1))
 
   # Dynamic objectives are per mille of `count` (see the moduledoc deviation).
   defp apply_progress(objective, current, update) do
@@ -1136,8 +1423,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
               |> Map.delete(:used_units)
 
             # A quest a communicator call delivers goes back to Mentioned, so
-            # it can be accepted again from the call (NexusForever QuestAbandon).
-            if Communicator.delivered?(quest_id) do
+            # it can be accepted again from the call (NexusForever QuestAbandon); not one of a live
+            # event that is over, whose call is over too.
+            if Communicator.delivered?(quest_id) and LiveEventGivers.offerable?(quest_id) do
               quest = %{quest | state: @mentioned, flags: 0}
               {:ok, put_quest(log, quest), reclaim ++ [state_change(quest), {:save, quest}]}
             else
@@ -1170,12 +1458,14 @@ defmodule BezgelorWorld.Quest.QuestLog do
   A communicator call offered the quest (ClientCommunicatorAction Engaged):
   an unknown or abandoned quest becomes Mentioned (an inactive quest the
   client lists as a missed call). Quests the player has in any other state
-  don't change. Only a quest a call offers (`call_quest?/1`) becomes Mentioned.
+  don't change. Only a quest a call offers (`call_quest?/1`) becomes Mentioned, and one of a live event
+  only while the event is on (`:event_closed`).
   """
   @spec mention(t(), non_neg_integer()) :: result()
   def mention(log, quest_id) do
     with {:ok, info} <- info(quest_id),
-         :ok <- check_call_quest(quest_id) do
+         :ok <- check_call_quest(quest_id),
+         :ok <- check_live_event(info, %{}) do
       case Map.get(log.quests, quest_id) do
         nil ->
           quest = %{
@@ -1210,6 +1500,23 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
+  Take back the calls of live events that are off: a Mentioned quest of one leaves the log, and the
+  client is told it is Abandoned, so it leaves Recent Calls. The stored row stays: the call is there
+  again when the event is (`BezgelorWorld.Zone.PlayerQuests.load/1` reads the log through this too). A
+  quest in any other state is the player's own and is not touched.
+  """
+  @spec withdraw_closed_calls(t()) :: {:ok, t(), [event()]}
+  def withdraw_closed_calls(log) do
+    closed =
+      for {id, %{state: @mentioned} = quest} <- log.quests,
+          not LiveEventGivers.offerable?(id),
+          do: quest
+
+    {:ok, %{log | quests: Map.drop(log.quests, Enum.map(closed, & &1.id))},
+     Enum.map(closed, &state_change(%{&1 | state: @abandoned}))}
+  end
+
+  @doc """
   ClientQuestSetIgnore (NexusForever `QuestManager.QuestIgnore`): the red X on a call in the Datachron's
   Recent Calls, or Hide in the quest log, sets a Mentioned quest, or one the player does not have (the
   client's Abandoned: the quest log keeps an abandoned quest and offers Hide), Ignored. Unignore
@@ -1240,7 +1547,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
 
         {%{state: @ignored} = quest, false} ->
-          if call_quest?(quest_id) do
+          if call_quest?(quest_id) and LiveEventGivers.offerable?(quest_id) do
             quest = %{quest | state: @mentioned}
             {:ok, put_quest(log, quest), [state_change(quest), {:save, quest}]}
           else
@@ -1281,7 +1588,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   `communicator`: completed from the communicator rather than at a receiver.
 
   `ctx` as for `accept/3` (`:visible_creatures` must include a receiver unless
-  `communicator`).
+  `communicator`), and `:item_count`, `fn item_id -> count end`, the items in the
+  bags: a work order is handed in only with all it asks for.
   """
   @spec complete(t(), non_neg_integer(), non_neg_integer(), boolean(), map()) :: result()
   def complete(log, quest_id, reward, communicator, ctx) do
@@ -1289,11 +1597,12 @@ defmodule BezgelorWorld.Quest.QuestLog do
          {:ok, log, quest, pre_events} <- quest_to_complete(log, info, ctx),
          :ok <- check_achieved(quest),
          :ok <- check_receiver(info, communicator, ctx),
-         {:ok, reward_events} <- rewards(info, reward) do
+         :ok <- check_order_items(info, quest, ctx),
+         {:ok, reward_events} <- rewards(info, reward, ctx) do
       # Pushed items, and the items CollectItem objectives gathered for the
       # receiver (a design: NexusForever doesn't take them; quests ask for them
       # to be brought, and they're quest items).
-      reclaim = quest_item_events(info)
+      reclaim = quest_item_events(info) ++ order_item_events(info, quest)
 
       quest =
         %{quest | state: @completed, reset: next_reset(Info.repeat_period(info), now(ctx))}
@@ -1320,6 +1629,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
     for {item_id, count} <- Info.pushed_items(info) ++ collected ++ starters ++ supplied,
         do: {:take_item, item_id, count}
   end
+
+  # What the hand-in of a work order takes. An abandoned order takes nothing: they are the player's own
+  # crafts.
+  defp order_item_events(info, quest),
+    do:
+      for(
+        {item_id, count} <- WorkOrders.hand_in(info, quest),
+        do: {:hand_in_item, item_id, count}
+      )
 
   # An abandoned quest gives back the starter item its accept used up, so it can be started again.
   defp reclaim_events(info, %{state: state}) when state in @active_states or state == @botched,
@@ -1362,6 +1680,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
   defp check_achieved(%{state: @achieved}), do: :ok
   defp check_achieved(_), do: {:error, :not_achieved}
 
+  # A work order's items may have left the bags since it was ready (`recount_order/3`).
+  defp check_order_items(info, quest, ctx) do
+    held = Map.get(ctx, :item_count, fn _item_id -> 0 end)
+
+    if info |> WorkOrders.hand_in(quest) |> held_all?(held),
+      do: :ok,
+      else: {:error, :work_order_items}
+  end
+
   # By communicator: Quest2 flag 0x8 (NexusForever), or flag 0x10000, the call that closes the quest
   # (`Info.call_turn_in?/1`: the client sends this hand-in only from such a call).
   defp check_receiver(info, true, _ctx) do
@@ -1383,7 +1710,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   # Unchosen rewards (Flags 0) always, the chosen one if any, then experience
   # and money (NexusForever RewardQuest).
-  defp rewards(info, reward) do
+  defp rewards(info, reward, ctx) do
     fixed =
       info.rewards
       |> Map.values()
@@ -1401,15 +1728,16 @@ defmodule BezgelorWorld.Quest.QuestLog do
       entries = Enum.flat_map(fixed ++ chosen, &reward_entry(&1, info.id))
       xp = Info.reward_experience(info)
       money = Info.reward_money(info)
+      side = Map.get(ctx, :faction)
+
+      reputations =
+        info |> Info.reward_reputations() |> Reputation.own_side(side) |> Reputation.with_main_share(side)
 
       {:ok,
        entries ++
          if(xp != 0, do: [{:xp, xp, @exp_reason_quest}], else: []) ++
          if(money != 0, do: [{:currency, @currency_credits, money}], else: []) ++
-         for(
-           {faction, amount} <- Info.reward_reputations(info),
-           do: {:reputation, faction, amount}
-         )}
+         for({faction, amount} <- reputations, do: {:reputation, faction, amount})}
     end
   end
 
@@ -1444,15 +1772,35 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc """
   Reset time for a completed quest with QuestRepeatPeriod `period`: daily at
   10:00 UTC, weekly on Tuesday 10:00 UTC (NexusForever
-  `GlobalQuestManager.CalculateResetTimes`); nil otherwise.
+  `GlobalQuestManager.CalculateResetTimes`), monthly on the 1st and yearly on
+  1 January, at the same hour (the days are ours, docs/design/designed-values.md);
+  nil for a quest with no period.
   """
   @spec next_reset(non_neg_integer(), DateTime.t()) :: DateTime.t() | nil
   def next_reset(1, now), do: next_at(now, fn date -> date end, 1)
   def next_reset(2, now), do: next_at(now, &next_tuesday/1, 7)
+
+  def next_reset(3, now) do
+    first = now |> DateTime.to_date() |> Date.beginning_of_month()
+    first_reset_after(now, [first, first |> Date.end_of_month() |> Date.add(1)])
+  end
+
+  def next_reset(4, now),
+    do: first_reset_after(now, [Date.new!(now.year, 1, 1), Date.new!(now.year + 1, 1, 1)])
+
   def next_reset(_, _now), do: nil
 
+  # The first of `dates`, in order, whose 10:00 UTC lies after `now`.
+  defp first_reset_after(now, dates) do
+    dates
+    |> Enum.map(&reset_on/1)
+    |> Enum.find(&(DateTime.compare(&1, now) == :gt))
+  end
+
+  defp reset_on(date), do: DateTime.new!(date, ~T[10:00:00], "Etc/UTC")
+
   defp next_at(now, first, step) do
-    candidate = DateTime.new!(first.(DateTime.to_date(now)), ~T[10:00:00], "Etc/UTC")
+    candidate = now |> DateTime.to_date() |> first.() |> reset_on()
 
     if DateTime.compare(candidate, now) == :gt,
       do: candidate,
@@ -1663,18 +2011,21 @@ defmodule BezgelorWorld.Quest.QuestLog do
   def seed(%__MODULE__{seed: seed}, _now) when is_integer(seed), do: seed
   def seed(%__MODULE__{}, now), do: daily_seed(now)
 
-  @doc "The ServerQuestInit (0x035F) packet for the log."
+  @doc """
+  The ServerQuestInit (0x035F) packet for the log.
+
+  A work order of an earlier quest day is left out. The client keeps every quest of `completed` as Completed,
+  whatever `completed_today` says (0x1405fb350), and its own check of the exclusions (0x140552c80) then hides
+  the same order of the other town, and an order that names itself.
+  """
   @spec init_packet(t(), DateTime.t()) :: ServerQuestList.t()
   def init_packet(%__MODULE__{quests: quests} = log, now \\ BezgelorCore.WallClock.now()) do
     sorted = quests |> Map.values() |> Enum.sort_by(& &1.id)
 
     %ServerQuestList{
       completed:
-        for q <- sorted, q.state == @completed do
-          %{
-            quest_id: q.id,
-            completed_today: q.reset != nil and DateTime.compare(now, q.reset) == :lt
-          }
+        for q <- sorted, q.state == @completed, not past_order?(q, now) do
+          %{quest_id: q.id, completed_today: completed_today?(q, now)}
         end,
       inactive:
         for(q <- sorted, q.state in @inactive_states, do: %{quest_id: q.id, state: q.state}),
@@ -1683,6 +2034,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           %{
             quest_id: q.id,
             state: q.state,
+            quest_objective_id: Map.get(q, :drawn, 0),
             flags: init_flags(q),
             objectives: wire_objectives(q),
             timer: 0
@@ -1730,8 +2082,14 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
   defp now(ctx), do: Map.get(ctx, :now) || BezgelorCore.WallClock.now()
 
-  defp state_change(quest),
-    do: {:send, %ServerQuestStateChange{quest_id: quest.id, state: quest.state}}
+  # The row a work order names goes with every state it is in the log with: the client shows it in the
+  # objective's place (`Tradeskills.WorkOrders`).
+  defp state_change(quest) do
+    drawn = if quest.state in @active_states, do: Map.get(quest, :drawn, 0), else: 0
+
+    {:send,
+     %ServerQuestStateChange{quest_id: quest.id, state: quest.state, quest_objective_id: drawn}}
+  end
 
   # The progress the client reads (a checklist's is a bitmask, `wire_progress/3`).
   defp objective_packet(quest, objective, index),

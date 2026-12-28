@@ -57,6 +57,17 @@ defmodule BezgelorProtocol.ClientOracle.QuestPacketsTest do
       end
     end
 
+    test "a challenge's spell on the challenge tracker (reason 4, source = challenge)" do
+      for add <- [true, false] do
+        accepts(ServerQuestSpellShortcut, %ServerQuestSpellShortcut{
+          spell4_id: 35_155,
+          reason: ServerQuestSpellShortcut.reason_challenge(),
+          source_id: 457,
+          add: add
+        })
+      end
+    end
+
     test "quest and path reasons, the largest Spell4 id" do
       accepts(ServerQuestSpellShortcut, %ServerQuestSpellShortcut{spell4_id: 0x3FFFF, reason: 1, source_id: 0xFFFF_FFFF})
       accepts(ServerQuestSpellShortcut, %ServerQuestSpellShortcut{spell4_id: 1, reason: 0, source_id: 1, add: false})
@@ -134,7 +145,16 @@ defmodule BezgelorProtocol.ClientOracle.QuestPacketsTest do
       inactive: [%{quest_id: 3670, state: 4}, %{quest_id: 3671, state: 5}],
       active: [
         %{quest_id: 3480, state: 1, flags: 0x02, objectives: [0, 375], timer: 0},
-        %{quest_id: 4527, state: 2, flags: 0x02, objectives: [1000], timer: 60_000}
+        %{quest_id: 4527, state: 2, flags: 0x02, objectives: [1000], timer: 60_000},
+        # a work order with its drawn row
+        %{
+          quest_id: 10_348,
+          state: 1,
+          quest_objective_id: 20_279,
+          flags: 0x02,
+          objectives: [3],
+          timer: 0
+        }
       ],
       daily_random_seed: 0
     })

@@ -207,6 +207,47 @@ defmodule BezgelorWorld.Zone.ScenePropsTest do
     end
   end
 
+  # The bust near each console of Exo-Lab 14 (Last One In, Shut the Door 4853) hangs over its disc in a recording
+  # (https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1496), where it was captured; the client drew it half in the disc.
+  describe "the holograms of the Caretaker" do
+    test "the captured ones are sent at their captured height, and are ordinary units otherwise" do
+      # 26213, in Exo-Lab A37 (world 22), is the only captured spawn with model row 4745.
+      for {world, ids} <- [
+            {@galeras_world, [23_479, 23_582, 23_583, 23_836]},
+            {22, [26_213, 26_214]}
+          ],
+          {:ok, zone} = Store.get_creature_spawns(world),
+          id <- ids do
+        assert [spawn] = for(s <- zone.creature_spawns, s.creature_id == id, do: s), "#{id}"
+        c = spawned(spawn)
+        assert c.spawn_def.keep_height, "#{id}"
+        refute Map.has_key?(c.spawn_def, :scene_prop), "#{id}"
+        {ids, position} = commands(payload(c, 0))
+        assert @set_state in ids and @set_state_default not in ids, "#{id}"
+        assert_in_delta elem(position, 1), Enum.at(spawn.position, 1), 0.01
+      end
+    end
+
+    test "so are the green ones the scenery puts in their place" do
+      {:ok, defs, _} = Creatures.world_spawn_defs(@galeras_world)
+
+      for id <- [23_584, 23_585],
+          do: assert([%{keep_height: true}] = for(d <- defs, d.creature_id == id, do: d))
+    end
+
+    # (at a map marker's height, 1.45 m higher than the captured panel 26050 beside it)
+    test "one that a rule of ours placed is set on the ground as before" do
+      {:ok, defs, _} = Creatures.world_spawn_defs(@galeras_world)
+      assert [spawn | _] = for(d <- defs, d.creature_id == 26_058, do: d)
+      refute Map.has_key?(spawned(spawn).spawn_def, :keep_height)
+    end
+
+    test "an object with one of their model rows is, too: a terminal of Star-Comm Basin" do
+      refute Map.has_key?(SceneProps.mark(%{}, 59_472), :keep_height)
+      assert SceneProps.mark(%{}, 23_582).keep_height
+    end
+  end
+
   describe "the captured Skywatch spawn" do
     @describetag :client_oracle
 

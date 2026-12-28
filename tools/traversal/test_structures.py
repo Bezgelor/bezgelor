@@ -60,6 +60,11 @@ class StructureTest(unittest.TestCase):
         for sentinel in (0, 0xFFFFFFFF):
             self.assertEqual(self.loader.resolve("art/house.i3", sentinel), expected)
 
+    def test_a_catalogs_structure_placed_undressed_has_its_sectors_only(self):
+        expected = (("art/house.sector_a.i3", "art/house.scene_root.i3"), ())
+        del self.data["art/other.7.dgn"]
+        self.assertEqual(self.loader.resolve("art/config.dgn", 0xFFFFFFFF), expected)
+
     def test_dressing_by_id_returns_local_scale_position_and_rotation(self):
         prop = bytearray(0x80)
         struct.pack_into("<I", prop, 0, 42)

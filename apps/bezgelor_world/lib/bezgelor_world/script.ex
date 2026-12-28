@@ -38,9 +38,14 @@ defmodule BezgelorWorld.Script do
 
   A script that does quest objectives itself names them: `objectives: [6583, 7525]` beside its
   binding. The general rules (`BezgelorWorld.Quest.ObjectiveRules`: a use, a talk or a kill of the
-  step's unit, a walk into its marker) do not do those objectives; only the script's
-  `{:advance_objective, ...}` does (`Registry.owned_objective?/1`). For a step retail's server script
-  ran in its own order (Show and Tell's illusions, return and epilogue).
+  step's unit, a walk into its marker) do not do those objectives
+  (`Registry.owned_objective?/1`): the script's `{:advance_objective, ...}` does, and an optional one is
+  also completed once the quest's required ones are done. For a step retail's server script ran in its
+  own order (Show and Tell's illusions, return and epilogue).
+
+  A script that turns a quest's foes itself, after a scene of theirs, names the creatures: `turns: [20_305, 20_306]`.
+  `BezgelorWorld.Quest.Foes` then does not turn them as the kill step opens (`Registry.scripted_turn?/1`): the script's
+  `{:turn_foes, ...}` does.
 
   Scripts are found at boot among the world app's modules
   (`BezgelorWorld.Script.Registry`); data-driven encounters come from the
@@ -53,6 +58,10 @@ defmodule BezgelorWorld.Script do
     * `:ok` or `nil` - nothing to do;
     * a list of actions - the state is unchanged;
     * `{actions, new_state}`.
+
+  A player's guid can be another one when they come back to the zone (`BezgelorCore.EntityId`). The zone
+  renames it in a script's state, timers and spawn tags (`BezgelorWorld.Zone.ReturningPlayer`); a function
+  that closed over it keeps the old one, so a script must not hold a guid in a closure over an absence.
 
   ## Hooks
 
@@ -68,8 +77,18 @@ defmodule BezgelorWorld.Script do
   Map (NF IMapScript, IInstancedMapScript, IContentMapScript, IContentPvpMapScript):
   `on_add_to_map(entity, ctx)` (players, and creatures spawned by scripts),
   `on_remove_from_map(entity, ctx)`, `on_enter_zone(player, world_zone_id, ctx)`
-  (NF IWorldEntityScript.OnEnterZone), `on_cinematic_end(player_guid, cinematic, ctx)` (the
-  client reported the player's cinematic `cinematic` Ended; not in NF), `on_unit_death(unit, killer_guid, ctx)`,
+  (NF IWorldEntityScript.OnEnterZone), `on_wake(player, ctx)` (a dead player is alive again: what a script gave them
+  while they were dead did not land; not in NF), `on_cinematic_end(player_guid, cinematic, ctx)` (the
+  client reported the player's cinematic `cinematic` Ended; not in NF),
+  `on_exit_portal(player_guid, creature_id, ctx)` (the player uses an exit portal of the instance; a script that
+  answers with actions keeps them in and lets them out itself with `{:leave_instance, player}`, after a cinematic
+  say; not in NF),
+  `on_objective_teleport(player_guid, objective_id, ctx)` (the player did a quest step that moves them,
+  `BezgelorWorld.ObjectiveTeleports`; a script that answers with actions keeps them here and sends them on itself
+  with `{:objective_teleport, player, objective_id}`, after a cinematic say; not in NF), `on_unit_death(unit, killer_guid, ctx)`
+  (for a creature that a hit killed, `unit.credited` are the players who take quest credit for it),
+  `on_unit_yield(unit, attacker_guid, ctx)` (a hit made a creature spawned with `yields_at:` give up instead of dying;
+  `unit.credited` are the players its kill would have given quest credit to),
   `on_unit_evade(creature, ctx)` (a creature lost its targets or was leashed and resets: a wipe),
   `on_public_event_finish(event_id, result, ctx)`, `on_public_event_objective(event_id,
   objective_id, status, count, ctx)` (an objective of any event of the zone became `:active`, progressed or
@@ -93,8 +112,10 @@ defmodule BezgelorWorld.Script do
   interrupted it: the single execution of a normal cast, the last pulse of a channel,
   the last phase of a Multiphase spell; `hit_guids` are the units that last execution
   hit), `on_interrupted(spell4_ids, ctx)` (its cast was interrupted through its
-  interrupt armor). A mechanic that is "the cast bar ran out" (Power Surge, Rupture)
-  belongs on `on_cast_completed` / `on_interrupted`, not on `on_spell_hit`.
+  interrupt armor), `on_ravel_signal(spell4_id, signals, ctx)` (an execution of one of its spells reached
+  units with its RavelSignal rows: `signals` are `{unit_guid, signal}`; a row runs only in the phases it
+  names, so this is the hook for "the phase that hurts", not the telegraph's). A mechanic that is "the cast
+  bar ran out" (Power Surge, Rupture) belongs on `on_cast_completed` / `on_interrupted`, not on `on_spell_hit`.
 
   Player (NF IPlayerScript): `on_login(player, ctx)`, `on_logout(player, ctx)`,
   `on_enter_zone(player, world_zone_id, ctx)`, `on_death(player, killer_guid, ctx)`.
@@ -106,9 +127,16 @@ defmodule BezgelorWorld.Script do
   Map and creature (an extension of NF): `on_activate(player, unit, kind, ctx)`
   when a player activates (`:activate` cast, `:plain`), interacts with
   (`:interact`) or has the scanbot scan (`:scan`) a creature unit (the unit's own
-  scripts, and the map's for all but a scan).
+  scripts, and the map's for all but a scan). `on_interaction_failed(player, unit, spell4_id, ctx)`
+  when the client answers that a player's ClientSideInteraction window on the unit failed (a missed
+  timing or tap, its time limit: `BezgelorWorld.Zone.ClientSideInteractions`; the unit's own scripts):
+  a minigame whose failure does something, Dump Diving's garbage piles.
   Map scripts may also define the quest hooks below: they hear every quest of
   the zone's players (the tutorials).
+
+  Map (an extension of NF): `on_interaction_answer(player_guid, spell4_id, answer, ctx)` when a player
+  answered the window a castMethod 5 spell opened (`BezgelorWorld.Zone.ClientSideInteractions`): `:succeeded`
+  (a yes), `:failed` (a no, or the window's time limit) or `:cancelled`. `on_cast` hears only a yes.
 
   Spell (NF ISpellScript, which has no hooks yet): `on_cast(caster_guid,
   spell4_id, target_guids, ctx)` when a player's cast of the spell executes. For a
@@ -139,7 +167,10 @@ defmodule BezgelorWorld.Script do
   @callback on_remove_from_map(entity(), Context.t()) :: result()
   @callback on_enter_zone(entity(), non_neg_integer(), Context.t()) :: result()
   @callback on_cinematic_end(non_neg_integer(), module(), Context.t()) :: result()
+  @callback on_exit_portal(non_neg_integer(), non_neg_integer(), Context.t()) :: result()
+  @callback on_objective_teleport(non_neg_integer(), non_neg_integer(), Context.t()) :: result()
   @callback on_unit_death(entity(), non_neg_integer() | nil, Context.t()) :: result()
+  @callback on_unit_yield(entity(), non_neg_integer() | nil, Context.t()) :: result()
   @callback on_unit_evade(entity(), Context.t()) :: result()
   @callback on_public_event_finish(non_neg_integer(), term(), Context.t()) :: result()
   @callback on_public_event_objective(
@@ -171,10 +202,17 @@ defmodule BezgelorWorld.Script do
   @callback on_exit_range(entity(), Context.t()) :: result()
   @callback on_spell_hit(non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
   @callback on_cast_completed(non_neg_integer(), [non_neg_integer()], Context.t()) :: result()
+  @callback on_ravel_signal(
+              non_neg_integer(),
+              [{non_neg_integer(), non_neg_integer()}],
+              Context.t()
+            ) ::
+              result()
   @callback on_interrupted([non_neg_integer()], Context.t()) :: result()
   @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
+  @callback on_wake(entity(), Context.t()) :: result()
   @callback on_login(entity(), Context.t()) :: result()
   @callback on_logout(entity(), Context.t()) :: result()
   @callback on_death(entity(), non_neg_integer() | nil, Context.t()) :: result()
@@ -199,8 +237,17 @@ defmodule BezgelorWorld.Script do
   @callback on_cast(non_neg_integer(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
+  @callback on_interaction_answer(
+              non_neg_integer(),
+              non_neg_integer(),
+              :succeeded | :failed | :cancelled,
+              Context.t()
+            ) :: result()
+
   @callback on_activate(entity(), entity(), :activate | :plain | :interact, Context.t()) ::
               result()
+
+  @callback on_interaction_failed(entity(), entity(), non_neg_integer(), Context.t()) :: result()
 
   @callback on_public_event_status(term(), Context.t()) :: result()
   @callback on_public_event_phase(non_neg_integer(), Context.t()) :: result()
@@ -217,7 +264,10 @@ defmodule BezgelorWorld.Script do
                       on_remove_from_map: 2,
                       on_enter_zone: 3,
                       on_cinematic_end: 3,
+                      on_exit_portal: 3,
+                      on_objective_teleport: 3,
                       on_unit_death: 3,
+                      on_unit_yield: 3,
                       on_unit_evade: 2,
                       on_public_event_finish: 3,
                       on_public_event_objective: 5,
@@ -239,6 +289,7 @@ defmodule BezgelorWorld.Script do
                       on_cast_completed: 3,
                       on_interrupted: 2,
                       on_creature_spell: 4,
+                      on_wake: 2,
                       on_login: 2,
                       on_logout: 2,
                       on_death: 3,
@@ -246,6 +297,9 @@ defmodule BezgelorWorld.Script do
                       on_objective_update: 5,
                       on_cast: 4,
                       on_activate: 4,
+                      on_interaction_failed: 4,
+                      on_ravel_signal: 3,
+                      on_interaction_answer: 4,
                       on_public_event_status: 2,
                       on_public_event_phase: 2,
                       on_objective_status: 3,
@@ -272,7 +326,7 @@ defmodule BezgelorWorld.Script do
 
   @doc false
   # The binding from `use` options:
-  # %{type, ids, kind, range, range_height, sweep, name, objectives}.
+  # %{type, ids, kind, range, range_height, sweep, name, objectives, turns}.
   def binding!(opts, module) do
     {type, ids} =
       case Enum.filter(opts, fn {k, _} -> k in @types end) do
@@ -297,7 +351,8 @@ defmodule BezgelorWorld.Script do
       range_height: Keyword.get(opts, :range_height, 0.0) / 1,
       sweep: Keyword.get(opts, :sweep, false) == true,
       name: Keyword.get(opts, :name, module |> Module.split() |> List.last()),
-      objectives: List.wrap(Keyword.get(opts, :objectives, []))
+      objectives: List.wrap(Keyword.get(opts, :objectives, [])),
+      turns: List.wrap(Keyword.get(opts, :turns, []))
     }
   end
 end

@@ -167,9 +167,9 @@ defmodule BezgelorWorld.Zone.Discoveries do
     }
   end
 
-  @doc "The stash's drops for a player of `level` and `class`."
-  @spec roll(1..4, pos_integer(), non_neg_integer() | nil) :: [map()]
-  def roll(tier, level, class) do
-    Roller.roll(profile(tier, level), config: Config.get(), classes: List.wrap(class))
+  @doc "The stash's drops for a player of `level`, `looter` being `Loot.Roller.looter/1` or a class id."
+  @spec roll(1..4, pos_integer(), BezgelorData.Loot.looter()) :: [map()]
+  def roll(tier, level, looter) do
+    Roller.roll(profile(tier, level), config: Config.get(), classes: List.wrap(looter))
   end
 end

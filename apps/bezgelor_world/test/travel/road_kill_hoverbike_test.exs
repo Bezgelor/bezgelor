@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Travel.RoadKillHoverbikeTest do
   TargetGroup 6403 holds the two Corpse Rider hoverbikes, Creature2 24340 ("Q5535 - Corpse Rider - Exile") and
   46129 ("Q5722 - Corpse Rider - Dominion"), Vehicles (CreationTypeEnum 3, UnitVehicle 346, one pilot seat).
   The designed spawns placed both at the Exile twin quest's marker (5535's 15786, WorldLocation2 37755 at
-  Genesis Installation, 826 m away) and, the group having live units, none at 5722's own marker.
+  Genesis Installation, 826 m away) and, the group having live units, none at 5722's own marker. Each stands on its own
+  quest's marker now, where Jabbithole's users saw it. The ride itself: `test/quest/road_kill_test.exs`.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -20,7 +21,7 @@ defmodule BezgelorWorld.Travel.RoadKillHoverbikeTest do
   @exile_bike 24_340
   # 15785's marker, WorldLocation2 37761, Inception's Hold.
   @marker {3400.63623, -962.591919, 363.64386}
-  # 5535's marker, WorldLocation2 37755, Genesis Installation: both bikes' designed spawns.
+  # 5535's marker, WorldLocation2 37755, Genesis Installation.
   @exile_marker {4226.262207, -943.063904, 330.165833}
 
   setup do
@@ -66,9 +67,10 @@ defmodule BezgelorWorld.Travel.RoadKillHoverbikeTest do
     end
   end
 
-  test "control: the bikes at Genesis Installation (5535's marker) stay", %{zone: zone} do
+  test "one bike for each faction, on its own quest's marker", %{zone: zone} do
     assert [_] = creatures_of(zone, @exile_bike, @exile_marker, 10.0)
-    assert [_] = creatures_of(zone, @dominion_bike, @exile_marker, 10.0)
+    assert [] = creatures_of(zone, @dominion_bike, @exile_marker, 10.0)
+    assert [] = creatures_of(zone, @exile_bike, @marker, 10.0)
   end
 
   defp objectives(id),

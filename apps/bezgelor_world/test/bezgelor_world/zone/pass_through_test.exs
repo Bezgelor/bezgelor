@@ -129,6 +129,77 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
     end
   end
 
+  describe "units taken by touch" do
+    test "the crystal and the Golden Plushie are taken for everybody, the plushie only while credited" do
+      assert PassThrough.taken_by_touch?(13_120)
+      assert PassThrough.taken_by_touch?(68_341)
+
+      refute PassThrough.taken_by_touch?(47_687),
+             "a Dominion Soldier is passed through, not taken"
+
+      refute PassThrough.gated?(13_120)
+      assert PassThrough.gated?(68_341)
+    end
+
+    test "the plushie's trigger is a sphere of its ring (1.0 m) and the player's own hit radius (1.0 m)" do
+      assert {:sphere, 2.0} = PassThrough.touch_trigger(68_341)
+      assert PassThrough.touch_only?(68_341)
+      refute PassThrough.touch_only?(13_120), "the crystal is also used by its cast"
+      assert PassThrough.touch_trigger(47_687) == nil
+    end
+
+    test "a unit spawned after the zone loaded is indexed, one with no touch trigger is not" do
+      state = PassThrough.index_spawned(%{inert_units: []}, 7, 68_341, {1.0, 2.0, 3.0})
+      assert [{{1.0, 2.0, 3.0}, {7, 68_341, {:sphere, _}}}] = state.inert_units
+
+      assert PassThrough.index_spawned(state, 8, 47_687, {0.0, 0.0, 0.0}) == state
+      assert PassThrough.index_spawned(%{}, 9, 68_341, {0.0, 0.0, 0.0}).inert_units != []
+    end
+
+    test "a unit taken is dropped from the index at once" do
+      at = {1.0, 2.0, 3.0}
+
+      state = %{
+        inert_units: [{at, {1, 68_341, {:sphere, 2.0}}}, {at, {2, 68_341, {:sphere, 2.0}}}]
+      }
+
+      assert [{_, {2, _, _}}] = PassThrough.drop(state, 1).inert_units
+      assert PassThrough.drop(%{}, 1).inert_units == []
+    end
+
+    test "restocking twice leaves one entry per standing unit, not one per unit ever spawned" do
+      at = {1.0, 2.0, 3.0}
+      alive = fn -> %{entity: %{}} end
+      gone = fn -> %{entity: %{}, despawned: true} end
+
+      # Unit 1 is taken (despawned), unit 2 stands: spawning unit 3 drops 1 and keeps 2.
+      state = %{
+        zone_creatures: %{creatures: %{1 => gone.(), 2 => alive.()}},
+        inert_units: [{at, {2, 68_341, {:sphere, 2.0}}}, {at, {1, 68_341, {:sphere, 2.0}}}]
+      }
+
+      state = put_in(state.zone_creatures.creatures[3], alive.())
+      state = PassThrough.index_spawned(state, 3, 68_341, at)
+      assert Enum.map(state.inert_units, fn {_, {id, _, _}} -> id end) |> Enum.sort() == [2, 3]
+
+      # Unit 2 leaves the zone altogether (nil), unit 3 is taken: only the new unit 4 remains.
+      state =
+        update_in(
+          state.zone_creatures.creatures,
+          &(&1 |> Map.delete(2) |> Map.put(3, gone.()) |> Map.put(4, alive.()))
+        )
+
+      state = PassThrough.index_spawned(state, 4, 68_341, at)
+      assert Enum.map(state.inert_units, fn {_, {id, _, _}} -> id end) == [4]
+
+      # Entries of other units (a quest's pass-through unit) are never pruned.
+      other = {at, {99, 47_687, {2.0, 8.0}}}
+      state = %{state | inert_units: [other | state.inert_units]}
+      state = PassThrough.index_spawned(state, 4, 68_341, at)
+      assert other in state.inert_units
+    end
+  end
+
   describe "walking past" do
     setup do
       id = 70_000 + System.unique_integer([:positive])

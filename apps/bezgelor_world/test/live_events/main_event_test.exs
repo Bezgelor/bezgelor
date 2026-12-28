@@ -362,12 +362,8 @@ defmodule BezgelorWorld.LiveEvents.MainEventTest do
     assert LiveEventStages.text(LiveEventStages.gather_line(@event)) not in [nil, ""]
   end
 
-  test "the run's payment is data: ColdCash, 10 a station and 25 for the Main Event, every completed run" do
+  test "the run's payment is data: ColdCash by medal, 10 bronze, 20 silver and 30 gold" do
     # (the JSON file's own keys: the amounts are the data's, not the code's)
-    assert run().reward == %{
-             "currency" => 9,
-             "station" => 10,
-             "main_event" => 25
-           }
+    assert %{"currency" => 9, "bronze" => 10, "silver" => 20, "gold" => 30} = run().reward
   end
 end

@@ -174,12 +174,12 @@ defmodule BezgelorWorld.E2E.FragmentZeroIncubationTest do
   test "Fragment Zero: arriving at the Incubation Complex airlock activates and sends the wing's objectives",
        ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
 
     client = enter(ctx.port, p)
     client = chat(client, "!instance enter #{@fz}")
     {client, _} = TestClient.expect(client, :server_change_world, 30_000)
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @fz))
     key = instance.key

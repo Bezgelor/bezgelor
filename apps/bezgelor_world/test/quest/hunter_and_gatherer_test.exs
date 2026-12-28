@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Quest.HunterAndGathererTest do
   @quest 5067
   # A captured Frozen Plant in Whitespring Fields, near the second report.
   @plant_at {5031.155, -946.2325, -123.1059}
-  # An existing Tundra Tuber placed at an objective marker.
+  # A spot on the ground of the field, 12 m from one of the step's markers (WorldLocation2 14845).
   @tuber_at {5014.548, -944.655, -131.174}
 
   setup do

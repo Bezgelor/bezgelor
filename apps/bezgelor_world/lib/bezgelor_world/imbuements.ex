@@ -7,9 +7,11 @@ defmodule BezgelorWorld.Imbuements do
   (`itemImbuementRewardId00`-`14`). The item keeps how many are done
   (`inventory_items.imbuement_progress`); while it is worn, the quest of the next
   one is in the quest log (`BezgelorWorld.Zone.PlayerQuests.imbuements_changed/1`)
-  and the done ones add their bonus to its stats (`budgets/2`).
+  and the done ones give their reward: a property bonus adds to its stats
+  (`budgets/2`), an item special puts its spell on the wearer (`spells/2`).
 
-  Only imbuements whose quest asks for kills are offered. The others (collect,
+  Offered are the imbuements whose quest asks only for kills, and the collecting
+  ones of `collecting/0`. The others (the rest of the collecting ones, and those with
   activate, enter, dungeon and PvP objectives) are not yet. Which items, quests
   and rewards: reference (client tables). When the quest is given and what
   counts: designed (docs/design/designed-values.md, "Imbuements").
@@ -26,8 +28,37 @@ defmodule BezgelorWorld.Imbuements do
   # KillTargetGroups (BezgelorWorld.Quest.ObjectiveRules).
   @kill_types [2, 8, 16]
 
+  # Imbuement quests of one VirtualCollect (32) step, or more, by what gives the virtual item. All are the first and
+  # only imbuement of their items. Those not here are listed in docs/design/designed-values.md, "Imbuements".
+  @collecting [
+    # objects: The Eldan Giant, Incongruous Implications, Veggie Might!, Eager Egg Hunt, Malevolent Marbles
+    9265,
+    9276,
+    9301,
+    9304,
+    9544,
+    # kills: Waste Not, Want Not; Tails of Interest; The Core of the Matter; Milk Steak; Plumage Pillaging; Baron of the
+    # North (the three shrine bosses of War of the Wilds); Scrappin' and Survivin'; Firewalker with Me
+    9281,
+    9284,
+    9285,
+    9297,
+    9300,
+    9303,
+    9351,
+    9543,
+    # both: Preventative Medicine, Multi-Core Mods
+    9298,
+    9302,
+    # an object, then a walk with a ghost (`BezgelorWorld.Escorts`): An Earnest Request
+    9306
+  ]
+
   # ItemImbuementReward type 0: a property bonus.
   @reward_property 0
+
+  # ItemImbuementReward type 1: an ItemSpecial, whose `spell4IdOnEquip` is a passive on the wearer while it is worn.
+  @reward_special 1
 
   # Quest2 questCategoryId: ItemImbuements.
   @quest_category 62
@@ -59,8 +90,14 @@ defmodule BezgelorWorld.Imbuements do
     end
   end
 
-  @doc "Whether the server offers this imbuement quest (every objective is a kill)."
+  @doc "The collecting imbuement quests the server offers."
+  @spec collecting() :: [pos_integer()]
+  def collecting, do: @collecting
+
+  @doc "Whether the server offers this imbuement quest: every objective is a kill, or it is one of `collecting/0`."
   @spec supported?(non_neg_integer()) :: boolean()
+  def supported?(quest_id) when quest_id in @collecting, do: true
+
   def supported?(quest_id) do
     case Info.get(quest_id) do
       {:ok, %{objectives: [_ | _] = objectives}} -> Enum.all?(objectives, &(&1.type in @kill_types))
@@ -72,21 +109,34 @@ defmodule BezgelorWorld.Imbuements do
   @spec offered?(non_neg_integer()) :: boolean()
   def offered?(item_id), do: Enum.any?(steps(item_id), fn {quest_id, _reward} -> supported?(quest_id) end)
 
+  @doc "The imbuement quest a worn item (`item_id`, `imbuement_progress`) asks for next, when the server offers it."
+  @spec next_quest(map()) :: pos_integer() | nil
+  def next_quest(item) do
+    case Enum.at(steps(item.item_id), Map.get(item, :imbuement_progress) || 0) do
+      {quest_id, _reward} -> if supported?(quest_id), do: quest_id
+      nil -> nil
+    end
+  end
+
   @doc """
-  The imbuement quests the worn items ask for now: `%{quest_id => [item]}`.
+  The imbuement quests the worn items ask for now that the server offers: `%{quest_id => [item]}`.
   A broken item asks for none.
   """
   @spec wanted([map()]) :: %{pos_integer() => [map()]}
-  def wanted(equipped) do
+  def wanted(equipped), do: equipped |> next() |> Map.filter(fn {quest_id, _items} -> supported?(quest_id) end)
+
+  @doc """
+  The next imbuement quest of each worn item, offered or not: `%{quest_id => [item]}`. A step of such a
+  quest counts only while its item is worn (`BezgelorWorld.Zone.PlayerQuests`).
+  """
+  @spec next([map()]) :: %{pos_integer() => [map()]}
+  def next(equipped) do
     equipped
     |> Enum.reject(&BezgelorWorld.Durability.broken?/1)
     |> Enum.reduce(%{}, fn item, acc ->
-      with {quest_id, _reward} <-
-             Enum.at(steps(item.item_id), Map.get(item, :imbuement_progress) || 0),
-           true <- supported?(quest_id) do
-        Map.update(acc, quest_id, [item], &(&1 ++ [item]))
-      else
-        _ -> acc
+      case Enum.at(steps(item.item_id), Map.get(item, :imbuement_progress) || 0) do
+        {quest_id, _reward} -> Map.update(acc, quest_id, [item], &(&1 ++ [item]))
+        nil -> acc
       end
     end)
   end
@@ -120,6 +170,18 @@ defmodule BezgelorWorld.Imbuements do
         _ -> acc
       end
     end)
+  end
+
+  @doc "The spells (Spell4 ids) the first `progress` imbuements of an item give its wearer: its ItemSpecial rewards."
+  @spec spells(non_neg_integer(), non_neg_integer() | nil) :: [pos_integer()]
+  def spells(_item_id, progress) when progress in [nil, 0], do: []
+
+  def spells(item_id, progress) do
+    for {_quest, reward_id} <- item_id |> steps() |> Enum.take(progress),
+        {:ok, %{itemImbuementRewardTypeEnum: @reward_special, rewardObjectId: special}} <-
+          [Store.get(:item_imbuement_rewards, reward_id)],
+        {:ok, %{spell4IdOnEquip: spell}} when is_integer(spell) and spell > 0 <- [Store.get(:item_specials, special)],
+        do: spell
   end
 
   defp fits?(0, _slots), do: true

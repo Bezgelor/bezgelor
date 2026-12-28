@@ -39,6 +39,27 @@ defmodule BezgelorCore.ChallengeBagsTest do
     end
   end
 
+  # A basic Superb, Pure and Divine rune costs 8, 10 and 12 fragments and 16, 20 and 24 signs
+  # (TradeskillSchematic2). The Superb bag gives 3/4 to all of one rune's fragments and 1/2 to 3/4
+  # of its signs; the Pure and Divine bags keep that share.
+  test "the Pure and Divine bags give the Superb bag's share of one basic rune of their tier" do
+    for {bag, fragment, cost, signs} <- [
+          {83_760, 78_101, 8, 16},
+          {83_761, 78_102, 10, 20},
+          {83_762, 78_103, 12, 24}
+        ] do
+      assert roll(bag, 0.0) == [{fragment, ceil(cost * 3 / 4)}, {78_089, div(signs, 2)}]
+
+      assert Enum.sort(roll(bag, 1.0)) == [{78_095, div(signs * 3, 4)}, {fragment, cost}],
+             "bag #{bag}"
+    end
+  end
+
+  test "the Gladiator's Superb and Runecrafting Starter bags roll as the Superb and Lesser bags" do
+    assert ChallengeBags.rule(85_146) == ChallengeBags.rule(83_760)
+    assert ChallengeBags.rule(29_663) == ChallengeBags.rule(83_755)
+  end
+
   test "each cache can give every rune in its tier, including both Fusion blocks" do
     for {id, ranges} <- [
           {84_699, [78_240..78_255]},

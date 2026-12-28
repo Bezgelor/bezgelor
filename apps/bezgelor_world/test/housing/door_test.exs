@@ -3,8 +3,9 @@ defmodule BezgelorWorld.Housing.DoorTest do
   The house door (report: "I'm never prompted with an F to enter the house and F does
   nothing at the door"). The client reports the door decor it attached itself with
   ClientHousingPlaceDecor (a real session: decor 633 outside and a hundred metres lower
-  inside); the zone spawns the door's unit and attaches it; ClientHousingDoorInteraction moves
-  the player to the other side. The test process is the player's connection.
+  inside); the zone spawns the door's own unit, bound to the door that the client has drawn, for
+  the mouse, and an invisible one for a player who walks up to it; ClientHousingDoorInteraction moves the player to the other side. The test process is the
+  player's connection.
   """
   use BezgelorDb.DataCase
 
@@ -13,8 +14,9 @@ defmodule BezgelorWorld.Housing.DoorTest do
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorProtocol.Packets.World.Housing, as: P
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.{Housing, Instances}
-  alias BezgelorWorld.Housing.{Commands, Doors}
+  alias BezgelorWorld.Housing.{Commands, Doors, Plugs}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -128,30 +130,48 @@ defmodule BezgelorWorld.Housing.DoorTest do
   end
 
   describe "the zone" do
-    test "spawns the door's unit for each reported place and attaches it", %{character: character, state: state} do
+    test "spawns two units at each reported place: the door's own, bound to the door, and one that offers F nearby",
+         %{character: character, state: state} do
       {rid, state} = home(state, character)
       key = state.session_data.zone_key
+      # A real session's ids: the residence's outside, the same with the top bit inside.
+      inside_id = rid + 0x8000000000000000
       flush()
 
-      report(state, request(rid, @outside))
-      report(state, request(rid, @inside))
+      report(state, request(rid, @outside, decor_id: rid))
+      report(state, request(rid, @inside, decor_id: inside_id))
       # The same place twice, a different decor and a place off the plot: nothing more.
-      report(state, request(rid, @outside))
-      report(state, request(rid, @outside, info: 634))
-      report(state, request(rid, {0.0, -711.0, 0.0}))
+      report(state, request(rid, @outside, decor_id: rid))
+      report(state, request(rid, @outside, decor_id: rid, info: 634))
+      report(state, request(rid, {0.0, -711.0, 0.0}, decor_id: rid))
 
       zone = zone_state(key)
-      assert [%{guid: g1}, %{guid: g2}] = zone.housing.doors
-      assert g1 != g2
+      assert [%{guids: [_, _] = g1}, %{guids: [_, _] = g2}] = zone.housing.doors
+      assert length(Enum.uniq(g1 ++ g2)) == 4
+      assert door_units(zone) == Enum.sort(g1 ++ g2)
 
-      # The outside door is a "Concealed Door" (Opening), the inside one its Exiting twin; both
-      # have the generic Activate spell, which is what the client lets the player use.
-      for %{guid: guid, position: {_, y, _} = position} <- zone.housing.doors do
+      # The door decor's active prop, a Simple object that names no spell: the client sends
+      # ClientHousingDoorInteraction for it.
+      {:ok, %{description: "Housing Door", CreationTypeEnum: 10} = door} = BezgelorData.Store.get_creature_full(72_338)
+      assert Map.get(door, :spell4IdActivate00, 0) == 0
+      socket = Plugs.plot_socket_id(zone.housing.residence.property_info_id, 0)
+      assert socket > 0
+
+      for %{guids: [guid, near], position: {_, y, _} = position} <- zone.housing.doors do
         unit = zone.zone_creatures.creatures[guid]
-        assert unit.entity.creature_id == if(y < -760, do: 47_118, else: 47_115)
-        assert unit.entity.position == position
-        assert unit.entity.display_info == 21_780
-        assert {:ok, %{spell4IdActivate00: 1817}} = BezgelorData.Store.get_creature_full(unit.entity.creature_id)
+        assert %{creature_id: 72_338, position: ^position, display_info: 21_780} = unit.entity
+
+        packet = ServerEntityCreate.from_creature(unit)
+        assert packet.entity_type == 10
+        assert packet.active_prop_id == if(y < -760, do: inside_id, else: rid)
+        assert packet.socket_id == socket
+
+        # The unit for a player nearby: bound to nothing, used with the Activate spell, at the same place.
+        unit = zone.zone_creatures.creatures[near]
+        concealed = if(y < -760, do: 47_118, else: 47_115)
+        assert %{creature_id: ^concealed, position: ^position, display_info: 21_780} = unit.entity
+        assert ServerEntityCreate.from_creature(unit).active_prop_id == 0
+        assert {:ok, %{spell4IdActivate00: 1817}} = BezgelorData.Store.get_creature_full(concealed)
       end
 
       # Not attached to the decor.
@@ -159,15 +179,62 @@ defmodule BezgelorWorld.Housing.DoorTest do
       refute_receive {:"$gen_cast", {:send_packet, ^opcode, _}}, 200
     end
 
-    test "activating the door's unit (the Activate spell cast) goes through the door", %{character: character, state: state} do
+    test "the unit for a player nearby is the door too, and both units go with the door",
+         %{character: character, state: state} do
       {rid, state} = home(state, character)
       key = state.session_data.zone_key
-      report(state, request(rid, @outside))
-      report(state, request(rid, @inside))
+      report(state, request(rid, @outside, decor_id: rid))
+      report(state, request(rid, @inside, decor_id: rid + 0x8000000000000000))
       flush()
 
-      [%{guid: door} | _] = zone_state(key).housing.doors
-      # (The cast takes the door unit's Creature2 activateSpellCastTime, 2 s, as the client's cast bar does.)
+      [%{guids: [_, near]} | _] = zone_state(key).housing.doors
+      # (The cast takes the unit's Creature2 activateSpellCastTime, 2 s, as the client's cast bar does.)
+      :ok = Instance.activate_unit(key, state.session_data.entity_guid, near, :cast)
+      assert_receive {:teleport_to, %{position: @inside, world_id: @house}}, 4_000
+
+      # Another door (a remodel): the old door's four units go.
+      :sys.replace_state(Instance.via_tuple(elem(key, 0), elem(key, 1)), &BezgelorWorld.Zone.HousingDoors.clear/1)
+      assert zone_state(key).housing.doors == []
+      assert door_units(zone_state(key)) == []
+    end
+
+    test "the door that each house comes with names the same unit" do
+      # (One residence row names a door that has no decor row; no house is sold for it.)
+      doors =
+        for %{housingDecorInfoIdDefaultDoor: door} <- BezgelorData.Store.list(:housing_residence_info),
+            BezgelorData.Housing.decor(door) != nil,
+            do: door
+
+      assert length(doors) > 10
+      assert Enum.all?(doors, &(Doors.active_prop(&1) == 72_338))
+    end
+
+    test "a door with the id of a decor of the residence gets only the unit that is bound to nothing",
+         %{character: character, state: state} do
+      {rid, state} = home(state, character)
+      key = state.session_data.zone_key
+      # (the decor whose id is the residence's: ids are given out over all residences)
+      :sys.replace_state(Instance.via_tuple(elem(key, 0), elem(key, 1)), fn zone ->
+        put_in(zone.housing.residence.decor[rid], %{decor_type: 0, decor_info_id: 1})
+      end)
+
+      report(state, request(rid, @outside, decor_id: rid))
+      report(state, request(rid, @inside, decor_id: rid))
+      flush()
+
+      # The outside door is a "Concealed Door" (Opening), the inside one its Exiting twin.
+      zone = zone_state(key)
+
+      assert length(zone.housing.doors) == 2
+
+      for %{guids: guids, position: {_, y, _}} <- zone.housing.doors do
+        assert [guid] = guids
+        unit = zone.zone_creatures.creatures[guid]
+        assert unit.entity.creature_id == if(y < -760, do: 47_118, else: 47_115)
+        assert ServerEntityCreate.from_creature(unit).active_prop_id == 0
+      end
+
+      [%{guids: [door]} | _] = zone.housing.doors
       :ok = Instance.activate_unit(key, state.session_data.entity_guid, door, :cast)
       assert_receive {:teleport_to, %{position: inside, world_id: @house}}, 4_000
       assert inside == @inside
@@ -234,8 +301,8 @@ defmodule BezgelorWorld.Housing.DoorTest do
   describe "the places" do
     test "the lower door is the inside; arriving outside faces away from the door" do
       doors = [
-        %{decor_id: 1, decor_info_id: 633, position: @inside, rotation: List.to_tuple(@rotation), guid: 1},
-        %{decor_id: 2, decor_info_id: 633, position: @outside, rotation: List.to_tuple(@rotation), guid: 2}
+        %{decor_id: 1, decor_info_id: 633, position: @inside, rotation: List.to_tuple(@rotation), guids: [1]},
+        %{decor_id: 2, decor_info_id: 633, position: @outside, rotation: List.to_tuple(@rotation), guids: [2]}
       ]
 
       assert Doors.side(doors, {1500.0, -711.0, 1440.0}) == :outside
@@ -245,6 +312,12 @@ defmodule BezgelorWorld.Housing.DoorTest do
       assert {:error, :no_doors} = Doors.destination([], {0.0, 0.0, 0.0})
       assert {:error, :one_door} = Doors.destination([hd(doors)], {0.0, 0.0, 0.0})
     end
+  end
+
+  # Every unit of a house door that stands in the zone.
+  defp door_units(zone) do
+    for({guid, %{entity: %{creature_id: id}}} <- zone.zone_creatures.creatures, id in [72_338, 47_115, 47_118], do: guid)
+    |> Enum.sort()
   end
 
   defp remodel(state, rid, door) do

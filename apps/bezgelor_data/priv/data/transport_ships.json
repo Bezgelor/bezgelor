@@ -1,5 +1,5 @@
 {
- "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, Transport ships; BezgelorWorld.TransportShips). `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `world_change: true` moves the player by the full world change even within the same world. `trigger_radius` (metres, walk-in portals only) is the size of the trigger round the portal's centre where the portal drawn is wider than half its unit's hit radius (designed); `wide_trigger_radius` is a wider designed trigger taken instead of it. Ids and numbers only: no client text. `portals` are InstancePortal units a player walks into (no click), with the same fields. `held_back` lists ships whose destination is known but which are not offered yet; the server does not read it.",
+ "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, Transport ships; BezgelorWorld.TransportShips). `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `world_change: true` moves the player by the full world change even within the same world. `trigger_radius` (metres, walk-in portals only) is the size of the trigger round the portal's centre where the portal drawn is wider than half its unit's hit radius (designed); `wide_trigger_radius` is a wider designed trigger taken instead of it. Ids and numbers only: no client text. `portals` are InstancePortal units a player walks into (no click), with the same fields. `biome_portals` are the portals of the housing Biome plugs (clicked; BezgelorWorld.Housing.Plugs stands them on the plot): `to` is a place as above or `{\"ship\": creature}`, the arrival of that entry of `ships`, and `to_by_faction` gives a portal both factions use a `to` for each. `held_back` lists ships whose destination is known but which are not offered yet; the server does not read it.",
  "portals": [
   {
    "creature": 14032,
@@ -423,6 +423,232 @@
    },
    "provenance": "derived",
    "basis": "Default way back of a one-way ship (2026-12-05): from the captured unit 70783 of the departure, 3 m from it (the player's standing spot; derived from the captured position of the departure unit, not from a client table)."
+  }
+ ],
+ "biome_portals": [
+  {
+   "creature": 56525,
+   "faction": 167,
+   "to": {
+    "world_location": 4497
+   },
+   "provenance": "derived",
+   "basis": "Algoroc (level 14): the Teleport effect of the client's travel spell from the housing skymap to the zone (Spell4 39097) names WorldLocation2 4497, Tremor Ridge, where the job posting for the zone (Quest2 9452) sends the player too. No table names where the portal lands."
+  },
+  {
+   "creature": 56526,
+   "faction": 167,
+   "to": {
+    "world_location": 24961
+   },
+   "provenance": "derived",
+   "basis": "Celestion (level 14): the Teleport effect of the client's travel spell from the housing skymap to the zone (Spell4 39103) names WorldLocation2 24961, Woodhaven. No table names where the portal lands."
+  },
+  {
+   "creature": 56527,
+   "faction": 166,
+   "to": {
+    "world_location": 20092
+   },
+   "provenance": "derived",
+   "basis": "Deradune (level 14): the Teleport effect of the client's travel spell from the housing skymap to the zone (Spell4 39106) names WorldLocation2 20092, Bloodfire Village, where the job posting for the zone (Quest2 9453) sends the player too. No table names where the portal lands."
+  },
+  {
+   "creature": 56528,
+   "faction": 166,
+   "to": {
+    "world_location": 24957
+   },
+   "provenance": "derived",
+   "basis": "Ellevar (level 14): the Teleport effect of the client's travel spell from the housing skymap to the zone (Spell4 39105) names WorldLocation2 24957, Eastern Highlands. No table names where the portal lands."
+  },
+  {
+   "creature": 56530,
+   "faction": 167,
+   "to": {
+    "world_location": 15422
+   },
+   "provenance": "guess",
+   "basis": "Galeras (level 14): no ship and no travel spell of the client goes there. A quest of level 14 (Quest2 4767) flies the player to Tempest Refuge, and WorldLocation2 15422 is the marker there 6 m from its taxi stop. No table links the marker to the portal."
+  },
+  {
+   "creature": 56531,
+   "faction": 166,
+   "to": {
+    "world_location": 24603
+   },
+   "provenance": "derived",
+   "basis": "Auroria (level 14): the Teleport effect of the client's travel spell to the zone (Spell4 35615) names WorldLocation2 24603, Hycrest, where the job posting for the zone (Quest2 9455) sends the player too. No table names where the portal lands."
+  },
+  {
+   "creature": 56534,
+   "faction": 167,
+   "to": {
+    "ship": 67490
+   },
+   "provenance": "derived",
+   "basis": "The capital's ship to the same place (Creature2 67490): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56624,
+   "faction": 166,
+   "to": {
+    "ship": 67494
+   },
+   "provenance": "derived",
+   "basis": "The capital's ship to the same place (Creature2 67494): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56536,
+   "faction": 167,
+   "to": {
+    "ship": 67487
+   },
+   "provenance": "derived",
+   "basis": "The capital's ship to the same place (Creature2 67487): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56625,
+   "faction": 166,
+   "to": {
+    "ship": 67492
+   },
+   "provenance": "derived",
+   "basis": "The capital's ship to the same place (Creature2 67492): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56537,
+   "faction": 167,
+   "to": {
+    "ship": 47459
+   },
+   "provenance": "guess",
+   "basis": "The capital's ship to the same place (Creature2 47459): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56626,
+   "faction": 166,
+   "to": {
+    "ship": 47505
+   },
+   "provenance": "guess",
+   "basis": "The capital's ship to the same place (Creature2 47505): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56535,
+   "to_by_faction": {
+    "167": {
+     "ship": 51207
+    },
+    "166": {
+     "ship": 51202
+    }
+   },
+   "provenance": "derived",
+   "basis": "Malgrave: one portal for both factions, and each has its landing there: the capitals' ships to the same place (Creature2 51207 and 51202). The portal lands where the player's own ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56539,
+   "faction": 167,
+   "to": {
+    "ship": 67488
+   },
+   "provenance": "derived",
+   "basis": "The capital's ship to the same place (Creature2 67488): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56627,
+   "faction": 166,
+   "to": {
+    "ship": 67493
+   },
+   "provenance": "derived",
+   "basis": "The capital's ship to the same place (Creature2 67493): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56516,
+   "faction": 167,
+   "to": {
+    "ship": 67489
+   },
+   "provenance": "guess",
+   "basis": "The capital's ship to the same place (Creature2 67489): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56623,
+   "faction": 166,
+   "to": {
+    "ship": 67501
+   },
+   "provenance": "guess",
+   "basis": "The capital's ship to the same place (Creature2 67501): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56500,
+   "faction": 167,
+   "to": {
+    "ship": 67480
+   },
+   "provenance": "guess",
+   "basis": "The capital's ship to the same place (Creature2 67480): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 56631,
+   "faction": 166,
+   "to": {
+    "ship": 67491
+   },
+   "provenance": "guess",
+   "basis": "The capital's ship to the same place (Creature2 67491): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 72070,
+   "faction": 167,
+   "to": {
+    "ship": 70782
+   },
+   "provenance": "derived",
+   "basis": "The capital's ship to the same place (Creature2 70782): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 72071,
+   "faction": 166,
+   "to": {
+    "ship": 70783
+   },
+   "provenance": "derived",
+   "basis": "The capital's ship to the same place (Creature2 70783): the portal lands where that ship does. No table names where the portal lands."
+  },
+  {
+   "creature": 73407,
+   "to": {
+    "world_location": 37950
+   },
+   "provenance": "guess",
+   "basis": "Halon Ring: the client's spell for the trip (Spell4 45250) and the quests that send a player there (Quest2 9775 and 9776) go to Graylight, and WorldLocation2 37950 is the marker of its camp, Goldenhand's Claim. No table links the marker to the portal."
+  },
+  {
+   "creature": 68017,
+   "to": {
+    "world_id": 2979,
+    "zone_id": 4206,
+    "position": [
+     -303.0,
+     -1073.1,
+     3.0
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "guess",
+   "basis": "Star-Comm Basin: the job postings for the zone (Quest2 9594 and 9595) name WorldLocation2 44371, the Auxiliary Control Hub. The marker lies 8 m under the platform of the camp, so the place is on the platform above it, beside the camp's vendors (designed). No table names where the portal lands."
+  },
+  {
+   "creature": 56515,
+   "to": {
+    "world_location": 37015
+   },
+   "provenance": "derived",
+   "basis": "Everstar Grove: WorldLocation2 37015 is the arrival of a new character there (instances/new-player-experience.json, destinations), as in the entries for the Northern Wilds (70663) and Crimson Isle (70174). No table names where the portal lands."
   }
  ],
  "held_back_reason": "Ships whose destination is known but which are not offered yet. Move an entry to `ships` when its zone has a way back.",

@@ -1,19 +1,30 @@
 defmodule BezgelorWorld.LiveEvents.WinterfestStationsRunTest do
   @moduledoc """
-  The SuperMall's station BATTERIES NOT INCLUDED over the data (world 3094): every unit it relies on
-  is placed in the instance document (`instances/protostar-supermall.json`) as many times as it
-  needs, so a unit placed nowhere fails here.
+  The SuperMall's station (BATTERIES NOT INCLUDED) in the run (public event 679, world 3094)
+  and over the data. The station's state follows the definition: while its gather is in
+  `run.finished` it is open, and while it is not it is closed.
 
-  The station is closed: it is not in the run's list of finished stations. The checks that a run
-  draws it come with the change that opens it.
+    * open: a drawn run reaches its gather and its main objective, the pool holds the gather,
+      and every unit the station relies on is placed in the instance document
+      (`instances/protostar-supermall.json`) as many times as it needs, and is not closed;
+    * closed: no run draws its gather or its main objective, the pool does not hold the gather,
+      and the units it relies on are closed (`Run.closed_creatures/1`), so the instance does not
+      place them.
   """
   use ExUnit.Case, async: true
   @moduletag :no_client_data
 
   alias BezgelorData.Instances
+  alias BezgelorWorld.PublicEvent.{Definitions, Run}
   alias BezgelorWorld.WinterfestStations
 
   @mall 3094
+  @event 679
+
+  # {station, gather, main objective, units the station relies on: creature => placements needed}
+  @stations [{:batteries, 4562, 4581, %{68_226 => 22}}]
+
+  defp definition, do: Definitions.get(@event)
 
   defp placed_counts do
     @mall
@@ -22,21 +33,49 @@ defmodule BezgelorWorld.LiveEvents.WinterfestStationsRunTest do
     |> Enum.frequencies_by(& &1.creature_id)
   end
 
-  test "every unit a station relies on is placed in the instance document, as many as it needs" do
+  test "each station is open when the run finishes it, and closed when it does not" do
+    definition = definition()
+    finished = definition.run.finished
+    closed = Run.closed_creatures(definition)
+    pool = Run.pool(definition) |> Enum.map(&hd/1)
+    seqs = for seed <- 1..300, do: Run.draw(definition, seed).sequence
     counts = placed_counts()
 
-    # The units the station's data names (Creature2 ids), each placed at least as often as needed.
-    needs = %{
-      batteries: %{68_226 => 22}
-    }
+    for {station, gather, main, needs} <- @stations do
+      if gather in finished do
+        # Open: drawn, played to its main objective, in the pool, its units placed and not closed.
+        drawn = Enum.filter(seqs, &(gather in List.flatten(&1)))
 
-    for {station, wanted} <- needs, {creature, count} <- wanted do
-      placed = Map.get(counts, creature, 0)
+        assert drawn != [], "#{station} (gather #{gather}) is never drawn in 300 runs"
 
-      assert placed >= count,
-             "#{station}: Creature2 #{creature} is placed #{placed} time(s) in the instance document, needs #{count}"
+        assert Enum.all?(drawn, fn seq -> main in List.flatten(seq) end),
+               "#{station}: a drawn run plays its gather but not its main objective #{main}"
 
-      assert creature in WinterfestStations.creature_ids(station)
+        assert gather in pool, "#{station}: its gather #{gather} is not in the run's pool"
+
+        for {creature, count} <- needs do
+          placed = Map.get(counts, creature, 0)
+
+          assert placed >= count,
+                 "#{station}: Creature2 #{creature} is placed #{placed} time(s) in the instance document, needs #{count}"
+
+          refute creature in closed, "#{station} is open, but its Creature2 #{creature} is closed"
+          assert creature in WinterfestStations.creature_ids(station)
+        end
+      else
+        # Closed: never drawn, not in the pool, and its units are closed (the instance leaves them out).
+        assert Enum.all?(seqs, fn seq ->
+                 gather not in List.flatten(seq) and main not in List.flatten(seq)
+               end),
+               "#{station} is closed (not in run.finished) but a run draws it"
+
+        refute gather in pool, "#{station} is closed but its gather #{gather} is in the pool"
+
+        for {creature, _count} <- needs do
+          assert creature in closed,
+                 "#{station} is closed but its Creature2 #{creature} is not closed, so the instance places it"
+        end
+      end
     end
   end
 end

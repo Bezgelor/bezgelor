@@ -18,12 +18,10 @@ defmodule BezgelorWorld.Quest.ReportedMissingUnitsTest do
 
   describe "Malgrave" do
     test "Yatish's Ultimatum (7404): Marshal Yatish is at the bridge crossing and takes the hand-in" do
-      banner = {2205.493, -780.842, 3069.827}
       bridge = {2293.9, -803.8, 3059.3}
-      p = on_quest(1061, 7404, [0, 0], {2250.0, -790.0, 3060.0}, @dominion, 45)
+      # (the step before, planting the banner, is a holdout: yatishs_ultimatum_test.exs)
+      p = on_quest(1061, 7404, [1, 0], {2250.0, -790.0, 3060.0}, @dominion, 45)
 
-      step(p, banner)
-      assert progress(p) == [1, 0]
       step(p, bridge)
       assert state(p) == 2
 

@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Spell.SupportEligibilityTest do
   use ExUnit.Case, async: true
 
-  alias BezgelorWorld.Spell.Caster
+  alias BezgelorWorld.Spell.{Caster, SupportEffects}
+  alias BezgelorWorld.Zone.Pets
 
   @heal %{id: 10, effectType: 10, targetFlags: 2, dataBits00: 0x3F80_0000, dataBits01: 100}
   @shield %{@heal | id: 118, effectType: 118}
@@ -78,6 +79,43 @@ defmodule BezgelorWorld.Spell.SupportEligibilityTest do
       assert {[], []} = run(effect, caster, Map.put(target, :duel_opponent, 3))
       assert {[], []} = run(effect, caster, %{target | alive?: false, health: 0})
     end
+  end
+
+  # A class pet (`:owner_guid`) as the zone hands it to its casts, of its owner's own faction.
+  defp pet(guid, owner, own_faction \\ 166) do
+    %{player(guid, own_faction) | type: :creature}
+    |> Map.merge(%{owner_guid: owner.guid, properties: %{}})
+    |> Pets.with_owner_power(Map.put(owner, :properties, %{}))
+  end
+
+  test "a pet heals whom its owner could heal" do
+    owner = player(1, 166)
+    pet = pet(9, owner)
+
+    assert SupportEffects.healable?(owner, pet)
+    assert SupportEffects.healable?(player(2, 166), pet)
+    assert SupportEffects.healable?(player(2, 167), pet)
+    assert SupportEffects.healable?(pet, pet)
+
+    # Creatures keep the faction rule, and so does a creature with no owner.
+    refute SupportEffects.healable?(%{player(3, 167) | type: :creature}, pet)
+    refute SupportEffects.healable?(player(2, 167), %{player(3, 166) | type: :creature})
+
+    # Duels: neither the owner's opponent nor somebody else's.
+    refute SupportEffects.healable?(Map.put(player(2, 166), :duel_opponent, 1), pet)
+    refute SupportEffects.healable?(Map.put(player(2, 166), :duel_opponent, 3), pet)
+  end
+
+  test "in a match a pet heals its owner's team, not the opponents nor their pets" do
+    red = &Map.merge(player(&1, 391), %{pvp_team: 0, pvp_active: true})
+    blue = &Map.merge(player(&1, 392), %{pvp_team: 1, pvp_active: true})
+    pet = pet(9, red.(1))
+
+    assert SupportEffects.healable?(red.(1), pet)
+    assert SupportEffects.healable?(red.(2), pet)
+    assert SupportEffects.healable?(pet, pet)
+    refute SupportEffects.healable?(blue.(3), pet)
+    refute SupportEffects.healable?(pet(10, blue.(3)), pet)
   end
 
   @tag :no_client_data

@@ -272,6 +272,50 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
     assert Instance.loot_list(ctx.pid).drops == []
   end
 
+  # The Osun Ore Deposits (30872) of Exanite Examination (6733, GitHub #2477): no tradeskill, but a
+  # condition of their own, Prerequisite 10971, the quest's step 10434.
+  describe "an Osun Ore Deposit" do
+    @deposit 30_872
+    @exanite 6733
+
+    defp on_exanite(ctx, a) do
+      log = BezgelorWorld.Quest.QuestLog.new([%{id: @exanite, state: 1, objectives: [0]}])
+      :sys.replace_state(ctx.pid, &put_in(&1.player_info[a.guid].quests, log))
+      a
+    end
+
+    defp samples(ctx, a),
+      do: :sys.get_state(ctx.pid).player_info[a.guid].quests.quests[@exanite].objectives
+
+    for how <- [:interact, :plain, :cast] do
+      test "used on the quest (#{how}) counts one sample and goes", ctx do
+        a = on_exanite(ctx, join(ctx.zone, player("Prospector", level: 10), :a))
+        {guid, _} = node(ctx.world_id, @deposit)
+
+        case unquote(how) do
+          :interact -> Instance.entity_interact(ctx.zone, a.guid, guid)
+          :cast -> Instance.activate_unit(ctx.zone, a.guid, guid, :cast, 7)
+          :plain -> Instance.activate_unit(ctx.zone, a.guid, guid, :plain)
+        end
+
+        sync(ctx.pid)
+        assert samples(ctx, a) == [1]
+        assert Instance.get_creature(ctx.zone, guid) == nil
+      end
+    end
+
+    test "stays for a player who is not on the quest, and the zone goes on", ctx do
+      a = join(ctx.zone, player("Passer", level: 10), :a)
+      {guid, _} = node(ctx.world_id, @deposit)
+
+      Instance.entity_interact(ctx.zone, a.guid, guid)
+      Instance.activate_unit(ctx.zone, a.guid, guid, :cast, 7)
+      sync(ctx.pid)
+      assert Process.alive?(ctx.pid)
+      assert Instance.get_creature(ctx.zone, guid) != nil
+    end
+  end
+
   # The client builds its "F" prompt from an activate spell that a node's creature lacks, so each node
   # has an invisible companion unit (Creature2 6153) that carries it; pressing the companion gathers
   # the node it stands on.

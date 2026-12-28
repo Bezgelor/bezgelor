@@ -66,6 +66,14 @@ defmodule BezgelorWorld.CalmwaterRitualTest do
     refute Enum.any?(spawns, &(&1.creature_id == @wheelbarrow and Map.get(&1, :quest_id) == 5853))
   end
 
+  test "the chanters stand where Jabbithole's users saw them, 12 m north of the crystal and beside it" do
+    places =
+      for %{creature_id: @chanter, position: [x, _y, z]} <- DesignedSpawns.for_world(51),
+          do: {trunc(x), trunc(z)}
+
+    assert Enum.sort(places) == [{2714, 1184}, {2724, 1177}, {2734, 1183}]
+  end
+
   test "the three chanters get three distinct checklist indices" do
     defs =
       for %{creature_id: @chanter} = spawn <- DesignedSpawns.for_world(51), do: spawn

@@ -12,17 +12,18 @@ generator is `tools/research/hycrest_insurrection.py` (it patches `hycrest-insur
 | Part | Level | What stops it there |
 |---|---|---|
 | Entry (`!instance enter 1149`, the Simulation Entrance 53117), start at the barn, exit portal 36869 beside it and after the finale, no lockout | 1 | exit positions and display are guesses |
-| Intro (event 418: Dawson, the 20 s briefing, Vesna) and the bypass vote 54 | 2 | the drop ship has no map data: Dawson stands at the barn; vote 54's tie to this event is a guess |
+| Intro (event 418: the group starts in the hold of the Dominion drop ship 17722 parked at node 1 of Spline2 4643, about 100 m above the barn; Dawson on board, the 20 s briefing, the jump down to Vesna at the barn) and the bypass vote 54 | 2 | the ship does not fly its loop and the intro camera (GC217 70555-70574) is not played; the ship's deck height and Dawson's spot are guesses; vote 54's tie to this event is a guess |
 | The run: votes 45-49, the branch table, regroups (event 445), stage restart, medal clocks, deaths and wipes | 2 | stage 3 for two pairs follows the missions' Merciful/Tactical/Militant tags (guess, #272) |
 | The Farmer's Daughter, The Science of Revenge (Groo), Leveling the Field | 2 | positions; the Shield Malfunction payoff (#271) |
 | The Great Escape, The Keymaster (Field Intelligence Agent and two waves), Jailbreak | 2 | the CSI minigame of the stabilizers, the jetpack is a push (#271) |
-| Breach of Protocol (Arsenax in the ambush), The Thresher Initiative, Midnight Counterstrike | 2 | the basement is an area at WL38797; no buff to dispel |
+| Breach of Protocol (Arsenax in the ambush), The Thresher Initiative, Midnight Counterstrike | 2 | whether retail opened all four basement entrances at once; no buff to dispel |
 | Clearance, Raid Warning, The Underground | 2 | piloting the Securitybot, the memory minigame, the tunnel region (#271) |
-| All Aboard (Suppressionbot Mk. II), Priority Target (Arsenax Severus), Coup de Grace (Twilo Pim, Major Rhadman, Lieutenant Feraakh) | 2 | the lever's real use, the Dome Forcefield (#271) |
+| All Aboard (Suppressionbot Mk. II), Priority Target (Arsenax Severus), Coup de Grace (Twilo Pim, Major Rhadman, Lieutenant Feraakh) | 2 | All Aboard's train follows a retail video; the cadence of the orbital strikes is ours |
 | Hide in Crowds | 2 (stand-in) | the Disguise effect (#271) |
 | Medal (event 419: bronze 5000, silver 7500, gold 10000 points) | 2 | the times are the guides'; the points and carriers are ours (#272) |
 | Loot (group-boss tier) | 1 | no tables (#233, #269) |
-| Achievements (Rebel ... Insurrection Master), the rookie challenge 5183 | 0 | #270 |
+| Achievements (Rebel ... Insurrection Master) | 2 | the guild and Realm First rows (4160, 5094) are the engine's |
+| The rookie challenge 5183 | 0 | #270 |
 
 ## Sources used
 
@@ -93,9 +94,14 @@ See the client-test issue #268 (steps for every stage).
 
 ## Issues
 
-Client test: #268. Leftovers (enhancement): #269 Level 3, #270 achievements and the rookie, #271 stand-in mechanics, #272 open questions. Related: #242 (hard-coded
+Client test: #268. Leftovers (enhancement): #269 Level 3, #270 the rookie challenge, #271 stand-in mechanics, #272 open questions. Related: #242 (hard-coded
 objective ids: this adventure keeps its ids in data), #169 (damage scale), #233 (loot).
 
-Entrance candidate (not adopted): contributed world data (michaeln23) starts the group at WorldLocation2 13390 (-2532.2, -825.9,
--1148.6; zone 4149 "Abandoned Orchards", world 1149), about 100 units above our start at the abandoned barn (13091). It may be a
-drop ship's deck; a client check of whether a player standing there is on a floor decides it.
+Entrance (adopted): the group starts at WorldLocation2 13390 (-2532.2, -825.9, -1148.6, yaw 78.3; zone 4149 "Abandoned Orchards",
+world 1149), about 100 units above the abandoned barn (13091). It lies in the hold of the Dominion drop ship 17722 (Platform, display
+23787, `PRP_Ship_Imperium_Transport_001`), parked at node 1 of Spline2 4643 (-2522, -824, -1147; facing 82.25), the closed 184 s loop
+the ship flies above the barn. Archived Jabbithole sightings put Vice-Marshal Dawson (18365) on that loop 98 times, about 5 m to the
+side and 4.4 m below the spline: he rides the ship. A 2015 retail video (https://www.youtube.com/watch?v=yzNJAjNUurc) starts in the
+dark hold; the rear hatch opens after the briefing and the player jumps and lands unhurt at the barn after about 6 s of falling.
+The jump uses Spell4 47734 "Hycrest Adventure - Fire Jetpack / Rocketpack" (3 s GravityMultiplier 0.1, FallingDamageMultiplier 0;
+the server casts it on a player stepping off the ship). Not built: the ship's loop and the intro camera (creatures 70555-70574 in GC217).

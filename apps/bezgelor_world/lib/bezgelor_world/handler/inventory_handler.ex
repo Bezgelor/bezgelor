@@ -13,8 +13,9 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
 
   alias BezgelorDb.{Characters, Repo, WriteBehind}
   alias BezgelorDb.Inventory, as: DbInventory
+  alias BezgelorProtocol.Packets.World.ServerGenericError
   alias BezgelorProtocol.PacketWriter
-  alias BezgelorWorld.{EconomyEvents, Inventory, Vendor}
+  alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, Vendor}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
   require Logger
@@ -40,10 +41,33 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     end)
   end
 
-  @doc "Plan vendor exchanges after locking the character, and publish only after commit."
+  @doc """
+  Plan vendor exchanges after locking the character, and publish only after commit.
+
+  The vendor the connection opened must be within reach (`BezgelorWorld.Interaction`), as for a
+  repair: the selection outlives the window and a teleport, and the client's own window is not a
+  check. Out of reach the answer is ServerGenericError VendorTooFar and nothing changes. With no
+  vendor opened the operation runs and passes the request over itself (`:no_vendor`).
+  """
   @spec run_vendor(map(), String.t(), function(), [struct()], (-> any()) | nil) ::
           {:ok, map()} | tuple()
   def run_vendor(state, label, operation, before \\ [], on_commit \\ nil) do
+    unit = Vendor.selected_unit()
+
+    if unit == nil or Interaction.near?(state.session_data, unit) do
+      run_vendor_in_reach(state, label, operation, before, on_commit)
+    else
+      Logger.warning(
+        "[Inventory] #{label} from #{state.session_data[:character_name]} without the vendor in " <>
+          "reach (unit #{unit}): refused"
+      )
+
+      too_far = %ServerGenericError{error: ServerGenericError.vendor_too_far()}
+      reply(before ++ [too_far], state)
+    end
+  end
+
+  defp run_vendor_in_reach(state, label, operation, before, on_commit) do
     {item_reason, currency_reason} = economy_reasons(label)
 
     run_operation(state, label, before, on_commit, fn character_id ->

@@ -23,11 +23,14 @@ NexusForever where its models line up with the client. {{N_NAMED}} messages have
 - Family pages in [families/](families/): field tables and structure pseudocode.
 - [Shared structures](structs.md): nested structures referenced from the field tables.
 - [Layout notes](layout-notes.md): the places where the client's layouts differ from NexusForever's
-  current models, offered back in case they are useful.
+  models as they were on the date below, offered back in case they are useful.
 - [Unnamed messages](unknown-messages.md): the {{N_UNNAMED}} ids nobody has named yet, with layouts and hints.
 - [messages.json](messages.json): everything above in machine-readable form, for code generators.
 
 Generated {{DATE}}.
+
+Where Bezgelor's own code differs from NexusForever's, and why, is on
+[Where Bezgelor's messages differ](../../protocol_deviations.md).
 
 ## Provenance
 
@@ -218,7 +221,9 @@ Counted honestly, per (de)serializer function:
 
 ## Where the client's layouts differ from NexusForever's models (highlights)
 
-Offered back in case they are useful. Some examples:
+Offered back in case they are useful. The comparison is with NexusForever's code on {{DATE}}. Their models
+keep changing, and some of these differences may be gone, so please check their code before you use the list.
+Some examples:
 
 {{NF_HIGHLIGHTS}}
 

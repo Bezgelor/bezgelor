@@ -1,11 +1,12 @@
 defmodule BezgelorWorld.Path.LoreScans do
   @moduledoc """
-  Units a Scientist's scanbot scans that no open mission asks for: the scan is its own reward (a lab's
-  report, a scripted achievement), not a step of a path mission.
+  Units a Scientist's scanbot scans whether or not an open mission counts them: the scan is its own
+  reward (a lab's report, a scripted achievement, a buff). The Defile's Power Infuser Control Panel
+  and Greater Primals are targets of a path mission as well (`Path.Scientist`).
 
   A scan normally needs an open scan mission that names the creature (`Zone.PathHooks`): the server
-  then marks the unit scannable for the player (ServerPathScientistAddCreatureInfoToCreature with the
-  mission's PathScientistCreatureInfo) and the scanbot scans it. A lore target is scanned the same way
+  then marks the unit scannable for the player (with the message of the mission's type,
+  `Path.Scientist.marker/2`) and the scanbot scans it. A lore target is scanned the same way
   without one: the server marks it with the `creature_info` given here, the scanbot scans it once per
   visit (or each time, a `repeatable` target), the info's own buff (spell4IdBuff00) goes to the
   scanner, and the unit's own scripts hear the scan (`on_activate(player, unit, :scan, ctx)`,
@@ -41,7 +42,20 @@ defmodule BezgelorWorld.Path.LoreScans do
     # The Eldan Statue of the Northern Wilds (37219). Info 497, chosen for it (designed), is a raw scan
     # (scientistCreatureFlags 128, prerequisiteIdRawScan 2966) whose buff is the Eldan Infusion (49501);
     # the statue's Eldan Power (40380) is `Scripts.EldanStatue`. Scanned again to renew it.
-    {426, 37_219} => %{creature_info: 497, repeatable: true}
+    {426, 37_219} => %{creature_info: 497, repeatable: true},
+    # The Power Infuser Control Panel of "Power of the Resonator" (3242), the Defile, described "Raw Scan" in
+    # its Creature2 row: a scan says whether it has power (`Scripts.PowerOfTheResonator`), before it is a step
+    # of the mission as well. 753 is the mission's own info.
+    {1061, 56_579} => %{creature_info: 753, repeatable: true},
+    # The Greater Primals of the Defile's nurseries ("Power of the Primal Elements" 3247): each scan infuses the
+    # scientist with the element (`Scripts.PrimalInfusions`). 755 is the raw scan info whose buff (63211) says
+    # "You are infused with Elemental Power"; that it is theirs is read from the text (derived).
+    {1061, 56_644} => %{creature_info: 755, repeatable: true},
+    {1061, 56_645} => %{creature_info: 755, repeatable: true},
+    {1061, 56_646} => %{creature_info: 755, repeatable: true},
+    {1061, 56_647} => %{creature_info: 755, repeatable: true},
+    {1061, 56_648} => %{creature_info: 755, repeatable: true},
+    {1061, 56_649} => %{creature_info: 755, repeatable: true}
   }
 
   @doc "The lore target of `creature_id` in world `world_id`, or nil."

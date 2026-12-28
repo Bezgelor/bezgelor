@@ -133,7 +133,7 @@ class Hunter:
 
     def state(self, state):
         me = state["self"]
-        self.pos, self.level, self.dead = me["pos"], me["level"], me["dead"]
+        self.guid, self.pos, self.level, self.dead = me["guid"], me["pos"], me["level"], me["dead"]
         self.units = {unit["guid"]: unit for unit in state["units"]}
         self.slots = sorted(int(slot) for slot in state["abilities"])
 
@@ -164,6 +164,8 @@ class Hunter:
                 self.target = None if self.target == rest[0] else self.target
             elif kind == "world":
                 self.units, self.target, self.walking, self.pos = {}, None, False, rest[1]
+            elif kind == "self":
+                self.guid = rest[0]
             elif kind == "pos" and rest[0] == self.guid:
                 self.pos = rest[1]
             elif kind == "pos" and unit:

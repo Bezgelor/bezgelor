@@ -29,14 +29,14 @@ defmodule BezgelorPortalWeb.DownloadPlatformsTest do
     end
   end
 
-  test "every system carries its status: Windows supported, Linux in testing, Steam Deck and Mac untested",
+  test "every system carries its status: Windows supported, Linux and Mac in testing, Steam Deck untested",
        %{conn: conn} do
     html = conn |> get("/download") |> html_response(200)
 
     # two badges per system (its card and its guide heading)
     assert length(Regex.scan(~r/data-status="supported"/, html)) == 2
-    assert length(Regex.scan(~r/data-status="in_testing"/, html)) == 2
-    assert length(Regex.scan(~r/data-status="untested"/, html)) == 4
+    assert length(Regex.scan(~r/data-status="in_testing"/, html)) == 4
+    assert length(Regex.scan(~r/data-status="untested"/, html)) == 2
 
     assert html =~ "Supported</span>: fully tested."
     assert html =~ "In testing</span>: works on the configurations listed"
@@ -48,7 +48,7 @@ defmodule BezgelorPortalWeb.DownloadPlatformsTest do
           {"windows", "supported"},
           {"linux", "in_testing"},
           {"steam-deck", "untested"},
-          {"mac", "untested"}
+          {"mac", "in_testing"}
         ] do
       guide = guide_html(html, platform)
       assert guide =~ ~s(data-status="#{status}"), platform
@@ -90,28 +90,42 @@ defmodule BezgelorPortalWeb.DownloadPlatformsTest do
     assert windows =~ ~s(href="/downloads/field-kit.zip")
   end
 
-  test "the Steam Deck and Mac guides say they are untested and link to their guide pages", %{
-    conn: conn
-  } do
+  test "the Steam Deck guide says it is untested and links to its guide page", %{conn: conn} do
     html = conn |> get("/download") |> html_response(200)
 
-    for {platform, slug, title} <- [
-          {"steam-deck", "steam-deck", "Running the WildStar client on a Steam Deck"},
-          {"mac", "macos", "Running the WildStar client on a Mac"}
-        ] do
-      guide = guide_html(html, platform)
-      assert guide =~ "This configuration has not yet been tested."
-      assert guide =~ "An installer script for this platform is planned."
-      assert guide =~ ~s(href="/community/docs/#{slug}")
+    guide = guide_html(html, "steam-deck")
+    assert guide =~ "This configuration has not yet been tested."
+    assert guide =~ "An installer script for this platform is planned."
+    assert guide =~ ~s(href="/community/docs/steam-deck")
 
-      page = conn |> get("/community/docs/#{slug}") |> html_response(200)
-      assert page =~ title
-      assert page =~ "Untested"
-      assert page =~ "This configuration has not yet been tested."
-      assert page =~ "Tester checklist"
-      refute page =~ "UNTESTED"
-      refute page =~ "Draft"
-    end
+    page = conn |> get("/community/docs/steam-deck") |> html_response(200)
+    assert page =~ "Running the WildStar client on a Steam Deck"
+    assert page =~ "Untested"
+    assert page =~ "This configuration has not yet been tested."
+    assert page =~ "Tester checklist"
+    refute page =~ "UNTESTED"
+    refute page =~ "Draft"
+  end
+
+  test "the Mac guide installs with the script, starts from the application and links its guide page",
+       %{conn: conn} do
+    html = conn |> get("/download") |> html_response(200)
+
+    guide = guide_html(html, "mac")
+    assert guide =~ "tools/macos/bezgelor-macos.sh install"
+    assert guide =~ "WildStar (Bezgelor)"
+    assert guide =~ ~s(href="/community/docs/macos")
+    refute guide =~ "has not yet been tested"
+    refute guide =~ "An installer script for this platform is planned."
+
+    page = conn |> get("/community/docs/macos") |> html_response(200)
+    assert page =~ "Running the WildStar client on a Mac"
+    assert page =~ "In testing"
+    assert page =~ "tools/macos/bezgelor-macos.sh install"
+    assert page =~ "Tester checklist"
+    refute page =~ "has not yet been tested"
+    refute page =~ "UNTESTED"
+    refute page =~ "Draft"
   end
 
   test "the field kit install steps say they are for Windows", %{conn: conn} do

@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Items.OpenabilityTest do
   end
 
   test "a loot bag, a PvP kit and a rune sack with no rule are blocked for want of contents" do
-    for id <- [84_943, 91_009, 27_493, 74_048] do
+    for id <- [75_012, 91_009, 27_493, 74_048] do
       assert %{openable: false, cause: :no_contents} = class(id), "item #{id}"
     end
 

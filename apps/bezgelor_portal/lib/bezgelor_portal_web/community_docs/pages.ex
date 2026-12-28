@@ -168,7 +168,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       group: :testing,
       nav: "Where we stand",
       summary:
-        "How much of levels 1 to 15, the end-to-end tested part of release 1.0, works today, zone by zone, rebuilt from the published quest tests: what is ready, what stopped and what is not done yet."
+        "How much of levels 1 to 15, the end-to-end tested part of release 1.0, worked in the published quest tests, zone by zone, with their dates: what is ready, what stopped, and what is not done yet."
     },
     %{
       slug: "engineering-notes",
@@ -279,7 +279,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       file: "macos.md",
       group: :hosting,
       summary:
-        "Untested. Running your own WildStar client on a Mac through Wine with DXVK: setup steps, CrossOver and Apple's Game Porting Toolkit as alternatives, troubleshooting and a tester checklist."
+        "In testing. Running your own WildStar client on a Mac through Wine with DXVK: an installer script and application, CrossOver and Apple's Game Porting Toolkit as alternatives, troubleshooting and a tester checklist."
     }
   ]
 

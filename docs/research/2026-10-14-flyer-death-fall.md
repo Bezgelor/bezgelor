@@ -28,8 +28,8 @@ The client (decompiled, `$XDG_DATA_HOME/bezgelor/re/ghidra`):
   (`0x140467f50`); 0x80 (`NoDeathDelay`) is unit +0x1b1. Neither moves a corpse.
 
 So a unit that dies 15 m up is drawn 13 m up until it goes. NexusForever's
-`UnitEntity.OnDeath` sends nothing about movement either. Retail's server knew
-the terrain and brought the corpse down; we had no terrain at all.
+`UnitEntity.OnDeath` sends nothing about movement either. In retail the corpse
+came down; we had no terrain at all.
 
 ## Terrain heights (new)
 
@@ -118,8 +118,8 @@ short).
   ground correction covers 2 m); their death animation should lower the model.
   If a corpse still floats a metre or two up, the death animation isn't doing
   it and we need another look.
-* A hovering unit (0x1000) killed over a building falls to the terrain under
-  the building.
+* Where does a flyer killed over a building come to rest? Answered 2026-12-23:
+  see "Floors of buildings" below.
 * Swimmers stay where they die (designed; retail behaviour not known).
 
 ## Client test checklist (#405)
@@ -134,3 +134,40 @@ short).
 5. Kill a ground creature nearby: nothing changes for it.
 6. Optional: kill a Pollinating Buzzbing (they fly 10 to 50 m up, e.g. around
    `!teleport coordinates 4540 -860 -2130 51`); it should fall the whole way.
+
+## Floors of buildings (2026-12-23)
+
+**Retail.** A Wired Buzzard (51528) killed in the station of "We Built This Sentry" lies on the station's floor for six
+seconds and fades (https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=855, 14:15 to 14:21). The terrain is 105 m below. Over
+open ground King Honeygrave (29688, 0x1000) lies on the terrain about a second after his death
+(https://www.youtube.com/watch?v=Ta8Te4EOONU&t=168). Neither shows whether the server moved the unit or its death
+animation did.
+
+**How many places.** Of 4,486 flyers of the capture and of the project's data files on the six maps with a terrain file,
+1,195 are more than 2 m over the terrain with a surface of the client's map in between. It counts places, not deaths,
+and some of these units cannot be killed.
+
+**Rule.** The corpse comes to rest on the highest surface at or under the place of death; the terrain is one of the
+surfaces. Terrain up to 5 m over that place is its ground as well, and the corpse stays. Heights known without the
+client's map do not answer it: the height of the nearest ground creature does not give the floor at nine places of ten,
+and the flyer's own spawn height is within 2 m of it for 71 % of them, but for none of the 1,154 flyers in open air.
+
+**The heights.** `tools/terrain/extract_floors.py` reads the collision meshes of all placed props and building sectors
+and keeps the heights of the faces that look up at the middle of each 1 m square, floors above one another included
+(`<Map>.bzf`, beside the `.bzt` files; the layout is in the script). `BezgelorData.Floors` looks a point up when a flyer
+dies. On a sample (84 squares of 128 m drawn at random from the 2,902 round the flyers, 60 random points in each, a
+corpse 1 m over a random surface there; the script is not in the repository) the kept height was within 1 m of the mesh
+at 94 % of the points with one surface and at 92 % of those with several; with squares of 2 m, at 91 % and 85 %. The
+rest are edges and steep rocks.
+
+**Not covered.** The decoration of a live event, props the server spawns as units, and places with no unit or captured
+flyer's patrol within 64 m: the corpse falls to the next surface the files know. Doors and the client's invisible
+blocking volumes are left out. No recording shows a flyer that died over a steep rock or a spire; it lies on it here.
+Beside a ramp or stairs the floor can be more than 0.6 m over a flyer that fights at its target's height; the corpse
+then falls past it.
+
+**Client test (2026-12-23).** A Wired Buzzard killed 8 m over the station's floor falls to it and lies there, as in the
+recording; a Reprogrammed Augmentor (25997) lies on the platform of Augment Facility X426; a Honeysting Striker killed 9 m
+over the open ground of Galeras falls to the ground as before. On a floor 1.6 m over the terrain (world 51, 4587.4, -1107.9,
+-3688.3) the state bit 0x100 made the client draw the corpse on the terrain, with only its top above the floor. The fall to a
+floor is therefore sent with state 0, and the whole corpse then lies on it.

@@ -10,6 +10,8 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
       xp      = Quest2Difficulty.xpMultiplier x XpPerLevel[level].baseQuestXpPerLevel
       credits = level ^ GameFormula[530].datafloat0 x Quest2Difficulty.cashRewardMultiplier
 
+  cut off to a whole number (a quest's credits are rounded; no source shows either for events).
+
   Public events, by reward tier: no medal (participation) as difficulty 2
   (half a normal quest), bronze 3 (a normal quest), silver 4, gold 5 (twice a
   normal quest). Challenges, by tier achieved: bronze 2, silver 3, gold 4.
@@ -72,17 +74,18 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   @doc """
   A gear item for the reward (`:event` or `:challenge`, by tier), from the
   loot framework's open-world gear (`BezgelorWorld.Loot.Roller.gear_item/5`):
-  `[{:item, item_id, 1}]` or `[]`.
+  `[{:item, item_id, 1}]` or `[]`. Its item level is an ordinary creature's, except in a raid or at a Prime level
+  (`place`, `BezgelorWorld.Loot.Place.of_reward/2`).
   """
-  @spec loot(:event | :challenge, 0..3, pos_integer(), non_neg_integer() | nil, (-> float())) :: [tuple()]
-  def loot(kind, tier, level, class, rand \\ &:rand.uniform/0) do
+  @spec loot(:event | :challenge, 0..3, pos_integer(), BezgelorData.Loot.looter(), (-> float()), :world | :uncapped) :: [tuple()]
+  def loot(kind, tier, level, looter, rand \\ &:rand.uniform/0, place \\ :world) do
     {p, upgrade} = Map.get(if(kind == :event, do: @event_gear, else: @challenge_gear), min(tier, 3), {0.0, 0.0})
 
     if p > 0 and rand.() < p do
       quality = if rand.() < upgrade, do: 4, else: 3
-      profile = %BezgelorWorld.Loot.Profile{level: max(level || 1, 1)}
+      profile = %BezgelorWorld.Loot.Profile{level: max(level || 1, 1), place: place}
 
-      case BezgelorWorld.Loot.Roller.gear_item(profile, quality, BezgelorWorld.Loot.Config.get(), List.wrap(class), rand) do
+      case BezgelorWorld.Loot.Roller.gear_item(profile, quality, BezgelorWorld.Loot.Config.get(), List.wrap(looter), rand) do
         %{id: id} -> [{:item, id, 1}]
         _ -> []
       end

@@ -232,7 +232,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.Kuralak do
         egged = MapSet.new(Map.values(s.eggs))
         # Her two highest threats (the tanks) are not incubated (designed: an incubated
         # tank left her nobody to fight and she reset in the simulator).
-        tanks = Context.threat(ctx) |> Enum.take(2) |> Enum.map(&elem(&1, 0))
+        tanks = Context.player_threat(ctx) |> Enum.take(2) |> Enum.map(&elem(&1, 0))
 
         picks =
           Context.players(ctx)

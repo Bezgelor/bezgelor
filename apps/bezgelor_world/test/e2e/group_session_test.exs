@@ -272,6 +272,7 @@ defmodule BezgelorWorld.E2E.GroupSessionTest do
   test "two players roll need and greed on a green, over the wire", ctx do
     # Every standard kill drops one green and credits (rates are config).
     Application.put_env(:bezgelor_world, :loot, %{
+      decor: 0.0,
       tiers: %{standard: %{junk: 0.0, material: 0.0, sign: 0.0, gear: [{3, 1.0}], gear_rolls: 1}}
     })
 

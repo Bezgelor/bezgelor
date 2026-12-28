@@ -29,6 +29,29 @@ defmodule BezgelorWorld.Spell.VitalTest do
     assert Vital.signed(nil) == 0
   end
 
+  test "dataBits05 is a share of the maximum only without a fixed amount" do
+    bits = fn value ->
+      <<bits::unsigned-32>> = <<value::float-32>>
+      bits
+    end
+
+    assert_in_delta Vital.max_share(%{dataBits00: 15, dataBits05: bits.(0.04)}), 0.04, 1.0e-6
+    assert_in_delta Vital.max_share(%{dataBits00: 1, dataBits05: bits.(-0.025)}), -0.025, 1.0e-6
+    assert Vital.max_share(%{dataBits00: 8, dataBits05: bits.(-1.0)}) == -1.0
+    # 100.0 is full as a share and as a percentage; 10.0 and 20.0 are not the same in both.
+    assert Vital.max_share(%{dataBits00: 15, dataBits05: bits.(100.0)}) == 1.0
+    assert Vital.max_share(%{dataBits00: 15, dataBits05: bits.(10.0)}) == nil
+    assert Vital.max_share(%{dataBits00: 15, dataBits05: bits.(20.0)}) == nil
+
+    # A fixed amount (Sprint's drain, a builder's gain) stays the amount.
+    for share <- [1.0, 60.0, 100.0] do
+      assert Vital.max_share(%{dataBits00: 6, dataBits01: 5, dataBits05: bits.(share)}) == nil
+    end
+
+    assert Vital.max_share(%{dataBits00: 6, dataBits01: 180}) == nil
+    assert Vital.max_share(%{dataBits00: 6}) == nil
+  end
+
   test "absolute and percent requirements compare below, at and above the threshold" do
     for {eval, expected} <- [
           {0, [false, true, false]},

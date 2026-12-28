@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.TetherAnchors do
   @moduledoc """
   The anchor unit of an unscripted creature's Tether: the object the player is held to and can
-  destroy (Loftite Lob's Loftite Tether).
+  destroy (Loftite Lob's Loftite Tether), and that of a player's (Tether Bolt's Tether Anchor).
 
   ## Evidence (the client tables)
 
@@ -38,6 +38,28 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
   Scripted encounters (Invulnotron) place their own anchors and are left alone: their casts name
   the unit they come from.
 
+  ## A player's Tether (the Warrior's Tether Bolt, Spell4Base 32720)
+
+  Evidence: text 235170 (the foe is "leashed to the anchor" until that is destroyed). Tiers 1 to 4 (49557, 49784 to 49786) name CCStateAdditionalData 79, 5 m and no unit:
+  the client's default, GameFormula 646's Creature2 33916 "Tether Anchor". Tiers 5 to 9 (49787 to
+  49791, the ability's Tier 4 bonus and up) name row 127: Creature2 50698 "Warrior - Tether Anchor -
+  Tier 4", the same unit at difficulty 5 instead of 3, so with 1.485 times the health ("Tether health
+  increased", text 518465). The health is the unit's own at its level; nothing here multiplies it.
+  The text names 10 m, the two rows 5 m: the row is used.
+
+  The same mechanism, with these differences:
+
+    * **What is held** may be a creature: its moves end at the circle (`Spell.Tether.clamp/2`).
+    * **Its level** is the player's.
+    * **Whose it is** (`tether_owner` of its spawn, `Spell.Unit` `owner_guid`): between players it
+      counts as its caster's, as a pet does. The caster and players at peace with them can't break
+      it; a duel or match opponent and creatures not friendly to its faction can. As with a pet, nobody
+      is credited with its destruction: no experience, loot, quest or achievement credit, no damage
+      counted, and nothing that goes off on killing a foe.
+    * **It lasts** as long as the Tether, whether or not its caster fights; it goes when they leave
+      the zone, and when a held creature dies or no longer holds the Tether.
+    * One per held unit, so Tier 8's two foes have an anchor each.
+
   Designed (docs/design/designed-values.md, "Tether anchors").
   """
 
@@ -45,6 +67,7 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
 
   alias BezgelorWorld.Zone.{Creatures, Traps}
 
+  # `player` is the unit held: a player, or the creature a player's Tether holds.
   @type anchor :: %{
           player: non_neg_integer(),
           caster: non_neg_integer(),
@@ -80,8 +103,13 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
   @spec anchors(map()) :: %{non_neg_integer() => anchor()}
   def anchors(state), do: Map.get(state, :tether_anchors) || %{}
 
+  @doc "The player whose Tether the anchor `guid` holds, else nil (a creature's anchor, any other unit)."
+  @spec owner(map(), non_neg_integer()) :: non_neg_integer() | nil
+  def owner(state, guid),
+    do: get_in(state.zone_creatures.creatures, [guid, :spawn_def, :tether_owner])
+
   @doc """
-  A Tether `aura` from `caster` is landing on `player`, standing at `at`. When it is marked for its
+  A Tether `aura` from `caster` is landing on `player` (the unit held), standing at `at`. When it is marked for its
   anchor (`tether.place`, `Spell.Tether.to_place/2`), the anchor unit is placed at `at` (the
   player's earlier anchor goes) and the aura comes back anchored on it. Returns `{state, aura}`;
   aura nil when the unit could not be placed (the Tether does not land: never on the caster).
@@ -107,6 +135,11 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
       respawn_time_ms: 0,
       tether_anchor: player
     }
+
+    spawn_def =
+      if player?(state, caster),
+        do: Map.put(spawn_def, :tether_owner, caster),
+        else: spawn_def
 
     case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
       {{:ok, guid}, zone_creatures} ->
@@ -180,10 +213,13 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
 
   @doc """
   Every anchor, each creature tick: one whose unit is dead or gone, whose caster is dead or out of
-  the fight (`fighting?.(caster)`), or whose player is dead or gone ends: `free.(state, player,
-  anchor)` takes the Tether off the player, and the unit goes.
+  the fight (`fighting?.(state, caster)`; a player's lasts while they are in the zone), or whose held
+  unit is dead or gone (`alive?.(state, held)`) ends: `free.(state, held, anchor)` takes the Tether
+  off the unit, and the anchor goes. So does one a creature no longer holds the Tether of
+  (`held?/3`: its time is up, a dispel, an evade), which no `aura_events/3` tells.
   """
-  @spec tick(map(), %{fighting?: function(), alive?: function(), free: function()}) :: map()
+  @type ops :: %{fighting?: function(), alive?: function(), free: function()}
+  @spec tick(map(), ops()) :: map()
   def tick(state, ops) do
     case anchors(state) do
       none when map_size(none) == 0 ->
@@ -203,8 +239,37 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
 
   defp over?(state, guid, anchor, ops) do
     not unit_alive?(state, guid) or not ops.fighting?.(state, anchor.caster) or
-      not ops.alive?.(state, anchor.player)
+      not ops.alive?.(state, anchor.player) or not held?(state, anchor.player, guid)
   end
+
+  # A creature held to `anchor` has its Tether (a player's says so itself, `aura_events/3`).
+  defp held?(state, held, anchor) do
+    player?(state, held) or
+      state.zone_creatures
+      |> Creatures.auras(held)
+      |> Enum.any?(fn {_id, aura} -> match?(%{tether: %{anchor_id: ^anchor}}, aura) end)
+  end
+
+  @doc """
+  `held` is freed of the anchors that hold it, with their Tethers (`ops.free`, as in `tick/2`): a
+  player's new Tether takes the place of any earlier one, whoever cast it.
+  """
+  @spec release(map(), non_neg_integer(), ops()) :: map()
+  def release(state, held, ops) do
+    for({guid, %{player: ^held}} <- anchors(state), do: guid)
+    |> Enum.reduce(state, fn guid, state -> state |> ops.free.(held, guid) |> despawn(guid) end)
+  end
+
+  @doc """
+  A player's Tether `aura` has been put on the creature `held`: true when it took and its anchor
+  stands. One that did not take (immune, evading, dead) leaves no anchor.
+  """
+  @spec settle(map(), non_neg_integer(), map()) :: {map(), boolean()}
+  def settle(state, held, %{tether: %{anchor_id: anchor}}) do
+    if held?(state, held, anchor), do: {state, true}, else: {despawn(state, anchor), false}
+  end
+
+  defp player?(state, guid), do: is_map_key(Map.get(state, :player_info) || %{}, guid)
 
   defp unit_alive?(state, guid) do
     case Map.get(state.zone_creatures.creatures, guid) do
@@ -237,8 +302,13 @@ defmodule BezgelorWorld.Zone.TetherAnchors do
 
   # The caster's level, so the anchor's health is of the fight's level (Zone.Traps does so for a trap).
   defp level_override(state, caster) do
-    case Map.get(state.zone_creatures.creatures, caster) do
-      %{entity: %{level: level}} when is_integer(level) and level > 0 ->
+    entity =
+      if player?(state, caster),
+        do: Map.get(state.entities, caster),
+        else: get_in(state.zone_creatures.creatures, [caster, :entity])
+
+    case entity do
+      %{level: level} when is_integer(level) and level > 0 ->
         [%{stat_id: 10, value: level / 1}]
 
       _ ->

@@ -166,8 +166,8 @@ every row with its class).
 
 | Verdict | Meaning | Objectives | Quests | Levelling-scope objectives |
 |---|---|---:|---:|---:|
-| server | the server completes it by an event of its own | 24 | 23 | 7 |
-| another step | another step completes it, or the quest completes without it | 38 | 35 | 33 |
+| server | the server completes it by an event of its own | 25 | 24 | 8 |
+| another step | another step completes it, or the quest completes without it | 37 | 34 | 32 |
 | stand-in | a designed stand-in completes it (our design choice, not retail evidence) | 3 | 3 | 3 |
 | open | no completing event in the data | 62 | 58 | 2 |
 | not player content | untitled, developer or capture rows no giver hands out | 111 | 97 | 1 |
@@ -177,7 +177,8 @@ every row with its class).
 | `untitled` | The quest has no title (an internal, cut or test row) | not player content: no giver hands it out | 80 | 68 | 5417 |
 | `internal` | A developer or capture quest ("/c sig", "Capture Script", "IMBUEMENT TEST", "zTrack", FX rows) | not player content | 31 | 29 | - |
 | `spell` | A QuestAdvanceObjective spell effect names the objective | server: done when that spell hits (`Spell` effect 0x2A) | 1 | 1 | 4955 |
-| `hidden` | Hidden (flag 0x08), nothing to drive it | another step: done with the quest's other objectives (`Info.undriven?/1`) | 34 | 31 | 3160, 3170, 3673, 4761, 4947, 4955, 4967, 5573, 5575, 5604, 5627, 5630, 5633, 5868, 5917, 5918, 6296, 6302, 6641, 6671, 6778, 6900, 6986, 7002, 7031, 7357, 9170 |
+| `own_script` | Hidden (flag 0x08), done by a script of the server (its `objectives:`) | server: the quest's own script (`Script.Registry.owned_objective?/1`) | 1 | 1 | 4761 |
+| `hidden` | Hidden (flag 0x08), nothing to drive it | another step: done with the quest's other objectives (`Info.undriven?/1`) | 33 | 30 | 3160, 3170, 3673, 4947, 4955, 4967, 5573, 5575, 5604, 5627, 5630, 5633, 5868, 5917, 5918, 6296, 6302, 6641, 6671, 6778, 6900, 6986, 7002, 7031, 7357, 9170 |
 | `optional` | Optional (flag 0x20) | another step: the quest completes without it (`QuestLog`) | 4 | 4 | 5714, 10540, 10541 |
 | `content_type` | `data` 1, 2 or 3 with flag 0x400: a content type, not a TargetGroup ("Complete Expeditions anywhere across Nexus": 1 a PvP match, 2 a dungeon, 3 an expedition; TargetGroups 2 and 3 hold only a test unit and a missing creature) | server: done when the public event of an instance of that kind succeeds (`Quest.ContentSteps`) | 6 | 6 | - |
 | `unit_group` | `data` is a TargetGroup of units | server: activating, killing or talking to a member (`ObjectiveRules.matches?/3`) | 3 | 2 | 5633, 7025 |

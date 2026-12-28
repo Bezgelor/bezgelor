@@ -50,6 +50,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'archive'))
 import unpack  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'tbl_extractor'))
+from tbl_extractor import GameTableHeader  # noqa: E402
 
 WORLD = 3460
 LAYOUT = ('Art/Structure/Model/Cities/ArkShip/Layouts/STR_Layout_ExilesArkShip_Tutorial_DockingBay_001_'
@@ -362,11 +364,16 @@ def pad_bindings(index_path):
 # model; Jabbithole's users saw the unit at the prop's place, (-4815, -959, -376). Unbound, the client drew the
 # corpse twice, one inside the other, and the prop's body blocked the use (a line of sight error, report 2320,
 # #1300). Bound and moved onto the prop, as Elderoot is.
+# The two Eldan Generator Controllers of the Scientist's "Power of the Resonator" (3242: 56563 west, 64849 east) are drawn
+# with PRP_ControlPanel_Eldan_towermonitor_000 and stand on the map's consoles of that model, as the captured Power Infuser
+# Control Panel (56579) of the same mission does, which is bound to its console (4459480).
 # creature -> (world, map prefix, prop model, how far the prop may be, what the unit is drawn as, the thing).
 PROP_UNITS = {
     26211: (22, 'map/western/western.', 'PRP_Corpse_Meomoth_Exotic_000.m3', 2.0, 'the mammodin corpse', 'corpse'),
     36247: (990, 'map/eastern/eastern.', 'Cine_EverstarGrove_ElderrootAwakened_EXPORT_elderoot.m3', 75.0,
             'the whole tree', 'tree'),
+    56563: (1061, 'map/newcentral/newcentral.', 'PRP_ControlPanel_Eldan_towermonitor_000.m3', 1.0, 'the console', 'console'),
+    64849: (1061, 'map/newcentral/newcentral.', 'PRP_ControlPanel_Eldan_towermonitor_000.m3', 1.0, 'the console', 'console'),
 }
 
 
@@ -448,6 +455,127 @@ def designed_mailboxes(index_path, zones):
     return out
 
 
+# -- units placed by Jabbithole sightings that are drawn as a map prop --------------------------------
+#
+# creature_spawns_jabbithole.json (tools/spawn_importer/jabbithole_spawns.py) places the worlds no capture
+# holds, Farside above all. Its positions are whole metres and it has no ActivePropId, so a unit that retail
+# had on a map prop stands a little off it and is drawn a second time, inside the prop. The prop's body then
+# blocks the use: Farside's Power Drills (44567, "Wield the Lightning" 6169, #2779) are drawn with
+# PRP_Generator_Ikthian_000 and each stands inside a generator of the map, a 20 m prop on a 5 m pod (the
+# fault of Subject A43K above).
+#
+# The rule: a sighted unit with a map prop of its own model within SIGHTED_NEAR is that prop's unit. Checked
+# on the captures, where the position is exact: of the captured units within NEAR of a map prop of their own
+# model, CAPTURED_SHARE or more carry that prop's id (2,033 of 2,053 when this was written). SIGHTED_NEAR is
+# the error of a whole-metre position (0.87 m at most from the rounding; the sightings' median against the
+# captures is 1.1 m). Each prop takes one unit, the nearest. The unit is moved onto the prop.
+
+SIGHTED = os.path.join(ROOT, 'apps/bezgelor_data/priv/data/creature_spawns_jabbithole.json')
+SIGHTED_NEAR = 1.5
+CAPTURED_SHARE = 0.98
+
+
+def table(index, archive, name):
+    """(header, record bytes, strings' base) of a client table, for the few columns read here."""
+    entry = {e.path.lower(): e for e in index.entries}['db/%s.tbl' % name]
+    b = b''.join(unpack.file_data(archive, entry))
+    head = GameTableHeader.from_bytes(b)
+    return b, head, GameTableHeader.STRUCT_SIZE + head.record_offset
+
+
+def display_models(index, archive):
+    """{Creature2DisplayInfo id: model file name, lower case}: ID at 0, the assetPath00 string offset at 8."""
+    b, head, base = table(index, archive, 'creature2displayinfo')
+    out = {}
+    for o in range(base, base + head.record_count * head.record_size, head.record_size):
+        did, = struct.unpack_from('<I', b, o)
+        off, = struct.unpack_from('<Q', b, o + 8)
+        end = base + off
+        while off and b[end:end + 2] != b'\x00\x00':
+            end += 2
+        if off:
+            out[did] = b[base + off:end].decode('utf-16le').split('\\')[-1].lower()
+    return out
+
+
+def map_of_world(index, archive):
+    """{world id: its map's area file prefix}, from World.assetPath (string offset at 8)."""
+    b, head, base = table(index, archive, 'world')
+    out = {}
+    for o in range(base, base + head.record_count * head.record_size, head.record_size):
+        wid, = struct.unpack_from('<I', b, o)
+        off, = struct.unpack_from('<Q', b, o + 8)
+        end = base + off
+        while off and b[end:end + 2] != b'\x00\x00':
+            end += 2
+        path = b[base + off:end].decode('utf-16le').replace('\\', '/').lower() if off else ''
+        if path.startswith('map/'):
+            out[wid] = '%s/%s.' % (path, path.split('/')[-1])
+    return out
+
+
+def tiles(prefix, points):
+    """The area files that hold `points`: <map>.ZZXX.area, 512 m each."""
+    return {'%s%02x%02x.area' % (prefix, int((z + 32768) // 512), int((x + 32768) // 512)) for x, _y, z in points}
+
+
+def same_model(records, spawns, models, reach):
+    """(distance, prop id, spawn number) of every spawn and map prop of its own model within `reach`."""
+    by_model = {}
+    for pid, r in records.items():
+        by_model.setdefault(r[1].lower(), []).append((pid, r[0]))
+    return sorted((math.dist(pos, s['position']), pid, n) for n, s in enumerate(spawns)
+                  for pid, pos in by_model.get(models.get(s['display_info']), ())
+                  if math.dist(pos, s['position']) <= reach)
+
+
+def one_each(pairs):
+    """{spawn number: (distance, prop id)}: the nearest pairs first, each prop and each spawn once."""
+    taken, out = set(), {}
+    for d, pid, n in pairs:
+        if pid not in taken and n not in out:
+            taken.add(pid)
+            out[n] = (d, pid)
+    return out
+
+
+def sighted_bindings(index_path, zones):
+    """zones: {world id: the world's captured spawns}."""
+    index = unpack.Index(index_path)
+    archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
+    models, maps = display_models(index, archive), map_of_world(index, archive)
+
+    bound = total = 0
+    for world, spawns in sorted(zones.items()):
+        if world not in maps:
+            continue
+        records = area_records(index, archive, tiles(maps[world], [s['position'] for s in spawns]))
+        for n, (_d, pid) in one_each(same_model(records, spawns, models, NEAR)).items():
+            total += 1
+            bound += spawns[n].get('active_prop_id') == pid
+    if not total or bound / total < CAPTURED_SHARE:
+        sys.exit('only %d of %d captured units on a map prop of their model are bound to it' % (bound, total))
+
+    out = []
+    for z in json.load(open(SIGHTED))['zone_spawns']:
+        world, spawns = z['world_id'], z['creature_spawns']
+        if world not in maps or world in zones and zones[world]:
+            continue
+        records = area_records(index, archive, tiles(maps[world], [s['position'] for s in spawns]))
+        pairs = [p for p in same_model(records, spawns, models, SIGHTED_NEAR) if not spawns[p[2]].get('active_prop_id')]
+        for n, (d, pid) in sorted(one_each(pairs).items(), key=lambda e: (spawns[e[0]]['creature_id'], e[1][1])):
+            pos, model, _dressing, y, _q = records[pid]
+            s = spawns[n]
+            out.append({'world_id': world, 'creature_id': s['creature_id'], 'position': s['position'],
+                        'active_prop_id': pid, 'prop': pid, 'prop_model': model,
+                        'move_to': [round(v, 3) for v in pos], 'yaw': y, 'provenance': 'derived',
+                        'basis': 'Jabbithole sighting (whole metres) %.2f m from the map prop %d (%s), the model '
+                                 'the unit is drawn with: bound to it and moved onto it, as %d of the %d captured '
+                                 'units that stand on a map prop of their own model are bound to theirs'
+                                 % (d, pid, model, bound, total)})
+    return out
+
+
 # Exile Express (5181): four units stood unbound at objective markers and drew extra
 # furniture. The client's Eastern.3b48.area places these props beside the markers,
 # in the delivery locations named by the quest. Two markers have no nearby Pell
@@ -499,7 +627,7 @@ def main():
     area = read_area_props(a.index)
     found = (bindings(read_layout(a.index, LAYOUT), spawns, placement(area, LAYOUT)) + area_bindings(area, spawns)
              + pad_bindings(a.index) + arrival_bindings(a.index, zones) + prop_unit_bindings(a.index)
-             + exile_express_bindings(a.index))
+             + exile_express_bindings(a.index) + sighted_bindings(a.index, zones))
     doc = {'generated_by': 'tools/research/npe/prop_bindings.py', 'bindings': found,
            'designed_units': designed_screens(a.index, area) + designed_mailboxes(a.index, zones_all)}
     text = json.dumps(doc, indent=1) + '\n'

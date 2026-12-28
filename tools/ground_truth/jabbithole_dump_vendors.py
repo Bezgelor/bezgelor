@@ -21,9 +21,16 @@ LocalizedText) and:
 
   * `world`: is the one vendor of that name in a world where the captures spawn the creature; or
   * `name`: the creature has no captured spawn, its name is no other vendor's in npc_vendors.json, and one
-    Jabbithole vendor has that name.
+    Jabbithole vendor has that name; or
+  * `stock`: neither rule picks one, but every Jabbithole vendor of that name sells the same items. The
+    Settler improvements' vendors are the case: the server puts them up beside a depot, so they have no
+    captured spawn, and one name stands for several creatures (six "Settler Tech-Totem Vendor" rows in
+    npc_vendors.json, ten Jabbithole vendors of that name, all selling the same three Tech-Totems). The list
+    is that of the lowest Jabbithole id, in its order; the generator gives it provenance `derived` (another
+    creature's list, the same everywhere the name was seen), or `guess` where the name has one Jabbithole vendor
+    only (`vendors` 1: nothing agrees with it).
 
-A vendor that matches none, or several, keeps what it had. The file is not committed (like
+A vendor that matches none, or several with different stock, keeps what it had. The file is not committed (like
 jabbithole_vendors.json): the generator keeps the records it made from it when it is absent.
 """
 import collections
@@ -56,6 +63,29 @@ def read_dump(path):
                 continue
             tables[table].append(dict(zip(cols, line.rstrip("\n").split("\t"))))
     return tables
+
+
+def pick(candidates, spawn_worlds, name_count, stock):
+    """The Jabbithole vendor whose list a vendor of ours gets, and how it was matched: `(creature, match)`, or None.
+
+    `candidates` are the Jabbithole vendors with its name, `spawn_worlds` the worlds where the captures spawn
+    it, `name_count` how many vendors of npc_vendors.json have that name, `stock` the vendor_items rows by
+    Jabbithole creature id (see the module doc for the three rules).
+    """
+    here = [c for c in candidates if c["worldid"].isdigit() and int(c["worldid"]) in spawn_worlds]
+    if len(here) == 1:
+        return here[0], "world"
+    if not spawn_worlds and name_count == 1 and len(candidates) == 1:
+        return candidates[0], "name"
+    if candidates and same_stock(candidates, stock):
+        return min(candidates, key=lambda c: int(c["id"])), "stock"
+    return None
+
+
+def same_stock(candidates, stock):
+    """Whether every Jabbithole vendor in `candidates` sells the same items (Item2 ids, order and price aside)."""
+    lists = {frozenset(r["game_id_item"] for r in stock[c["id"]]) for c in candidates}
+    return len(lists) == 1
 
 
 def data_dir():
@@ -101,14 +131,11 @@ def main():
         cid = v["creature_id"]
         name = names.get(cid, "")
         candidates = jabbithole.get(name.lower(), [])
-        here = [c for c in candidates if c["worldid"].isdigit() and int(c["worldid"]) in worlds[cid]]
-        if len(here) == 1:
-            c, match = here[0], "world"
-        elif not worlds[cid] and vendor_names[name.lower()] == 1 and len(candidates) == 1:
-            c, match = candidates[0], "name"
-        else:
-            unmatched["several" if here or len(candidates) > 1 else "none"] += 1
+        picked = pick(candidates, worlds[cid], vendor_names[name.lower()], stock)
+        if picked is None:
+            unmatched["several" if len(candidates) > 1 else "none"] += 1
             continue
+        c, match = picked
         items = []
         for r in sorted(stock[c["id"]], key=lambda r: int(r["id"])):
             price = int(r["main_price"]) if r["main_currency_id"] == "1" and r["main_price"].isdigit() else None
@@ -119,6 +146,7 @@ def main():
             "jabbithole_slug": c["slug"],
             "world": int(c["worldid"]) if c["worldid"].isdigit() else None,
             "match": match,
+            "vendors": len(candidates),
             "last_seen_in": c.get("last_seen_in"),
             "items": items,
         }

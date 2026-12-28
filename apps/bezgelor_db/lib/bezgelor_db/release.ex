@@ -210,6 +210,87 @@ defmodule BezgelorDb.Release do
     result
   end
 
+  @doc """
+  Exchange the first Genesis Keys (42222, 42223), which no vendor sells any more, for the later key
+  of their owner's side (`BezgelorDb.GenesisKeys`). Once, for a server that sold them. Without
+  `:run` it only prints what it would do.
+
+      bezgelor-release eval 'BezgelorDb.Release.swap_genesis_keys()'
+      bezgelor-release eval 'BezgelorDb.Release.swap_genesis_keys(:run)'
+
+  Two ways, both in a shell on the server and with the game stopped for `:run`:
+
+    * once a release that has this function is active, as above: `bezgelor-release` (deploy/bin) runs
+      it in the current release with the instance's settings;
+    * before it is active, with that release's own `bin/bezgelor eval`, by its full path, as the
+      service's user and with the instance's settings loaded first (`bin/bezgelor` alone does not have
+      them). It needs no migration or seed: it reads and writes the characters and the inventory.
+
+  The printed undo is for the first way. After going back to a release without this function, run
+  the same expression the second way, with the newer release's `bin/bezgelor`.
+
+  Run it while the game is stopped: `eval` is a process of its own, and a running game keeps the bags
+  of the characters who are online in memory. It prints each row it changed (no names) and the
+  command that undoes it, once: keep the output. A second run changes nothing.
+  """
+  @spec swap_genesis_keys(:dry_run | :run) :: :ok | {:error, term()}
+  def swap_genesis_keys(mode \\ :dry_run) when mode in [:dry_run, :run] do
+    load_app()
+
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo ->
+        %{changes: changes, left: left} = BezgelorDb.GenesisKeys.plan()
+        for {id, reason} <- left, do: IO.puts("item row #{id}: left alone (#{reason})")
+        if mode == :run, do: BezgelorDb.GenesisKeys.swap(), else: {:ok, changes}
+      end)
+
+    print_key_swap(result, mode)
+  end
+
+  @doc """
+  Undo `swap_genesis_keys/1`, while the game is stopped, with the command it printed: a list of
+  `{item row, old key, new key}`. It also names the rows it leaves alone.
+  """
+  @spec undo_genesis_keys([{integer(), integer(), integer()}]) :: :ok | {:error, term()}
+  def undo_genesis_keys(rows) when is_list(rows) do
+    load_app()
+
+    {:ok, result, _} =
+      Ecto.Migrator.with_repo(BezgelorDb.Repo, fn _repo -> BezgelorDb.GenesisKeys.undo(rows) end)
+
+    with {:ok, changes} <- result do
+      put_back = MapSet.new(changes, & &1.id)
+
+      for {id, _from, _to} <- rows,
+          id not in put_back,
+          do: IO.puts("item row #{id}: left alone (changed since)")
+    end
+
+    print_key_swap(result, :undo)
+  end
+
+  defp print_key_swap({:ok, changes}, mode) do
+    for %{id: id, from: from, to: to, place: {container, bag, slot}} <- changes,
+        do: IO.puts("item row #{id}: #{from} -> #{to} (#{container} #{bag}/#{slot})")
+
+    IO.puts(
+      "#{length(changes)} Genesis Key(s) #{if mode == :dry_run, do: "would change", else: "changed"}"
+    )
+
+    if mode == :run and changes != [] do
+      rows = inspect(Enum.map(changes, &{&1.id, &1.from, &1.to}), limit: :infinity)
+      IO.puts("To undo, while the game is stopped:")
+      IO.puts("bezgelor-release eval 'BezgelorDb.Release.undo_genesis_keys(#{rows})'")
+    end
+
+    :ok
+  end
+
+  defp print_key_swap({:error, reason}, _mode) do
+    IO.puts("Genesis Keys: nothing changed: #{inspect(reason)}")
+    {:error, reason}
+  end
+
   defp upsert_realm do
     alias BezgelorDb.Repo
     alias BezgelorDb.Schema.Realm

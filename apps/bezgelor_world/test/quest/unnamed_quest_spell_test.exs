@@ -27,12 +27,17 @@ defmodule BezgelorWorld.Quest.UnnamedQuestSpellTest do
     refute Abilities.allowed?(log(5126, [12, 12, 1], 2), @spell)
   end
 
-  test "the three SpellSuccess objectives with no spell and no such row get no ability" do
-    # Signal flare 9882 (6431), Kabloowie Knives 16525 (9000), Z-95 knives 16577 (9010).
-    for {quest, progress, objective} <- [{6431, [0, 0], 9882}, {9000, [0], 16_525}, {9010, [0], 16_577}] do
+  test "the SpellSuccess objectives with no spell and no such row get no ability from this rule" do
+    # Kabloowie Knives 16525 (9000), Z-95 knives 16577 (9010).
+    for {quest, progress, objective} <- [{9000, [0], 16_525}, {9010, [0], 16_577}] do
       refute Enum.any?(Abilities.wanted(log(quest, progress)), &match?({_, ^objective}, &1)),
              "objective #{objective}"
     end
+
+    # The third, signal flare 9882 (6431), gets none from this rule either: its one ability is the designed
+    # link to Spell4 33669 (`@designed_casts`, GitHub #923).
+    assert for({spell, 9882} <- Abilities.wanted(log(6431, [0, 0])), do: spell) == [33_669]
+    assert Abilities.designed_cast_objective(33_669) == 9882
   end
 
   test "the cast advances the fresh-water step of the player's quest" do

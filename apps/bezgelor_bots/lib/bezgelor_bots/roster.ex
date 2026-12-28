@@ -157,7 +157,7 @@ defmodule BezgelorBots.Roster do
 
   defp new_character(row, choice) do
     {:ok, account} = Bots.create_account()
-    {labels, values, bones} = StarterCharacters.appearance(row.raceId, row.sex)
+    {labels, values, bones} = StarterCharacters.appearance(row.raceId, row.sex, row.factionId)
 
     packet = %ClientCharacterCreate{
       character_creation_id: row.id,

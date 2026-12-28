@@ -64,26 +64,6 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
 
   # The mount's ServerEntityCreate (a vehicle unit, BezgelorCore.EntityId): a creature coming into view, such as a
   # yeti respawning after an earlier test, may be created first; its packet stays out of the way.
-  # Until the client is shown a hit on `target`: a direct hit's result rides in its ServerSpellGo, a damage
-  # tick has a ServerCombatLog entry (BossWire.hits/1).
-  defp expect_hit(client, target, timeout) do
-    hit_on(client, target, System.monotonic_time(:millisecond) + timeout)
-  end
-
-  defp hit_on(client, target, deadline) do
-    cond do
-      Enum.any?(BossWire.hits(client.inbox), &match?({_, ^target, _, _}, &1)) ->
-        client
-
-      System.monotonic_time(:millisecond) > deadline ->
-        flunk("the client was shown no hit on #{target}")
-
-      true ->
-        {client, _} = TestClient.collect(client, 250)
-        hit_on(client, target, deadline)
-    end
-  end
-
   defp expect_vehicle_create(client, tries \\ 20) do
     {client, create} = TestClient.expect(client, :server_entity_create, 10_000)
     <<guid::little-32, _::binary>> = create
@@ -170,9 +150,12 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
 
     # Select it (ClientEntitySelect) and punch it (ClientCastDefaultAttack).
     client = TestClient.send_packet(client, :client_entity_select, <<guid::little-32>>)
-    client = TestClient.send_packet(client, :client_cast_default_attack, <<1>>)
+    # It deflects one punch in twenty: then we punch again.
+    client =
+      BossWire.attack_until_hit(client, player, guid, 30_000, fn client, _n ->
+        TestClient.send_packet(client, :client_cast_default_attack, <<1>>)
+      end)
 
-    client = expect_hit(client, guid, 30_000)
     # The yeti fights back: it enters combat, targets us and hits us.
     {client, _} = TestClient.expect(client, :server_entity_aggro_switch, 30_000)
     {client, _} = TestClient.expect(client, :server_player_health_update, 30_000)
@@ -839,8 +822,11 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     # The call waits until the client reports the zone it is in (BezgelorProtocol.HeldCalls).
     client = ctx |> log_in() |> enter_world(ctx.character)
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 647))
+
+    # (the zone instance rings it when it gets to the entry, which can take seconds just after it started)
+    {client, _call} = TestClient.expect(client, :server_communicator_message)
     {client, packets} = TestClient.collect(client, 1_500)
-    assert [_] = calls.(packets)
+    assert calls.(packets) == []
 
     # The client did not engage on the call (no ClientCommunicatorAction): the next zone changes in
     # Northern Wilds don't ring it again, nor another call while it plays. 596 is 647's parent zone
@@ -850,7 +836,15 @@ defmodule BezgelorWorld.E2E.ClientSessionTest do
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 596))
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(596, 647))
     client = TestClient.send_packet(client, :client_zone_change, zone_change.(647, 596))
-    {client, packets} = TestClient.collect(client, 1_500)
+    {client, _} = TestClient.collect(client, 1_500)
+    # The zone instance has handled the three changes when it answers this.
+    {:ok, _} =
+      BezgelorWorld.Zone.Instance.get_entity(
+        {426, 1},
+        BezgelorCore.EntityId.player(ctx.character.id)
+      )
+
+    {client, packets} = TestClient.collect(client, 500)
     assert calls.(packets) == []
     TestClient.close(client)
   end

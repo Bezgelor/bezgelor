@@ -24,11 +24,12 @@
  ],
  "level": {
   "normal_creature_level": 14,
+  "veteran_creature_level": 50,
   "portal_level_range": [
    12,
    50
   ],
-  "basis": "MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level",
+  "basis": "MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level. Veteran: the Prime maps of world 1319 (MatchingGameMap 80 and 116, recommended item level 55) are MatchingGameTypes 88 and 82, minLevel and maxLevel 50 (derived)",
   "provenance": "guess"
  },
  "group_size": {
@@ -274,6 +275,42 @@
    "active_prop_id": 2502137,
    "basis": "The barracks' gate on the surface, the way to the mine: Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 2502137 here, 5.7 m from the Door Controls measured in the client. Creature2 41224 'W1319 - Barracks Door (Controller Unit)' (CreationTypeEnum 4, display group 27351 = display 24764, the bridge door's model) is bound to it by ActivePropId (an area prop's own id) (derived). Closed until the Door Controls (41221) are used (Scripts.OutpostM13; retail, a community tester); the facing as the bridge door's (guess)",
    "provenance": "derived"
+  },
+  {
+   "id": "p0-8",
+   "creature_id": 34156,
+   "name": "Landed Ship",
+   "position": [
+    -103.514,
+    -526.743,
+    -165.36
+   ],
+   "yaw": 111.08,
+   "phase": 0,
+   "basis": "Map/ShiphandAsteroidMining places PRP_Ship_Bandit_000.m3 as area prop 1050346 here (derived: the place and the facing). The arrival (GC176) lands its own ship in the same spot, and a cinematic hides the world's units but not the map's props: a community tester saw both ships. Creature2 34156 'Generic Unit - Cinematic Active Prop Controller 1' (no model of its own) is bound to the prop by ActivePropId, as the capture has it on the arrival props of other maps (Crimson Isle's 1622093, creature_spawns.json 971): the cinematic's own 34156 takes the ship away meanwhile (Cinematic.ShiphandScene), and this unit gets the prop back when it ends. That retail had one here is a guess",
+   "entity_type": 10,
+   "display_info": 21780,
+   "keep_height": true,
+   "active_prop_id": 1050346,
+   "provenance": "guess"
+  },
+  {
+   "id": "p0-9",
+   "creature_id": 34156,
+   "name": "Parked Shuttle",
+   "position": [
+    -414.235,
+    -487.49,
+    109.544
+   ],
+   "yaw": 82.75,
+   "phase": 0,
+   "basis": "Map/ShiphandAsteroidMining places PRP_Ship_SmugglerFighter_RustBrown_000.m3 as area prop 1250626 here (derived: the place and the facing). The departure (GC179) starts its own shuttle in the same spot, and a cinematic hides the world's units but not the map's props: a community tester saw both ships. Creature2 34156 'Generic Unit - Cinematic Active Prop Controller 1' (no model of its own) is bound to the prop by ActivePropId, as the capture has it on the arrival props of other maps (Crimson Isle's 1622093, creature_spawns.json 971): the cinematic's own 34156 takes the ship away meanwhile (Cinematic.ShiphandScene), and this unit gets the prop back when it ends. That retail had one here is a guess",
+   "entity_type": 10,
+   "display_info": 21780,
+   "keep_height": true,
+   "active_prop_id": 1250626,
+   "provenance": "guess"
   },
   {
    "id": "p1-1",
@@ -2362,7 +2399,7 @@
   "event_id": 108,
   "basis": "Designed rooms (expedition_definitions.py): see public_event_definitions.json phase_on",
   "counts": {
-   "0": 7,
+   "0": 9,
    "1": 17,
    "2": 85,
    "3": 9,

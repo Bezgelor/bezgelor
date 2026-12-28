@@ -55,6 +55,8 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
           | {:set_rotation_face_position, {float(), float(), float()}}
           | {:set_platform, non_neg_integer()}
           | {:set_mode, non_neg_integer()}
+          | {:set_velocity, {float(), float(), float()} | nil}
+          | {:set_state, non_neg_integer()}
           | {:other, non_neg_integer()}
 
   @type t :: %__MODULE__{
@@ -97,6 +99,14 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   """
   @spec mode(t()) :: non_neg_integer() | nil
   def mode(%__MODULE__{commands: commands}), do: last(commands, :set_mode)
+
+  @doc "The packet's last velocity command (SetVelocity in m/s, or the zero of SetVelocityDefaults), or nil without one or when it is no number."
+  @spec velocity(t()) :: {float(), float(), float()} | nil
+  def velocity(%__MODULE__{commands: commands}), do: last(commands, :set_velocity)
+
+  @doc "The packet's last state command: the StateFlags of SetState, 0 of SetStateDefault, or nil without one."
+  @spec state(t()) :: non_neg_integer() | nil
+  def state(%__MODULE__{commands: commands}), do: last(commands, :set_state)
 
   @doc "Last rotation in the packet, if any."
   @spec rotation(t()) :: {float(), float(), float()} | nil
@@ -183,19 +193,40 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
     with {:ok, _, r} <- PacketReader.read_bits(r, 1), do: {:ok, {:set_mode, 0}, r}
   end
 
-  # Fixed-size models: {id, bits}
-  defp read_model(id, r) when id in [@set_time, @set_state],
-    do: skip(id, r, 32)
+  # SetVelocity: three packed floats (half precision), Blend bit.
+  defp read_model(@set_velocity, r) do
+    with {:ok, x, r} <- PacketReader.read_bits(r, 16),
+         {:ok, y, r} <- PacketReader.read_bits(r, 16),
+         {:ok, z, r} <- PacketReader.read_bits(r, 16),
+         {:ok, _blend, r} <- PacketReader.read_bit(r) do
+      {:ok, {:set_velocity, half_vector([x, y, z])}, r}
+    end
+  end
 
-  defp read_model(id, r) when id in [@set_velocity, @set_move], do: skip(id, r, 48 + 1)
+  # SetVelocityDefaults: one bit; the default velocity is none.
+  defp read_model(@set_velocity_defaults, r) do
+    with {:ok, _, r} <- PacketReader.read_bits(r, 1), do: {:ok, {:set_velocity, {0.0, 0.0, 0.0}}, r}
+  end
+
+  # SetState: StateFlags uint32.
+  defp read_model(@set_state, r) do
+    with {:ok, flags, r} <- PacketReader.read_bits(r, 32), do: {:ok, {:set_state, flags}, r}
+  end
+
+  # SetStateDefault: one bit; the default state has no flag.
+  defp read_model(@set_state_default, r) do
+    with {:ok, _, r} <- PacketReader.read_bits(r, 1), do: {:ok, {:set_state, 0}, r}
+  end
+
+  # Fixed-size models: {id, bits}
+  defp read_model(@set_time, r), do: skip(@set_time, r, 32)
+  defp read_model(@set_move, r), do: skip(@set_move, r, 48 + 1)
   defp read_model(@set_scale, r), do: skip(@set_scale, r, 16 + 1)
 
   defp read_model(id, r)
        when id in [
-              @set_velocity_defaults,
               @set_move_defaults,
-              @set_rotation_defaults,
-              @set_state_default
+              @set_rotation_defaults
             ],
        do: skip(id, r, 1)
 
@@ -247,6 +278,18 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
 
   # Kinds 30 and 31 do not exist in the client's reader.
   defp read_model(_id, _r), do: {:error, :unsupported_command}
+
+  # nil when a component is no number (an infinity or NaN).
+  defp half_vector(halves) do
+    halves
+    |> Enum.map(fn bits ->
+      case <<bits::16>> do
+        <<value::float-16>> -> value
+        _ -> nil
+      end
+    end)
+    |> then(&if(nil in &1, do: nil, else: List.to_tuple(&1)))
+  end
 
   defp skip_keys(id, r, value_bits), do: skip_list(id, r, 10, 32 + value_bits, 2 + 32 + 1)
 

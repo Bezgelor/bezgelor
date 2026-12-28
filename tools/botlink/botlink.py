@@ -268,6 +268,10 @@ class Bot:
         # A new world: everything seen before is gone; an `enter` follows for each unit in view.
         self.world, self.pos, self.units = world, pos, {}
 
+    def _see_self(self, guid):
+        # The bot's own unit has another id after a change of world.
+        self.guid = guid
+
     def _see_pos(self, guid, pos):
         if guid == self.guid:
             self.pos = pos

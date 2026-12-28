@@ -27,14 +27,25 @@ defmodule BezgelorWorld.Zone.Pets do
       with the pet's auto-attack (`pet_attack/1`, else its model's, as
       creatures), with its owner's power (`with_owner_power/2`), turned to
       face its target; the pets of one cast take turns to swing
-      (`swing_phase/2`). Otherwise follow the owner, staying within 5 m of
+      (`swing_phase/2`). The Stalker's Clone has a rotation of its own spells
+      instead (`pet_rotation/1`). Otherwise follow the owner, staying within 5 m of
       its place beside the owner's line (two on one point walked one path,
       merged); Go To sends each bot to its place beside the point.
     * **Threat and credit:** the pet's damage counts as its owner's (the
-      creature fights the owner, the owner gets the kill), so creature AI
-      never has to target a pet.
+      creature fights the owner, the owner gets the kill). A pet is on a threat
+      list only with what it took from its owner: a Tier 8 Geist takes 75% of
+      the owner's threat as it appears (`Creatures.take_threat/5`).
+    * **Blitz** (the Bruiser Bot's Taunt): the creatures it holds attack the bot
+      until it ends.
+    * **Health** (the bots and the Esper's Geist, `hurtable?/1`): such a pet can be attacked and has its owner's
+      maximum health at the summon; a creature's area attacks do it a tenth of their damage, an attack aimed at it
+      all (`Spell.DamageCalculator`). Between players a bot takes a tenth of an area attack too, a Geist all. Other players and their pets can hurt it only where they can hurt its
+      owner, in a duel or a running match (`with_owner_side/2`). At 0 it is gone like a dismissed one (`died/3`),
+      with what it gave its owner (the Geist's 15% less damage taken, Spell4 70277) and what it took of
+      their threat, and is summoned again with its button, whose cooldown its death does not change. Out of combat a
+      bot is whole again; a Geist is not. The other pets (Phantoms, the Figment, the Clone) take no attack.
     * **Bot bars** (retail's, from a contributor's packet logs): while the owner has a bot (a
-      lasting, non-passive pet), ServerShowActionBar shows ActionBarShortcutSet 299 in the pet
+      lasting, non-passive pet, not a companion), ServerShowActionBar shows ActionBarShortcutSet 299 in the pet
       bar slot (1): the pet commands 0, 1, 2 and "Go To Location" (41693). The first bot also
       has set 499 in slot 2 and the second in slot 3: one button, that bot's Dismiss. The
       message's unit is the pet (299 names the first bot); a bar is hidden with set 0, unit 0.
@@ -53,7 +64,8 @@ defmodule BezgelorWorld.Zone.Pets do
           2 "Bot Command (Despawn)": dismissed; from slot 2 or 3, only that bar's bot.
         * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
-          `@stances`): Assist (the default) attacks the owner's target; Stay as Assist, from
+          `@stances`): Assist (the default) attacks the owner's target once the two fight
+          (`joined?/4`), not when it is only selected (GitHub #3551); Stay as Assist, from
           the spot where it was given; Passive attacks nothing; Defensive the owner's target
           when it fights the owner, else the nearest creature that does (30 m); Aggressive
           the owner's target, else the nearest hostile creature (15 m). The client names the
@@ -62,7 +74,17 @@ defmodule BezgelorWorld.Zone.Pets do
       Despawn order and by GM action (`dismiss_all/2`). The owner's client is told
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
-      A bot also goes when its summon leaves the active action set or ability book.
+      A bot also goes when its summon leaves the active action set or ability book, or changes rank in the set.
+      The buff a Tier 4 bot gives its owner (`Spell.DesignedLinks.bot_buff/1`) goes with it.
+    * **On-death effects** (`death_effects/1`, `Zone.Instance` `hold_pet_death/3`): a pet that
+      is killed holding a mode 2 DelayDeath casts its spell (Self-Destruct, Spectral Swarm
+      tier 8), and dies after the hold. One that is dismissed, or whose time is up with no
+      `DesignedLinks.life_end_ms/1`, does not die, so it casts nothing.
+
+  A **companion** (`companion/4`) is a creature a quest gives the player for a while (the dagun freed in
+  "Release the Hounds", `BezgelorWorld.Scripts.ReleaseTheHounds`). It lives here for a pet's following and
+  fighting, in the Defensive stance: it attacks what fights its owner, who gets the credit. It is no pet to
+  the client (no pet frame, no bar, an ordinary creature), and it has its own level and power, not its owner's.
 
   Pets live in `Zone.Creatures` (spawn definition `:pet`); the owner's player
   info lists them (`:pets`, `%{guid => %{spell4_id, expires_at}}`).
@@ -116,6 +138,8 @@ defmodule BezgelorWorld.Zone.Pets do
   @bot_limiter 56_487
   @bot_count_prerequisite 23_199
   @bot_limit 2
+  # The Esper's Geist (Spell4Base): its nine summons, 36155 and 55888 to 55895.
+  @geist_base 21_743
 
   @doc "The aura whose stacks limit active Engineer bots."
   def bot_limiter, do: @bot_limiter
@@ -210,7 +234,7 @@ defmodule BezgelorWorld.Zone.Pets do
       creature_id = Map.get(effect, :dataBits00, 0)
       duration = Map.get(effect, :durationTime) || 0
       expires_at = if duration > 0, do: now + duration
-      faction = Map.get(info.character, :faction_id) || 166
+      faction = owner_faction(info)
 
       # A passive pet (the Scientist's scanbot) only follows. Its place: the first that none
       # of the owner's other pets holds, whatever spell summoned them.
@@ -253,10 +277,34 @@ defmodule BezgelorWorld.Zone.Pets do
           zone_creatures =
             Creatures.update(zone_creatures, guid, fn c ->
               c = Map.put(c, :swing_phase, swing_phase(spell4_id, siblings))
+              c = if hurtable?(pet), do: with_owner_health(c, entity), else: c
 
-              case pet_attack(spell4_id) do
+              c =
+                case {pet_rotation(spell4_id), pet_attack(spell4_id)} do
+                  # Its reach is its slash's.
+                  {%{slash: slash} = rotation, _} ->
+                    Map.merge(c, %{pet_rotation: rotation, pet_attack: slash})
+
+                  {nil, nil} ->
+                    c
+
+                  {nil, attack} ->
+                    c
+                    |> Map.put(:pet_attack, attack)
+                    |> Map.put(:pet_attack_interval, attack_interval(attack))
+                end
+
+              # A bot whose swing also restores its owner's shield (`pet_owner_heal/1`).
+              c =
+                case pet_owner_heal(spell4_id) do
+                  nil -> c
+                  heal -> Map.put(c, :pet_owner_heal, {heal, owner})
+                end
+
+              # A copy of its owner wears the owner's look (`mimic/2`).
+              case mimic(creature_id, info) do
                 nil -> c
-                attack -> Map.put(c, :pet_attack, attack)
+                look -> Map.put(c, :mimic, look)
               end
             end)
 
@@ -296,6 +344,104 @@ defmodule BezgelorWorld.Zone.Pets do
     end
   end
 
+  # The pets that are copies of their owner (GitHub #1258): the Stalker's Clone (Spell4Base 23337:
+  # Creature2 35141, tiers 54277-54283 and 54285), its Milestone Clone (39016) and the Esper's Fade
+  # Out decoy (52897). Each one's only model is Art\\NPC\\InvisibleMan (Creature2DisplayInfo 21780),
+  # so its look is its owner's. The client has the spells that copied it, MimicDisguise (effect 100)
+  # rows: "Stalker - Clone - Mimic" (38974) and "Esper - Fade Out - Decoy Mimic" (39043). No row
+  # casts them, and MimicDisguise has no handler here, so the copy is made at the summon (designed):
+  # the owner's race, sex, visuals and face bones, as a player's ServerEntityVisualUpdate and
+  # ServerEntityBoneUpdate carry them (`BezgelorProtocol.CreatureView`).
+  @mimic_creatures [
+    35_141,
+    54_277,
+    54_278,
+    54_279,
+    54_280,
+    54_281,
+    54_282,
+    54_283,
+    54_285,
+    39_016,
+    52_897
+  ]
+
+  @doc "The look a pet of Creature2 `creature_id` copies from its owner's player info, or nil."
+  @spec mimic(non_neg_integer(), map()) :: map() | nil
+  def mimic(creature_id, %{character: %{} = character}) when creature_id in @mimic_creatures do
+    %{
+      race: Map.get(character, :race) || 0,
+      sex: Map.get(character, :sex) || 0,
+      item_visuals: BezgelorProtocol.Packets.World.ServerEntityCreate.player_visuals(character),
+      bones: bones(Map.get(character, :appearance))
+    }
+  end
+
+  def mimic(_creature_id, _info), do: nil
+
+  defp bones(%{bones: [_ | _] = bones}), do: bones
+  defp bones(_appearance), do: []
+
+  # A companion walks out to its owner at this pace (m/s; the recording's dagun: about 4 m in 1.4 s).
+  @companion_walk 3.0
+
+  @doc """
+  Give `owner` a companion (see the moduledoc): Creature2 `creature_id`, which comes in at `position`, walks
+  to its place beside the owner and stays with them until `dismiss_companion/3`, its own death, or until a pet goes
+  (its owner's death, leaving the zone).
+  """
+  @spec companion(map(), non_neg_integer(), non_neg_integer(), {float(), float(), float()}) :: map()
+  def companion(state, owner, creature_id, position) do
+    with %{} = info <- Map.get(state.player_info, owner),
+         %Entity{} = entity <- Map.get(state.entities, owner) do
+      now = System.monotonic_time(:millisecond)
+
+      pet = %{
+        owner: owner,
+        spell4_id: nil,
+        companion: creature_id,
+        counts_as_bot?: false,
+        expires_at: nil,
+        passive: false,
+        stance: @defensive,
+        place: free_place(info)
+      }
+
+      level = BezgelorWorld.CreatureProperties.level(creature_id) || entity.level || 1
+      faction = owner_faction(info)
+
+      case Creatures.spawn_pet(state.zone_creatures, creature_id, position, level, faction, pet, {yaw(entity), 0.0, 0.0}) do
+        {{:ok, guid}, zone_creatures} ->
+          state = %{state | zone_creatures: zone_creatures}
+          introduce(state, guid)
+
+          walk = &CreatureCombat.script_move(&1, behind(entity, pet), @companion_walk, now)
+          Logger.info("[Pets] #{owner} has companion #{guid} (creature #{creature_id})")
+
+          put_in(
+            %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, walk)}.player_info[owner],
+            Map.update(info, :pets, %{guid => pet}, &Map.put(&1, guid, pet))
+          )
+
+        {{:error, reason}, _} ->
+          Logger.warning("[Pets] #{owner}: companion #{creature_id} not made: #{inspect(reason)}")
+          state
+      end
+    else
+      _ -> state
+    end
+  end
+
+  @doc "Send `owner`'s companions of Creature2 `creature_id` away."
+  @spec dismiss_companion(map(), non_neg_integer(), non_neg_integer()) :: map()
+  def dismiss_companion(state, owner, creature_id),
+    do: dismiss_where(state, owner, fn _guid, pet -> Map.get(pet, :companion) == creature_id end)
+
+  @doc "Does the player info list a companion of Creature2 `creature_id`?"
+  @spec companion?(map() | nil, non_neg_integer()) :: boolean()
+  def companion?(info, creature_id),
+    do: Enum.any?(Map.get(info || %{}, :pets, %{}), fn {_guid, pet} -> Map.get(pet, :companion) == creature_id end)
+
   @doc "Forget what the lookups have kept (tests, after reloading static data)."
   @spec reset() :: :ok
   def reset do
@@ -323,6 +469,9 @@ defmodule BezgelorWorld.Zone.Pets do
       its second swing, `CreatureCombat`): the Spectral Swarm tooltip of tier N
       names that spell's damage row (tier 2, 55666: "each deal
       $(eff=132866.input0pct) magic damage", 132866 the row of 55682).
+    * The Figment AMP's Figment (Creature2 40202) has the same model. "Esper - Damage -
+      Inlaid - C7 T3 - Summon Figment Proc - Tier 1" (41775) attacks with "Esper - Figment -
+      Auto Attack - Tier 1" (41906, 30 m): the AMP's tooltip names its damage row (94422).
   """
   @spec pet_attack(non_neg_integer()) :: non_neg_integer() | nil
   def pet_attack(summon_spell4_id) do
@@ -356,9 +505,121 @@ defmodule BezgelorWorld.Zone.Pets do
           wanted = "Esper - #{name} - Auto Attack #1 - Tier #{tier}"
           find_attack(fn _description, spaced -> spaced == wanted end)
 
+        match = Regex.run(~r/^Esper - .+ - Summon (.+) Proc - Tier (\d+)$/, spaced(description)) ->
+          [_, name, tier] = match
+          wanted = "Esper - #{name} - Auto Attack - Tier #{tier}"
+          find_attack(fn _description, spaced -> spaced == wanted end)
+
         true ->
           nil
       end
+    else
+      _ -> nil
+    end
+  end
+
+  # The Figment's attack (41906): its AMP's tooltip (text 364188) says that attack's damage row
+  # (94422) is dealt "per second". No table holds the interval; the spell's global cooldown (750 ms)
+  # is only the least it could be.
+  #
+  # The Engineer's bots, by the tooltips of all their tiers: the Artillerybot (34521, text 390382) and
+  # the Diminisherbot (34429, 390920) "every 2s", the Bruiserbot (35503, 392827) "twice every
+  # $(eff=97895.data03MS)s", 2000 in that SummonPet row, one cast being both hits, and the Repairbot
+  # (49983, 390229) "every 3s".
+  @attack_intervals %{
+    41_906 => 1_000,
+    34_521 => 2_000,
+    34_429 => 2_000,
+    35_503 => 2_000,
+    49_983 => 3_000
+  }
+
+  @doc """
+  The time (ms) between two of a pet's attacks with `attack`, read from a tooltip
+  (`@attack_intervals`); nil for the pets not listed there, which keep the creatures' pace
+  (`CreatureCombat`, at least 2.5 s).
+  """
+  @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
+  def attack_interval(attack), do: Map.get(@attack_intervals, attack)
+
+  # Spell4Base ids of the Stalker's Clone (23337) and of its pet's own spells: "Stalker - Clone Pet -
+  # Slash - Base", "Stalker Clone Pet - Precision Strike" and "Stalker Clone Pet - Pounce w/ Snare".
+  @clone_base 23_337
+  @clone_slash_base 23_348
+  @clone_strike_base 23_353
+  @clone_pounce_base 23_613
+  @clone_slash_ms 1_250
+  @clone_strike_ms 5_000
+
+  @doc """
+  The spells the pet of a summoning spell casts in turn, when it has more than an auto-attack
+  (`CreatureCombat.pet_tick/5`), else nil. Only the Stalker's Clone, each tier with its own tier's
+  spells: every tier's tooltip names their effect rows and gives the times ("3 times every 1.25s",
+  the three Proxy rows of one Slash - Base; "every 5s"; "if an enemy unit is out of range, the clone
+  pounces"). Pounce's range and cooldown are its Spell4's (25 m, 15 s).
+  """
+  @spec pet_rotation(non_neg_integer()) ::
+          %{
+            slash: pos_integer(),
+            slash_ms: pos_integer(),
+            strike: pos_integer(),
+            strike_ms: pos_integer(),
+            pounce: pos_integer(),
+            pounce_range: float(),
+            pounce_ms: non_neg_integer()
+          }
+          | nil
+  def pet_rotation(summon_spell4_id) do
+    with {:ok, %{base_spell_id: @clone_base, tier_index: tier}} <-
+           Store.get(:spells, summon_spell4_id),
+         {:ok, %{id: slash}} <- Store.get_spell4_for_tier(@clone_slash_base, tier),
+         {:ok, %{id: strike}} <- Store.get_spell4_for_tier(@clone_strike_base, tier),
+         {:ok, %{id: pounce} = pounce_spell} <-
+           Store.get_spell4_for_tier(@clone_pounce_base, tier) do
+      %{
+        slash: slash,
+        slash_ms: @clone_slash_ms,
+        strike: strike,
+        strike_ms: @clone_strike_ms,
+        pounce: pounce,
+        pounce_range: pounce_spell.max_range / 1,
+        pounce_ms: pounce_spell.cooldown
+      }
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The spell an Engineer bot casts at its owner with each swing, or nil: the Repair Bot's "Auto Heal"
+  (70622, "Engineer - Pet - Repair Bot - Auto Heal - Tier 1", a HealShields row). Its summon's tooltip:
+  "Create a Repairbot that deals ... technology damage to 1 foe and restores ... shield to you every 3s"
+  (Spell4 42810), the auto attack's 3 s. In the tables the auto attack (49983) proxies the Auto Heal to
+  itself (row 179678, targetFlags 1), and that cast finds nobody to heal here (GitHub #2522), so the heal
+  goes with the swing (designed), found by name as `pet_attack/1` finds the attack. If that proxy ever
+  reaches the owner, this one has to go, or the shield comes twice.
+  """
+  @spec pet_owner_heal(non_neg_integer()) :: non_neg_integer() | nil
+  def pet_owner_heal(summon_spell4_id) do
+    key = {__MODULE__, :pet_owner_heal, summon_spell4_id}
+
+    case :persistent_term.get(key, :unset) do
+      :unset ->
+        heal = find_pet_owner_heal(summon_spell4_id)
+        :persistent_term.put(key, heal)
+        heal
+
+      heal ->
+        heal
+    end
+  end
+
+  defp find_pet_owner_heal(summon_spell4_id) do
+    with {:ok, %{description: description}} when is_binary(description) <-
+           BezgelorData.Store.get(:spells, summon_spell4_id),
+         [_, name] <- Regex.run(~r/Pet Summon - (.+?) - /, description) do
+      wanted = "Engineer - Pet - #{name} - Auto Heal - Tier 1"
+      find_attack(fn description, _spaced -> description == wanted end)
     else
       _ -> nil
     end
@@ -406,6 +667,31 @@ defmodule BezgelorWorld.Zone.Pets do
     end)
   end
 
+  @pet_cast_spell 111
+  @self_destruct_armed 60_615
+
+  @doc """
+  The on-death effects the pet of `summon_spell4_id` carries while its owner has the AMP for them,
+  as `{spell4_id, prerequisite_id}`: the PetCastSpell rows (Spell4Effects 111: summon, spell) that
+  cast the Engineer's Self-Destruct, 60615 (a mode 2 DelayDeath), on every bot under prerequisite
+  24257 (rows of 58755 to 58804, "... bot - AMP - Tier N", which no row casts). The other rows of
+  those spells are not cast, among them 62745 (a heal on death, another AMP's).
+  """
+  @spec death_effects(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
+  def death_effects(summon_spell4_id), do: Map.get(all_death_effects(), summon_spell4_id, [])
+
+  defp all_death_effects do
+    cached(:death_effects, fn ->
+      for(
+        %{effectType: @pet_cast_spell, dataBits00: summon, dataBits01: @self_destruct_armed} = row <-
+          BezgelorData.Store.list(:spell4_effects),
+        uniq: true,
+        do: {summon, {@self_destruct_armed, Map.get(row, :prerequisiteIdCasterApply, 0)}}
+      )
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    end)
+  end
+
   # The first spell, in the table's order, whose description (and its spaced form) `fun` accepts.
   defp find_attack(fun) do
     Enum.find_value(attack_descriptions(), fn {description, spaced, id} ->
@@ -441,6 +727,7 @@ defmodule BezgelorWorld.Zone.Pets do
   def warm do
     attack_descriptions()
     proxy_counts()
+    all_death_effects()
     :ok
   end
 
@@ -478,20 +765,51 @@ defmodule BezgelorWorld.Zone.Pets do
   pet would inherit a 0 base healing multiplier", patch notes 2016-08-31). The
   pet stays a non-player caster (the client's GameFormula 712 cap), its
   level is its owner's.
+
+  `:heals_as` is who the owner is to the heal rules (a player, its faction and match team):
+  the pet heals whom its owner could (`Spell.SupportEffects.healable?/2`). Read for heals only.
   """
   @spec with_owner_power(map(), map() | nil) :: map()
-  def with_owner_power(%{properties: own} = pet_unit, %{properties: owner} = _owner_unit)
-      when is_map(owner),
-      do: %{pet_unit | properties: Map.merge(own || %{}, owner)}
+  def with_owner_power(%{properties: own} = pet_unit, %{properties: owner} = owner_unit)
+      when is_map(owner) do
+    pet_unit
+    |> Map.put(:properties, Map.merge(own || %{}, owner))
+    |> Map.put(:heals_as, Map.take(owner_unit, [:guid, :type, :faction, :pvp_team]))
+  end
 
   def with_owner_power(pet_unit, _owner_unit), do: pet_unit
+
+  @doc """
+  A creature's spell unit (`Spell.Unit.from_creature/1`, `target_fields/1`) with what the rules between players
+  read of its owner, when it is a player's pet: the duel opponent (`Zone.Duels.hostile?/2`) and the team, the
+  state and the faction of its match (`Pvp.Combat.hostile?/2`, `Zone.PvpHooks.unit_fields_of/1`). Between two
+  players' sides a pet counts as its owner: whoever may fight the owner may fight the pet, and nobody else
+  (`Faction.units_hostile?/2` never makes two player sides enemies). Designed
+  (docs/design/designed-values.md, "A pet counts as its owner between players"). `player_info` is the
+  zone's; any other unit, and a pet whose owner has left, is unchanged.
+  """
+  @spec with_owner_side(map(), map()) :: map()
+  def with_owner_side(%{owner_guid: owner} = unit, player_info) when is_map_key(player_info, owner) do
+    info = Map.fetch!(player_info, owner)
+
+    unit
+    |> Map.put(:duel_opponent, info[:duel_opponent])
+    |> Map.merge(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info))
+  end
+
+  def with_owner_side(unit, _player_info), do: unit
 
   @doc "Dismiss the pets `owner` summoned with `spell4_id` (the scanbot: 0)."
   @spec dismiss_spell(map(), non_neg_integer(), non_neg_integer()) :: map()
   def dismiss_spell(state, owner, spell4_id),
     do: dismiss_where(state, owner, fn _guid, pet -> pet.spell4_id == spell4_id end)
 
-  @doc "Dismiss Engineer bots whose summon bases left the owner's active build."
+  @doc """
+  Dismiss Engineer bots whose summon bases left the owner's active build, or changed rank in it. The client's
+  button casts a bot's ability only while a pet of its present rank's summon is out (`Spell.Caster` `pet_switch/3`);
+  otherwise it is the summon, which the client refuses by itself while two bots are out (prerequisite 23199, the sum of
+  the limiter's stacks on the player, WildStar64.exe 0x1404a4f60).
+  """
   @spec dismiss_bots(map(), non_neg_integer(), [non_neg_integer()]) :: map()
   def dismiss_bots(state, _owner, []), do: state
 
@@ -506,6 +824,18 @@ defmodule BezgelorWorld.Zone.Pets do
   def pet_of(state, owner, spell4_id) do
     pets = get_in(state.player_info, [owner, :pets]) || %{}
     Enum.find_value(pets, fn {guid, pet} -> if pet.spell4_id == spell4_id, do: guid end)
+  end
+
+  @doc """
+  Hold `owner`'s pet `guid` at `spot` (a point it walks to and stays at), or send it back to
+  its owner's side with nil. The Scientist scanbot goes to the unit it scans this way.
+  """
+  @spec hold_spot(map(), non_neg_integer(), non_neg_integer(), tuple() | nil) :: map()
+  def hold_spot(state, owner, guid, spot) do
+    case get_in(state.player_info, [owner, :pets, guid]) do
+      %{} = pet -> put_in(state.player_info[owner].pets[guid], Map.put(pet, :spot, spot))
+      nil -> state
+    end
   end
 
   @doc """
@@ -610,6 +940,36 @@ defmodule BezgelorWorld.Zone.Pets do
     |> sync_bot_limiter(owner)
   end
 
+  # Each tick: a bot hurt in a fight is whole again once its owner is out of combat. (A quest's companion is not, nor a
+  # bot whose death is held, `Zone.Instance` `hold_pet_death/3`.)
+  defp recover(state, owner, guid) do
+    zone_creatures =
+      case state.zone_creatures.creatures[guid] do
+        %{pending_death: _} ->
+          state.zone_creatures
+
+        %{entity: %{health: health, max_health: max}, spawn_def: %{pet: pet}} when health < max ->
+          if MapSet.member?(state.players_in_combat, owner) or not bot?(pet),
+            do: state.zone_creatures,
+            else: state.zone_creatures |> Creatures.heal(guid, max) |> elem(1)
+
+        _ ->
+          state.zone_creatures
+      end
+
+    %{state | zone_creatures: zone_creatures}
+  end
+
+  # The health of a pet that can be hurt (`hurtable?/1`) is its owner's maximum health.
+  defp with_owner_health(%{entity: pet} = c, %{max_health: max}) when is_integer(max) and max > 0,
+    do: %{c | entity: %{pet | health: max, max_health: max}}
+
+  defp with_owner_health(c, _owner), do: c
+
+  @doc "Pet `guid` of `owner` was killed: it is gone, and its button summons it again."
+  @spec died(map(), non_neg_integer(), non_neg_integer()) :: map()
+  def died(state, owner, guid), do: dismiss_where(state, owner, fn pet, _ -> pet == guid end)
+
   defp dismiss_where(state, owner, fun, opts \\ []) do
     case Map.get(state.player_info, owner) do
       %{pets: pets} = info when map_size(pets) > 0 ->
@@ -631,7 +991,7 @@ defmodule BezgelorWorld.Zone.Pets do
 
         state =
           Enum.reduce(gone, state, fn {guid, pet}, state ->
-            send_to(info, %ServerPetDespawned{pet_unit_id: guid})
+            if not is_map_key(pet, :companion), do: send_to(info, %ServerPetDespawned{pet_unit_id: guid})
 
             # The summon's ServerSpellGo listed its SummonPet row on the owner with no end: the
             # client counts the pet active by it (a bot's button stays its Bot Ability) until the
@@ -656,7 +1016,7 @@ defmodule BezgelorWorld.Zone.Pets do
           do: show_slot(left, owner, @bot_slot)
 
         info = drop_summon_auras(left, owner, gone, kept, opts[:replacing_with])
-        state = put_in(state.player_info[owner], info)
+        state = state |> put_in([:player_info, owner], info) |> drop_bot_buffs(owner, gone)
 
         if Keyword.get(opts, :sync_limiter, true) and Enum.any?(gone, fn {_guid, pet} -> pet[:counts_as_bot?] end),
           do: sync_bot_limiter(state, owner),
@@ -675,16 +1035,39 @@ defmodule BezgelorWorld.Zone.Pets do
         {info, outbound, _changes} =
           PlayerAuras.set_stack_count(info, owner, @bot_limiter, live_bot_count(state, owner))
 
-        for {:to_all, opcode, data} <- outbound,
-            {_guid, %{connection: connection}} <- state.player_info do
-          Connection.send_packet(connection, opcode, data)
-        end
-
+        send_to_all(state, outbound)
         put_in(state.player_info[owner], info)
 
       _ ->
         state
     end
+  end
+
+  # The buff a bot's Tier 4 put on its owner (`Spell.DesignedLinks.bot_buff/1`) goes with the bot,
+  # also when a new one replaces it: the new bot's summon casts it again, and a cast on top of the
+  # old one would stack. The bot's own went with the bot.
+  defp drop_bot_buffs(state, owner, gone) do
+    buffs =
+      for {_, p} <- gone, buff = BezgelorWorld.Spell.DesignedLinks.bot_buff(p.spell4_id), do: buff
+
+    if buffs == [] do
+      state
+    else
+      {info, outbound, changes} =
+        PlayerAuras.remove(state.player_info[owner], owner, &(&1.spell4_id in buffs), :removed)
+
+      send_to_all(state, outbound)
+      properties = Map.get(changes, :properties, [])
+      # The zone works out a player's properties (Zone.Instance).
+      if properties != [], do: send(self(), {:pet_buff_ended, owner, properties})
+      put_in(state.player_info[owner], info)
+    end
+  end
+
+  defp send_to_all(state, outbound) do
+    for {:to_all, opcode, data} <- outbound,
+        {_guid, %{connection: connection}} <- state.player_info,
+        do: Connection.send_packet(connection, opcode, data)
   end
 
   @doc """
@@ -702,7 +1085,7 @@ defmodule BezgelorWorld.Zone.Pets do
         pets = get_in(state.player_info, [owner, :pets]) || %{}
 
         Enum.reduce(Map.keys(pets), {state, casts}, fn guid, {state, casts} ->
-          {state, more} = pet_tick(state, owner, guid, now)
+          {state, more} = state |> recover(owner, guid) |> pet_tick(owner, guid, now)
           {state, casts ++ more}
         end)
 
@@ -714,8 +1097,9 @@ defmodule BezgelorWorld.Zone.Pets do
   defp pet_tick(state, owner, guid, now) do
     with %{} = info <- state.player_info[owner],
          %Entity{position: owner_position} = entity <- state.entities[owner],
-         %{} = c <- Map.get(state.zone_creatures.creatures, guid) do
-      pet = info.pets[guid]
+         %{ai: %{state: ai_state}} = c <- Map.get(state.zone_creatures.creatures, guid),
+         pet = info.pets[guid],
+         :alive <- pet_life(pet, ai_state) do
       {target, pet} = plan(state, info, owner, pet, c, now)
       # It follows its own place beside the owner: two pets on one point would walk one path.
       follow = Map.get(pet, :spot) || aside(owner_position, yaw(entity), side(pet))
@@ -724,9 +1108,16 @@ defmodule BezgelorWorld.Zone.Pets do
       state = put_in(state.player_info[owner].pets[guid], pet)
       {%{state | zone_creatures: zone_creatures}, casts}
     else
+      # A companion that fell is its owner's no more; its body goes as any creature's does.
+      :fallen_companion -> {update_in(state.player_info[owner].pets, &Map.delete(&1, guid)), []}
+      # A dead class pet lies where it fell until it is dismissed.
       _ -> {state, []}
     end
   end
+
+  defp pet_life(%{companion: _}, :dead), do: :fallen_companion
+  defp pet_life(_pet, :dead), do: :dead
+  defp pet_life(_pet, _ai_state), do: :alive
 
   # Catch-up (report 1344, designed): a bot that its owner leaves more than `combat_pet_catch_up_distance`
   # behind, out of combat, is placed beside the owner (CreatureCombat.pet_tick/5). A pet with a held spot
@@ -738,15 +1129,28 @@ defmodule BezgelorWorld.Zone.Pets do
     end
   end
 
-  # The owner as the faction rules see it (its faction and reputation).
+  # The owner as the rules of who may hurt whom see it: its faction, its reputation as its auras make it (a Marauder
+  # disguise: who is at peace with the owner is with the pet), its match, and its guid (a pet of `info`'s names it),
+  # by which a duel opponent's pet knows it (`Zone.Duels.hostile?/2`).
   defp owner_unit(info) do
     character = Map.get(info, :character) || %{}
 
     %{
+      guid: Enum.find_value(Map.get(info, :pets) || %{}, fn {_guid, pet} -> Map.get(pet, :owner) end),
       type: :player,
       faction: Map.get(character, :faction_id) || 166,
-      reputation: BezgelorWorld.Progress.ReputationCache.get(Map.get(character, :id))
+      reputation:
+        character
+        |> Map.get(:id)
+        |> BezgelorWorld.Progress.ReputationCache.get()
+        |> PlayerAuras.with_overrides(info)
     }
+    |> Map.merge(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info))
+  end
+
+  # The faction a pet is made with, which its owner's allies and foes see: its team's in a match, else its own.
+  defp owner_faction(info) do
+    Map.get(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info), :faction) || Map.get(info.character, :faction_id) || 166
   end
 
   defp gathering_node?(%{entity_type: 5, creature_id: id}),
@@ -785,14 +1189,24 @@ defmodule BezgelorWorld.Zone.Pets do
       @defensive ->
         if owners && fighting?(state, owners.guid, owner),
           do: owners,
-          else: nearest(state, info, pet, c, @defend_range, now, &fighting?(state, &1, owner))
+          else: nearest_fighter(state, info, owner, pet, c, now)
 
       @aggressive ->
         owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
 
       _assist_or_stay ->
-        owners
+        if owners && joined?(state, owners.guid, owner, pet), do: owners
     end
+  end
+
+  # May an Assist or Stay bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
+  # the owner selected). A unit that never fights back (an object to destroy) is on nobody's threat list: it counts once it
+  # is hurt. A pet that is no bot (the Esper's Phantoms) has no stance to choose, and attacks the target it was summoned at.
+  defp joined?(state, guid, owner, pet) do
+    c = Map.get(state.zone_creatures.creatures, guid)
+
+    not bot?(pet) or fighting?(state, guid, owner) or
+      (not Creatures.fights?(c) and c.entity.health < c.entity.max_health)
   end
 
   # A creature in combat with `owner` on its threat list.
@@ -801,6 +1215,19 @@ defmodule BezgelorWorld.Zone.Pets do
       %{ai: %{state: :combat, threat_table: %{^owner => _}}},
       Map.get(state.zone_creatures.creatures, guid)
     )
+  end
+
+  # The nearest creature that fights the owner: from the zone's fighters, not a range query over every creature.
+  defp nearest_fighter(state, info, owner, pet, c, now) do
+    position = CreatureCombat.current_position(c, now)
+
+    state.zone_creatures
+    |> Creatures.fighters()
+    |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
+    |> Enum.filter(&fighting?(state, &1, owner))
+    |> unit_targets(state, info, now)
+    |> Enum.filter(&(&1 && distance(&1.position, position) <= @defend_range))
+    |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
   end
 
   # ponytail: a scan of the creatures in range each tick; a pet has few around it.
@@ -812,21 +1239,32 @@ defmodule BezgelorWorld.Zone.Pets do
     |> Enum.map(& &1.entity.guid)
     |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
     |> Enum.filter(keep?)
-    |> Enum.map(&unit_target(state, info, &1, now))
+    |> unit_targets(state, info, now)
     |> Enum.reject(&is_nil/1)
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
   end
 
+  # `unit_target/5` of each: the owner as the rules see it is the same for all, so it is built once.
+  defp unit_targets([], _state, _info, _now), do: []
+
+  defp unit_targets(guids, state, info, now) do
+    owner = owner_unit(info)
+    Enum.map(guids, &unit_target(state, info, &1, now, owner))
+  end
+
   # The creature `guid`, when it is a living creature the owner may fight.
-  defp unit_target(state, info, guid, now) do
+  defp unit_target(state, info, guid, now, owner \\ nil) do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
+         owner = owner || owner_unit(info),
+         # Not a unit that is there for another player alone.
+         true <- CreatureView.shown_to?(c, owner.guid),
          # Not the whole unit: a pet asks this of the creatures around it four times a second.
-         unit = BezgelorWorld.Spell.Unit.target_fields(c),
+         unit = c |> BezgelorWorld.Spell.Unit.target_fields() |> with_owner_side(state.player_info),
          # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
-         true <- owner_may_hurt?(owner_unit(info), unit) do
+         true <- owner_may_hurt?(owner, unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
     else
       _ -> nil
@@ -842,6 +1280,16 @@ defmodule BezgelorWorld.Zone.Pets do
   @doc "The owner of `guid` when it is a pet, else nil."
   @spec owner(map(), non_neg_integer()) :: non_neg_integer() | nil
   def owner(state, guid), do: Creatures.pet_owner(state.zone_creatures, guid)
+
+  @doc "The owner whose power `guid` attacks with: a class pet's. nil for a companion, which has its own."
+  @spec power_owner(map(), non_neg_integer()) :: non_neg_integer() | nil
+  def power_owner(state, guid) do
+    case get_in(state.zone_creatures.creatures, [guid, :spawn_def, :pet]) do
+      %{companion: _} -> nil
+      %{owner: owner} -> owner
+      _ -> nil
+    end
+  end
 
   # The pet appears for every player in view range.
   defp introduce(state, guid) do
@@ -893,7 +1341,8 @@ defmodule BezgelorWorld.Zone.Pets do
   # The auras a summon put on its owner through its Proxy rows (the Engineer's bots: "Engineer -
   # Limiter" 56487, a lasting Fluff) go with its pets, unless a pet left was summoned by a spell
   # that proxies the same one, including an incoming replacement. The limiter is synced
-  # separately from the live roster. Other removals are told to the owner only.
+  # separately from the live roster. Other removals are told to the owner only, and so are the
+  # properties they changed (the Geist's "Damage Taken is reduced by 15%", 70277).
   defp drop_summon_auras(info, owner, gone, kept, replacing_with) do
     still = Enum.flat_map(kept, fn {_, p} -> summon_proxies(p.spell4_id) end)
     still = MapSet.new(if replacing_with, do: summon_proxies(replacing_with) ++ still, else: still)
@@ -909,10 +1358,12 @@ defmodule BezgelorWorld.Zone.Pets do
     if spells == [] do
       info
     else
-      {info, outbound, _changes} =
+      {info, outbound, changes} =
         BezgelorWorld.Zone.PlayerAuras.remove(info, owner, &(&1.spell4_id in spells), :removed)
 
       for {_to, opcode, bin} <- outbound, do: Connection.send_packet(info.connection, opcode, bin)
+      properties = Map.get(changes, :properties, [])
+      if properties != [], do: send(self(), {:pet_buff_ended, owner, properties})
       info
     end
   end
@@ -954,7 +1405,26 @@ defmodule BezgelorWorld.Zone.Pets do
     end
   end
 
-  defp bot?(pet), do: is_nil(pet.expires_at) and not pet.passive
+  @doc """
+  Is this pet (a spawn definition's `:pet`) an Engineer's bot: lasting, and not passive? (A quest's
+  companion has no end of its own either, and is no bot.)
+  """
+  @spec bot?(map() | nil) :: boolean()
+  def bot?(%{expires_at: nil, passive: passive} = pet), do: not passive and not is_map_key(pet, :companion)
+  def bot?(_pet), do: false
+
+  @doc """
+  Can this pet (a spawn definition's `:pet`) be hurt and killed? An Engineer's bot and the Esper's Geist, of any
+  tier. Everything else a bot has (bars, stances, orders, the limit, its recovery) is `bot?/1`'s.
+  """
+  @spec hurtable?(map() | nil) :: boolean()
+  def hurtable?(nil), do: false
+  def hurtable?(pet), do: bot?(pet) or geist?(pet)
+
+  defp geist?(%{spell4_id: spell4_id}) when is_integer(spell4_id),
+    do: AbilityPackets.spell4_base(spell4_id) == @geist_base
+
+  defp geist?(_pet), do: false
 
   defp has_bot?(info), do: Enum.any?(Map.get(info || %{}, :pets, %{}), fn {_, p} -> bot?(p) end)
 

@@ -51,7 +51,7 @@ in Stormtalon's files was touched.
 ## The scripts
 
 `Scripts.RuinsOfKelVoreth` (map script, once per instance): starts public
-event 161, completes the briefing, spawns and moves the doors, Grond's Bone
+event 161 (its briefing stays open), spawns and moves the doors, Grond's Bone
 Cages, the exo-lab blasts, the challenges and the timer bonus, and tells the
 group finder when the event ends. `...Event` (event 161): Grond arrives with
 phase 1; the monitors stop the blasts. `...BombshellConstruct`,

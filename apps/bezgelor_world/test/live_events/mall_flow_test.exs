@@ -10,18 +10,26 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
 
   alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Characters, Realms}
-  alias BezgelorProtocol.Connection
-  alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
+  alias BezgelorProtocol.{Connection, PacketWriter, Teleport}
+
+  alias BezgelorProtocol.Handler.{
+    CharacterSelectHandler,
+    ResurrectAcceptHandler,
+    WorldEntryHandler
+  }
+
   alias BezgelorWorld.{Instances, LiveEvents}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @mall 3094
   @thayd 51
-  # WorldLocation2 49203, where the Thayd teleporter stands.
-  @pad {3717.8, -834.3, -1650.9}
+  # WorldLocation2 49203 on the city's ground, where the Thayd teleporter stands.
+  @pad {3717.8, -839.7, -1650.9}
 
   setup do
+    # One test asserts on the whole list of instances; one of an earlier test may still be running empty.
+    BezgelorWorld.TestHelpers.stop_all_instances()
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
     Application.put_env(:bezgelor_world, :live_events, [])
     Application.put_env(:bezgelor_world, :live_event_overrides, %{})
@@ -196,6 +204,69 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
 
   # A player inside the mall when supermall switches off is given back to where they came from, and the
   # mall refuses the way in afterwards. (The calendar drives Winterfest only; supermall has no rule.)
+  # The whole way of a death alone in the mall: `/c death kill`'s death, the client's ClientResurrectAccept for the
+  # Holo-Crypt, the teleport the zone asks for (a world change into the same instance), the new entry.
+  test "a shopper alone who dies and wakes at the Holo-Crypt is in the same run", %{
+    character: character,
+    state: state
+  } do
+    :ok = LiveEvents.override("supermall", :on)
+    state = log_in(state, character)
+    {_packets, state} = Instances.teleport_in(state, @mall, %{})
+    state = enter_world(state)
+    {@mall, _} = key = state.session_data.zone_key
+    guid = EntityId.player(character.id)
+
+    # The greeter's gather is done: the run is at its first station.
+    {:ok, w} = BezgelorData.get_world_location(49_197)
+    Instance.player_moved(key, guid, {w.position0, w.position1, w.position2}, {0.0, 0.0, 0.0})
+    wait_until(fn -> statuses(key)[4388] == :succeeded end)
+    before = statuses(key)
+
+    # A server has no Wake Here in an instance (the test build lets it work everywhere).
+    overrides = Application.get_env(:bezgelor_world, :death_overrides, %{})
+
+    Application.put_env(
+      :bezgelor_world,
+      :death_overrides,
+      Map.delete(overrides, :wake_here_everywhere)
+    )
+
+    on_exit(fn -> Application.put_env(:bezgelor_world, :death_overrides, overrides) end)
+
+    {:ok, :killed} = Instance.death_admin(key, guid, :kill)
+    mailbox()
+
+    accept =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(guid)
+      |> PacketWriter.write_bits(BezgelorWorld.Death.flag(:holocrypt), 7)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.to_binary()
+
+    wait_until(fn ->
+      {:ok, _} = ResurrectAcceptHandler.handle(accept, state)
+      match?({:ok, %{health: health}} when health > 0, Instance.get_entity(key, guid))
+    end)
+
+    assert [location] = for({:teleport_to, location} <- mailbox(), do: location)
+    assert %{source: :holocrypt, world_id: @mall} = location
+    {:ok, _packets, state} = Teleport.teleport_to(state, location)
+    assert state.session_data[:pending_teleport], "the wake was not a world change"
+    state = enter_world(state)
+
+    assert state.session_data.zone_key == key
+    assert statuses(key) == before, "the run started again with the wake"
+  end
+
+  # The run's objectives and their statuses.
+  defp statuses(key) do
+    case BezgelorWorld.ScriptCase.public_events(key) do
+      %{679 => event} -> Map.new(event.objective_states, &{&1.id, &1.status})
+      _ -> %{}
+    end
+  end
+
   test "a player inside when supermall switches off is sent home, and the mall refuses entry afterwards",
        %{
          character: character,

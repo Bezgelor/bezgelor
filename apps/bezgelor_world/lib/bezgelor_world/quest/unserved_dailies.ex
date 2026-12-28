@@ -12,7 +12,10 @@ defmodule BezgelorWorld.Quest.UnservedDailies do
 
     * `:uncounted`: nothing counts the step. Its client row names no unit, group or place (an ActivateEntity with
       `data` 0, or a unit of another instance), so only its text says what it wants: take part in a battleground,
-      finish a veteran adventure or a Prime expedition. 6252's is of type 31, whose meaning is not known;
+      finish a Prime expedition. 6252's is of type 31, a draw from set 41, whose rows the client's tables do not
+      show (`Tradeskills.WorkOrders`). The ten veteran adventures
+      (9865-9872, 10011, 10012) are counted by the adventure's end now (`Quest.ContentSteps`), so a holder can finish;
+      whether to hand them out again is still open;
     * `:no_units`: the units of the step stand nowhere, most in Arcterra and the Halon Ring;
     * `:no_receiver`: nobody stands to hand it in to, and it has no hand-in by communicator.
 

@@ -185,6 +185,8 @@ defmodule BezgelorWorld.E2E.WireReplaySessionTest do
           credentials: {ctx.account.id, ctx.session_key, ctx.email},
           mask: @mask,
           unordered: @unordered,
+          # Progress.Tracker, the zone and Social.Chat send independently.
+          interleave: :login_datacubes,
           ignore: for(name <- @unit_streams, do: {name, other_unit?}) ++ @creature_streams
         ] ++ opts
       )

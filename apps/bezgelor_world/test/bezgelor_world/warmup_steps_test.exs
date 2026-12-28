@@ -46,6 +46,19 @@ defmodule BezgelorWorld.WarmupStepsTest do
     assert {:settler_structures, &SettlerStructures.warm/0} in Warmup.steps()
   end
 
+  test "the first zone entry finds the world auras of the live events built at start-up" do
+    assert {:live_event_auras, &BezgelorWorld.Zone.LiveEventAuras.spells/0} in Warmup.steps()
+  end
+
+  test "the added earlier-use lists are warm-up steps" do
+    assert {:designed_spawns, &BezgelorWorld.DesignedSpawns.all/0} in Warmup.steps()
+    assert {:harvest_tools, &BezgelorWorld.Harvest.Tools.warm/0} in Warmup.steps()
+    assert {:quest_salvage, &BezgelorWorld.Crafting.QuestSalvage.warm/0} in Warmup.steps()
+    assert {:combat_training_room, &BezgelorWorld.Scripts.CombatTrainingRoom.warm/0} in Warmup.steps()
+    assert {:instances, &BezgelorData.Instances.warm/0} in Warmup.steps()
+    assert {:teleport_shortcuts, &BezgelorWorld.TeleportShortcuts.warm/0} in Warmup.steps()
+  end
+
   test "the activate spells and the step forms come before every other step" do
     assert [:activate_spells, :step_forms | _] = Enum.map(Warmup.steps(), &elem(&1, 0))
   end

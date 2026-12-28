@@ -10,15 +10,22 @@ defmodule BezgelorWorld.Appearance.StylistTest do
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.{Characters, Inventory}
   alias BezgelorProtocol.{ClientOracle, PacketReader}
+  alias BezgelorProtocol.CustomizationReference, as: Ref
   alias BezgelorProtocol.Packets.World.{ClientCharacterAppearanceChange, ServerCombatReward}
   alias BezgelorProtocol.Packets.World.ServerRealmBroadcast
   alias BezgelorWorld.Appearance.Stylist
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
-  # A Human man of faction 167 (the fixture's character): skin color 2, face 3, hair color 4,
-  # eye color 7, face 22, a 24 and body type 25 (labels 20, 22 and 24 are faction 167's).
-  @labels [2, 3, 4, 7, 22, 24, 25]
-  @values [1, 1, 1, 1, 1, 1, 1]
+  # A Human man of faction 167 (the fixture's character): the labels of his index, the ones the
+  # client sends, each at its first offered value, from the client tables
+  # (CustomizationReference reads the JSON on its own). Among them hair color (label 4) and
+  # face (22).
+  @human_man if(BezgelorData.DataDir.available?(),
+               do: Ref.base(Ref.load(), {167, 1, 0}),
+               else: []
+             )
+  @labels Enum.map(@human_man, &elem(&1, 0))
+  @values Enum.map(@human_man, &elem(&1, 1))
   @bones [0.0, 0.0, 0.0]
 
   setup do
@@ -54,13 +61,10 @@ defmodule BezgelorWorld.Appearance.StylistTest do
     )
   end
 
-  # A look a race and sex can wear: the first value of each of their labels that is for sale and
-  # not another faction's.
+  # A look an Exile race and sex can wear: the first value of each of their labels that is for
+  # sale.
   defp look(race, sex) do
-    BezgelorData.Store.customization_values(race, sex)
-    |> Enum.filter(fn {label, _} ->
-      BezgelorData.Store.customization_label_faction(label) in [0, 167]
-    end)
+    BezgelorProtocol.Customization.pickable(race, sex, 167)
     |> Enum.flat_map(fn {label, values} ->
       case Enum.find(
              values,
@@ -158,8 +162,8 @@ defmodule BezgelorWorld.Appearance.StylistTest do
 
     test "a new race checks the values it keeps too", %{character: c} do
       # a value a Human man wears and a Granok man does not, kept through the race change
-      human = BezgelorData.Store.customization_values(1, 0)
-      granok = BezgelorData.Store.customization_values(3, 0)
+      human = BezgelorProtocol.Customization.pickable(1, 0, 167)
+      granok = BezgelorProtocol.Customization.pickable(3, 0, 167)
 
       {label, value} =
         Enum.find_value(@labels, fn l ->
@@ -255,11 +259,9 @@ defmodule BezgelorWorld.Appearance.StylistTest do
       assert stored.appearance.values == with_value(4, 2)
       assert stored.appearance.bones == [0.5, 0.0, 0.0]
 
-      expected =
-        for v <- BezgelorProtocol.Customization.visuals(1, 0, @labels, with_value(4, 2)),
-            do: {v.slot, v.display_id}
-
-      assert for(v <- stored.appearance.visuals, do: {v["slot"], v["display_id"]}) == expected
+      # the client table's look (CustomizationReference reads the JSON on its own)
+      expected = Ref.look(Ref.index(Ref.load(), {167, 1, 0}), Enum.zip(@labels, with_value(4, 2)))
+      assert Ref.as_map(stored.appearance.visuals) == expected
       assert [{:appearance_changed, %{appearance: %{values: values}}}] = effects
       assert values == with_value(4, 2)
     end
@@ -584,7 +586,7 @@ defmodule BezgelorWorld.Appearance.StylistTest do
           labels: @labels,
           values: @values,
           bones: [0.25, 0.5],
-          visuals: BezgelorProtocol.Customization.visuals(3, 1, @labels, @values)
+          visuals: BezgelorProtocol.Customization.visuals(3, 1, 167, @labels, @values)
         })
 
       Instance.appearance_changed(zone, guid, updated)

@@ -134,7 +134,7 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
                PositionSave.due?(session, now)) ->
         state
 
-      PositionSave.unsafe?(session, now) ->
+      PositionSave.unsafe?(session, now) or PositionSave.falling?(session, entity.position, now) ->
         state
 
       airborne?(session) ->
@@ -143,7 +143,12 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
 
       true ->
         PositionSave.queue(character_id, entity, session[:zone_id])
-        put_in(state.session_data[:last_position_save], now)
+
+        # (`:position_saved_at` is the time of this save alone; the other is moved for a retry too)
+        update_in(
+          state.session_data,
+          &Map.merge(&1, %{last_position_save: now, position_saved_at: now})
+        )
     end
   end
 

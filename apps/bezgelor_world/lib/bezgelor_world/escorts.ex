@@ -9,7 +9,8 @@ defmodule BezgelorWorld.Escorts do
     * a **ride** is done when the ride on its quest vehicle ends (`rides/1`, credited by the zone when
       `BezgelorWorld.VehicleRoutes`' flight sets its rider down);
     * an **escort** or a **watch** has a unit that walks a route, a client Spline2 (derived) or a designed
-      line (a guess), and is done when the unit arrives (`BezgelorWorld.Scripts.Escorts` walks it).
+      line (a guess), and is done when the unit arrives (`BezgelorWorld.Scripts.Escorts` walks it; the
+      Spatial Anomaly of 6165 is flown by `BezgelorWorld.Scripts.AnomalyChases`).
 
   Nothing else credits them (`on_arrival?/1`, `BezgelorWorld.Quest.ObjectiveRules`): talking to
   Calidor, killing the siege tank or using one of a tour's sights no longer counts.
@@ -32,6 +33,7 @@ defmodule BezgelorWorld.Escorts do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.AnomalyChases
   alias BezgelorWorld.Quest.{Info, QuestLog}
   alias BezgelorWorld.Zone.VisibilityGates
 
@@ -47,12 +49,13 @@ defmodule BezgelorWorld.Escorts do
           destination_yaw: float(),
           speed: float(),
           events: %{non_neg_integer() => map()},
-          jumps: %{nodes: [non_neg_integer()], spells: [non_neg_integer()]} | nil,
           attackers: [non_neg_integer()],
           attacker_group: pos_integer(),
           attacker_nodes: [{non_neg_integer(), tuple()}],
           truffles: [{non_neg_integer(), tuple()}],
           truffle_creature_id: non_neg_integer() | nil,
+          lines: %{optional(atom()) => pos_integer() | String.t()},
+          challenge_id: pos_integer() | nil,
           provenance: String.t()
         }
 
@@ -63,8 +66,6 @@ defmodule BezgelorWorld.Escorts do
   @watch_range 250.0
   @event_range 10.0
   @park_ms 3_000
-  @jump_range 15.0
-  @jump_again_ms 5_000
   @attacker_offset 6.0
   @attacker_leash 120.0
   @attacker_fixate_ms 60_000
@@ -147,12 +148,6 @@ defmodule BezgelorWorld.Escorts do
   @doc "How long the unit stays where it arrived before it goes."
   def park_ms, do: Application.get_env(:bezgelor_world, :escort_park_ms, @park_ms)
 
-  @doc "A follower this close (sideways) to the foot of a rise (`route.jumps`) is given its jump spells."
-  def jump_range, do: @jump_range
-
-  @doc "...and given them again this long after, while still there (the buffs last 10 s)."
-  def jump_again_ms, do: @jump_again_ms
-
   @doc """
   How fast a route's unit walks, units/s: the route's `speed` (its model's walkLand times its
   MoveSpeedMultiplier). `config :bezgelor_world, escort_speed: n` overrides it (tests).
@@ -201,24 +196,32 @@ defmodule BezgelorWorld.Escorts do
         do: {q, o}
   end
 
-  @doc "The worlds that have an escort or a watch (`BezgelorWorld.Script.Registry` binds the script there)."
+  @doc """
+  The worlds that have an escort or a watch (`BezgelorWorld.Script.Registry` binds the script there), but for the
+  anomalies (`BezgelorWorld.AnomalyChases`).
+  """
   @spec worlds() :: [non_neg_integer()]
   def worlds do
     for(
-      %{kind: kind, world_id: w} <- Store.escort_routes(),
+      %{kind: kind, world_id: w, objective_id: id} <- Store.escort_routes(),
       kind in ["escort", "watch"],
       is_integer(w),
+      not AnomalyChases.chase?(id),
       do: w
     )
     |> Enum.uniq()
     |> Enum.sort()
   end
 
-  @doc "The escorts and watches of world `world_id` that have a route (`route/1`)."
+  @doc """
+  The escorts and watches of world `world_id` that have a route (`route/1`), but for the anomalies
+  (`BezgelorWorld.AnomalyChases`), which fly theirs on their own.
+  """
   @spec for_world(non_neg_integer()) :: [route()]
   def for_world(world_id) do
     for %{kind: kind, world_id: ^world_id, objective_id: id} <- Store.escort_routes(),
         kind in ["escort", "watch"],
+        not AnomalyChases.chase?(id),
         {:ok, route} <- [route(id)],
         do: route
   end
@@ -249,12 +252,17 @@ defmodule BezgelorWorld.Escorts do
          destination_yaw: (record[:destination_yaw] || 0.0) / 1,
          speed: (record[:speed] || 3.0) / 1,
          events: Map.new(record[:events] || [], &{&1.node, &1}),
-         jumps: record[:jumps],
          attackers: route_attackers(record),
          attacker_group: route_attacker_group(record),
          attacker_nodes: nodes_of(get_in(record, [:attackers, :nodes]), points),
          truffles: nodes_of(get_in(record, [:truffles, :nodes]), points),
          truffle_creature_id: get_in(record, [:truffles, :creature_id]),
+         # What the unit says, as text ids: the world's own one to a player whose step before the walk is open
+         # (`call`), and the player's own when it sets out (`start`), with four fifths of its points behind it (`near`),
+         # when it has arrived (`end`), to a player who falls behind (`far`) and to one it has lost (`lost`).
+         lines: record[:lines] || %{},
+         # The challenge whose goal the walk's end is (1054, "Carry the Cassian Urn to the graveyard before time runs out").
+         challenge_id: record[:challenge_id],
          provenance: record[:provenance]
        }}
     else

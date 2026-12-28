@@ -73,6 +73,82 @@ defmodule BezgelorWorld.Spell.ProxiedPrimaryTargetTest do
     }
   end
 
+  # A press of the quest tracker's ability `spell4_id` at `target` (nil: at nobody) with and without the mark the zone gives such a
+  # press (`objective_ability`): `{primary target named, everything the cast did but its packets}` of each.
+  defp ability_press(spell4_id, player, units, target) do
+    for mark <- [%{objective_ability: true}, %{}] do
+      world = world([player | units])
+      request = Map.merge(%{spell4_id: spell4_id, client_cast_id: 7, target_id: target || 0}, mark)
+      {state, actions} = Caster.cast(Caster.new(), request, player, 1_000)
+      cast_id = hd(for {:schedule, _, id} <- actions, do: id)
+      {_state, executed} = Caster.execute(state, cast_id, player, 1_000, world)
+      [start | _] = for {:start, start} <- decode(actions), do: start
+      went = for {:go, go} <- decode(executed), do: Enum.map(go.targets, &{&1.unit_id, &1.flags})
+      did = for a <- executed, not match?({_to, op, bin} when is_atom(op) and is_binary(bin), a), do: elem(a, 0)
+      {start.primary_target_id, {went, did}}
+    end
+  end
+
+  # The InitialPositions of the start and of the Go of such a press: `[{unit, flags, position}]` of each.
+  defp ability_positions(spell4_id, player, target) do
+    world = world([player, target])
+    request = %{spell4_id: spell4_id, client_cast_id: 7, target_id: target.guid, objective_ability: true}
+    {state, actions} = Caster.cast(Caster.new(), request, player, 1_000)
+    cast_id = hd(for {:schedule, _, id} <- actions, do: id)
+    {_state, executed} = Caster.execute(state, cast_id, player, 1_000, world)
+    [start | _] = for {:start, start} <- decode(actions), do: start
+    [go | _] = for {:go, go} <- decode(executed), do: go
+    for packet <- [start, go], do: Enum.map(packet.initial_positions, &{&1.unit_id, &1.flags, &1.position})
+  end
+
+  defp assert_near({x, y, z}, {a, b, c}) do
+    for {p, q} <- [{x, a}, {y, b}, {z, c}], do: assert_in_delta(p, q, 0.01)
+  end
+
+  defp canister(guid, position) do
+    guid
+    |> player(position)
+    |> Map.merge(%{type: :creature, entity_type: 10, creature_id: 38_434, faction: 691, level: 38})
+  end
+
+  describe "a quest ability pressed at a unit (ClientCastObjectiveAbility)" do
+    # Lopp Grenade ("Soulrot Survivor" 7907): one unit (target mechanic 3), a missile to the primary target.
+    test "names the unit, and changes nothing about whom it hits and what it does" do
+      player = player(0x2000_0001, @pos)
+      canister = canister(0x4000_0007, at(8.0, 0.0))
+      assert [{named, result}, {unmarked, result}] = ability_press(69_084, player, [canister], canister.guid)
+      assert named == canister.guid
+      assert unmarked == player.guid
+      assert {[[{hit, _}]], did} = result
+      assert hit == canister.guid
+      assert :despawn_unit in did
+    end
+
+    # The Sticky Grenade of a path mission: the client draws a 5 m circle on the target, where the server says it stands.
+    test "places the unit where it stands, so a circle on the target is drawn there and not round the player" do
+      player = player(0x2000_0001, @pos)
+      target = canister(0x4000_0007, at(8.0, 0.0))
+      assert [start, go] = ability_positions(29_855, player, target)
+      # (the press does not say where the unit stands: the start names the player as the caster alone)
+      assert [{guid, 0x1, _}] = start
+      assert guid == player.guid
+      assert [{^guid, 0x1, _}, {unit, 0x2, position}] = go
+      assert unit == target.guid
+      assert_near(position, target.position)
+    end
+
+    test "one for the player alone, or for a point on the ground, names the player as before" do
+      player = player(0x2000_0001, @pos)
+      canister = canister(0x4000_0007, at(5.0, 0.0))
+
+      # "Q7023 Dig" (target mechanic: self) and "Migisi's Stinkbomb" (a point), pressed with a unit selected.
+      for spell <- [38_040, 30_832] do
+        assert [{named, result}, {named, result}] = ability_press(spell, player, [canister], canister.guid)
+        assert named == player.guid
+      end
+    end
+  end
+
   # The medic presses `spell4_id` (naming `target`) among `units`, and every cast it proxies runs.
   # Returns `%{press: packets, children: [packets per proxied cast]}`; packets are
   # `{:start | :go, decoded}` in order.

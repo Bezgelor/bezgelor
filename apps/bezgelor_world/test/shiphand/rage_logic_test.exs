@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
   use BezgelorWorld.ScriptCase, async: false
   import BezgelorWorld.ShiphandHelpers
 
+  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Scripts.RageLogic
 
   @lobby 213
@@ -14,7 +15,20 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
 
   defp zone, do: shiphand_zone(RageLogic, RageLogic.Event, @event)
 
+  # A quest the test character holds before entering, with its one step at 0.
+  defp hold(quest_id) do
+    on_exit(fn -> MemoryStore.reset(7_701) end)
+
+    MemoryStore.save_quest(7_701, %{id: quest_id, state: 1, flags: 0, objectives: [0], reset: nil})
+  end
+
+  defp held(quest_id), do: MemoryStore.dump(7_701).quests[quest_id]
+
   test "the vehicle choice begins the assault; the assault ends with Axiom; gold with every optional objective" do
+    # "Expedition: Rage Logic" (6837), and "Expedition: Evil from the Ether!" (10114), whose step
+    # names the same placeholder unit.
+    hold(6837)
+    hold(10_114)
     zone = zone()
     player = enter_sturdy(zone, connection(), position: wl(24_958), id: 7_701)
     flush()
@@ -27,6 +41,9 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     assert eventually(fn -> match?(%{status: :active}, event(zone, @event)) end, 10_000)
     down = await_teleport()
     assert_in_delta elem(down.position, 0), elem(wl(24_756), 0), 1.0
+
+    assert held(6837).objectives == [0],
+           "the vehicle choice (213) is not the end of the expedition"
 
     # The asteroid: the Ragebots stand on it from the start of event 214.
     for id <- [783, 1493, 1496, 1499, 4704], do: assert(%{status: :active} = objective(zone, @event, id))
@@ -76,6 +93,13 @@ defmodule BezgelorWorld.Shiphand.RageLogicTest do
     kill_all(zone, [32_326])
     assert eventually(fn -> match?(%{status: :success}, event(zone, @event)) end, 10_000)
     assert event(zone, @event).medals == %{7_701 => 3}
+
+    # The end of the run does its quest, and not the other expedition's.
+    assert eventually(fn -> held(6837).objectives == [1] end, 5_000),
+           "6837 is not done: #{inspect(held(6837))}"
+
+    assert held(6837).state == QuestLog.state(:achieved)
+    assert held(10_114).objectives == [0]
     assert_action(zone, {:match, :finish, :success})
     assert_packets_accepted()
   end

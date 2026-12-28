@@ -19,11 +19,12 @@
  ],
  "level": {
   "normal_creature_level": 23,
+  "veteran_creature_level": 50,
   "portal_level_range": [
    20,
    26
   ],
-  "basis": "Creature2 levels of the W3404 creatures (23); InstancePortal 228 minLevel 20 / maxLevel 26",
+  "basis": "Creature2 levels of the W3404 creatures (23); InstancePortal 228 minLevel 20 / maxLevel 26. Veteran: the Prime maps of world 3404 (MatchingGameMap 106 and 130, recommended item level 55) are MatchingGameTypes 88 'PRIME 0 Scaled Expeditions - Level 50+' and 82 'PRIME Expeditions - Level 50+', minLevel and maxLevel 50 (GitHub #2715)",
   "provenance": "derived"
  },
  "group_size": {

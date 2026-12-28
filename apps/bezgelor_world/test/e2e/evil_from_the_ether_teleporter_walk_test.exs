@@ -297,6 +297,8 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherTeleporterWalkTest do
     status(zone, 4979, :succeeded)
     {client, @world} = GroupRun.change_world(client)
     client = client |> TestClient.clear() |> GroupRun.loaded_keeping()
+    # (another unit id after the change of world)
+    guid = guid |> BezgelorCore.EntityId.character_id() |> BezgelorCore.EntityId.player()
     assert GroupRun.until(fn -> near?(zone, guid, {-53.35, 0.0, 164.51}) end, "on the upper deck")
 
     # The upper deck: its door is open, the hall's portal stands behind it with its three organisms, tied by their beams.

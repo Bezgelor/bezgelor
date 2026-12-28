@@ -159,7 +159,6 @@ defmodule BezgelorWorld.E2E.ProtogamesSessionTest do
 
   test "enter, Invulnotron through his four phases to the loot; only he stands at the start; no lockout", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
     handler = "e2e-pa-#{System.unique_integer([:positive])}"
 
@@ -180,6 +179,7 @@ defmodule BezgelorWorld.E2E.ProtogamesSessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @academy
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     assert_receive {:event, :instance_entered, %{world_id: @academy}}, 5_000
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @academy))

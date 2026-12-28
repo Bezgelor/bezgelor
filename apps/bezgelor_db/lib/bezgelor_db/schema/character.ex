@@ -11,7 +11,7 @@ defmodule BezgelorDb.Schema.Character do
   ## Fields
 
   ### Identity
-  - `name` - Unique character name (3-24 characters)
+  - `name` - Unique character name (3-29 characters)
   - `sex` - Character sex (0 = male, 1 = female)
   - `race` - Race ID (Human, Aurin, etc.)
   - `class` - Class ID (Warrior, Esper, etc.)
@@ -132,8 +132,8 @@ defmodule BezgelorDb.Schema.Character do
     field :recall_ready_at, :utc_datetime
     # When the death dialog's Wake Here cooldown ends (BezgelorWorld.Death).
     field :wake_here_ready_at, :utc_datetime
-    # A Provisionary mount licence's buff: the licence spell and when the buff ends
-    # (BezgelorWorld.Zone.RentalMountHooks; nil when there is none).
+    # A Provisionary mount licence as an older release keeps it: its spell and when it ends. Written and read by
+    # BezgelorDb.CharacterBuffs alone, so that a server can go back a release.
     field :rental_mount_spell, :integer
     field :rental_mount_until, :utc_datetime
     # When the Stuck window's free death cooldown ends (BezgelorWorld.Recall).
@@ -160,6 +160,8 @@ defmodule BezgelorDb.Schema.Character do
                       total_xp rest_bonus_xp time_played_total time_played_level flags gear_mask
                       bind_point_id bank_slots_bought recall_ready_at wake_here_ready_at stuck_ready_at guild_affiliation last_online deleted_at original_name)a
 
+  def name_length_range, do: 3..29
+
   @doc """
   Build a changeset for creating or updating a character.
   """
@@ -168,7 +170,7 @@ defmodule BezgelorDb.Schema.Character do
     character
     |> cast(attrs, @required_fields ++ @optional_fields)
     |> validate_required(@required_fields)
-    |> validate_length(:name, min: 3, max: 24)
+    |> validate_length(:name, min: name_length_range().first, max: name_length_range().last)
     |> foreign_key_constraint(:account_id)
     |> foreign_key_constraint(:realm_id)
     |> unique_constraint(:name)

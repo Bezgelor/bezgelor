@@ -133,6 +133,8 @@ defmodule BezgelorWorld.Quest.UnmarkedObjectivePlacesTest do
     # WorldLocation2 14910 is the edge of the chopper's landing pad; he stands on the floor before it.
     assert [venin] = creatures_of(zone, 19_903, {6366.6, -891.1, -92.1}, 6.0)
     damage(zone, venin.entity.guid, guid, 10_000_000)
+    # The step collects what he leaves.
+    Instance.loot(zone, guid, :vacuum)
 
     assert eventually(fn -> progress(id, 5111)[:state] == 2 end, 5_000),
            inspect(progress(id, 5111))

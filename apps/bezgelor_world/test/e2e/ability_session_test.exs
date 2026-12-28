@@ -38,11 +38,9 @@ defmodule BezgelorWorld.E2E.AbilitySessionTest do
     :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo)
     Ecto.Adapters.SQL.Sandbox.mode(Repo, {:shared, self()})
     Application.put_env(:bezgelor_world, :ability_store, :db)
-    Application.put_env(:bezgelor_world, :spec_switch_cooldown_ms, 0)
 
     on_exit(fn ->
       Application.put_env(:bezgelor_world, :ability_store, :memory)
-      Application.delete_env(:bezgelor_world, :spec_switch_cooldown_ms)
     end)
 
     email = "abil#{System.unique_integer([:positive])}@test.com"

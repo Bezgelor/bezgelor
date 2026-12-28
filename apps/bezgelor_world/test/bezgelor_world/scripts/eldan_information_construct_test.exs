@@ -99,6 +99,7 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstructTest do
       Instance.path_mission(zone, guid, {:request_scanbot, 1})
       _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
       Instance.set_target(zone, guid, construct.entity.guid)
+      hold_scan(zone, guid)
 
       lines = chat_lines(length(EldanInformationConstruct.report()), 60_000)
 
@@ -148,6 +149,7 @@ defmodule BezgelorWorld.Scripts.EldanInformationConstructTest do
       Instance.path_mission(zone, guid, {:request_scanbot, 1})
       _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
       Instance.set_target(zone, guid, construct.entity.guid)
+      hold_scan(zone, guid)
 
       lines = chat_lines(length(EldanInformationConstruct.report(426)), 60_000)
 

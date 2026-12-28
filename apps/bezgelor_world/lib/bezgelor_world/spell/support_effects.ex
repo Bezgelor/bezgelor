@@ -19,9 +19,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       buff (ServerSpellBuffsAdd) belongs to the aura framework.
     * ForcedMove (3) on the caster: moves it dataBits02 metres (a float, 20 for
       Gate) along its facing, as `{:forced_move, guid, position}`; the zone moves
-      it and tells everyone (ServerEntityCommand SetPosition). A trampoline's kind 11 row is
-      listed for a player instead, for the client's jump: when a non-player unit casts it that is
-      not hostile to the player or whose spell does no damage, one row per cast (`lifts_player?/4`).
+      it and tells everyone (ServerEntityCommand SetPosition). A row of kind 6, 7, 11, 14 or 15 is
+      listed for a player instead, whose client flies it: when the player casts it on itself, or a
+      non-player unit does that is not hostile to the player or whose spell does no damage, one row
+      per cast (`lifts_player?/5`). Snow Blast's kind 12 row, a throw away from its caster, is
+      listed the same way. A kind 4 row of `@thrown_away`, a throw away from the caster too, is
+      listed for a player when the caster is not a player.
     * ProxyRandomExclusive (96): casts one of up to five spells (dataBits00,
       02, 04, ...), each with a weight (01, 03, 05, ...): the Spellslinger's
       auto-attack picks Pistol Shot 1 or 2 at 50/50.
@@ -50,7 +53,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       other rows (a Departures Terminal's Activate, Q3222's cast at its map marker, a
       quest ability's own SpellSuccess), so dropping the signal loses a visual, not
       progress. 61 quest items and about 40 quests carry one; none of the server's credit
-      routes reads it.
+      routes reads it. A creature's execution hands the units its rows reached and their
+      signals to the creature's scripts (`Spell.Caster`, `on_ravel_signal`): a script that
+      counts what the row marks, as the Protostar Hazard Training Course counts the hits of
+      its hazards (signal 15625, in the phase that hurts).
     * ChangeDisplayName (82): nothing, listed in ServerSpellGo for its target; the client renames
       the unit. WildStar64.exe 1.7.8.16042: the reader of a target's effect entries (0x140718120)
       has a case of its own for type 82 (0x14071852e), whose 0x1405d9db0 looks up the row's
@@ -62,18 +68,28 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Faction
+  alias BezgelorWorld.Group.Manager, as: GroupManager
   alias BezgelorWorld.Spell.{
     AuraEffects,
     CooldownModifier,
     DamageCalculator,
     PersonalSpellModifiers,
+    PropertyModifiers,
+    SpellModification,
     Unit
   }
-  alias BezgelorWorld.Zone.{HealThreat, SpeedPads}
+
+  alias BezgelorWorld.Zone.HealThreat
 
   @effect_forced_move 0x03
-  # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
-  @hop 5.0
+  @snow_blast 83_902
+  @land_mine 39_279
+  # Spells whose kind 4 row the player's client flies: Land Mine Proximity, the Knockback of the Nursery's Crumbling
+  # Floor (`Scripts.CrumblingFloor`), and the blast of a rigged Cankertail (`Scripts.RiggedCankertails`).
+  @thrown_away [@land_mine, 70_394, 41_355]
+  # The Retrorocket Pack's Fire Retrorockets (GitHub #3778), used in the flight out of the XAS cannon: until it lands the
+  # client does not say where the player is, so a move of the server's copy would start at the cannon.
+  @retrorockets 40_471
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
   # Damage, DistanceDependentDamage, Transference and DistributedDamage. A kind 11 row from a hostile
   # creature is listed only when its spell does none of these (`damaging_spell?/2`).
@@ -88,6 +104,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @every_cooldown -1
   @effect_proxy_random_exclusive 0x60
   @effect_heal_shields 0x76
+  # HealShields dataBits04: the shield reboots, whatever the row restores (Analyze Weakness Tier 4's row 231544
+  # restores nothing; "reboots your shield"). The shield's recharge starts at once (`PlayerResources.reboot_shield/1`).
+  @reboots_shield 1
   @effect_modify_ability_charges 0x5A
   @effect_ravel_signal 0x51
   @effect_change_display_name 0x52
@@ -120,8 +139,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   Heal `target` by `effect` from `caster` (an instant Heal or one HoT tick):
   NexusForever's formula, capped at the missing health. Returns the
   ServerSpellGo effect info and the actions (CombatLogHeal, `{:heal, guid,
-  amount}`, and `{:dealt_heal, caster, target, source}` for the caster's procs on a
-  heal landed, `Spell.Procs` trigger 20, even when the target was at full health).
+  amount}`, `{:heal_landed, caster, target, source}` for a direct heal or shield heal, and
+  `{:dealt_heal, caster, target, source}` for the caster's procs on a
+  heal landed, `Spell.Procs` trigger 20, even when the target was at full health;
+  `{:heal_crit, caster, target, source}` for a critical direct heal, trigger 147).
   Direct player health heals can also report a separate Multi-Heal and proc event.
   A timed heal keeps its rolls but settles both amounts against the target on impact,
   including the owner-specific healing modifiers active then.
@@ -143,7 +164,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       roll: d,
       announce_cast_id: opts[:announce_cast_id],
       multi_heal_severity: roll_multi_heal_severity(caster_unit, target, d.adjusted_damage, opts),
-      source: %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
+      source: %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)},
+      # A direct heal (not a tick of a heal over time) also counts as a heal landed (Spell.Procs trigger 27).
+      direct?: not Keyword.get(opts, :periodic, false)
     }
 
     info = %{entry: effect, effect_unique_id: effect_id}
@@ -179,16 +202,20 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     missing = max(Map.get(target, :max_health, 0) - Map.get(target, :health, 0), 0)
     factor = PersonalSpellModifiers.heal_factor(caster_unit, target, at)
     amount = if factor == 1.0, do: d.adjusted_damage, else: trunc(d.adjusted_damage * factor)
-    healed = min(amount, missing)
-    overheal = amount - healed
+    shield_room = shield_room(target)
+    shielded = heal_to_shield(target, amount, shield_room)
+    healed = min(amount - shielded, missing)
+    overheal = amount - shielded - healed
     result = Map.merge(d, %{adjusted_damage: healed, overkill_amount: overheal})
 
     primary = cast_data(caster_unit, target, spell4, d.combat_result)
 
     actions =
-      health_heal_actions(:heal, effect, caster_unit, target, primary, healed, overheal, primary_log?)
+      health_heal_actions(:heal, effect, caster_unit, target, primary, {healed, overheal, shielded}, primary_log?)
 
-    landed = [{:dealt_heal, caster_unit.guid, target.guid, source}]
+    landed =
+      [{:dealt_heal, caster_unit.guid, target.guid, source}] ++
+        if Map.get(heal, :direct?, false), do: [{:heal_landed, caster_unit.guid, target.guid, source}], else: []
 
     {extra_actions, extra_procs} =
       case max(round(amount * (heal.multi_heal_severity || 0.0)), 0) do
@@ -196,7 +223,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
           {[], []}
 
         amount ->
-          restored = min(amount, missing - healed)
+          shielded = heal_to_shield(target, amount, shield_room - shielded)
+          restored = min(amount - shielded, missing - healed)
           extra = cast_data(caster_unit, target, spell4, @combat_result_hit)
 
           extra_actions =
@@ -206,8 +234,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
               caster_unit,
               target,
               extra,
-              restored,
-              amount - restored
+              {restored, amount - shielded - restored, shielded}
             )
 
           # Like the primary heal, a positive extra heal lands even if it all overheals.
@@ -216,7 +243,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     {result,
      actions ++
-       extra_actions ++ crit_procs(d, caster_unit, target, source) ++ landed ++ extra_procs}
+       extra_actions ++ crit_procs(d, caster_unit, target, source) ++
+       heal_crit_procs(d, heal, caster_unit, target, source) ++ landed ++ extra_procs}
   end
 
   defp roll_multi_heal_severity(%{type: :player} = caster, %{type: :player}, amount, opts) do
@@ -226,25 +254,48 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp roll_multi_heal_severity(_caster, _target, _amount, _opts), do: nil
 
-  defp health_heal_actions(kind, effect, caster, target, cast, healed, overheal, log? \\ true) do
+  # UnitProperty2 111 HealToShieldConversion ("Incoming Heal to Shield Conversion"), default 0: the share of a
+  # health heal its target takes as shield instead. Reserve Power (Warrior AMP 61, row 141838, 0.2) says what a full
+  # shield does (text 530923): what it cannot take is health again, so only what the shield has room for leaves the
+  # heal. Players only: a shield heal lands on nothing else.
+  @heal_to_shield_conversion 111
+
+  defp heal_to_shield(%{type: :player} = target, amount, room) do
+    share = Map.get(Map.get(target, :properties) || %{}, @heal_to_shield_conversion) || 0.0
+    min(round(amount * min(max(share, 0.0), 1.0)), room)
+  end
+
+  defp heal_to_shield(_target, _amount, _room), do: 0
+
+  # The unit with the health and shield that earlier rows of this execution left it (`Caster` `track_healing/3`).
+  defp healed_so_far(unit) do
+    unit
+    |> Map.put(:health, Map.get(unit, :health_after, Map.get(unit, :health, 0)))
+    |> Map.put(:shield, Map.get(unit, :shield_after, Map.get(unit, :shield, 0)))
+  end
+
+  defp shield_room(target),
+    do: max((Map.get(target, :max_shield) || 0) - (Map.get(target, :shield) || 0), 0)
+
+  # `{health restored, overheal, shield restored}` of one heal (`heal_to_shield/3` for the shield's part, which has
+  # a log of its own, as a HealShields effect does). The threat is that of all it restored.
+  defp health_heal_actions(kind, effect, caster, target, cast, {healed, overheal, shielded}, log? \\ true) do
+    log = fn amount, overheal, type ->
+      entry = {kind, %{amount: amount, overheal: overheal, effect_type: type, cast_data: cast}}
+      {:to_all, :server_combat_log, encode(%ServerCombatLog{entry: entry})}
+    end
+
     # The client logs the immediate primary heal from ServerSpellGo. Deferred
     # heals may replace this log with an impact announce in Spell.Caster.
-    logs =
-      if log? do
-        log =
-          encode(%ServerCombatLog{
-            entry:
-              {kind,
-               %{amount: healed, overheal: overheal, effect_type: @effect_heal, cast_data: cast}}
-          })
-
-        [{:to_all, :server_combat_log, log}]
-      else
-        []
-      end
-
+    logs = if log?, do: [log.(healed, overheal, @effect_heal)], else: []
     heal = if healed > 0, do: [{:heal, target.guid, healed}], else: []
-    logs ++ heal ++ HealThreat.action(caster, target, effect, healed, :heal)
+
+    shield =
+      if shielded > 0,
+        do: [log.(shielded, 0, @effect_heal_shields), {:heal_shield, target.guid, shielded}],
+        else: []
+
+    logs ++ heal ++ shield ++ HealThreat.action(caster, target, effect, healed + shielded, :heal)
   end
 
   @doc """
@@ -272,8 +323,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @spec shield_heal_actions(map(), map(), map(), map(), keyword()) :: [tuple()]
   def shield_heal_actions(effect, target, spell4, caster_unit, opts) do
     d = DamageCalculator.heal(caster_unit, target, effect, Keyword.put(opts, :crit, false))
-    missing = max(Map.get(target, :max_shield, 0) - Map.get(target, :shield, 0), 0)
-    restored = min(d.adjusted_damage, missing)
+    restored = min(d.adjusted_damage, shield_room(target))
 
     log =
       encode(%ServerCombatLog{
@@ -289,7 +339,24 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     [{:to_all, :server_combat_log, log}] ++
       if(restored > 0, do: [{:heal_shield, target.guid, restored}], else: []) ++
-      HealThreat.action(caster_unit, target, effect, restored, :heal)
+      if(Map.get(effect, :dataBits04) == @reboots_shield,
+        do: [{:reboot_shield, target.guid}],
+        else: []
+      ) ++
+      HealThreat.action(caster_unit, target, effect, restored, :heal) ++
+      shield_heal_landed(caster_unit, target, spell4, opts)
+  end
+
+  # A direct shield heal landed (Spell.Procs trigger 27: Invigorating Shields, Reboot, Hypercharge
+  # name group 496, the Medic's shield heals), even one that restores nothing: Reboot's row reads the
+  # target's shield itself. A tick of a shield heal over time does not count.
+  defp shield_heal_landed(caster_unit, target, spell4, opts) do
+    if Keyword.get(opts, :periodic, false),
+      do: [],
+      else: [
+        {:heal_landed, caster_unit.guid, target.guid,
+         %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}}
+      ]
   end
 
   @doc """
@@ -300,11 +367,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   def apply(@effect_heal, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {targets, actions, proxies} = acc
-    target =
-      case t.unit do
-        %{health_after: health} = unit -> %{unit | health: health}
-        unit -> unit
-      end
+    target = healed_so_far(t.unit)
 
     # Heals over time (tickTime: Mending Probes) belong to the aura framework.
     periodic? = (Map.get(effect, :tickTime, 0) || 0) > 0
@@ -327,8 +390,14 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     if resource_healable?(target, caster_unit) do
       d = DamageCalculator.heal(caster_unit, target, effect, Keyword.put(opts, :crit, false))
       # The formula's part (the client's formula reads no dataBits for
-      # Absorption) plus the flat dataBits01 amount (DamageCalculator.absorb_flat/1).
-      amount = d.adjusted_damage + DamageCalculator.absorb_flat(effect)
+      # Absorption) plus the flat dataBits01 amount (DamageCalculator.absorb_flat/1),
+      # as the caster's ModifySpellEffect auras scale it (Shock Pulse's tier 8).
+      amount =
+        trunc(
+          (d.adjusted_damage + DamageCalculator.absorb_flat(effect)) *
+            SpellModification.absorb_multiplier(effect)
+        )
+
       duration = Map.get(effect, :durationTime, 0) || 0
 
       # The zone grants the pool only when the player-cast aura lands.
@@ -354,19 +423,16 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     end
   end
 
-  # A trampoline's launch (ForcedMove kind 11, the arc in dataBits06): the row is only listed in
-  # ServerSpellGo, which the player's own client turns into the jump
-  # (docs/research/2026-10-13-leap-landing.md). The server moves nothing: the rider's own movement
-  # says where it goes. A player
-  # is listed when the caster is a non-player, non-pet unit of the world, and either it is not
-  # hostile to the player (`Faction.units_hostile?/2`, the rule combat uses) or its spell does no damage
-  # (`damaging_spell?/2`: no Damage-type row in it or in a spell it proxies). A hostile boss's damaging
-  # knock-up is not listed; a harmless one is listed for everyone. A player's own rows (class self-buffs
-  # and proxies) are dropped, and the pads' own spells (`SpeedPads.pad_spell?/1`, cast by the player on
-  # itself when it crosses the pad) stay listed. A cast lists one kind 11 row for a player, the first in effect order, so a spell
-  # with several (71951 has six) cannot stack its jumps.
+  # A move the player's own client flies (ForcedMove kinds 6, 7, 11, 14 and 15, `lifts_player?/5`): the row is only
+  # listed in ServerSpellGo, which the client turns into the move (docs/research/2026-10-13-leap-landing.md). The
+  # server moves nothing: the rider's own movement says where it goes. A player is listed for a cast of its own (a
+  # pad's spell it casts when it crosses the pad, `Zone.SpeedPads`, the Jet Boost of a power suit's bar, a toy), and
+  # for one of a non-player, non-pet unit of the world that is not hostile to it (`Faction.units_hostile?/2`, the rule
+  # combat uses) or whose spell does no damage (`damaging_spell?/2`: no Damage-type row in it or in a spell it
+  # proxies). A hostile boss's damaging knock-up is not listed. A cast lists one such row for a player, the first in
+  # effect order, so a spell with several (71951 has six) cannot stack its jumps.
   def apply(@effect_forced_move, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
-    if lifts_player?(effect, t, spell4, caster_unit) do
+    if lifts_player?(effect, t, spell4, caster_unit, elem(acc, 0)) do
       {targets, actions, proxies} = acc
       info = %{entry: effect, effect_unique_id: effect_id}
 
@@ -378,12 +444,14 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   # HealShields (118): the target's shield goes up by NexusForever's heal
   # formula (no crit), to its maximum (`Zone.PlayerResources.heal_shield/3`).
-  # Emergency Reserves, Energize. Periodic rows are Spell.AuraEffects'.
+  # Emergency Reserves, Energize. dataBits04 = 1 also reboots it (`@reboots_shield`).
+  # Periodic rows are Spell.AuraEffects'.
   def apply(@effect_heal_shields, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {targets, actions, proxies} = acc
 
     if healable?(t.unit, caster_unit) and Map.get(t.unit, :type) == :player do
-      {info, new_actions} = heal_shield_target(effect, effect_id, t.unit, spell4, caster_unit, opts)
+      {info, new_actions} =
+        heal_shield_target(effect, effect_id, healed_so_far(t.unit), spell4, caster_unit, opts)
 
       {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ new_actions,
        proxies}
@@ -493,28 +561,155 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     end
   end
 
-  # Is a kind 11 (trampoline) row listed for the player it lands on.
+  # The kinds whose place only the player's client works out (its ForcedMove, WildStar64.exe 1.7.8 0x1405d6c10):
+  # 11 an arc along the unit's facing; 6, 7 and 14 along the way the unit is moving at that moment (its velocity,
+  # +0x1120), so a unit that stands still goes nowhere; 15 an arc to a unit (`flown_to/3`).
+  @along_velocity [6, 7, 14]
+  @arc_to_unit 15
+  @client_flown [11, @arc_to_unit | @along_velocity]
+  # dataBits05 bit 1: the unit a move is measured from is the caster, else the cast's primary target.
+  @toward_caster 0x01
+
+  # Is a row of those kinds listed for the player it lands on.
   defp lifts_player?(
-         %{dataBits00: 11} = effect,
+         %{dataBits00: kind} = effect,
          %{unit: %{type: :player} = unit} = t,
          spell4,
-         caster_unit
-       ) do
+         caster_unit,
+         targets
+       )
+       when kind in @client_flown do
     cond do
       already_lifted?(t, effect) -> false
-      # The spell of a pad, cast by the player who crossed it (Zone.SpeedPads), is always listed.
-      unit.guid == caster_unit.guid and SpeedPads.pad_spell?(Map.get(spell4, :id)) -> true
+      kind == @arc_to_unit and flown_to(effect, targets, caster_unit) in [nil, unit.guid] -> false
+      unit.guid == caster_unit.guid -> true
       true -> world_caster?(caster_unit, unit, Map.get(spell4, :id))
     end
   end
 
-  defp lifts_player?(_effect, _t, _spell4, _caster_unit), do: false
+  # A kind 12 row (a throw straight away from the caster, dataBits01 to 02 metres far, up an arc of dataBits06) of
+  # Snow Blast, which the cyclones of Ice-Shaper's Lair cast (`Scripts.Housing.IceShapersSquall`): the client flies
+  # it as it does a kind 11 jump. Any other kind 12 row is moved as before.
+  defp lifts_player?(
+         %{dataBits00: 12},
+         %{unit: %{type: :player} = unit},
+         %{id: @snow_blast},
+         caster_unit,
+         _targets
+       ),
+       do: world_caster?(caster_unit, unit, @snow_blast)
 
-  # A cast lists one kind 11 row per player: a later row of the same spell is not listed again.
+  # The kind 4 row of Land Mine Proximity (the mines of the Volatile Field, `Zone.Hazards`): away from the mine, up an
+  # arc of 18 m over 2.25 s. A retail recording shows the player thrown up by it, foe of the mine or not
+  # (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1196); the client flies it. So it does the
+  # Knockback of the Crumbling Floor above the Nursery, for who stands under the floor (25 m in 0.5 s, read from its row;
+  # no recording shows somebody there), and Exploding Scrabs for who stands by a rigged body (5 m in 0.5 s, read from its
+  # row; nobody stands there in the recordings either). Any other kind 4 row is moved as before.
+  defp lifts_player?(
+         %{dataBits00: 4},
+         %{unit: %{type: :player}},
+         %{id: id},
+         %{type: caster},
+         _targets
+       )
+       when id in @thrown_away,
+       do: caster != :player
+
+  defp lifts_player?(_effect, _t, _spell4, _caster_unit, _targets), do: false
+
+  # The unit a kind 15 row goes to. Not the unit it moves: the client divides by the distance between the two.
+  defp flown_to(effect, targets, caster_unit) do
+    if Bitwise.band(Map.get(effect, :dataBits05) || 0, @toward_caster) != 0,
+      do: caster_unit.guid,
+      else: Enum.find_value(targets, &(Bitwise.band(&1.flags, 0x02) != 0 and &1.unit.guid))
+  end
+
+  # A cast lists one of these rows per player: a later row of the same spell is not listed again.
   defp already_lifted?(t, effect) do
     spell_id = Map.get(effect, :spellId)
-    Enum.any?(t.effects, &match?(%{entry: %{dataBits00: 11, spellId: ^spell_id}}, &1))
+
+    Enum.any?(
+      t.effects,
+      &match?(%{entry: %{dataBits00: kind, spellId: ^spell_id}} when kind in @client_flown, &1)
+    )
   end
+
+  @doc """
+  The players a cast throws, from the rows listed for its targets: `{:thrown, guid, delay_ms, ms}`, the row's delay
+  before the arc begins (`delayTime`) and the arc's time (`flight_ms/1`). The first landing after such a throw costs no health
+  (`BezgelorWorld.Zone.FallDamage.thrown/5`). A foe's throw is not among them, that of a unit which is neutral in the
+  player's view and hates players included: whoever it throws lands as after any fall, unless the spell itself protects. The
+  Land Mine's is among them: in the recording of its throws no landing costs any health.
+  """
+  @spec thrown([map()], map()) ::
+          [{:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}]
+  def thrown(targets, caster_unit) do
+    for %{unit: %{type: :player} = unit, effects: effects} <- targets,
+        %{entry: row} <- [Enum.find(effects, &client_flown?/1)],
+        unit.guid == caster_unit.guid or Map.get(row, :spellId) == @land_mine or not foe?(unit, caster_unit),
+        do: {:thrown, unit.guid, Map.get(row, :delayTime) || 0, flight_ms(row)}
+  end
+
+  # How long the client flies the row. Kinds 11, 14 and 15 with an arc it hands to the player's own movement as a jump
+  # (0x1403a0670): the speed upwards is what gravity 32 needs for the arc's height (dataBits06), whatever the row's time
+  # (dataBits03, which Sky High leaves out), and the player's gravity brings it down. So a spell that also lowers the
+  # gravity flies longer, and higher. The longer of the two times counts: the row's own is only right for the other kinds.
+  @jumped [11, 14, 15]
+  @unit_property_modifier 11
+  @gravity_multiplier 130
+  defp flight_ms(row) do
+    time = Map.get(row, :dataBits03) || 0
+    height = bits_to_float(Map.get(row, :dataBits06, 0))
+
+    if row.dataBits00 in @jumped and height > 0.0,
+      do: max(time, jump_ms(height, own_gravity(Map.get(row, :spellId)))),
+      else: time
+  end
+
+  # Until the jump is back at the height it left: `gravity` times 32 for the first `lasts` seconds, then 32.
+  defp jump_ms(height, {gravity, lasts}) do
+    up = 8 * :math.sqrt(height)
+    whole = up / (16 * gravity)
+
+    seconds =
+      if whole <= lasts do
+        whole
+      else
+        at = up * lasts - 16 * gravity * lasts * lasts
+        speed = up - 32 * gravity * lasts
+        lasts + (speed + :math.sqrt(speed * speed + 64 * at)) / 32
+      end
+
+    round(seconds * 1000)
+  end
+
+  # The lower gravity a spell puts on the player it throws, and for how many seconds.
+  defp own_gravity(spell_id) do
+    Enum.find_value(BezgelorData.Store.get_spell4_effects(spell_id), {1.0, 0.0}, fn effect ->
+      with %{effectType: @unit_property_modifier, dataBits00: @gravity_multiplier} <- effect,
+           %{percentage: gravity} when gravity > 0.0 and gravity < 1.0 <-
+             PropertyModifiers.from_effect(effect),
+           ms when is_integer(ms) and ms > 0 <- Map.get(effect, :durationTime) do
+        {gravity, ms / 1000}
+      else
+        _ -> nil
+      end
+    end)
+  end
+
+  # Whom the unit's casts can hurt, by the rule combat uses, but not a Friendly To All unit's: there the rule reaches
+  # every player for the sake of its scripted hazards (`Faction.units_hostile?/2`), and the unit is no foe.
+  defp foe?(player, unit) do
+    Faction.units_hostile?(unit, player) and
+      not Faction.friendly_to_all_faction?(Map.get(unit, :faction))
+  end
+
+  defp client_flown?(%{entry: %{effectType: @effect_forced_move, spellId: id}}) when id in @thrown_away, do: true
+
+  defp client_flown?(%{entry: %{effectType: @effect_forced_move, dataBits00: kind}}),
+    do: kind in @client_flown
+
+  defp client_flown?(_effect), do: false
 
   # The caster is a unit of the world (not a player, nor a player's pet), and either not hostile to the
   # player or casting a spell that does no damage.
@@ -550,53 +745,34 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp damage_row?(_effect, _spell_id, _seen), do: false
 
-  # A player held by its own spell (the XAS cannon's Disable) is flown by the zone when the row is due
-  # (`{:carry_unit, guid, launch, flight}`, in the impact the Caster times at the row's delayTime): its client does not make the jump of a held
-  # unit (the old instant move of the server's copy, which the client ignored, is gone). The distance is
-  # dataBits01 (the client's field, 0x1405d6c10), the time dataBits03 and the arc dataBits06.
-  # A hop (under 5 m: the cannon's 1 m row 108601) is left to the client's own jump.
-  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
-       when is_map_key(effect, :delayTime) do
-    mode = Map.get(effect, :dataBits00, 0)
-    delay = Map.get(effect, :delayTime) || 0
-    distance = bits_to_float(Map.get(effect, :dataBits01, 0))
+  # A launch of the unit a player used: a ForcedMove row along the facing (kind 0 or 3) with a delay, in the unit's activate
+  # spell. The player's own client flies it, held by a crowd control or not (WildStar64 1.7.8 0x1405d6c10 looks at none; it
+  # only has to control the character), so the server moves nothing. The client keeps a row that has a delay until it is
+  # told to carry it out: `{:execute_effect, guid, effect_id}`, in the impact the Caster times at the row's delayTime.
+  # Taking the control for the flight would keep every key of the player's from working (the Retrorocket Pack of the XAS
+  # cannon 37346, whose spell 40526 is the only one with such rows aimed at the caster; GitHub #3778).
+  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, {targets, actions, proxies} = acc) do
+    info = %{entry: effect, effect_unique_id: effect_id}
+    listed = fn info -> List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}) end
 
-    # (the kinds of `@move_forward`, defined further down)
-    if delay > 0 and mode in [0, 1, 3] and distance >= @hop and t.unit.guid == caster_unit.guid and
-         Map.get(caster_unit, :type) == :player and
-         BezgelorWorld.Spell.AuraEffects.holds_caster_at?(Map.get(spell4, :id), delay) do
-      {targets, actions, proxies} = acc
-      info = %{entry: effect, effect_unique_id: effect_id}
+    cond do
+      Map.get(spell4 || %{}, :id) == @retrorockets and t.unit.guid == caster_unit.guid ->
+        {listed.(info), actions, proxies}
 
-      flight = %{
-        ms: Map.get(effect, :dataBits03, 0),
-        height: bits_to_float(Map.get(effect, :dataBits06, 0))
-      }
+      launched_by_unit?(effect, t, spell4, caster_unit) ->
+        {listed.(Map.put(info, :launch_delay, effect.delayTime)),
+         actions ++ [{:execute_effect, t.unit.guid, effect_id}], proxies}
 
-      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
-       actions ++
-         [{:carry_unit, t.unit.guid, launch(caster_unit, primary_target(targets, caster_unit), distance), flight}],
-       proxies}
-    else
-      instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
+      true ->
+        instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
     end
   end
 
-  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc),
-    do: instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
-
-  # Fired the way the launcher faces (the activated unit: the cannon), not the way the player faces
-  # (client test 2026-12-10); the player's own facing when no unit was used. The zone picks the
-  # landing (`Spell.LaunchLanding`).
-  defp launch(caster_unit, unit, distance) do
-    facing = if unit, do: unit, else: caster_unit
-
-    %{
-      from: caster_unit.position,
-      yaw: yaw(facing),
-      distance: distance,
-      unit: unit && Map.get(unit, :creature_id)
-    }
+  defp launched_by_unit?(effect, t, spell4, caster_unit) do
+    (Map.get(effect, :delayTime) || 0) > 0 and Map.get(effect, :dataBits00, 0) in [0, 3] and
+      bits_to_float(Map.get(effect, :dataBits01, 0)) > 0.0 and t.unit.guid == caster_unit.guid and
+      Map.get(caster_unit, :type) == :player and
+      BezgelorWorld.Spell.AuraEffects.activate_spell?(Map.get(spell4, :id))
   end
 
   # A creature whose script moves it through this spell itself (`scripted_moves` in its script flags): its own
@@ -614,6 +790,17 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       Map.get(spell4 || %{}, :id) in Map.get(caster_unit, :scripted_moves, [])
   end
 
+  # For Tier 8 Whirlwind (53596), text 516891 gives the direction of kind 3 on another unit. Collapse's
+  # Pull (texts 320951 and 514611 to 514618) names 72356, "Generic Pull - 10m", the same row but for its
+  # dataBits05. Other moves of that kind still have no reading on a target.
+  @move_ahead 3
+  @ahead_pulls [53_596, 72_356]
+
+  # Portable Black Hole's Large Pull (text 767162): every tier's hole casts it at the foe it opened on. The hole is at
+  # the cast's primary target, where the 6 m circle of its damage lies too (88034, TelegraphDamage 16382, at the
+  # target), not at the Engineer.
+  @pulls_to_primary [88_035]
+
   # `aimed_at`: where a creature's cast was aimed when it started (nil for a player's).
   defp move_unit(effect, effect_id, t, index, caster_unit, aimed_at, acc) do
     {targets, actions, proxies} = acc
@@ -627,16 +814,39 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     distance = bits_to_float(bits)
     mode = Map.get(effect, :dataBits00, 0)
 
-    # Other units are only pushed or pulled when hostile to the caster.
+    # Other units are only pushed or pulled when hostile to the caster, but a player's pull also
+    # brings in the members of the player's own group, or of its team in a match, that it reaches (Medic's
+    # Extricate: "Restore ... health and Pull N party members", ForcedMove kind 9 on its telegraph's targets;
+    # GitHub #2618).
     destination =
       cond do
         t.unit.guid == caster_unit.guid ->
           self_move(mode, caster_unit, distance, primary_target(targets, caster_unit) || aimed_point(caster_unit, aimed_at))
 
-        # (not one immune to crowd control: a script's `cc_immune`, Wrathbone)
-        Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
-            not Map.get(t.unit, :cc_immune?, false) and Faction.units_hostile?(caster_unit, t.unit) ->
+        ally_pull?(mode, t.unit, caster_unit) ->
           target_move(mode, t.unit, caster_unit, distance)
+
+        fetched?(effect, t.unit, caster_unit) ->
+          target_move(mode, t.unit, caster_unit, distance)
+
+        # (not one immune to crowd control: a script's `cc_immune`, Wrathbone; nor a gathering
+        # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577). A player's pet between
+        # two players counts as its owner (`Zone.Pets.with_owner_side/2`).
+        Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
+            not Map.get(t.unit, :cc_immune?, false) and Map.get(t.unit, :entity_type) != 5 and
+            (BezgelorWorld.Zone.Duels.hostile?(t.unit, caster_unit) or
+               BezgelorWorld.Pvp.Combat.hostile?(t.unit, caster_unit) or
+               Faction.units_hostile?(caster_unit, t.unit)) ->
+          cond do
+            Map.get(effect, :spellId) in @pulls_to_primary ->
+              pull_to_primary(t.unit, primary_target(targets, caster_unit))
+
+            mode == @move_ahead and Map.get(effect, :spellId) in @ahead_pulls ->
+              pull(t.unit, caster_unit, distance)
+
+            true ->
+              target_move(mode, t.unit, caster_unit, distance)
+          end
 
         true ->
           nil
@@ -662,6 +872,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp crit_procs(_d, _caster_unit, _target, _source), do: []
 
+  # A critical direct heal (not a tick of a heal over time): the healer's procs on a critical heal
+  # (Spell.Procs trigger 147: Spectral Shield, Burst Power, Hyper Shield).
+  defp heal_crit_procs(%{combat_result: 1}, %{direct?: true}, caster_unit, target, source),
+    do: [{:heal_crit, caster_unit.guid, target.guid, source}]
+
+  defp heal_crit_procs(_d, _heal, _caster_unit, _target, _source), do: []
+
   defp pick([], _random), do: nil
 
   defp pick(choices, random) do
@@ -686,19 +903,26 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @doc """
   Can `caster` heal `target`? Duel and team restrictions apply, but players
   may otherwise heal each other regardless of faction. Friendly creatures
-  such as the Combat Training Room's M.A.C. can receive health heals.
+  such as the Combat Training Room's M.A.C. can receive health heals. Players
+  cannot heal creatures spawned solely for another player.
+  A player's pet can heal itself and whom its owner can (`:heals_as`, `Zone.Pets.with_owner_power/2`).
   """
   @spec healable?(map(), map()) :: boolean()
   def healable?(target, caster) do
+    healer = Map.get(caster, :heals_as) || caster
+
+    # Check before AoeTargets ranks allies, so a private unit cannot take another ally's place.
+    visible = Unit.shown_to_caster?(target, healer)
+
     # Not a duel opponent, and a duellist only by itself (Zone.Duels).
-    not BezgelorWorld.Zone.Duels.hostile?(target, caster) and
+    visible and not BezgelorWorld.Zone.Duels.hostile?(target, caster) and
       not BezgelorWorld.Zone.Duels.interferes?(target, caster) and
-      not BezgelorWorld.Pvp.Combat.opposed?(target, caster) and
+      not BezgelorWorld.Pvp.Combat.opposed?(target, healer) and
       Map.get(target, :alive?, true) and (Map.get(target, :health, 1) || 0) > 0 and
       (target.guid == caster.guid or
          (Map.get(target, :type) in [:player, :creature] and
-            not Faction.can_attack?(Map.get(target, :faction, 166), Map.get(caster, :faction, 166))) or
-         (Map.get(target, :type) == :player and Map.get(caster, :type) == :player))
+            not Faction.can_attack?(Map.get(target, :faction, 166), Map.get(healer, :faction, 166))) or
+         (Map.get(target, :type) == :player and Map.get(healer, :type) == :player))
   end
 
   @doc "Check periodic shield and absorb eligibility without adding player resources to creatures."
@@ -712,8 +936,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   # ForcedMove dataBits00 is the kind of move (designed reading of how the
   # tables use it; dataBits01/02 the distance, 03 the time, 06 the arc height):
-  #   0, 1, 3 - along the caster's facing (Gate 0 blinks 20 m, Leap 3 and
-  #             Projected Spirit 3 jump, Restrictor 1)
+  #   0, 3    - along the caster's facing (Gate 0 blinks 20 m, Leap 3 and
+  #             Projected Spirit 3 jump)
+  #   1       - the caster backwards: the client's test spells 1120 and 1121 are
+  #             "Self Blink Forwards" (kind 0) and "Self Blink Backwards" (kind 1), and
+  #             the Medic's Restrictor (1) says "Blink backward" (GitHub #2911)
   #   4, 12   - away: the caster backwards (Tactical Retreat, Fade Out, Urgent
   #             Withdrawal), any other target away from the caster (the 1,767
   #             "damage and knockback" rows)
@@ -722,24 +949,26 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   #   8, 13   - a target pulled to the caster; the caster itself to its primary
   #             target (8 on the caster: Rip Blink to Target, Shadow Step,
   #             Burrowed Ambush, the creatures' lunging Bite and Strike)
-  # Others (5 knock-up, 11 trampoline, 2 warp) move nothing horizontally.
-  @move_forward [0, 1, 3]
+  # Kinds 6, 7, 11, 14 and 15 on a player are its own client's to fly (`lifts_player?/5`). The rest (2 warp,
+  # 5 knock-up, and those five and 0, 1 and, but for `@ahead_pulls`, 3 on another unit) move nothing here.
+  @move_forward [0, 3]
   @move_away [4, 12]
+  @self_back [1 | @move_away]
   @move_to [9, 10]
   @move_pull [8, 13]
   @stop_short 1.5
   @no_move 0.01
 
-  # A move forward of a hair's breadth moves nothing: the row turns its unit in place (Gromka's
+  # A blink or jump of a hair's breadth moves nothing: the row turns its unit in place (Gromka's
   # Fire Totems' Spin Left / Spin Right, 76211 / 76212, 0.000001 m; the housing Proto Hazards'
   # 0.001 m), and a move to where it stands would cut the turn short.
-  defp self_move(mode, _caster, distance, _target) when mode in @move_forward and abs(distance) < @no_move,
+  defp self_move(mode, _caster, distance, _target) when mode in [1 | @move_forward] and abs(distance) < @no_move,
     do: nil
 
   defp self_move(mode, caster, distance, _target) when mode in @move_forward,
     do: forward(caster.position, yaw(caster), distance)
 
-  defp self_move(mode, caster, distance, _target) when mode in @move_away,
+  defp self_move(mode, caster, distance, _target) when mode in @self_back,
     do: forward(caster.position, yaw(caster), -distance)
 
   # (onto a unit a script made untargetable, not short of it: a place to land with no body to stop at, Wrathbone's
@@ -770,6 +999,43 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     do: toward(target.position, caster.position, @stop_short)
 
   defp target_move(_mode, _target, _caster, _distance), do: nil
+
+  # A quest's hook brings the thing it is cast at, which is nobody's foe: the Grapply Hook (79640) and Gizmo's parts
+  # ("All Broke Up" 9958). The caster aims it at one unit, so nothing beside that is moved.
+  @fetching_spells [79_640]
+  @fetched [70_247, 70_248, 70_249]
+  defp fetched?(effect, unit, caster),
+    do:
+      Map.get(effect, :spellId) in @fetching_spells and Map.get(caster, :type) == :player and
+        Map.get(unit, :creature_id) in @fetched
+
+  # (whatever its faction: a group may hold both, and any player may heal any other; `healable?/2` leaves out duel
+  # and match opponents)
+  defp ally_pull?(mode, target, caster) do
+    (mode in @move_to or mode in @move_pull) and Map.get(caster, :type) == :player and
+      Map.get(target, :type) == :player and same_side?(caster, target) and healable?(target, caster)
+  end
+
+  # Two players of one group (a raid is one group too), or of one team in a battleground or an arena: a match
+  # puts its teams in no group (`Matching.Manager.match_group/2`).
+  defp same_side?(%{pvp_team: team}, %{pvp_team: team}) when team != nil, do: true
+
+  defp same_side?(%{character_id: caster_id}, %{character_id: target_id})
+       when is_integer(caster_id) and is_integer(target_id),
+       do: target_id in GroupManager.members(caster_id)
+
+  defp same_side?(_caster, _target), do: false
+
+  # Toward the caster, `distance` at most and never nearer than the stop of the other pulls.
+  defp pull(%{position: {x, _, z} = from}, %{position: {cx, _, cz} = to}, distance) do
+    apart = :math.sqrt((cx - x) * (cx - x) + (cz - z) * (cz - z))
+    toward(from, to, max(@stop_short, apart - distance))
+  end
+
+  # To the unit the cast was aimed at, short of it as the other pulls are; that unit stays where it is.
+  defp pull_to_primary(_unit, nil), do: nil
+  defp pull_to_primary(%{guid: guid}, %{guid: guid}), do: nil
+  defp pull_to_primary(unit, primary), do: toward(unit.position, primary.position, @stop_short)
 
   # A point `stop` short of `to`, coming from `from` (height of `to`).
   defp toward({fx, _fy, fz}, {tx, ty, tz}, stop) do

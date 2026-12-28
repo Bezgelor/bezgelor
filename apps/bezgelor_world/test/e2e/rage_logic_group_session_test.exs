@@ -104,6 +104,9 @@ defmodule BezgelorWorld.E2E.RageLogicGroupSessionTest do
     clients
   end
 
+  # A change of world gives the player's unit its other id.
+  defp same_player(guid), do: guid |> BezgelorCore.EntityId.character_id() |> BezgelorCore.EntityId.player()
+
   defp play(zone, clients, killer) do
     # The Positron: event 213, one objective, the vehicle choice.
     status(zone, @lobby, 781, :active)
@@ -111,6 +114,7 @@ defmodule BezgelorWorld.E2E.RageLogicGroupSessionTest do
     advance(zone, @lobby, 781)
     status(zone, @event, 783, :active)
     clients = teleported(clients, zone)
+    killer = same_player(killer)
 
     # The asteroid: the Ragebots stand on it from the start.
     for id <- [783, 1493, 1496, 1499, 4704], do: assert(GroupRun.objective_status(zone, @event, id) == :active)
@@ -151,6 +155,7 @@ defmodule BezgelorWorld.E2E.RageLogicGroupSessionTest do
     clients = gather(clients, 24_994)
     status(zone, @event, 790, :succeeded)
     clients = teleported(clients, zone)
+    killer = same_player(killer)
     wait_count(zone, 32_326, 1)
     clients = gather(clients, 51_033)
     status(zone, @event, 5107, :succeeded)

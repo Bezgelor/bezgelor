@@ -45,6 +45,19 @@ defmodule BezgelorWorld.RepairTest do
     assert [2, 5, 10] = Repair.repairable(model()) |> Enum.map(& &1.id)
   end
 
+  # GitHub #2923: a broken weapon or armour piece gives no stats, so repairing a worn one must
+  # refresh the wearer's properties (the handlers do when Inventory.equipment_changed?/1).
+  test "repairing a broken worn item changes the equipment; a worn item that only wore down doesn't" do
+    assert {:ok, repaired, _, _} = Repair.repair(model(), %{1 => 100}, 2)
+    assert Inventory.equipment_changed?(repaired)
+
+    assert {:ok, repaired, _, _} = Repair.repair(model(), %{1 => 100}, 5)
+    refute Inventory.equipment_changed?(repaired)
+
+    assert {:ok, repaired, _, _} = Repair.repair(model(), %{1 => 100}, 10)
+    refute Inventory.equipment_changed?(repaired)
+  end
+
   test "the repair-all cost is the sum of the client's per-item costs" do
     # chest at 0%: 19; sword at 50%: 11; bag chest at 40%: 0.25 * 0.6 * 75 = 11.25 -> 11
     assert Durability.repair_cost(@chest, 0) == 19

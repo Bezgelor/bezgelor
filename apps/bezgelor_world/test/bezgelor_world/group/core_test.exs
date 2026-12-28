@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Group.CoreTest do
     ServerGroupInviteResult,
     ServerGroupJoin,
     ServerGroupLeave,
+    ServerGroupMarkUnit,
     ServerGroupMemberAdd,
     ServerGroupMemberFlagsChanged,
     ServerGroupMemberStatUpdate,
@@ -63,6 +64,12 @@ defmodule BezgelorWorld.Group.CoreTest do
   end
 
   defp sent(out, cid, module), do: for({:send, ^cid, %^module{} = p} <- out, do: p)
+
+  # The role bits (Tank 0x20, Healer 0x40, DPS 0x80) of each member of a group.
+  defp role_flags(state, group_id) do
+    for {cid, m} <- state.groups[group_id].members, into: %{},
+        do: {cid, Bitwise.band(m.flags, 0xE0)}
+  end
 
   defp group_of_two do
     {s, _} = Core.invite(world(), @a, "bob", 0)
@@ -562,6 +569,56 @@ defmodule BezgelorWorld.Group.CoreTest do
       assert {_, []} = Core.add_to_group(s, 999, @c)
     end
 
+    test "the finder's roles become the members' role flags and everyone hears them" do
+      s = world([{@a, "Alice"}, {@b, "Bob"}, {@c, "Cara"}])
+      {s, group_id, out} = Core.form_group(s, [@a, @b, @c], @a, %{@a => 1, @b => 2, @c => 4})
+
+      assert role_flags(s, group_id) == %{@a => 0x20, @b => 0x40, @c => 0x80}
+
+      # Each of the three hears the flags of all three members.
+      for cid <- [@a, @b, @c] do
+        assert [_, _, _] = sent(out, cid, ServerGroupMemberFlagsChanged)
+      end
+    end
+
+    test "without roles (shiphands, PvP, no finder role) no role flag is set" do
+      s = world([{@a, "Alice"}, {@b, "Bob"}])
+      {s, group_id, out} = Core.form_group(s, [@a, @b], @a)
+      assert role_flags(s, group_id) == %{@a => 0, @b => 0}
+      assert sent(out, @a, ServerGroupMemberFlagsChanged) == []
+
+      {s, group_id, _} = Core.form_group(world([{@a, "Alice"}]), [@a], @a, %{@a => 0})
+      assert role_flags(s, group_id) == %{@a => 0}
+    end
+
+    test "roles of a party that queued together are set on the existing group" do
+      s = group_of_two()
+      group_id = Core.group_of(s, @a)
+      s = online(s, @c, "Cara")
+      {s, ^group_id, _} = Core.form_group(s, [@a, @b, @c], @a, %{@a => 1, @b => 4, @c => 2})
+      assert role_flags(s, group_id) == %{@a => 0x20, @b => 0x80, @c => 0x40}
+    end
+
+    test "a replacement gets the role the finder gave it" do
+      s = world([{@a, "Alice"}, {@b, "Bob"}, {@c, "Cara"}, {@d, "Dave"}])
+      {s, group_id, _} = Core.form_group(s, [@a, @b, @c], @a, %{@a => 1, @b => 2, @c => 4})
+      {s, _} = Core.leave(s, @c, group_id, false)
+      {s, out} = Core.add_to_group(s, group_id, @d, 4)
+
+      assert role_flags(s, group_id) == %{@a => 0x20, @b => 0x40, @d => 0x80}
+      assert [_ | _] = sent(out, @a, ServerGroupMemberFlagsChanged)
+    end
+
+    test "a member can change the role by hand afterwards (Tank to DPS)" do
+      s = world([{@a, "Alice"}, {@b, "Bob"}])
+      {s, group_id, _} = Core.form_group(s, [@a, @b], @a, %{@a => 1, @b => 2})
+
+      # The client toggles the bits: tank off, DPS on.
+      {s, _} = Core.set_role(s, @a, group_id, @a, 0x20)
+      {s, _} = Core.set_role(s, @a, group_id, @a, 0x80)
+      assert role_flags(s, group_id) == %{@a => 0x80, @b => 0x40}
+    end
+
     test "group_info_of tells the finder who is in a group and who leads" do
       s = group_of_two()
       info = Core.group_info_of(s, @b)
@@ -639,6 +696,46 @@ defmodule BezgelorWorld.Group.CoreTest do
       {s, _} = Core.mentor(s, @a, group_id, @b)
       {_s, out} = Core.player_offline(s, @b)
       assert {:mentor_level, @a, nil} in out
+    end
+  end
+
+  describe "a member's unit has another id in the next world" do
+    test "the target marker it carries follows it, and both members are told" do
+      s = group_of_two()
+      {s, _} = Core.mark(s, @a, 3, 2001)
+      {s, _} = Core.player_online(s, @b, info("Bob", guid: 2001))
+      {s, out} = Core.player_online(s, @b, info("Bob", guid: 2002, world_id: 51))
+
+      group_id = Core.group_of(s, @a)
+      assert s.groups[group_id].markers == %{3 => 2002}
+
+      for cid <- [@a, @b] do
+        assert [%{group_id: ^group_id, marker: 3, unit_id: 2002}] = sent(out, cid, ServerGroupMarkUnit)
+      end
+    end
+
+    test "it follows as well when the member comes back on another connection" do
+      s = group_of_two()
+      {s, _} = Core.player_online(s, @b, info("Bob", guid: 2001))
+      {s, _} = Core.mark(s, @a, 3, 2001)
+      {s, _} = Core.player_offline(s, @b)
+      other = spawn_link(fn -> Process.sleep(:infinity) end)
+      {s, out} = Core.player_online(s, @b, info("Bob", guid: 2002, connection: other))
+
+      assert s.groups[Core.group_of(s, @a)].markers == %{3 => 2002}
+      assert [%{marker: 3, unit_id: 2002}] = sent(out, @a, ServerGroupMarkUnit)
+      # Their own client learns the markers from ServerGroupJoin.
+      assert sent(out, @b, ServerGroupMarkUnit) == []
+      assert [%{group: %{markers: [{3, 2002}]}}] = sent(out, @b, ServerGroupJoin)
+    end
+
+    test "without a marker on them, or on another unit, nothing is sent" do
+      s = group_of_two()
+      {s, _} = Core.mark(s, @a, 3, 9999)
+      {s, _} = Core.player_online(s, @b, info("Bob", guid: 2001))
+      {s, out} = Core.player_online(s, @b, info("Bob", guid: 2002, world_id: 51))
+      assert s.groups[Core.group_of(s, @a)].markers == %{3 => 9999}
+      assert sent(out, @a, ServerGroupMarkUnit) == []
     end
   end
 end

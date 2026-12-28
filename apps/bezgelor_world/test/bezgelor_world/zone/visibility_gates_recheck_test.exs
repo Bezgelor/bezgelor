@@ -178,6 +178,7 @@ defmodule BezgelorWorld.Zone.VisibilityGatesRecheckTest do
   defp quests_of({:all_completed, quests}), do: quests
   defp quests_of({:not, gate}), do: quests_of(gate)
   defp quests_of({:quest_held, quest}), do: [quest]
+  defp quests_of({:event_giver, _events, quests}), do: quests
   defp quests_of({_kind, quest, _index}), do: [quest]
 
   defp quests_of(id) when is_integer(id) do
