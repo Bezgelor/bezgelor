@@ -290,6 +290,83 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       refute run.(3, [6])
     end
 
+    # GitHub #3920: every wave of 3177 named the invisible "Grimwort - Base", the ground a Grimwort comes out of. The
+    # holdout waited for its death, no wave was ever cleared, and after four minutes the mission was lost.
+    test "no wave of any holdout has a unit the mission's players cannot kill" do
+      wrong =
+        for {mission, plan} <- all_holdouts(),
+            faction <- players_of(mission),
+            creature <- plan.waves |> Enum.flat_map(& &1.spawns) |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
+            why = cannot_be_killed(creature, faction),
+            do: {mission, creature, why}
+
+      assert wrong == []
+    end
+
+    test "who a holdout defends is on the players' side, and no boss is" do
+      for {mission, plan} <- all_holdouts(), creature <- plan.defend do
+        assert BezgelorWorld.CreatureProperties.faction(creature) != 1084, "holdout #{mission} defends its foe #{creature}"
+        refute creature in plan.boss or creature in plan.objects, "holdout #{mission}: #{creature}"
+      end
+
+      # They stood among the attackers, or their foes among them.
+      assert PathData.holdout(683).defend == [22_321, 22_322, 22_323]
+      assert PathData.holdout(1286).defend == [26_414, 26_414, 26_414]
+      assert PathData.holdout(1635).defend == [29_563] and PathData.holdout(1638).defend == [29_564]
+
+      for mission <- [2248, 2349] do
+        assert %{boss: [43_403], defend: [_, _, _]} = PathData.holdout(mission)
+      end
+    end
+
+    test "attackers tagged in lower case, or by the second of two missions in one tag, come too" do
+      sent = fn mission -> for %{spawns: spawns} <- PathData.holdout(mission).waves, {creature, _} <- spawns, uniq: true, do: creature end
+      assert Enum.all?([22_324, 30_189, 37_579, 37_580, 37_585], &(&1 in sent.(683)))
+      assert 37_283 in sent.(208) and 30_604 in sent.(893) and 36_937 in sent.(2079)
+      assert 39_780 in sent.(2339) and 39_781 in sent.(2339)
+      assert 13_498 in sent.(210) and 32_967 in sent.(1805)
+    end
+
+    test "Terrible Tremors and its twin send the same four waves, each from its own point, the Dracus last" do
+      [exiles, dominion] = for mission <- [3177, 3224], do: PathData.holdout(mission)
+      assert Enum.map(exiles.waves, & &1.spawns) == Enum.map(dominion.waves, & &1.spawns)
+      assert exiles.boss == [53_386] and Holdout.boss_wave?(exiles, 3)
+
+      for plan <- [exiles, dominion] do
+        assert plan.grounds == %{unit: 53_547, mark: 57_841, mark_ms: 6_000}
+        points = for w <- 0..3, do: Holdout.entrance(plan, w, plan.location.position)
+        assert length(Enum.uniq(points)) == 4
+        # WorldLocation2 41991 and 43020: the area the four lie in, 150 m.
+        for {x, _, z} <- points, {px, _, pz} = plan.location.position, do: assert(:math.sqrt((x - px) ** 2 + (z - pz) ** 2) < 60)
+      end
+    end
+
+    test "a Soldier's wave with no point comes in at a side of the beacon, each from another, on ground as high as it" do
+      plan = PathData.holdout(256)
+      place = {100.0, 5.0, 100.0}
+      sides = for w <- 0..7, do: Holdout.entrance(plan, w, place)
+      assert length(Enum.uniq(sides)) == 8
+      for {x, _, z} <- sides, do: assert_in_delta(:math.sqrt((x - 100) ** 2 + (z - 100) ** 2), 20.0, 0.01)
+
+      # A cliff east of the beacon: no wave comes in up there.
+      cliff = fn x, _z -> if x > 100.5, do: 40.0, else: 5.0 end
+      for w <- 0..7, {x, _, _} = Holdout.entrance(plan, w, place, cliff), do: assert(x <= 100.5)
+      # Nothing level anywhere: the wave's own side.
+      assert Holdout.entrance(plan, 2, place, fn _, _ -> 90.0 end) == Holdout.entrance(plan, 2, place)
+    end
+
+    test "the pause after a wave is the measured one where a recording shows it, else 3 s" do
+      assert for(m <- [156, 1623, 1743, 3177], do: Holdout.clear_pause_ms(PathData.holdout(m))) == [4_500, 2_000, 2_600, 3_000]
+    end
+
+    test "before the first wave the window counts the whole event's time (no wave, as a quest's)" do
+      plan = PathData.holdout(156)
+      running = %{plan: plan, participants: MapSet.new([7]), wave: 0, mode: :initial_delay, started_at: 0, next_wave_at: 7_000, done: false}
+      ctx = BezgelorWorld.Script.Context.new(%{zone_id: 51, instance_id: 0}, {:path_holdout, 156}, nil, running, %{beacon: 99}, %{}, 2_000)
+
+      assert [{:packet, 7, %{wave_index: 0xFFFFFFFF, mode: 2}}] = BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+    end
+
     test "waves appear on a ring around the holdout" do
       for {x, _y, z} <- Holdout.positions({100.0, 5.0, 100.0}, 1, 4) do
         assert_in_delta :math.sqrt((x - 100) * (x - 100) + (z - 100) * (z - 100)), 20.0, 0.01
@@ -558,5 +635,31 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
   test "bits helper" do
     assert Missions.bit?(%{objective_flags: bsl(1, 3)}, 3)
     refute Missions.bit?(%{objective_flags: 0}, 0)
+  end
+
+  defp all_holdouts do
+    for row <- BezgelorData.Store.list(:path_missions), plan = PathData.holdout(row.id), do: {row.id, plan}
+  end
+
+  # The faction of the players who can have the mission (pathMissionFactionEnum: 1 Exile, 2 Dominion, 0 both).
+  defp players_of(mission) do
+    case Enum.find(BezgelorData.Store.list(:path_missions), &(&1.id == mission)).pathMissionFactionEnum do
+      1 -> [167]
+      2 -> [166]
+      _ -> [166, 167]
+    end
+  end
+
+  defp cannot_be_killed(creature, faction) do
+    {:ok, row} = BezgelorData.Store.get_creature_full(creature)
+    player = %{type: :player, faction: faction, reputation: %{}}
+    unit = %{type: :creature, faction: BezgelorWorld.CreatureProperties.faction(creature), creature_id: creature}
+
+    cond do
+      row.creature2DifficultyId == 0 -> :no_difficulty
+      row.creature2ArcheTypeId == 29 -> :an_object
+      not BezgelorWorld.Faction.units_hostile?(player, unit) -> :friendly
+      true -> nil
+    end
   end
 end

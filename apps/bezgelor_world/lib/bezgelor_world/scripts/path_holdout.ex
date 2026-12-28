@@ -46,10 +46,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * its plan can name spells an attacker casts on itself as its health falls (`at_health`);
     * the death of a boss its plan names in the last wave wins it (not a timed one), with other attackers alive or still to come: those
       alive are removed (`won_by_boss?/2`);
-    * the status before the first wave names no wave (`wave_index/1`);
     * its attackers can give up instead of dying (`yields` of the plan): one that does kneels, says so, turns friendly
       with its health back, walks off and is gone, and counts as beaten 10 s after it gave up (`@yield_steps`);
-    * the dead attackers stay as corpses when it ends (those a leaver's `body` names go `appear_ms` after a victory);
+    * the bodies a leaver's `body` names go `appear_ms` after a victory (the other dead attackers stay as corpses when it
+      ends, as a Soldier's do);
     * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or
       its place), those for a player's followers walking there from where the followers stood (the arg `defenders`); they
       can cast a spell at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran
@@ -132,6 +132,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   @emote_state 7
   # Upright.
   @stand_state 3
+  # The ground that opens under a player ("Terrible Tremors"): this long after a wave has come, and again as often while
+  # one of its attackers lives (ms; designed, no recording of the mission is known).
+  @ground_opens_ms 5_000
+  @ground_again_ms 15_000
   # One on its way has come at least this much nearer since the last look (m).
   @nearer 0.5
 
@@ -238,6 +242,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   defp defenders(%{defend_starter: true}, _position, _look, _from), do: [{:timer, :defenders_come, 1}]
+
+  # (a Soldier's at the client's places for them, where the data has them)
+  defp defenders(%{defend_places: [_ | _] = places} = plan, _position, _look, _from),
+    do: for({c, at} <- Enum.zip(plan.defend, places), do: {:spawn, c, at, own_level(%{tag: :defend, ground: true}, c)})
 
   defp defenders(plan, position, _look, _from),
     do:
@@ -858,7 +866,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         do: [{:set_flags, {:spawned, :wave}, %{passive: true}} | leash],
         else: leash
     else
-      []
+      # (a Soldier's come in up to 42 m from the beacon, 1286's, and a player may be on its far side)
+      [{:set_leash, {:spawned, :wave}, Holdout.leave_range() + Holdout.spawn_range()}]
     end
   end
 
@@ -1006,6 +1015,41 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
           end
         end)
       end
+    end
+  end
+
+  # The ground opens under one of the players while a wave lives: first the spell that says so on them, then, where they
+  # stand when it runs out, the unit that casts the circle (`BezgelorWorld.Scripts.PathHoldout.LivingGrounds`).
+  def on_timer(:ground_opens, _data, ctx) do
+    s = state(ctx)
+    lives? = Enum.any?(Context.spawned(ctx, :wave), &match?(%{alive?: true}, Context.creature(ctx, &1)))
+    players = for guid <- s.participants, match?(%{alive?: true}, Context.player(ctx, guid)), do: guid
+
+    if s.done or not lives? or players == [] do
+      :ok
+    else
+      %{mark: mark, mark_ms: ms} = s.plan.grounds
+      player = Enum.random(players)
+
+      [
+        {:visual, player, mark, as_target: ms},
+        {:timer, {:ground, player}, ms},
+        {:timer, :ground_opens, Holdout.scale(@ground_again_ms)}
+      ]
+    end
+  end
+
+  def on_timer({:ground, player}, _data, ctx) do
+    s = state(ctx)
+
+    case Context.player(ctx, player) do
+      %{alive?: true, position: at} when not s.done ->
+        if MapSet.member?(s.participants, player),
+          do: [{:spawn, s.plan.grounds.unit, at, %{tag: :ground, ground: true}}],
+          else: :ok
+
+      _ ->
+        :ok
     end
   end
 
@@ -1470,8 +1514,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         |> Enum.unzip()
 
       attackers = Holdout.draw_points(attackers)
-      entrance = Holdout.entrance(s.plan, row, s.position)
-      ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
+      entrance = Holdout.entrance(s.plan, row, s.position, ground(s.plan))
+      ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius())
 
       delay = Holdout.wave_delay_ms(s.plan, row)
 
@@ -1516,7 +1560,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       # The wave last: the window writes "Holdout starting!" for a status and "Incoming!" for a wave
       # (PathSoldierMissions.lua), and the recording of "Defend the Gate" shows "Incoming!" at every wave.
-      released = come ++ status(s, ctx) ++ next ++ scene ++ timer
+      released = come ++ status(s, ctx) ++ next ++ scene ++ ground_opens(s.plan) ++ timer
 
       # The last wave has no attacker (the data tags none for 11 of 97 holdouts) and no earlier one is
       # alive: nothing is left to kill, so no death will ever clear it. The holdout is won now, instead
@@ -1529,6 +1573,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       end
     end
   end
+
+  defp ground_opens(%{grounds: %{}}), do: [{:timer, :ground_opens, Holdout.scale(@ground_opens_ms)}]
+  defp ground_opens(_plan), do: []
+
+  # The height of the ground at a place of the holdout's world.
+  defp ground(%{location: %{world: world}}), do: fn x, z -> Terrain.height_at(world, x, z) end
+  defp ground(_plan), do: fn _x, _z -> nil end
 
   # From its record's point.
   defp spawn_attacker(s, creature, {_x, _y, _z} = point, _place) do
@@ -1768,10 +1819,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       {:signal, :map, {:quest_holdout_ended, objective}, {reason, MapSet.to_list(s.participants)}}
     ]
 
+  # (a Soldier's dead lie where they fell too, with their loot: "Conquer the Yeti" shows the boss's body after "VICTORY!")
   defp clean_up(_s, _reason),
     do: [
       {:stop_casting, {:alive, {:spawned, :wave}}},
-      {:despawn, {:spawned, :wave}},
+      {:despawn, {:alive, {:spawned, :wave}}},
+      {:despawn, {:spawned, :ground}},
       {:despawn, {:spawned, :defend}}
     ]
 
@@ -1832,10 +1885,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # the event's wave count, +0x90). For an event numbered from 0, the count in its place makes the last wave come one
   # early.
   #
-  # Before a quest holdout's first wave it is -1, no wave: the client then counts every wave (its
+  # Before the first wave it is -1, no wave: the client then counts every wave (its
   # comparison is unsigned) and its clock shows the whole event's time, "Next wave in: 2:59" running from
-  # the start, as the retail recording of "Defend the Gate" does. With 0 it would count down initialSpawnTime.
-  defp wave_index(%{wave: 0, plan: %{quest_id: _}}), do: 0xFFFFFFFF
+  # the start, as retail recordings do of a quest's ("Defend the Gate") and of the Soldiers' ("Conquer the Yeti" 156,
+  # 33, "Battlebot Brawl" 1053, "Training Exercise" 1623). With 0 it would count down initialSpawnTime.
+  defp wave_index(%{wave: 0}), do: 0xFFFFFFFF
   defp wave_index(s), do: Holdout.wave_number(s.plan, s.wave)
 
   defp offset({x, y, z}, d), do: {x + d, y, z}

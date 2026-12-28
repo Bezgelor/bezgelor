@@ -17,7 +17,8 @@ came from server scripts and spawn data. What this derives, and from what:
   pathMissionIdSoldier is the mission (reference: a client column); the
   attackers, bosses and defend units are the Creature2 rows whose designer
   description is tagged "M<mission id>" (derived: e.g. "Northern Wilds Holdout -
-  M33 - Bruiser"); the number of waves is the event's PathSoldierEventWave rows
+  M33 - Bruiser"), each in the part its own row gives it (part()): nobody a player
+  cannot kill is ever an attacker; the number of waves is the event's PathSoldierEventWave rows
   (reference); the wave composition is a guess (compose()): no stacking of
   the earlier waves; the first half sends the easy version of each kind (the
   creatures that share a name), the second half every kind: the harder
@@ -25,12 +26,10 @@ came from server scripts and spawn data. What this derives, and from what:
   all harder (they come last); each wave of a half starts where the last left
   off; 3 or 4 creatures a wave, a second boss in the wave before the
   last and the boss in the last. Some descriptions write
-  the tag in lower case ("m432 - ...", "Soldier m663 Creature - ..."); those
-  are read only for a mission the upper-case tag gives no attacker, and then a
-  creature of difficulty 0 is an object (663's drill, a thing the event shows,
-  not a foe). Where every upper-case attacker is the mission faction's own NPC
-  (662 "The East Wall": the Exile militia), those are allies, not attackers, and
-  the lower-case tag is read too. A holdout with no tag at all gets creatures only from
+  the tag in lower case ("m432 - ...", "Soldier m663 Creature - ..."), and one row
+  can name two missions ("M2337/2339"); both are read. An NPC of the mission
+  faction's own (662 "The East Wall": the Exile militia) is an ally, not an attacker.
+  A holdout with no tag at all gets creatures only from
   DESIGNED_ATTACKERS (guess).
 * scan targets (Scan 2, ScanChecklist 14, FieldStudy 20, SpecimenSurvey 23):
   creatures tagged "M<mission id>" (derived). When none are tagged, the archived
@@ -87,6 +86,26 @@ LOWER_TAG_DEFEND = re.compile(r"fuel tank", re.I)
 OWN_NPCS = {1: 171, 2: 170}
 # Faction2 1086 "Generic Soldier Faction - Friendly" and 1084 "... - Aggressive": the client's own sides of a holdout.
 SOLDIERS_FRIEND, SOLDIERS_FOE = 1086, 1084
+# The points the client has for a holdout (WorldLocation2, rows that no table names; their ids follow the beacon's or each
+# other, one metre in radius): the one each wave comes in at, and those of the people it defends. Which wave comes in at
+# which point is a guess (the order of the rows); a holdout with fewer points than waves starts them again.
+PLACES = {
+    683: {"waves": [13917, 13918, 13919], "defend": [13920, 13921, 13922]},
+    1286: {"waves": [19659, 19660, 19661], "defend": [19656, 19657, 19658]},
+    3177: {"waves": [41992, 41993, 41994, 41995]},
+    3224: {"waves": [43021, 43022, 43023, 43024]},
+}
+# One creature row for several people: 1286's "Protect the Freebots" has one Freebot Miner and three places.
+SEVERAL = {1286: {26414: 3}}
+# Units a mission has without their tag: 3224 is the Dominion's twin of 3177, whose tag stands on two of the four kinds
+# only. Jabbithole's users saw all four round both beacons (Datacube creatures 21710, 21734; reference).
+TWINS = {3224: [53384, 53385, 53386, 53547]}
+# The pause after a wave is dead, measured on recordings from the last death to "Incoming!" (docs/design/designed-values.md,
+# "Paths"); it differs from mission to mission, and the others have the designed one of BezgelorWorld.Path.Holdout.
+CLEAR_PAUSES = {156: 4500, 1623: 2000, 1743: 2600}
+# The ground that opens under a player: the invisible unit that casts, and the spell the player has before it does
+# (57841 "Living Grounds - Holdout Version 1 - M3177", whose DelayedSignal row runs 6 s; the unit casts 57840, "Version 2").
+GROUNDS = {mission: {"unit": 53547, "mark": 57841, "mark_ms": 6000} for mission in (3177, 3224)}
 # Creature2 archetype 29: an object.
 OBJECT_ARCHETYPE = 29
 # A mission's tag, also the second of two that share one ("M2337/2339 Junkyard Mauler").
@@ -249,17 +268,22 @@ def main(db_dir, out_dir):
         return {"id": w["ID"], "world": w["worldId"], "radius": round(w["radius"], 2),
                 "position": [round(w["position0"], 2), round(w["position1"], 2), round(w["position2"], 2)]}
 
+    def place(location):
+        w = locations[location]
+        return [round(w[f"position{i}"], 2) for i in range(3)]
+
     holdouts, scans = {}, {}
     for mid, m in sorted(missions.items()):
         ty = m["pathMissionTypeEnum"]
         if ty == 0 and m["objectId"] in events:
             e = events[m["objectId"]]
             own = OWN_NPCS.get(m["pathMissionFactionEnum"])
-            units = [c for c in dict.fromkeys(tagged[mid] + lower_tagged[mid]) if c not in beacons[mid]]
+            units = [c for c in dict.fromkeys(tagged[mid] + lower_tagged[mid] + TWINS.get(mid, [])) if c not in beacons[mid]]
             parts = {c: part(c2[c], own) for c in units}
             # (430's tank is an object by its row, and the supply its players guard)
             parts |= {c: "defend" for c in lower_tagged[mid] if LOWER_TAG_DEFEND.search(c2[c]["description"])}
             defend, objects, attackers = ([c for c in units if parts[c] == which] for which in ("defend", "object", "attacker"))
+            defend = [c for c in defend for _ in range(SEVERAL.get(mid, {}).get(c, 1))]
             creatures_provenance = "derived"
             if not attackers and mid in DESIGNED_ATTACKERS:
                 attackers = DESIGNED_ATTACKERS[mid]
@@ -274,6 +298,10 @@ def main(db_dir, out_dir):
             idx = sorted({w["waveIndex"] for w in waves[e["ID"]]}) or [0, 1, 2]
             plan = [{"wave": wi, "boss": bool(boss and wi == idx[-1]), "spawns": [[c, n] for c, n in sorted(comp.items())]}
                     for wi, comp in zip(idx, compose(trash, boss, minis, len(idx), name, c2))]
+            places = PLACES.get(mid, {})
+            for i, wave in enumerate(plan):
+                if places:
+                    wave["at"] = place(places["waves"][i % len(places["waves"])])
             holdouts[mid] = {
                 "event": e["ID"], "type": e["pathSoldierEventType"],
                 "type_name": EVENT_TYPES[e["pathSoldierEventType"]] if e["pathSoldierEventType"] < len(EVENT_TYPES) else "?",
@@ -286,6 +314,16 @@ def main(db_dir, out_dir):
                 "provenance": "guess",
                 "basis": HOLDOUT_BASIS,
             }
+            if "defend" in places:
+                holdouts[mid]["defend_places"] = [place(p) for p in places["defend"]]
+            if places:
+                holdouts[mid]["field_provenance"] |= {"places": "derived", "place_of_each_wave": "guess"}
+            if mid in CLEAR_PAUSES:
+                holdouts[mid]["clear_pause_ms"] = CLEAR_PAUSES[mid]
+                holdouts[mid]["field_provenance"]["clear_pause_ms"] = "reference"
+            if mid in GROUNDS:
+                holdouts[mid]["grounds"] = GROUNDS[mid]
+                holdouts[mid]["field_provenance"]["grounds"] = "derived"
         elif ty in (2, 14, 20, 23):
             ep = episodes.get(m["pathEpisodeId"])
             l = loc(m)

@@ -99,7 +99,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
     world_id = opts[:world_id] || 961_000 + System.unique_integer([:positive])
-    zone = start_zone(world_id: world_id, scripts: [{:map, [world_id], Spawner, nil}])
+    scripts = [{:map, [world_id], Spawner, nil} | Keyword.get(opts, :scripts, [])]
+    zone = start_zone(world_id: world_id, scripts: scripts)
     conn = connection()
 
     guid =
@@ -645,6 +646,135 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
             do: {Float.round(y * 1.0, 1), Float.round(h * 1.0, 1)}
 
       assert under == [], "attackers stand under the ground (y, terrain): #{inspect(under)}"
+    end
+  end
+
+  # GitHub #3920: every wave had the invisible ground the Grimwort comes out of among its attackers, and nobody could
+  # clear one.
+  describe "HOLDOUT: Terrible Tremors (3177, and its Dominion twin 3224)" do
+    @tremors 3177
+    @blighthaven 2227
+    @tremors_place {1412.99, -957.36, -4914.43}
+    @ground 53_547
+    @first_point {1409.37, -953.03, -4886.82}
+
+    defp tremors(id, mission \\ @tremors, place \\ @tremors_place, faction \\ 167) do
+      {zone, guid} =
+        start(0, id, @blighthaven,
+          position: place,
+          faction_id: faction,
+          level: 50,
+          scripts: [{:creature, @ground, BezgelorWorld.Scripts.PathHoldout.LivingGrounds, nil}]
+        )
+
+      Instance.path_mission(zone, guid, {:start_holdout, mission})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+      {zone, guid}
+    end
+
+    defp wave_units(zone, creatures) do
+      for c <- Instance.creatures_in_range(zone, @tremors_place, 80.0), c.entity.creature_id in creatures, do: c
+    end
+
+    for {mission, place, faction, id} <- [
+          {3177, {1412.99, -957.36, -4914.43}, 167, 9_103_177},
+          {3224, {1350.75, -965.31, -5176.09}, 166, 9_103_224}
+        ] do
+      test "#{mission}: every wave dead, the Dracus last, and it is won; the dead stay" do
+        place = unquote(Macro.escape(place))
+        {zone, guid} = tremors(unquote(id), unquote(mission), place, unquote(faction))
+
+        {ending, hit} =
+          fight(zone, guid, place, System.monotonic_time(:millisecond) + 60_000, [], MapSet.new(), [@ground, 52_647])
+
+        assert {_event, 9} = ending_reason(ending)
+        assert Enum.sort(for({creature, 50} <- hit, do: creature)) == [53_382, 53_383, 53_384, 53_385, 53_386]
+        assert %{completed: true} = await_mission(unquote(mission))
+        assert eventually(fn -> script(zone, "PathHoldout") == nil end, 2_000)
+
+        bodies = for c <- Instance.creatures_in_range(zone, place, 80.0), c.entity.creature_id == 53_386, do: c
+        assert [%{ai: %{state: :dead}}] = bodies
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "the first wave comes in together at the first of the client's four points" do
+      {zone, _guid} = tremors(9_103_178)
+      creatures = [53_382, 53_383, 53_384]
+      assert eventually(fn -> length(wave_units(zone, creatures)) == 3 end, 5_000)
+
+      {px, _, pz} = @first_point
+
+      for %{spawn_position: {x, _, z}} <- wave_units(zone, creatures) do
+        assert :math.sqrt((x - px) ** 2 + (z - pz) ** 2) <= 3.1
+      end
+    end
+
+    test "the ground opens under a player: their spell's 6 s, the circle, and a Grimwort where it catches them" do
+      # (the spell's own 6 s are not scaled: the holdout must last longer than that)
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
+      {zone, _guid} = tremors(9_103_179)
+      <<cast::little-32, _::binary>> = await_spell_start(57_841)
+      assert_receive {:sent, :server_spell_go, <<^cast::little-32, _::binary>>, _}, 500
+      assert wave_units(zone, [@ground]) == []
+
+      assert eventually(fn -> match?([_], wave_units(zone, [@ground])) end, 8_000)
+      _ = await_spell_start(57_840)
+      # (its place is the player's, who has not moved)
+      assert eventually(fn -> match?([_ | _], wave_units(zone, [52_647])) end, 3_000)
+      assert eventually(fn -> wave_units(zone, [52_647]) == [] end, 4_000)
+      assert eventually(fn -> wave_units(zone, [@ground]) == [] end, 4_000)
+
+      assert script(zone, "PathHoldout")
+      assert script_errors(zone) == []
+    end
+
+    test "lost by leaving, it can be begun again and won" do
+      {zone, guid} = tremors(9_103_180)
+      Instance.player_moved(zone, guid, {1700.0, -957.0, -4914.0}, nil)
+      assert {_event, 5} = ending_reason(await_packet(:server_path_soldier_holdout_end, 30_000))
+      assert eventually(fn -> script(zone, "PathHoldout") == nil end, 3_000)
+      assert eventually(fn -> wave_units(zone, [53_382, 53_383, 53_384, @ground]) == [] end, 3_000)
+
+      Instance.player_moved(zone, guid, @tremors_place, nil)
+      Instance.path_mission(zone, guid, {:start_holdout, @tremors})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      {ending, _hit} =
+        fight(zone, guid, @tremors_place, System.monotonic_time(:millisecond) + 60_000, [], MapSet.new(), [@ground, 52_647])
+
+      assert {_event, 9} = ending_reason(ending)
+    end
+  end
+
+  describe "who a Soldier's holdout defends stands at the client's places (#3920)" do
+    test "Insect Repellent (683): three wounded researchers in their places, a swarm that attacks, and it is won" do
+      place = {6289.03, -900.28, -2210.09}
+      {zone, guid} = start(0, 9_100_683, @galeras, position: place, faction_id: 167, level: 20)
+      Instance.path_mission(zone, guid, {:start_holdout, 683})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+      wounded = [22_321, 22_322, 22_323]
+
+      stand = fn ->
+        for c <- Instance.creatures_in_range(zone, place, 40.0), c.entity.creature_id in wounded, {x, _, z} = c.entity.position, do: {c.entity.creature_id, round(x), round(z)}
+      end
+
+      assert eventually(fn -> length(stand.()) == 3 end, 3_000)
+      assert Enum.sort(stand.()) == [{22_321, 6287, -2217}, {22_322, 6281, -2210}, {22_323, 6295, -2215}]
+
+      {ending, hit} = fight(zone, guid, place, System.monotonic_time(:millisecond) + 60_000, [], MapSet.new(), wounded)
+      assert {_event, 9} = ending_reason(ending)
+      assert {37_585, 20} in hit
+    end
+
+    test "Mine, Freebot, Mine! (1286): three miners" do
+      place = {-1879.58, -901.94, -1782.84}
+      {zone, guid} = start(0, 9_101_286, 36, position: place, faction_id: 166, level: 16)
+      Instance.path_mission(zone, guid, {:start_holdout, 1286})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      miners = fn -> for c <- Instance.creatures_in_range(zone, place, 40.0), c.entity.creature_id == 26_414, do: c.entity.position end
+      assert eventually(fn -> length(Enum.uniq(miners.())) == 3 end, 3_000)
     end
   end
 
