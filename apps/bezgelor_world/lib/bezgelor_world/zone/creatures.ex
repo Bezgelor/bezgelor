@@ -2921,7 +2921,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         before = creature_state.ai.state
         creature_state =
           creature_state
-          |> Map.drop([:next_emote_at, :emote_ends_at])
+          |> Map.drop([:next_emote_at, :emote_ends_at, :emote_for])
           |> CreatureRest.disturbed()
           |> recharge_armor(now)
 
@@ -3039,12 +3039,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp idle_tick(cs, creature_state, players, now, scan?) do
     cs
     |> idle_ai_tick(creature_state, players, now, scan?)
-    |> ambient_emote(creature_state.entity.guid, now)
+    |> ambient_emote(creature_state.entity.guid, players, now)
     |> rest(creature_state.entity.guid, now)
   end
 
   # An idle tick would leave this creature as it is: it stands (or is dead), does not look at the players, is
-  # not sparring, has no emote due and none to end (`idle_ai_tick/5` and `ambient_emote/3` would both do nothing).
+  # not sparring, has no emote due and none to end (`idle_ai_tick/5` and `ambient_emote/4` would both do nothing).
   defp quiet_idle?(%{ai: %{state: :dead}}, _scan?, _now), do: true
 
   defp quiet_idle?(%{ai: %{state: :idle} = ai} = c, scan?, now) do
@@ -3097,24 +3097,29 @@ defmodule BezgelorWorld.Zone.Creatures do
   # A creature out of combat plays its ambient emotes (BezgelorData.AmbientEmotes, scheduled by
   # BezgelorCore.AmbientEmotes) to whoever sees it. Not a scripted unit without the
   # `ambient_emotes` flag, a busy unit, one under crowd control, or a quest scene's (its pose is the scene).
-  defp ambient_emote(cs, guid, now) do
-    cs |> end_emote(guid, now) |> play_ambient_emote(guid, now)
+  # A gesture of our choice (an entry with `within`) is for the players that near, and only while the creature stands.
+  defp ambient_emote(cs, guid, players, now) do
+    cs |> end_emote(guid, now) |> play_ambient_emote(guid, players, now)
   end
 
   # The client holds an emote that changes the stand state until the stand state changes again: the creature is put
   # back to its idle one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
   defp end_emote(cs, guid, now) do
     case Map.get(cs.creatures, guid) do
+      # It began to fight this very tick: its combat stance has ended the emote, and the idle one would undo that.
+      %{ai: %{state: :combat}} ->
+        cs
+
       %{emote_ends_at: ends_at} = c when ends_at <= now ->
-        idle_stand_state(guid)
-        put(cs, Map.delete(c, :emote_ends_at))
+        idle_stand_state(guid, Map.get(c, :emote_for, :all))
+        put(cs, Map.drop(c, [:emote_ends_at, :emote_for]))
 
       _ ->
         cs
     end
   end
 
-  defp play_ambient_emote(cs, guid, now) do
+  defp play_ambient_emote(cs, guid, players, now) do
     with %{ai: %{state: state}, entity: %{creature_id: creature_id}} = c when state in [:idle, :patrol, :wandering] <-
            Map.get(cs.creatures, guid),
          # Not due yet: `AmbientEmotes.step/3` waits and keeps the time, whoever may emote.
@@ -3122,15 +3127,19 @@ defmodule BezgelorWorld.Zone.Creatures do
          %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id),
          true <- may_emote?(c, now),
          # One that walks about emotes when it stands: an emote sets its stand state, and it would slide along.
-         false <- state == :wandering and Map.has_key?(c, :wander) do
+         false <- state == :wandering and Map.has_key?(c, :wander),
+         true <- not Map.has_key?(entry, :within) or stands?(c, now) do
       {what, next_at} = BezgelorCore.AmbientEmotes.step(Map.get(c, :next_emote_at), gap, now)
 
+      watchers = if what == :play, do: watchers(entry, c, players), else: %{}
+
       c =
-        if what == :play do
-          play_emote(guid, BezgelorCore.AmbientEmotes.pick(entry))
-          Map.put(c, :emote_ends_at, now + BezgelorCore.AmbientEmotes.hold_ms(gap))
-        else
+        if watchers == %{} do
           c
+        else
+          play_emote(guid, BezgelorCore.AmbientEmotes.pick(entry), watchers)
+          c = Map.put(c, :emote_ends_at, now + BezgelorCore.AmbientEmotes.hold_ms(gap))
+          if watchers == :all, do: c, else: Map.put(c, :emote_for, watchers)
         end
 
       if next_at == Map.get(c, :next_emote_at) and what != :play,
@@ -3140,6 +3149,30 @@ defmodule BezgelorWorld.Zone.Creatures do
       _ -> cs
     end
   end
+
+  # Does it stand, with nothing else to do: no walk, no patrol, no move, no pose a script holds it in, no cast, and nobody
+  # who fought it (the loot tag)?
+  defp stands?(%{ai: %{state: :idle, patrol_enabled: false}} = c, now),
+    do:
+      Enum.all?([:move, :held_stand, :tag], &(Map.get(c, &1) == nil)) and
+        (Map.get(c, :casting_until) || now) <= now
+
+  defp stands?(_c, _now), do: false
+
+  # Who is shown an emote: everybody who has the creature, or for a gesture of our choice only the players near it (a map of their
+  # connections: in a crowd each viewer is looked up in it).
+  defp watchers(%{within: within}, %{entity: %{position: {x, y, z}}}, players) do
+    for {_guid, %{position: {px, py, pz}, connection: pid}} <- players,
+        is_pid(pid),
+        (px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2 <= within * within,
+        into: %{},
+        do: {pid, true}
+  end
+
+  defp watchers(_entry, _c, _players), do: :all
+
+  defp watching(guid, :all), do: CreatureViewers.viewers(guid)
+  defp watching(guid, pids), do: Enum.filter(CreatureViewers.viewers(guid), &is_map_key(pids, &1))
 
   # The mode a creature moves and falls in (`CreatureMovement.path_commands/3`).
   defp mode(creature_state), do: ServerEntityCreate.movement_mode(creature_state)
@@ -3184,7 +3217,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # Silent: no chat line for the emote.
-  defp play_emote(guid, emote_id) do
+  defp play_emote(guid, emote_id, watchers) do
     packet = %BezgelorProtocol.Packets.World.ServerEmote{
       emotes_id: emote_id,
       seed: :rand.uniform(0xFFFFFFFF),
@@ -3196,21 +3229,21 @@ defmodule BezgelorWorld.Zone.Creatures do
     {:ok, writer} = BezgelorProtocol.Packets.World.ServerEmote.write(packet, BezgelorProtocol.PacketWriter.new())
     data = BezgelorProtocol.PacketWriter.to_binary(writer)
 
-    for pid <- CreatureViewers.viewers(guid),
+    for pid <- watching(guid, watchers),
         do: BezgelorProtocol.Connection.send_packet(pid, :server_emote, data)
 
     :ok
   end
 
   # Back to State0, standing idle, and no emote (what `CreatureCombat.combat_stance/2` sends on leaving combat).
-  defp idle_stand_state(guid) do
+  defp idle_stand_state(guid, watchers) do
     alias BezgelorProtocol.Packets.World.ServerEntityStandState
 
     packet = %ServerEntityStandState{unit_id: guid, stand_state: ServerEntityStandState.state0(), emote_id: 0}
     {:ok, writer} = ServerEntityStandState.write(packet, BezgelorProtocol.PacketWriter.new())
     data = BezgelorProtocol.PacketWriter.to_binary(writer)
 
-    for pid <- CreatureViewers.viewers(guid),
+    for pid <- watching(guid, watchers),
         do: BezgelorProtocol.Connection.send_packet(pid, :server_entity_stand_state, data)
 
     :ok
