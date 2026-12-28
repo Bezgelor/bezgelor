@@ -100,6 +100,7 @@ BEGINNER_LEVEL, FIRST_MS, MOST_AT_FIRST = 6, 12_000, 0.80
 # Zone.CreatureAbilityRotation: when an ability first comes up (alone sooner, but not up to BEGINNER_LEVEL), the most a cooldown varies, the gap between two, how long
 # a Prime waits; Zone.CreatureCombat: from one swing to the next.
 FIRST_USE_MS, JITTER_MS, GAP_MS, PRIME_WAIT_MS, SWING_MS = (4_000, 8_000), 3_000, 5_000, 6_000, 2_500
+ALONE_FIRST_USE_MS = (2_000, 4_000)
 ROLLS = 200
 # As near as Zone.CreatureCombat @notice_range, at which a creature notices a player, two count as met together; `usually`:
 # at this share of the places it stands at.
@@ -271,7 +272,7 @@ class Spells(creature_damage.Model):
         return [(at + k * (e.get('tickTime') or 0), share)
                 for at, e, share in self.taken(cid, level, spell, player)['rows'] for k in range(self.ticks(e))]
 
-    def first_seconds(self, cid, level, abilities, player):
+    def first_seconds(self, cid, level, abilities, player, first_use=FIRST_USE_MS):
         """(on average, at worst): the share of the player's health the first FIRST_MS with this creature alone take when
         the player stands in everything. The world's rotation (Zone.CreatureAbilityRotation), ROLLS times with the same
         dice every run."""
@@ -282,7 +283,7 @@ class Spells(creature_damage.Model):
         dice, takes = random.Random(FIRST_MS), []
         for _ in range(ROLLS):
             now, last, whole = dice.randrange(1000), None, 0.0
-            ready = {s: wait + dice.randint(*FIRST_USE_MS) for s in abilities}
+            ready = {s: wait + dice.randint(*first_use) for s in abilities}
             while now < FIRST_MS:
                 up = [s for s in abilities if ready[s] <= now] if last is None or now - last >= GAP_MS else []
                 spell = min(up, key=ready.get, default=None)
@@ -294,13 +295,13 @@ class Spells(creature_damage.Model):
             takes.append(whole)
         return sum(takes) / ROLLS, max(takes)
 
-    def too_much_at_first(self, cid, abilities):
+    def too_much_at_first(self, cid, abilities, first_use=FIRST_USE_MS):
         """{spell: why} of the abilities a creature loses for the sake of a new player (BEGINNER_LEVEL)."""
         out, abilities = {}, list(abilities)
         low = self.creatures[cid]['minLevel'] or 1
         levels = range(low, min(max(self.creatures[cid]['maxLevel'] or 0, low), BEGINNER_LEVEL) + 1)
         while abilities and levels:
-            whole, _, level, player = max((self.first_seconds(cid, level, abilities, player)[0], -level, level, i)
+            whole, _, level, player = max((self.first_seconds(cid, level, abilities, player, first_use)[0], -level, level, i)
                                           for level in levels for i, player in enumerate(self.new_players(level)))
             if whole <= MOST_AT_FIRST:
                 break
@@ -493,7 +494,7 @@ def tables(db, data_dir):
     first = g.jload('creature_abilities.json')
     listed = {int(i): r for i, r in first['creatures'].items()}
     held = {int(i): {int(s) for s in spells_} for i, spells_ in first.get('held_back', {}).items()}
-    known = {i: spells.castable(r['abilities']) for i, r in listed.items() if r['source'] in RECORDED and i in rows}
+    known = {i: spells.castable(known_lists.recorded(r)) for i, r in listed.items() if r['source'] in RECORDED and i in rows}
     known = {i: s for i, s in known.items() if s}
     kits = Kits(creatures, known, {i for i in known if listed[i]['source'] in ('ours', 'both')}, spells, held)
     return kits, listed, pets

@@ -2,14 +2,14 @@ defmodule BezgelorData.CreatureAbilitiesTest do
   @moduledoc """
   The creature ability lists (`BezgelorData.CreatureAbilities`): the committed
   `creature_abilities.json`, merged from the archived Jabbithole lists and the
-  spells seen cast in captured traffic (which win), with designed overrides.
+  spells seen cast in captured traffic (which win; a page adds at most two), with designed overrides.
   """
   use ExUnit.Case, async: true
   @moduletag :no_client_data
 
   alias BezgelorData.CreatureAbilities
 
-  @record_keys ~w(abilities unwarned opens source provenance basis jabbithole_only)
+  @record_keys ~w(abilities unwarned opens source provenance basis jabbithole_only from_page)
 
   setup do
     dir = Path.join(System.tmp_dir!(), "creature_abilities_#{System.unique_integer([:positive])}")
@@ -106,7 +106,16 @@ defmodule BezgelorData.CreatureAbilitiesTest do
         assert CreatureAbilities.opens(String.to_integer(id)) == spell
       end
 
-      # Captured spells win: a page spell that was not captured is named, never cast.
+      # Captured spells win: of a page's others the creature casts at most two, by the rule that `from_page` and the
+      # basis name, and the rest is named, never cast.
+      if ids = rec["from_page"] do
+        assert rec["source"] == "both" and rec["provenance"] == "derived", "creature #{id}: from_page"
+        assert length(ids) in 1..2 and ids -- rec["abilities"] == [], "creature #{id}: from_page"
+        assert rec["abilities"] -- ids != [], "creature #{id}: nothing captured"
+        assert rec["basis"] =~ "Jabbithole page", "creature #{id}: from_page"
+        assert Enum.all?(ids, &(rec["basis"] =~ "#{&1}")), "creature #{id}: from_page"
+      end
+
       if ids = rec["jabbithole_only"] do
         assert rec["source"] == "both"
         assert ids -- rec["abilities"] == ids, "creature #{id}: casts a page-only spell"
@@ -142,11 +151,24 @@ defmodule BezgelorData.CreatureAbilitiesTest do
     refute Map.has_key?(creatures, "30321")
   end
 
-  test "a creature whose page and capture share nothing casts the captured spells" do
+  test "a captured creature casts what the capture holds, and the abilities with a telegraph its page adds" do
     creatures = shipped()["creatures"]
-    # Creature2 11948: the page lists four spells, the capture one other.
-    assert %{"abilities" => [47143], "source" => "both"} = creatures["11948"]
-    assert creatures["11948"]["jabbithole_only"] == [33251, 33252, 55632, 55633]
+    # Creature2 11948 (Yeti Frostclaw): the page lists two swings and two tiers of Claw Slam, the capture one other spell.
+    assert %{"abilities" => [47143, 55632], "source" => "both", "from_page" => [55632]} = creatures["11948"]
+    assert creatures["11948"]["jabbithole_only"] == [33251, 33252, 55633]
+
+    # The Northern Wilds yeti 51126: four captured animations, and the Ice Breath of its page, which the capture
+    # holds of the other yeti of its name.
+    assert %{"abilities" => [47143, 47144, 47145, 47146, 55635], "from_page" => [55635]} = creatures["51126"]
+    assert %{"abilities" => [55635]} = other = creatures["11945"]
+    refute Map.has_key?(other, "from_page")
+
+    # The generator's result: a new number is a change to look at (docs/design/designed-values.md names it too).
+    added = for {_id, %{"from_page" => ids}} <- creatures, do: length(ids)
+    assert {length(added), Enum.sum(added)} == {42, 53}
+
+    # A page that names spells of other bodies mixes several creatures: Squirg Zombie 24042.
+    refute Map.has_key?(creatures["24042"], "from_page")
   end
 
   test "no summoned pet is listed" do
