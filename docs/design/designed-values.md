@@ -14392,9 +14392,11 @@ messages; everything below is ours.
     Each comes in at one of five points, 38 to 40 m off (24328, 24330 to 24333), no two at the same one: derived.
   - The Raiders alone carry crates off (Spell4 35233) and drop them where they die; "Items left" goes to 2/3 11 s after wave 2 came
     and to 1/3 13.5 s after wave 3, the time there and back, so they leave where they came in: derived.
+  - A Raider does not strike back: one is alone with the player from 2:44:02 to 2:44:06.5, is hit and gives no blow: reference. The
+    recording does not show whether he had a crate by then; that one still on his way to a crate runs on as well: guess.
   - The dead are gone **6.4 s** after their death (four of them; the usual time is 30 s), and with the victory the beacon goes for the
     winner: reference. In 156 and 1572 it stays.
-  Status: reference and derived as said, guess (which wave uses which points). Where: `RECORDED`, `ITEMS`, `STANDS`, `PANELS`, `BODIES` and
+  Status: reference and derived as said, guess (which wave uses which points, and as said). Where: `RECORDED`, `ITEMS`, `STANDS`, `PANELS`, `BODIES` and
   `BEACON_GOES` of `tools/tbl_extractor/path_mission_targets.py`, `Scripts.PathHoldout.Thieves`.
 - **"Honey Hunters" (2079, both factions, Malgrave; 2026-12-28, #3920).** No recording is known. Three Barrels of Honey (36926) stand at
   WorldLocation2 29072 to 29074; the Sandswarm come in at 29075 to 29077, north, and the Collectors (36937, 42703) carry the
