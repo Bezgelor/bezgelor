@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   It walks only while it is idle and nobody has a use for it: not in a fight or evading, under crowd control,
   scripted, busy, casting, sparring, dead, playing an emote or tapped. One that was moved off its walks (a
-  push) stands until it is back on them. A player who targets, uses or casts on it stops it for 10 s (`hold/2`).
+  push) stands until it is back on them. A player who targets, talks to, uses or casts on it stops it for 10 s (`hold/2`).
 
   One at a post (a guard, a soldier: `post` in its entry) paces: its circle is short, it walks no faster than 2 m a
   second, and back at its post it turns to where it was captured looking (`at_post?/1`).

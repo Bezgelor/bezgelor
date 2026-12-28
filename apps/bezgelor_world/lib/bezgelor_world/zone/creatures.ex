@@ -2824,7 +2824,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     do: due.(cs.creatures, players, range, now)
 
   @doc """
-  A player turned to a creature (a click, a use, a cast at it): one that walks about stops where it is and stands
+  A player turned to a creature (a click, a talk, a use, a cast at it): one that walks about stops where it is and stands
   for a while (`CreatureWander.hold/2`). Any other unit is left alone.
   """
   @spec hold_wander(t(), term(), integer()) :: t()

@@ -141,9 +141,13 @@ defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a click stops it where it is, and so does a cast at it", %{zone: zone, guid: guid} do
+  test "a click stops it where it is, and so do a talk and a cast at it", %{
+    zone: zone,
+    guid: guid
+  } do
     for turn_to <- [
           fn -> Instance.set_target(zone, player_guid(), guid) end,
+          fn -> Instance.entity_interact(zone, player_guid(), guid) end,
           fn -> Instance.activate_unit(zone, player_guid(), guid, :plain) end,
           fn -> Instance.activate_unit(zone, player_guid(), guid, :cast) end,
           # (Relentless Strikes, far out of its range: the cast is refused, and it was still meant for it.)

@@ -2887,6 +2887,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # NexusForever ClientEntityInteractionHandler: objectives for a visible unit.
   def handle_cast({:entity_interact, guid, unit_id}, state) do
+    state = hold_wander(state, unit_id, now())
     log_reach(state, guid, unit_id, :interact)
 
     if kept_from?(state, guid, unit_id),
