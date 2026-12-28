@@ -1324,6 +1324,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp designed_credit?(_objective_id, _event), do: false
 
+  @doc "Does a setting of the server switch units of `objective_id` on and off (`@designed_credit_switches`)?"
+  @spec switched?(term()) :: boolean()
+  def switched?(objective_id), do: is_map_key(@designed_credit_switches, objective_id)
+
   defp designed_credit_on?(nil), do: true
   defp designed_credit_on?(switch), do: Application.get_env(:bezgelor_world, switch, true)
 

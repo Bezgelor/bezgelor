@@ -63,6 +63,10 @@ defmodule BezgelorWorld.Script.Registry do
   @spec owned_objective?(term()) :: boolean()
   def owned_objective?(objective_id), do: MapSet.member?(index().owned_objectives, objective_id)
 
+  @doc "Every objective a script does itself (`owned_objective?/1`)."
+  @spec owned_objectives() :: MapSet.t(non_neg_integer())
+  def owned_objectives, do: index().owned_objectives
+
   @doc """
   Is Creature2 `creature_id` a quest foe a script turns hostile itself (its `use` option `turns:`)? The general
   rule then leaves it as it is (`BezgelorWorld.Quest.Foes`).
