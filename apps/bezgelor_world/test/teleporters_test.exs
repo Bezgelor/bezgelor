@@ -502,6 +502,42 @@ defmodule BezgelorWorld.TeleportersTest do
       end
     end
 
+    # Issue 3940 ("Timely Observations", 7090 and 7091: "nothing appears in the quest area"): the lab's units stand 150 m
+    # under the quest's marker, and nothing led down. The client's directions send a player in the upper hall of Exo-Lab
+    # 729 (WorldZone 1803) to 26637 for places in the Kinetic Enhancement Lab, whose exit marker is 43408. The client's
+    # map has a teleport pod (PRP_Floor_Pod_Teleport_002) under each of the two markers.
+    test "the pad in the upper hall of Exo-Lab 729 carries a player into the Kinetic Enhancement Lab and back" do
+      pads = Teleporters.for_world(1658)
+      door = Teleporters.get("wl26637-wl43408:in")
+      assert door, "no pad from WorldLocation2 26637 (the upper hall) to 43408 (the lab)"
+      assert door.rule == "lab_floors" and door.provenance == "derived"
+
+      assert 1791 in zone_chain(door.to.world_zone),
+             "the arrival is not in the Kinetic Enhancement Lab (WorldZone 1791)"
+
+      {:ok, hall} = BezgelorProtocol.Teleport.world_location(26_637)
+      {:ok, lab} = BezgelorProtocol.Teleport.world_location(43_408)
+      assert close?(door.position, hall.position, 0.01)
+      assert close?(door.to.position, lab.position, 0.01)
+
+      {nil, state} = Teleporters.step(pads, offset(hall.position, 12.0), nil)
+      assert {%{id: "wl26637-wl43408:in"}, _} = Teleporters.step(pads, hall.position, state)
+
+      back = Teleporters.get(door.reverse)
+      assert close?(back.to.position, hall.position, 0.01)
+      {nil, state} = Teleporters.step(pads, lab.position, nil)
+      {nil, state} = Teleporters.step(pads, offset(lab.position, 12.0), state)
+      assert {%{id: "wl26637-wl43408:out"}, _} = Teleporters.step(pads, lab.position, state)
+    end
+
+    test "every quest of the Kinetic Enhancement Lab names its pads" do
+      # They'll Thank You Later, Eldan Eradication, Timely Observations and Extra Investigations, one per faction.
+      for quest <- [7075, 7076, 7077, 7078, 7090, 7091, 7100, 7101] do
+        ids = quest |> Teleporters.for_quest() |> Enum.map(& &1.id) |> Enum.sort()
+        assert {quest, ids} == {quest, ["wl26637-wl43408:in", "wl26637-wl43408:out"]}
+      end
+    end
+
     test "both factions' Opening Doors quests list both Genesis Chamber pads" do
       for quest <- [8869, 8870] do
         ids = Enum.map(Teleporters.for_quest(quest), & &1.id)
@@ -691,7 +727,9 @@ defmodule BezgelorWorld.TeleportersTest do
     test "the pad a player stood on in report 2394 (0.5 m from marker 22829) fires" do
       pads = Teleporters.for_world(22)
       {nil, state} = Teleporters.step(pads, {-5009.0, -1211.0, 576.4}, nil)
-      assert {%{id: "a37-chamber-east:return"}, _} = Teleporters.step(pads, {-5029.0, -1211.0, 576.4}, state)
+
+      assert {%{id: "a37-chamber-east:return"}, _} =
+               Teleporters.step(pads, {-5029.0, -1211.0, 576.4}, state)
     end
 
     test "they lead one way, are a guess, and name the likelier retail target" do
@@ -716,7 +754,12 @@ defmodule BezgelorWorld.TeleportersTest do
         assert {%{id: ^id}, _} = Teleporters.step(live, pos, state)
       end
 
-      Application.put_env(:bezgelor_world, :teleporters_off, Enum.map(@chamber_pads, &elem(&1, 0)))
+      Application.put_env(
+        :bezgelor_world,
+        :teleporters_off,
+        Enum.map(@chamber_pads, &elem(&1, 0))
+      )
+
       on_exit(fn -> Application.delete_env(:bezgelor_world, :teleporters_off) end)
       ids = Enum.map(Teleporters.for_world(22), & &1.id)
 
