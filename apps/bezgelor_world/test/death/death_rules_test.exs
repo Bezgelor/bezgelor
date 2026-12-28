@@ -170,5 +170,17 @@ defmodule BezgelorWorld.DeathRulesTest do
       assert Enum.map(exile, & &1.communicator_messages_id) == [3953]
       assert Enum.map(dominion, & &1.communicator_messages_id) == [3940]
     end
+
+    # GitHub #3907: Spigo's 243371, "Thanks, $(player.name).", came out as "Thanks, .".
+    test "a line that speaks to the player carries them, any other line nobody" do
+      player = %{guid: 7, name: "Ab", level: 50, race: 1, class: 2, faction: 167, path: 0}
+      lines = [{:text, 243_371, 27_647, %{}}, {:text, 656_103, 65_788, %{}}]
+
+      assert [%{actors: [%{token: "player", unit_id: 7, name: "Ab", class: 2, race: 1}]}, %{actors: []}] =
+               TalkingHeads.packets(lines, player)
+
+      # (without the unit, as a caller that only knows the faction)
+      assert [%{actors: []}, %{actors: []}] = TalkingHeads.packets(lines, %{faction: 167})
+    end
   end
 end
