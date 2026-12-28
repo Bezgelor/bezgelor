@@ -70,6 +70,8 @@ AXIOM_AT = wl(36880)
 ARRIVAL = 24962
 JH_BASIS = 'Jabbithole sightings of the normal mission (archived data, 2014-2017)'
 SPOT_BASIS = 'a spot of the ' + JH_BASIS + ', gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess'
+# A spot whose height has decimals hung in the air at its sighting's and has the floor's (shiphand_rage_logic_spots.py says how it was found).
+FLOOR_BASIS = '; the height is the floor\'s straight below the sighting, from the client\'s collision (derived)'
 # Axiom's Log (DatacubeVolume 16, seven entries, seven sightings): (phase, place). Which place holds which entry is a guess: in the order a
 # group passes them. (The sightings are whole metres; the log at -312 stands half a metre on, on its ledge: at z -74 the floor is 3.6 m under it.)
 LOGS = [(1, (-100, -688, 142)), (1, (364, -731, -82)), (2, (-34, -817, -32)), (2, (-60, -815, -171)), (2, (35, -807, 132)),
@@ -84,7 +86,8 @@ def facing(frm, to):
 def spots(phase, cid, places, towards, what):
     """One creature at each of the places picked from its sightings, facing where the group comes from."""
     for p in places:
-        b.add(phase, cid, p, facing(p, towards), basis='%s; Creature2 %d "%s" (derived); %s' % (what, cid, cname(cid), SPOT_BASIS), prov='reference')
+        basis = '%s; Creature2 %d "%s" (derived); %s' % (what, cid, cname(cid), SPOT_BASIS)
+        b.add(phase, cid, p, facing(p, towards), basis=basis + (FLOOR_BASIS if p[1] % 1 else ''), prov='reference')
 
 
 # Phase 0: the vehicles on the Positron (event 213). Phase 1: the asteroid's surface, which comes in when event 214 starts.

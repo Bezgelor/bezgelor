@@ -615,13 +615,13 @@
    "name": "Ragebot Swarmer",
    "position": [
     -177,
-    -700,
+    -704.56,
     38
    ],
    "yaw": 58.4,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32302 \"Ragebot Swarmer\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32302 \"Ragebot Swarmer\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -957,13 +957,13 @@
    "name": "Ragebot Swarmer",
    "position": [
     -78,
-    -722,
+    -724.5,
     -8
    ],
    "yaw": 82.7,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32302 \"Ragebot Swarmer\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32302 \"Ragebot Swarmer\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -1489,13 +1489,13 @@
    "name": "Ragebot Swarmer",
    "position": [
     0,
-    -704,
+    -707.56,
     21
    ],
    "yaw": 79.2,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32302 \"Ragebot Swarmer\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32302 \"Ragebot Swarmer\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2249,13 +2249,13 @@
    "name": "Ragebot Exterminator",
    "position": [
     -96,
-    -714,
+    -718.62,
     -52
    ],
    "yaw": 94.6,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32324 \"Ragebot Exterminator\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32324 \"Ragebot Exterminator\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2496,13 +2496,13 @@
    "name": "Ragebot Exterminator",
    "position": [
     133,
-    -691,
+    -696.44,
     -91
    ],
    "yaw": 97.3,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32324 \"Ragebot Exterminator\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32324 \"Ragebot Exterminator\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2591,13 +2591,13 @@
    "name": "Rage Defender",
    "position": [
     -168,
-    -706,
+    -710.38,
     -149
    ],
    "yaw": 131.2,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2610,13 +2610,13 @@
    "name": "Rage Defender",
    "position": [
     -167,
-    -705,
+    -708.31,
     -53
    ],
    "yaw": 97.5,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2667,13 +2667,13 @@
    "name": "Rage Defender",
    "position": [
     -107,
-    -698,
+    -699.69,
     -172
    ],
    "yaw": 125.6,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2743,13 +2743,13 @@
    "name": "Rage Defender",
    "position": [
     -44,
-    -701,
+    -704.5,
     -146
    ],
    "yaw": 113.5,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2762,13 +2762,13 @@
    "name": "Rage Defender",
    "position": [
     -20,
-    -711,
+    -715.38,
     -1
    ],
    "yaw": 82.8,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2781,13 +2781,13 @@
    "name": "Rage Defender",
    "position": [
     -11,
-    -704,
+    -707.44,
     -70
    ],
    "yaw": 96.8,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2800,13 +2800,13 @@
    "name": "Rage Defender",
    "position": [
     2,
-    -687,
+    -690.38,
     137
    ],
    "yaw": 60.0,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2857,13 +2857,13 @@
    "name": "Rage Defender",
    "position": [
     103,
-    -699,
+    -702.69,
     -93
    ],
    "yaw": 98.1,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2914,13 +2914,13 @@
    "name": "Rage Defender",
    "position": [
     159,
-    -701,
+    -703.75,
     39
    ],
    "yaw": 80.7,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -2952,13 +2952,13 @@
    "name": "Rage Defender",
    "position": [
     329,
-    -742,
+    -744.88,
     -41
    ],
    "yaw": 90.5,
    "phase": 1,
    "provenance": "reference",
-   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 783 (50, Script, TargetGroup 12644) (derived); Creature2 32322 \"Rage Defender\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -3373,13 +3373,13 @@
    "name": "Rage Scrapper",
    "position": [
     208,
-    -760,
+    -761.03,
     -103
    ],
    "yaw": -59.7,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43276 \"Rage Scrapper\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43276 \"Rage Scrapper\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -3544,13 +3544,13 @@
    "name": "Rage Scrapper",
    "position": [
     72,
-    -814,
+    -815.12,
     167
    ],
    "yaw": -27.4,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43276 \"Rage Scrapper\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43276 \"Rage Scrapper\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -3658,13 +3658,13 @@
    "name": "Rage Picker",
    "position": [
     -88,
-    -815,
+    -816.18,
     -139
    ],
    "yaw": -96.2,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43284 \"Rage Picker\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43284 \"Rage Picker\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -3848,13 +3848,13 @@
    "name": "Ragebot Enforcer",
    "position": [
     -16,
-    -815,
+    -816.02,
     -78
    ],
    "yaw": -83.0,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43273 \"Ragebot Enforcer\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 789 (20, KillEventUnit) (derived); Creature2 43273 \"Ragebot Enforcer\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 233,
    "faction2": 233
   },
@@ -4076,13 +4076,13 @@
    "name": "Ragebot Driller",
    "position": [
     -16,
-    -814,
+    -815.06,
     2
    ],
    "yaw": -64.7,
    "phase": 2,
    "provenance": "reference",
-   "basis": "Objective 1496 (3, optional, TargetGroup 12647) (derived); Creature2 32325 \"Ragebot Driller\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess",
+   "basis": "Objective 1496 (3, optional, TargetGroup 12647) (derived); Creature2 32325 \"Ragebot Driller\" (derived); a spot of the Jabbithole sightings of the normal mission (archived data, 2014-2017), gathered in clusters of 8 m (reference; tools/research/shiphand_rage_logic_spots.py); how many stand there is a guess; the height is the floor's straight below the sighting, from the client's collision (derived)",
    "faction1": 234,
    "faction2": 234
   },
