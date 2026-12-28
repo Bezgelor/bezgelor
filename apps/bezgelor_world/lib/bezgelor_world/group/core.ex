@@ -171,7 +171,10 @@ defmodule BezgelorWorld.Group.Core do
   (ServerGroupJoin) and the other members' stats (NexusForever
   PlayerLoggedInHandler). On a world change the group hears the member's new
   world (ServerGroupUpdatePlayerRealm, NexusForever CharacterDirtyRealm job).
-  Either way the zone learns its group (ServerEntityGroupAssociation).
+  Either way the zone learns its group (ServerEntityGroupAssociation), and the
+  next `flush/1` sends the others the member's stats and position: `report/3`
+  compares with what is stored here, so it never sees a change that came with
+  the entry (NexusForever marks every value it stores, `Character.SetStat`).
   """
   def player_online(state, cid, info) do
     previous = Map.get(state.players, cid)
@@ -179,10 +182,13 @@ defmodule BezgelorWorld.Group.Core do
     login? =
       previous == nil or previous[:online] != true or previous[:connection] != info[:connection]
 
+    # Not for a player without a group: `add_member/3` sends both when it joins.
+    grouped? = group_of(state, cid) != nil
+
     player =
       (previous || %{})
       |> Map.merge(info)
-      |> Map.merge(%{online: true, dirty_stats: false, dirty_position: false})
+      |> Map.merge(%{online: true, dirty_stats: grouped?, dirty_position: grouped?})
 
     state = %{
       state
