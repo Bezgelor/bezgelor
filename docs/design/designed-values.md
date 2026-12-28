@@ -16195,7 +16195,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
 
   A member is judged by the level they had before the kill, and a mentor by the level they mentor at. A run
   that scales its players down does not change the level they are judged by. A boosted player, a member for whom
-  the kill gives no experience and a bot are not paid and do not count.
+  the kill gives no experience and a bot are not paid and do not count. Enemies that others call during a
+  fight pay no renown (`@called_in_fights`); their experience is unchanged. Our own rule.
 
   A character earns 5,000 Renown a day in full from these kills in the open world; past that a kill pays a
   quarter, rounded down, at least 1. The kill that crosses the limit pays in full up to it and a quarter of the

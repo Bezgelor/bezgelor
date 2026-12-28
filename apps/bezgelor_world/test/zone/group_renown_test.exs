@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Account.Tier
   alias BezgelorWorld.Group.{Core, Manager}
+  alias BezgelorWorld.KillExperience
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Zone.{CreatureCombat, Instance}
@@ -26,6 +27,8 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   # Famished Boreal Snowstalker: Creature2Difficulty 4 (Challenger, weight 60).
   @snowstalker 11_441
   @difficulty 4
+  # Enslaved Probe, called during a fight in the Ruins of Kel Voreth.
+  @called 37_791
   @at {100.0, 10.0, 100.0}
   @quest 9_935
   # Regenerative Pulse (Spellslinger, Spell4Base): a direct heal on the most injured player it reaches.
@@ -375,6 +378,26 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     kill(zone, [a, b], creature: &Map.put(&1, :script_flags, %{no_experience: true}))
     assert renown(a.id) == 0
     assert renown(b.id) == 0
+  end
+
+  test "an enemy that others call during a fight gives experience as before and no renown" do
+    zone = open_zone()
+    a = join(zone, character!("renownCallA", 50))
+    b = join(zone, character!("renownCallB", 50))
+    group!(zone, [a, b])
+
+    {:ok, %{difficulty_id: difficulty}} = Store.get(:creatures, @called)
+    assert GroupRenown.amount(difficulty, 50, 2, false) > 0
+    assert KillExperience.gives?(@called, 50, 50, elem(zone, 0))
+
+    kill(zone, [a, b], creature_id: @called)
+    assert renown(a.id) == 0
+    assert renown(b.id) == 0
+
+    # The same two are paid for a creature nobody called.
+    kill(zone, [a, b])
+    assert renown(a.id) == 12
+    assert renown(b.id) == 12
   end
 
   test "a raid group in the open world: nothing" do

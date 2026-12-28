@@ -25,15 +25,42 @@ defmodule BezgelorWorld.Zone.GroupRenown do
 
   @currency_renown 2
 
+  # Enemies that others call during a fight: they pay no renown, their experience is as before.
+  @called_in_fights [
+    # Ruins of Kel Voreth: Blood Pit Skeleton, Kel Voreth Skeleton, Enslaved Probe (two rows)
+    50_998,
+    51_478,
+    37_791,
+    37_792,
+    # Sanctuary of the Swordmaiden: Corrupted Spiderling
+    43_946,
+    # The Siege of Tempest Refuge: Exile and Dominion Hellfire Probe
+    47_163,
+    47_164,
+    # Skullcano: Grim-Grim Spirit
+    39_833,
+    # War of the Wilds: Phantasmal Clone (two rows), Maimbot R4 (two rows), Umbra's and Shadovin's Decoy
+    44_269,
+    44_280,
+    25_887,
+    25_890,
+    52_607,
+    52_608
+  ]
+
   @doc """
   Pay group renown for a kill. `killer` is the player who struck the killing blow, `credited` the
   players `GroupHooks.credited/3` gave the kill to (cut to `state.player_info`) and `creature` the
   creature that died. A credited member took part when they are `killer`, hit the creature or
   healed or shielded somebody it fought; the others in the group count toward its size but not
-  toward the two who must have taken part. `state` is the zone as it stood before the kill gave
+  toward the two who must have taken part. An enemy that others call during a fight
+  (`@called_in_fights`) pays nobody. `state` is the zone as it stood before the kill gave
   anybody experience: a level gained by the kill does not count for it.
   """
   @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: :ok
+  def killed(_state, _killer, _credited, %Entity{creature_id: id}) when id in @called_in_fights,
+    do: :ok
+
   def killed(state, killer, credited, %Entity{creature_id: creature_id, guid: creature_guid} = creature) do
     creature_level = creature.level || 1
     dead = state.zone_creatures.creatures[creature_guid]
