@@ -818,6 +818,64 @@ defmodule BezgelorWorld.FieldKit.RequestsTest do
       assert BugReports.get(c.id).player_verdict == nil
     end
 
+    test "an open report of the player's own is withdrawn, and only that", %{
+      account: account,
+      character: character,
+      state: state
+    } do
+      open = fn account_id ->
+        {:ok, r} =
+          BugReports.create(%{
+            account_id: account_id,
+            source: "field_kit",
+            area: "other",
+            description: "x"
+          })
+
+        r
+      end
+
+      mine = open.(account.id)
+      id = mine.id
+      assert %{"data" => %{"ops" => %{"bug.withdraw" => true}}} = reply(state, "hello")
+
+      assert %{"data" => %{"reports" => [%{"id" => ^id, "withdrawable" => true}]}} =
+               reply(state, "bug.status")
+
+      for _press <- 1..2 do
+        assert %{
+                 "ok" => true,
+                 "data" => %{"report_id" => ^id, "status" => "withdrawn"},
+                 "lines" => [line, undo]
+               } =
+                 reply(state, "bug.withdraw", %{"report_id" => id})
+
+        assert line =~ "The team keeps a copy."
+        assert undo == "To bring it back: /c bug restore #{id}"
+      end
+
+      assert %{"data" => %{"reports" => []}} = reply(state, "bug.status")
+
+      decided = fixed_report(account, character)
+
+      assert %{"data" => %{"reports" => [%{"withdrawable" => false}]}} =
+               reply(state, "bug.status")
+
+      assert %{"error" => %{"code" => "failed", "reason" => "not_open"}} =
+               reply(state, "bug.withdraw", %{"report_id" => decided.id})
+
+      {other, _} = account_with_character()
+      theirs = open.(other.id)
+
+      assert %{"error" => %{"code" => "not_found"}} =
+               reply(state, "bug.withdraw", %{"report_id" => theirs.id})
+
+      assert BugReports.get(theirs.id).status == "received"
+
+      for bad <- [%{}, %{"report_id" => 0}, %{"report_id" => "1"}, %{"report_id" => 0x80000000}],
+          do: assert(%{"error" => %{"code" => "bad_request"}} = reply(state, "bug.withdraw", bad))
+    end
+
     test "the teleport behind Take me there is refused to a player, whatever the add-on sends", %{
       account: account,
       state: state

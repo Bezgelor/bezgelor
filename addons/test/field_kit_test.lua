@@ -538,7 +538,7 @@ local function connect(addon, gm, extra)
 			["bug.status"] = true, ["tp.next"] = gm, ["tp.quest"] = gm, ["tp.npc"] = gm, ["target.kill"] = false,
 			["death.revive"] = gm, ["character.level"] = gm, ["why.quest"] = true, ["why.target"] = true,
 			["known.quests"] = true, ["quest.where"] = true, ["bug.retest"] = true, ["bug.confirm"] = true,
-			["bug.reopen"] = true, ["client.error"] = true },
+			["bug.reopen"] = true, ["bug.withdraw"] = true, ["client.error"] = true },
 		bug = { areas = { { id = "quest", label = "Quest" }, { id = "npc", label = "NPC" },
 			{ id = "challenge", label = "Challenges" }, { id = "other", label = "Other" } },
 			issues = { { id = "didnt_count", label = "An objective didn't count" } }, max_description = 500 } }
@@ -1746,6 +1746,66 @@ tests["retest: a fixed report to check, Take me there, Works now, Still broken w
 	row.kids.NoteBox:SetText("Still 0 of 3.")
 	addon:OnRetestBroken(row.kids.BrokenBtn, row.kids.BrokenBtn)
 	check(lastRequest().op == "bug.reopen" and lastRequest().args.note == "Still 0 of 3.", "then bug.reopen with them")
+end
+
+-- My reports with an open report (41) and a fixed one (42), for an add-on whose server may know bug.withdraw.
+local function openAndFixed(bKnown)
+	local addon = load()
+	connect(addon, false)
+	addon.link.hello.ops["bug.withdraw"] = bKnown
+	addon:OnMyReports()
+	answer(lastOf("bug.status"), { reports = {
+		{ id = 41, summary = "Quest Reporting for Duty", quest_id = 3480, status = "filed", status_text = "with the developers", withdrawable = true },
+		{ id = 42, summary = "Housing", status = "fixed", status_text = "fixed, you confirmed it works", retest = "works", withdrawable = false } } })
+	answer(lastOf("bug.retest"), { tester = false, teleport = false, entries = {} })
+	local list = addon.wndBug:FindChild("ReportList")
+	return addon, list, rows(list, "RetestActions")
+end
+
+tests["delete: an open report's first press asks, Keep it closes the question, the second press withdraws it"] = function()
+	local addon, list, reports = openAndFixed(true)
+	local open, fixed = reports[1].kids, reports[2].kids
+	check(open.DeleteBtn.shown and not open.DeleteAsk.shown and not open.KeepBtn.shown, "Delete on the open report, no question yet")
+	check(not fixed.DeleteBtn.shown, "none on the fixed one")
+
+	local nSent, nHeight = #env.sent, reports[1].offsets[4]
+	addon:OnRetestDelete(open.DeleteBtn, open.DeleteBtn)
+	check(#env.sent == nSent, "the first press sends nothing")
+	check(open.DeleteAsk.shown and open.KeepBtn.shown and open.DeleteBtn.text == "Yes, delete", "it asks")
+	check(reports[1].offsets[4] > nHeight and open.DeleteAsk.offsets[4] < open.DeleteBtn.offsets[2], "the row grows for the question, above the buttons")
+	addon:OnRetestKeep(open.KeepBtn, open.KeepBtn)
+	check(not open.DeleteAsk.shown and open.DeleteBtn.text == "Delete" and reports[1].offsets[4] == nHeight, "Keep it closes the question")
+
+	addon:OnRetestDelete(open.DeleteBtn, open.DeleteBtn)
+	addon:OnRetestDelete(open.DeleteBtn, open.DeleteBtn)
+	check(lastRequest().op == "bug.withdraw" and lastRequest().args.report_id == 41, "the second press sends bug.withdraw")
+	check(open.DeleteBtn.enabled == false, "and the button waits for the answer")
+	reply({ report_id = 41, status = "withdrawn" }, { "Report 41 is removed from your list.", "To bring it back: /c bug restore 41" })
+	check(#rows(list, "RetestActions") == 1 and rows(list, "RetestActions")[1] == reports[2], "its row goes, the other stays")
+	check(texts(list):find("Report 41 is removed from your list.", 1, true), "and the server's words are shown")
+	check(rows(list, "ResultLine")[2].text:find("To bring it back: /c bug restore 41", 1, true), "the command on a line of its own")
+end
+
+tests["delete: a refusal is shown and the report stays; an older server gets no button"] = function()
+	local addon, list, reports = openAndFixed(true)
+	local open = reports[1].kids
+	addon:OnRetestDelete(open.DeleteBtn, open.DeleteBtn)
+	addon:OnRetestDelete(open.DeleteBtn, open.DeleteBtn)
+	serverSays({ v = 1, re = lastRequest().id, ok = false, error = { code = "failed", message = "That report is already fixed or closed, so it stays as it is." } })
+	check(#rows(list, "RetestActions") == 2 and open.DeleteBtn.enabled and not open.DeleteAsk.shown, "the report stays, the button works again")
+	check(texts(list):find("already fixed or closed", 1, true), "with the reason")
+
+	-- My reports read again while the answer is on its way: the new list keeps its row.
+	addon:OnRetestDelete(open.DeleteBtn, open.DeleteBtn)
+	addon:OnRetestDelete(open.DeleteBtn, open.DeleteBtn)
+	local pending = lastOf("bug.withdraw")
+	addon:OnMyReports()
+	answer(lastOf("bug.status"), { reports = { { id = 41, summary = "Housing", status = "filed", withdrawable = true } } })
+	answer(pending, { report_id = 41, status = "withdrawn" })
+	check(#rows(list, "RetestActions") == 1, "a late answer touches only the row it was for")
+
+	local _, _, older = openAndFixed(nil)
+	check(not older[1].kids.DeleteBtn.shown, "no Delete when the server does not offer bug.withdraw")
 end
 
 tests["retest: a tester gets Set it up (the server's plan) and Teleport there when the server allows it"] = function()
