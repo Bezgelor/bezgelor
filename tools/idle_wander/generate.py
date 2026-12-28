@@ -21,7 +21,8 @@ The server walks only these legs; nothing is looked up while it runs.
 Heavy: about 1 GB and more than an hour for all worlds. `--part` writes the units of the given worlds to a file of its own,
 `--merge` puts such files together. `--prune` needs no geometry: after a change that makes fewer units walk (a stricter rule, a
 unit that a script now names or that is gone) it takes those out of both files, and the walks that lead through them where they
-now stand, or through a designed unit that is new. `--check` needs no geometry: every unit choose.py picks now is in one of
+now stand, or through a designed unit that is new. When the units left in a camp are picked anew because of it, `--check`
+says so and `--add` looks at the new ones. `--check` needs no geometry: every unit choose.py picks now is in one of
 the two files, with the kind and circle it has now, and no other; else it exits 1. `--add` looks only at units choose.py
 picks now that are in neither file and keeps every row that is there: the new walkers keep off the old rows' places, and
 the old walks are settled against the new stands. It needs `--index` like the full run and is refused with `--world`,
@@ -60,8 +61,9 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'Units by world: [creature, home x, y, z, kind, evidence, circle in m, '
            '[x, y, z of each place, cm from home], [[from, to, [x, y, z of each bend, cm from home]]]]; place 0 is home. '
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
-           'and \'ours\' has no evidence: we chose it. `kinds`: the share of the time a kind was seen at home on archived '
-           'pages (kinds.json), and of how many units.')
+           'and \'ours\' has no evidence: we chose it. `kinds`: the share of a kind that was seen at home on archived '
+           'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
+           'walks (choose.py), and `home` is the median of the kinds that moved.')
 
 
 class Water:
@@ -343,7 +345,10 @@ def write(path, worlds, kinds):
     def figures_of(k):
         if k == choose.OURS:
             return {'home': choose.OURS_HOME, 'units': 0}
-        return {'home': max(figures[k]['home'], 0.0), 'units': figures[k]['units']}
+        home, units = max(figures[k]['home'], 0.0), figures[k]['units']
+        # Of a kind part of which stood only the others walk: those are home as seldom as the kinds that moved.
+        return {'home': home, 'units': units} if home < choose.MOVED else \
+            {'home': choose.OURS_HOME, 'stood': home, 'units': units}
 
     def kind_entry(k):
         if k == choose.OURS:

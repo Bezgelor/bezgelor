@@ -169,6 +169,64 @@ class Animals(unittest.TestCase):
         rules.named = {self.NAME: 1}
         self.assertEqual(rules.stands(seen), 'one of a kind (no figures of its own)')
 
+    def test_the_part_of_a_kind_that_moved_walks(self):
+        def rules(home, few=None, races=(0, 9)):
+            out = choose.Rules.__new__(choose.Rules)
+            out.kinds = {'names': {}, 'few': {'x': {'home': few, 'units': 2}} if few is not None else {},
+                         'races': {'5': {'home': home, 'units': 20}}}
+            out.races = {5: list(races)}
+            return out
+        one = {'creature': 1, 'name': 'X', 'race': 5}
+        for of, share in ((rules(0.2), 1), (rules(0.34), 1), (rules(0.35), 0.65), (rules(0.6), 0.4), (rules(0.79), 0.21),
+                          (rules(0.8), 0), (rules(1.0), 0),
+                          # Its name's own few sightings, when they were at home more often than its race.
+                          (rules(0.2, few=0.5), 0.5), (rules(0.6, few=0.1), 0.4), (rules(0.2, few=1.0), 0),
+                          # As many units of its race stood as moved.
+                          (rules(0.3, races=(9, 9)), 0.7), (rules(-0.1, races=(9, 9)), 1)):
+            self.assertAlmostEqual(of.share(one), share)
+
+    def test_who_keeps_its_place_although_part_of_its_kind_moved(self):
+        rules = choose.Rules.__new__(choose.Rules)
+        rules.table = {1: {'description': 'Boar'}, 2: {'description': 'Spider Burrow'}, 3: {'factionId': 170}}
+
+        def keeps(name, race=31, creature=1):
+            return rules.keeps({'creature': creature, 'name': name, 'race': race})
+        for name in ('Rockhound Burrower', 'Big Birther', 'Protostar Employee', 'Hoverboard Rocker', 'Scorchwing Feast'):
+            self.assertTrue(keeps(name), name)
+        for name in ('Undergrove Sporeling', 'Warpwood Splintertooth', 'Toxic Stumpkin', 'Shifty Stoneback', 'Nursery Defender'):
+            self.assertFalse(keeps(name), name)
+        self.assertTrue(keeps('Ice Blizzard', race=270))
+        self.assertTrue(keeps('Nightfang Weaver', race=149, creature=2))
+        # In the ranks, or fighting for a side; not its machines, nor the people of neither.
+        self.assertTrue(keeps('Radiant Sniper', race=76))
+        self.assertTrue(keeps('Dominion Basher', race=76, creature=3))
+        self.assertFalse(keeps('Collegium Researcher', race=76, creature=3))
+        self.assertFalse(keeps('Crimson Spiderbot', race=206, creature=3))
+        self.assertFalse(keeps('Bonerazer Bloodmauler', race=76))
+        # Busy at its spot: more than half of what it was seen to do is kneeling, lying hurt or the like, or it dances.
+        rules.plays = {1: [[42, 6], [43, 4]]}
+        self.assertTrue(keeps('Forge Laborer'))
+        rules.plays = {1: [[42, 5], [43, 5]]}
+        self.assertFalse(keeps('Forge Laborer'))
+        rules.table[1]['modelSequenceIdAnimationPriority00'] = 1480
+        self.assertTrue(keeps('Lopp Treasure Hunter'))
+
+    def test_a_camp_is_picked_evenly_and_always_the_same(self):
+        line = [{**unit(1, 10 * i, 0), 'name': 'X'} for i in range(20)]
+        far = [{**unit(1, 500 + 10 * i, 0), 'name': 'X'} for i in range(3)]
+        found = choose.camps([*far, *line[::-1]])
+        self.assertEqual(found, [line, far])
+        for share, least, most in ((0.5, 10, 10), (0.4, 8, 8), (0.25, 5, 5), (0.33, 6, 7)):
+            got = choose.picked(line, share)
+            self.assertEqual(got, choose.picked(line, share))
+            self.assertTrue(least <= len(got) <= most, (share, len(got)))
+            gaps = [b['position'][0] - a['position'][0] for a, b in zip(got, got[1:])]
+            self.assertLessEqual(max(gaps) - min(gaps), 10, share)
+
+    def test_a_camp_of_one_walks_as_often_as_its_share_says(self):
+        got = sum(len(choose.picked([{**unit(1, 60 * i, 0), 'name': 'X'}], 0.4)) for i in range(2000))
+        self.assertTrue(720 < got < 880, got)
+
     def test_the_list_holds_no_double_and_no_posted_or_held_name(self):
         seen = []
         for race, names in choose.ANIMALS.items():
@@ -274,6 +332,16 @@ class Kinds(unittest.TestCase):
             gen.write(path, {}, kinds)
             with open(path) as f:
                 self.assertEqual(json.load(f)['kinds'], {})
+
+    def test_of_a_kind_part_of_which_stood_the_walkers_are_home_as_seldom_as_those_that_moved(self):
+        kinds = {'names': {'a': {'home': 0.6, 'units': 9}, 'b': {'home': 0.2, 'units': 9}}, 'races': {}, 'source': 'test'}
+        rows = [[1, 0.0, 0.0, 0.0, k, 'name', 8, [100, 0, 0], [[0, 1, []]]] for k in ('a', 'b')]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'out.json')
+            gen.write(path, {'1': rows}, kinds)
+            with open(path) as f:
+                self.assertEqual(json.load(f)['kinds'], {'a': {'home': choose.OURS_HOME, 'stood': 0.6, 'units': 9},
+                                                         'b': {'home': 0.2, 'units': 9}})
 
     def test_the_reported_animal_walks_and_the_figures_are_shares(self):
         self.assertLess(self.kinds['names']['bloodstone oxian']['home'], choose.MOVED)
