@@ -14390,7 +14390,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Skymap", Spell4 39106, WorldLocation2 20092), and the Portal to Celestion (Creature2 32269, quest 6844) to the
   spot in Greenbough Glen (world 51, zone 1558, 883.349 -908.834 -3116.26, yaw -3.0928) chosen by the project: the
   saved position of a test character placed there on a test server (the quest's receiver location 23560, Glenview's
-  Bulwark, zone 1569, lay 158 m away in another zone; a designed value with no retail source, not a capture). The move is immediate, with no departure effect. Where:
+  Bulwark, zone 1569, lay 158 m away in another zone; a designed value with no retail source, not a capture). The portal
+  has a second entry with the same landing for a player who is not on the quest: the client offers it (its
+  `prerequisiteIdAnimState` 11752) also to one who has beaten the Firestorm Tank (achievement 1724). The way back (37049)
+  keeps its quest, because a player with neither would find no portal out of the Grove. The move is immediate, with no departure effect. Where:
   `apps/bezgelor_data/priv/data/objective_teleports.json`, `BezgelorWorld.ObjectiveTeleports`,
   `Zone.Instance` (`objective_teleports/4`, `exit_unit_activated/3`); logs `[Teleport]`. Status: derived
   (destinations from client data), designed (that these steps move the player, and when).

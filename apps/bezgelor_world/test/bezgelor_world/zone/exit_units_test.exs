@@ -74,6 +74,24 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
     assert location.position == {883.349, -908.834, -3116.26}
   end
 
+  # A player who beat the Firestorm Tank and never took The Path to Celestion, or dropped it: the client offers the
+  # portal, the yes went through and nothing happened.
+  test "the Portal to Celestion takes a player without The Path to Celestion to the same place",
+       %{id: id} do
+    zone = start_zone(world_id: 990, instance_id: 800_000 + System.unique_integer([:positive]))
+    at = {652.0, -957.6, -3287.0}
+    guid = enter(zone, connection(), id: id, position: at, character: [level: 6], health: 10_000)
+    collect_packets(200)
+
+    press(zone, guid, unit(zone, 32269, at))
+
+    assert_receive {:teleport_to, location}, 6_000
+    assert location.world_id == 51
+    assert location.world_zone == 1558
+    assert location.position == {883.349, -908.834, -3116.26}
+    refute_receive {:teleport_to, _}, 500
+  end
+
   # Production report 830: the Exile Hoverbike outside Woodhaven (Creature2 60247, A Visit to the Doctor 6659)
   # did nothing. Its activation (Spell4 70672) is a yes/no whose only effect is Activate; it now moves the
   # player to the end of the hoverbike's own spline (Spline2 20065), 13 m from the quest's receiver in
@@ -138,8 +156,8 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
       end
     end
 
-    # The Portal to Celestion takes only players with The Path to Celestion in their log; the way back
-    # has the same gate, so nobody arrives in Everstar Grove without a portal to return by.
+    # The client offers the Portal to Celestion only to a player on The Path to Celestion or one who has beaten the
+    # Firestorm Tank. The way back asks for the quest, so nobody arrives in Everstar Grove without a portal to return by.
     test "does not move a player who never took The Path to Celestion", %{id: id} do
       zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
 

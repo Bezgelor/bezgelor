@@ -237,6 +237,25 @@
    "derived": "the project placed a test character at the intended landing spot in Greenbough Glen (zone 1558) on a test server on 2026-11-30; the position and yaw are that character's saved position after logout. It replaces the quest's receiver WorldLocation 23560 (Glenview's Bulwark, zone 1569), 158 m away in another zone. A designed value: no retail capture or table gives the landing spot."
   },
   {
+   "creature": 32269,
+   "quest": null,
+   "note": "no quest gate: the client offers the portal (prerequisiteIdAnimState 11752, OR) to a player who has beaten the Firestorm Tank (achievement 1724) or is on The Path to Celestion 6844, so also to one who beat the tank and never took 6844 or dropped it; the way back (37049) keeps its quest, because a player with neither would find no portal to leave the Grove by",
+   "label": "Everstar Grove, the way out for anyone: the Portal to Celestion (a player on The Path to Celestion 6844 is moved by the entry above)",
+   "to": {
+    "world_id": 51,
+    "zone_id": 1558,
+    "position": [
+     883.349,
+     -908.834,
+     -3116.26
+    ],
+    "yaw": -177.2
+   },
+   "provenance": "guess",
+   "basis": "the landing of the quest's entry above, the same portal: chosen by the project, a designed value with no retail source: guess",
+   "derived": "the same place as the entry of The Path to Celestion 6844 above"
+  },
+  {
    "creature": 37049,
    "quest": 6844,
    "label": "The Path to Celestion, the way back: the Portal from Everstar Grove beside the Celestion arrival (world 51; its activation, Spell4 44214, is a yes/no whose effects are Activate and a RavelSignal only)",
