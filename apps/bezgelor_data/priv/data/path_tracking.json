@@ -1,5 +1,5 @@
 {
- "_comment": "The Explorer's TRACKING missions that can be played (PathMission type 18, BezgelorWorld.Path.Tracking). The client's tables give the rest: the start (the mission's worldLocation2Id00), how far behind the player may fall, how many clouds are needed and how long the traveler waits at the end (PathExplorerPowerMap). `creature_id` flies along `spline_id` (a client Spline2, which begins at the start) at `speed` m/s. `clouds` says what it leaves at a node with that event (Spline2Node eventId): `creature_id` for a player to touch, who then gets the Spell4 `spell_id`. `call` is a communicator line as the run starts (text and speaker), `stands_in` the unit that stands at the start and is out of the player's view during the run, `ride_back` the vehicle that takes the player from the end back to the start (a `taken_in_air` route of vehicle_routes.json). A mission without a row here cannot be started. Hand-written; designed values: docs/design/designed-values.md, \"Tracking missions\".",
+ "_comment": "The Explorer's TRACKING missions that can be played (PathMission type 18, BezgelorWorld.Path.Tracking). The client's tables give the rest: the start (the mission's worldLocation2Id00), how far behind the player may fall, how many clouds are needed and how long the traveler waits at the end (PathExplorerPowerMap). `creature_id` flies along `spline_id` (a client Spline2, which begins at the start) at `speed` m/s. `clouds` says what it leaves at a node with that event (Spline2Node eventId): `creature_id` for a player to touch, who then gets the Spell4 `spell_id`. `call` is a communicator line as the run starts (text and speaker), `ride_back` the vehicle that takes the player from the end back to the start (a `taken_in_air` route of vehicle_routes.json). A mission without a row here cannot be started. Hand-written; designed values: docs/design/designed-values.md, \"Tracking missions\".",
  "path_tracking": [
   {
    "mission_id": 1173,
@@ -42,9 +42,8 @@
    "speed": 9.0,
    "clouds": {"1": {"creature_id": 46045, "spell_id": 30963}},
    "call": {"text_id": 568443, "creature_id": 46050},
-   "stands_in": 60217,
    "provenance": "derived",
-   "basis": "Creatures and spell name mission 1097. 60217 is its Inactive Visual in Creature2, with visibility prerequisite 29884: shown only while the state of mission 1097 is not 3, taken here as hidden during a run. The speed is measured in a recording of June 2014 (https://www.youtube.com/watch?v=e8btAEdQDcI, off at 0:34.4, at the end 1:22.1), the nodes' 3 s of delay taken off; https://www.youtube.com/watch?v=w3iAEmMlyQw agrees."
+   "basis": "Creatures and spell name mission 1097. The speed is measured in a recording of June 2014 (https://www.youtube.com/watch?v=e8btAEdQDcI, off at 0:34.4, at the end 1:22.1), the nodes' 3 s of delay taken off; https://www.youtube.com/watch?v=w3iAEmMlyQw agrees."
   },
   {
    "mission_id": 1317,
@@ -56,6 +55,115 @@
    "ride_back": 26513,
    "provenance": "derived",
    "basis": "The creatures and Spell4 31978 name the mission or its place. The speed is measured in a recording of June 2014 (https://www.youtube.com/watch?v=ywHQNHC3WYc, off at 0:42.0, done at 1:41.8); https://www.youtube.com/watch?v=gE9OZbj79aU, partly at a higher speed, shows the wait at the end."
+  },
+  {
+   "mission_id": 1332,
+   "world_id": 22,
+   "creature_id": 39530,
+   "spline_id": 11925,
+   "speed": 7.0,
+   "clouds": {
+    "1": {"creature_id": 39542, "spell_id": 41505},
+    "2": {"creature_id": 39542, "spell_id": 41618}
+   },
+   "provenance": "guess",
+   "basis": "Creatures and spells name mission 1332. The speed is measured in a recording (https://www.youtube.com/watch?v=65pNgmBYjh4, off at 0:23.2, at the end 2:50.9). Guess: which of the two spells goes with which event (\"Buff 1\" and \"Buff 2\" in their names)."
+  },
+  {
+   "mission_id": 1690,
+   "world_id": 22,
+   "creature_id": 30789,
+   "spline_id": 9033,
+   "speed": 7.0,
+   "clouds": {"1": {"creature_id": 30788, "spell_id": 45609}},
+   "provenance": "derived",
+   "basis": "Creatures and spell name mission 1690. The speed is measured in a recording of June 2014 (https://www.youtube.com/watch?v=9M-feFrsYTY, off at 4:20.6, at the end 5:50.6)."
+  },
+  {
+   "mission_id": 1168,
+   "world_id": 22,
+   "creature_id": 47065,
+   "spline_id": 6923,
+   "speed": 9.0,
+   "clouds": {
+    "1": {"creature_id": 47064, "spell_id": 74851},
+    "2": {"creature_id": 47064, "spell_id": 74851}
+   },
+   "provenance": "guess",
+   "basis": "Creatures and spells name mission 1168; of its two spells 74851 is the later one, made with those of 1173 and 2099. Guess: that both events leave the same cloud, and the speed. No recording of this mission is known and no table has a speed; 9 m/s lies between the 7 m/s measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up, and the some 14 m/s of mission 3145 (https://www.youtube.com/watch?v=9M-feFrsYTY, 6:21 to 8:24), whose clouds do, as they do here."
+  },
+  {
+   "mission_id": 1508,
+   "world_id": 22,
+   "creature_id": 28232,
+   "spline_id": 7877,
+   "speed": 7.0,
+   "clouds": {
+    "1": {"creature_id": 28299, "spell_id": 32891},
+    "2": {"creature_id": 28299, "spell_id": 33241}
+   },
+   "provenance": "guess",
+   "basis": "The traveler and the spells name mission 1508, the cloud (28299) names the zone and the Explorer's power map. Guess: which of the two spells goes with which event, and the speed. No recording of this mission is known and no table has a speed; 7 m/s is what was measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up either."
+  },
+  {
+   "mission_id": 1600,
+   "world_id": 22,
+   "creature_id": 49500,
+   "spline_id": 15184,
+   "speed": 7.0,
+   "clouds": {"1": {"creature_id": 49501, "spell_id": 47482}},
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 1600. Guess: the speed. No recording of this mission is known and no table has a speed; 7 m/s is what was measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up either."
+  },
+  {
+   "mission_id": 1613,
+   "world_id": 22,
+   "creature_id": 49411,
+   "spline_id": 8083,
+   "speed": 7.0,
+   "clouds": {"10": {"creature_id": 49412, "spell_id": 47381}},
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 1613. Guess: the speed. No recording of this mission is known and no table has a speed; 7 m/s is what was measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up either."
+  },
+  {
+   "mission_id": 1124,
+   "world_id": 51,
+   "creature_id": 45893,
+   "spline_id": 6906,
+   "speed": 9.0,
+   "clouds": {"1": {"creature_id": 46008, "spell_id": 30963}},
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 1124. Guess: the speed. No recording of this mission is known and no table has a speed; 9 m/s was measured in 1097, which has the same spell, allowed distance and number of clouds needed."
+  },
+  {
+   "mission_id": 1963,
+   "world_id": 1061,
+   "creature_id": 42781,
+   "spline_id": 10669,
+   "speed": 9.0,
+   "clouds": {"1": {"creature_id": 35389, "spell_id": 39194}},
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 1963. Guess: the speed. No recording of this mission is known and no table has a speed; 9 m/s lies between the 7 m/s measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up, and the some 14 m/s of mission 3145 (https://www.youtube.com/watch?v=9M-feFrsYTY, 6:21 to 8:24), whose clouds do, as they do here."
+  },
+  {
+   "mission_id": 2099,
+   "world_id": 1061,
+   "creature_id": 43604,
+   "spline_id": 11111,
+   "speed": 9.0,
+   "clouds": {"1": {"creature_id": 43606, "spell_id": 74855}},
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 2099. Guess: the speed. No recording of this mission is known and no table has a speed; 9 m/s lies between the 7 m/s measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up, and the some 14 m/s of mission 3145 (https://www.youtube.com/watch?v=9M-feFrsYTY, 6:21 to 8:24), whose clouds do, as they do here."
+  },
+  {
+   "mission_id": 3163,
+   "world_id": 1061,
+   "creature_id": 53152,
+   "spline_id": 18949,
+   "speed": 9.0,
+   "clouds": {"1": {"creature_id": 53155, "spell_id": 56768}},
+   "provenance": "guess",
+   "basis": "Creatures and spell name mission 3163. Guess: the speed. No recording of this mission is known and no table has a speed; 9 m/s lies between the 7 m/s measured in missions 1332, 1690 and 1977, whose clouds do not speed the player up, and the some 14 m/s of mission 3145 (https://www.youtube.com/watch?v=9M-feFrsYTY, 6:21 to 8:24), whose clouds do, as they do here."
   }
  ]
 }

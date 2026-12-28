@@ -39,6 +39,8 @@ defmodule BezgelorWorld.Path.Tracking do
   @default_pause 496
   # `BezgelorCore.Spline`: timed by the nodes' own frameTime, here metres along the way.
   @by_table -1
+  # Timed by its length: a metre in a second, and the delays.
+  @by_length 1.0
   # Metres of a piece of the drawn curve.
   @piece 2.0
 
@@ -65,7 +67,6 @@ defmodule BezgelorWorld.Path.Tracking do
           clouds: [cloud()],
           fly_ms: non_neg_integer(),
           call: {pos_integer(), pos_integer()} | nil,
-          stands_in: pos_integer() | nil,
           ride_back: pos_integer() | nil
         }
 
@@ -107,12 +108,26 @@ defmodule BezgelorWorld.Path.Tracking do
          %{} = map <- PathData.row(:power_map, mission.objectId),
          {:ok, place} <- Store.get(:world_locations, mission.worldLocation2Id00),
          {:ok, %{nodes: nodes}} <- Store.get_spline(r["spline_id"]),
-         {:ok, spline} <- Taxi.spline(r["spline_id"], @by_table) do
+         {:ok, spline} <- spline(r["spline_id"]) do
       {:ok, build(r, mission, map, place, nodes, spline)}
     else
       _ -> :error
     end
   end
+
+  # The way with a metre taken as a second, as the nodes of these splines are timed. One whose times cannot be metres
+  # (6906 of 1124: 8.7 for 414 m) is timed by its length instead, the nodes' delays kept.
+  defp spline(id) do
+    with {:ok, by_table} <- Taxi.spline(id, @by_table),
+         {:ok, by_length} <- Taxi.spline(id, @by_length) do
+      if metres?(by_table, by_length), do: {:ok, by_table}, else: {:ok, by_length}
+    end
+  end
+
+  @doc "Do the table's times of a way count its metres (within a fifth of its length)?"
+  @spec metres?(Spline.t(), Spline.t()) :: boolean()
+  def metres?(by_table, by_length),
+    do: abs(by_table.cycle_ms - by_length.cycle_ms) <= by_length.cycle_ms / 5
 
   defp build(r, mission, map, place, nodes, spline) do
     stops = stops(nodes, spline, r["speed"])
@@ -132,7 +147,6 @@ defmodule BezgelorWorld.Path.Tracking do
       clouds: clouds(stops, r["clouds"]),
       fly_ms: List.last(stops).arrive,
       call: call(r["call"]),
-      stands_in: r["stands_in"],
       ride_back: r["ride_back"]
     }
   end

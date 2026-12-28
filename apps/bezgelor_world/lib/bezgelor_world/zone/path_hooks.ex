@@ -201,6 +201,14 @@ defmodule BezgelorWorld.Zone.PathHooks do
   defp forget_nodes(state, guid),
     do: put(state, %{hooks(state) | nodes: Map.delete(hooks(state).nodes, guid)})
 
+  @doc "A player took another path: who becomes an Explorer can start a TRACKING mission here."
+  def path_changed(state, _guid, same, same, _effect), do: state
+
+  def path_changed(state, guid, _old_path, _new_path, effect) do
+    key = {:map, PathTracking, {:path_tracking, state.zone_id}}
+    ScriptHooks.signal(state, key, {:path_tracking, :path_changed}, guid, effect)
+  end
+
   @doc "A player's quest log changed: public safety (Sheriff) quests completed."
   def quests_changed(state, guid, old_log, new_log, effect) do
     completed = completed_quests(new_log) -- completed_quests(old_log)
