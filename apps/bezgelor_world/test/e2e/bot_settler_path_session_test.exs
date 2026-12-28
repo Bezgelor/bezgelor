@@ -111,7 +111,7 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
 
     # Galeras' creatures are level 14 and 15 and stand beside the hubs' resources. A run reaches them at
     # their level; a level 3 character dies to the first two.
-    s = Bot.sweep_chat(s, "character level #{level}")
+    s = Bot.sweep_setup_chat(s, "character level #{level}")
     {s, _} = Bot.sweep_pump(s, 1_500)
     s = Bot.sweep_teleport(s, world, {x, y, z})
     {s, _} = Bot.sweep_pump(s, 1_500)

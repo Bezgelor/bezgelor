@@ -7948,6 +7948,10 @@ defmodule BezgelorWorld.DayOne.Bot do
   @doc false
   def sweep_chat(s, text), do: chat(s, text)
 
+  # A GM command that sets a run up (its level), allowed in strict mode too: see `setup_chat/2`.
+  @doc false
+  def sweep_setup_chat(s, text), do: setup_chat(s, text)
+
   @doc false
   def sweep_teleport(s, world, position), do: teleport(s, world, position)
 
