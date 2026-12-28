@@ -86,6 +86,12 @@ LOWER_TAG_DEFEND = re.compile(r"fuel tank", re.I)
 OWN_NPCS = {1: 171, 2: 170}
 # Faction2 1086 "Generic Soldier Faction - Friendly" and 1084 "... - Aggressive": the client's own sides of a holdout.
 SOLDIERS_FRIEND, SOLDIERS_FOE = 1086, 1084
+# Faction2 165, the parent of both player factions, and the level of Faction2Relationship from which a faction is a friend.
+PLAYERS, FRIENDLY = 165, 8
+# A unit whose faction the live servers did not take from its row, as Jabbithole's users saw it (Datacube creature 10802:
+# 23638 "Exile Warbot" fights round the beacon of 1009, as an Exile). In the row's faction, which is friendly to every player,
+# nobody could aim at it.
+LIVE_FACTIONS = {23638: 171}
 # The client's points of four holdouts, the only ones read so far (WorldLocation2, rows that no table names; their ids follow the beacon's or each
 # other, one metre in radius): the one each wave comes in at, and those of the people it defends. Which wave comes in at
 # which point is a guess (the order of the rows); a holdout with fewer points than waves starts them again.
@@ -170,6 +176,8 @@ def basis_of(mission):
         more.append(f"Places: WorldLocation2 {ids}; which wave has which is a guess.")
     if mission in GROUNDS:
         more.append("The ground: Spell4 57841 and 57840, described with M3177.")
+    if mission == 1009:
+        more.append("factions: Datacube creature 10802, seen round the beacon.")
     if mission in CLEAR_PAUSES:
         more.append(f"clear_pause_ms: read from the last death to the next wave's call in {PAUSE_SOURCES[mission]}.")
     return " ".join([HOLDOUT_BASIS] + more)
@@ -180,21 +188,40 @@ def tags(description):
     return {int(n) for first, more in TAG.findall(description or "") for n in [first] + re.findall(r"\d+", more)}
 
 
-def part(row, own=None):
+def friends_of_all(factions, relations):
+    """The factions friendly to every player: by a Faction2Relationship row of their own or of a parent, the nearest first."""
+    parent = {f["ID"]: f["faction2IdParent"] for f in factions}
+    level = {(r["factionId0"], r["factionId1"]): r["factionLevel"] for r in relations}
+    friends = set()
+    for faction in parent:
+        line, at = [], faction
+        while at and at not in line:
+            line.append(at)
+            at = parent.get(at)
+        known = [level[pair] for f in line for pair in ((f, PLAYERS), (PLAYERS, f)) if pair in level]
+        if known and known[0] >= FRIENDLY:
+            friends.add(faction)
+    return friends
+
+
+def part(row, own=None, friends=frozenset()):
     """What a tagged creature is in its holdout: "defend", "object" or "attacker".
 
     Its own row says it before the words of the description do. A unit of difficulty 0, of the object archetype or of the
     Soldiers' friendly faction is never an attacker: it is somebody the players protect, or a thing the event shows or uses
     (3177's "Grimwort - Base", the ground a Grimwort comes out of, whose death every wave of it waited for; 1743's
-    Research Data, which the thieves are after). Nor is one of the Soldiers' foes
+    Research Data, which the thieves are after). Nor is a unit
+    whose faction is a friend of every player (`friends`): the client lets nobody aim at it. They look on (2079's Protostar
+    Honey Hunter, 1336's Porcine Retrieval Specialist, 3077's Matron: Jabbithole's users saw the last two as friends without a
+    spell, and never the first), but for one that had another faction on the live servers (LIVE_FACTIONS). Nor is one of the Soldiers' foes
     ever protected (2248's Tanglevine Hag, "Defend Boss"), and a boss is no object (210's Augmented Greystone Ambusher)."""
-    text, faction = row["description"] or "", row["factionId"]
+    text, faction = row["description"] or "", LIVE_FACTIONS.get(row["ID"], row["factionId"])
     if DEFEND.search(text) and faction != SOLDIERS_FOE:
         return "defend"
     thing = not row["creature2DifficultyId"] or row["creature2ArcheTypeId"] == OBJECT_ARCHETYPE
     if faction == SOLDIERS_FRIEND and row["creature2DifficultyId"] and not OBJECT.search(text):
         return "defend"
-    if thing or faction in (SOLDIERS_FRIEND, own):
+    if thing or faction in (SOLDIERS_FRIEND, own) or faction in friends:
         return "object"
     return "object" if OBJECT.search(text) and not re.search(r"\bboss\b", text, re.I) else "attacker"
 
@@ -246,6 +273,7 @@ def main(db_dir, out_dir):
     t = lambda i: texts.get(str(i), "")
     c2 = {r["ID"]: r for r in tbl(db, "Creature2")}
     name = lambda cid: t(c2[cid]["localizedTextIdName"]) if cid in c2 else ""
+    friends = friends_of_all(tbl(db, "Faction2"), tbl(db, "Faction2Relationship"))
     missions = {m["ID"]: m for m in tbl(db, "PathMission")}
     episodes = {e["ID"]: e for e in tbl(db, "PathEpisode")}
     events = {e["ID"]: e for e in tbl(db, "PathSoldierEvent")}
@@ -300,7 +328,7 @@ def main(db_dir, out_dir):
             e = events[m["objectId"]]
             own = OWN_NPCS.get(m["pathMissionFactionEnum"])
             units = [c for c in dict.fromkeys(tagged[mid] + lower_tagged[mid] + TWINS.get(mid, [])) if c not in beacons[mid]]
-            parts = {c: part(c2[c], own) for c in units}
+            parts = {c: part(c2[c], own, friends) for c in units}
             # (430's tank is an object by its row, and the supply its players guard)
             parts |= {c: "defend" for c in lower_tagged[mid] if LOWER_TAG_DEFEND.search(c2[c]["description"])}
             defend, objects, attackers = ([c for c in units if parts[c] == which] for which in ("defend", "object", "attacker"))
@@ -335,6 +363,10 @@ def main(db_dir, out_dir):
                 "provenance": "guess",
                 "basis": basis_of(mid),
             }
+            live = {str(c): LIVE_FACTIONS[c] for c in attackers if c in LIVE_FACTIONS}
+            if live:
+                holdouts[mid]["factions"] = live
+                holdouts[mid]["field_provenance"]["factions"] = "reference"
             if "defend" in places:
                 holdouts[mid]["defend_places"] = [place(p) for p in places["defend"]]
             if places:

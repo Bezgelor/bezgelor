@@ -297,10 +297,22 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
         for {mission, plan} <- all_holdouts(),
             faction <- players_of(mission),
             creature <- plan.waves |> Enum.flat_map(& &1.spawns) |> Enum.map(&elem(&1, 0)) |> Enum.uniq(),
-            why = cannot_be_killed(creature, faction),
+            why = cannot_be_killed(creature, faction, plan),
             do: {mission, creature, why}
 
       assert wrong == []
+    end
+
+    test "who looks on as every player's friend is in no wave; one the live servers made a foe comes as that" do
+      for {mission, creature} <- [{2079, 42_729}, {1336, 26_624}, {3077, 49_467}] do
+        plan = PathData.holdout(mission)
+        assert creature in plan.objects
+        refute creature in plan.boss
+        for %{spawns: spawns} <- plan.waves, do: refute(List.keymember?(spawns, creature, 0))
+      end
+
+      # (by the faction of its row, 219, the client would let nobody aim at it)
+      assert %{boss: [23_638], factions: %{23_638 => 171}} = PathData.holdout(1009)
     end
 
     test "who a holdout defends is on the players' side, and no boss is" do
@@ -675,15 +687,18 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
     end
   end
 
-  defp cannot_be_killed(creature, faction) do
+  defp cannot_be_killed(creature, faction, plan) do
     {:ok, row} = BezgelorData.Store.get_creature_full(creature)
     player = %{type: :player, faction: faction, reputation: %{}}
-    unit = %{type: :creature, faction: BezgelorWorld.CreatureProperties.faction(creature), creature_id: creature}
+    own = plan.factions[creature] || BezgelorWorld.CreatureProperties.faction(creature)
+    unit = %{type: :creature, faction: own, creature_id: creature}
 
     cond do
       row.creature2DifficultyId == 0 -> :no_difficulty
       row.creature2ArcheTypeId == 29 -> :an_object
       not BezgelorWorld.Faction.units_hostile?(player, unit) -> :friendly
+      # (the client asks the relationship rows alone, not what a holdout sends)
+      BezgelorWorld.Faction.at_peace?(faction, %{}, %{unit | creature_id: nil}) -> :friendly_in_the_client
       true -> nil
     end
   end

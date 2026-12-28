@@ -356,7 +356,8 @@ defmodule BezgelorData.Paths do
   beacons, defend, objects, boss, waves: [%{wave, boss, spawns: [{creature, n}], one_of}],
   max_time_between_waves, max_event_time, initial_spawn_time}`, or nil. `one_of` holds the client's point the wave comes in
   at, where the data has one, `defend_places` those of the people it defends (in the order of `defend`), `clear_pause_ms`
-  the measured pause after a wave is dead (nil: designed), and `grounds` the ground that opens under a player: the unit
+  the measured pause after a wave is dead (nil: designed), `factions` the faction of an attacker that had another one than
+  its row's on the live servers, by creature, and `grounds` the ground that opens under a player: the unit
   that casts it and the spell (`mark`) the player has for `mark_ms` before (nil: none).
   """
   @spec holdout(non_neg_integer()) :: map() | nil
@@ -622,6 +623,7 @@ defmodule BezgelorData.Paths do
       boss: v["boss"],
       defend_places: Enum.map(v["defend_places"] || [], &point/1),
       clear_pause_ms: v["clear_pause_ms"],
+      factions: int_map(v["factions"]),
       grounds: grounds(v["grounds"]),
       waves:
         Enum.map(v["waves"], fn w ->

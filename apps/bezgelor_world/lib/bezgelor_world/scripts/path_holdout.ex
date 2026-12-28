@@ -1638,6 +1638,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> live_faction(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
+  # (a Soldier's that had another faction than its row's on the live servers)
+  defp live_faction(opts, creature, %{factions: factions}) when is_map_key(factions, creature),
+    do: Map.put(opts, :faction, factions[creature])
+
+  defp live_faction(opts, _creature, _plan), do: opts
+
   # The floor of a building, where a dead flyer comes to rest: the point's height, unless the terrain is there.
   defp floor_there(s, {x, y, z}) do
     world = Map.get(s.plan, :world)
@@ -1669,7 +1675,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # (`Faction.units_hostile?/2`, the rule combat uses; a holdout's waves are `kill_target?` so a neutral one
   # can be fought), so a wave of them could never be cleared and the holdout ended FailTimeOut. They are left out.
   defp attackable?(creature, s, ctx) do
-    case CreatureProperties.faction(creature) do
+    case Map.get(s.plan, :factions, %{})[creature] || CreatureProperties.faction(creature) do
       nil ->
         true
 

@@ -125,9 +125,11 @@ defmodule BezgelorWorld.FactionTest do
       assert Faction.kill_target?(73_499)
       # A Combat challenge's TargetGroup (Prehistoric Pumera, 219, Whitevale).
       assert Faction.kill_target?(19_968)
-      # A holdout's attacker (M2079 Protostar Honey Hunter, 219): the soldier must stop them.
-      assert Faction.kill_target?(42_729)
-      assert Faction.units_hostile?(@player, %{type: :creature, faction: 219, creature_id: 42_729})
+      # A holdout's attacker (M1009 Exile Warbot, 219 by its row): the soldier must stop it.
+      assert Faction.kill_target?(23_638)
+      # Not one who looks on as every player's friend (M2079 Protostar Honey Hunter, 219).
+      refute Faction.kill_target?(42_729)
+      refute Faction.units_hostile?(@player, %{type: :creature, faction: 219, creature_id: 42_729})
       # Not a thing of the same holdout (its Honeyhive, an object of difficulty 0).
       refute Faction.kill_target?(37_224)
     end

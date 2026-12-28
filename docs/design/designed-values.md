@@ -14323,6 +14323,14 @@ messages; everything below is ours.
   quest test island) and 435 (a test map) have no tag and no beacon and are
   left empty. Where: `tools/tbl_extractor/path_mission_targets.py`
   (`LOWER_TAG_DEFEND`, `DESIGNED_ATTACKERS`).
+- **Who looks on is no attacker** (2026-12-28, #3920): a tagged unit whose faction is friendly to every player by its
+  Faction2Relationship rows (level 8 or more towards 165, the parent of both player factions) is in no wave, for the client
+  lets nobody aim at it: the Protostar Honey Hunter 42729 of 2079, the Porcine Retrieval Specialist 26624 of 1336 and the Matron
+  49467 of 3077. Jabbithole's users saw the last two in those factions beside the beacon, without a spell (Datacube creatures
+  23619 and 17791), and never the first. They are not placed: where they stand and when is not known. The Exile Warbot 23638 of
+  1009 has such a faction in its row too, but was seen fighting round the beacon as an Exile, 171 (Datacube creature 10802), and
+  comes as that (`LIVE_FACTIONS`). Where: `friends_of_all/2` and `part/3` of `tools/tbl_extractor/path_mission_targets.py`.
+  Status: derived (who is no attacker), reference (1009's Warbot).
 - **Holdout rules:** timed kinds (Timed, TimedDefend, WhackAMoleTimed,
   StopTheThievesTimed) are won by lasting maxEventTime; the others by killing
   every wave (next wave at maxTimeBetweenWaves or a pause after a clear, whichever

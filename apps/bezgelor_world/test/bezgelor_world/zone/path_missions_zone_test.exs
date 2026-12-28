@@ -853,6 +853,17 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     end
   end
 
+  test "Mercenary Madness (1009): the Exile Warbot comes as an Exile, not as the friend its row makes it (#3920)" do
+    place = {-5798.3, -998.95, -68.98}
+    {zone, guid} = start(0, 9_101_009, 11, position: place, faction_id: 166, level: 50)
+    Instance.path_mission(zone, guid, {:start_holdout, 1009})
+    {ending, hit} = fight(zone, guid, place, System.monotonic_time(:millisecond) + 60_000)
+    assert {_event, 9} = ending_reason(ending)
+    assert List.keymember?(MapSet.to_list(hit), 23_638, 0)
+    bodies = for c <- Instance.creatures_in_range(zone, place, 60.0, true), c.entity.creature_id == 23_638, do: c.entity.faction
+    assert bodies == [171]
+  end
+
   describe "who a Soldier's holdout defends stands at the client's places (#3920)" do
     setup do
       Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
