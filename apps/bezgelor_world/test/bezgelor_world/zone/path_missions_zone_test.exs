@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   use BezgelorWorld.ScriptCase
 
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.BossWire
   alias BezgelorWorld.Path.MemoryStore
 
   @moduletag :path_missions
@@ -140,6 +141,54 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     case mission_update(data) do
       %{id: ^mission} = update -> update
       _ -> await_mission(mission, timeout)
+    end
+  end
+
+  # The Soldier throws the tool at `target` until the mission counts it: its next ServerPathMissionUpdate. Each unit
+  # deflects 5% of the attacks on it at base, and the client is shown a deflect entry for one. The throw itself then
+  # still runs its 15 s on the target, and the client lets no second one at it before that is over (the tool's target
+  # prerequisite 6718: not under 28564). So the Soldier throws again at its ServerSpellFinish, as a player does. A throw
+  # with no answer is never repeated, and a third deflect is not taken for bad luck: at 5% each, that is 1 in 8,000.
+  defp throw_until_counted(zone, guid, target, mission, spell4_id, n \\ 1) do
+    Instance.cast_objective_ability(zone, guid, %{
+      spell4_id: spell4_id,
+      target_id: target,
+      client_cast_id: 6 + n
+    })
+
+    case await_answer(mission, {guid, target, spell4_id, 0}) do
+      :deflected when n < 3 ->
+        await_packet(:server_spell_finish, 30_000)
+        throw_until_counted(zone, guid, target, mission, spell4_id, n + 1)
+
+      :deflected ->
+        flunk("#{n} throws in a row were deflected")
+
+      update ->
+        update
+    end
+  end
+
+  defp await_answer(mission, deflect) do
+    receive do
+      {:sent, opcode, data, verdict} ->
+        assert verdict == :ok, "#{opcode} rejected by the client: #{inspect(verdict)}"
+
+        cond do
+          opcode == :server_path_mission_update and match?(%{id: ^mission}, mission_update(data)) ->
+            mission_update(data)
+
+          opcode == :server_spell_cast_result ->
+            flunk("the throw was refused: #{Base.encode16(data)}")
+
+          deflect in BossWire.strikes([{opcode, data}]) ->
+            :deflected
+
+          true ->
+            await_answer(mission, deflect)
+        end
+    after
+      60_000 -> flunk("the throw had no answer within 60 s")
     end
   end
 
@@ -728,13 +777,9 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
           |> Map.put(:spawn_def, %{faction1: 219, faction2: 219, entity_type: 0})
         end)
 
-      Instance.cast_objective_ability(zone, guid, %{
-        spell4_id: 28_564,
-        target_id: burrow,
-        client_cast_id: 7
-      })
+      assert %{id: 1028, completed: false, flags: 1} =
+               throw_until_counted(zone, guid, burrow, 1028, 28_564)
 
-      assert %{id: 1028, completed: false, flags: 1} = await_mission(1028)
       assert MemoryStore.dump(id).missions[1028].objective_flags == 1
       assert (Instance.get_creature(zone, burrow) || %{entity: %{health: 0}}).entity.health == 0
     end
