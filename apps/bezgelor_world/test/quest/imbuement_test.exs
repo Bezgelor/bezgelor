@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
   alias BezgelorDb.{Accounts, Characters, Inventory, Realms, Repo}
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorWorld.{ItemProperties, Imbuements}
-  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.{Info, MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.PlayerQuests
 
   @item 12654
@@ -64,6 +64,17 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     assert reward > 0
     assert Imbuements.supported?(@quest)
     assert Imbuements.budgets(@item, 1) |> Map.fetch!(@crit_severity) > 0
+  end
+
+  test "an imbuement quest is one that an item asks for, not every quest of the category" do
+    for quest <- [@quest, 9281, 9296], do: assert(Imbuements.quest?(quest), "quest #{quest}")
+
+    # "A Sister Signal" of either side and "The Gauntlet Project", the story around them (GitHub #2448).
+    for quest <- [9270, 9277, 9204] do
+      {:ok, info} = Info.get(quest)
+      assert Info.field(info, :questCategoryId) == 62
+      refute Imbuements.quest?(quest), "quest #{quest}"
+    end
   end
 
   test "wearing the item gives its imbuement quest; without it nothing is given", ctx do
