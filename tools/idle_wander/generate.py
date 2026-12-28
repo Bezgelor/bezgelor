@@ -57,6 +57,7 @@ CLIMB = 4.0          # the most a place may lie above or below home
 WADE = 0.3
 OFF_FLOOR = (-0.6, 1.0)      # how far from its floor a unit that stands on it was captured
 LOWERED = 2.0        # over terrain up to so far: the client draws a unit in Walk mode on the terrain it is so much above
+SUNK = 0.5           # so far over the terrain may a walk on the ground go: over a curb or a step, for the client draws it on the terrain
 NARROW = 0.4         # one captured touching a wall may keep as near to it on its way, down to this
 FLIGHT = 7.0         # a flyer (choose.FLYER) hangs in the air up to so high over the floor it is checked above
 LOW = 2.5            # and comes down to so much over it on its flights, for a player on the ground to reach it
@@ -163,12 +164,23 @@ class Walks:
         result, path = self.scene.project([(a[0], a[2]), (b[0], b[2])], start_y=a[1], body=self.body)
         if result.status != 'clear' or abs(path[-1][1] - self.home[1]) > CLIMB or not self.clear(path):
             return None
-        if any(self.water.depth(*p) > WADE for p in (*path[::5], path[-1])):
+        if any(self.water.depth(*p) > WADE for p in (*path[::5], path[-1])) or self.sinks(path):
             return None
         way, home = self.flown(path), (self.home[0], self.home[1] + self.lift, self.home[2])
         if not self.others.free(home, way, self.width) or self.hostile and not self.others.quiet(home, way):
             return None
         return path
+
+    def sinks(self, path):
+        """Does it go over a rock, a stair or a floor so high that the client draws it in there, on the terrain below it?"""
+        import numpy as np
+        if self.lift:
+            return False
+        for p, column in zip(path, self.scene._support(np.array([(p[0], p[2]) for p in path], dtype=float), self.near, self.body)):
+            land = [h for h, source, _ in column if source == 0 and h <= p[1] + 0.05]
+            if land and p[1] - max(land) > SUNK:
+                return True
+        return False
 
     def flown(self, path):
         """The way as the unit goes it: over the floor for one that flies, down from its height at home to that of its places."""
@@ -209,6 +221,9 @@ class Raised(Walks):
     over the terrain: as on the ground, and every place is on one too. The way between them may cross the ground. Nothing sets
     it on its floor in the client, so its height follows it closely."""
     BEND = 0.05
+
+    def sinks(self, path):
+        return False
 
     def leg(self, a, b):
         path = super().leg(a, b)
