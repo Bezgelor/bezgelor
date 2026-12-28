@@ -72,6 +72,8 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
     # zone 1569, was 158 m away in another zone).
     assert location.world_zone == 1558
     assert location.position == {883.349, -908.834, -3116.26}
+    # The entry for anyone else does not move them a second time.
+    refute_receive {:teleport_to, _}, 500
   end
 
   # A player who beat the Firestorm Tank and never took The Path to Celestion, or dropped it: the client offers the
