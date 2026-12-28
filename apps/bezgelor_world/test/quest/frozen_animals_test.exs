@@ -156,7 +156,7 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     assert eventually(fn -> progress(b, @quest) == [1] end, 8_000)
   end
 
-  test "after a thaw the animal is still hidden when the player comes back and re-enters" do
+  test "a thawed animal stays away when the player walks off and back, and counts once also after a new login" do
     id = 75_300 + System.unique_integer([:positive])
     save(id, @quest)
     zone = zone51()
@@ -179,8 +179,15 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     assert MapSet.member?(Instance.hidden_units(zone, guid), jabbit)
 
     Instance.leave(zone, guid)
-    guid2 = enter(zone, conn(id + 1), id: id, position: {x + 3.0, y, z}, character: [level: 24])
-    assert eventually(fn -> MapSet.member?(Instance.hidden_units(zone, guid2), jabbit) end, 8_000)
+    c2 = conn(id + 1)
+    guid2 = enter(zone, c2, id: id, position: {x + 3.0, y, z}, character: [level: 24])
+    CreatureViewers.add(jabbit, c2)
+
+    # As every used unit it stands there again for one who logs in anew, frozen; thawed again it counts nothing.
+    cast_at(zone, guid2, @melter, jabbit)
+    assert await_for(id + 1, :server_spell_buff_remove, jabbit)
+    assert await_for(id + 1, :server_entity_destroy, jabbit)
+    assert progress(id, @quest) == [1]
   end
 
   test "the animal's create carries the standing spell again after its next life and at zone start" do
