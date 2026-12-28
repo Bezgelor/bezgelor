@@ -3866,7 +3866,8 @@ Within each area the most gameplay-relevant entries come first.
     eyes, 1.5 m above where they stand, may rise at most 0.5 m above it,
     sampled every metre. A unit more than 1 m under the terrain (a cave, a room
     under a hill) or a map without terrain counts as clear: only the terrain is
-    looked at, not buildings, props or water. A creature does not aggro across a
+    looked at, not buildings, props or water. A line over 400 m, twice the view
+    range, is sampled in 400 parts (`Sight` `@max_steps`). A creature does not aggro across a
     ridge; in reach without a line it closes in to 1 m (a stationary one stops,
     and gives the target up).
   - *Reach of a targeted hit*: the primary target of a cast between a player
