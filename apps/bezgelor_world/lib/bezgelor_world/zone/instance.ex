@@ -10967,6 +10967,8 @@ defmodule BezgelorWorld.Zone.Instance do
       :cc_rests,
       BezgelorWorld.Spell.DiminishingReturns.resting(Map.get(info, :cc_dr, %{}), at)
     )
+    # The share of its time the next Taunt and Detaunt on it keep (what their ServerSpellGo states).
+    |> Map.put(:cc_next, BezgelorWorld.Spell.DiminishingReturns.next(Map.get(info, :cc_dr, %{}), at))
     |> Map.put(:absorb, List.first(absorb_pools, 0))
     |> Map.put(:absorb_pools, absorb_pools)
     |> Map.put(:duel_opponent, info[:duel_opponent])
