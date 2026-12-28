@@ -10369,10 +10369,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # client's record of the spell there ends at once. A -1 kept the spell on the unit until removed,
   # which nothing removes: every foe Chill's hit (43609) took kept a "Chill" debuff, and the foe its
   # snare (43612) took showed two (#1784).
+  # An instant cooldown change (ModifySpellCooldown) gets 0 even beside a buff: with a time the client keeps the row on
+  # its list of lasting changes (0x14046b812), and so shortened the cooldowns that started during the buff, and a
+  # running recharge once for every copy of the buff. The buff keeps the time of its other rows.
   defp time_remaining(e, longest) do
     cond do
       Map.get(e, :time_remaining, -1) > 0 -> e.time_remaining
       BezgelorWorld.Spell.AuraEffects.lasting?(e.entry) -> -1
+      Map.get(e.entry, :effectType) == @effect_modify_spell_cooldown -> 0
       longest == :none -> 0
       longest > 0 -> longest
       true -> -1

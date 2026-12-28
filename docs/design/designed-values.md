@@ -632,6 +632,16 @@ Within each area the most gameplay-relevant entries come first.
   global cooldown IDs (0x14046a760). Where:
   `spell/cooldown_modifier.ex`, `spell/caster.ex` `modify_cooldowns/4`. Status:
   from the client (modes, selectors 0-2), derived (selector 3's columns).
+- **An instant cooldown change beside a buff** (a ModifySpellCooldown row with no
+  duration, in a spell whose other rows last) has a TimeRemaining of 0 in
+  ServerSpellGo. With the buff's time the client lists the row (0x14046b812): it
+  then changed the cooldowns that started during the buff too, and a running
+  recharge once for every copy of the buff (Neutralize: 4 s off Punish the second
+  time). With 0 it changes what runs, once, as the server does. The buff keeps the
+  time of its other rows. Read in the client's code and run in an emulator:
+  docs/research/2026-12-28-instant-cut-beside-buff.md. Where: `spell/caster.ex`
+  `time_remaining/2`. Status: from the client (what a time does), derived (that the
+  row acts once: the table gives it no duration).
 - **Shared cooldowns** start a separate timer for each Spell4
   spellCoolDownId00–02 group listed on an ability. Build 16042's routine at 0x14046b1e0
   starts Type 1 on the casting Spell4 and Type 2 on each group using the
