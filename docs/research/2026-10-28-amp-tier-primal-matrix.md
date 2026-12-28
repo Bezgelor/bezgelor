@@ -109,6 +109,17 @@ Action-set unlocks are also sold at 450 and 525 Elder Gems (Viktosak and Gigax).
 | 3.3.16 | Matrix stats are not reduced by level scaling | Not in client data (a design statement in S1) | None | **X** |
 | 3.3.17 | Client matrix window and its server messages (save, conversion, 0x6DF update) | The client's `PrimalMatrix` addon (`docs/community/lua-api/addons/PrimalMatrix.md`) expects an unnamed message 0x6DF | No such opcode in `bezgelor_protocol/opcode/table.ex`; no matrix handler | **N** |
 
+**Update, 2026-12-28 (#3273).** The board itself is built (`BezgelorData.PrimalMatrix`, `Zone.SpecHooks`): rows
+3.3.1, 3.3.2, 3.3.4, 3.3.5 (the property, not what it is compared with) and 3.3.16, and the save and update messages
+of 3.3.17. Read against the client's own code, two rows above change:
+
+* 3.3.3 is no difference. The 16 nodes of type 1 are the middles of the clusters, which the client only draws; the
+  other 120 can be bought 444 times in all, the post's number (460 less those 16).
+* 3.3.5 follows: 444 times 25 is 11,100 Heroism, the post's total.
+
+Kind 2 is an ability point and kind 3 an AMP point (the client's CodeEnumPrimalMatrixRewardType, 0x140c33d50). The
+essence exchange, the prime levels and what Heroism does are still not built.
+
 Note on 3.3.8: the post calls the 550 figure "recommended heroism" and the table calls the same number a Menace
 override. Which stat the matrix and the prime level compare against is not settled by what we hold.
 

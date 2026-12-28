@@ -139,7 +139,7 @@ defmodule BezgelorWorld.Ability.Persistence do
   end
 
   defp edit_patch(saved, before, edited, character, gadget) do
-    context = {character, edited.bonus_power, edited.bonus_tier_points, gadget}
+    context = {character, ActionSets.power_bonus(edited), ActionSets.tier_point_bonus(edited), gadget}
 
     sets =
       for {index, new_set} <- edited.sets,

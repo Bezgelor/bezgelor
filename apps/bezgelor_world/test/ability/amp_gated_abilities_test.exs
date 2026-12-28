@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Ability.AmpGatedAbilitiesTest do
     end
   end
 
-  test "rows gated by anything but an AMP (types 11 and 292, levels 31-50) are still not granted" do
+  test "no AMP opens a row gated by anything else (types 11 and 292: the Primal Matrix's abilities)" do
     others =
       for class <- @classes,
           entry <- Store.get_class_spell_levels(class),
@@ -103,6 +103,23 @@ defmodule BezgelorWorld.Ability.AmpGatedAbilitiesTest do
       # every AMP of the class, and then some
       amps = Enum.map(Store.eldan_augmentations_for_class(class), & &1.id)
       refute base in AbilityPackets.abilities(%{class: class, level: 50}, amps)
+    end
+  end
+
+  test "a Primal Matrix ability is granted once one of its three nodes is bought, to each class" do
+    first = [18, 28, 38]
+    second = [20, 30, 40]
+
+    for class <- @classes do
+      known = fn nodes -> AbilityPackets.abilities(%{class: class, level: 50, primal_matrix: Map.new(nodes, &{&1, 1})}, []) end
+      without = known.([])
+
+      assert [one] = known.([hd(first)]) -- without
+      assert [two] = known.([hd(second)]) -- without
+      assert one != two
+      for node <- first, do: assert(known.([node]) -- without == [one])
+      for node <- second, do: assert(known.([node]) -- without == [two])
+      assert Enum.sort(known.(first ++ second) -- without) == Enum.sort([one, two])
     end
   end
 
@@ -201,14 +218,16 @@ defmodule BezgelorWorld.Ability.AmpGatedAbilitiesTest do
       end
     end
 
-    test "rows gated by anything but an AMP (levels 31-50) are not listed" do
+    test "the Primal Matrix's abilities are listed locked too, at level 50" do
       for class <- @classes,
           entry <- Store.get_class_spell_levels(class),
           entry.prerequisiteId != 0,
           {:ok, %{prerequisiteTypeId0: type}} <- [Store.get_prerequisite(entry.prerequisiteId)],
           type != 227 do
         base = AbilityPackets.spell4_base(entry.spell4Id)
-        refute Enum.any?(book(%{class: class, level: 50}, []).spells, &(&1.spell4_base_id == base and &1.tier == 0))
+        listed? = fn level -> Enum.any?(book(%{class: class, level: level}, []).spells, &(&1.spell4_base_id == base and &1.tier == 0)) end
+        assert listed?.(50)
+        refute listed?.(49)
       end
     end
 

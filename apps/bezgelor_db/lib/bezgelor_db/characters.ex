@@ -381,6 +381,23 @@ defmodule BezgelorDb.Characters do
     end
   end
 
+  @doc """
+  Save a character's Primal Matrix nodes, `%{node_id => times}`, if the row still holds `old`: nodes are
+  only ever added, and a save from a stale copy must not lose any.
+  """
+  @spec save_primal_matrix(integer(), map(), map()) :: :ok | {:error, :stale}
+  def save_primal_matrix(character_id, old, new) do
+    old = Map.new(old, fn {id, count} -> {to_string(id), count} end)
+    new = Map.new(new, fn {id, count} -> {to_string(id), count} end)
+
+    query = where(Character, [c], c.id == ^character_id and c.primal_matrix == type(^old, :map))
+
+    case Repo.update_all(query, set: [primal_matrix: new]) do
+      {1, _} -> :ok
+      _ -> {:error, :stale}
+    end
+  end
+
   @doc "Add `seconds` of play to a character's total and current-level time played."
   @spec add_played(integer(), integer()) :: :ok
   def add_played(character_id, seconds) when is_integer(seconds) and seconds > 0 do

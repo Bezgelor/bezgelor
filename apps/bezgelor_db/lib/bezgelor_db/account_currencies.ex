@@ -120,6 +120,30 @@ defmodule BezgelorDb.AccountCurrencies do
 
   def subtract(_account_id, _currency_id, _amount, _reason, _opts), do: {:error, :invalid_amount}
 
+  @doc """
+  Take several currencies at once, `%{currency_id => amount}`, all or nothing. Returns the new balances.
+  `:write` runs in the same transaction, as for `subtract/5`.
+  """
+  @spec subtract_all(integer(), %{integer() => pos_integer()}, String.t(), keyword()) ::
+          {:ok, %{integer() => non_neg_integer()}} | {:error, :insufficient_funds | :write_failed}
+  def subtract_all(account_id, amounts, reason, opts \\ []) do
+    Repo.transaction(fn ->
+      # (always in the same order, so two spends of one account cannot lock each other out)
+      balances =
+        for {currency_id, amount} <- Enum.sort(amounts), into: %{} do
+          current = lock_balance(account_id, currency_id)
+          if current < amount, do: Repo.rollback(:insufficient_funds)
+          {currency_id, write(account_id, currency_id, current - amount, -amount, reason, opts)}
+        end
+
+      if save = opts[:write] do
+        with {:error, _} <- save.(), do: Repo.rollback(:write_failed)
+      end
+
+      balances
+    end)
+  end
+
   @doc "Set the balance (admin). Returns the new balance."
   @spec set(integer(), integer(), non_neg_integer(), String.t(), opts()) ::
           {:ok, non_neg_integer()} | {:error, :invalid_amount}

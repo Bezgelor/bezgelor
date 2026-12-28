@@ -46,7 +46,7 @@ defmodule BezgelorProtocol.AbilityPackets do
 
   require Logger
 
-  alias BezgelorData.{Abilities, Amps, Store}
+  alias BezgelorData.{Abilities, Amps, PrimalMatrix, Store}
   alias BezgelorDb.ActionSets
   alias BezgelorProtocol.PacketWriter
 
@@ -59,6 +59,7 @@ defmodule BezgelorProtocol.AbilityPackets do
     ServerAmpPowerUpdate,
     ServerCooldownList,
     ServerItemAdd,
+    ServerPrimalMatrixUpdate,
     ServerSpellUpdate,
     ServerStanceChanged,
     ServerUnlockedAmps
@@ -120,8 +121,9 @@ defmodule BezgelorProtocol.AbilityPackets do
 
   A SpellLevel row with a prerequisite is granted only when that prerequisite is an AMP
   gate (Prerequisite type 227, `BezgelorWorld.Spell.Prerequisite`) and `amp_ids`, the ids
-  of the AMPs active in the character's action set, meet it. Rows gated by anything else
-  (types 11 and 292, the levels 31-50 rows) are not granted. `amp_ids` defaults to the
+  of the AMPs active in the character's action set, meet it, or a Primal Matrix gate
+  (`BezgelorData.PrimalMatrix.gate/2`) and the character's nodes meet it. Rows gated by
+  anything else are not granted. `amp_ids` defaults to the
   saved active set's AMPs, read only when a gated row is within the character's level.
   """
   @spec abilities(map(), [non_neg_integer()] | nil) :: [non_neg_integer()]
@@ -141,11 +143,12 @@ defmodule BezgelorProtocol.AbilityPackets do
   def class_abilities(%{class: class_id} = character, amp_ids) do
     level = Map.get(character, :level) || 1
     amps = if amp_ids == nil, do: fn -> saved_amp_ids(character) end, else: fn -> amp_ids end
+    matrix = PrimalMatrix.allocations(character)
 
     from_levels =
       for entry <- Store.get_class_spell_levels(class_id),
           entry.characterLevel <= level,
-          gate_met?(entry.prerequisiteId, amps),
+          gate_met?(entry.prerequisiteId, amps) or PrimalMatrix.gate(entry.prerequisiteId, matrix) == true,
           base = spell4_base_id(entry.spell4Id),
           do: base
 
@@ -197,7 +200,8 @@ defmodule BezgelorProtocol.AbilityPackets do
   0 meaning not active), and gives a tier with a SpellLevel prerequisite `bPrereqLocked` and
   `strPrereqFailure`, which the builder draws on a locked entry (`DrawALockedSpell`). The
   ability becomes usable when Use Set commits its AMP: the zone then grants it (item,
-  ServerSpellUpdate, book).
+  ServerSpellUpdate, book). An ability of the Primal Matrix whose nodes the character does not hold is
+  listed the same way ("(Unlocked through Primal Matrix)").
   """
   @spec locked_abilities(map(), [non_neg_integer()]) :: [non_neg_integer()]
   def locked_abilities(%{class: class_id} = character, granted) do
@@ -207,7 +211,7 @@ defmodule BezgelorProtocol.AbilityPackets do
       entry <- Store.get_class_spell_levels(class_id),
       entry.characterLevel <= level,
       entry.prerequisiteId not in [0, nil],
-      amp_gated?(entry.prerequisiteId),
+      amp_gated?(entry.prerequisiteId) or PrimalMatrix.gate(entry.prerequisiteId, %{}) != nil,
       base = spell4_base_id(entry.spell4Id),
       base not in granted,
       do: base
@@ -526,10 +530,27 @@ defmodule BezgelorProtocol.AbilityPackets do
   @spec spec_state(map()) :: ActionSets.state()
   def spec_state(character), do: character |> load_state() |> with_defaults(character)
 
+  @doc "The state with the AMP power and tier points of the character's Primal Matrix."
+  @spec with_matrix(ActionSets.state(), map()) :: ActionSets.state()
+  def with_matrix(state, character) do
+    %{amp_power: power, tier_points: points} = PrimalMatrix.character_rewards(character)
+    Map.merge(state, %{matrix_power: power, matrix_tier_points: points})
+  end
+
+  @doc "ServerPrimalMatrixUpdate: the character's whole board."
+  @spec matrix_packet(map()) :: %ServerPrimalMatrixUpdate{}
+  def matrix_packet(character) do
+    %ServerPrimalMatrixUpdate{
+      nodes: PrimalMatrix.allocations(character),
+      amp_power: PrimalMatrix.character_rewards(character).amp_power
+    }
+  end
+
   @doc "`spec_state/1` for a state already loaded (the zone's)."
   @spec with_defaults(ActionSets.state(), map()) :: ActionSets.state()
   def with_defaults(state, character) do
     level = Map.get(character, :level) || 1
+    state = with_matrix(state, character)
     state = level_choices(state, character.class, level)
     active = active_amp_ids(state)
     known = abilities(character, active)
@@ -556,7 +577,7 @@ defmodule BezgelorProtocol.AbilityPackets do
 
         tiers = tiers_at_level(set.tiers, slots, level)
         preferred = Map.get(set, :preferred_tiers, %{})
-        tiers = tiers_within_budget(tiers, preferred, level, state.bonus_tier_points)
+        tiers = tiers_within_budget(tiers, preferred, level, ActionSets.tier_point_bonus(state))
         {spec, set |> Map.delete(:preferred_tiers) |> Map.merge(%{slots: slots, tiers: tiers})}
       end)
 
@@ -597,7 +618,7 @@ defmodule BezgelorProtocol.AbilityPackets do
          do: 0,
          else: state.innate
 
-    power = Abilities.amp_power(level, state.bonus_power)
+    power = Abilities.amp_power(level, ActionSets.power_bonus(state))
 
     sets =
       Map.new(state.sets, fn {index, set} ->
@@ -709,8 +730,8 @@ defmodule BezgelorProtocol.AbilityPackets do
     tiers = get_in(state, [:sets, state.active, :tiers]) || %{}
 
     %ServerAbilityPoints{
-      ability_points: max(Abilities.available_tier_points(level, state.bonus_tier_points, tiers), 0),
-      total_ability_points: Abilities.tier_points(level) + state.bonus_tier_points
+      ability_points: max(Abilities.available_tier_points(level, ActionSets.tier_point_bonus(state), tiers), 0),
+      total_ability_points: Abilities.tier_points(level) + ActionSets.tier_point_bonus(state)
     }
   end
 
@@ -780,9 +801,13 @@ defmodule BezgelorProtocol.AbilityPackets do
 
     amps = for spec <- 0..(@max_action_sets - 1), do: encode(amp_list_packet(state, spec))
 
+    # The Primal Matrix board, for a character that can use it.
+    matrix = if level >= PrimalMatrix.min_level() and PrimalMatrix.nodes() != [], do: [encode(matrix_packet(character))], else: []
+
     # AMP power beyond the level's, and the inlaid AMPs unlocked: the AMP window needs both
     amp_state =
-      [encode(%ServerAmpPowerUpdate{bonus_power: state.bonus_power})] ++
+      matrix ++
+        [encode(%ServerAmpPowerUpdate{bonus_power: state.bonus_power})] ++
         if state.unlocked_amps == [],
           do: [],
           else: [encode(%ServerUnlockedAmps{amps: Enum.take(state.unlocked_amps, 54)})]

@@ -5560,6 +5560,25 @@ table or NF data has drop rates) and **to tune**.
 - **`!character resource <vital> <amount>`** (GM) edits a class resource. Not
   in NF. Where: `handler/client_chat_handler.ex`. Status: designed.
 
+- **The Primal Matrix** (2026-12-28, GitHub #3273). A level 50 character buys nodes of the board with its account's
+  essences and keeps what they give. Client: the board (PrimalMatrixNode, 120 nodes that can be bought, 444 times in
+  all), the prices, the rewards by class (PrimalMatrixReward), which node is open (the starter node, or one with a
+  neighbour bought; 0x1406e4fc0), no refund (0x1406e4e90 and the window's warning), the two messages (0x0072 and
+  0x06DF, their layouts from the pack and unpack functions) and the nodes each of the twelve abilities and their tiers
+  need (SpellLevel, prerequisites of type 292). Ours, or read from something other than the client's rules:
+  - The board belongs to the character. The essences belong to the account, as the client's currency table has them.
+  - The character's own level must be 50. The client's text asks for "a level 50 character on your account", but its
+    window is covered by the character's own level.
+  - Nothing can be bought in combat (the client closes the window then) or while dead.
+  - The stats count in full when a character is scaled down, from a player's 2017 post ("Primal Matrix Update - The
+    Truth"); not in the client's data.
+  - The payment and the nodes are saved together, and a refused save is answered with the board as it is, which makes
+    the window drop its pending purchases. What retail answered is not known.
+  - Heroism (property 153) is given and shown, and nothing reads it.
+  Balance: a full board adds about 22,110 health and 11,100 Heroism, 9 AMP points, 9 ability points, and 1,050 of most
+  ratings. Where: `bezgelor_data/primal_matrix.ex`, `ability/matrix.ex`, `zone/spec_hooks.ex`. Status: client (board,
+  prices, rewards, gates, messages), designed (the rest), not checked in a client.
+
 ## Movement: sprint and dash
 
 Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.

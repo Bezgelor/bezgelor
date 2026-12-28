@@ -238,6 +238,9 @@ defmodule BezgelorData.Store do
     :classes,
     :spell_levels,
     :spell4_bases,
+    # The Primal Matrix board and what its nodes give (BezgelorData.PrimalMatrix)
+    :primal_matrix_nodes,
+    :primal_matrix_rewards,
     # How a spell is aimed (Spell4TargetMechanics: targetType, flags), by Spell4Base spell4TargetMechanicId
     :spell4_target_mechanics,
     # A spell's client missiles and missile speeds (Spell4 spell4ClientMissileId00-05), by Spell4 id
@@ -3542,6 +3545,8 @@ defmodule BezgelorData.Store do
       end,
       fn -> load_client_table(:classes, "Class.json", "class") end,
       fn -> load_client_table(:spell_levels, "SpellLevel.json", "spelllevel") end,
+      fn -> load_client_table(:primal_matrix_nodes, "PrimalMatrixNode.json", "primalmatrixnode") end,
+      fn -> load_client_table(:primal_matrix_rewards, "PrimalMatrixReward.json", "primalmatrixreward") end,
       fn -> load_client_table(:spell4_bases, "Spell4Base.json", "spell4base") end,
       fn ->
         load_client_table(

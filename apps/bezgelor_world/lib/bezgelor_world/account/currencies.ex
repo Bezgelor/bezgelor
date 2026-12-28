@@ -91,6 +91,16 @@ defmodule BezgelorWorld.Account.Currencies do
     end
   end
 
+  @doc "`spend/5` for several currencies at once, `%{currency_id => amount}`, all or nothing."
+  @spec spend_all(integer(), %{integer() => pos_integer()}, String.t(), keyword()) ::
+          {:ok, [struct()]} | {:error, :insufficient_funds | :write_failed}
+  def spend_all(account_id, amounts, reason, opts \\ []) do
+    with {:ok, balances} <- Db.subtract_all(account_id, amounts, reason, opts) do
+      for {currency_id, balance} <- balances, do: changed(account_id, currency_id, -amounts[currency_id], balance, reason)
+      {:ok, for({currency_id, balance} <- balances, do: grant_packet(currency_id, balance))}
+    end
+  end
+
   @doc "Set a balance (admin)."
   @spec set(integer(), integer(), non_neg_integer(), String.t(), keyword()) ::
           {:ok, non_neg_integer(), [struct()]} | {:error, :unknown_currency | :invalid_amount}

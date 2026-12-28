@@ -151,6 +151,10 @@ defmodule BezgelorDb.Schema.Character do
     field :deleted_at, :utc_datetime
     field :original_name, :string
 
+    # Primal Matrix nodes bought, PrimalMatrixNode id => times (BezgelorData.PrimalMatrix).
+    # Written by BezgelorDb.Characters.save_primal_matrix/3 alone.
+    field :primal_matrix, :map, default: %{}
+
     timestamps(type: :utc_datetime)
   end
 
