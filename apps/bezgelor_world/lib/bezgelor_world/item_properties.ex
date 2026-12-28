@@ -346,17 +346,22 @@ defmodule BezgelorWorld.ItemProperties do
       ((1.0 - abs(support)) * f2.datafloat0 + 1.0) *
         (value * slot_value(info.slot, :armorModifier, 1.0))
 
-    v25 = f2.datafloat01 * v14
     v19 = (support + 1.0) * 0.5
-    v22 = v14 - v25
 
-    pvp =
-      if Bitwise.band(Map.get(info.item, :flags, 0), @item_pvp) != 0,
-        do: %{
-          @pvp_offensive_rating => v25 * f2.datafloat02,
-          @pvp_defensive_rating => v25 * f2.datafloat03
-        },
-        else: %{}
+    # Only a PvP item gives up a share of its rating, for its PvP ratings: the client skips the
+    # subtraction for the others (the 0x8000 test at 0x14040e14b, build 16042).
+    {v22, pvp} =
+      if Bitwise.band(Map.get(info.item, :flags, 0), @item_pvp) != 0 do
+        v25 = f2.datafloat01 * v14
+
+        {v14 - v25,
+         %{
+           @pvp_offensive_rating => v25 * f2.datafloat02,
+           @pvp_defensive_rating => v25 * f2.datafloat03
+         }}
+      else
+        {v14, %{}}
+      end
 
     Map.merge(pvp, %{@assault_rating => (1.0 - v19) * v22, @support_rating => v19 * v22})
   end
