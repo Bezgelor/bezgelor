@@ -51,6 +51,15 @@ OURS_HOME = 0.12      # the median home share of the 132 names that moved, kinds
 # camp walks. Who guards or fights for a side paces: a short circle, every other stop at the post.
 OTHERS, POST = 'our choice: part', 'our choice: post'
 HALF = 0.5
+FEW = 5       # so many recorded units are a few sightings (kinds.json's `few`): no figure for a name, nor for a race
+# Of the plain monsters and animals nobody recorded (no guard, no people) half of those that are left walk too: three quarters.
+NO_EVIDENCE = 'no evidence of its kind'
+# Creatures for a group that walk although they are stronger than SOLO: read by hand. Not on the list: bosses ([BAM] in their row), the
+# war machines that guard a capital, and what works or lies at its spot.
+GROUPS = frozenset({
+    'Corrupted Keeper', 'Corrupted Thought-Blaster', 'Dreadsiege Keeper', 'Dreadsiege Tormentor', 'Fetid Glider', 'Gusthollow Butcher',
+    'Gusthollow Rustler', 'Mawborn Crawler', 'Plushpeak Blademaster', 'Plushpeak Sentinel', 'Plushpeak Skymaiden', 'Plushpeak Striker',
+    'Plushpeak Windwarden'})
 # Small animals that would stand by the rules only because players click, catch or kill them, or because a row or a number in a
 # script reads as if they were a thing: picked by hand, each looked at. A click stops one for 10 s, so it can be caught. Not on the
 # list, for they wait for help or are part of a scene: the frozen ones of Whitevale (19950, 22764), the singed ones of Emberwood (30654,
@@ -86,6 +95,8 @@ USED = PRESSED + ['taxiNodeId', 'bindPointId', 'instancePortalId', 'datacubeId',
 # A gossip set is no use: a line or two, said when a player comes near or clicks. By our choice such a unit walks (a click stops
 # it), unless the lines are a quest's: at least half of them wait for one (Prerequisite types: a quest's state, a step active, a step done).
 LINES, QUEST_LINES = 'gossipSetId', {6, 43, 68}
+# Two crawlers in the staged battle of Grimvault's Tract 1.2: a soldier 2.6 m from each looks straight at it (world, x, z).
+FOUGHT = frozenset({(1061, 2438.8, -122.6), (1061, 2497.2, -196.9)})
 PLACES = {38976, 44886}     # numbers in scripts that are places (WorldLocation2), not the guards with the same ids
 ASKED_THE_WAY = 0x800000    # Creature2.activationFlags of the city guards alone; any other of these flags is a use (a bank, an auction)
 DEAD, THING = 0x100, 0xaf   # Creature2.uiFlags: the client draws it dead, or as an object
@@ -388,7 +399,7 @@ class Rules:
         row, i = self.table.get(unit['creature']), unit['creature']
         k = self.kind(unit)
         if row is None or k is None:
-            return 'no evidence of its kind'
+            return NO_EVIDENCE
         if not self.share(unit):
             return 'its kind stood'
         if k[0] == OURS and self.mixed(unit['race']) and any(self.races[unit['race']]):
@@ -459,9 +470,10 @@ class Rules:
         if row is None or not name or self.stands(unit) is None or self.named[name] == 1:
             return None
         words = re.sub(r'[_\W]+', ' ', row.get('description') or '')
-        if STAGED.search(words) or id(unit) in self.talking or around.key(unit) in self.audience or unit['race'] in ROOTED:
+        if STAGED.search(words) or id(unit) in self.talking or around.key(unit) in self.audience or unit['race'] in ROOTED or \
+                (unit['world'], round(unit['position'][0], 1), round(unit['position'][2], 1)) in FOUGHT:
             return None
-        if (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name):
+        if (row['creature2DifficultyId'] or 0) > SOLO and not WATCH.search(name) and name not in GROUPS:
             return None
         if unit['race'] in EFFECTS or THINGS.search(name) or TRADES.search(name) or PLACED.search(name) or \
                 re.search(r'\bburrow', words, re.I):
@@ -469,9 +481,19 @@ class Rules:
         if self.still(unit) or self.busy(unit, ours=True) or self.parade(unit):
             return None
         side = unit['race'] in PEOPLE and row.get('factionId') in SIDES and not CIVIL.search(name) and self.hostile(unit)
-        if FOLK.search(name):
+        if FOLK.search(name) or name in GROUPS:
             return OTHERS
         return POST if side or GUARDS.search(name) or RANKS.search(name) else OTHERS
+
+    def wild(self, unit):
+        """Is it a plain monster or animal of which three quarters walk: no people, no guard by its name or its row, and neither its
+        kind was seen standing nor its race, by more than a few units and with none that moved?"""
+        if self.may(unit) != OTHERS or self.stands(unit) != NO_EVIDENCE or unit['race'] in PEOPLE or FOLK.search(unit['name']):
+            return False
+        words = re.sub(r'[_\W]+', ' ', self.table[unit['creature']].get('description') or '')
+        self.mixed(unit['race'])
+        stood, moved = self.races[unit['race']]
+        return (unit['name'] in GROUPS or not GUARDS.search(words)) and not self.stood(unit) and (moved > 0 or stood <= FEW)
 
     def critter(self, unit):
         """The kind of a small animal of the CRITTERS that stands and may move by our choice, or None: neither what its kind did, nor
@@ -508,10 +530,11 @@ def camps(units):
     return out
 
 
-def picked(units, share):
-    """The units of a camp that walk: every 1/share-th in its order, from a start that its world, creature and place give."""
+def picked(units, share, *turn):
+    """The units of a camp that walk: every 1/share-th in its order, from a start that its world, creature and place give (and the
+    `turn`, when those that are left are asked again)."""
     u = units[0]
-    start = zlib.crc32(json.dumps([u['world'], u['creature'], *(round(p, 1) for p in u['position'])]).encode()) / 2 ** 32
+    start = zlib.crc32(json.dumps([u['world'], u['creature'], *(round(p, 1) for p in u['position']), *turn]).encode()) / 2 ** 32
     return [u for i, u in enumerate(units) if math.floor(start + (i + 1) * share) > math.floor(start + i * share)]
 
 
@@ -543,17 +566,26 @@ def parades(units):
     return out
 
 
+def seats(camp, more):
+    """The units of a camp that walk by our choice: half of it, and with `more` half of the rest too; of two or more one stands."""
+    walk = picked(camp, HALF)
+    rest = [u for u in camp if not any(u is w for w in walk)]
+    more = picked(rest, HALF, 'more') if more and rest else []
+    return walk, more[:-1] if len(more) == len(rest) and len(camp) > 1 else more
+
+
 def ours(rules, units, walkers):
-    """The units that walk by our choice besides `walkers`: half of each camp, one of a pair at a post, and none where CROWD
-    walkers are in sight of one place already. The kind of each is in `rules.chose` from then on."""
+    """The units that walk by our choice besides `walkers`: half of each camp, three quarters of the plain monsters nobody recorded, one
+    of a pair at a post, and none where CROWD walkers are in sight of one place already. The kind of each is in `rules.chose` from then on."""
     kinds = {id(u): rules.may(u) for u in units}
     groups = collections.defaultdict(list)
     for u in units:
         if kinds[id(u)]:
             groups[(u['world'], u['name'])].append(u)
-    half = [(camp, picked(camp, HALF)) for _, g in sorted(groups.items()) for camp in camps(g)]
-    some = [u for _, walk in half for u in walk]
-    order = sorted(some, key=lambda u: zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode()))
+    seated = [(camp, *seats(camp, rules.wild(camp[0]))) for _, g in sorted(groups.items()) for camp in camps(g)]
+    half = [(camp, walk + more) for camp, walk, more in seated]
+    some, late = [u for _, walk in half for u in walk], {id(u) for _, _, more in seated for u in more}
+    order = sorted(some, key=lambda u: (id(u) in late, zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode())))
     seen, posts, out = Crowd(walkers + some, walkers), collections.defaultdict(list), []
     for u in order:
         x, z = (int(u['position'][i] // PAIR) for i in (0, 2))

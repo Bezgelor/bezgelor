@@ -441,6 +441,56 @@ class OurChoice(unittest.TestCase):
             self.assertEqual(rules.kind(u), (choose.OTHERS, choose.FIGURES[choose.OTHERS]))
             self.assertEqual(rules.evidence(u), 'ours')
 
+    def test_three_quarters_of_the_plain_monsters_nobody_recorded_walk(self):
+        def walk(name, n, race=31):
+            units = self.some(name, n=n, race=race)
+            return len(choose.ours(self.rules(units), units, []))
+        self.assertEqual(walk('Unseen Boar', 20), 15)
+        # Those whose kind stood, the watch and the people keep the half.
+        self.assertEqual(walk('Settled Boar', 20), 10)
+        self.assertEqual(walk('Thayd Citizen', 20, race=76), 10)
+        self.assertEqual(walk('Exile Soldier', 20, race=76), 10)
+        # So do a monster that guards by its name or its row, one that was seen standing a few times, and a race seen only standing.
+        self.assertEqual(walk('Unseen Sentry', 20), 10)
+        units = self.some('Unseen Boar', n=20)
+        few = {'unseen boar': {'home': 0.7, 'units': 4}}
+        for row, kinds, races, count in (({}, {}, {}, 15), ({'description': 'Tower Guard'}, {}, {}, 10), ({}, few, {}, 10),
+                                         ({}, {}, {31: [6, 0]}, 10), ({}, {}, {31: [5, 0]}, 15), ({}, {}, {31: [6, 1]}, 15)):
+            rules = self.rules(units, **row)
+            rules.kinds['few'] = kinds
+            rules.mixed(31)
+            rules.races.update(races)
+            self.assertEqual(len(choose.ours(rules, units, [])), count, (row, kinds, races))
+        # Of a small camp one always stands.
+        for n in (2, 3):
+            for i in range(20):
+                camp = [{**unit(1, 300 * i + 9 * j, 0), 'name': 'Unseen Boar', 'race': 31} for j in range(n)]
+                self.assertIn(len(choose.ours(self.rules(camp), camp, [])), range(1, n), (n, i))
+
+    def test_who_joins_as_the_second_half_comes_last(self):
+        units = self.some('Unseen Boar', n=20, apart=3.0)
+        half, more = choose.seats(units, True)
+        self.assertEqual((len(half), len(more)), (10, 5))
+        crowd, choose.CROWD = choose.CROWD, 12
+        try:
+            walk = choose.ours(self.rules(units), units, [])
+        finally:
+            choose.CROWD = crowd
+        self.assertTrue(all(any(u is w for w in walk) for u in half), len(walk))
+        self.assertLess(len(walk), 15)
+
+    def test_the_two_of_a_staged_battle_stand(self):
+        units = [{**u, 'world': 1061, 'position': (x, 0.0, z)} for u, (x, z) in
+                 zip(self.some('Vilelimb Crawler', n=3), ((2438.753, -122.5931), (2497.167, -196.9077), (2400.0, -100.0)))]
+        rules = self.rules(units)
+        self.assertEqual([rules.may(u) for u in units], [None, None, choose.OTHERS])
+
+    def test_a_group_s_creature_walks_when_the_list_names_it(self):
+        for name in sorted(choose.GROUPS):
+            self.assertEqual(self.may(name, creature2DifficultyId=8), choose.OTHERS, name)
+        self.assertIsNone(self.may('Unseen Boar', creature2DifficultyId=8))
+        self.assertIsNone(self.may('Fetid Glider', creature2DifficultyId=8, description='Fetid Glider [BAM]'))
+
     def test_two_at_a_gate_never_leave_it_both(self):
         for i in range(40):
             gate = [{**unit(1, 60 * i + x, 0, yaw=0.3), 'name': name, 'race': 76}
