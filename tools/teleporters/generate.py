@@ -45,6 +45,10 @@ client tables and the retail captures do hold is both ends of each door:
   * Rule `zone_chain` (derived): rule 1's door for the rooms of a facility named in `CHAIN_ZONES`: its directions give
     the way in room by room, though its quests name no teleporter and its exit markers have the default radius (the
     Nursery in Blighthaven, from its entrance to the Genesis Chamber; issue 3265).
+  * Rule `quest_pad` (derived): a direction of a quest that has a pad unit of its own ("q7922 exile jungle
+    teleporter") lists a room and then a marker for anyone elsewhere: that marker is the door, the room's exit marker
+    the pad inside (the Primary Security Matrix rooms of Farside's Bio-Dome 3; issue 3949). Where the client draws
+    the unit switched off under a prerequisite, the way in names it (`closed_by`) and carries nobody who meets it.
   * Rule `sim_core_pads` (derived): a direction entry for a Sim Core followed by the way in for anyone elsewhere, a
     marker on a captured "Generic Transimulation Core Entrance Teleporter" (Creature2 47375): the door. The pad inside
     is the Sim Core's exit marker, or, where it has none, its own marker at the place the other Sim Cores' exit
@@ -114,6 +118,13 @@ NAME_PAIRS = [('outside', 'inside'), ('entrance', 'exit'), ('top', 'bottom'), ('
 NOT_A_PAD = re.compile(r'panel|console|control|terminal|switch|door', re.I)
 # A quest's invisible unit at a pad (rule 5): "Q6969 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)".
 PAD_CONTROLLER = re.compile(r'^Q\d+ - Teleport Pad Controller\b', re.I)
+# A pad unit made for one quest (rule `quest_pad`): "q7922 exile jungle teleporter - farside tract 1 - twh".
+QUEST_PAD = re.compile(r'^q(\d+)\b.*\bteleporter\b', re.I)
+# ModelSequence 1118 is read as the off look of the Eldan pad (Creature2DisplayInfo 26221): twelve other units drawn with it
+# play 1120 under a condition and 1118 otherwise. Against it: 54202, a working pad of that model, always plays 1118. On
+# another pad's model (27559, Zone.PortalPads) 1118 is the lit look.
+AP_STATE0_IDLE = 1118
+ELDAN_PAD_DISPLAY_GROUP = 28504   # its one entry is display 26221
 ENTER_ZONE = 17
 # Facilities whose rooms are joined by pads (rule `zone_chain`): the zone around the rooms, the quests whose
 # directions give the way in room by room (others, as 9537's, list the chambers side by side), and what shows the pads.
@@ -486,6 +497,40 @@ def main():
             'interior': lab, 'quests': set().union(*(direction_quests.get(d, set()) for d in dids)), 'directions': dids}
         used |= {exit_id, door_id}
 
+    # ---- rule `quest_pad` : a quest with a pad unit of its own -----------------------------------------
+    # The client has a pad unit made for one quest ("q7922 exile jungle teleporter - farside tract 1", Creature2 45342)
+    # that no capture and no sighting has, so no rule above sees a pad at the door. Where a direction of that quest
+    # lists a room and then a marker for anyone elsewhere, that marker is the door and the room's exit marker
+    # (WorldZone.worldLocation2IdExit) the pad inside. The Primary Security Matrix rooms of Bio-Dome 3 (issue 3949,
+    # report 4343): a recording shows a player walk onto the pad at 37247, land on the one at 37248 and leave by it.
+    quest_pads = collections.defaultdict(list)    # quest -> its pad units
+    for cid in sorted(pad_like):
+        m = QUEST_PAD.match(c2[cid]['description'] or '')
+        if m:
+            quest_pads[int(m.group(1))].append(cid)
+    quest_doors = collections.defaultdict(set)    # (exit wl, door wl, room, pad unit) -> directions
+    for did in sorted(qd):
+        units = sorted({cid for q in direction_quests.get(did, ()) for cid in quest_pads.get(q, ())})
+        es = entries(did)
+        for a, b in zip(es, es[1:]):
+            room, door_wl = a['worldZoneId'], wl.get(b['worldLocation2Id'])
+            if len(units) != 1 or not room or b['worldZoneId'] or door_wl is None:
+                continue
+            exit_wl = wl.get(wz[room]['worldLocation2IdExit'])
+            if exit_wl is None or room not in ancestors(exit_wl['worldZoneId']) or room in ancestors(door_wl['worldZoneId']):
+                continue
+            if door_wl['worldId'] != exit_wl['worldId'] or math.dist(pos3(door_wl), pos3(exit_wl)) < MIN_SEPARATION:
+                continue
+            quest_doors[(exit_wl['ID'], door_wl['ID'], room, units[0])].add(did)
+    for (exit_id, door_id, room, unit), dids in sorted(quest_doors.items()):
+        if exit_id in used or door_id in used:
+            continue
+        pairs[(exit_id, door_id)] = {
+            'rule': 'quest_pad', 'world': wl[door_id]['worldId'], 'door_wl': wl[door_id], 'exit_wl': wl[exit_id],
+            'interior': room, 'quests': set().union(*(direction_quests.get(d, set()) for d in dids)),
+            'directions': dids, 'quest_pad': unit}
+        used |= {exit_id, door_id}
+
     # ---- rule 5: a quest's pad controller ------------------------------------------------------
     # An EnterZone objective whose map marker stands on a captured "Teleport Pad Controller" unit (a quest's
     # invisible unit at the pad, Creature2 described "Q<quest> - Teleport Pad Controller") is a door into the
@@ -580,6 +625,16 @@ def main():
                       'stands on a captured pad (rule lab_in_zone).')
         if p['rule'] == 'zone_chain':
             basis += ' %s (rule zone_chain).' % p['evidence']
+        closed_by = None
+        if p['rule'] == 'quest_pad':
+            unit = c2[p['quest_pad']]
+            if (unit['creature2DisplayGroupId'], unit['modelSequenceIdAnimationPriority00']) == (ELDAN_PAD_DISPLAY_GROUP, AP_STATE0_IDLE):
+                closed_by = unit['prerequisiteIdPriority00'] or None
+            basis += (' The quest has a pad unit of its own, Creature2 %d "%s", which nobody captured (rule quest_pad).'
+                      % (p['quest_pad'], c2[p['quest_pad']]['description'].strip()))
+            if closed_by:
+                basis += (' The client draws the pad with ModelSequence %d for a player who meets prerequisite %d, which we read '
+                          'as switched off: the way in carries no such player. No recording shows one on it.' % (AP_STATE0_IDLE, closed_by))
         if p.get('door_pad'):
             basis += (' The door marker stands on the captured pad unit Creature2 %d "%s", which makes it a door though no '
                       'objective of these directions names a teleporter.' % (p['door_pad'], c2[p['door_pad']]['description']))
@@ -601,6 +656,8 @@ def main():
         quests_served = sorted(p['quests'])
         records.append({'id': base + ':in', 'name': '%s: in' % lab, 'rule': p['rule'], 'from': outside, 'to': inside,
                         'reverse': base + ':out', 'quests': quests_served, 'from_marker': door_id, 'to_marker': exit_id, 'provenance': 'derived', 'basis': basis})
+        if closed_by:
+            records[-1]['closed_by'] = closed_by
         records.append({'id': base + ':out', 'name': '%s: out' % lab, 'rule': p['rule'], 'from': inside, 'to': outside,
                         'reverse': base + ':in', 'quests': quests_served, 'from_marker': exit_id, 'to_marker': door_id, 'provenance': 'derived', 'basis': basis})
 

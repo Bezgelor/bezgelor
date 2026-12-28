@@ -3125,6 +3125,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # fed, the two that died too, until the hand-in.
   def kept_when_used?(creature_id) when creature_id in [20_478, 20_479, 20_480, 20_481], do: true
 
+  # The Matrix Defense Consoles of "Defeat the Custodian" (7922) and "Face the Custodian" (7997): in the recording of the
+  # quest the used console's screen turns red and stays so. The client draws that by the unit's own gates (Creature2
+  # `prerequisiteIdPriority00` 24154, 24155: the step done); without the unit it drew the map's prop, its screen green.
+  @defense_consoles [45_364, 45_365]
+  def kept_when_used?(creature_id) when creature_id in @defense_consoles, do: true
+
   # The Fence Control Panels and Kendra's cage of "Leave No Man Behind" (4799): in the recording of the quest the used
   # panels stay lit at their pens and the cage stays, open (its Creature2 animation priorities read the step).
   def kept_when_used?(creature_id) when creature_id in [22_429, 17_917], do: true
