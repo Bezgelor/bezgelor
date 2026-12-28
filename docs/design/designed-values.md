@@ -11516,6 +11516,17 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   it (`TERRAIN_MARKERS` 47586, 47186, 47187, 44019, 44021). The quest text ties Assemble Your Crew to the "Siege of
   the Lightspire" public event (528), which the server does not run: its units stand all the time, as the whims do
   outside Shade's Eve. Status: designed (positions on the ring, standing all the time), derived (markers).
+- **"A Sister Signal" (9270 Exile, 9277 Dominion) has its researchers** (2026-12-28, GitHub #2448, player reports 2923,
+  3232, 4154 and 4335). The second step of the level 50 pair is to speak to Sera Melfield (56782) or Researcher Babbit
+  (58309) in Wilderrun Chase, and neither stood anywhere. The quests' Quest2 zone, 4162, has no WorldZone row, and the
+  generator leaves out a quest above level 20 whose zone it does not know. Now both quests are in `EXTRA_QUESTS`, for
+  world 22. Each researcher stands on the step's marker (WorldLocation2 43951 and 44829, 161 and 154 m over the
+  terrain, on a floor of the client's map). Jabbithole's users saw both for these quests: Sera in the marker's square
+  metre, Babbit 1 to 2 m from the marker (https://datacube.nexus, creatures 20081 and 19737). Not a rule for every
+  quest whose zone has no row: 212 quests have 4162 and 1,026 have 1480, and reading the zone from their markers would
+  place units that belong elsewhere, such as a "[STUB]" crystal beside Tresayne Toria for "The Gauntlet Project"
+  (9204), whose step names a quest (9296), not a creature. Status: derived (positions, which the sightings confirm);
+  their facing (0) is ours.
 - **A live event's quests are offered only while the event is on** (2026-12-22). Which quests: those an event names
   (`quest_ids`), those a unit it puts up gives, those of its QuestCategory rows (`quest_category_ids`), and those with a
   step on a decoration only the event unlocks. The last two are the client's own statements. Quest2 `questCategoryId`

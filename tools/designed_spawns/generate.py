@@ -179,7 +179,11 @@ _zone_family = lambda zid: None   # set in main() once the zone tables are read
 # 65383, stood in no world, and its receiver location (WorldLocation2 47258) is in world 51.
 # 9318 and 9323 "Assemble Your Crew" (Exile and Dominion, level 50, The Defile; GitHub #1210): the Defile is no levelling
 # zone; the objective markers of both (WorldLocation2 44019-44022, Havoc's Threshold) are in world 1061.
-EXTRA_QUESTS = {8873: 22, 9645: 51, 9318: 1061, 9323: 1061}
+# 9270 and 9277 "A Sister Signal" (Exile and Dominion, level 50, Wilderrun; GitHub #2448): their Quest2 zone, 4162, has no
+# WorldZone row, so they are of no levelling zone; the researchers their second step speaks to, Sera Melfield 56782 and
+# Researcher Babbit 58309, stood nowhere although its markers (WorldLocation2 43951, 44829) are in world 22, where
+# Jabbithole's users saw both (https://datacube.nexus, creatures 20081 and 19737).
+EXTRA_QUESTS = {8873: 22, 9645: 51, 9318: 1061, 9323: 1061, 9270: 22, 9277: 22}
 # Receivers that get a spawn at their quest's receiver location although `place_far_receivers` leaves the quest out (a
 # level 50 daily the player can also hand in over the datachron): quest -> (receiver, why).
 # GitHub #2770: "Every Defiler Has Its Day" is a pair of twins, 9955 (Exile) and 9954 (Dominion), with one receiver,
