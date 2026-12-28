@@ -186,6 +186,27 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert Enum.all?(aurins, &(&1.display_info in displays))
   end
 
+  # "Station Optimization" (9396): ten of the bays. Its Eldan Support Construct (58865) had a spawn on eight of the bays'
+  # places; the scan of a bay brings it (BezgelorWorld.Scripts.StationOptimization), so it has none.
+  test "the Eldan Maintenance Construct Bays stand all over Star-Comm Basin, without a construct on them" do
+    assert {:ok, zone} = Store.get_creature_spawns(@star_comm_basin)
+    bays = Enum.filter(zone.creature_spawns, &(&1.creature_id == 58_829))
+    assert length(bays) == 19
+
+    # On one of the basin's two floors, in the client's own look.
+    floors = Enum.uniq(for %{position: [_, y, _]} <- bays, do: y)
+    assert Enum.sort(floors) == [-1091.0, -1080.9]
+    assert Enum.uniq(for b <- bays, do: {b.display_info, b.faction1}) == [{29_324, 219}]
+    refute Enum.any?(zone.creature_spawns ++ zone.object_spawns, &(&1.creature_id == 58_865))
+
+    # Nothing else stands on one (a player's campfire did).
+    for %{position: [x, _, z]} <- bays, %{position: [x2, _, z2]} = s <- zone.creature_spawns do
+      assert s.creature_id == 58_829 or
+               :math.sqrt(:math.pow(x - x2, 2) + :math.pow(z - z2, 2)) > 2.0,
+             "#{s.creature_id} stands on the bay at #{x}, #{z}"
+    end
+  end
+
   # The robots of the lab (Eldan Eradication, 7077 and 7078, TargetGroup 4085) had the same fault: 68 units, two or three to
   # a corner of the middle room. The recording above names them with their distance: a KE-42 Guardian by itself, KE-19
   # Watchers in threes, or two about a KE-73 Enhancer, and one robot beside the Augmented of each corner.
