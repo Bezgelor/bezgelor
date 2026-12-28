@@ -721,6 +721,9 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
               level: 12
           }
 
+          # One grenade is thrown: with the 5 % that every creature deflects the burrow would stay open now and then.
+          entity = Map.put(entity, :properties, %{33 => 0.0, 101 => 0.0})
+
           c
           |> Map.put(:entity, entity)
           |> Map.put(:spawn_def, %{faction1: 219, faction2: 219, entity_type: 0})
