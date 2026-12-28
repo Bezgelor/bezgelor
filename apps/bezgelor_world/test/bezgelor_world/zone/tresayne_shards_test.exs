@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Zone.TresayneShardsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Zone.{Creatures, Instance}
 
@@ -102,6 +103,126 @@ defmodule BezgelorWorld.Zone.TresayneShardsTest do
       Instance.player_moved(zone, guid, {sx + 0.5, sy + 1.0, sz}, nil)
       _ = Instance.info(zone)
       assert objectives(id) == [1, 1, 0]
+    end
+
+    # A recording of the live game (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1424, 23:44 to 24:01): each of the five
+    # shards bursts into light cubes as it counts, the cubes are gone 0.7 s later, and so is the shard.
+    test "a shard bursts for the player who jumps through it, then it is gone for them alone", %{
+      id: id,
+      zone: zone
+    } do
+      other = id + 1
+      MemoryStore.reset(other)
+      on_exit(fn -> MemoryStore.reset(other) end)
+
+      MemoryStore.save_quest(other, %{
+        id: 7759,
+        state: 1,
+        flags: 2,
+        objectives: [1, 0, 0],
+        reset: nil
+      })
+
+      {shard, far, guid} = arrive(zone, id, connection())
+      # (What they are sent goes to a process of its own, which keeps it.)
+      sink = spawn_link(fn -> keep([]) end)
+      {_shard, _far, other_guid} = arrive(zone, other, connection(sink))
+      collect_packets(200)
+
+      jump_through(zone, guid, shard)
+      assert objectives(id) == [1, 1, 0]
+      assert await_death() == shard.entity.guid
+      # In view until the burst has played (its model's Default_Death lasts 667 ms).
+      assert hidden_within(600) == []
+      assert hidden_within(1_500) == [shard.entity.guid]
+
+      assert MapSet.member?(Instance.hidden_units(zone, guid), shard.entity.guid)
+      refute MapSet.member?(Instance.hidden_units(zone, other_guid), shard.entity.guid)
+
+      send(sink, {:kept, self()})
+      assert_receive {:kept, others}
+      assert Enum.any?(others, &match?({:sent, _, _, _}, &1))
+
+      refute Enum.any?(others, &match?({:sent, :server_entity_death_state, _, _}, &1)),
+             "the shard bursts for the other player too"
+
+      refute {:connection_message, {:hide_creature, shard.entity.guid}} in others,
+             "the shard goes from the other player's view too"
+
+      # Nothing more to take there: no second burst.
+      Instance.player_moved(zone, guid, far, nil)
+      jump_through(zone, guid, shard)
+      refute_packet(:server_entity_death_state, 300)
+    end
+
+    # The fifth one ends the step, and the units of a step that has ended leave the player's view at once (their gate).
+    test "the last shard bursts too, though the step it ends takes the others from view", %{
+      id: id,
+      zone: zone
+    } do
+      MemoryStore.save_quest(id, %{
+        id: 7759,
+        state: 1,
+        flags: 2,
+        objectives: [1, 4, 0],
+        reset: nil
+      })
+
+      {shard, _far, guid} = arrive(zone, id, connection())
+      collect_packets(200)
+
+      jump_through(zone, guid, shard)
+      assert [1, 5, _] = objectives(id)
+      assert await_death() == shard.entity.guid
+
+      now = hidden_within(600)
+      assert length(now) >= 4, "the other shards stay in view after the step: #{inspect(now)}"
+      refute shard.entity.guid in now, "the last shard went before its burst could be seen"
+      assert hidden_within(1_500) == [shard.entity.guid]
+    end
+
+    defp arrive(zone, id, connection) do
+      {[x, y, z], _radius} = @marker
+      [shard | _] = creatures_of(zone, @shard, {x, y, z}, 40.0)
+      {sx, sy, sz} = shard.entity.position
+      far = {sx + 60.0, sy, sz}
+      guid = enter(zone, connection, id: id, position: far, character: [level: 37], health: 5_000)
+      Instance.player_moved(zone, guid, far, nil)
+      {shard, far, guid}
+    end
+
+    defp keep(messages) do
+      receive do
+        {:kept, from} ->
+          send(from, {:kept, messages})
+          keep(messages)
+
+        message ->
+          keep([message | messages])
+      end
+    end
+
+    defp jump_through(zone, guid, shard) do
+      {x, y, z} = shard.entity.position
+      Instance.player_moved(zone, guid, {x + 0.5, y + 1.0, z}, nil)
+      _ = Instance.info(zone)
+    end
+
+    defp await_death do
+      reader = PacketReader.new(await_packet(:server_entity_death_state))
+      {:ok, unit_id, reader} = PacketReader.read_bits(reader, 32)
+      {:ok, 1, _reader} = PacketReader.read_bits(reader, 1)
+      unit_id
+    end
+
+    # The units the zone takes from the player's view within the next `ms`.
+    defp hidden_within(ms, acc \\ [], from \\ System.monotonic_time(:millisecond)) do
+      receive do
+        {:connection_message, {:hide_creature, unit_id}} ->
+          hidden_within(ms, [unit_id | acc], from)
+      after
+        max(0, from + ms - System.monotonic_time(:millisecond)) -> Enum.reverse(acc)
+      end
     end
   end
 end
