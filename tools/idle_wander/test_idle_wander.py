@@ -598,6 +598,7 @@ class Lookers(unittest.TestCase):
             self.assertEqual((choose.lookers(rules, units, [], set()), rules.looked(creature)), ([], False))
         # Those who wait for help and those of the small animals' list have their own rule.
         self.assertFalse(choose.LOOK_STANDS & set(choose.CRITTERS))
+        self.assertFalse((choose.STILL | choose.AT_REST) & (choose.USABLE | set(choose.CRITTERS) | choose.BIRDS))
         self.assertFalse(self.rules(self.boars(creature=28977)).looked(28977))
 
     def test_nobody_chosen_before_is_asked_again_and_a_crowd_is_kept_by_evidence_too(self):
@@ -672,6 +673,170 @@ class Lookers(unittest.TestCase):
                       {1: (2.5, 1.0), 3: (1.0, 1.0), 28977: (3.0, 1.0)})
             with open(path) as f:
                 self.assertEqual(json.load(f)['speeds'], {'1': 2.5})
+
+
+class People(unittest.TestCase):
+    """The people who still stand walk by our choice too, chosen after everybody else."""
+    ROW, rules_of = OurChoice.ROW, OurChoice.rules
+
+    def folk(self, name='Thayd Citizen', n=8, creature=1, x=0, apart=30.0, race=76):
+        return [{**unit(creature, x + apart * i, 0, yaw=1.7 * i), 'name': name, 'race': race} for i in range(n)]
+
+    def rules(self, units, hostile=False, **row):
+        rules = self.rules_of(units, **row)
+        rules.hostile, rules.watching, rules.told, rules.looks, rules.chose = lambda u: hostile, set(), set(), {}, {}
+        return rules
+
+    def walk(self, units, hostile=False, before=(), stuck=(), **row):
+        return choose.people(self.rules(units, hostile, **row), units, list(before), set(stuck))
+
+    def test_three_quarters_of_a_camp_walk_and_who_walks_already_counts(self):
+        units = self.folk(n=20)
+        self.assertEqual(len(self.walk(units)), 15)
+        before = units[::2]
+        got = self.walk(units, before=before)
+        self.assertEqual((len(got), [u for u in got if any(u is b for b in before)]), (5, []))
+        # Of a small camp one always stands; one alone may walk.
+        for n in (2, 3):
+            for i in range(20):
+                self.assertIn(len(self.walk(self.folk(n=n, x=300 * i))), range(1, n))
+        # Animals are none of this rule's.
+        self.assertEqual(self.walk(self.folk('Unseen Boar', race=31)), [])
+
+    def test_the_share_of_a_kind_that_was_seen(self):
+        # A kind part of which stood walks by its own figures, at least the half; one of the wild ones by the race's figures as all others do.
+        names = {'seen folk': {'home': 0.7, 'units': 9}, 'moving folk': {'home': 0.4, 'units': 9}, 'still folk': {'home': 0.9, 'units': 9}}
+        for name, hostile, home, count in (('Seen Folk', True, None, 10), ('Moving Folk', True, None, 12), ('Still Folk', True, None, 10),
+                                           ('Still Folk', False, None, 15), ('Vandarin Reaper', True, 0.7, 15), ('Vandarin Reaper', False, 0.7, 10),
+                                           ('Thayd Citizen', True, None, 15)):
+            units = self.folk(name, n=20)
+            rules = self.rules(units, hostile, factionId=218)
+            rules.kinds['names'] = names
+            rules.kinds['races'] = {'76': {'home': home, 'units': 40}} if home else {}
+            self.assertEqual(len(choose.people(rules, units, [], set())), count, (name, hostile))
+
+    def test_who_stands_all_the_same(self):
+        for name in ('Merchant Sam', 'Wounded Trooper', 'Ulgar Soulslave', 'Battalion Sniper'):
+            self.assertEqual(self.walk(self.folk(name)), [], name)
+        for row in ({'questIdGiven00': 5}, {'spell4IdActivate00': 5}, {'prerequisiteIdVisibility': 5}, {'description': 'Thug [BAM]'},
+                    {'description': 'Illium Traveler - Barfly'}, {'creature2DifficultyId': 8}, {'modelSequenceIdAnimationPriority01': 55}):
+            self.assertEqual(self.walk(self.folk(), **row), [], row)
+            # (nor when the figures of its kind say that part of it moved)
+            units = self.folk('Seen Folk')
+            rules = self.rules(units, **row)
+            rules.kinds['names'] = {'seen folk': {'home': 0.5, 'units': 9}}
+            self.assertEqual(choose.people(rules, units, [], set()), [], row)
+        for creature in (12658, 41287, 47599, 17058):
+            self.assertEqual(self.walk(self.folk(creature=creature)), [], creature)
+        for what in ('squaring', 'ringed', 'company', 'talking'):
+            units = self.folk()
+            rules = self.rules(units)
+            setattr(rules, what, {id(u) for u in units})
+            self.assertEqual(choose.people(rules, units, [], set()), [], what)
+
+    def test_who_was_read_by_hand_stands(self):
+        for creature, world, x, z, does in ((17058, 1, 0, 0, True), (22076, 1, 0, 0, True), (1, 1061, 2494.6123, -197.4456, True),
+                                            (1, 51, 2494.6123, -197.4456, False), (1, 1061, 2496.6, -197.4, False)):
+            self.assertEqual(choose.Rules.by_hand({'creature': creature, 'world': world, 'position': (x, 5.0, z)}), does, (creature, world, x, z))
+
+    def test_who_has_a_name_of_its_own_takes_a_few_steps(self):
+        def one(name, **row):
+            units = self.folk(name, n=1)
+            rules = self.rules(units, **row)
+            return [(rules.kind(u)[0], rules.radius(u)) for u in choose.people(rules, units, [], set())]
+        self.assertEqual(one('Lady Marcia', description='Lady Marcia - Illium Flavor'), [(choose.NAMED, 5.0)])
+        self.assertEqual(one('Dominion Sergeant'), [(choose.POST, 5.5)])
+        for words in ('Agent Vivax - F&F Questgiver', 'Hecate - M1645', 'Lord Venator - Q5922', 'Luktor [AG2-CBC]', 'Illium - Museum Curator',
+                      'Zhur - Speech - Levian Bay', 'Ullana - RangedDPS', 'Agent Tychon - Shiphand: Void Hunter'):
+            self.assertEqual(one('Lady Marcia', description=words), [], words)
+        for row in ({'questIdGiven00': 5}, {'taxiNodeId': 5}, {'spell4IdActivate00': 5}):
+            self.assertEqual(one('Lady Marcia', **row), [], row)
+        self.assertIsNone(self.rules(self.folk('Lady Marcia', n=1)).may(self.folk('Lady Marcia', n=1)[0]))
+
+    def test_healthy_people_a_quest_uses_walk_when_the_list_names_them(self):
+        for creature, count in ((53063, 6), (39026, 6), (17214, 0), (31211, 0)):
+            units = self.folk(creature=creature)
+            rules = self.rules(units, spell4IdActivate00=5, prerequisiteIdAnimState=6, activationFlags=0x80)
+            rules.asked = {creature}
+            self.assertEqual(len(choose.people(rules, units, [], set())), count, creature)
+            # (by the other rules they stand as before)
+            self.assertEqual({rules.busy(u, ours=True) for u in units}, {'used or talked to'})
+            rules.scripted = {creature}
+            rules.chose = {}
+            self.assertEqual(choose.people(rules, units, [], set()), [])
+
+    def test_to_face_somebody_with_a_line_to_say_holds_nobody_here(self):
+        units = self.folk()
+        rules = self.rules(units)
+        rules.attending, rules.watching = {around.key(u) for u in units}, set()
+        self.assertEqual((rules.may(units[0]), len(choose.people(rules, units, [], set()))), (None, 6))
+        rules.watching = rules.attending
+        rules.chose = {}
+        self.assertEqual(choose.people(rules, units, [], set()), [])
+        rules.told, rules.table = {9}, {1: {**OurChoice.ROW, 'gossipSetId': 5}, 2: {**OurChoice.ROW, 'gossipSetId': 9},
+                                        3: {**OurChoice.ROW, 'spell4IdActivate00': 5}}
+        said = [(rules.scene(u), rules.scene(u, lines=False)) for u in ({'creature': i, 'name': 'X'} for i in (1, 2, 3))]
+        self.assertEqual(said, [(True, False), (True, True), (True, True)])
+
+    def test_people_have_their_own_room_and_each_counts_once(self):
+        beasts = [{**unit(2, 0.5 * i, 40), 'name': 'Y', 'race': 31} for i in range(120)]
+        near = self.folk(n=60, apart=2.0)
+        self.assertEqual(len(self.walk(near + beasts, before=beasts)), choose.PEOPLE_CROWD)
+        there = [{**unit(3, 0.5 * i, 30), 'name': 'Z', 'race': 76} for i in range(30)]
+        self.assertEqual(len(self.walk(near + there, before=there, stuck=())), choose.PEOPLE_CROWD - 30)
+        # One without a way to go takes no room.
+        self.assertEqual(len(self.walk(near + there, before=there, stuck={around.key(u) for u in there[:10]})), choose.PEOPLE_CROWD - 20)
+
+    def test_where_one_has_no_way_to_go_the_next_is_asked(self):
+        units = self.folk(n=8)
+        first = self.walk(units)
+        gone = {around.key(first[0]), around.key(first[1])}
+        again = self.walk(units, stuck=gone)
+        self.assertEqual((len(first), sum(around.key(u) not in gone for u in again)), (6, 6))
+        self.assertTrue(gone <= {around.key(u) for u in again})
+
+    def test_of_the_posts_at_a_gate_one_stays(self):
+        for i in range(30):
+            gate = [{**unit(1, 60 * i + x, 0, yaw=0.3), 'name': name, 'race': 76} for x, name in ((0, 'Exile Guard'), (13, 'Exile Soldier'))]
+            self.assertLessEqual(len(self.walk(gate)), 1)
+            self.assertEqual(self.walk(gate, before=gate[:1]) if self.paced(gate) else [], [])
+        # Of more than two at one place more than one may pace, but not two side by side, and not all.
+        row = [{**unit(1, 9.0 * i, 9.0 * (i % 2), yaw=2.1 * i), 'name': 'Exile Guard', 'race': 76} for i in range(8)]
+        got = self.walk(row)
+        self.assertIn(len(got), range(3, 7))
+        close = [{**unit(1, 5.0 * i, 0, yaw=2.1 * i), 'name': 'Exile Guard', 'race': 76} for i in range(4)]
+        self.assertTrue(all(abs(a['position'][0] - b['position'][0]) >= choose.PAIR / 2 for a in self.walk(close)
+                            for b in self.walk(close) if a['position'] != b['position']))
+
+    def paced(self, gate):
+        rules = self.rules(gate)
+        rules.chose = {id(gate[0]): choose.POST}
+        self.assertEqual(choose.people(rules, gate, gate[:1], set()), [])
+        return False
+
+    def test_a_camp_s_first_comes_before_another_s_second(self):
+        big, small = self.folk('Exile Explorer', n=56, apart=1.0), self.folk('Thayd Citizen', n=4, creature=2, x=10.5, apart=3.0)
+        got = self.walk(big + small)
+        self.assertEqual((len(got), sum(u['creature'] == 2 for u in got)), (choose.PEOPLE_CROWD, 3))
+
+    def test_the_birds_over_greenfield_fly_among_a_crowd(self):
+        beasts = [{**unit(2, 0.5 * i, 40), 'name': 'Y', 'race': 31} for i in range(100)]
+        birds = self.folk('Ripbeak Slayer', n=4, creature=24108, race=38)
+        self.assertEqual(self.walk(birds + beasts, before=beasts), birds)
+        self.assertEqual(self.walk(birds + beasts, before=beasts, questIdGiven00=3), [])
+
+    def test_nobody_else_is_asked_and_the_looks_count_only_meanwhile(self):
+        units = self.folk()
+        rules = self.rules(units, creature2ModelInfoId=0)
+        self.assertEqual(choose.people(rules, units, [], set()), [])
+        rules.looks = {1: (2.5, 1.4)}
+        rules.chose = {5: choose.POST}
+        self.assertEqual((len(choose.people(rules, units, [], set())), rules.by_look, rules.chose[5]), (6, False, choose.POST))
+
+    def test_people_without_a_way_are_tried_in_a_small_circle(self):
+        rules = types.SimpleNamespace(radius=lambda u: u['r'])
+        for race, r, circles in ((76, 10.0, (10.0, 4.0)), (76, 5.5, (5.5, 4.0)), (31, 10.0, (10.0,)), (76, 4.0, (4.0,))):
+            self.assertEqual(gen.circles(rules, {'race': race, 'r': r}), circles)
 
 
 class Round(unittest.TestCase):
@@ -1086,7 +1251,7 @@ class Hovering(unittest.TestCase):
         geo.__enter__.return_value.scene.return_value = (object(), {}, ())
         with unittest.mock.patch.multiple(gen, geometry=lambda _index: geo, unit_walks=walks, settle=lambda out, new, *_: (out, new)), \
                 unittest.mock.patch.object(gen.captured, 'units', lambda *_: []):
-            gen.look_at(types.SimpleNamespace(index=''), {1}, [unit(1, 0, 0), unit(2, 9, 0), unit(50812, 20, 0)], rules=rules)
+            gen.look_at(types.SimpleNamespace(index=''), {1}, [{**u, 'race': 31} for u in (unit(1, 0, 0), unit(2, 9, 0), unit(50812, 20, 0))], rules=rules)
         self.assertEqual(asked, {1: (False, False), 2: (True, False), 50812: (True, True)})
 
     def test_a_search_leaves_who_walks_its_place_and_asks_for_room_over_the_look(self):
@@ -1107,6 +1272,26 @@ class Hovering(unittest.TestCase):
         # The first one's spot belongs to the second, which walks already, though its id is the lower one.
         self.assertEqual(asked, {3: (1.5, gen.headroom(1.5))})
         self.assertEqual([r[-1] for r in stands['1'] if r[0] == 1], ['another that walks was captured on its spot'])
+
+    def test_people_without_a_way_get_the_small_circle_and_no_other_reason_does(self):
+        asked = []
+
+        def walks(_scene, _names, _water, this, circle, *_args):
+            asked.append((this['creature'], circle))
+            if this['creature'] == 3:
+                return None, 'no floor'
+            return (None, gen.NO_WAY) if circle > 4 else (([100, 0, 0], [[0, 1, []]]), None)
+        one = lambda _u: 1.0  # noqa: E731
+        rules = types.SimpleNamespace(table={}, body=one, width=one, radius=lambda _u: 10.0, serves=lambda _u: False, hostile=lambda _u: False,
+                                      kind=lambda _u: ('kind', 0), evidence=lambda _u: 'ours', hovers=lambda _u: False, swims=lambda _u: False)
+        geo = unittest.mock.MagicMock()
+        geo.__enter__.return_value.scene.return_value = (object(), {}, ())
+        units = [{**unit(i, 50 * i, 0), 'race': race} for i, race in ((1, 76), (2, 31), (3, 76), (4, 76))]
+        with unittest.mock.patch.multiple(gen, geometry=lambda _index: geo, unit_walks=walks, settle=lambda out, new, *_: (out, new)), \
+                unittest.mock.patch.object(gen.captured, 'units', lambda *_: []):
+            out, stands = gen.look_at(types.SimpleNamespace(index=''), {1}, units, rules=rules)[:2]
+        self.assertEqual(sorted(asked), [(1, 4.0), (1, 10.0), (2, 10.0), (3, 10.0), (4, 4.0), (4, 10.0)])
+        self.assertEqual((sorted(r[0] for r in out['1']), sorted(r[0] for r in stands['1'])), ([1, 4], [2, 3]))
 
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
@@ -1195,6 +1380,10 @@ class Written(unittest.TestCase):
                 self.assertEqual({b for a, b, _ in legs if a == 0}, set(range(1, len(places) // 3 + 1)), creature)
                 self.assertLessEqual(radius, choose.RADII[1])
                 self.assertIn(raised, ([], [1]))
+
+    def test_nobody_read_by_hand_to_stand_walks_whichever_pass_chose_it(self):
+        self.assertEqual([(w, r[:4]) for rows in (self.data['worlds'], self.stands) for w, rs in rows.items() for r in rs
+                          if choose.Rules.by_hand({'world': int(w), 'creature': r[0], 'position': r[1:4]})], [])
 
     def test_no_two_walkers_share_a_place(self):
         for world, rows in self.data['worlds'].items():

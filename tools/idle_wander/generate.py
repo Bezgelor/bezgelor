@@ -51,6 +51,7 @@ TILE = 128.0
 MARGIN = 16.0
 NEAR = 4.0           # how far beyond its circle a unit's ground must be known
 TRIED, POINTS = 16, 6
+NO_WAY = 'no way to go'
 NEAREST = 2.5        # a place nearer home than this is no walk
 STEP, SLOPE, HEIGHT = 0.5, 40.0, 1.8
 CLIMB = 4.0          # the most a place may lie above or below home
@@ -437,7 +438,7 @@ def unit_walks(scene, names, water, unit, radius, width, height, others, hostile
 def written(home, places, legs, raised=False):
     """The places and legs in cm from home, as the file has them, and a 1 behind them for walks on a prop."""
     if not places:
-        return None, 'no way to go'
+        return None, NO_WAY
 
     def rel(p):
         return [round((p[k] - home[k]) * 100) for k in range(3)]
@@ -526,6 +527,12 @@ def geometry(index):
     return Both(index)
 
 
+def circles(rules, unit):
+    """The circles a unit's ways are looked for in, one after the other: its own, and for the people a small one."""
+    own = rules.radius(unit)
+    return (own, choose.CLOSE_BY) if unit.get('race') in choose.PEOPLE and own > choose.CLOSE_BY else (own,)
+
+
 def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
     if units is None:
         rules, units, _ = choose.chosen()
@@ -568,9 +575,12 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
                     here, called, unread_here = geo.scene(world, [x - r, y - 25, z - r], [x + r, y + 25, z + r])
                     if here is None or unread_here:
                         here = None
-                got, reason = (None, 'the map could not be read') if here is None else unit_walks(
-                    here, called, waters[world], u, rules.radius(u), rules.width(u), headroom(max(rules.body(u), rules.width(u))), others[world],
-                    rules.hostile(u), rules.kind(u)[0] == choose.FLYER, rules.hovers(u), rules.swims(u), u['creature'] in choose.FISH)
+                for circle in circles(rules, u):
+                    got, reason = (None, 'the map could not be read') if here is None else unit_walks(
+                        here, called, waters[world], u, circle, rules.width(u), headroom(max(rules.body(u), rules.width(u))), others[world],
+                        rules.hostile(u), rules.kind(u)[0] == choose.FLYER, rules.hovers(u), rules.swims(u), u['creature'] in choose.FISH)
+                    if reason != NO_WAY:
+                        break
                 why[reason or 'wanders'] += 1
                 if got:
                     out[world].append([*row, rules.kind(u)[0], rules.evidence(u), rules.radius(u), *got])

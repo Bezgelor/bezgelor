@@ -63,12 +63,14 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     "our choice: part" => {0.12, false},
     "our choice: post" => {0.5, true},
     "our choice: critter" => {0.12, false},
-    "our choice: flyer" => {0.12, false}
+    "our choice: flyer" => {0.12, false},
+    "our choice: named" => {0.5, false}
   }
 
   test "who walks by our choice is a plain creature or a guard" do
     ours = for {_world, {id, _, _, _}, entry} <- units(), entry.evidence == :ours, do: {id, entry}
-    assert ours |> Enum.map(fn {_id, entry} -> entry.kind end) |> Enum.uniq() |> length() == 5
+    assert ours |> Enum.map(fn {_id, entry} -> entry.kind end) |> Enum.uniq() |> length() ==
+             map_size(@ours)
 
     for {id, entry} <- ours do
       assert {entry.home, entry.post} == @ours[entry.kind], "#{id}: #{entry.kind}"
@@ -165,15 +167,15 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   test "no two guards at one place leave it both" do
     posts =
-      for {world, {_id, x, _y, z}, %{post: true}} <- units(),
-          do: {{world, floor(x / 8), floor(z / 8)}, {x, z}}
+      for {world, {_id, x, y, z}, %{post: true}} <- units(),
+          do: {{world, floor(x / 8), floor(z / 8)}, {x, y, z}}
 
     at = Enum.group_by(posts, &elem(&1, 0), &elem(&1, 1))
 
-    for {{world, i, j}, {x, z}} <- posts, di <- -1..1, dj <- -1..1 do
-      for {ax, az} <- Map.get(at, {world, i + di, j + dj}, []), {ax, az} != {x, z} do
-        # (8 m apart in space; two on one stair may be nearer to each other on the map)
-        assert (ax - x) ** 2 + (az - z) ** 2 > 16.0, "world #{world}: #{x}, #{z} and #{ax}, #{az}"
+    for {{world, i, j}, one} <- posts, di <- -1..1, dj <- -1..1 do
+      for other <- Map.get(at, {world, i + di, j + dj}, []), other != one do
+        # (in space: one on a tower and one at its foot are two places)
+        assert distance(one, other) > 7.0, "world #{world}: #{inspect(one)} and #{inspect(other)}"
       end
     end
   end
@@ -217,6 +219,9 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
   @pressed [:spell4IdActivate00, :spell4IdActivate01, :spell4IdActivate02, :spell4IdActivate03] ++
              [:localizedTextIdActivateSpellText, :gossipSetId]
 
+  # Chosen for themselves, not as animals: these may walk away from somebody who only has a line to say.
+  @chosen ["our choice: part", "our choice: post", "our choice: named"]
+
   test "nobody walks away from a corpse, a captive or something players use that it faces" do
     facing =
       for {world, units} <- IdleWander.all() do
@@ -226,15 +231,16 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
               id = spawn.creature_id,
               held?(id) or pressed?(id),
               {_, x, y, z} = key = key(spawn),
-              do: {key, {x, y, z}}
+              do: {key, {x, y, z}, not held?(id) and only_speaks?(id)}
 
-        grid = Enum.group_by(things, fn {_key, at} -> cell(at, 3) end)
+        grid = Enum.group_by(things, fn {_key, at, _speaks} -> cell(at, 3) end)
 
         for spawn <- captured(world),
             (spawn[:entity_type] || 0) == 0,
             {_, x, y, z} = key = key(spawn),
-            {thing, at} <- around(grid, {x, y, z}, 3),
-            thing != key and distance({x, y, z}, at) <= 3.0 and faces?(spawn, {x, y, z}, at) do
+            {thing, at, speaks} <- around(grid, {x, y, z}, 3),
+            thing != key and distance({x, y, z}, at) <= 3.0 and faces?(spawn, {x, y, z}, at),
+            not (speaks and match?(%{^key => %{kind: kind}} when kind in @chosen, units)) do
           refute Map.has_key?(units, key), "world #{world}: #{inspect(key)} at #{inspect(thing)}"
         end
       end
@@ -248,6 +254,11 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
       {:ok, row} -> Enum.any?(@pressed, &((row[&1] || 0) != 0))
       _ -> false
     end
+  end
+
+  defp only_speaks?(id) do
+    {:ok, row} = Store.get_creature_full(id)
+    Enum.filter(@pressed, &((row[&1] || 0) != 0)) == [:gossipSetId]
   end
 
   test "no fighter of a staged fight walks" do
