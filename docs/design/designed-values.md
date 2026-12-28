@@ -16113,7 +16113,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   15 s if the client sends no completion message.
 - **Teleporter steps closed from client markers and portal units** (2026-12-04). Ten of the steps listed as open
   below have a mover now. None of them has been tried in a client, and none of the places they lead has a captured
-  creature or object, so the quest's next step cannot be done there.
+  creature or object, so the quest's next step could not be done there then. Worlds 2173 and 2189 have their
+  units since (for 2189 see "Exo-Lab X39: Straining to be Heard").
   * Pad pairs, rule `way_out_direction` of `tools/teleporters/generate.py`: "Glimmers of Life" 7856 / 14210 and
     "Measuring Life" 7857 / 14381 (WorldLocation2 32430 and 32457, 32435 and 32462, in world 1421; the lower ends stand
     2 to 3 units above the terrain, the upper ends 213 units above it) and "Infiltrator's" and "Intruder's Demise"
@@ -16125,7 +16126,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     Illium, and take the player into worlds 2173, 2189 and 2352 at the exit location of the zone the quest sends them
     into (WorldLocation2 38712, 38927, 39878; `instances/drusera-micro-instances.json`). That the portal arrives on the
     zone's exit location is the reading the Combat Training Room uses; provenance derived (world 2173:
-    reference, below). The way out is `/c leave`, and for world 2173 also the walk-in exit pad below (report 1278).
+    reference, below). The way out is `/c leave`, for world 2173 also the walk-in exit pad below (report 1278),
+    and for world 2189 also the pad `exo-lab-x39:exit` (`eldan_teleporters.json`).
   * The Exo-Lab Prime entrance (reports 1278 and 3979, #3608): the player arrives on the teleporter pod the client's map
     draws at the entrance, WorldLocation2 38712 (0, -147.97, -304.185), WorldZone 2593's exit location. Provenance
     reference: a [recording](https://www.youtube.com/watch?v=E7QR8vuJqHA&t=184s) shows it, with the pad's own arrival effect
@@ -30910,3 +30912,43 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Exo-Lab X39: Straining to be Heard (8872, 8873)
+
+The run in world 2189 is the client's PublicEvent 448, led by `BezgelorWorld.Scripts.TheStrain`. Recordings: A
+https://www.youtube.com/watch?v=FD5bjh9uK10 (2016-03-20, Exile, level 28, the whole run), B
+https://www.youtube.com/watch?v=jJbSpFEjFUM (2014-08-12, level 50), C https://www.youtube.com/watch?v=EctVO8aLzDk.
+Units: `instances/drusera-micro-instances.json`. Test: `test/quest/straining_to_be_heard_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| The steps and their order | 25 steps, 1898 to 1912; the sterilizer (1913) stands beside them from 2105 on | `reference` | A's tracker; the names are the client's PublicEventObjective rows |
+| Who shares a run | everybody in the instance | `guess` | A shows one player alone |
+| The lines and their pauses | as spoken in A, to about a second | `reference` | A; the texts are the client's |
+| The device's place | WorldLocation2 39514, on its rack | `derived` | QuestDirection 657 of step 1899, whose target group 6948 is Creature2 49278 |
+| The laser wall | 8 beams, each of the four lower shooters to two of the four lower catchers | `guess` | A 1:00 to 1:50 has 16 thin ones, four by four; the beam found here is thicker, and 16 of it hide the door |
+| The spell that draws a beam | Spell4 45963, cast again every 2 s | `guess` | no table names it; the nearest of seven tried in the client |
+| The green field's size | three times the unit's own | `derived` | A: it spans the passage |
+| The growth in the hall's door | 1.4 times the unit's own, 1.9 m before the door and 5 m above WorldLocation2 43647 | `derived` | A 2:08: it fills the iris |
+| How far a creature of a wave follows | 150 m, and an idle one goes for the nearest player | `guess` | they come from eggs up to 60 m away, and the next wave waits for the last of them |
+| The irises | all open but the entrance and the two of the higher organism wing, which the console of 1958 opens; the hall's is shut for the 15 s of the Ravager's scene | `derived` | A 2:08, 3:28, 16:02; Creature2 50754 "Open" and 50081 "Closed", text 454698 |
+| The memory game | opens the wing won or lost | `derived` | texts 454698 and 454681 both release the locks |
+| The egg round the datacube | one of the ten, drawn at random in each run | `guess` | A finds it in one egg (6:30); whether it is always that one is not known |
+| The waves | 2 Maulers; 2 Biters and 2 Gnawers; Boneclaw; 3 Biters; Slobbertooth | `reference` | A, name plates |
+| The pause between two waves | 4 s after the last is dead | `guess` | the recordings' pauses are their players' own |
+| Drusera's heal | Spell4 47532 on a player in a fight within 15 m of her with less than 60 % of their health, at most every 6 s | `guess` | A shows the heal (2:50), not its rule |
+| Her reminder at the growth | 18 s after the laser wall falls | `guess` | near the 15 to 20 s of the recordings |
+| How near a player must come | 8 to 25 m for a step done by arriving, 8 to 20 m for a line, 10 m at the way out, 12 m at the pod (the top of its ramp); the last call within 25 m of the place before the laser wall (WorldLocation2 39297) | `guess` | our choice |
+| Drusera's and the Caretaker's pace, and how far from Drusera the ambush appears | speed 10; 6 m | `guess` | our choice |
+| Which line of several is said | one at random for the heal, for waves 1, 2 and 4, and for the last call | `guess` | our choice; two recordings have two different last calls |
+| A second run in the same instance | the Ravager, his field and the eggs come back and the doors shut; the other creatures stay dead | `guess` | no recording shows one |
+| Creatures and eggs | where A shows them, within 2 to 4 m | `derived` | the minimap's dots laid on the client's own minimap, and frames whose camera was worked out from the map's props |
+| Growth beside the map's own | 5 stalks, 4 polyps and 9 heaps in the first room, 5 stalks in the second | `derived` | A beside our client from the same spots; the hall and the corridors have theirs from the map |
+| The hall's two pods | an egg for 4 s, a creeper for 14 s, its remains for 6 s, over and over | `reference` | A 2:46 to 3:22 |
+| The entrance hall's four pods | one stunned specimen each; which stands in which is our choice | `guess` | A 0:54, 1:32; Creature2 50322, 50327, 50328, 50329 |
+| The cameras of the Ravager's scene | two shots of 7.5 s | `guess` | estimates from A 16:02 to 16:17 |
+| The Ravager held down | VisualEffect 6320 (he goes down and stays there) and 13912 (the blue light), from the fall of the field until the scene is over; in the scene 13066 (the same from the ground on): he gets up 1.7 s after the cut, is out of the light at 2.7 s and roars (760) | `derived` | A 15:40 to 16:15, frames a third of a second apart; sequences 5439, 5440 and 816 of his model; which rows retail used is not known |
+| The entrance hall on the way out | four creepers | `derived` | A 17:42 to 17:52 |
+
+Not as in A: the violet haze over the hall and the rooms (no table names it; the sky effects 43055 and 44927 look
+different, and the time of day changes nothing); and the thin beams of the laser wall (ours are thicker and fewer).

@@ -3686,12 +3686,12 @@
       "unhandled": 60
     },
     "no_definition": {
-      "events": 333,
-      "handled": 497,
+      "events": 332,
+      "handled": 489,
       "no_event": 0,
-      "rows": 1893,
+      "rows": 1867,
       "scripted": 17,
-      "unhandled": 1379
+      "unhandled": 1361
     },
     "no_event_row": {
       "events": 16,
@@ -3702,17 +3702,17 @@
       "unhandled": 0
     },
     "open_world": {
-      "events": 78,
-      "handled": 212,
+      "events": 79,
+      "handled": 220,
       "no_event": 0,
-      "rows": 323,
-      "scripted": 27,
+      "rows": 349,
+      "scripted": 45,
       "unhandled": 84
     }
   },
   "public_event_objectives": {
     "0": {
-      "also_scripted": 35,
+      "also_scripted": 36,
       "errors": [],
       "handled": 230,
       "no_event": 16,
@@ -3947,7 +3947,7 @@
       ]
     },
     "17": {
-      "also_scripted": 4,
+      "also_scripted": 6,
       "errors": [],
       "handled": 156,
       "no_event": 2,
@@ -4262,7 +4262,7 @@
       ]
     },
     "3": {
-      "also_scripted": 10,
+      "also_scripted": 14,
       "errors": [],
       "handled": 232,
       "no_event": 3,
@@ -4389,8 +4389,8 @@
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 151,
-      "unhandled_count": 878,
+      "scripted": 169,
+      "unhandled_count": 860,
       "unhandled_sample": [
         35,
         36,
@@ -5275,10 +5275,10 @@
         "event": 449,
         "follows_previous": 5,
         "launch": 2,
-        "location": 305,
+        "location": 303,
         "purchase": 1,
         "quest_ability": 55,
-        "quest_script": 50,
+        "quest_script": 52,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,

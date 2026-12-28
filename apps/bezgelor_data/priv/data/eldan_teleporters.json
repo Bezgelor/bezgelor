@@ -4323,6 +4323,32 @@
    "to": null
   },
   {
+   "basis": "The map draws one Eldan teleporter pod in the lab (prop 7704), under WorldLocation2 38927, where the player arrives and which WorldZone 2660 names as its exit. Objective 1912 of PublicEvent 448 sends the player out of the lab, and a recording shows the player run back to this pod (https://www.youtube.com/watch?v=FD5bjh9uK10, 17:52). No unit is placed: the map draws the teleporter. A step onto it runs Instances.exit_instance/2, which returns the player to the location saved when they entered.",
+   "exit": "instance",
+   "from": {
+    "position": [
+     -3.612,
+     6.761,
+     164.803
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 2189,
+    "zone_id": 2661
+   },
+   "from_marker": 38927,
+   "id": "exo-lab-x39:exit",
+   "name": "Exo-Lab X39: out of the Drusera instance (saved return)",
+   "one_way": "An exit out of the Drusera instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry); no pad leads back in.",
+   "provenance": "derived",
+   "quests": [],
+   "rule": "designed",
+   "to": null
+  },
+  {
    "basis": "The same teleporter the player arrived on (WorldLocation2 45945): a recording of the live game shows the player walk back onto it after taking the pattern and return to the Secret Ops Center (https://www.youtube.com/watch?v=bRRFmXG4TgI&t=296s). No unit is placed: the map draws the teleporter. A step onto it runs Instances.exit_instance/2, which returns the player to the location saved when they entered.",
    "exit": "instance",
    "from": {
