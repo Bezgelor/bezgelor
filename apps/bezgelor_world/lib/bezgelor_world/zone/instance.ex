@@ -15315,9 +15315,11 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:stop_casting, guid}), do: cancel_creature_casts(state, guid)
 
   # Take an aura off a player (a mask carrier who scored or died) or a creature (a
-  # Channeler's barrier a strike broke).
-  defp script_effect(state, {:remove_aura, guid, spell4_id}),
-    do: aura_action(state, guid, {:remove_auras, guid, {:spell4, spell4_id}, :script, []})
+  # Channeler's barrier a strike broke; the ice a frozen animal has stood in since it came).
+  defp script_effect(state, {:remove_aura, guid, spell4_id}) do
+    %{state | zone_creatures: Creatures.end_standing_aura(state.zone_creatures, guid, spell4_id)}
+    |> aura_action(guid, {:remove_auras, guid, {:spell4, spell4_id}, :script, []})
+  end
 
   # A public event objective's ability (Infestation's Administering Medicine for "Heal Contaminated
   # Shiphands"): ServerQuestSpellShortcut with reason 3, whose source is the objective id. The client

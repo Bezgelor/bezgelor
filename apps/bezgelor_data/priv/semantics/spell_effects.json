@@ -1310,15 +1310,7 @@
       ],
       "hypotheses": [],
       "next_experiment": "Check it per target for the remaining types in Caster.run_effect/6 (#235).",
-      "special_cases": [
-        {
-          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
-          "match": "@unavailable_target_prerequisites",
-          "ids": [7900],
-          "issue": "#1236",
-          "reason": "One prerequisite is left unchecked: 7900, the Aurin Frost Melter's target cast condition (the target wears Deep Freeze 28262, which no spawn of Thawing Out the Wildlife's animals carries; docs/design/designed-values.md; 8db8573ef, after #942 made the server check a cast's target prerequisite and #2037 gave the player the melter). The list names that one condition, so replacing it means finding a source for the aura or a general rule for a condition nothing supplies."
-        }
-      ]
+      "special_cases": []
     },
     "prerequisiteIdCasterPersistence / prerequisiteIdTargetPersistence": {
       "name": "persistence prerequisites",

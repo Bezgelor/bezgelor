@@ -8254,14 +8254,27 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   frozen animals" (Thawing Out the Wildlife 5061, objective 7231, TargetGroup 4127: the same four
   Warm-Weather creatures) and the Shock Collar (31756) to "Shock the Plumclaw Prowlers" (A Shocking
   Solution 5924, objective 8920); nothing else in the tables has the shape. The reach is each spell's
-  targetMaxRange (10 m, 16 m). A cast counts for the nearest unused unit in reach. A thawed animal
-  then leaves the player's view, as for the other zone abilities; a shocked Prowler stays (`spends_unit: false`,
+  targetMaxRange (10 m, 16 m). A cast counts for the nearest unused unit in reach. What a thawed animal
+  does is the next entry; a shocked Prowler stays (`spends_unit: false`,
   written by the rule for units the player can fight; ours), since it may be fighting the player and is wanted for
-  the quest's second step (8932) as well. Not modelled: the melter's target prerequisite
-  7900 (the target wears Deep Freeze 28262, "This creature is frozen in suspended animation"), which
-  no spawn of these creatures carries; the server does not check it
-  (`Spell.Caster`, `@unavailable_target_prerequisites`), and whether the client does
-  before it sends the cast is not known. Status: derived link, client check pending.
+  the quest's second step (8932) as well. Status: derived link.
+- **The Aurin Frost Melter (#1236): "Thawing Out the Wildlife" (5061, step 7231, Whitevale, Exile).** What Spell4 28356 asks of the
+  frozen animals (19950, 19968, 19969, 19970) and does to them. Sources: the client's tables and code, and a recording with seven
+  thaws ([Kirsti, 2014](https://www.youtube.com/watch?v=t2PDOLE3u0E&t=1130), 19:02 to 29:11).
+  Where: `Scripts.FrostMelter`, `BezgelorData.StandingAuras`, test/quest/thawing_out_the_wildlife_test.exs.
+  - `Every animal stands in Deep Freeze (28262)` — the melter's target must be under it (Prerequisite 7900), and the client asks that itself: without the aura
+    it writes "Prerequisites not met" (Spell4CastResult 281) and sends no cast. All seven stand in the block of ice with the aura's icon — reference
+  - `As the cast ends the step counts, the ice goes and a panel of 5 s says what comes` — LocalizedText 175184 to 175186 — reference. That the panel is
+    ServerStoryPanelCustomShow of the Default type — derived: no StoryPanel row has the texts
+  - `It dies, attacks or runs, one in three each` — three, two and two of the seven — derived from these few. That a Jabbit can attack too — designed: the only one
+    recorded died
+  - `One that dies gives no experience and no loot; one killed in a fight gives both` — the experience bar and the chat of the recording — reference
+  - `It turns hostile 0.7 s after the thaw` — read at 3 frames a second, twice — reference. By faction 218, as other foes a script turns — designed
+  - `It sets off after 1 s and is gone 4 s after the thaw` — read at 2 frames a second, twice (4.2 s and 4.3 s with the fading) — reference
+  - `It runs at 7 m/s, straight away from the player` — the two recorded ones ran ahead and to the left, about that fast by eye — guess
+  - `A foe nobody fights any more goes within 5 s` — or it would stand there hostile and without its ice — designed
+  - `It goes for everybody and is back in its ice after the respawn time of its rank` — 45 to 75 s, `Zone.Respawn`; no recording shows a second player or the return — designed
+  - `Another player's cast that was under way as the animal thawed counts for them too, and starts nothing anew` — designed
 
 - **What the chat says at a hand-in** (2026-12-23). Recordings of the retail servers have "Quest Completed", the experience,
   then the money (for example "You receive 74 Silver, 84 Copper"): seven hand-ins of one player

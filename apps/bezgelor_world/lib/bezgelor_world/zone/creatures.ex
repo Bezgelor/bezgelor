@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   require Logger
 
   alias BezgelorCore.{AI, CreatureTemplate, Entity, Spline}
-  alias BezgelorData.Store
+  alias BezgelorData.{StandingAuras, Store}
   alias BezgelorProtocol.{CreatureMovement, CreatureView}
   alias BezgelorWorld.{CreatureViewers, WorldManager}
 
@@ -888,6 +888,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :node_display,
     :mimic,
     :scurried,
+    :standing_aura_over,
     :pose,
     :held_stand,
     :still,
@@ -1661,13 +1662,24 @@ defmodule BezgelorWorld.Zone.Creatures do
               # A node comes back with its whole stone (`node_stage/2`).
               node_display: nil,
               scurry_rolled: nil,
-              scurried: nil
+              scurried: nil,
+              # The aura it stands in is round it again (`end_standing_aura/3`).
+              standing_aura_over: nil
             }
           )
           # A resting creature comes back standing and lies down (Zone.CreatureRest).
           |> CreatureRest.disturbed()
+          |> show_standing_aura()
         )
     end
+  end
+
+  # Who still has the unit from its last life is shown the aura it stands in as who comes to see it is.
+  defp show_standing_aura(%{entity: %{guid: guid}} = creature_state) do
+    for packet <- CreatureView.standing_aura_packets(creature_state),
+        do: broadcast_to_viewers(guid, packet)
+
+    creature_state
   end
 
   # A round flight (`mark_flight/1`) sets out again at once, whether or not anybody is near.
@@ -2080,6 +2092,29 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp taunt_aggro(_event, c, _now, _eligible_threat?), do: c
+
+  @doc """
+  The aura `spell4_id` that a creature stands in (`BezgelorData.StandingAuras`) ends, and its viewers are told: a frozen
+  animal thaws. It has it again when it comes back (`respawn/3`). Nothing for a unit that does not carry that one.
+  """
+  @spec end_standing_aura(t(), non_neg_integer(), pos_integer()) :: t()
+  def end_standing_aura(%__MODULE__{} = cs, guid, spell4_id) do
+    case Map.get(cs.creatures, guid) do
+      nil ->
+        cs
+
+      creature_state ->
+        case StandingAuras.over(creature_state, spell4_id) do
+          ^creature_state ->
+            cs
+
+          thawed ->
+            finish = %BezgelorProtocol.Packets.World.ServerSpellFinish{server_unique_id: StandingAuras.cast_id(guid)}
+            broadcast_to_viewers(guid, {:server_spell_finish, encode_packet(finish)})
+            put(cs, thawed)
+        end
+    end
+  end
 
   @doc """
   Remove a creature's auras that `selector` picks (`Spell.Auras.selector/1`:

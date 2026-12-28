@@ -4341,9 +4341,6 @@ defmodule BezgelorWorld.Spell.Caster do
   # Each readiness prerequisite is shared by all nine ranks of its ability.
   # Keep the previous cast admission when the readiness source is disabled.
   @glance_readiness_prerequisites [20_897, 29_798]
-  # A condition on the target nothing on the server supplies: the Aurin Frost Melter (28356, Thawing Out
-  # the Wildlife 5061) wants its animal under Deep Freeze 28262, which no spawn of those creatures carries.
-  @unavailable_target_prerequisites [7_900]
   @target_type_self 0
 
   defp readiness_unavailable?(id) when id in @glance_readiness_prerequisites,
@@ -4403,8 +4400,7 @@ defmodule BezgelorWorld.Spell.Caster do
         not vital_override? and not readiness_unavailable?(caster_id) and
           Prerequisite.handled?(caster_id)
 
-      check_target? =
-        target_id not in @unavailable_target_prerequisites and Prerequisite.handled?(target_id)
+      check_target? = Prerequisite.handled?(target_id)
 
       if check_caster? or check_target? do
         unit = Pets.cast_prerequisite_unit(unit, caster_id, spell4.id)

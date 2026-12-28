@@ -200,16 +200,14 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   @doc """
-  The aura a unit carries for as long as it stands (`BezgelorData.StandingAuras`), `[]` when it has none or is dead: a
+  The aura a unit carries for as long as it stands (`BezgelorData.StandingAuras`), `[]` when it has none now (`worn/1`): a
   ServerSpellStart and a ServerSpellGo with no ServerSpellFinish after them, so the client keeps the telegraph and the
   visual on the unit. A ServerSpellFinish comes first: a start with the id of a cast the client still
   holds re-uses the old spell object (`BezgelorWorld.Spell.Caster`, `next_cast_id`).
   """
   @spec standing_aura_packets(map()) :: [{atom(), binary()}]
-  def standing_aura_packets(%{ai: %{state: :dead}}), do: []
-
-  def standing_aura_packets(%{entity: entity}) do
-    case BezgelorData.StandingAuras.get(Map.get(entity, :creature_id)) do
+  def standing_aura_packets(%{entity: entity} = creature_state) do
+    case BezgelorData.StandingAuras.worn(creature_state) do
       nil -> []
       spell4_id -> open_cast_packets(entity, spell4_id)
     end

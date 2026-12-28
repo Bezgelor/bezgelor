@@ -205,11 +205,14 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  test "every standing hazard is shown with the unit, and every standing aura strikes or gives air" do
+  test "every standing hazard is shown with the unit, and every standing aura strikes, gives air or is ice" do
     standing = for {id, %{standing: true, spell: spell}} <- Hazards.all(), into: %{}, do: {id, spell}
     air = BezgelorWorld.Zone.AirCircles.units()
     assert Map.keys(standing) -- air == Map.keys(standing)
-    assert standing == Map.drop(BezgelorData.StandingAuras.all(), air)
+    # (Deep Freeze only holds the ice's visual: "Thawing Out the Wildlife" 5061)
+    ice = for {id, 28_262} <- BezgelorData.StandingAuras.all(), do: id
+    assert Map.keys(standing) -- ice == Map.keys(standing)
+    assert standing == Map.drop(BezgelorData.StandingAuras.all(), air ++ ice)
     assert Enum.all?(air, &BezgelorData.StandingAuras.get/1)
   end
 

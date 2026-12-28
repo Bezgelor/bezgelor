@@ -346,7 +346,8 @@ defmodule BezgelorWorld.Script.Actions do
       `{type, value}`
     * `{:remove_aura, who, spell4_id}` - take an aura off a player, or off the script's own
       creature (`:self`); `{:remove_aura, who, spell4_id, :any}` takes it off the creatures of
-      `who` too (a pose a script put on the people of a scene with `:apply_aura`)
+      `who` too (a pose a script put on the people of a scene with `:apply_aura`; the aura a unit stands in,
+      `BezgelorData.StandingAuras`, which it has again when it comes back)
     * `{:reset_cooldowns, who}` - end every running spell cooldown of players
     * `{:award, player, achievement_id}` - award a scripted achievement (Achievement type 12,
       which nothing in the event stream completes) to the players of `player`; one already

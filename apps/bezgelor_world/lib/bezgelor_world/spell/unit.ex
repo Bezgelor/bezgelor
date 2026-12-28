@@ -291,8 +291,10 @@ defmodule BezgelorWorld.Spell.Unit do
       vitals: %{},
       cooldown_modifier_auras:
         creature_state |> Map.get(:auras, %{}) |> Map.values() |> CooldownModifier.auras(),
-      # Spell4 ids of the lasting effects on it (UnderSpell prerequisites).
-      auras: creature_state |> Map.get(:auras, %{}) |> Map.values() |> Enum.map(& &1.spell4_id),
+      # Spell4 ids of the lasting effects on it (UnderSpell prerequisites), the aura it stands in among them.
+      auras:
+        List.wrap(BezgelorData.StandingAuras.worn(creature_state)) ++
+          (creature_state |> Map.get(:auras, %{}) |> Map.values() |> Enum.map(& &1.spell4_id)),
       # Stack counts per Spell4 (SpellStack prerequisites, Prerequisite type 59).
       aura_stacks: Auras.stack_totals(caster_stacks),
       # Each aura's Spell4 and caster (Spell130 prerequisites: an area's preferred targets).
