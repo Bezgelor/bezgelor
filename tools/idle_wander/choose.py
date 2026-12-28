@@ -130,7 +130,9 @@ STILL = frozenset({
     47936, 47850, 59435,                    # carries a crate, digs in the trash, points at something
     41288, 40546, 40547, 40617, 54326,      # listens to one who talks without end; before a receptionist, servants, a sales desk
     58947, 58949, 58955, 58958, 58960,      # two talks of three
-    45584, 45585, 47999, 48000, 29947, 29949, 37359, 37360, 69376, 69377, 30701, 51129,      # in a talk of two
+    22511, 15589,                           # a rifleman of a line, a weapons trainer
+    27679,                                  # sits, eats and drinks nearly all the time it was seen
+    45584, 45585, 47999, 48000, 29947, 29949, 37359, 37360, 69376, 69377, 30701, 30699, 51129,       # in a talk of two
     *range(54824, 54830), *range(54834, 54846), *range(54850, 54856)})     # the squirg's soldiers in The Defile (squirg_attack.ex names the ranges)
 # The same for one of a kind at its place (world, x, z).
 STAYS = frozenset({
@@ -150,7 +152,33 @@ STAYS = frozenset({
     (51, 5134.1, -1985.8), (51, 5135.7, -1984.2),                           # round a foreman
     (22, 1222.1, -3128.2), (22, 1273.4, -3126.1), (990, -557.5, -3270.0),   # in a talk of two
     (51, 5986.2, -2676.5), (426, 4449.6, -5270.1),                          # before a hurt animal, a database
-    (22, 1005.4, -4010.2)})                                                 # its only ways lead more than 4 m down from its rock
+    (22, 1005.4, -4010.2),                                                  # its only ways lead more than 4 m down from its rock
+    (22, -5949.3, -1486.7), (22, -5922.3, -1499.4), (22, -5918.8, -1629.0), (22, -5925.5, -1520.8), (22, -5799.9, -1636.1),
+    (22, -5331.8, -1127.0),                                                 # stir a pot
+    (51, 2336.4, -2836.2), (51, 2607.1, -2787.8), (51, 2343.1, -3111.6), (51, 2372.2, -3279.6), (51, 2551.3, -3016.1)})     # at a forge, a blade
+# A number of four to six digits in a script (4000 or 40_000), but no part of a decimal, as in a coordinate; or a range of two such numbers.
+NUMBER = re.compile(r'(?<!\w)(?<!\d\.)(\d{1,3}(?:_\d{3})+|\d{4,6})(?:\.\.(\d{1,3}(?:_\d{3})+|\d{4,6}))?(?!\w|\.\d)')
+LONGEST = 100               # a range of more numbers is no list of creatures but a span of time: its two ends count
+# What stands before a number that is not a creature's; the second only in code, for in a comment `quest:` may end a sentence.
+OTHER_THAN = re.compile(r'\b(?:Spell4s?|WorldLocation2|Quest2|Spline2|[Pp]rerequisite|[Aa]chievement|LocalizedText|\w+_ms:?)\s+$')
+KEYED = re.compile(r'\b(?:spell|quest):\s+$')
+PROSE = re.compile(r'""".*?(?:"""|\Z)|@\w*doc\s+"(?!"")(?:[^"\\]|\\.)*"|#(?!\{)[^\n]*', re.S)       # the docs and the comments of a script
+# The numbers of which that can't be told, each read by hand in the scripts named: not a creature there. In any other script they count.
+MISREAD = {
+    46286: ('a spell', 'when_cubigs_fly'), 46279: ('a spell', 'explorer_trailblazing'), 31098: ('a spell', 'citizen_concerns'),
+    44518: ('a spell', 'bot_workshop'), 46356: ('a spell', 'limbo_infomatrix'), 39857: ('a spell', 'walatiki_temple'),
+    26778: ('a spell', 'crowd'), 35914: ('a spell', 'rage_logic_vents'), 38231: ('a spell', 'anti_air_support'),
+    34578: ('a spell', 'outpost_m13_asteroids'), 40797: ('a spell', 'metal_maw'), 45104: ('a spell', 'maelstrom_authority'),
+    52014: ('a spell', 'ruins_of_kel_voreth'), 52413: ('a spell', 'controls'), 50298: ('a spell', 'everstar_radioactive_pools'),
+    43610: ('a spell', 'sanctuary_of_the_swordmaiden'), 44851: ('a spell', 'plug_bars', 'tiki_lounge'), 41503: ('a spell', 'octog'),
+    9596: ('a quest', 'squirg_attack'), 9597: ('a quest', 'squirg_attack'), 9615: ('a quest', 'rose_forgotten'),
+    26000: ('a time', 'calmwater_ritual', 'evasive_maneuvers', 'exo_lab_14_purifiers'),
+    34000: ('a time', 'avras_lair_rooms', 'evasive_maneuvers'), 35000: ('a time', 'hut_hut'),
+    24136: ('a place', 'gloomclaw'), 24138: ('a place', 'gloomclaw'), 24139: ('a place', 'gloomclaw'), 24140: ('a place', 'gloomclaw'),
+    24141: ('a place', 'gloomclaw'), 26043: ('a place', 'caretaker_showdown'), 44680: ('a place', 'phagetech_prototypes'),
+    44681: ('a place', 'phagetech_prototypes'), 10529: ('a path', 'leave_no_man_behind'), 13734: ('a path', 'dawngrazer_stampede'),
+    12842: ('a quest step', 'caretaker_showdown'), 30327: ('a look', 'protogames_academy'), 9170: ('an outfit', 'leave_no_man_behind'),
+    9603: ('the shape of a telegraph', 'dreamspore'), 34215: ('a visual effect', 'side_effects')}
 # Healthy people a quest or a path uses, read by hand: a click, a talk and a use stop them for 10 s (`Zone.Creatures.hold_wander/3`), as the
 # small animals. Who is wounded, sick, held or enslaved, who tends or digs, whom a script names, and whom only some players see
 # (Clearfield's farmers) stand.
@@ -272,8 +300,21 @@ def ints(o, key, out):
     return out
 
 
+def creatures_in(text, script):
+    """The numbers in the text of a script that may be creatures: all but those said to be something else, there or in MISREAD."""
+    found, prose = set(), [m.span() for m in PROSE.finditer(text)]
+    for m in NUMBER.finditer(text):
+        before = text[max(0, m.start() - 40):m.start()]
+        if OTHER_THAN.search(before) or KEYED.search(before) and not any(a <= m.start() < b for a, b in prose):
+            continue
+        ends = [int(n.replace('_', '')) for n in m.groups() if n]
+        found.update(range(ends[0], ends[-1] + 1) if 0 <= ends[-1] - ends[0] < LONGEST else ends)
+    return {n for n in found if script not in MISREAD.get(n, ())[1:]}
+
+
 class Rules:
     camps = ()          # (camp, those of it that were picked and seated, its kind of our choice or None)
+    meant = frozenset()         # the numbers in scripts that may be creatures, those within a range too (`creatures_in`)
     chose = {}          # id of a unit that walks by our choice besides the animals: its kind (`ours`)
     parades = None
     plays = {}
@@ -293,10 +334,12 @@ class Rules:
         self.walk = {m['ID']: m for m in captured.rows(
             'Creature2ModelInfo.json', ('ID', 'walkLand', 'walkAir', 'walkHover', 'hitRadius', 'scale'))}
         self.looks = captured.looks(table)
-        self.scripted = set()
+        self.scripted, self.meant = set(), set()
         for path in glob.glob(os.path.join(SCRIPTS, '**', '*.ex'), recursive=True):
             with open(path) as f:
-                self.scripted.update(int(n.replace('_', '')) for n in re.findall(r'\b\d{1,3}(?:_\d{3})+\b|\b\d{4,6}\b', f.read()))
+                text = f.read()
+            self.scripted.update(int(n.replace('_', '')) for n in re.findall(r'\b\d{1,3}(?:_\d{3})+\b|\b\d{4,6}\b', text))
+            self.meant |= creatures_in(text, os.path.splitext(os.path.basename(path))[0])
         self.staged = {int(i) for i in captured.load('creature_rest_cycles.json')['creature_rest_cycles']}
         self.staged |= ints(captured.load('escort_routes.json'), 'creature_id', set())
         self.vendors = ints(captured.load('npc_vendors.json'), 'creature_id', set())
@@ -658,6 +701,12 @@ class Rules:
         kind = self.may(unit)
         return kind and (kind, THREE_QUARTERS if self.wild(unit) else HALF)
 
+    def most(self, unit):
+        """The kind an animal, a monster or a person may walk as in the last passes, and the share of its camp that does, or None."""
+        kind = self.person(unit) or self.beast(unit)
+        # Three quarters of every camp, also of the kinds of which the archive saw a smaller part moving: our choice, a line of its own.
+        return kind and (kind[0], max(kind[1], THREE_QUARTERS))
+
     def critter(self, unit):
         """The kind of a small animal of the CRITTERS that stands and may move by our choice, or None: neither what its kind did, nor
         that players use it, holds it; being part of a scene, a route, a quest giver at its side and the like do."""
@@ -871,9 +920,16 @@ def fuller(rules, units, walkers, stuck, still=()):
     CLOSE from then on, and they are among `walkers` already.
     Then the animals, monsters and people whom the lower limits of the passes before kept standing, or the small share of their camp. All
     other rules stay as they were."""
+    nearer(rules, walkers, walkers, stuck)
+    return asked(rules, units, walkers, stuck, rules.most, Full, still)
+
+
+def nearer(rules, some, walkers, stuck):
+    """Those of `some` that have no way to go in the circle of their kind and may have one close by are CLOSE from then on, where they have
+    room besides `walkers`."""
     none, close = close_by()
     there = [u for u in walkers if around.key(u) not in stuck and around.key(u) not in close]
-    those = [u for u in walkers if around.key(u) in none | close and u['race'] not in PEOPLE
+    those = [u for u in some if around.key(u) in none | close and u['race'] not in PEOPLE
              and rules.kind(u)[0] not in (POST, NAMED) and not QUICK.match(rules.kind(u)[0]) and not rules.strong(u)]
     seen = Full(there + those, there)
     for u in sorted(those, key=lambda u: zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode())):
@@ -882,12 +938,15 @@ def fuller(rules, units, walkers, stuck, still=()):
             if around.key(u) not in stuck:
                 seen.add(u)
 
-    def who(u):
-        kind = rules.person(u) or rules.beast(u)
-        # Three quarters of every camp, also of the kinds of which the archive saw a smaller part moving: our choice, a line of its own.
-        kind = kind and (kind[0], max(kind[1], THREE_QUARTERS))
-        return kind
-    return asked(rules, units, walkers, stuck, who, Full, still)
+
+def misread(rules, units, walkers, stuck, still=()):
+    """Who walks besides `walkers` of the creatures a script names only by a coincidence of numbers (not in `Rules.meant`): by the rules, the
+    limits and the shares of `fuller`, and after everybody else, so that nobody else's walk changes. From then on the scripts name whom they mean."""
+    by_chance, rules.scripted = rules.scripted - rules.meant, rules.meant
+    there = {id(u) for u in walkers}
+    out = asked(rules, [u for u in units if u['creature'] in by_chance or id(u) in there], walkers, stuck, rules.most, Full, still)
+    nearer(rules, out, walkers + out, stuck)
+    return out
 
 
 def asked(rules, units, walkers, stuck, who, crowd, still=()):
@@ -1066,6 +1125,9 @@ def chosen():
     full = fuller(rules, [u for u in wide if not rules.by_hand(u)], walk, stuck(), [u for u in wide if rules.by_hand(u)])
     why['whom the lower limits kept standing'] = len(full)
     walk += full
+    more = misread(rules, [u for u in wide if not rules.by_hand(u)], walk, stuck(), [u for u in wide if rules.by_hand(u)])
+    why['whom a script seemed to name'] = len(more)
+    walk += more
     why['wanders'] = len(walk)
     return rules, walk, why
 
