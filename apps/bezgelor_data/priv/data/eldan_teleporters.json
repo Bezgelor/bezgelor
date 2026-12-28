@@ -3305,6 +3305,742 @@
    "to_marker": 32435
   },
   {
+   "basis": "The pad on the floor of Bio-Dome 4 (WorldLocation2 32445) and the one on the ledge over it (32443), 218 to 219 units apart in height, their marker numbers two apart. The pads of Bio-Dome 3 (32457 and 32430, 32462 and 32435) stand 216 to 217 units apart in height. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2406737 and 2406736. No direction and no recording names the trip: the pairing is a guess. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3988.254,
+     -935.0,
+     -1251.408
+    ],
+    "rotation": [
+     -0.6109,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "from_marker": 32445,
+   "id": "farside-shady-ledge:in",
+   "name": "Bio-Dome 4: up to Shady Ledge",
+   "provenance": "guess",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-shady-ledge:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3940.411,
+     -716.854,
+     -1222.621
+    ],
+    "position": [
+     3940.411,
+     -716.854,
+     -1222.621
+    ],
+    "rotation": [
+     -1.8326,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2027
+   },
+   "to_marker": 32443
+  },
+  {
+   "basis": "The pad on the floor of Bio-Dome 4 (WorldLocation2 32445) and the one on the ledge over it (32443), 218 to 219 units apart in height, their marker numbers two apart. The pads of Bio-Dome 3 (32457 and 32430, 32462 and 32435) stand 216 to 217 units apart in height. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2406737 and 2406736. No direction and no recording names the trip: the pairing is a guess. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3940.411,
+     -716.854,
+     -1222.621
+    ],
+    "rotation": [
+     -1.8326,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2027
+   },
+   "from_marker": 32443,
+   "id": "farside-shady-ledge:out",
+   "name": "Shady Ledge: down into Bio-Dome 4",
+   "provenance": "guess",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-shady-ledge:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3988.254,
+     -935.0,
+     -1251.408
+    ],
+    "position": [
+     3988.254,
+     -935.0,
+     -1251.408
+    ],
+    "rotation": [
+     -0.6109,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "to_marker": 32445
+  },
+  {
+   "basis": "The pad on the floor of Bio-Dome 4 (WorldLocation2 32441) and the one on the ledge over it (32439), 218 to 219 units apart in height, their marker numbers two apart. The pads of Bio-Dome 3 (32457 and 32430, 32462 and 32435) stand 216 to 217 units apart in height. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2406734 and 2406733. No direction and no recording names the trip: the pairing is a guess. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3977.22,
+     -937.782,
+     -1835.014
+    ],
+    "rotation": [
+     3.0543,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "from_marker": 32441,
+   "id": "farside-sikabis-station:in",
+   "name": "Bio-Dome 4: up to Sikabis Station",
+   "provenance": "guess",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-sikabis-station:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3953.135,
+     -719.147,
+     -1866.788
+    ],
+    "position": [
+     3953.135,
+     -719.147,
+     -1866.788
+    ],
+    "rotation": [
+     -1.2217,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2028
+   },
+   "to_marker": 32439
+  },
+  {
+   "basis": "The pad on the floor of Bio-Dome 4 (WorldLocation2 32441) and the one on the ledge over it (32439), 218 to 219 units apart in height, their marker numbers two apart. The pads of Bio-Dome 3 (32457 and 32430, 32462 and 32435) stand 216 to 217 units apart in height. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2406734 and 2406733. No direction and no recording names the trip: the pairing is a guess. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3953.135,
+     -719.147,
+     -1866.788
+    ],
+    "rotation": [
+     -1.2217,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2028
+   },
+   "from_marker": 32439,
+   "id": "farside-sikabis-station:out",
+   "name": "Sikabis Station: down into Bio-Dome 4",
+   "provenance": "guess",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-sikabis-station:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3977.22,
+     -937.782,
+     -1835.014
+    ],
+    "position": [
+     3977.22,
+     -937.782,
+     -1835.014
+    ],
+    "rotation": [
+     3.0543,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "to_marker": 32441
+  },
+  {
+   "basis": "QuestDirection 842 sends a player in WorldZone 2025 to WorldLocation2 41358 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 841 sends a player in the complex to 41361 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2572143 and 2572147. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     1933.805,
+     -721.702,
+     -1135.962
+    ],
+    "rotation": [
+     0.7362,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2038
+   },
+   "from_marker": 41358,
+   "id": "farside-alpha-woodview:in",
+   "name": "Alpha Complex: in from Camp Woodview",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-woodview:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2546.788,
+     -721.901,
+     -1141.727
+    ],
+    "position": [
+     2546.788,
+     -721.901,
+     -1141.727
+    ],
+    "rotation": [
+     -2.0962,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 41361
+  },
+  {
+   "basis": "QuestDirection 842 sends a player in WorldZone 2025 to WorldLocation2 41358 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 841 sends a player in the complex to 41361 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2572143 and 2572147. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     2546.788,
+     -721.901,
+     -1141.727
+    ],
+    "rotation": [
+     -2.0962,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 41361,
+   "id": "farside-alpha-woodview:out",
+   "name": "Alpha Complex: out to Camp Woodview",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-woodview:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1933.805,
+     -721.702,
+     -1135.962
+    ],
+    "position": [
+     1933.805,
+     -721.702,
+     -1135.962
+    ],
+    "rotation": [
+     0.7362,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2038
+   },
+   "to_marker": 41358
+  },
+  {
+   "basis": "QuestDirection 841 sends a player in WorldZone 2026 to WorldLocation2 41360 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 842 sends a player in the complex to 41359 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2582128 and 2582126. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     4040.839,
+     -718.476,
+     -1151.394
+    ],
+    "rotation": [
+     -0.8369,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2027
+   },
+   "from_marker": 41360,
+   "id": "farside-alpha-shady-ledge:in",
+   "name": "Alpha Complex: in from Shady Ledge",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-shady-ledge:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3426.98,
+     -721.901,
+     -1157.739
+    ],
+    "position": [
+     3426.98,
+     -721.901,
+     -1157.739
+    ],
+    "rotation": [
+     1.8544,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 41359
+  },
+  {
+   "basis": "QuestDirection 841 sends a player in WorldZone 2026 to WorldLocation2 41360 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 842 sends a player in the complex to 41359 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2582128 and 2582126. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3426.98,
+     -721.901,
+     -1157.739
+    ],
+    "rotation": [
+     1.8544,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 41359,
+   "id": "farside-alpha-shady-ledge:out",
+   "name": "Alpha Complex: out to Shady Ledge",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-shady-ledge:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4040.839,
+     -718.476,
+     -1151.394
+    ],
+    "position": [
+     4040.839,
+     -718.476,
+     -1151.394
+    ],
+    "rotation": [
+     -0.8369,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2027
+   },
+   "to_marker": 41360
+  },
+  {
+   "basis": "QuestDirection 844 sends a player in WorldZone 2025 to WorldLocation2 41363 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 843 sends a player in the complex to 41366 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2572150 and 2572160. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 35947).",
+   "from": {
+    "position": [
+     1934.758,
+     -715.327,
+     -1932.758
+    ],
+    "rotation": [
+     2.3433,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2039
+   },
+   "from_marker": 41363,
+   "id": "farside-alpha-silvos:in",
+   "name": "Alpha Complex: in from Silvos Overlook",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-silvos:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2545.542,
+     -720.772,
+     -1932.178
+    ],
+    "position": [
+     2545.542,
+     -720.772,
+     -1932.178
+    ],
+    "rotation": [
+     -1.2313,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 41366
+  },
+  {
+   "basis": "QuestDirection 844 sends a player in WorldZone 2025 to WorldLocation2 41363 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 843 sends a player in the complex to 41366 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2572150 and 2572160. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 35949).",
+   "from": {
+    "position": [
+     2545.542,
+     -720.772,
+     -1932.178
+    ],
+    "rotation": [
+     -1.2313,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 41366,
+   "id": "farside-alpha-silvos:out",
+   "name": "Alpha Complex: out to Silvos Overlook",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-silvos:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1934.758,
+     -715.327,
+     -1932.758
+    ],
+    "position": [
+     1934.758,
+     -715.327,
+     -1932.758
+    ],
+    "rotation": [
+     2.3433,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2039
+   },
+   "to_marker": 41363
+  },
+  {
+   "basis": "QuestDirection 843 sends a player in WorldZone 2026 to WorldLocation2 41365 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 844 sends a player in the complex to 41364 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2582288 and 2582130. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 35946).",
+   "from": {
+    "position": [
+     4049.78,
+     -720.554,
+     -1936.242
+    ],
+    "rotation": [
+     -2.3808,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2028
+   },
+   "from_marker": 41365,
+   "id": "farside-alpha-sikabis:in",
+   "name": "Alpha Complex: in from Sikabis Station",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-sikabis:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3434.109,
+     -721.901,
+     -1938.324
+    ],
+    "position": [
+     3434.109,
+     -721.901,
+     -1938.324
+    ],
+    "rotation": [
+     1.3869,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 41364
+  },
+  {
+   "basis": "QuestDirection 843 sends a player in WorldZone 2026 to WorldLocation2 41365 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 844 sends a player in the complex to 41364 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2582288 and 2582130. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 35950).",
+   "from": {
+    "position": [
+     3434.109,
+     -721.901,
+     -1938.324
+    ],
+    "rotation": [
+     1.3869,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 41364,
+   "id": "farside-alpha-sikabis:out",
+   "name": "Alpha Complex: out to Sikabis Station",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-sikabis:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4049.78,
+     -720.554,
+     -1936.242
+    ],
+    "position": [
+     4049.78,
+     -720.554,
+     -1936.242
+    ],
+    "rotation": [
+     -2.3808,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2028
+   },
+   "to_marker": 41365
+  },
+  {
+   "basis": "QuestDirection 2181 sends a player in WorldZone 2086 to WorldLocation2 41368 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 2142 sends a player in the complex to 44154 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2317314 and 2232239. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 30602).",
+   "from": {
+    "position": [
+     5898.729,
+     -495.985,
+     -4892.004
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2086
+   },
+   "from_marker": 41368,
+   "id": "farside-alpha-walkers-landing:in",
+   "name": "Alpha Complex: in from Walker's Landing",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-walkers-landing:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2994.814,
+     -710.693,
+     -1043.76
+    ],
+    "position": [
+     2994.814,
+     -710.693,
+     -1043.76
+    ],
+    "rotation": [
+     1.3829,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 44154
+  },
+  {
+   "basis": "QuestDirection 2181 sends a player in WorldZone 2086 to WorldLocation2 41368 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 2142 sends a player in the complex to 44154 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2317314 and 2232239. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     2994.814,
+     -710.693,
+     -1043.76
+    ],
+    "rotation": [
+     1.3829,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 44154,
+   "id": "farside-alpha-walkers-landing:out",
+   "name": "Alpha Complex: out to Walker's Landing",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-walkers-landing:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5898.729,
+     -495.985,
+     -4892.004
+    ],
+    "position": [
+     5898.729,
+     -495.985,
+     -4892.004
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2086
+   },
+   "to_marker": 41368
+  },
+  {
+   "basis": "QuestDirection 2182 sends a player in WorldZone 2087 to WorldLocation2 41367 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 2143 sends a player in the complex to 44179 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2317297 and 1964095. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 30603).",
+   "from": {
+    "position": [
+     5361.75,
+     -496.395,
+     -4503.254
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2087
+   },
+   "from_marker": 41367,
+   "id": "farside-alpha-virtues-landing:in",
+   "name": "Alpha Complex: in from Virtue's Landing",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-virtues-landing:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2988.322,
+     -710.694,
+     -2041.088
+    ],
+    "position": [
+     2988.322,
+     -710.694,
+     -2041.088
+    ],
+    "rotation": [
+     -1.7058,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 44179
+  },
+  {
+   "basis": "QuestDirection 2182 sends a player in WorldZone 2087 to WorldLocation2 41367 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 2143 sends a player in the complex to 44179 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2317297 and 1964095. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     2988.322,
+     -710.694,
+     -2041.088
+    ],
+    "rotation": [
+     -1.7058,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 44179,
+   "id": "farside-alpha-virtues-landing:out",
+   "name": "Alpha Complex: out to Virtue's Landing",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-virtues-landing:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5361.75,
+     -496.395,
+     -4503.254
+    ],
+    "position": [
+     5361.75,
+     -496.395,
+     -4503.254
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2087
+   },
+   "to_marker": 41367
+  },
+  {
    "basis": "QuestDirection 579, 913, 2280, 2281 list Sim Core G-33 (WorldZone 2534) and then WorldLocation2 38355, the way in for a player in any other zone, which stands on the captured pad unit Creature2 47375 \"Generic Transimulation Core Entrance Teleporter\" (0 units sideways from the marker): the door. WorldZone 2534 exits at WorldLocation2 38356 (the pad inside). The trigger outside is the captured pad unit (rule sim_core_pads). A player arrives on its map marker.",
    "from": {
     "position": [
