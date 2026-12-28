@@ -364,7 +364,9 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
       assert people != []
       grid = Enum.group_by(people, &cell(&1, 30))
-      factions = Map.new(captured(world), &{key(&1), &1[:faction1]})
+
+      factions =
+        Map.new(DesignedSpawns.for_world(world) ++ captured(world), &{key(&1), &1[:faction1]})
 
       for {{id, x, y, z} = key, entry} <- units,
           hostile?(id, factions[key]),
@@ -519,7 +521,25 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     end
   end
 
-  test "each entry is a captured creature of the zone, and a walker there" do
+  test "who was placed by hand walks only when it is there to be fought and its entry doesn't say how it stands" do
+    placed =
+      for {world, units} <- IdleWander.all(),
+          known = MapSet.new(captured(world), &key/1),
+          by_place = Map.new(DesignedSpawns.for_world(world), &{key(&1), &1}),
+          {key, _entry} <- units,
+          key not in known do
+        spawn = Map.fetch!(by_place, key)
+        assert spawn.entity_type == 0
+        assert {spawn.wander, spawn.patrol_path_id} == {false, nil}, inspect(key)
+        for own <- [:keep_height, :mode, :switch], do: refute(spawn[own], inspect(key))
+        refute Enum.any?(spawn.stat_overrides, &(&1.stat_id == 12)), inspect(key)
+        key
+      end
+
+    assert length(placed) > 50
+  end
+
+  test "each entry is a creature of the zone, and a walker there" do
     for world <- [@station | @small] do
       {_count, cs} = Creatures.load_spawns(Creatures.new(world))
       walkers = Enum.filter(Creatures.list(cs), &Map.has_key?(&1, :wander))
@@ -530,7 +550,6 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
       for c <- walkers do
         refute c.ai.patrol_enabled
         refute c.ai.wander_enabled
-        refute c.spawn_def[:designed]
         assert c.ai.wander_speed > 0
         if c.wander.post, do: assert(c.ai.wander_speed <= CreatureWander.post_speed())
         # (2: hover, in which the client leaves it in the air)

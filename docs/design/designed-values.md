@@ -4496,6 +4496,12 @@ Within each area the most gameplay-relevant entries come first.
   - *The starting station.* World 3460, where a new character may start, is an instance, and was left out at first. **36 of its creatures walk**: 27 Virtual Battle Beasts, 9 Pell Bots.
     They are asked by the same rules after all others (`elsewhere`), so that nobody else's walk depends on them. Everybody else there is a
     character with a name, a script's or a target; Soldier Krull stands by hand (`LATE_STANDS`). Basis: ours. Not tried in a client.
+  - *Placed by hand.* Creatures that we placed where the captures have none (`designed_spawns.json`) stood, whatever their kind did. **135 of them walk** (Alizar 77, Isigrol 52, Levian Bay 4, Olyssia 2;
+    121 animals and monsters, 14 people): those that are there to be fought (role `kill`), by the same rules after all others (`elsewhere`); 24 more were chosen and have no way to go.
+    Whoever we placed for a talk, a click or a scene stands, and so does one whose entry says how it stands: its height, its pose, a prop, a switch or a way of its own.
+    Some without a facing of their own are taken as looking anywhere: a corpse, a captive or something players use within 3 m keeps them there, and one of the peoples stays
+    beside another within 2.5 m. A list read by hand stands too (`LATE_STANDS`): an ambush, the bullies in a town, the cowards.
+    Where: `CreatureWander.spawned/1`. Basis: ours. Not tried in a client.
   - *In the water.* What can swim (Creature2 flag 0x200) and was captured on land walks there like the others. **Sea
     creatures** whose models have no walk (`FISH`) stand where the map files hold no water, as in the sea of world 1387. Captured in the water it
     swims (`Swim`): more than 1 m over the bed level, at least 0.5 m clear of it; nearer to the bed at its own height over it, along its

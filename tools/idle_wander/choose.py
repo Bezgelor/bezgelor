@@ -198,7 +198,13 @@ ALONE = re.compile(r'\b(quest\w*|[qma]\d{3,4}|t7428|pe\d+|\w+ cbc|target|giver|\
 # Birds over Greenfield Estate that the animals on the ground there leave no room for: they fly all the same, by our choice.
 BIRDS = frozenset({24108, 24109})           # Ripbeak Slayer, Ripbeak Skyhunter
 # Those of the places that came later who stand: read by hand, in doubt they stand.
-LATE_STANDS = frozenset({75049})      # at the starting station: a soldier everybody meets
+LATE_STANDS = frozenset({
+    75049,                      # at the starting station: a soldier everybody meets
+    # Placed by hand:
+    30600, 20996,               # who lies in ambush, a robot that is gone when its fight is over
+    17638, 17640, 17642, 17643, 17644, 17659, 17720, 17729, 17747, 17760, 17779, 17780, 17781,      # the bullies who stand about in a town
+    *range(23522, 23527),       # the cowards (they cower)
+    53464, 22128})              # two whom the client has do something
 FIGURES = {CLOSE: {'home': OURS_HOME, 'units': 0, 'radius': CLOSE_BY}, NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
@@ -356,7 +362,7 @@ class Rules:
         self.lifeless = self._lifeless()
         self.asleep = {int(i) for i, effects in
                        captured.load('creature_visual_effects.json')['creature_visual_effects'].items() if ASLEEP in effects}
-        self.talking = {id(units[i]) for i in around.talking(units)}
+        self.talking = {id(units[i]) for i in around.talking(units, PEOPLE)}
         self.audience = around.audience(units, objects)
         self.told = self._told()
         self.slim = {u['creature'] for u in units if u['race'] in PEOPLE and CITY.match(u['name'])}
@@ -369,10 +375,11 @@ class Rules:
         from the captured ones alone."""
         there = [u for u in objects if not u['type']]
         self.single = {(u['world_id'], u['creature_id']) for u in captured.load('single_units.json')['units']}
+        self.named += collections.Counter(u['name'] for u in units if not u.get('counted'))
         self.squaring |= {id(there[i]) for i in around.staged(there)}
         self.ringed |= {id(there[i]) for i in around.ringed(there)}
         self.company |= {id(there[i]) for i in around.beside(there, self.gives)}
-        self.talking |= {id(there[i]) for i in around.talking(there)}
+        self.talking |= {id(there[i]) for i in around.talking(there, PEOPLE)}
         self.audience |= around.audience(units, objects)
         self.attending |= around.attending(units, [u for u in objects if self.scene(u)])
         self.watching |= around.attending(units, [u for u in objects if self.scene(u, lines=False)])
@@ -655,8 +662,8 @@ class Rules:
 
     @staticmethod
     def late(unit):
-        """Is it of a place that came later: at the starting station?"""
-        return bool(unit.get('late'))
+        """Is it of a place that came later: placed by hand, or at the starting station?"""
+        return bool(unit.get('blind') or unit.get('for') or unit.get('counted'))
 
     def may(self, unit, person=False):
         """The kind of our choice a unit that stands may walk as, or None: the evidence and the posts set aside, every other
@@ -1141,8 +1148,17 @@ def stuck():
 
 def later(table):
     """(what they are, the units to ask about, everything there) of the places that came later, in their order."""
-    station = [{**u, 'late': True} for u in captured.units(table, {STATION})]
+    there, placed = collections.defaultdict(list), collections.defaultdict(list)
+    for u in captured.units(table, {*OPEN_WORLDS, STATION}):
+        there[u['world']].append(u)
+    for u in captured.placed(table):
+        placed[u['world']].append(u)
+    station = [{**u, 'counted': True} for u in there[STATION]]      # (their names are among the captured ones already)
     yield 'of the starting station', [u for u in station if not u['type']], station
+    for world in OPEN_WORLDS:
+        ours = [u for u in placed[world] if not u['type'] and u['for'] == 'kill']
+        if ours:
+            yield 'of world %d, placed by hand' % world, ours, there[world] + placed[world]
 
 
 def chosen():

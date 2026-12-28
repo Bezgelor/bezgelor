@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
 
   alias BezgelorCore.{AI, Movement}
   alias BezgelorData.{AmbientEmotes, IdleWander, Store}
-  alias BezgelorWorld.{CreatureViewers, EveryCreatureTick}
+  alias BezgelorWorld.{CreatureViewers, DesignedSpawns, EveryCreatureTick}
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, CreatureWander}
 
@@ -698,6 +698,22 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
       assert {next.(walks, 0.0, 25_000), next.(walks, 1.0, 25_000)} == {least, most}
       assert {next.(walks, 0.0, 25_001), next.(walks, 1.0, 25_001)} == {0, most}
     end
+  end
+
+  test "a creature we placed walks when the data has walks for it, and stands without them" do
+    walks = &IdleWander.get(@alizar, &1.creature_id, List.to_tuple(&1.position))
+    {[placed | _], [_ | _]} = @alizar |> DesignedSpawns.for_world() |> Enum.split_with(walks)
+    assert placed.designed
+
+    load = fn spawn_def ->
+      {1, cs} = Creatures.load_spawns(Creatures.new(@alizar), spawns: [spawn_def])
+      cs |> Creatures.list() |> hd()
+    end
+
+    assert load.(placed).wander == walks.(placed)
+    [x, y, z] = placed.position
+    refute Map.has_key?(load.(%{placed | position: [x + 1.0, y, z]}), :wander)
+    refute Map.has_key?(load.(Map.put(placed, :vendor, true)), :wander)
   end
 
   describe "way/4" do

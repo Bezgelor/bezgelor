@@ -616,14 +616,14 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
 def prune():
     """(walks, stands) of the two files without the units that choose.py no longer picks, or that are gone."""
     rules, units, _ = choose.chosen()
-    now = {around.key(u) for u in units}
+    now, placed = {around.key(u) for u in units}, captured.placed(rules.table)
     with open(OUT) as f:
         worlds = json.load(f)['worlds']
     with open(STANDS) as f:
         stands = json.load(f)['worlds']
     for w, rows in worlds.items():
         captured_there = captured.units(rules.table, {int(w)})
-        there = {around.key(u) for u in captured_there}
+        there = {around.key(u) for u in captured_there + placed}
         others = around.Around(int(w), captured_there, {(int(w), *r[:4]) for r in rows}, rules.body, rules.serves)
         left = [r for r in rows if (int(w), *r[:4]) in now]
         gone = [r for r in rows if (int(w), *r[:4]) not in now and (int(w), *r[:4]) in there]
