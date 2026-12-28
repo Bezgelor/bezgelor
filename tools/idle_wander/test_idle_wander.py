@@ -1771,6 +1771,15 @@ class Citizens(unittest.TestCase):
         many = self.city('Illium Citizen', 200)
         self.assertEqual(len(self.citizens(many)[1]), choose.FULL)
 
+    def test_of_our_own_citizens_the_strollers_walk_and_who_talks_stands(self):
+        entry = {'world_id': 51, 'creature_id': 1, 'entity_type': 0, 'position': [0, 0, 0], 'rotation': [1, 0, 0]}
+        load, given = gen.captured.load, [{**entry, 'role': r} for r in ('citizen', 'talker', 'kill', 'citizen')]
+        rules = self.rules([])
+        with unittest.mock.patch.object(gen.captured, 'load', lambda name, *more: {'spawns': given}
+                                        if name == 'designed_spawns.json' else load(name, *more)):
+            got = choose.strollers(rules, {})
+        self.assertEqual([(u['for'], rules.kind(u)[0], rules.evidence(u)) for u in got], [('citizen', choose.OTHERS, 'ours')] * 2)
+
 
 if __name__ == '__main__':
     unittest.main()

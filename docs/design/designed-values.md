@@ -4498,13 +4498,13 @@ Within each area the most gameplay-relevant entries come first.
     scripts it was read in. A new script that holds one of them makes the creature stand again until somebody has read it. Basis: ours.
   - *The capital cities.* Of a camp of plain people a quarter stands by the shares above. In Thayd and Illium (`CITIES`) all of them walk who may
     (`citizens`), asked after everybody else on the two continents, so that nobody else's walk depends on it: **14 more people walk**, 7 in each city; 2 have no way to go. No guards and
-    no enemies; all other reasons to stand hold, a condition to be seen among them. The fullest places of the two cities have 23 and 20 walkers within 100 m, as before. Basis: ours. Not tried in a client.
+    no enemies; all other reasons to stand hold, a condition to be seen among them. The fullest places of the two cities have 23 and 20 walkers within 100 m, as before (25 in Thayd with the twenty citizens below, counted on the flat map). Basis: ours. Not tried in a client.
   - *The starting station.* World 3460, where a new character may start, is an instance, and was left out at first. **36 of its creatures walk**: 27 Virtual Battle Beasts, 9 Pell Bots.
     They are asked by the same rules after all others (`elsewhere`), so that nobody else's walk depends on them. Everybody else there is a
     character with a name, a script's or a target; Soldier Krull stands by hand (`LATE_STANDS`). Basis: ours. Not tried in a client.
   - *Placed by hand.* Creatures that we placed where the captures have none (`designed_spawns.json`) stood, whatever their kind did. **135 of them walk** (Alizar 77, Isigrol 52, Levian Bay 4, Olyssia 2;
     121 animals and monsters, 14 people): those that are there to be fought (role `kill`), by the same rules after all others (`elsewhere`); 24 more were chosen and have no way to go.
-    Whoever we placed for a talk, a click or a scene stands, and so does one whose entry says how it stands: its height, its pose, a prop, a switch or a way of its own.
+    (The citizens of our own design are counted by themselves, below in "Designed spawns".) Whoever we placed for a talk, a click or a scene stands, and so does one whose entry says how it stands: its height, its pose, a prop, a switch or a way of its own.
     Some without a facing of their own are taken as looking anywhere: a corpse, a captive or something players use within 3 m keeps them there, and one of the peoples stays
     beside another within 2.5 m. A list read by hand stands too (`LATE_STANDS`): an ambush, the bullies in a town, the cowards.
     Where: `CreatureWander.spawned/1`. Basis: ours. Not tried in a client.
@@ -13708,6 +13708,19 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     challenge of the Soulstone (1134) starts when a player walks up to it. The HOLOCUBE 72286 has a marker and no prop.
   Tests: `quest/level_50_quest_units_test.exs` plays both sides of Clues in the Ice to the hand-in, across a new login and
   with two players. Not yet looked at in a client. Status: derived.
+- **Twenty citizens of Thayd of our own design (#1291):** the people of Shade's Eve stood in Thayd all year, for the captures have them. Without
+  them Fortune's Ground and the places round the Transmat are empty for most of the year, so 20 ordinary citizens stand there, all year long:
+  11 stroll and 9 stand in talks, one of three and three of two. **Nobody recorded them: retail had nobody there that we know of.** Who they are, how
+  many, where they stand and what they do is our choice. They are creatures and looks that the captures have elsewhere in Thayd (men
+  and women, humans, Aurin, Granok and Mordesh), none with a quest, wares, a spell or a condition to be seen.
+  - Places: chosen by `tools/designed_spawns/citizens.py` on the client's map, on the terrain, within 12 m of a spot of the event's people and 2.5 m
+    or more from it and from every other unit, 5 m or more from vendors, quest characters, mailboxes and banks, 4 m or more from all objects and from the ways
+    of who patrols (a stroller's walk may cross such a way, as other citizens' walks do); clear of walls with the decoration of the events and
+    without it. The fullest place of the city has 21 walkers within 100 m, as before; counted on the flat map, where its storeys lie over each other, 25 (23 before).
+  - The strollers walk as the other citizens do (`strollers` in `tools/idle_wander/choose.py`), and their walks stay 3.5 m or more from whom players come to and from objects. Killed by the other side they come back after 60 s
+    and pay nothing, as the quest characters we placed (`DesignedSpawns`, `@people`).
+  Where: `CITIZENS` in `tools/designed_spawns/generate.py`, `designed_spawns.json` (roles `citizen` and `talker`), `idle_wander.json`. Test:
+  `zone/thayd_citizens_test.exs`. Not tried in a client. Status: designed.
 
 ## Wounded quest units
 

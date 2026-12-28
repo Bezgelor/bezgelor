@@ -1057,6 +1057,13 @@ def citizens(rules, units, walkers, stuck, still=()):
     return asked(rules, units, walkers, stuck, rules.citizen, Full, still)
 
 
+def strollers(rules, table):
+    """The citizens of our own design who stroll (`CITIZENS` of tools/designed_spawns/generate.py): they were made for it, so all of them do."""
+    out = [u for u in captured.placed(table) if u['for'] == 'citizen']
+    rules.chose = {**rules.chose, **{id(u): OTHERS for u in out}}
+    return out
+
+
 def asked(rules, units, walkers, stuck, who, crowd, still=()):
     """Who walks besides `walkers`: `who` gives the kind each one may walk as and the share of its camp that does. After all others, so that nobody
     else's walk changes: of each
@@ -1259,6 +1266,9 @@ def chosen():
         walk += more
     more = citizens(rules, [u for u in wide if not rules.by_hand(u)], walk, stuck(), [u for u in wide if rules.by_hand(u)])
     why['plain people of the cities'] = len(more)
+    walk += more
+    more = strollers(rules, table)
+    why['citizens of our own design'] = len(more)
     walk += more
     why['wanders'] = len(walk)
     return rules, walk, why

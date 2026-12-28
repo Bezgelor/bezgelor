@@ -1308,6 +1308,32 @@ FACTION_GATES = (18, 19)
 # Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
 # and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
 SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
+# Citizens of Thayd of our own design, no captured or client data place them: a few who stroll (role `citizen`, tools/idle_wander makes their
+# walks) and pairs and threes who stand in a talk (role `talker`), at places where the people of Shade's Eve stood all year. Printed by
+# citizens.py: role, place, creature, x, y, z, yaw, and a look of that creature as captured in Thayd (display, outfit, level).
+CITIZENS_WORLD = 51
+CITIZENS = [
+    ('talker', "Fortune's Ground", 19770, 3925.36, -842.875, -1794.92, 0.8394, 27523, 8330, 14),
+    ('talker', "Fortune's Ground", 47978, 3924.8, -842.875, -1796.65, 2.9312, 31418, 9751, 16),
+    ('talker', "Fortune's Ground", 47977, 3923.58, -842.875, -1795.29, -1.252, 33534, 9855, 35),
+    ('talker', "Fortune's Ground", 48013, 3865.73, -842.875, -1853.05, -1.9665, 27196, 9020, 10),
+    ('talker', "Fortune's Ground", 47978, 3867.31, -842.875, -1852.39, 1.1751, 30154, 9757, 28),
+    ('citizen', "Fortune's Ground", 47978, 3940.26, -842.875, -1714.02, -1.8076, 33539, 9184, 12),
+    ('citizen', "Fortune's Ground", 19772, 3939.22, -842.761, -1748.18, 0.0424, 25755, 8332, 14),
+    ('citizen', "Fortune's Ground", 47981, 3883.34, -842.875, -1845.1, -1.0496, 25987, 9020, 15),
+    ('citizen', "Fortune's Ground", 47980, 3867.38, -842.875, -1860.34, -1.2496, 30996, 7829, 25),
+    ('citizen', "Fortune's Ground", 47982, 3831.72, -842.26, -1724.16, 0.9804, 29840, 9737, 25),
+    ('citizen', "Fortune's Ground", 47983, 4014.34, -826.421, -1717.62, -0.7296, 33535, 9845, 16),
+    ('talker', 'the Transmat square and the east auction', 47975, 4232.97, -814.875, -2440.35, -2.7677, 26198, 9001, 16),
+    ('talker', 'the Transmat square and the east auction', 19770, 4233.59, -814.875, -2438.77, 0.3739, 26095, 8330, 14),
+    ('talker', 'the Transmat square and the east auction', 47978, 4361.83, -788.125, -2291.8, 1.3343, 33539, 9184, 12),
+    ('talker', 'the Transmat square and the east auction', 47977, 4360.17, -788.125, -2292.2, -1.8073, 30697, 9184, 48),
+    ('citizen', 'the Transmat square and the east auction', 48013, 4236.56, -804.423, -2284.68, 1.0654, 31465, 9020, 10),
+    ('citizen', 'the Transmat square and the east auction', 47979, 4199.88, -814.773, -2402.48, -0.0136, 29239, 9494, 45),
+    ('citizen', 'the Transmat square and the east auction', 47978, 4331.94, -788.125, -2289.78, 1.0084, 30154, 9757, 28),
+    ('citizen', 'the Transmat square and the east auction', 19772, 4228.42, -803.5, -2336.26, -2.3226, 31262, 8332, 14),
+    ('citizen', 'the Transmat square and the east auction', 47980, 4302.26, -803.434, -2329.06, 2.1834, 30996, 9482, 15),
+]
 # How near a WorldLocation2 row a unit stands on it (`face_as_markers`); the tool puts a unit exactly there.
 ON_MARKER = 0.15
 RESPAWN_MS = 60_000              # kill targets and objects to use
@@ -4435,6 +4461,19 @@ def main():
                      'objective %d: on map prop %d, %s inside the area of WorldLocation2 %d; that it counts is our choice, '
                      'not retail data: guess' % (oid, prop, what, m['ID']), RESPAWN_MS, repeat=True):
                 out[-1]['hit_radius'] = radius
+
+    # Our own citizens come last: no rule finds them standing.
+    streets = [(s['position'], s['area_id']) for z in world_zone_spawns() if z['world_id'] == CITIZENS_WORLD
+               for s in z['creature_spawns'] if s.get('area_id')]
+    for role, where, cid, x, y, z, yaw, display, outfit, level in CITIZENS:
+        area = min(streets, key=lambda a: math.dist(a[0], (x, y, z)))[1]
+        what = 'strolls' if role == 'citizen' else 'stands in a talk'
+        if not place(CITIZENS_WORLD, cid, (x, y, z), area, 0, role,
+                     'a citizen who %s, at %s: our own design, not retail\'s, no capture or table has anybody there '
+                     '(tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess' % (what, where),
+                     0, repeat=True):
+            sys.exit('CITIZENS: creature %d at %s stands on another unit' % (cid, (x, y, z)))
+        out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True, display_info=display, outfit_info=outfit, level=level)
 
     # The relic displays (#1544). A "Relic Quest End" unit (Creature2, "... - Relic Quest End Qnnnn - ...") is the object a
     # relic stands as in the museum once its quest is handed in. It is shown by its own quest gate
