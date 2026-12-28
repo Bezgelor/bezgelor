@@ -33,6 +33,28 @@ class TransformItem(unittest.TestCase):
     def test_item_source_id_defaults_to_zero(self):
         self.assertEqual(extract_game_data.transform_item({"ID": 7})["item_source_id"], 0)
 
+    def test_color_set_id_is_emitted(self):
+        # The default colours of an undyed item (Store.get_item_color_set_id).
+        self.assertEqual(extract_game_data.transform_item({"ID": 7, "itemColorSetId": 319})["color_set_id"], 319)
+        self.assertEqual(extract_game_data.transform_item({"ID": 7})["color_set_id"], 0)
+
+    def test_the_type_of_the_own_display_is_emitted(self):
+        # Store.get_item_display_id asks it whether the display belongs to the item's slot: 47492, hand wraps, name boots.
+        item = extract_game_data.transform_item({"ID": 47492, "item2TypeId": 6, "itemDisplayId": 4056}, {4056: 5})
+        self.assertEqual((item["type_id"], item["display_type_id"]), (6, 5))
+        self.assertEqual(extract_game_data.transform_item({"ID": 7}, {4056: 5})["display_type_id"], 0)
+
+    def test_color_sets_keep_their_three_ramps(self):
+        config = extract_game_data.TABLE_CONFIG["ItemColorSet.tbl"]
+        row = {"ID": 1, "dyeColorRampId00": 14, "dyeColorRampId01": 39, "dyeColorRampId02": 3}
+        self.assertEqual(config["transform"]([row]), [row])
+
+    def test_dyeable_displays_keep_their_color_set(self):
+        config = extract_game_data.TABLE_CONFIG["ItemDisplayDye"]
+        row = {"ID": 1336, "dyeChannelFlags": 7, "itemColorSetId": 261}
+        plain = {"ID": 5, "dyeChannelFlags": 0, "itemColorSetId": 9}
+        self.assertEqual(config["transform"]([row, plain]), [row])
+
 
 class DisplayAttacks(unittest.TestCase):
     """The attack of the model an appearance draws (creatures with no model info)."""

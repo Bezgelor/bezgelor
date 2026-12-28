@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
   @moduledoc """
   "Rig dead Corrupted Cankertails to explode" (Garbage Collection, 7669 for the Dominion, 8059 for the Exiles; GitHub
   #923, report 3574). A player finished it by killing living ones. The giver asks for more: "Kill scrab and inject
-  their corpses with this." A kill leaves the body (Creature2 39225, `BezgelorWorld.Zone.QuestCorpses`) and the body
+  their corpses with this." A kill leaves the body (Creature2 39225, `BezgelorWorld.Scripts.RiggedCankertails`) and the body
   is rigged with its own activate spell (41350 "Planting Explosives", a ClientSideInteraction).
   """
   use BezgelorWorld.ScriptCase, async: false
@@ -14,8 +14,9 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
   alias BezgelorWorld.Group.Manager
   alias BezgelorWorld.Loot.Seed
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, Relations}
+  alias BezgelorWorld.Scripts.RiggedCankertails
   alias BezgelorWorld.Test.SpellPacketDecode
-  alias BezgelorWorld.Zone.{Loot, QuestCorpses}
+  alias BezgelorWorld.Zone.Loot
 
   @moduletag timeout: 600_000
 
@@ -24,6 +25,9 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
   # The smaller dead ones that lie about the battlefield.
   @lying 39_197
   @planting 41_350
+  @blast 41_355
+  # The invisible unit that carries the pieces of a blast.
+  @carrier 44_309
   @accepted 1
   @achieved 2
   @completed 3
@@ -68,7 +72,7 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
     end
 
     test "the body lies longer than any ordinary corpse" do
-      assert QuestCorpses.times().life >= 60_000
+      assert RiggedCankertails.body_ms() >= 60_000
     end
   end
 
@@ -100,7 +104,7 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
     other = id + 1_000_000
     on_exit(fn -> MemoryStore.reset(other) end)
     for player <- [id, other], do: save(player, 7669, [0])
-    zone = start_zone()
+    zone = field()
     sent = start_supervised!({Agent, fn -> MapSet.new() end})
     first = join(zone, id, @dominion, noting(sent, id))
     second = join(zone, other, @dominion, noting(sent, other))
@@ -117,6 +121,11 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
         {guid, player, body}
       end
 
+    # One each, not one more.
+    Process.sleep(1_000)
+    units = for {_, _, %{entity: %{guid: unit}}} <- laid, do: unit
+    assert zone |> bodies() |> Enum.map(& &1.entity.guid) |> Enum.sort() == Enum.sort(units)
+
     for {guid, player, body} <- laid, do: rig(zone, guid, player, 7669, body)
 
     # The other's body is sent to neither, also not as they walk to their own.
@@ -126,6 +135,38 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
 
     assert progress(id, 7669) == [1]
     assert progress(other, 7669) == [1]
+
+    # Each blows up, for its own player.
+    for {guid, _, %{entity: %{guid: unit}}} <- laid do
+      assert_action(zone, {:cast, ^unit, @blast, ^unit, _})
+      assert_action(zone, {:spawn, @carrier, _, %{tag: {:pieces, ^unit}, only_for: ^guid}})
+    end
+
+    assert eventually(fn -> bodies(zone) == [] end, 6_000)
+    assert script_errors(zone) == []
+  end
+
+  test "the blast of a killed one's body hurts its owner, not the member beside it who does not see it", %{id: id} do
+    other = id + 1_000_000
+    on_exit(fn -> MemoryStore.reset(other) end)
+    for player <- [id, other], do: save(player, 7669, [0])
+    zone = field()
+    first = join(zone, id, @dominion)
+    second = join(zone, other, @dominion)
+    group([id, other])
+
+    kill(zone, first, scrab(zone, {4.0, 0.0, 0.0}))
+    body = await_body(zone, first)
+    await_body(zone, second)
+    # Both stand at the place, the second with the own body still to rig.
+    move(zone, second, beside(body.entity.position))
+    [before_first, before_second] = for guid <- [first, second], do: health(zone, guid)
+
+    rig(zone, first, id, 7669, body)
+    assert eventually(fn -> health(zone, first) < before_first end, 5_000), "the blast hit nobody"
+    assert eventually(fn -> out_of_view?(zone, first, body.entity.guid) end, 5_000)
+    assert health(zone, second) == before_second
+    assert length(bodies(zone)) == 1
     assert script_errors(zone) == []
   end
 
@@ -147,11 +188,13 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
     second = join(zone, done, @dominion)
     kill(zone, second, scrab(zone, {-4.0, 0.0, 0.0}))
 
-    Process.sleep(QuestCorpses.times().lie_down + 1_000)
+    Process.sleep(RiggedCankertails.turn_ms() + 1_000)
     assert bodies(zone) == []
+    # Their corpses lie there as any other's.
+    assert length(creatures_of(zone, @living, {0.0, 0.0, 0.0}, 10.0)) == 2
   end
 
-  test "the creature's own corpse and its loot stay as they are when the body comes", %{id: id} do
+  test "the body takes the corpse's place, and the loot stays as it is", %{id: id} do
     save(id, 7669, [0])
     {zone, guid} = play(id, @dominion)
     on_exit(&Seed.clear/0)
@@ -170,41 +213,18 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
 
     # Every kill's body is there.
     assert eventually(fn -> length(bodies(zone)) == kills end, 8_000)
+    assert eventually(fn -> creatures_of(zone, @living, {0.0, 0.0, 0.0}, 10.0) == [] end, 3_000)
     assert drops(zone) == drops
-    corpse = zone_state(zone).zone_creatures.creatures[living]
-    assert corpse.entity.creature_id == @living
-    refute Map.get(corpse, :despawned, false)
-  end
-
-  test "a creature that is out of the zone by the time its kill counts leaves its body all the same",
-       %{id: id} do
-    save(id, 7669, [0])
-    {zone, guid} = play(id, @dominion)
-    living = scrab(zone, {4.0, 0.0, 0.0})
-    %{entity: creature} = Instance.get_creature(zone, living)
-
-    state = zone_state(zone)
-    gone = update_in(state.zone_creatures.creatures, &Map.delete(&1, living))
-    assert QuestCorpses.killed(gone, guid, creature) == gone
-
-    # (the timer is the caller's, here the test's)
-    assert_receive {:quest_corpse, {:lay, ^guid, place}}, QuestCorpses.times().lie_down + 1_000
-    assert place.creature_id == @living and place.level == 45
-    assert distance(place.position, {4.0, 0.0, 0.0}) < 1.0
-
-    laid = QuestCorpses.info(gone, {:lay, guid, place})
-
-    assert Enum.any?(laid.zone_creatures.creatures, fn {_, c} -> c.entity.creature_id == @body end)
   end
 
   test "a body nobody rigs goes when its time is up", %{id: id} do
     save(id, 7669, [0])
     {zone, guid} = play(id, @dominion)
-    kill(zone, guid, scrab(zone, {4.0, 0.0, 0.0}))
-    %{entity: %{guid: body}} = await_body(zone, guid)
+    living = scrab(zone, {4.0, 0.0, 0.0})
+    kill(zone, guid, living)
+    await_body(zone, guid)
 
-    {world, instance} = zone
-    send(GenServer.whereis(Instance.via_tuple(world, instance)), {:quest_corpse, {:gone, body}})
+    trigger(zone, "RiggedCankertails", :on_timer, [{:body, living}, nil])
     assert eventually(fn -> bodies(zone) == [] end, 3_000)
     assert progress(id, 7669) == [0]
   end
@@ -227,6 +247,7 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
         start_zone(
           world_id: 1061,
           instance_id: 880_000 + System.unique_integer([:positive]),
+          scripts: [{:map, 1061, RiggedCankertails, nil}],
           load_timeout: 120_000
         )
 
@@ -289,15 +310,23 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
   # -- steps ---------------------------------------------------------------------------------------------------
 
   defp play(id, faction) do
-    zone = start_zone()
+    zone = field()
     {zone, join(zone, id, faction)}
   end
 
+  # An empty zone with Southern Grimvault's script.
+  defp field do
+    world = 960_000 + System.unique_integer([:positive])
+    start_zone(world_id: world, scripts: [{:map, world, RiggedCankertails, nil}])
+  end
+
+  # (without luck: a blast that is deflected hurts nobody)
   defp join(zone, id, faction, connection \\ connection()),
     do:
       enter(zone, connection,
         id: id,
         health: 1_000_000,
+        luck: false,
         character: [level: 50, faction_id: faction]
       )
 
@@ -328,16 +357,19 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
 
   defp kill(zone, guid, unit), do: assert({:ok, :killed, _} = damage(zone, unit, guid, 100_000))
 
-  # The body the kill left for this player that is not rigged yet.
+  # The body the kill left for this player that is not rigged yet (one with a charge in it lies there until it blows up).
   defp await_body(zone, guid, at \\ {0.0, 0.0, 0.0}) do
     find = fn ->
+      rigged = for {_, {:cast, unit, @blast, unit, _}} <- actions(zone), do: unit
+
       Enum.find(
         bodies(zone, at),
-        &(CreatureView.shown_to?(&1, guid) and not hidden?(zone, guid, &1.entity.guid))
+        &(CreatureView.shown_to?(&1, guid) and &1.entity.guid not in rigged and
+            not hidden?(zone, guid, &1.entity.guid))
       )
     end
 
-    body = eventually(find, QuestCorpses.times().lie_down + 5_000)
+    body = eventually(find, RiggedCankertails.turn_ms() + 5_000)
     assert body, "the kill left no body"
     body
   end
@@ -426,6 +458,11 @@ defmodule BezgelorWorld.Quest.GarbageCollectionTest do
     do: Instance.get_creature(zone, unit) == nil or hidden?(zone, guid, unit)
 
   defp hidden?(zone, guid, unit), do: MapSet.member?(Instance.hidden_units(zone, guid), unit)
+
+  defp health(zone, guid) do
+    {:ok, entity} = Instance.get_entity(zone, guid)
+    entity.health
+  end
 
   defp drops(zone),
     do:

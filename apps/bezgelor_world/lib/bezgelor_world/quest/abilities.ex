@@ -121,6 +121,18 @@ defmodule BezgelorWorld.Quest.Abilities do
     18_401 => 73_112
   }
 
+  # "Reveal and kill Snowshadow Saboteurs" (Spy Hunter 5075, 7306; GitHub #3741): the Covert-A-Tron Detection Device brings a
+  # hidden saboteur out and the kill does the step (`BezgelorWorld.Scripts.CovertATron`). Three recordings have its button
+  # on the step's line (hVUE_kVAb2I 12:21).
+  @covert_a_tron 28_343
+  @revealing %{7306 => @covert_a_tron}
+
+  # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
+  # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
+  # {spell, its steps}.
+  @quest_line_devices %{5074 => {@covert_a_tron, [7272, 7491, 7492]}}
+  @quest_line_steps for {quest_id, {_, steps}} <- @quest_line_devices, step <- steps, into: %{}, do: {step, quest_id}
+
   # Quest2's objective columns.
   @quest_objective_keys [
     :objective0,
@@ -161,8 +173,16 @@ defmodule BezgelorWorld.Quest.Abilities do
         {cast, o, index} <- objective_casts(quest.id, info),
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
         QuestLog.can_update?(quest, info, o, index),
-        into: costumes(log),
+        into: MapSet.union(costumes(log), quest_line_devices(log)),
         do: {shortcut_spell(cast), o.id}
+  end
+
+  defp quest_line_devices(log) do
+    for {quest_id, {spell, [step | _]}} <- @quest_line_devices,
+        %{state: state} <- [Map.get(log.quests, quest_id)],
+        state in [QuestLog.state(:accepted), QuestLog.state(:achieved)],
+        into: MapSet.new(),
+        do: {spell, step}
   end
 
   defp costumes(log) do
@@ -427,7 +447,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp objective_spell(%{id: 8388}), do: 30_849
   # (Gates of Fire 7664, 8054: a recording has Call in Flank Tank beside both steps after the ride. Its cast does neither.)
   defp objective_spell(%{id: id}),
-    do: Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
+    do: Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
@@ -467,6 +487,9 @@ defmodule BezgelorWorld.Quest.Abilities do
   quest on every objective update and draws a spell row for each objective the client holds a
   shortcut for, done or not, so a shortcut must leave before the update that finishes its
   objective (#1954).
+
+  The button of a device on the quest's own line (`@quest_line_devices`) comes with the removals: the tracker puts its row
+  over the steps, as in the recordings, only when it knows the button as it first draws the quest, and under them otherwise.
   """
   @spec split_packets(MapSet.t(shortcut()), MapSet.t(shortcut())) ::
           {[{:player, atom(), binary()}], [{:player, atom(), binary()}]}
@@ -474,13 +497,15 @@ defmodule BezgelorWorld.Quest.Abilities do
     {old, new} = {tracker(old), tracker(new)}
     removed = MapSet.difference(old, new) |> Enum.sort()
     added = MapSet.difference(new, old) |> Enum.sort()
-    {Enum.map(removed, &packet(&1, false)), Enum.map(added, &packet(&1, true))}
+    {first, added} = Enum.split_with(added, fn {_spell, _reason, source} -> is_map_key(@quest_line_devices, source) end)
+    {Enum.map(removed, &packet(&1, false)) ++ Enum.map(first, &packet(&1, true)), Enum.map(added, &packet(&1, true))}
   end
 
   # The tracker's shortcuts for a set of `{spell4_id, objective_id}`: `{spell4_id, reason, source}`,
-  # on the objective, or on its quest when the objective is hidden (the tracker draws no row for it).
+  # on the objective, or on its quest when the objective is hidden (the tracker draws no row for it) or the device
+  # belongs to the quest (`@quest_line_devices`).
   defp tracker(shortcuts) do
-    hidden = index().hidden
+    hidden = Map.merge(index().hidden, @quest_line_steps)
 
     for {spell4_id, objective_id} <- shortcuts, into: MapSet.new() do
       case Map.fetch(hidden, objective_id) do

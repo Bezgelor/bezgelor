@@ -133,6 +133,8 @@ defmodule BezgelorProtocol.CreatureView do
         _ -> create
       end
 
+    create = %{create | visible_items: with_worn(create.visible_items, creature_state)}
+
     # One that dug itself out and ran (BezgelorWorld.Zone.Creatures.maybe_scurry/3) stands as a crab.
     scurried? = Map.get(creature_state, :scurried) == true
     create = if scurried?, do: %{create | stats: List.keydelete(create.stats, 12, 0)}, else: create
@@ -287,8 +289,47 @@ defmodule BezgelorProtocol.CreatureView do
     end
   end
 
+  # The outfits a unit wears by an aura (DisguiseOutfit, Spell4 effect 112) over its own visuals, slot by slot, the newest on
+  # top: the squirg on a soldier's head (45290, "The Squirg and I"). The client does not draw them from the spell; it does
+  # from the unit's visuals (seen in the client, 2026-12-26). A player's are `BezgelorWorld.Zone.OutfitAuras`'. A unit a script
+  # brings in wearing one (`wears` in its spawn definition) is created with it: sent right after the create, the client
+  # lost it when the unit's model was not loaded yet. The dead wear none.
+  defp with_worn(visuals, creature_state) do
+    Enum.reduce(worn(creature_state), visuals, fn {slot, display, colour}, visuals ->
+      List.keystore(visuals, slot, 0, {slot, display, colour, 0})
+    end)
+  end
+
+  # ItemSlot WeaponPrimary, as for a player's (`BezgelorWorld.Zone.OutfitAuras`).
+  @weapon_slot 20
+
   @doc """
-  What a unit's viewers are sent when its `look/1` came or went: the display it shows now (ServerEntityVisualUpdate).
+  The item visuals of the outfits a unit wears over its own (a DisguiseOutfit's), `[]` for the dead and for one under
+  another look (`look/1`): that is another body, as a player's disguise shows none of their gear.
+  """
+  @spec worn(map()) :: [{non_neg_integer(), non_neg_integer(), non_neg_integer()}]
+  def worn(%{ai: %{state: :dead}}), do: []
+
+  def worn(creature_state) do
+    worn = for {_id, %{outfit_info: _} = aura} <- Map.get(creature_state, :auras) || %{}, do: aura
+    brought = Map.get(Map.get(creature_state, :spawn_def) || %{}, :wears)
+
+    # The weapon such a row puts in the hand (dataBits01, an ItemDisplay): the training spells of the Siege of Tempest Refuge
+    # (34372 to 34395) give a trooper outfit and weapon.
+    held = for %{weapon_display: display} when display > 0 <- worn, do: {@weapon_slot, display, 0}
+
+    # (nearly every unit wears none, and each is asked as it comes into somebody's view)
+    if (worn == [] and brought == nil) or look(creature_state) != nil do
+      []
+    else
+      [brought | worn |> Enum.sort_by(&(Map.get(&1, :applied_at) || 0)) |> Enum.map(& &1.outfit_info)]
+      |> Enum.flat_map(&BezgelorData.Store.outfit_visuals/1)
+      |> Kernel.++(held)
+    end
+  end
+
+  @doc """
+  What a unit's viewers are sent when its `look/1` or an outfit it wears came or went: what it shows now (ServerEntityVisualUpdate).
   The client drops the unit's lasting effects with the model: back in its own look it needs them again
   (`lasting_effects_packets/1`, `Zone.Creatures`).
   """
@@ -303,7 +344,7 @@ defmodule BezgelorProtocol.CreatureView do
       creature_id: Map.get(creature_state.entity, :creature_id) || 0,
       display_info: look(creature_state) || node_display(creature_state) || create.display_info,
       outfit_info: create.outfit_info,
-      item_visuals: create.visible_items
+      item_visuals: with_worn(create.visible_items, creature_state)
     }
 
     {:ok, writer} = ServerEntityVisualUpdate.write(visual, PacketWriter.new())

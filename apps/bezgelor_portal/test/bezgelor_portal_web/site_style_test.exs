@@ -89,6 +89,22 @@ defmodule BezgelorPortalWeb.SiteStyleTest do
     assert others == []
   end
 
+  test "a long credit in the release notes wraps on a phone and never widens the page" do
+    site = read(Path.join(@assets, "css/site.css"))
+
+    for box <- ["rel-body", "rel-sec ul"] do
+      assert site =~
+               ~r/^\.site \.#{box} \{[^}]*grid-template-columns: minmax\(0, 1fr\);/m,
+             ".#{box} has no column that can shrink"
+    end
+
+    # After the tag's own nowrap, which would win over a rule that stands before it.
+    [_, after_tag] = String.split(site, ".site .credit { color:", parts: 2)
+
+    assert after_tag =~
+             ~r/@media \(max-width: 760px\) \{ \.site \.credit \{[^}]*white-space: normal;/
+  end
+
   test "nothing on the public pages is hidden until a scroll, and nothing moves" do
     app = read(Path.join(@assets, "css/app.css"))
     js = read(Path.join(@assets, "js/app.js"))

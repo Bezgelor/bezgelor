@@ -41,7 +41,7 @@ TABLE_CONFIG = {
     'Item2.tbl': {
         'output': 'items.json',
         'key': 'items',
-        'transform': lambda records: [transform_item(r) for r in records if should_include_item(r)]
+        'transform': lambda records: transform_items(records)
     },
     # Raw client tables (uppercase ID, loaded with Store.load_client_table)
     'SpellCoolDown.tbl': {
@@ -314,13 +314,22 @@ TABLE_CONFIG = {
             for r in records],
         'compact': True
     },
-    # ItemDisplay rows that have dye channels (bit n = channel n can be dyed)
+    # The default colours of an item's model (Item2.itemColorSetId): one DyeColorRamp per dye channel
+    'ItemColorSet.tbl': {
+        'output': 'ItemColorSet.json',
+        'key': 'itemcolorset',
+        'transform': lambda records: [
+            select_fields(r, ['ID', 'dyeColorRampId00', 'dyeColorRampId01', 'dyeColorRampId02'])
+            for r in records],
+        'compact': True
+    },
+    # ItemDisplay rows that have dye channels (bit n = channel n can be dyed), and their default colours
     'ItemDisplayDye': {
         'source': 'ItemDisplay.tbl',
         'output': 'ItemDisplayDye.json',
         'key': 'itemdisplaydye',
         'transform': lambda records: [
-            {'ID': r['ID'], 'dyeChannelFlags': r['dyeChannelFlags']}
+            select_fields(r, ['ID', 'dyeChannelFlags', 'itemColorSetId'])
             for r in records if r.get('dyeChannelFlags')],
         'compact': True
     },
@@ -2147,7 +2156,13 @@ def should_include_item(record: dict) -> bool:
     return record.get('ID', 0) > 0
 
 
-def transform_item(record: dict) -> dict:
+def transform_items(records: list) -> list:
+    """Item2 rows with the item2TypeId of their own display (some name a display made for another slot)."""
+    display_types = {d['ID']: d['item2TypeId'] for d in TblExtractor(str(TBL_DIR / 'ItemDisplay.tbl')).extract()}
+    return [transform_item(r, display_types) for r in records if should_include_item(r)]
+
+
+def transform_item(record: dict, display_types: dict = {}) -> dict:
     """Transform item record to Bezgelor format.
 
     Actual fields from Item2.tbl:
@@ -2181,6 +2196,8 @@ def transform_item(record: dict) -> dict:
         'stat_id': record.get('itemStatId', 0),
         'budget_id': record.get('itemBudgetId', 0),
         'item_source_id': record.get('itemSourceId', 0),
+        'color_set_id': record.get('itemColorSetId', 0),
+        'display_type_id': display_types.get(record.get('itemDisplayId', 0), 0),
     }
 
 
