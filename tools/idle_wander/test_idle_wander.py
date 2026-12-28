@@ -638,6 +638,19 @@ class Kinds(unittest.TestCase):
             with open(path) as f:
                 self.assertEqual(json.load(f)['kinds'], {})
 
+    def test_the_small_animals_are_quick(self):
+        for kind in (choose.CRITTER, choose.FLYER, 'race 259', 'softsnow jabbit'):
+            self.assertTrue(choose.QUICK.match(kind), kind)
+        for kind in (choose.OURS, choose.OTHERS, choose.POST, 'race 25', 'race 260', 'jabbitron 800', 'roan'):
+            self.assertIsNone(choose.QUICK.match(kind), kind)
+        rows = [[1, 0.0, 0.0, 0.0, k, 'name', 5.5, [100, 0, 0], [[0, 1, []]]] for k in ('roan', 'wired jabbit')]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'out.json')
+            figures = {'home': 0.2, 'units': 9}
+            gen.write(path, {'1': rows}, {'names': {'roan': figures, 'wired jabbit': figures}, 'races': {}, 'source': 'test'})
+            with open(path) as f:
+                self.assertEqual({k: v.get('quick') for k, v in json.load(f)['kinds'].items()}, {'roan': None, 'wired jabbit': True})
+
     def test_write_marks_a_post_and_who_flies(self):
         rows = [[1, 0.0, 0.0, 0.0, k, 'ours', 5.5, [100, 0, 0], [[0, 1, []]]] for k in (choose.POST, choose.OTHERS, choose.FLYER)]
         with tempfile.TemporaryDirectory() as d:

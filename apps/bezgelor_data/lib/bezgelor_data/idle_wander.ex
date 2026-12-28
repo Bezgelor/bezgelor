@@ -21,6 +21,7 @@ defmodule BezgelorData.IdleWander do
   figures are of its own name or only of its race (few or no sightings of its name), `:ours` when there are no
   sightings at all, or its kind stood, and it walks by our choice. `post`: it paces at a post (a guard, a soldier).
   `fly`: it flies (a butterfly): at home at its captured height, elsewhere at most 2.5 m over the ground.
+  `quick`: a small animal that scurries: short rests, a quick pace.
   `radius`: its circle, in metres.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """
@@ -30,6 +31,7 @@ defmodule BezgelorData.IdleWander do
           evidence: :name | :race | :ours,
           post: boolean(),
           fly: boolean(),
+          quick: boolean(),
           radius: number(),
           places: tuple(),
           legs: [{non_neg_integer(), pos_integer(), tuple()}]
@@ -73,7 +75,8 @@ defmodule BezgelorData.IdleWander do
          {:ok, %{"kinds" => kinds, "worlds" => worlds}} <- Jason.decode(body) do
       kinds =
         Map.new(kinds, fn {kind, %{"home" => home} = k} ->
-          {kind, {home / 1, k["post"] == true, k["fly"] == true}}
+          marks = Map.new(~w(post fly quick)a, &{&1, k[Atom.to_string(&1)] == true})
+          {kind, Map.put(marks, :home, home / 1)}
         end)
 
       {:ok,
@@ -95,15 +98,12 @@ defmodule BezgelorData.IdleWander do
   defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs], kinds)
        when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 do
     last = div(length(places), 3)
-    {home, post, fly} = Map.fetch!(kinds, kind)
+    marks = Map.fetch!(kinds, kind)
 
     {{creature_id, x / 1, y / 1, z / 1},
-     %{
+     Map.merge(marks, %{
        kind: kind,
-       home: home,
        evidence: Map.fetch!(@evidence, evidence),
-       post: post,
-       fly: fly,
        radius: radius,
        places: List.to_tuple(places),
        legs:
@@ -112,6 +112,6 @@ defmodule BezgelorData.IdleWander do
                                   rem(length(bends), 3) == 0 ->
            {from, to, List.to_tuple(bends)}
          end)
-     }}
+     })}
   end
 end

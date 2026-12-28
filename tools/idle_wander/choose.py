@@ -70,6 +70,8 @@ CRITTERS = {
 FIGURES = {OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
+# Our choice: the critters and flyers among the CRITTERS (not the two of the kind OURS) and all jabbits scurry: short rests, and faster than their model's walk (creature_wander.ex).
+QUICK = re.compile(r'^(%s|%s|race 259|(.* )?jabbit)$' % (CRITTER, FLYER))
 PAIR = 14.0           # the two sides of a gate: of two posts nearer to each other than this one stays
 SIGHT, CROWD = 200.0, 80    # our choice adds no walker where so many are within sight of one place
 ROW, ALIKE = 8.0, 0.175     # a parade: evenly spaced, no wider than this, facing alike (radians)

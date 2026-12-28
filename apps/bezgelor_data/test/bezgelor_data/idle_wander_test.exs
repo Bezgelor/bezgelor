@@ -21,7 +21,7 @@ defmodule BezgelorData.IdleWanderTest do
       "roan" => %{"home" => 0.2},
       "our choice: animal" => %{"home" => 0.12},
       "our choice: post" => %{"home" => 0.5, "post" => true},
-      "our choice: flyer" => %{"home" => 0.12, "fly" => true}
+      "our choice: flyer" => %{"home" => 0.12, "fly" => true, "quick" => true}
     },
     "worlds" => %{"51" => [@row]}
   }
@@ -63,6 +63,7 @@ defmodule BezgelorData.IdleWanderTest do
              evidence: :race,
              post: false,
              fly: false,
+             quick: false,
              radius: 6.5,
              places: {100, 0, 50},
              legs: [{0, 1, {50, 10, 25}}]
@@ -74,6 +75,7 @@ defmodule BezgelorData.IdleWanderTest do
              evidence: :ours,
              post: false,
              fly: false,
+             quick: false,
              radius: 5.0,
              places: {100, 0, 0},
              legs: [{0, 1, {}}]
@@ -82,7 +84,8 @@ defmodule BezgelorData.IdleWanderTest do
     assert %{post: true, fly: false, home: 0.5, evidence: :ours} =
              IdleWander.get(51, 9, {5, 0, 1})
 
-    assert %{post: false, fly: true, evidence: :ours} = IdleWander.get(51, 10, {6, 0, 1})
+    assert %{post: false, fly: true, quick: true, evidence: :ours} =
+             IdleWander.get(51, 10, {6, 0, 1})
   end
 
   test "a missing file is one error in the log, and nobody walks", %{tmp_dir: dir} do
