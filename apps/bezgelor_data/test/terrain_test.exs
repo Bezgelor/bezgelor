@@ -13,30 +13,25 @@ defmodule BezgelorData.TerrainTest do
 
   @tmp Path.join(System.tmp_dir!(), "bezgelor_terrain_test_#{System.unique_integer([:positive])}")
 
-  # A one-area map: grid (gx, gz), the cells in `cells` (default [{0, 0}]) with heights from
-  # `fun.(cx, cz, vx, vz)` (or `fun.(vx, vz)` for the default cell), every other cell absent. The
-  # vertices in `flagged` carry the client's flag bit (0x8000) on their raw value.
-  def write_map(dir, map, gx, gz, fun, flagged \\ [], cells \\ [{0, 0}]) do
+  # A one-area map: grid (gx, gz), cell (0, 0) with heights from `fun.(vx, vz)`
+  # (vertex 0..16 of the cell), every other cell absent. The vertices in `flagged`
+  # carry the client's flag bit (0x8000) on their raw value.
+  def write_map(dir, map, gx, gz, fun, flagged \\ []) do
     File.mkdir_p!(dir)
     grid_at = 8 + 128 * 128 * 4
     cell_at = grid_at + 256 * 4
-    arity = :erlang.fun_info(fun, :arity) |> elem(1)
 
     grid_index =
       for i <- 0..(128 * 128 - 1),
           into: <<>>,
           do: <<if(i == gz * 128 + gx, do: grid_at, else: 0)::little-32>>
 
-    cell_index =
-      for i <- 0..255,
-          into: <<>>,
-          do: <<if(div(i, 16) * 16 + rem(i, 16) in Enum.map(cells, fn {cx, cz} -> cz * 16 + cx end), do: cell_at + Enum.find_index(cells, fn {cx, cz} -> cz * 16 + cx == i end) * 17 * 17 * 2, else: 0)::little-32>>
+    cell_index = for i <- 0..255, into: <<>>, do: <<if(i == 0, do: cell_at, else: 0)::little-32>>
 
     heights =
-      for {cx, cz} <- cells, vz <- 0..16, vx <- 0..16, into: <<>> do
-        h = if arity == 4, do: fun.(cx, cz, vx, vz), else: fun.(vx, vz)
+      for vz <- 0..16, vx <- 0..16, into: <<>> do
         flag = if {vx, vz} in flagged, do: 0x8000, else: 0
-        <<bor(round((h + 2048) * 8), flag)::little-16>>
+        <<bor(round((fun.(vx, vz) + 2048) * 8), flag)::little-16>>
       end
 
     File.write!(Path.join(dir, map <> ".bzt"), [

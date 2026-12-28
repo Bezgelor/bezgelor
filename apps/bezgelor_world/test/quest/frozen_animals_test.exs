@@ -55,22 +55,19 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     end)
   end
 
-  defp await_for(player_id, opcode, timeout \\ 15_000) do
+  # The next packet of `opcode` for the player that is about `unit`: the zone's other creatures walk and come and go too.
+  defp await_for(player_id, opcode, unit, timeout \\ 15_000) do
     receive do
-      {:sent, ^player_id, ^opcode, data, verdict} ->
-        assert verdict == :ok, "#{opcode} rejected by the client: #{inspect(verdict)}"
-        data
-
-      {:sent, ^player_id, other, _data, verdict} ->
-        assert verdict == :ok, "#{other} rejected by the client: #{inspect(verdict)}"
-        await_for(player_id, opcode, timeout)
-
-      {:sent, _other, _op, _data, _verdict} ->
-        await_for(player_id, opcode, timeout)
+      {:sent, ^player_id, sent, data, verdict} ->
+        assert verdict == :ok, "#{sent} rejected by the client: #{inspect(verdict)}"
+        if sent == opcode and about?(sent, data, unit), do: data, else: await_for(player_id, opcode, unit, timeout)
     after
-      timeout -> ExUnit.Assertions.flunk("no #{opcode} for #{player_id} within #{timeout} ms")
+      timeout -> flunk("no #{opcode} for #{player_id} within #{timeout} ms")
     end
   end
+
+  defp about?(:server_spell_buff_remove, <<cast::little-32, _::binary>>, unit), do: cast == StandingSpells.cast_id(unit)
+  defp about?(_opcode, <<guid::little-32, _::binary>>, unit), do: guid == unit
 
   defp cast_at(zone, guid, spell, target) do
     Instance.cast_objective_ability(zone, guid, %{spell4_id: spell, target_id: target, client_cast_id: 7})
@@ -111,18 +108,16 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
 
     cast_at(zone, guid, @melter, jabbit)
     cast = StandingSpells.cast_id(jabbit)
-    remove = await_for(id, :server_spell_buff_remove)
+    remove = await_for(id, :server_spell_buff_remove, jabbit)
     assert {:ok, server_unique_id, r} = PacketReader.read_uint32(PacketReader.new(remove))
     assert server_unique_id == cast
     assert {:ok, 1, r} = PacketReader.read_uint32(r)
     assert {:ok, ^jabbit, _} = PacketReader.read_uint32(r)
 
-    command = await_for(id, :server_entity_command)
-    assert <<^jabbit::little-32, _::binary>> = command
+    await_for(id, :server_entity_command, jabbit)
     assert eventually(fn -> progress(id, @quest) == [1] end, 8_000)
 
-    destroy = await_for(id, :server_entity_destroy)
-    assert <<^jabbit::little-32, _::binary>> = destroy
+    await_for(id, :server_entity_destroy, jabbit)
     assert eventually(fn -> MapSet.member?(Instance.hidden_units(zone, guid), jabbit) end, 8_000)
   end
 
@@ -140,18 +135,20 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     Process.sleep(200)
 
     cast_at(zone, ga, @melter, jabbit)
-    assert await_for(a, :server_spell_buff_remove)
-    assert await_for(a, :server_entity_command)
-    assert await_for(a, :server_entity_destroy)
+    assert await_for(a, :server_spell_buff_remove, jabbit)
+    assert await_for(a, :server_entity_command, jabbit)
+    assert await_for(a, :server_entity_destroy, jabbit)
 
-    refute_receive {:sent, ^b, :server_spell_buff_remove, _, _}, 200
-    refute_receive {:sent, ^b, :server_entity_command, _, _}, 200
-    refute_receive {:sent, ^b, :server_entity_destroy, _, _}, 200
+    # Nothing of it reaches the other player, whose animal is still there and still frozen.
+    ice = StandingSpells.cast_id(jabbit)
+    refute_receive {:sent, ^b, :server_spell_buff_remove, <<^ice::little-32, _::binary>>, _}, 200
+    refute_receive {:sent, ^b, :server_entity_command, <<^jabbit::little-32, _::binary>>, _}, 200
+    refute_receive {:sent, ^b, :server_entity_destroy, <<^jabbit::little-32, _::binary>>, _}, 200
+    refute MapSet.member?(Instance.hidden_units(zone, gb), jabbit)
 
     cast_at(zone, gb, @melter, jabbit)
-    assert await_for(b, :server_spell_buff_remove)
+    assert await_for(b, :server_spell_buff_remove, jabbit)
     assert eventually(fn -> progress(b, @quest) == [1] end, 8_000)
-    _ = ga
   end
 
   test "after a thaw the animal is still hidden when the player comes back and re-enters" do
@@ -165,9 +162,9 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     Process.sleep(200)
 
     cast_at(zone, guid, @melter, jabbit)
-    assert await_for(id, :server_spell_buff_remove)
-    assert await_for(id, :server_entity_command)
-    assert await_for(id, :server_entity_destroy)
+    assert await_for(id, :server_spell_buff_remove, jabbit)
+    assert await_for(id, :server_entity_command, jabbit)
+    assert await_for(id, :server_entity_destroy, jabbit)
 
     assert MapSet.member?(Instance.hidden_units(zone, guid), jabbit)
 
@@ -192,9 +189,9 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     guid = enter_watch(zone, id, jabbit.entity.guid, id: id, position: @at, character: [level: 24])
     Process.sleep(200)
     cast_at(zone, guid, @melter, jabbit.entity.guid)
-    assert await_for(id, :server_spell_buff_remove)
-    assert await_for(id, :server_entity_command)
-    assert await_for(id, :server_entity_destroy)
+    assert await_for(id, :server_spell_buff_remove, jabbit.entity.guid)
+    assert await_for(id, :server_entity_command, jabbit.entity.guid)
+    assert await_for(id, :server_entity_destroy, jabbit.entity.guid)
 
     {world_id, instance_id} = zone
     pid = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis()
@@ -227,9 +224,9 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     Process.sleep(200)
 
     Instance.activate_unit(zone, guid, jabbit, :cast)
-    assert await_for(id, :server_spell_buff_remove)
-    assert await_for(id, :server_entity_command)
-    assert await_for(id, :server_entity_destroy)
+    assert await_for(id, :server_spell_buff_remove, jabbit)
+    assert await_for(id, :server_entity_command, jabbit)
+    assert await_for(id, :server_entity_destroy, jabbit)
   end
 
   test "the laser of Finding Frozen Fuzzies thaws a frozen girrok" do
@@ -243,9 +240,9 @@ defmodule BezgelorWorld.Quest.FrozenAnimalsTest do
     Process.sleep(200)
 
     cast_at(zone, guid, @laser, girrok)
-    assert await_for(id, :server_spell_buff_remove)
-    assert await_for(id, :server_entity_command)
-    assert await_for(id, :server_entity_destroy)
+    assert await_for(id, :server_spell_buff_remove, girrok)
+    assert await_for(id, :server_entity_command, girrok)
+    assert await_for(id, :server_entity_destroy, girrok)
     assert eventually(fn -> progress(id, @laser_quest) == [1] end, 8_000)
   end
 end

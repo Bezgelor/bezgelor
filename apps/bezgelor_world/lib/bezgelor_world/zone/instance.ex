@@ -15046,7 +15046,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-
   # A frozen animal the player has just thawed (`hide_spent_unit/4`'s :later): for that player's
   # connection alone the ice ends and the animal runs off on the terrain (Zone.Thaw); the zone
   # state of the creature is not touched, so for everybody else it stays frozen where it is. Once
