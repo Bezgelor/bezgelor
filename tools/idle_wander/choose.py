@@ -76,6 +76,18 @@ CRITTERS = {
     24066: CRITTER,     # Outbreak Squirg: to capture (quests 5706, 5726)
     32882: OURS,        # Rowsdower of the Tanglewood Grove: to round up (quest 7000)
 }
+# Creatures without a model row take their speed from their look (`lookers`). These would walk by it and stand: read by hand, in doubt
+# they stand.
+LOOK_STANDS = frozenset({
+    30057, 52367, 46394, 65326,             # an antenna, the Elderoot's tentacles (no walk in either model), a hazard, a prop
+    31561, 31562, 30808, 59261,             # hypnotized, a test subject, miners caught in a cyclone
+    27490, 27491, 46983, 46984, 36847, 36848,       # the famished, the lost and the survivors
+    29766, 45344, 48027, 48029,             # splorgs that a pack is fed with
+    31431, 62672, 36031,                    # players ring a bell at them, throw eggs at them or scan them
+    34563, 45435, 47561, 60078, 74814, 75925, 75992,        # one of a kind by name, two of them vendors
+    47705, 47709, 48015, 48016, 48018, 46592, 59218, 59220, 67981, 67983,   # vagrants, petitioners, onlookers and hecklers
+    27386, 34540, 45246, 47564, 47565, 32008, 51154,        # a courier, a scene's guard, hounds at a side, tenders at their plants, a film's own
+    31033, 51570})                          # a mechanic, a technician
 FIGURES = {OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
@@ -101,7 +113,7 @@ PLACES = {38976, 44886}     # numbers in scripts that are places (WorldLocation2
 ASKED_THE_WAY = 0x800000    # Creature2.activationFlags of the city guards alone; any other of these flags is a use (a bank, an auction)
 DEAD, THING = 0x100, 0xaf   # Creature2.uiFlags: the client draws it dead, or as an object
 ASLEEP = 6523       # VisualEffect: the green Zs over a sleeper
-COLUMNS = ['localizedTextIdName', 'unitRaceId', 'description', 'creature2ModelInfoId', 'creature2ArcheTypeId', 'modelScale',
+COLUMNS = ['localizedTextIdName', 'unitRaceId', 'description', 'creature2ModelInfoId', 'creature2DisplayGroupId', 'creature2ArcheTypeId', 'modelScale',
            'prerequisiteIdVisibility', 'prerequisiteIdAnimState', 'aimYawConstraint', 'flags', 'CreationTypeEnum',
            'factionId', 'creature2DifficultyId', 'uiFlags', 'activationFlags', 'questAnimStateId'] + GIVEN + USED + POSES
 # Emotes that hold a creature where it is: it kneels at work or at someone's side, lies hurt, stunned or lifeless,
@@ -153,7 +165,8 @@ CITY, SLIM = re.compile(r'(thayd|illium|radiant) guardsman\b', re.I), 0.4
 # Of the group ranks only these walk; and those of a town or a camp who are no fighters stroll, they don't pace.
 WATCH = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|security\w*)\b', re.I)
 FOLK = re.compile(r'\b(citizen|villager|settler|refugee|travell?er|porter|researcher|scientist|analyst|engineer|technician|'
-                  r'biotech|microchemist|chemist|medic|digger|miner|farmer|rancher|constructor|off-duty .*)\b', re.I)
+                  r'biotech|microchemist|chemist|medic|digger|miner|farmer|rancher|constructor|off-duty .*|'
+                  r'visitor|dweller|worker|servant|personnel|physician|physicist|excavator|cryptographer|archaeologist)\b', re.I)
 # Things and effects by the body the client draws (Creature2DisplayInfo.assetPath: the invisible man, props, dust devils,
 # vegetables; the extracted tables leave the path out), and creatures that are held, fed on or at rest by their name.
 THINGS = re.compile(r'\b(invis|invisible)\b|\b(ice blizzard|lightning strike|strain spike|strain mine|strain heart|fungal spore|'
@@ -186,6 +199,7 @@ class Rules:
     parades = None
     plays = {}
     lifeless = asleep = talking = audience = told = slim = frozenset()
+    looks, by_look = {}, False      # what the looks say of those whose row names no model (captured.looks), and whether it counts yet (`lookers`)
 
     def __init__(self, table, units, objects=()):
         """`units`: the captured creatures everywhere; `objects`: every captured unit of the open worlds, the objects too."""
@@ -199,6 +213,7 @@ class Rules:
             self.kinds = json.load(f)
         self.walk = {m['ID']: m for m in captured.rows(
             'Creature2ModelInfo.json', ('ID', 'walkLand', 'walkAir', 'walkHover', 'hitRadius', 'scale'))}
+        self.looks = captured.looks(table)
         self.scripted = set()
         for path in glob.glob(os.path.join(SCRIPTS, '**', '*.ex'), recursive=True):
             with open(path) as f:
@@ -380,7 +395,7 @@ class Rules:
 
     def speed(self, unit):
         m = self.walk.get(self.table.get(unit['creature'], {}).get('creature2ModelInfoId'))
-        return (m or {}).get('walkLand') or 0
+        return (m or {}).get('walkLand') or (self.looks.get(unit['creature'], (0, 0))[0] if self.by_look else 0)
 
     def hovers(self, unit):
         """Does the server make it in hover mode (`ServerEntityCreate.creature_mode/2`)?"""
@@ -397,8 +412,18 @@ class Rules:
         return min(max((m.get('hitRadius') or 0.5) * (row['modelScale'] or 1), 0.4), 1.5)
 
     def width(self, unit):
-        """The radius of its own walk: its body's, or SLIM for a guard of a city. What walks past it keeps clear of its body."""
-        return SLIM if unit['creature'] in self.slim else self.body(unit)
+        """The radius of its own walk: its body's, or SLIM for a guard of a city. What walks past it keeps clear of its body. One that
+        walks by its look is as wide as that is; as a thing in the way of others it stays what it was."""
+        if unit['creature'] in self.slim:
+            return SLIM
+        if not self.looked(unit['creature']):
+            return self.body(unit)
+        row = self.table.get(unit['creature']) or {'modelScale': 1}
+        return min(max((self.looks[unit['creature']][1] or 0.5) * (row['modelScale'] or 1), 0.4), 1.5)
+
+    def looked(self, creature):
+        """Does it walk, if it does, at the speed of its look?"""
+        return creature in self.looks and creature not in LOOK_STANDS and creature not in CRITTERS
 
     def stands(self, unit):
         """Why this unit stands, or None when it wanders."""
@@ -591,6 +616,9 @@ def ours(rules, units, walkers):
     some, late = [u for _, walk in half for u in walk], {id(u) for _, _, more in seated for u in more}
     order = sorted(some, key=lambda u: (id(u) in late, zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode())))
     seen, posts, out = Crowd(walkers + some, walkers), collections.defaultdict(list), []
+    for u in walkers:
+        if rules.chose.get(id(u)) == POST:
+            posts[(u['world'], *(int(u['position'][i] // PAIR) for i in (0, 2)))].append(u)
     for u in order:
         x, z = (int(u['position'][i] // PAIR) for i in (0, 2))
         post = kinds[id(u)] == POST
@@ -603,7 +631,7 @@ def ours(rules, units, walkers):
         out.append(u)
         if post:
             posts[(u['world'], x, z)].append(u)
-    rules.chose = {id(u): kinds[id(u)] for u in out}
+    rules.chose = {**rules.chose, **{id(u): kinds[id(u)] for u in out}}
     rules.camps = [*rules.camps, *((camp, walk, kinds) for camp, walk in half)]
     return out
 
@@ -664,6 +692,34 @@ def critters(rules, units, walkers, stuck):
         out.append(u)
     rules.chose = {**rules.chose, **{id(u): kinds[id(u)] for u in out}}
     return out
+
+
+def lookers(rules, units, walkers, stuck):
+    """The units that walk besides `walkers` at the speed of their look, for their model row has none (it is 0): by the same rules as the
+    others, chosen after them, so that nobody else's walk changes, and none, by evidence or by choice, where CROWD walkers are in
+    sight of one place."""
+    there = [u for u in walkers if around.key(u) not in stuck]
+    taken = {id(u) for u in walkers}
+    left = [u for u in units if id(u) not in taken and not rules.speed(u) and rules.looked(u['creature'])]
+    before, rules.camps, rules.by_look = rules.camps, (), True
+    parts, some = collections.defaultdict(list), []
+    for u in left:
+        if rules.stands(u) is None:
+            parts[(u['world'], u['name'], rules.share(u))].append(u)
+    for (_world, _name, share), those in sorted(parts.items()):
+        for camp in camps(those):
+            walk = picked(camp, share)
+            rules.camps = [*rules.camps, (camp, walk, None)]
+            some += walk
+    seen, out = Crowd(there + some, there), []
+    for u in sorted(some, key=lambda u: zlib.crc32(json.dumps([u['world'], u['creature'], *u['position']]).encode())):
+        if seen.room(u):
+            seen.add(u)
+            out.append(u)
+    out += ours(rules, left, there + out)
+    asked = neighbors(rules, there + out, stuck)
+    rules.camps, rules.by_look = [*before, *rules.camps], False
+    return out + asked
 
 
 class Crowd:
@@ -733,6 +789,9 @@ def chosen():
     small = critters(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
     why['small animals players catch, by our choice'] = len(small)
     out += small
+    late = lookers(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
+    why['at the speed of their look'] = len(late)
+    out += late
     why['wanders'] = len(out)
     return rules, out, why
 

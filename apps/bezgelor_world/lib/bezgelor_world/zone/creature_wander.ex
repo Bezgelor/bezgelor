@@ -125,6 +125,10 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   def spawned(c), do: c
 
+  # (one whose row names no model: `BezgelorData.IdleWander`)
+  defp pace(ai, %{speed: speed} = walks) when is_number(speed),
+    do: pace(%{ai | wander_speed: speed}, %{walks | speed: nil})
+
   defp pace(ai, %{post: true}), do: %{ai | wander_speed: min(ai.wander_speed, @post_speed)}
   defp pace(ai, %{quick: true}), do: %{ai | wander_speed: max(ai.wander_speed, @quick_speed)}
   defp pace(ai, _walks), do: ai

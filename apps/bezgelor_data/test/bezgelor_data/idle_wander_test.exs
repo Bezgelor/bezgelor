@@ -66,6 +66,7 @@ defmodule BezgelorData.IdleWanderTest do
              quick: false,
              raised: false,
              radius: 6.5,
+             speed: nil,
              places: {100, 0, 50},
              legs: [{0, 1, {50, 10, 25}}]
            }
@@ -79,6 +80,7 @@ defmodule BezgelorData.IdleWanderTest do
              quick: false,
              raised: false,
              radius: 5.0,
+             speed: nil,
              places: {100, 0, 0},
              legs: [{0, 1, {}}]
            }
@@ -87,6 +89,16 @@ defmodule BezgelorData.IdleWanderTest do
              IdleWander.get(51, 9, {5, 0, 1})
 
     assert %{post: false, fly: true, quick: true, evidence: :ours} = IdleWander.get(51, 10, {6, 0, 1})
+  end
+
+  test "one whose row names no model has the speed of its look, by its creature", %{tmp_dir: dir} do
+    file = put_in(@file_ok, ["worlds", "51"], [@row, @ours]) |> Map.put("speeds", %{"8" => 2})
+    IdleWander.load(write(dir, file))
+    assert %{speed: nil} = IdleWander.get(51, 7, {1.5, 2, 3})
+    assert %{speed: 2.0} = IdleWander.get(51, 8, {4, 0, 1})
+
+    assert {:error, "a broken entry" <> _} =
+             IdleWander.read(write(dir, Map.put(file, "speeds", %{"8" => "fast"})))
   end
 
   test "a walk on a prop of the map has a 1 behind its legs", %{tmp_dir: dir} do

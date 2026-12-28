@@ -102,6 +102,34 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
         do: refute(Map.has_key?(count, id), "#{id}")
   end
 
+  # Hypnotized, caught in a cyclone, famished, a pack's food, plants and props: they have a speed by their look and stand.
+  @look_stands [31_561, 31_562, 30_808, 59_261, 27_490, 27_491, 45_344, 52_367, 30_057]
+
+  test "every walker has a speed, by its model or, where its row names none, by its look" do
+    for {_world, {id, _, _, _}, entry} <- units(), not entry.fly, uniq: true do
+      {:ok, %{model_info_id: model}} = Store.get(:creatures, id)
+
+      if model > 0 do
+        assert {entry.speed, Store.get_model_walk_speed(model) > 0} == {nil, true}, "#{id}"
+      else
+        assert is_float(entry.speed), "#{id}"
+      end
+    end
+
+    walk = MapSet.new(ids())
+    for id <- @look_stands, do: refute(id in walk, "#{id}")
+
+    # The file names a speed only for creatures that walk.
+    file = Application.app_dir(:bezgelor_data, "priv/data/idle_wander.json")
+    %{"speeds" => speeds} = file |> File.read!() |> Jason.decode!()
+    assert map_size(speeds) > 0
+
+    for {id, speed} <- speeds do
+      assert String.to_integer(id) in walk, id
+      assert speed >= 1.0 and speed <= 4.0, "#{id}: #{speed}"
+    end
+  end
+
   test "none gives or takes a quest, sells, is a hazard or is a script's" do
     scripted = Registry.ids(:creature)
 

@@ -202,7 +202,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     %{ai: ai, entity: entity, wander: walks} = c = cs.creatures[guid]
     {:ok, %{model_info_id: model}} = Store.get(:creatures, entity.creature_id)
 
-    assert ai.wander_speed == Store.get_model_walk_speed(model)
+    assert ai.wander_speed == (walks.speed || Store.get_model_walk_speed(model))
     assert ai.movement_duration == Movement.path_duration(ai.movement_path, ai.wander_speed)
     assert entity.position == List.last(ai.movement_path)
 
@@ -695,6 +695,20 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
 
       assert CreatureWander.way(@walks, @home, {96.0, 10.0, 96.0}, fn -> 0.5 end) == nil
     end
+  end
+
+  test "one whose row names no model walks at the speed of its look, at a post as slowly as all there" do
+    # (Everstar Grove: nobody in the Northern Wilds is one)
+    {_count, cs} = Creatures.load_spawns(Creatures.new(990))
+    looked = for %{wander: %{speed: speed}} = c <- wanderers(cs), speed != nil, do: c
+    assert looked != []
+
+    for %{wander: walks, ai: ai} <- looked do
+      own = if walks.post, do: min(walks.speed, CreatureWander.post_speed()), else: walks.speed
+      assert ai.wander_speed == own
+    end
+
+    assert Enum.any?(looked, &(&1.ai.wander_speed == 3.0))
   end
 
   test "creatures the data has no walks for get none" do

@@ -183,6 +183,8 @@ class Around:
     """The units and people of one world. `units`: every captured unit there; `walkers`: the `key`s of those that may walk;
     `reach(unit)`: half a unit's width; `serves(unit)`: do players come to it."""
 
+    settled = frozenset()       # the keys of the walkers that have their walks already (generate.py)
+
     def __init__(self, world, units, walkers, reach, serves):
         self.stand, self.people = collections.defaultdict(list), collections.defaultdict(list)
         self.places, self.homes = collections.defaultdict(list), collections.defaultdict(list)
@@ -229,9 +231,11 @@ class Around:
                    for q, other, who in near(self.places, p, LEAST + 2 * WIDEST))
 
     def second(self, unit):
-        """Was another walker captured on the same spot, and is that one's the turn?"""
+        """Was another walker captured on the same spot, and is that one's the turn? One that has its walks already keeps them."""
         p = unit['position']
-        return any(who < key(unit) and math.dist(p, q) < LEAST for q, _, who in near(self.homes, p, LEAST))
+        return key(unit) not in self.settled and any(
+            (who in self.settled or who < key(unit)) and math.dist(p, q) < LEAST for q, _, who in near(self.homes, p, LEAST)
+            if who != key(unit))
 
     def take(self, unit, p, reach):
         self.places[cell(p)].append((tuple(p), reach, key(unit)))
