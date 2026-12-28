@@ -24,6 +24,8 @@ defmodule BezgelorWorld.Combat.CreatureStackCountOrderTest do
   @debuff 42_987
   # "Power-Infused Skeledroid - Inferno Debuff Proxy": a Damage row and three property rows, cap 10.
   @damage_and_debuff 48_552
+  # "[Defiler] Stumpkin - Debuff [11] - D1-7 - Tier 1": a property row, then a Damage row.
+  @debuff_and_damage 6_931
 
   setup do
     {zone, world_id} = start_zone()
@@ -61,7 +63,46 @@ defmodule BezgelorWorld.Combat.CreatureStackCountOrderTest do
 
       packets = packets_until_count(ctx.player, 3)
       counts = counts_after_listing(packets, ctx.player)
-      assert counts == [2, 3]
+
+      # (48552 kills the player after a hit or more, which ends its stacks: the count may start again)
+      assert Enum.take(counts, -2) == [2, 3]
+    end
+  end
+
+  # Only the first aura and what comes after it wait for the ServerSpellGo. A hit listed before the first aura stays ahead
+  # of it, and so does a combat log entry wherever its row stands: a deflected hit has one (property 101, the player's
+  # base deflect chance), a hit that lands has none, as the client logs that from the ServerSpellGo.
+  for {name, spell4_id, deflect, rows, order} <- [
+        {"a hit before the first aura is ahead of", @damage_and_debuff, 0.0, [8, 11, 11, 11],
+         [:hit, :go]},
+        {"a combat log entry after the first aura is ahead of", @debuff_and_damage, 1.0, [11, 8],
+         [:log, :go]},
+        {"a hit after the first aura follows", @debuff_and_damage, 0.0, [11, 8], [:go, :hit]}
+      ] do
+    test "a creature's cast: #{name} its ServerSpellGo", ctx do
+      assert unquote(rows) ==
+               unquote(spell4_id) |> Store.get_spell4_effects() |> Enum.map(& &1.effectType)
+
+      creature = creature(ctx)
+
+      :ok =
+        Instance.update_entity(
+          ctx.zone,
+          ctx.player,
+          &Map.put(&1, :properties, %{101 => unquote(deflect)})
+        )
+
+      # (another cast's packets may follow before the marker)
+      order =
+        eventually(fn ->
+          health = player(ctx.zone, ctx.player).health
+          flush_sent()
+          creature_cast(ctx, creature, unquote(spell4_id), ctx.player)
+          order = cast_order(ctx, unquote(spell4_id), health)
+          if Enum.sort(order) == Enum.sort(unquote(order)), do: order
+        end)
+
+      assert order == unquote(order)
     end
   end
 
@@ -140,6 +181,46 @@ defmodule BezgelorWorld.Combat.CreatureStackCountOrderTest do
     state = zone_state(zone)
     holder = state.player_info[guid] || state.zone_creatures.creatures[guid]
     holder |> Map.get(:auras, %{}) |> Auras.stack_counts() |> Map.get(spell4_id, 0)
+  end
+
+  # The ServerSpellGo of the next cast of `spell4_id`, the combat log entries and the player's losses of health (from
+  # `health`; the zone also sends what it regenerates), in the order the player's client is sent them. The zone sends
+  # a cast's in one step: what came with the creature's own attack before it is dropped at that attack's Go, and once
+  # the zone answers a call made after the Go, the rest is ahead of `:marker`.
+  defp cast_order(ctx, spell4_id, health, cast_id \\ nil, seen \\ []) do
+    receive do
+      {:sent, @viewer, :marker, _} ->
+        Enum.reverse(seen)
+
+      {:sent, @viewer, :server_spell_start, data} ->
+        start = SpellPacketDecode.start(data)
+        id = if start.spell4_id == spell4_id, do: start.server_unique_id, else: cast_id
+        cast_order(ctx, spell4_id, health, id, seen)
+
+      {:sent, @viewer, :server_combat_log, _} ->
+        cast_order(ctx, spell4_id, health, cast_id, [:log | seen])
+
+      {:sent, @viewer, :server_player_health_update,
+       <<_unit::little-32, now::little-32, _::binary>>} ->
+        seen = if now < health, do: [:hit | seen], else: seen
+        cast_order(ctx, spell4_id, now, cast_id, seen)
+
+      {:sent, @viewer, :server_spell_go, data} ->
+        cond do
+          SpellPacketDecode.go(data).server_unique_id == cast_id ->
+            connection = zone_state(ctx.zone).player_info[ctx.player].connection
+            BezgelorProtocol.Connection.send_packet(connection, :marker, <<>>)
+            cast_order(ctx, spell4_id, health, cast_id, [:go | seen])
+
+          :go in seen ->
+            cast_order(ctx, spell4_id, health, cast_id, [:other_go | seen])
+
+          true ->
+            cast_order(ctx, spell4_id, health, cast_id, [])
+        end
+    after
+      10_000 -> flunk("no ServerSpellGo, only #{inspect(Enum.reverse(seen))}")
+    end
   end
 
   # What the player's client is sent, in order, up to the first count of `count` on `unit`.
