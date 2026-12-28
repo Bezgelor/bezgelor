@@ -12187,8 +12187,8 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   where they belong. Each is tied to its hidden step "Place a turret at Location Alpha" .. "Delta"
   (7876-7879), whose markers 16413-16416 stand on the terrain (0.01 to 0.03 m off it) and match where
   Jabbithole's users saw each location (within 1 m, `jabbithole_positions.json`). Reports 2140, 2188,
-  2234. Over the client data the rule moves only those four units; the tied units whose step names a
-  unit of its own (26436 of 5918, 53344 of 9091) keep their objective's marker. Basis: derived (client
+  2234. Over the client data the rule moves only those four units; the tied unit whose step names a
+  unit of its own (53344 of 9091) keeps its objective's marker. Basis: derived (client
   data), confirmed by a reference (Jabbithole). Status: designed.
 - **A unit that one other step names alone stands on that step's point** (2026-12-16, `named_markers`;
   `where_have_all_the_groomsmen_gone_test.exs`, #2370). An objective target that exactly one other step
