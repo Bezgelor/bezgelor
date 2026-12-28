@@ -7661,7 +7661,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the way but the player. An ambush waits until the player is within 25 m of
   the kurg, ahead or behind. Any player with the quest can inspect the kurg at
   the ranch at once, though its spell keeps the unit busy for 33 s (ours: each
-  has a kurg of their own); another's kurg on its way cannot be used.
+  has a kurg of their own); another's kurg cannot be used once it is more than
+  **5 m** from where the way starts.
   Basis of the scene: reference (who, the lines, their order, the speed, the
   kurg's losses); derived (the ambushes at the spline's events, which fit the
   times); a guess (which of the client's six "Watch out!" is said, which handler

@@ -356,6 +356,10 @@ defmodule BezgelorWorld.Escorts do
   def ambush(%{scene: %{ambushes: ambushes}}, leg), do: Enum.find(ambushes, &(&1.node == leg))
   def ambush(_route, _leg), do: nil
 
+  @doc "The creatures of a route's ambushes, `[]` for one with none."
+  def ambushers(%{scene: %{ambushes: ambushes}}), do: ambushes |> Enum.flat_map(& &1.creature_ids) |> Enum.uniq()
+  def ambushers(_route), do: []
+
   @doc "The creatures a route's unit can be (`walker/2`): its own and its copies."
   @spec creatures(route()) :: [non_neg_integer()]
   def creatures(route), do: [route.creature_id | route.copies]

@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
       has not yet passed) is not waited for, and not lost;
     * a route with a **scene** (`Escorts.route/1`; 4749's Pack Kurg, as a recording shows it) has companions who walk
       behind the unit, and ambushes: at the point of one the attackers come at it from ahead, the unit stands and its
-      companions run at them until the last is dead, then it goes on;
+      companions run at them until the last is dead, then it goes on. An ambush waits for its player, one who went ahead too;
     * at the last point the objective is done (`{:advance_objective, ...}`); the unit stays
       `Escorts.park_ms/0`, then goes (in a scene at once: a parked one stands there from then on).
 
@@ -58,6 +58,8 @@ defmodule BezgelorWorld.Scripts.Escorts do
   @ambush_ms 500
   @companion_run 7.0
   @companion_reach 2.0
+  # A unit whose use starts an escort stands this near the start of its way.
+  @use_range 5.0
   # The companions stand about where the escort ended for a while.
   @linger_ms 10_000
 
@@ -143,10 +145,10 @@ defmodule BezgelorWorld.Scripts.Escorts do
            Enum.find(s.routes, &(&1.starts_on_use and creature_id in Escorts.creatures(&1))),
          key = {player.guid, route.objective_id},
          false <- Map.has_key?(s.runs, key),
-         # (not another player's, on its way)
-         false <- Enum.any?(s.runs, fn {_key, run} -> unit in units(run, ctx) end),
          %{alive?: true} <- Context.player(ctx, player.guid),
          %{position: at} <- Context.creature(ctx, unit),
+         # (where the way starts: another player's, on its road, starts nothing)
+         true <- flat(at, hd(route.points)) <= @use_range,
          true <- Escorts.ready?(Context.quest_log(ctx, player.guid), route) do
       start(s, key, route, ctx, at)
     else

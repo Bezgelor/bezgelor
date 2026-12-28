@@ -781,6 +781,10 @@ defmodule BezgelorWorld.Sweep.Player do
         if done?(p, idx, max) or p.deadline < System.monotonic_time(:millisecond) do
           {:halt, p}
         else
+          # (an ambush of its scene holds the unit up until it is beaten)
+          foe = Enum.find_value(BezgelorWorld.Escorts.ambushers(route), &live_unit(p, &1, p.s.position))
+          p = if foe, do: act(p, :kill, foe), else: p
+
           copy =
             p.s
             |> Bot.sweep_creatures_near(p.s.position, 150.0, false)

@@ -2544,6 +2544,10 @@ defmodule BezgelorWorld.DayOne.Bot do
     if progress_of(s, quest.id, index) >= max or now_ms() > until do
       s
     else
+      # (an ambush of its scene holds the unit up until it is beaten)
+      foe = nearest_live(s, BezgelorWorld.Escorts.ambushers(route), 40.0)
+      s = if foe, do: fight(s, foe), else: s
+
       copy =
         s
         |> creatures_near(s.position, 150.0)
@@ -2617,6 +2621,8 @@ defmodule BezgelorWorld.DayOne.Bot do
     s = if route.starts_on_use, do: start_holdout(s, %{world: route.world_id, position: start}, route.creature_id), else: s
     lengths = route.points |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> Knowledge.distance(a, b) end)
     budget = round(Enum.sum(lengths) / BezgelorWorld.Escorts.speed(route) * 1000) + 60_000
+    # (30 s for each kind of attacker of its ambushes)
+    budget = budget + 30_000 * length(BezgelorWorld.Escorts.ambushers(route))
     max = BezgelorWorld.Quest.Info.max_progress(objective)
     escort_follow(s, quest, index, route, max, now_ms() + budget)
   end

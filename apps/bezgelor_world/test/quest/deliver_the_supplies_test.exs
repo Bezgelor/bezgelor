@@ -150,13 +150,15 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     on_exit(fn -> MemoryStore.reset(other) end)
     second = at(zone, other, @ranch)
 
+    # (on its way, after the 3 s it stands beside the ranch's)
+    assert eventually(fn -> distance(position(zone, walking), @ranch) > 8.0 end, 8_000)
     Instance.activate_unit(zone, second, walking.entity.guid)
     Process.sleep(3_500)
-    assert length(kurgs(zone)) == 2
+    assert length(creatures_of(zone, @kurg, @ranch, 120.0)) == 2
 
     world = Enum.find(kurgs(zone), &(&1.entity.guid != walking.entity.guid))
     Instance.activate_unit(zone, second, world.entity.guid)
-    assert eventually(fn -> length(creatures_of(zone, @kurg, @ranch, 80.0)) == 3 end, 5_000)
+    assert eventually(fn -> length(creatures_of(zone, @kurg, @ranch, 120.0)) == 3 end, 5_000)
   end
 
   test "the kurg is not used again by who escorts one, nor with the quest achieved", %{
