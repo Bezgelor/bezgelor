@@ -2729,7 +2729,8 @@ defmodule BezgelorWorld.DayOne.Bot do
     # 6667, 6975, 6904).
     tracked = BezgelorWorld.Quest.Abilities.tracked_spell(spell4_id)
     base = spell_base(tracked)
-    key = {tracked, objective.id}
+    # (Bug Sweep's device is on the quest's own line)
+    key = Enum.find([{tracked, quest.id}], {tracked, objective.id}, &MapSet.member?(s.quest_spells, &1))
 
     # The quest log is read from the store, the tracker from packets: a step the server credited
     # after the last pump (a ClientSideInteraction cast is credited once the bot's answer, sent
@@ -3531,8 +3532,8 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   # A used unit counts again for the objective once its respawn period has run since the use, as
   # the server keeps the record (`QuestLog.unit_used?/3`, `Knowledge.unit_reuse_window/2`): the five
-  # designed Skeech Burrows of "Collapse $m(creature=26640)" (Skeech Incursion 5960) are exactly the
-  # count, so one press that failed left the objective short for good. A unit with no spawn to
+  # designed Skeech Burrows of "Collapse $m(creature=26640)" (Skeech Incursion 5960) were exactly the
+  # count, so one press that failed left the objective short for good (one more stands there now). A unit with no spawn to
   # take a period from stays used. A use that moved nothing holds it only briefly (`used_window/2`).
   defp spent?(s, used, c) do
     case Map.get(used, c.entity.guid) do
@@ -6615,7 +6616,7 @@ defmodule BezgelorWorld.DayOne.Bot do
         25 ->
           s |> give_up({:path, m.id}) |> path_mayor(m)
 
-        # Explorer cartography: enter the subzones of the episode's zone.
+        # Explorer cartography: reveal the zone map of the mission.
         16 ->
           s |> give_up({:path, m.id}) |> path_cartography(m)
 
@@ -7493,48 +7494,52 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
-  # Explorer cartography (16): the server completes it once 75% of the episode zone's subzones were entered
-  # (`PathHooks.zone_entered/4`, on the WorldZone the client reports). The plan
-  # (`ExplorerPlan.cartography_plan/3`) names a place for each subzone that a client standing there would
-  # report as that very zone; the bot walks to each and reports the zone, as the client does on crossing
-  # into it (ClientZoneChange). A mission whose subzones are mostly deeper zones is a gap, reported as one.
+  # Explorer cartography (16): the server completes it when the zone map its objectId names is fully revealed
+  # (`PathHooks.map_completed/4`), and walking reveals the map's hex groups around the player. The plan
+  # (`ExplorerPlan.cartography_plan/3`) names, for each group not revealed yet, a spawn of the world standing at
+  # which reveals it; the bot walks to the nearest, reads what is revealed now (a walk reveals what it passes) and
+  # goes on until the mission completes, the slice is spent or no planned spot is left. A spot is walked to once.
+  # A map with no hex groups is a gap, reported as one.
   defp path_cartography(s, m) do
-    world = s.world
+    cartography_walk(s, m, ExplorerPlan.spots(s.world), MapSet.new())
+  end
 
-    case ExplorerPlan.cartography_plan(m, path_flags(s, m.id), &Knowledge.place_in_zone(world, &1)) do
+  defp cartography_walk(s, m, spots, tried) do
+    map = BezgelorWorld.Path.Explorer.map_zone(m)
+
+    case ExplorerPlan.cartography_plan(m, revealed_groups(s, map), spots) do
       {:error, reason} ->
         path_gap(s, m, ExplorerPlan.describe_gap(m.id, reason))
 
-      {:ok, visits} ->
-        s = note(s, "path mission #{m.id}: cartography, subzones #{inspect(Enum.map(visits, & &1.zone))}")
+      {:ok, plan} ->
+        visits = Enum.reject(plan.visits, &MapSet.member?(tried, &1.group))
 
-        # Two rounds: a place the walk did not reach (a fight, a door) gets a second try.
-        Enum.reduce(1..2, s, fn round, s ->
-          visits
-          |> Enum.reject(&node_reached?(s, m.id, &1.index))
-          |> Enum.sort_by(&Knowledge.distance(&1.position, s.position))
-          |> Enum.reduce_while(s, fn visit, s ->
-            cond do
-              path_completed?(s, m.id) -> {:halt, s}
-              slice_spent?(s) -> {:halt, note(s, "path mission #{m.id}: the time slice is spent")}
-              true -> {:cont, s |> await_alive() |> enter_zone(visit) |> note_unset(m, visit, round)}
-            end
-          end)
-        end)
+        cond do
+          path_completed?(s, m.id) ->
+            s
+
+          slice_spent?(s) ->
+            note(s, "path mission #{m.id}: the time slice is spent")
+
+          visits == [] ->
+            left = length(plan.visits) + length(plan.unplaced)
+            note(s, "path mission #{m.id}: map #{map}, #{left} groups hidden, no spot left")
+
+          true ->
+            visit = Enum.min_by(visits, &Knowledge.distance(&1.position, s.position))
+            s = s |> await_alive() |> travel(s.world, visit.position)
+            {s, _} = pump(s, 500)
+            cartography_walk(s, m, spots, MapSet.put(tried, visit.group))
+        end
     end
   end
 
-  defp note_unset(s, m, visit, round) do
-    if node_reached?(s, m.id, visit.index),
-      do: s,
-      else: note(s, "path mission #{m.id}: entering zone #{visit.zone} set no bit (round #{round}), the bot at #{inspect(round_pos(s.position))}")
-  end
-
-  defp enter_zone(s, %{zone: zone, position: position}) do
-    s = travel(s, s.world, position)
-    s = send_msg(s, :client_zone_change, Wire.zone_change(s.world_zone || 0, zone))
-    {s, _} = pump(s, 800)
-    %{s | world_zone: zone}
+  # The hex groups of zone map `map` the character has revealed (its progress tracker holds the map).
+  defp revealed_groups(s, map) do
+    case BezgelorWorld.Progress.state(s.character_id) do
+      {:ok, %{lore: %{zone_map: zone_map}}} -> Map.get(zone_map, map, MapSet.new())
+      _ -> MapSet.new()
+    end
   end
 
   # Explorer scavenger hunt (13): activate the start creature, then solve each clue the plan

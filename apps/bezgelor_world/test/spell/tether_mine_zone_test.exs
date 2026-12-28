@@ -107,6 +107,20 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
     end
   end
 
+  # A fixed time, however much is sent meanwhile (`collect/2` waits for `wait` ms of quiet).
+  defp collect_for(ms) do
+    marker = make_ref()
+    Process.send_after(self(), marker, ms)
+    drain(marker)
+  end
+
+  defp drain(marker) do
+    receive do
+      {:sent, _op, _data} -> drain(marker)
+      ^marker -> :ok
+    end
+  end
+
   defp place(zone, guid) do
     Instance.cast_spell(zone, guid, %{
       spell4_id: @tether_mine,
@@ -275,8 +289,9 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
     end
 
     # It goes after the player, 14 m west of it: no farther than 3 m from the mine while tethered.
+    # (Looked at after 2 s, well before the Tether's 7.5 s are up.)
     :ok = Instance.update_creature(zone, foe, &%{&1 | ai: AI.enter_combat(&1.ai, guid)})
-    _ = collect([], 2_000)
+    collect_for(2_000)
     {x, _, _} = position = Instance.get_creature(zone, foe).entity.position
     assert distance(position, @point) <= 3.0 + 0.01
     assert x < 113.0

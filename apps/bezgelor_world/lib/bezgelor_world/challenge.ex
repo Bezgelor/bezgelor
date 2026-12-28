@@ -114,6 +114,8 @@ defmodule BezgelorWorld.Challenge do
 
   # Challenge 415's client objective text requires reaching the Canopy Tree base without falling damage.
   @careful_descent 415
+  # Bull's-Eye!: a landing gives one medal at most (55 of 50 stays bronze until the next; recordings, designed-values.md).
+  @bulls_eye 621
   # "IMBUEMENT: An Urnest Request" (quest 9306)
   @urnest_request 1054
   @careful_descent_objective 250_553
@@ -1289,7 +1291,7 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   Something happened that may count: `{:kill, creature_id, groups}`,
-  `{:cast, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
+  `{:cast, spell4_id}`, `{:run_over, spell4_id}`, `{:activate, creature_id, groups}`. An unlocked challenge
   without flag 0x04 starts on the first of them that it counts, in its area (`ctx`).
   `ctx.kill_weight` is the XpMultiplier of the creature killed (nil for none);
   `ctx.hit` the creature ids a cast hit (`aimed_past_pane?/3`);
@@ -1448,6 +1450,7 @@ defmodule BezgelorWorld.Challenge do
 
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
+  defp counts?(%{type: @type_general, target: t}, {:run_over, t}) when t > 0, do: true
 
   # The target's alternates on the same units (`general_casts/1`).
   defp counts?(%{type: @type_general, casts: [_ | _] = casts}, {:cast, s}), do: s in casts
@@ -1779,7 +1782,8 @@ defmodule BezgelorWorld.Challenge do
   end
 
   @doc "Advance an active challenge by `n` (events, GM)."
-  def progress(%__MODULE__{} = s, id, n, now), do: advance(s, id, n, now, :any)
+  def progress(%__MODULE__{} = s, id, n, now),
+    do: advance(s, id, n, now, if(id == @bulls_eye, do: 1, else: :any))
 
   # `medals`: how many tiers this step may give, or `:any`.
   defp advance(s, id, n, now, medals) do
@@ -1982,6 +1986,10 @@ defmodule BezgelorWorld.Challenge do
   # the walk completes it (`challenge_id` of the route, `BezgelorWorld.Scripts.Escorts`).
   defp reached?(%{id: @urnest_request}, _ctx), do: false
 
+  # "Land in the center of the pond after being fired out of the XAS Retrofitted Cannon": the cannon's script counts each
+  # landing (`BezgelorWorld.Scripts.XasCannon`); being in the pond is none.
+  defp reached?(%{id: @bulls_eye}, _ctx), do: false
+
   # A General challenge with no target is reaching its indicator location (races, vistas), unless it
   # counts touches of its NPCs, uses of its reward pane's units or uses of the units that stand in for a
   # pane (`pane_counts?/1`).
@@ -2015,7 +2023,8 @@ defmodule BezgelorWorld.Challenge do
   # 0 (Grounding the Storm 743, Top of the World 753, Diagnostic Tests 1078) keep the indicator.
   # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
   # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not
-  # counted too, so one use is one count (Roan Tipping 138, Road Rage 263).
+  # counted too, so one use is one count (Roan Tipping 138). Road Rage 263 is counted by its target too, for each creature
+  # its hoverbike runs over (`{:run_over, spell4_id}`, `Zone.RunOver`).
   # A challenge with no pane that counts the units labelled with it or chosen for it stands here as if they
   # were its pane.
   defp pane_counts?(%{labelled: [_ | _]}), do: true

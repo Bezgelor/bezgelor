@@ -10,7 +10,7 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterListTest do
 
   alias BezgelorProtocol.Packets.World.ServerCharacterList
   alias BezgelorProtocol.Packets.World.ServerCharacterList.CharacterEntry
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{Appearance, CharacterListReader, PacketWriter}
 
   defp db_character(overrides \\ []) do
     Map.merge(
@@ -101,6 +101,82 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterListTest do
         ServerCharacterList.from_characters([db_character()], 12, %{gear: %{100 => [gear]}})
 
       assert [%{gear: [^gear]}] = packet.characters
+    end
+  end
+
+  # The client wears the numbers after the gear mask as items (#1463). Label 1 of a look is an item too, a
+  # chest, so a look sent there hid the equipped chest. Every character here has such a look.
+  describe "the worn costume" do
+    @look %{
+      labels: [1, 2, 3, 4, 7, 25],
+      values: [6, 2, 1, 6, 1, 4],
+      bones: [0.0, 0.5],
+      visuals: [%{slot: 26, display_id: 204}]
+    }
+    @chest %ServerCharacterList.ItemVisual{slot: 1, display_id: 8163}
+
+    defp sent(costume) do
+      packet =
+        ServerCharacterList.from_characters(
+          [db_character(appearance: @look)],
+          12,
+          %{
+            gear: %{100 => [@chest]},
+            costumes: %{100 => costume}
+          }
+        )
+
+      {:ok, writer} = ServerCharacterList.write(packet, PacketWriter.new())
+      [character] = writer |> PacketWriter.to_binary() |> CharacterListReader.characters()
+      character
+    end
+
+    defp costume(pieces, mask \\ 0x7F),
+      do: %{
+        index: 0,
+        visibility_mask: mask,
+        items:
+          Map.new(pieces, fn {slot, item, dye} -> {slot, %{item2_id: item, dye_data: dye}} end)
+      }
+
+    test "none worn: nothing is sent, and the gear, face and body stay" do
+      character = sent(nil)
+      assert {character.costume_items, character.costume_dyes} == {[], []}
+      assert character.gear == [{1, 8163, 0}]
+      assert character.appearance == [{26, 204, 0}]
+      assert character.bones == 2
+    end
+
+    test "a full costume: its seven items, in the client's order" do
+      character = sent(costume(for slot <- 6..0//-1, do: {slot, 1000 + slot, 0}))
+      assert character.costume_items == [1000, 1001, 1002, 1003, 1004, 1005, 1006]
+      assert character.costume_dyes == [0, 0, 0, 0, 0, 0, 0]
+    end
+
+    test "part of a costume: the empty slots are 0, stored or not" do
+      character = sent(costume([{1, 1128, 0}, {3, 0, 0}, {6, 39_208, 0}]))
+      assert character.costume_items == [0, 1128, 0, 0, 0, 0, 39_208]
+      assert character.costume_dyes == [0, 0, 0, 0, 0, 0, 0]
+    end
+
+    test "hidden slots: the mask says so, and each item keeps its place" do
+      character = sent(costume([{0, 1, 0}, {4, 1129, 0}], 0b1101110))
+      assert character.gear_mask == 0b1101110
+      assert character.costume_items == [1, 0, 0, 0, 1129, 0, 0]
+      # All of it hidden, not all of it shown (what a 0 in the character's own row means).
+      assert sent(costume([{0, 1, 0}], 0)).gear_mask == 0
+      assert sent(nil).gear_mask == 0xFFFF_FFFF
+    end
+
+    test "dyes: the packed value of each slot, an empty slot's too" do
+      dye = Appearance.pack_dye_data([6, 44, 0])
+
+      # What the client takes apart (0x140445140): a flag in the top bit, then three ramps of 10 bits.
+      assert dye == 0x8000_0000 + 44 * 1024 + 6
+
+      character = sent(costume([{0, 1, dye}, {2, 0, 0xBFFF_FFFF}]))
+      assert character.costume_items == [1, 0, 0, 0, 0, 0, 0]
+      assert character.costume_dyes == [dye, 0, 0xBFFF_FFFF, 0, 0, 0, 0]
     end
   end
 end

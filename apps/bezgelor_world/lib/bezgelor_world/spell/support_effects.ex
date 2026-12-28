@@ -65,7 +65,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       row 57386): the Trapped Scanbot becomes "Scanbot" (213169).
   """
 
-  alias BezgelorProtocol.{CreatureView, PacketWriter}
+  alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Group.Manager, as: GroupManager
@@ -84,11 +84,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_forced_move 0x03
   @snow_blast 83_902
   @land_mine 39_279
-  # Spells whose kind 4 row the player's client flies: Land Mine Proximity, and the Knockback of the Nursery's Crumbling
-  # Floor (`Scripts.CrumblingFloor`).
-  @thrown_away [@land_mine, 70_394]
-  # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
-  @hop 5.0
+  # Spells whose kind 4 row the player's client flies: Land Mine Proximity, the Knockback of the Nursery's Crumbling
+  # Floor (`Scripts.CrumblingFloor`), and the blast of a rigged Cankertail (`Scripts.RiggedCankertails`).
+  @thrown_away [@land_mine, 70_394, 41_355]
+  # The Retrorocket Pack's Fire Retrorockets (GitHub #3778), used in the flight out of the XAS cannon: until it lands the
+  # client does not say where the player is, so a move of the server's copy would start at the cannon.
+  @retrorockets 40_471
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
   # Damage, DistanceDependentDamage, Transference and DistributedDamage. A kind 11 row from a hostile
   # creature is listed only when its spell does none of these (`damaging_spell?/2`).
@@ -602,7 +603,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # arc of 18 m over 2.25 s. A retail recording shows the player thrown up by it, foe of the mine or not
   # (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1196); the client flies it. So it does the
   # Knockback of the Crumbling Floor above the Nursery, for who stands under the floor (25 m in 0.5 s, read from its row;
-  # no recording shows somebody there). Any other kind 4 row is moved as before.
+  # no recording shows somebody there), and Exploding Scrabs for who stands by a rigged body (5 m in 0.5 s, read from its
+  # row; nobody stands there in the recordings either). Any other kind 4 row is moved as before.
   defp lifts_player?(
          %{dataBits00: 4},
          %{unit: %{type: :player}},
@@ -743,53 +745,34 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp damage_row?(_effect, _spell_id, _seen), do: false
 
-  # A player held by its own spell (the XAS cannon's Disable) is flown by the zone when the row is due
-  # (`{:carry_unit, guid, launch, flight}`, in the impact the Caster times at the row's delayTime): its client does not make the jump of a held
-  # unit (the old instant move of the server's copy, which the client ignored, is gone). The distance is
-  # dataBits01 (the client's field, 0x1405d6c10), the time dataBits03 and the arc dataBits06.
-  # A hop (under 5 m: the cannon's 1 m row 108601) is left to the client's own jump.
-  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
-       when is_map_key(effect, :delayTime) do
-    mode = Map.get(effect, :dataBits00, 0)
-    delay = Map.get(effect, :delayTime) || 0
-    distance = bits_to_float(Map.get(effect, :dataBits01, 0))
+  # A launch of the unit a player used: a ForcedMove row along the facing (kind 0 or 3) with a delay, in the unit's activate
+  # spell. The player's own client flies it, held by a crowd control or not (WildStar64 1.7.8 0x1405d6c10 looks at none; it
+  # only has to control the character), so the server moves nothing. The client keeps a row that has a delay until it is
+  # told to carry it out: `{:execute_effect, guid, effect_id}`, in the impact the Caster times at the row's delayTime.
+  # Taking the control for the flight would keep every key of the player's from working (the Retrorocket Pack of the XAS
+  # cannon 37346, whose spell 40526 is the only one with such rows aimed at the caster; GitHub #3778).
+  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, {targets, actions, proxies} = acc) do
+    info = %{entry: effect, effect_unique_id: effect_id}
+    listed = fn info -> List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}) end
 
-    # (the kinds of `@move_forward`, defined further down)
-    if delay > 0 and mode in [0, 3] and distance >= @hop and t.unit.guid == caster_unit.guid and
-         Map.get(caster_unit, :type) == :player and
-         BezgelorWorld.Spell.AuraEffects.holds_caster_at?(Map.get(spell4, :id), delay) do
-      {targets, actions, proxies} = acc
-      info = %{entry: effect, effect_unique_id: effect_id}
+    cond do
+      Map.get(spell4 || %{}, :id) == @retrorockets and t.unit.guid == caster_unit.guid ->
+        {listed.(info), actions, proxies}
 
-      flight = %{
-        ms: Map.get(effect, :dataBits03, 0),
-        height: bits_to_float(Map.get(effect, :dataBits06, 0))
-      }
+      launched_by_unit?(effect, t, spell4, caster_unit) ->
+        {listed.(Map.put(info, :launch_delay, effect.delayTime)),
+         actions ++ [{:execute_effect, t.unit.guid, effect_id}], proxies}
 
-      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
-       actions ++
-         [{:carry_unit, t.unit.guid, launch(caster_unit, primary_target(targets, caster_unit), distance), flight}],
-       proxies}
-    else
-      instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
+      true ->
+        instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
     end
   end
 
-  defp forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc),
-    do: instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
-
-  # Fired the way the launcher faces (the activated unit: the cannon), not the way the player faces
-  # (client test 2026-12-10); the player's own facing when no unit was used. The zone picks the
-  # landing (`Spell.LaunchLanding`).
-  defp launch(caster_unit, unit, distance) do
-    facing = if unit, do: unit, else: caster_unit
-
-    %{
-      from: caster_unit.position,
-      yaw: yaw(facing),
-      distance: distance,
-      unit: unit && Map.get(unit, :creature_id)
-    }
+  defp launched_by_unit?(effect, t, spell4, caster_unit) do
+    (Map.get(effect, :delayTime) || 0) > 0 and Map.get(effect, :dataBits00, 0) in [0, 3] and
+      bits_to_float(Map.get(effect, :dataBits01, 0)) > 0.0 and t.unit.guid == caster_unit.guid and
+      Map.get(caster_unit, :type) == :player and
+      BezgelorWorld.Spell.AuraEffects.activate_spell?(Map.get(spell4, :id))
   end
 
   # A creature whose script moves it through this spell itself (`scripted_moves` in its script flags): its own
@@ -929,7 +912,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     healer = Map.get(caster, :heals_as) || caster
 
     # Check before AoeTargets ranks allies, so a private unit cannot take another ally's place.
-    visible = Map.get(healer, :type) != :player or CreatureView.shown_to?(target, healer.guid)
+    visible = Unit.shown_to_caster?(target, healer)
 
     # Not a duel opponent, and a duellist only by itself (Zone.Duels).
     visible and not BezgelorWorld.Zone.Duels.hostile?(target, caster) and

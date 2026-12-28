@@ -289,21 +289,32 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
     cs
   end
 
-  # Equal but for what comes from counters: the guids (in spawn order) and each creature's incarnation.
+  # Equal but for what comes from counters, the guids (in spawn order) and each creature's incarnation, and from the
+  # clock: when a unit that is under way from the load on set out (`Zone.Creatures.patrol_opts/4`).
   defp assert_same_load(a, b) do
     assert map_size(a.creatures) == map_size(b.creatures)
-    assert normalise(a) == normalise(b)
+    {a, b} = {normalise(a), normalise(b)}
+    # The creatures that differ first: a difference between two whole zones takes the memory of the machine to print.
+    assert for({guid, c} <- a.creatures, c != b.creatures[guid], do: {c.entity.creature_id, differing(c, b.creatures[guid])}) == []
+    assert a == b
   end
+
+  defp differing(a, b) when is_map(b), do: for({key, value} <- a, value != Map.get(b, key), do: key)
+  defp differing(_a, _b), do: :missing
 
   defp normalise(cs) do
     ranks = cs.creatures |> Map.keys() |> Enum.sort() |> Enum.with_index() |> Map.new()
 
     cs
     |> Map.update!(:creatures, fn creatures ->
-      Map.new(creatures, fn {guid, c} -> {guid, Map.put(c, :incarnation, :counter)} end)
+      Map.new(creatures, fn {guid, c} -> {guid, c |> Map.put(:incarnation, :counter) |> set_out()} end)
     end)
     |> replace_guids(ranks)
   end
+
+  # (A unit that has set out in one load and not in the other still differs.)
+  defp set_out(%{ai: %{movement_start_time: at} = ai} = c) when is_integer(at), do: %{c | ai: %{ai | movement_start_time: :clock}}
+  defp set_out(c), do: c
 
   defp replace_guids(term, ranks) when is_integer(term) do
     case Map.fetch(ranks, term) do

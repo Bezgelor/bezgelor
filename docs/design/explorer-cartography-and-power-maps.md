@@ -1,26 +1,46 @@
-# Explorer cartography and power maps: subzones the client reports, orbs nothing models (design note, server gaps)
+# Explorer cartography and power maps: the mission is its zone map, orbs nothing models (design note)
 
-Status: **not changed**. The day-one bot plays the Cartography (ExploreZone 16) missions that can be walked and reports
-the others, and every power map (18), as `path_mission_unsupported` with "server gap" in the detail. Evidence: the
-first path-interleave run of the Exile Medic Explorer lane, levels 15 to 22 (episodes 49 and 120): cartography 1783
-and 1266, power maps 1097, 1124 and 1317, all unsupported.
+Status: **cartography changed**: a Cartography (ExploreZone 16) mission completes when its zone map is fully
+revealed. **Power maps not changed**: the day-one bot reports every power map (18) as `path_mission_unsupported`
+with "server gap" in the detail. Evidence for the power maps: the first path-interleave run of the Exile Medic
+Explorer lane, levels 15 to 22 (episodes 49 and 120): power maps 1097, 1124 and 1317, all unsupported.
 
-## Cartography (16): 8 of 20 missions can be walked
+## Cartography (16): the mission is the zone map its objectId names
 
-The server completes the mission when 75% of the episode zone's subzones have been entered: `PathHooks.zone_entered/4`
-(on ClientZoneChange) hands the reported WorldZone to `Explorer.explore_step/3`, which looks it up in the **direct children**
-of the episode's zone. The client reports the innermost zone it stands in (the bot's `Knowledge.place_in_zone/2` does the same).
-Where a subzone holds deeper zones, a client standing in it reports the deeper one and the lookup finds nothing.
+The rule before this change completed the mission when 75% of the episode zone's subzones had been entered. It
+looked up the reported WorldZone in the direct children of the episode's zone, so 12 of the 20 missions could not
+be walked (Galeras, 1783: 1 of 6 subzones has a place that reports it), and nothing in the client counts subzones.
 
-* Galeras (1783, episode 49, zone 29): subzones 121, 126, 993, 1011, 2126, 2388, 5 needed. The places in the data report 979, 945,
-  1101, 1146 (zones inside 121, 126, 993, 1011), 2126 itself, and 2388 has no place: 1 of 6 can be set.
-* 12 of the 20 cartography missions are in that position (too few subzones have a place that reports the subzone); 8 can be walked,
-  and mission 1674 (world 990, 8 of 10) completes over the wire.
-* What would decide it: a rule that a reported zone inside a subzone counts for that subzone (the parent chain the quest and
-  progress feeds already walk, `Progress`'s `[world_zone_id | parents]`). It is a one-function change in `Explorer.explore_step/3`
-  or `PathHooks.zone_entered/4`, but it is a change of the designed rule, so it is left to a decision. The server also completes the
-  mission on any ClientPathExplorerProgressReport for it ("the client computes its percent"), which the bot does not send: it
-  would complete the mission without exploring.
+What the client counts (build 1.7.8.16042, read in the client's code):
+
+* `GetNumCompleted` (`0x14056d0d0`), type 16: 100 when the mission is complete; otherwise it looks up the map-zone
+  entry of the mission's objectId (`0x140448420`, a search in the client's map-zone manager) and returns the entry's
+  revealed hexes × 100 / its hexes.
+* The entry's counts come from ServerZoneMap (0x01B4, handled at `0x1407131b0`): a bitmap whose size is not
+  ceil(w·h/8) for the map's hex rectangle is dropped; otherwise it is copied and counted again (`0x140713400`). The
+  hexes counted are those of the rectangle whose MapZoneHex flags have bit 1 clear; a hex is revealed by its bit, by
+  flags bit 2, or on the parent map. The bit index (`0x140712ef0`) is (y − minY)·w + (x − minX), the one the
+  server's `ZoneMap.bitmap/2` writes.
+* All 20 cartography rows name the MapZone of their episode's zone (2206 and 2381 share MapZone 53). Counting as
+  the client does, from its own tables, with every hex group revealed gives 100% on 18 of the 19 maps.
+
+The server's rule follows: the mission completes when the map is fully revealed (every hex group,
+`Lore.ZoneMap.complete?/2`), the moment the client's tracker reaches 100%. The progress tracker, which holds the
+zone map, tells the zone `{:zone_map_complete, map}` when the map becomes complete and again at each zone entry
+into a zone of that map; `PathHooks.map_completed/4` completes the open cartography missions of that map
+(`Explorer.map_zone/1`). The ClientPathExplorerProgressReport for a cartography mission still completes it.
+
+Known limits:
+
+* Halon Ring (2414, MapZone 48) has no hex groups: there is nothing to reveal and the client reads 0%. Entering a
+  subzone of its episode's zone (2047, whose one subzone is 2048) completes the mission, as it did before
+  (`Explorer.explored_by_entering?/2`, designed). What retail did with it is not known.
+* That retail completed the mission at the full map is inferred from the tracker; no capture shows it.
+* Whether the client sends ClientPathExplorerProgressReport for a cartography mission is not known.
+
+The day-one bot walks, for each group not revealed yet, to a spawn of the world that stands within a hex of it, or
+to the group's hex nearest a spawn (`DayOne.ExplorerPlan.cartography_plan/3`), until the map is complete. In the
+end-to-end test it completes mission 1674 (MapZone 27, 39 groups) in about nine minutes.
 
 ## Power maps (18): the orbs are not modelled
 

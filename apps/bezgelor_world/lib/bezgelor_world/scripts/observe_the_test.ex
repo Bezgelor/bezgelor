@@ -165,7 +165,6 @@ defmodule BezgelorWorld.Scripts.ObserveTheTest do
     end
   end
 
-  # (Researcher Anton 58789 stands in the wilds as well, for "Side Effects".)
   defp in_the_field(ctx, creature_id, at),
     do:
       ctx
