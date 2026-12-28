@@ -18,8 +18,13 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
 
   @delay_death 121
   @heal_entry 12
+  @multi_heal_entry 13
   @delay_death_entry 10
   @max 10_000
+
+  # One tick of regeneration at this maximum, and how long a rescue is watched after its first heal.
+  @regeneration 50
+  @settle_ms 700
 
   # The spells with a DelayDeath row that keeps its holder alive (modes 0 and 1) and gives health by a Heal row.
   @heal_saves [
@@ -37,18 +42,23 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
     {:ok, zone: zone}
   end
 
-  # A player who holds the DelayDeath of `spell4_id`, as its row says, without the row's Prerequisite.
-  defp holder({world_id, instance} = zone, id, class, spell4_id) do
+  # A player who holds the DelayDeath of `spell4_id`, as its row says, without the row's Prerequisite; `changes`
+  # replaces fields of it.
+  defp holder({world_id, instance} = zone, id, class, spell4_id, changes) do
     guid = enter_player(zone, id, class: class, level: 50, health: @max)
     row = Enum.find(Store.get_spell4_effects(spell4_id), &(&1.effectType == @delay_death))
 
     aura = %{
-      delay_death: %{
-        mode: 0,
-        spell4_id: row.dataBits01,
-        hold_ms: Map.get(row, :dataBits02, 0),
-        prerequisite: 0
-      },
+      delay_death:
+        Map.merge(
+          %{
+            mode: 0,
+            spell4_id: row.dataBits01,
+            hold_ms: Map.get(row, :dataBits02, 0),
+            prerequisite: 0
+          },
+          changes
+        ),
       caster_guid: guid,
       spell4_id: spell4_id,
       cast_id: 1,
@@ -79,7 +89,8 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
   end
 
   # What the client was told, in order: `{:health, n}`, `:death_delayed` and each heal, `{:heal, h}` for an entry and
-  # `{:go_heal, amount}` for a Heal row's result in a ServerSpellGo or, for one that flies, in its announce.
+  # `{:go_heal, amount}` for a Heal row's result in a ServerSpellGo or, for one that flies, in its announce. A
+  # Multi-Heal's extra heal is `{:multi_heal, amount}`.
   defp told(packets) do
     Enum.flat_map(packets, fn
       {:server_player_health_update, bin} ->
@@ -89,6 +100,7 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
       {:server_combat_log, bin} ->
         case entry_type(bin) do
           @heal_entry -> [heal(bin)]
+          @multi_heal_entry -> [{:multi_heal, multi_heal(bin)}]
           @delay_death_entry -> [:death_delayed]
           _ -> []
         end
@@ -128,6 +140,12 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
      }}
   end
 
+  defp multi_heal(bin) do
+    {:ok, @multi_heal_entry, r} = bin |> PacketReader.new() |> PacketReader.read_bits(6)
+    {:ok, amount, _} = PacketReader.read_uint32(r)
+    amount
+  end
+
   # The first crowd-control row of a run reads the whole creature table (`AuraEffects.activate_spells/0`, which a server
   # does at start-up): slow on a busy machine.
   defp told_until(id, done?, acc \\ []) do
@@ -143,12 +161,35 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
   defp healths(told), do: for({:health, h} <- told, do: h)
   defp entries(told), do: for({:heal, h} <- told, do: h)
 
-  # Killed, and what the client was told until `done?`.
-  defp rescued(zone, id, class, spell4_id, done?) do
-    {guid, cast} = holder(zone, id, class, spell4_id)
+  # Killed, and what the client was told until `done?` and for `@settle_ms` after it, so that a second heal is seen.
+  defp rescued(zone, id, class, spell4_id, done?, changes \\ %{}) do
+    {guid, cast} = holder(zone, id, class, spell4_id, changes)
     flush_sent()
     Instance.death_admin(zone, guid, :kill)
-    {guid, cast, told_until(id, done?)}
+    told = told_until(id, done?)
+    {guid, cast, told ++ told(collect(@settle_ms, id))}
+  end
+
+  # Every heal that was told raised the health once by its amount, and nothing but regeneration raised it untold.
+  defp assert_told_once(told) do
+    # (the watch can end between a heal and its health)
+    told =
+      told |> Enum.reverse() |> Enum.drop_while(&(not match?({:health, _}, &1))) |> Enum.reverse()
+
+    [{:health, 1} | _] = updates = Enum.filter(told, &match?({:health, _}, &1))
+
+    amounts =
+      Enum.flat_map(told, fn
+        {:heal, h} -> [h.amount]
+        {kind, amount} when kind in [:go_heal, :multi_heal] -> [amount]
+        _ -> []
+      end)
+
+    risen = List.last(healths(told)) - 1
+    ticks = length(updates) - 1 - length(amounts)
+
+    assert risen == Enum.sum(amounts) + ticks * @regeneration,
+           "the heals told do not add up to the health gained (#{risen}): #{inspect(told)}"
   end
 
   # (a tick of regeneration, 50, can come before the rescue's own health)
@@ -157,8 +198,9 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
   defp heal_told?(told),
     do: Enum.any?(told, &match?({kind, _} when kind in [:heal, :go_heal], &1))
 
-  test "To the Pain: half of the maximum health, told as a heal of 41133 after the death-delayed entry",
+  test "To the Pain: half of the maximum health, once, told as a heal of 41133 after the death-delayed entry",
        ctx do
+    enter_player(ctx.zone, 4, class: 1, level: 50, health: @max)
     {guid, 41_133, told} = rescued(ctx.zone, 1, 1, 59_176, &back_up?/1)
 
     entry = %{
@@ -177,13 +219,33 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
       Enum.split_while(told, &(not match?({:heal, _}, &1)))
 
     assert now == List.last(healths(before)) + 5_000
+    assert entries(told) == [entry]
+
+    rises =
+      for [a, b] <- Enum.chunk_every(healths(told), 2, 1, :discard), b - a > 1_000, do: b - a
+
+    assert rises == [5_000], "the health was raised by #{inspect(rises)}, not once by 5000"
+
+    # Another player near is told the same.
+    assert entries(told(collect(200, 4))) == [entry], "the player near was not told the heal once"
+  end
+
+  # Mode 2 is an on-death effect: its holder dies after the hold, so what its spell gives is no rescue. (No on-death
+  # row of the client's casts 41133: the mode is changed here.)
+  test "the same spell cast by an on-death effect (mode 2) sends no heal entry", ctx do
+    {_guid, 41_133, told} =
+      rescued(ctx.zone, 5, 1, 59_176, &back_up?/1, %{mode: 2, hold_ms: 5_000})
+
+    assert :death_delayed in told
+    assert entries(told) == [], "an on-death effect was told as a rescue"
   end
 
   # Its Heal row (95109, with a hit's spread) nearly fills the health in the same execution, so most of the 30% is over
   # the maximum here.
   test "Flame of Faith: 30% of the maximum health, told as a heal of 42084", ctx do
     {guid, 42_084, told} = rescued(ctx.zone, 2, 1, 46_212, &(entries(&1) != []))
-    missing = @max - List.last(healths(told))
+    before = Enum.take_while(told, &(not match?({:heal, _}, &1)))
+    missing = @max - List.last(healths(before))
     over = 3_000 - missing
 
     assert [%{target: ^guid, spell4_id: 42_084, amount: ^missing, overheal: ^over}] =
@@ -215,7 +277,7 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
         rescued(ctx.zone, unquote(i), unquote(class), unquote(spell4_id), &heal_told?/1)
 
       assert [:death_delayed, {:health, 1} | _] = told
-      assert length(entries(told)) <= 1
+      assert_told_once(told)
     end
   end
 end
