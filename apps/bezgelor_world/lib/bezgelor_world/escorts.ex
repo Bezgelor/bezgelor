@@ -26,6 +26,11 @@ defmodule BezgelorWorld.Escorts do
   on the walker itself (`attacker_maul/0`). A group left standing can therefore bring the walker down,
   and its death fails the escort as any other unit's does.
 
+  An escort whose objective is SucceedCSI on a unit with an activate spell sets out when its player has **used** that
+  unit (`starts_on_use`; the Pack Kurg of 4749, "Inspecting Supplies"). One a recording of the live game shows has a
+  `scene/1`: who walks along with the unit, who ambushes it at the spline's own events (it stands until they are
+  dead), what they say, and who greets it at the end.
+
   The designed choices are in docs/design/designed-values.md ("Escorts and tours"): when an escort starts
   (`start_range/0`), how far behind the player may fall before it waits (`wait_range/0`) and before it
   fails (`fail_range/0`), how long the unit stays at the end (`park_ms/0`), one unit per player, and a
@@ -56,6 +61,8 @@ defmodule BezgelorWorld.Escorts do
           truffle_creature_id: non_neg_integer() | nil,
           lines: %{optional(atom()) => pos_integer() | String.t()},
           challenge_id: pos_integer() | nil,
+          starts_on_use: boolean(),
+          scene: map() | nil,
           provenance: String.t()
         }
 
@@ -263,6 +270,8 @@ defmodule BezgelorWorld.Escorts do
          lines: record[:lines] || %{},
          # The challenge whose goal the walk's end is (1054, "Carry the Cassian Urn to the graveyard before time runs out").
          challenge_id: record[:challenge_id],
+         starts_on_use: record[:starts_on_use] == true,
+         scene: record[:scene],
          provenance: record[:provenance]
        }}
     else
@@ -333,6 +342,10 @@ defmodule BezgelorWorld.Escorts do
       end
     end)
   end
+
+  @doc "The ambush of `route`'s scene at its point `leg` (`%{creature_ids, text_id, speaker}`), or nil."
+  def ambush(%{scene: %{ambushes: ambushes}}, leg), do: Enum.find(ambushes, &(&1.node == leg))
+  def ambush(_route, _leg), do: nil
 
   @doc "The creatures a route's unit can be (`walker/2`): its own and its copies."
   @spec creatures(route()) :: [non_neg_integer()]

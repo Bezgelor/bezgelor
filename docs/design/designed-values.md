@@ -7634,7 +7634,29 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `@attacker_maul`, `@attacker_maul_cap`, `@attacker_maul_range`,
   `@truffle_offset`), `scripts/escorts.ex` `waves/3`, `dug_up/3`, `mauled/2`.
   The creatures are derived; the counts, the points, the offsets, the leash,
-  the fixate and the health shares are a guess. The testers' shortcuts take a
+  the fixate and the health shares are a guess. (10) An escort whose objective
+  is SucceedCSI on a unit with an activate spell of its own sets out when its
+  player has **used** that unit, not when they come near (derived; of the
+  escorts only 6604, the Pack Kurg of "Deliver the Supplies", 4749: "Inspecting
+  Supplies"; player report 4361, GitHub #3967). (11) The **scene** of 4749
+  (2026-12-28, GitHub #3967), from a recording of the live quest
+  ([Ghost Ravenstorm, 80:47 to 82:33](https://www.youtube.com/watch?v=YF28O2IInvY&t=4847)):
+  the kurg sets out 3 s after the inspection and walks at 5 m/s, its model's
+  walkLand without the factor 1.8 of the overrides (measured between the
+  ambushes; the only other escort with such a factor, 5014, keeps it, as no
+  recording tells); two farmhands (17572) walk behind it; at the events 2, 3 and
+  4 of its spline come a Field Agent and a Waylayer (17568, 17569), a Field
+  Agent and two Pyrokinetics (17570), and Ponteus the Thief (17566), and the
+  kurg stands until they are dead. They give loot and money as other foes
+  do, as recorded (the chat at 81:28, 81:50 and 82:11). The player has the spell 48825
+  "Escorting Pack Kurg" meanwhile, which the client's condition for the kurg's
+  prompt reads (Prerequisite 20687). At the end the two Supply Handlers speak
+  and the parked kurg (56492, gate 6528) stands in the walking one's place.
+  Status: reference (who, the lines, the order, the speed); derived (the
+  ambushes at the spline's events, which fit the times); designed (the
+  attackers **12 m** ahead and **3 m** apart, the farmhands **7 m** and **11 m**
+  behind, unhurt, their blows for show, **10 s** at the end; the kurg's losses
+  are rule 9's). The testers' shortcuts take a
   tester to where the escort starts (`TeleportShortcuts`): `/c tp next` (and
   `quest setup ... next`) with an escort open goes to its route's start (a
   watch: its end; a ride: its vehicle), not the objective's marker, which is
