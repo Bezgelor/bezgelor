@@ -221,7 +221,9 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     assert heal_log(dealt(actions), 70744) in logs(actions)
   end
 
-  test "Transference ticks spend shield and absorb, and heal only for damage to health" do
+  # What the target's shield and absorb took heals too: on WildStar Logs a Transference that a shield or an absorb took,
+  # in part or whole, healed as much as one that took health.
+  test "Transference ticks spend shield and absorb, and heal for what each took" do
     total = dealt(transference_tick(victim()))
     pool = div(total, 4)
     assert pool > 0
@@ -247,14 +249,15 @@ defmodule BezgelorWorld.Combat.LifestealTest do
       [damage | healing] = logs(actions)
       assert periodic_damage_amounts(damage) == {health_damage, pool, absorbed}
 
-      if health_damage == 0 do
-        assert heals(actions) == []
-        assert healing == []
-      else
-        assert heals(actions) == [health_damage]
-        assert healing == [heal_log(health_damage, 70744)]
-      end
+      assert heals(actions) == [total]
+      assert healing == [heal_log(total, 70744)]
     end
+  end
+
+  test "a Transference tick does not heal for overkill" do
+    actions = transference_tick(victim(health: 10))
+    assert dealt(actions) == 10
+    assert heals(actions) == [10]
   end
 
   defp periodic_damage_amounts(bin) do

@@ -3224,9 +3224,27 @@ Within each area the most gameplay-relevant entries come first.
   under 59312 (Prerequisite 37067). That a stance change in combat
   empties Suit Power comes from those three client rows; no recording confirms it. Where: `spell/vital.ex` `max_share/1`, `zone/instance.ex`
   `{:vital_share, ...}` and `apply_player_damage/6` (`:vital_drain`). Status: derived (share, sign), designed (the choices).
-- **Transference heals its caster** by the damage dealt times dataBits05 (a
-  float, 1.0 in the kits), per hit and per DoT tick; only player casters.
-  Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
+- **Transference heals its caster** by all its hit did to the target, to health, shield and absorb and without the
+  overkill, times dataBits05 (a float, 1.0 for most; Psychic Frenzy 0.25, Nano Dart 0.5), rounded down, per hit and
+  per DoT tick; only player casters. Basis: single hits of players with one heal on WildStar Logs. A shield took part:
+  167 of 167 healed for health and shield (Siphon 75, Nano Virus 66, Psychic Frenzy 12, Energy Siphon 8, Dual Shock 3,
+  Nano Field 3). An absorb took the whole hit: 154 of 155 healed for what it took (Nano Field 47, Siphon 45, Energy
+  Siphon 28 of 29, Psychic Frenzy 12, Nano Virus 11, Life Drain 6, Brawler 4, Bloodthirst 1). Overkill: 27 of 28
+  healed for the health lost, 24 of them Psychic Frenzy. A heal at full health was logged as 0 with all of it as
+  overheal, and so is ours. Where: `spell/caster.ex` `drains/3`. Status: reference (what counts, the rounding),
+  derived (the same rule for Transference spells with no such hit in the logs), designed (players only).
+- **A Transference's Multi-Hit heals in an entry of its own,** the client's CombatLogMultiHeal (type 13), after the
+  Transference (type 15) and the Multi-Hit (type 6). It heals by the same rule as the hit, from the health the hit's
+  heal has left. Basis: 1,593 of 1,595 moments on WildStar Logs with one hit, one Multi-Hit and a heal have it; where there
+  is exactly one of each heal, it comes in this order in all 1,371 and equals the Multi-Hit's own damage times the
+  share in 1,361.
+  The logger writes its Multi-Hit mark on a heal only from the client's CombatLogMultiHeal event. Not copied: for a
+  caster who missed health, the retail Transference entry's heal also held the Multi-Hit's part (once in 176, twice in
+  77 of 268 moments of the spells that heal 1.0), so the two entries together say more than was healed. In the two
+  moments where the caster's health can be read on both sides with nothing else in between, it rose by the hit and the
+  Multi-Hit, once each. Ours lists each part once. Where: `spell/caster.ex` `multi_drain_log/3`. Status: reference
+  (the entry, its order and amount), derived (the health gained, from two moments), designed (each part listed once,
+  the entry's effect type Heal and combat result Hit).
 - **When a Transference lands:** a player's instant row later than its spell's earliest row lands at its own
   delayTime, damage, log entry and heal together (Psychic Frenzy from its fourth tier 200 ms, Nano Virus at its
   eighth 300 ms); the client gives the type no other timing. A creature's row lands with the execution. No

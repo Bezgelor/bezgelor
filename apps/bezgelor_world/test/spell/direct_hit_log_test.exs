@@ -204,23 +204,27 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
       assert entry.caster_id == stalker.guid and entry.target_id == foe.guid
       assert entry.damage > 0
       assert entry.damage_type == 2
+
       # No shield, no absorb, no kill, no glance: the client adds what it reads as shield damage to the number.
       assert %{shield: 0, absorption: 0, overkill: 0, glance: 0} = entry
+
       # The vital is Health (1 in the client's Vital table; 0 is "Invalid", the name its combat log would show).
       assert [%{unit: unit, amount: heal, vital: 1, overheal: 0}] = entry.heals
       assert unit == stalker.guid
 
-      # The caster heals a share of the damage dealt (the Transference row's dataBits05).
-      assert heal == round(entry.damage * unquote(share))
+      # The caster heals a share of the damage dealt (the Transference row's dataBits05), rounded down.
+      assert heal == trunc(entry.damage * unquote(share))
     end
   end
 
-  test "a Transference hit by a caster at full health lists no heal" do
+  # As the retail servers logged it: a heal of 0, and all of it as overheal.
+  test "a Transference hit by a caster at full health lists its heal as overheal" do
     stalker = player(5)
     foe = creature(5.0)
     actions = run(%{spell4_id: @nano_dart, target_id: foe.guid}, stalker, [foe])
     [bin] = for {:server_combat_log, bin} <- packets(actions), entry_type(bin) == 15, do: bin
-    assert decode_transference(bin).heals == []
+    assert [%{amount: 0, overheal: overheal}] = decode_transference(bin).heals
+    assert overheal > 0
   end
 
   # A player's Transference row later than its spell's earliest row lands at its own delayTime, its damage,
@@ -254,7 +258,7 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
       assert [dealt] = for({:damage, guid, n, _} when guid == foe.guid <- landed, do: n)
       assert dealt > 0
 
-      assert [round(dealt * unquote(share))] ==
+      assert [trunc(dealt * unquote(share))] ==
                for({:heal, guid, n} when guid == caster.guid <- landed, do: n)
 
       assert [15] == for({:to_all, :server_combat_log, bin} <- landed, do: entry_type(bin))
@@ -290,11 +294,13 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
 
     # As in a plain damage entry, the damage includes what the kill did not need.
     left = total - 2
+
     assert %{shield: 0, absorption: 0, overkill: 2, glance: 0} = entry = nano_virus_entry(%{foe | health: left})
     assert entry.damage == total
 
     # GlanceChance 100%, BaseGlanceAmount 30%.
     glancing = %{foe | properties: Map.merge(foe.properties, %{@base_glance_chance => 1.0, @base_glance_amount => 0.3})}
+
     assert %{shield: 0, absorption: 0, overkill: 0, glance: glance} = entry = nano_virus_entry(glancing)
     assert glance > 0
     assert entry.damage + glance == total
@@ -307,6 +313,143 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
     actions = run(%{spell4_id: @nano_virus, target_id: foe.guid}, stalker, [foe])
     [bin] = for {:server_combat_log, bin} <- packets(actions), entry_type(bin) == 15, do: bin
     decode_transference(bin)
+  end
+
+  # What a Transference heals, by what took its hit (WildStar Logs, single hits and heals of players): a shield 167 of
+  # 167, an absorb 154 of 155, overkill left out. {name, spell, class, the share it heals}
+  for {name, spell4, class, share} <- [
+        {"Nano Virus", @nano_virus, 5, 1.0},
+        {"Nano Dart", @nano_dart, 5, 0.5},
+        {"Psychic Frenzy", 55_377, 3, 0.25}
+      ] do
+    test "#{name} heals for what a shield or an absorb took, and not for overkill" do
+      hit = fn foe -> drain(player(unquote(class), %{health: 500}), unquote(spell4), foe) end
+      foe = creature(5.0)
+      %{entry: %{damage: total}} = plain = hit.(foe)
+      whole = trunc(total * unquote(share))
+      assert whole > 5
+      assert plain.healed == whole
+
+      shielded =
+        Map.merge(foe, %{
+          shield: 5_000,
+          max_shield: 5_000,
+          properties: Map.put(foe.properties, @shield_mitigation_max, 0.25)
+        })
+
+      assert %{entry: %{shield: taken} = entry, healed: ^whole} = hit.(shielded)
+      assert taken > 0
+      assert [%{amount: ^whole}] = entry.heals
+
+      # An absorb that takes the whole hit: no damage, and the whole heal.
+      assert %{entry: %{damage: 0, absorption: ^total} = entry, healed: ^whole} =
+               hit.(absorbing(foe, 1_000_000))
+
+      assert [%{amount: ^whole}] = entry.heals
+
+      killed = trunc(20 * unquote(share))
+      assert %{entry: %{overkill: overkill} = entry, healed: ^killed} = hit.(%{foe | health: 20})
+      assert overkill == total - 20
+      assert [%{amount: ^killed}] = entry.heals
+    end
+
+    # The client's CombatLogMultiHeal (type 13), after the Transference (15) and the Multi-Hit (6): 1,593 of 1,595
+    # Multi-Hit moments with a heal on WildStar Logs have the event, all 1,371 with one of each heal in this order.
+    test "the Multi-Hit of #{name} heals in an entry of its own" do
+      caster = player(unquote(class), %{health: 500})
+
+      multi = %{
+        caster
+        | properties:
+            Map.merge(caster.properties, %{154 => 1.0, 112 => 0.3, 29 => 0.0, 60 => 0.0})
+      }
+
+      foe = creature(5.0)
+
+      assert %{entry: %{damage: main} = entry, types: [15, 6, 13]} =
+               hit = drain(multi, unquote(spell4), foe)
+
+      extra = hit.multi_damage
+      assert extra > 0
+      own = trunc(main * unquote(share))
+      more = trunc(extra * unquote(share))
+
+      assert [%{amount: ^own, overheal: 0}] = entry.heals
+
+      assert %{amount: ^more, overheal: 0, effect_type: 0x0A, spell4_id: unquote(spell4)} =
+               hit.multi_heal
+
+      assert {hit.multi_heal.caster_id, hit.multi_heal.target_id} == {caster.guid, caster.guid}
+      assert hit.healed == own + more
+
+      # The Multi-Hit's heal gets the health the main hit's has left.
+      nearly = %{multi | health: multi.max_health - own - 1}
+      assert %{amount: 1, overheal: rest} = drain(nearly, unquote(spell4), foe).multi_heal
+      assert rest == more - 1
+
+      # An absorb's part of the Multi-Hit heals too.
+      assert %{multi_damage: 0, multi_heal: %{amount: ^more}} =
+               drain(multi, unquote(spell4), absorbing(foe, 1_000_000))
+    end
+  end
+
+  # One Transference hit of `spell4` on `foe`, landed: its log entries, their types in order, and the health it gives.
+  defp drain(caster, spell4, foe) do
+    actions =
+      %{spell4_id: spell4, target_id: foe.guid}
+      |> run(caster, [foe])
+      |> Enum.flat_map(fn
+        {:impact, _ms, _guid, landed, _blocked} -> landed
+        action -> [action]
+      end)
+      |> Enum.flat_map(fn
+        {:resolve_hit, _guid, hit} -> Caster.resolve_hit(foe, hit)
+        action -> [action]
+      end)
+
+    logs =
+      for {:to_all, :server_combat_log, bin} <- actions,
+          entry_type(bin) in [3, 6, 12, 13, 15],
+          do: bin
+
+    find = fn type -> Enum.find(logs, &(entry_type(&1) == type)) end
+
+    %{
+      types: Enum.map(logs, &entry_type/1),
+      entry: decode_transference(find.(15)),
+      multi_damage: if(bin = find.(6), do: first_amount(bin)),
+      multi_heal: if(bin = find.(13), do: decode_heal(bin)),
+      healed: Enum.sum(for {:heal, guid, n} when guid == caster.guid <- actions, do: n)
+    }
+  end
+
+  defp first_amount(bin) do
+    {:ok, _type, r} = PacketReader.read_bits(PacketReader.new(bin), 6)
+    {:ok, amount, _r} = PacketReader.read_uint32(r)
+    amount
+  end
+
+  # CombatLogHeal and CombatLogMultiHeal (the client's unpack 0x14009f580).
+  defp decode_heal(bin) do
+    layout = [
+      type: 6,
+      amount: 32,
+      overheal: 32,
+      absorption: 32,
+      effect_type: 8,
+      caster_id: 32,
+      target_id: 32,
+      spell4_id: 18,
+      combat_result: 4
+    ]
+
+    {fields, _r} =
+      Enum.map_reduce(layout, PacketReader.new(bin), fn {name, bits}, r ->
+        {:ok, value, r} = PacketReader.read_bits(r, bits)
+        {{name, value}, r}
+      end)
+
+    Map.new(fields)
   end
 
   defp entry_type(bin) do
@@ -337,7 +480,9 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
         {:ok, vital, r} = PacketReader.read_bits(r, 5)
         {:ok, overheal, r} = PacketReader.read_uint32(r)
         {:ok, absorption, r} = PacketReader.read_uint32(r)
+
         heal = %{unit: unit, amount: amount, vital: vital, overheal: overheal, absorption: absorption}
+
         {heal, r}
       end)
 

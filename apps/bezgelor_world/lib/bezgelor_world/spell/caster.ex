@@ -7974,49 +7974,11 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # Transference (5, the Stalker's Nano Virus): Damage that heals the caster
-  # by the damage dealt times dataBits05 (a float, 1.0); periodic rows too (the
-  # DoT's ticks heal, see periodic_tick/3). Designed: NexusForever has no
-  # handler. The direct hit's combat log is the client's Transference entry; a tick's
-  # is a Damage entry and a Heal entry.
-  defp apply_effect(
-         @effect_transference,
-         effect,
-         effect_id,
-         t,
-         index,
-         spell4,
-         caster_unit,
-         opts,
-         acc
-       ) do
-    {_targets, before, _proxies} = acc
-
-    {targets, actions, proxies} =
-      apply_effect(
-        @effect_damage,
-        effect,
-        effect_id,
-        t,
-        index,
-        spell4,
-        caster_unit,
-        opts,
-        acc
-      )
-
-    dealt =
-      actions
-      |> Enum.drop(length(before))
-      |> Enum.map(fn
-        {:damage, _, n, _} -> n
-        _ -> 0
-      end)
-      |> Enum.sum()
-
-    # The hit's Transference entry carries the heal's line, so none of its own.
-    {targets, actions ++ transfer_heal(caster_unit, effect, dealt, spell4, false), proxies}
-  end
+  # Transference (5, the Stalker's Nano Virus): Damage that heals the caster by what it did times dataBits05 (a float,
+  # 1.0; `drains/3`); periodic rows too (the DoT's ticks heal). Designed: NexusForever has no handler. The direct hit's
+  # combat log is the client's Transference entry; a tick's is a Damage entry and a Heal entry.
+  defp apply_effect(@effect_transference, effect, effect_id, t, index, spell4, caster_unit, opts, acc),
+    do: apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc)
 
   defp apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {targets, actions, proxies} = acc
@@ -8901,15 +8863,13 @@ defmodule BezgelorWorld.Spell.Caster do
     d = DamageCalculator.apply_hit_modifiers(d, caster, victim, opts)
     d = victim |> DamageCalculator.apply_shield(d) |> pvp_scale(pvp_factor)
 
-    {_damage, dealt, actions} =
+    {_damage, _dealt, actions} =
       hit_actions(victim, caster, effect, spell4, d, source,
         defer_hit: true,
         announce_cast_id: hit.announce_cast_id
       )
 
-    if effect.effectType == @effect_transference,
-      do: actions ++ transfer_heal(caster, effect, dealt, spell4, false),
-      else: actions
+    actions
   end
 
   @doc false
@@ -8930,6 +8890,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp hit_actions(victim, caster_unit, effect, spell4, d, source, opts) do
     cast_data = &damage_cast_data(caster_unit, victim, spell4, &1)
     {d, dealt} = DamageCalculator.land(victim, d)
+    drains = drains(caster_unit, effect, d)
     d = quiet_node_break(d, victim)
     dealt = swat_closes(spell4, victim, dealt)
     absorbed = d.absorbed_amount
@@ -8948,7 +8909,8 @@ defmodule BezgelorWorld.Spell.Caster do
           [announce_effect_result(announce_cast_id, effect.id, victim.guid, result) | multi_log(d, cast_data)]
 
         not periodic? and Map.get(effect, :effectType) == @effect_transference ->
-          [transference_log(effect, d, cast_data, caster_unit, dealt) | multi_log(d, cast_data)]
+          [transference_log(d, cast_data, caster_unit, drains) | multi_log(d, cast_data)] ++
+            multi_drain_log(caster_unit, spell4, drains)
 
         periodic? or deferred? or Map.get(effect, :effectType) not in @client_hit_results ->
           log =
@@ -8971,7 +8933,7 @@ defmodule BezgelorWorld.Spell.Caster do
                  }}
             })
 
-          [{:to_all, :server_combat_log, log} | multi_log(d, cast_data)]
+          [{:to_all, :server_combat_log, log} | multi_log(d, cast_data)] ++ tick_drain_log(caster_unit, spell4, drains)
 
         true ->
           # The client already logs the immediate hit and Multi-Hit from ServerSpellGo.
@@ -9031,22 +8993,19 @@ defmodule BezgelorWorld.Spell.Caster do
        crit_procs(d, caster_unit, victim, source) ++ took_crit_procs(d, caster_unit, victim, source, periodic?) ++
        multi_procs(d, caster_unit, victim, source) ++
        glance_procs(d, caster_unit, victim, source, periodic: periodic?) ++
-       cc_breaks(victim, dealt)}
+       cc_breaks(victim, dealt) ++
+       drain_heal(caster_unit, drains)}
   end
 
-  # The Transference entry of a direct hit: the damage and, for a player caster, the heal its hit gives
-  # (`transfer_heal/5`), capped at the health the caster misses as it struck.
-  defp transference_log(effect, d, cast_data, caster_unit, dealt) do
-    amount = transfer_amount(caster_unit, effect, dealt)
-
-    missing =
-      max((Map.get(caster_unit, :max_health) || 0) - (Map.get(caster_unit, :health) || 0), 0)
-
-    healed = min(amount, missing)
+  # The Transference entry of a direct hit: the damage and, for a player caster, the heal the hit gives (`drains/3`):
+  # the health the caster misses as it struck, and the rest as overheal. At full health that is all of it, with an
+  # amount of 0, as the retail servers logged it.
+  defp transference_log(d, cast_data, caster_unit, {amount, _multi} = drains) do
+    {{healed, overheal}, _multi} = drain_split(caster_unit, drains)
 
     heals =
-      if healed > 0,
-        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: amount - healed, vital: @vital_health}],
+      if amount > 0,
+        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: overheal, vital: @vital_health}],
         else: []
 
     log =
@@ -9217,60 +9176,69 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp threat(_victim, _caster, _effect, _dealt), do: []
 
-  defp transfer_heal(caster, effect, dealt, spell4, log? \\ true),
-    do: self_heal(caster, transfer_amount(caster, effect, dealt), spell4, log?)
-
-  # What a Transference hit heals its player caster: the damage dealt times dataBits05 (a float, 1.0).
-  defp transfer_amount(%{type: :player}, effect, dealt) when dealt > 0 do
+  # What a Transference's hit and its Multi-Hit each heal their player caster: all that the hit did to the target, to its
+  # health, its shield and its absorb, without the overkill, times dataBits05 (a float, 1.0), rounded down. No other
+  # effect drains.
+  defp drains(%{type: :player}, %{effectType: @effect_transference} = effect, d) do
     ratio =
       case <<Map.get(effect, :dataBits05, 0) || 0::unsigned-32>> do
         <<f::float-32>> when f > 0 -> f
         _ -> 1.0
       end
 
-    round(dealt * ratio)
-  end
+    drain = fn hit, shield ->
+      trunc((hit.adjusted_damage - hit.overkill_amount + hit.absorbed_amount + shield) * ratio)
+    end
 
-  defp transfer_amount(_caster, _effect, _dealt), do: 0
-
-  # A heal of the caster by its own hit (a Transference's drain): `{:heal, guid,
-  # amount}` and, when it restores health, the CombatLogHeal a Heal sends
-  # (Spell.SupportEffects.heal_target/6, its layout checked by the client oracle), which the
-  # client shows as a heal number. Before, the health rose with no number, and players took
-  # Nano Virus's drain for nothing (player reports,
-  # 2026-12-02). The number is capped at the health the caster misses as it struck; the zone
-  # caps the heal itself (`Zone.Instance` heal_player).
-  defp self_heal(_caster, amount, _spell4, _log?) when amount <= 0, do: []
-
-  defp self_heal(caster, amount, spell4, log?) do
-    missing = max((Map.get(caster, :max_health) || 0) - (Map.get(caster, :health) || 0), 0)
-    healed = min(amount, missing)
-
-    log =
-      if healed > 0 and log? do
-        [
-          {:to_all, :server_combat_log,
-           encode(%ServerCombatLog{
-             entry:
-               {:heal,
-                %{
-                  amount: healed,
-                  overheal: amount - healed,
-                  effect_type: @effect_heal,
-                  cast_data: %{
-                    caster_id: caster.guid,
-                    target_id: caster.guid,
-                    spell4_id: Map.get(spell4, :id, 0),
-                    combat_result: @combat_result_hit
-                  }
-                }}
-           })}
-        ]
-      else
-        []
+    # (a Multi-Hit does not use the shield)
+    multi =
+      case d do
+        %{multi_hit: %{adjusted_damage: _} = multi} -> drain.(multi, 0)
+        _ -> 0
       end
 
-    log ++ [{:heal, caster.guid, amount}]
+    {drain.(d, d.shield_absorb_amount), multi}
+  end
+
+  defp drains(_caster, _effect, _d), do: {0, 0}
+
+  # Each drain as {healed, overheal}, by the health the caster misses as it struck: the Multi-Hit's gets what the hit's
+  # has left. The zone caps the heal itself (`Zone.Instance` heal_player).
+  defp drain_split(caster, {main, multi}) do
+    missing = max((Map.get(caster, :max_health) || 0) - (Map.get(caster, :health) || 0), 0)
+    healed = min(main, missing)
+    more = min(multi, missing - healed)
+    {{healed, main - healed}, {more, multi - more}}
+  end
+
+  defp drain_heal(_caster, {main, multi}) when main + multi <= 0, do: []
+  defp drain_heal(caster, {main, multi}), do: [{:heal, caster.guid, main + multi}]
+
+  # A tick's own entry holds no heal, so its drain is a CombatLogHeal, which the client shows as a heal number.
+  defp tick_drain_log(caster, spell4, drains) do
+    case drain_split(caster, drains) do
+      {{healed, overheal}, _multi} when healed > 0 -> [drain_log(:heal, caster, spell4, healed, overheal)]
+      _ -> []
+    end
+  end
+
+  # The Multi-Hit's drain, after its damage: the client's CombatLogMultiHeal (type 13).
+  defp multi_drain_log(_caster, _spell4, {_main, multi}) when multi <= 0, do: []
+
+  defp multi_drain_log(caster, spell4, drains) do
+    {_main, {healed, overheal}} = drain_split(caster, drains)
+    [drain_log(:multi_heal, caster, spell4, healed, overheal)]
+  end
+
+  defp drain_log(kind, caster, spell4, healed, overheal) do
+    cast_data = damage_cast_data(caster, caster, spell4, @combat_result_hit)
+
+    log =
+      encode(%ServerCombatLog{
+        entry: {kind, %{amount: healed, overheal: overheal, effect_type: @effect_heal, cast_data: cast_data}}
+      })
+
+    {:to_all, :server_combat_log, log}
   end
 
   # Periodic Proxy rows on their own caster whose ticks go at that caster as their target: a tick with no target hits
@@ -9401,24 +9369,9 @@ defmodule BezgelorWorld.Spell.Caster do
       {info, actions} =
         damage_target(victim, p.caster, p.effect, p.spell4, info, [periodic: true] ++ opts)
 
-      actions =
-        if caster_present? and announced?(aura, p.effect),
-          do: announce_tick(actions, aura, p.effect, victim, info),
-          else: actions
-
-      if Map.get(p.effect, :effectType) == @effect_transference do
-        dealt =
-          actions
-          |> Enum.map(fn
-            {:damage, _, n, _} -> n
-            _ -> 0
-          end)
-          |> Enum.sum()
-
-        actions ++ transfer_heal(p.caster, p.effect, dealt, p.spell4)
-      else
-        actions
-      end
+      if caster_present? and announced?(aura, p.effect),
+        do: announce_tick(actions, aura, p.effect, victim, info),
+        else: actions
     else
       []
     end
