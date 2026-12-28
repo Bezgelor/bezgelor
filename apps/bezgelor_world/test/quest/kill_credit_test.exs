@@ -34,10 +34,11 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
   # Algoroc (Emergency Extraction 4785): Superior (1.75).
   @devastator 17_693
 
-  # QuestObjectiveTypes a kill advances and `Info.dynamic?/1` counts in per mille.
-  @kill_types [2, 8, 15, 16, 46]
-  # Of those, the ones whose `data` may be a creature (KillCreature, Unknown15, KillCreature2).
-  @creature_types [2, 15, 46]
+  # QuestObjectiveTypes a kill advances and `Info.dynamic?/1` counts in per mille (a kill cluster, 15, too, but its
+  # `data` names no unit and none of its rows that count more than one has any).
+  @kill_types [2, 8, 16, 46]
+  # Of those, the ones whose `data` is a creature (KillCreature, KillCreature2).
+  @creature_types [2, 46]
 
   defp player(quest_id) do
     {:ok, info} = Info.get(quest_id)
@@ -101,6 +102,12 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
       assert KillCredit.permille(objective, @front_gunner) == 618
       assert kill_on(@burn_it_down, 7823, [@front_gunner, @front_gunner]) == [618, 1000]
     end
+  end
+
+  test "a creature without a rank (difficulty 0) counts as one of the count" do
+    # The Shatterforce Outpost Settler Depot 23051, for the count of 12 of Purging the Truth(bound).
+    assert KillCredit.weight(23_051) == 0.0
+    assert kill_on(5397, 7941, [23_051]) == [83]
   end
 
   describe "Skywatch Must Hold (retail observation)" do

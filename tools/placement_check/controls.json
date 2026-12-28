@@ -3,7 +3,7 @@
   "controls": [
     {"world": 51, "creature": 67511, "label": "Thayd, Home Delivery Clerk before the Thayd height fix", "position": [3745.33, -837.962, -1654.21], "expect": "floating"},
     {"world": 51, "creature": 70909, "label": "Thayd, Snowblower Stoppage receiver before the Thayd height fix", "position": [3739.52, -835.906, -1632.87], "expect": "floating"},
-    {"world": 51, "creature": 70902, "label": "Thayd, Snowblower suit (Illium's id) before the Thayd height fix", "position": [3738.8, -836.456, -1630.93], "expect": "floating"},
+    {"world": 51, "creature": 70902, "label": "Thayd, Snowblower suit (Illium's id) before the Thayd height fix: 1.8 m over the terrain, onto which the client lowers it", "position": [3738.8, -836.456, -1630.93], "expect": "fine"},
     {"world": 51, "creature": 72523, "label": "Thayd, Snowblower suit before the Thayd height fix", "position": [3732.8, -836.456, -1630.93], "expect": "floating"},
     {"world": 51, "creature": 72417, "label": "Thayd, Plushie Department Manager before the Thayd height fix", "position": [3727.24, -835.623, -1631.52], "expect": "floating"},
     {"world": 51, "creature": 72264, "label": "Thayd, Cheer Coordinator before the Thayd height fix", "position": [3710.53, -834.616, -1637.32], "expect": "floating"},
@@ -25,6 +25,10 @@
     {"world": 3094, "creature": 72512, "label": "SuperMall, Main Event barrier before its move", "position": [297.171, -861.264, 272.466], "expect": "inside a prop"},
     {"world": 3094, "creature": 72512, "label": "SuperMall, Main Event barrier after its move", "position": [297.171, -860.718, 272.466], "expect": "fine"},
     {"world": 3094, "creature": 68415, "label": "SuperMall, bobblehead before its move", "position": [344.122, -907.3, 226.641], "expect": "no surface"},
-    {"world": 3094, "creature": 68415, "label": "SuperMall, bobblehead after its move", "position": [343.621, -906.62, 229.14], "expect": "fine"}
+    {"world": 3094, "creature": 68415, "label": "SuperMall, bobblehead after its move", "position": [343.621, -906.62, 229.14], "expect": "fine"},
+    {"world": 22, "event": "winterfest", "creature": 72667, "label": "Illium with the Winterfest decoration, shopper on the mixed ground", "position": [-3491.07, -884.85, -996.25], "expect": "fine"},
+    {"world": 22, "event": "winterfest", "creature": 67869, "label": "Illium with the Winterfest decoration, package recipient near a socket's edge, where the city's ground counts", "position": [-3530.471, -878.089, -934.436], "expect": "fine"},
+    {"world": 22, "event": "winterfest", "creature": 72585, "label": "Illium with the Winterfest decoration, vendor in the Protostar teleporter's pad", "position": [-3485.0424, -884.964, -994.7519], "expect": "inside a prop"},
+    {"world": 22, "event": "winterfest", "creature": 72585, "label": "Illium with the Winterfest decoration, 1 m west of that vendor", "position": [-3486.0424, -884.964, -994.7519], "expect": "fine"}
   ]
 }

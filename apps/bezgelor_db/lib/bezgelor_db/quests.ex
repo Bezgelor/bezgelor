@@ -200,7 +200,8 @@ defmodule BezgelorDb.Quests do
   `state` is :accepted, :complete or :failed. `checklist` maps an objective index to the
   bits of the units that advanced it (a checklist objective's progress as the client
   reads it, `BezgelorWorld.Quest.QuestLog.wire_progress/3`); saved as "checklist" on the
-  objective's entry.
+  objective's entry. `drawn` is the QuestObjective row a work order names
+  (`BezgelorWorld.Tradeskills.WorkOrders`), nil for other quests; saved as "drawn".
   """
   @spec save_quest_state(
           integer(),
@@ -209,9 +210,19 @@ defmodule BezgelorDb.Quests do
           [non_neg_integer()],
           non_neg_integer(),
           [map()],
-          %{non_neg_integer() => non_neg_integer()}
+          %{non_neg_integer() => non_neg_integer()},
+          non_neg_integer() | nil
         ) :: {:ok, Quest.t()} | {:error, term()}
-  def save_quest_state(character_id, quest_id, state, objectives, flags, used_units \\ [], checklist \\ %{}) do
+  def save_quest_state(
+        character_id,
+        quest_id,
+        state,
+        objectives,
+        flags,
+        used_units \\ [],
+        checklist \\ %{},
+        drawn \\ nil
+      ) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     progress = %{
@@ -231,6 +242,7 @@ defmodule BezgelorDb.Quests do
 
     # The units that advanced objectives (JSON maps, `used_units` of the quest log).
     progress = if used_units == [], do: progress, else: Map.put(progress, "used_units", used_units)
+    progress = if drawn, do: Map.put(progress, "drawn", drawn), else: progress
 
     case get_quest(character_id, quest_id) do
       nil ->

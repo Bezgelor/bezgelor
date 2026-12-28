@@ -47,7 +47,7 @@ defmodule BezgelorWorld.Zone.SpeedPadsGridTest do
 
   test "a step away from every pad does not measure them all" do
     state = zone_state(far_pads())
-    cast = fn state, _spell -> state end
+    cast = fn state, _spell, _target -> state end
     step = fn -> SpeedPads.moved(state, @guid, {0.0, 0.0, 0.0}, {2.0, 0.0, 0.0}, cast) end
     assert step.() == state
 

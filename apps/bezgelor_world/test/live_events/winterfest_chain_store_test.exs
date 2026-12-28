@@ -28,6 +28,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
   # The mall's stations run inside the SuperMall's public event, which is off in 1.2.7 unless a test opens it.
   setup do
     BezgelorWorld.SuperMallOpen.open()
+    original = BezgelorWorld.OpenStation.open([4615])
+    on_exit(fn -> BezgelorWorld.OpenStation.restore(original) end)
+    :ok
   end
 
   alias BezgelorData.Instances
@@ -327,7 +330,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestChainStoreTest do
     zone = zone()
     leaver = enter(zone, connection(), position: anchor(zone).entity.position, health: 10_000_000)
     open(zone)
-    assert {:ok, _} = Instance.leave(zone, leaver)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, leaver)
 
     assert :ok = trigger(zone, "ChainStore", :on_timer, [:chain_sweep, nil])
     collect_packets_for(500)

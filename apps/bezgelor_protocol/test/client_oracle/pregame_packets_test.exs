@@ -12,6 +12,7 @@ defmodule BezgelorProtocol.ClientOracle.PregamePacketsTest do
     ServerAccountTier,
     ServerCharacterCreate,
     ServerCharacterList,
+    ServerCharacterRenameResult,
     ServerGenericUnlockAccountList,
     ServerMaxCharacterLevelAchieved,
     ServerRewardPropertySet,
@@ -111,6 +112,45 @@ defmodule BezgelorProtocol.ClientOracle.PregamePacketsTest do
     end
   end
 
+  describe "ServerCharacterRenameResult" do
+    for {label, result, name} <- [
+          {"renamed", :ok, "Kit Brinny"},
+          {"name taken", :name_taken, "Kit"},
+          {"character online", :character_online, ""}
+        ] do
+      test "#{label}: accepted whole, rejected when cut short" do
+        packet = %ServerCharacterRenameResult{
+          result: unquote(result),
+          character_id: 12_345,
+          name: unquote(name)
+        }
+
+        payload = ClientOracle.encode(ServerCharacterRenameResult, packet)
+        assert :ok = ClientOracle.accepts?(:server_character_rename_result, payload)
+        assert {:error, _} = ClientOracle.accepts?(:server_character_rename_result, cut(payload))
+      end
+    end
+
+    test "Result is 6 bits and the character id follows it: the client reads RenameOk and 0x2B whole" do
+      id = 0x0102_0304_0506_0708
+
+      for {result, code} <- [ok: 0x12, character_online: 0x2B, no_currency: 0x13, failed: 0x0D] do
+        packet = %ServerCharacterRenameResult{result: result, character_id: id, name: "Kit"}
+        payload = ClientOracle.encode(ServerCharacterRenameResult, packet)
+
+        # 6 + 64 bits, then the name: 1 + 7 bits of length and three 16-bit characters.
+        {:ok, %{struct: struct, consumed_bits: 126}} =
+          ClientOracle.unpack(:server_character_rename_result, payload)
+
+        <<read::little-32, _pad::32, character_id::little-64, _::binary>> =
+          Base.decode16!(struct, case: :mixed)
+
+        assert read == code
+        assert character_id == id
+      end
+    end
+  end
+
   describe "ServerCharacterList" do
     alias BezgelorProtocol.Packets.World.ServerCharacterList.{CharacterEntry, ItemVisual}
 
@@ -135,8 +175,8 @@ defmodule BezgelorProtocol.ClientOracle.PregamePacketsTest do
             pitch: 0.25,
             path: 1,
             gear_mask: 0xFFFFFFFF,
-            labels: [1, 2],
-            values: [10, 20],
+            costume_items: [1, 0, 0, 0, 0, 0, 52_594],
+            costume_dyes: [0x8000_0401, 0, 0, 0, 0, 0, 0],
             bones: [0.5, -0.5, 1.0],
             last_logged_out_days: -1.5
           ],
@@ -151,10 +191,10 @@ defmodule BezgelorProtocol.ClientOracle.PregamePacketsTest do
       assert {:error, _} = ClientOracle.accepts?(:server_character_list, cut(payload))
     end
 
-    test "characters with appearance, gear, customisation labels and bones" do
+    test "characters with appearance, gear, a costume and bones" do
       packet = %ServerCharacterList{
         server_time: 1_700_000_000_000,
-        characters: [entry(1), entry(2, labels: [], values: [], bones: [], gear: [])],
+        characters: [entry(1), entry(2, costume_items: [], costume_dyes: [], bones: [], gear: [])],
         enabled_character_creation_ids: [1, 2, 3],
         disabled_character_creation_ids: [9],
         max_characters: 12

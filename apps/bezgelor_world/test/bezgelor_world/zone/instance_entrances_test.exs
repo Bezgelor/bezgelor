@@ -14,6 +14,11 @@ defmodule BezgelorWorld.Zone.InstanceEntrancesTest do
   saved place before an expedition was that spot. No position a player reports there is within any
   trigger round the unit's centre, so the portal never fired. The entrance now carries a trigger where
   they stand (instance data `triggers`).
+
+  The Ruins of Kel Voreth (33528, reports 487 and 3524) and the Sanctuary of the Swordmaiden (52411,
+  report 3525): the unit is the middle of a portal 33 m in radius (the client's map props 1053944 and
+  2479831), 17 and 19 m above its floor. Report 3524 stood at (-753.1, -811.7, -434.4), 3.7 m behind the
+  drawn disc, and no trigger was there. The heights below are the client map's floor.
   """
   use BezgelorDb.DataCase
 
@@ -262,6 +267,95 @@ defmodule BezgelorWorld.Zone.InstanceEntrancesTest do
       for spot <- @stood,
           do: assert(BezgelorWorld.Interaction.within_reach?(spot, @stl_unit), inspect(spot))
     end
+  end
+
+  # {name, portal, its marker outside (WorldLocation2), where a player stands behind the drawn disc: in the
+  # middle, and at both edges of the floor}
+  @drawn [
+    {"the Ruins of Kel Voreth", 33_528, 24_997, {-753.1, -811.7, -434.4},
+     [{-745.2, -811.7, -443.9}, {-758.7, -811.7, -421.7}]},
+    {"the Sanctuary of the Swordmaiden", 52_411, 32_913, {545.3, -539.8, -3803.1},
+     [{544.4, -539.4, -3790.1}, {546.3, -538.2, -3816.1}]}
+  ]
+
+  for {name, portal, marker, middle, edges} <- @drawn do
+    describe "#{name}, a portal far above its floor" do
+      @portal portal
+      @marker marker
+      @middle middle
+      @edges edges
+
+      test "walking from its marker onto the floor behind the drawn disc uses it, once", %{
+        zones: zones
+      } do
+        %{zone: zone} = zones[22]
+        unit = unit_of(zones[22], @portal)
+        at = marker(@marker)
+
+        for spot <- [@middle | @edges] do
+          guid = enter(zone, at)
+          Instance.player_moved(zone, guid, shift(at, 0.3), nil)
+          Instance.player_moved(zone, guid, shift(at, -0.3), nil)
+          refute_receive {:use_portal, _}, 200, "outside, at its marker"
+
+          walk(zone, guid, at, spot)
+          assert_receive {:use_portal, ^unit}, 2_000, "standing at #{inspect(spot)}"
+          refute_receive {:use_portal, _}, 200
+          {:ok, _} = Instance.leave(zone, guid)
+        end
+      end
+
+      test "from every part of that floor the portal opens the game mode dialog", %{zones: zones} do
+        %{zone: {world, instance_id}} = zones[22]
+        unit = unit_of(zones[22], @portal)
+
+        for spot <- [@middle | @edges] do
+          state = %{
+            session_data: %{
+              character_name: "Gatewalker",
+              character_id: @character_id,
+              character: %{level: 40, faction_id: 166},
+              entity: %{position: spot},
+              world_id: world,
+              zone_id: world,
+              instance_id: instance_id
+            }
+          }
+
+          assert {[{:server_show_instance_game_mode_dialog, _}], state} =
+                   Instances.portal_interact(state, unit),
+                 "standing at #{inspect(spot)}"
+
+          assert %{unit_id: ^unit} = state.session_data.instance_portal
+        end
+      end
+
+      test "a player who comes back out onto that floor is not taken straight in again", %{
+        zones: zones
+      } do
+        %{zone: zone} = zones[22]
+        guid = enter(zone, @middle)
+
+        for d <- [0.0, 0.5, -0.5], do: Instance.player_moved(zone, guid, shift(@middle, d), nil)
+        refute_receive {:use_portal, _}, 300
+
+        walk(zone, guid, @middle, marker(@marker))
+        refute_receive {:use_portal, _}, 300
+        {:ok, _} = Instance.leave(zone, guid)
+      end
+    end
+  end
+
+  defp unit_of(zone, creature_id) do
+    assert [guid] =
+             for(c <- zone.creatures, c.entity.creature_id == creature_id, do: c.entity.guid)
+
+    guid
+  end
+
+  defp marker(id) do
+    {:ok, l} = Store.get_world_location(id)
+    {l.position0 / 1, l.position1 / 1, l.position2 / 1}
   end
 
   defp stl_unit(zones) do

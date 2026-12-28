@@ -1,7 +1,9 @@
 defmodule BezgelorCore.ChallengeBags do
   @moduledoc """
   Contents of the 20 salvageable containers (Item2Type 212) offered by challenge
-  reward tracks. RewardTrackRewards gives the bag IDs and Item2 names the tier
+  reward tracks, and of the other runecrafting bags of that Item2Type (Pure,
+  Divine, Gladiator's Superb, Runecrafting Starter Bag), which roll by their
+  tier. RewardTrackRewards gives the bag IDs and Item2 names the tier
   and kind of reward. The pools and odds are guesses (see designed-values.md,
   "Loot bags"). Looking up a rule never rolls it.
   """
@@ -47,6 +49,16 @@ defmodule BezgelorCore.ChallengeBags do
     83_758 => {:runecrafting, 78_099, 4..6, 5..8, @with_fusion},
     83_759 => {:runecrafting, 78_100, 5..7, 6..10, @with_fusion},
     83_760 => {:runecrafting, 78_101, 6..8, 8..12, @with_fusion},
+    # The runecrafting bags no reward hands out. Pure and Divine keep the Superb
+    # bag's share of one basic rune of their tier (TradeskillSchematic2: 10 and
+    # 12 fragments, 20 and 24 signs): 3/4 to all of its fragments, 1/2 to 3/4 of
+    # its signs. The Gladiator's Superb bag rolls as the Superb bag (no PvP rune
+    # material exists) and the Runecrafting Starter Bag of the first runecrafting
+    # system, whose signs are retired, as the Lesser bag.
+    83_761 => {:runecrafting, 78_102, 8..10, 10..15, @with_fusion},
+    83_762 => {:runecrafting, 78_103, 9..12, 12..18, @with_fusion},
+    85_146 => {:runecrafting, 78_101, 6..8, 8..12, @with_fusion},
+    29_663 => {:runecrafting, 78_096, 1..3, 2..4, @elemental},
     # Lesser elemental runes, then the named Greater, Refined and High Fusion
     # Runes in both Item2 blocks. Whitevale offers 83756 again at 1,200 points.
     84_699 => {:cache, Enum.to_list(78_240..78_255)},

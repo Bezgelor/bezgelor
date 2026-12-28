@@ -1,0 +1,133 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written for quests 9501 and 9502 'The Arkship Heist', from the client tables: World 3023 Map/RaidAttunementArkshipLibraries, WorldZone 4299-4303, WorldLocation2 45945 45946 46010 46038 46295 46296, Creature2 59720 62121 62122, Spell4 70320, Prerequisite 30429, QuestDirection 2153-2156, QuestObjective 18144-18147 18219 18220, and the client's map of world 3023",
+ "slug": "the-arkship-heist",
+ "name": "The Arkship Heist",
+ "kind": "micro",
+ "level": {
+  "normal_creature_level": 50
+ },
+ "world_id": 3023,
+ "world_asset": "Map/RaidAttunementArkshipLibraries",
+ "zone_ids": [
+  4299,
+  4300,
+  4301,
+  4302,
+  4303
+ ],
+ "public_event_ids": [],
+ "group_size": {
+  "max": 5,
+  "basis": "a micro instance's default (Instances.Rules); the quest is individual",
+  "provenance": "guess"
+ },
+ "lockout": {
+  "period": "none",
+  "basis": "a quest map: no lockout",
+  "provenance": "guess"
+ },
+ "entrances": [
+  {
+   "kind": "open_world_portal",
+   "label": "Teleporter to the Destiny, Secret Ops Center, Thayd",
+   "world_id": 51,
+   "creature_id": 62121,
+   "faction": 167,
+   "position": [
+    3757.35,
+    -1108.914,
+    -1222.11
+   ],
+   "dialog": false,
+   "basis": "Creature2 62121 'Teleporter - Exile War Room - Thayd - Q9502' (Simple object, no activate spell), captured in the Secret Ops Center on WorldLocation2 46010, the place of QuestObjective 18220 'Enter the teleporter in the Secret Ops Center to travel to the Destiny' (QuestDirection 2154); its animation priority 00 is under Prerequisite 30429 (9501 or 9502 accepted), so it is lit only while the player has the quest. The Destiny is the Dominion's arkship: the quest's next step is in the Dominion Arkship Museum of world 3023 (QuestDirection 2155, WorldLocation2 46296)",
+   "provenance": "derived"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Teleporter to the Gambler's Ruin, Enigma Chamber, Illium",
+   "world_id": 22,
+   "creature_id": 62122,
+   "faction": 166,
+   "position": [
+    -3251.544,
+    -1028.332,
+    -1848.46
+   ],
+   "dialog": false,
+   "basis": "Creature2 62122 'Teleporter - Dominion War Room - Illium - Q9501', the Dominion twin of 62121 under the same prerequisite. No capture has it: it stands in place of the map's own teleporter (designed_scenery.json), 0.4 m from WorldLocation2 46038, the place of QuestObjective 18219 'Enter the teleporter in the Enigma Chamber to travel to the Gambler's Ruin' (QuestDirection 2153). The Gambler's Ruin is the Exiles' arkship: the quest's next step is in the other museum of world 3023 (QuestDirection 2156, WorldLocation2 46295)",
+   "provenance": "derived"
+  },
+  {
+   "kind": "start",
+   "label": "Dominion Arkship Museum (the Destiny), teleporter",
+   "for_portal": 62121,
+   "world_id": 3023,
+   "world_location_id": 45945,
+   "position": [
+    511.335,
+    3.761,
+    -415.143
+   ],
+   "yaw": 0,
+   "basis": "WorldLocation2 45945 (zone 4302 'Dominion Arkship Museum'), on the map's own teleporter 46 m from the datacube, and facing it. A recording of the live game shows an Exile's arrival on this pad (https://www.youtube.com/watch?v=bRRFmXG4TgI&t=3s)",
+   "provenance": "reference"
+  },
+  {
+   "kind": "start",
+   "label": "Exile Arkship Museum (the Gambler's Ruin), teleporter",
+   "for_portal": 62122,
+   "world_id": 3023,
+   "world_location_id": 45946,
+   "position": [
+    -506.999,
+    1.56,
+    552.506
+   ],
+   "yaw": 0,
+   "basis": "WorldLocation2 45946 (zone 4301), on the map's own teleporter 36 m from the datacube, and facing it. A recording of the live game shows a Dominion player's arrival on this pad (https://www.youtube.com/watch?v=dvE9cqA_JcY&t=271s)",
+   "provenance": "reference"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "datacube-dominion-museum",
+   "label": "Infused Datacube",
+   "creature_id": 59720,
+   "entity_type": 10,
+   "position": [
+    511.364,
+    3.406,
+    -461.259
+   ],
+   "yaw": 180.0,
+   "role": "activate",
+   "display_info": 23302,
+   "level": 1,
+   "active_prop_id": 10922107502595,
+   "keep_height": true,
+   "basis": "Creature2 59720 'w3023 - Arkship Heist - Raid Key - Infused Datacube', used in QuestObjective 18145 'Extract the Primal Pattern from the Infused Datacube' (Spell4 70320, 2 s). In place of the map's own datacube, the same model, 0.2 m from the step's place, WorldLocation2 46296",
+   "provenance": "derived"
+  },
+  {
+   "id": "datacube-exile-museum",
+   "label": "Infused Datacube",
+   "creature_id": 59720,
+   "entity_type": 10,
+   "position": [
+    -506.747,
+    -0.19,
+    515.961
+   ],
+   "yaw": 180.0,
+   "role": "activate",
+   "display_info": 23302,
+   "level": 1,
+   "active_prop_id": 1099517296632,
+   "keep_height": true,
+   "basis": "As the other datacube, for QuestObjective 18144: in place of the map's own datacube, 0.1 m from the step's place, WorldLocation2 46295",
+   "provenance": "derived"
+  }
+ ],
+ "encounters": []
+}

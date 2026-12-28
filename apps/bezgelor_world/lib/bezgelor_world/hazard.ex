@@ -12,9 +12,9 @@ defmodule BezgelorWorld.Hazard do
   Damage row of 2, 5 and 15 % of the maximum health every second (parameter type 7,
   `tickTime` 1000). Where the pools are: `BezgelorWorld.Hazard.Areas`.
 
-  This module is the meter alone, pure: `step/4` takes a player's meter and whether they are
-  exposed for one second and says what to do (`BezgelorWorld.Scripts.EverstarRadioactivePools`
-  does it).
+  This module is pure: `step/4` takes a player's meter and whether they are exposed for one second
+  and says what to do (`BezgelorWorld.Scripts.EverstarRadioactivePools` does it); `packets/4` gives
+  the script actions that show a hazard to a player or take it away.
 
   **Designed** (docs/design/designed-values.md, "Everstar Grove Radioactive Pools"): the meter
   goes down at the rate it goes up (the table says only one rate); a threshold's spell runs while
@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Hazard do
   """
 
   alias BezgelorData.Store
+  alias BezgelorProtocol.Packets.World.{ServerHazardAction, ServerHazardList}
 
   @poison_damage 8
   @target_max_health 7
@@ -71,7 +72,7 @@ defmodule BezgelorWorld.Hazard do
     rate = (entry.meterChangeRate || 0) * seconds
     max = entry.meterMaxValue * 1.0
     value = (value + if(exposed?, do: rate, else: -rate)) |> max(0.0) |> min(max)
-    new_tier = tier(entry, value)
+    new_tier = tier(entry, value / max * 100)
 
     switch =
       if new_tier != tier,
@@ -89,7 +90,10 @@ defmodule BezgelorWorld.Hazard do
     end
   end
 
-  @doc "The number of thresholds `value` has reached (a threshold with no spell counts for nothing)."
+  @doc """
+  Which threshold `value`, a percentage of the meter's maximum, has reached: the last of the row's three (1 to 3) that has
+  a spell and is at or below it, or 0.
+  """
   @spec tier(map(), number()) :: 0..3
   def tier(entry, value) do
     [
@@ -127,6 +131,48 @@ defmodule BezgelorWorld.Hazard do
         nil
     end)
   end
+
+  @doc """
+  The script actions that show a player's one hazard at `meter` (`:enable`, `:update`) or take it
+  away. For `:enable` and `:update` the list goes first: the client's ServerHazardAction handler
+  only finds a hazard its ServerHazardList handler has added, and fails the message otherwise.
+  `:clear` is the empty list alone, for a player who is already leaving the zone. `tier` is the number
+  of thresholds the meter has reached, for the list's `CurrentThreshold` and that threshold's spell.
+  """
+  @spec packets(
+          non_neg_integer(),
+          map(),
+          number(),
+          :enable | :update | :remove | :clear,
+          0..3
+        ) :: [tuple()]
+  def packets(guid, entry, meter, action, tier \\ 0)
+
+  def packets(guid, _entry, _meter, :clear, _tier),
+    do: [{:packet, guid, %ServerHazardList{hazards: []}}]
+
+  def packets(guid, entry, _meter, :remove, _tier),
+    do: packets(guid, entry, 0, :clear) ++ [action(guid, entry, ServerHazardAction.remove())]
+
+  def packets(guid, entry, meter, action, tier) when action in [:enable, :update] do
+    hazard =
+      ServerHazardList.hazard(
+        hazard_id: entry.id,
+        type: entry.hazardTypeEnum,
+        meter: max(meter, 0) * 1.0,
+        max: entry.meterMaxValue * 1.0,
+        current_threshold: tier,
+        proc_spell4_id: spell(entry, tier) || 0
+      )
+
+    code =
+      if action == :enable, do: ServerHazardAction.enable(), else: ServerHazardAction.updated()
+
+    [{:packet, guid, %ServerHazardList{hazards: [hazard]}}, action(guid, entry, code)]
+  end
+
+  defp action(guid, entry, code),
+    do: {:packet, guid, %ServerHazardAction{hazard_id: entry.id, action: code}}
 
   defp start_spell(entry, tier), do: if(s = spell(entry, tier), do: {:start_spell, s})
   defp end_spell(entry, tier), do: if(s = spell(entry, tier), do: {:end_spell, s})

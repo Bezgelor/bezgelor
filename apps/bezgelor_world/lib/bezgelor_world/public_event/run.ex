@@ -18,7 +18,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
         "main_event_objective": 4577,
         "main_event_data": "designed_live_event_stages.json",
         "redraw": true,
-        "reward": {"currency": 9, "station": 10, "main_event": 25}
+        "reward": {"currency": 9, "bronze": 10, "silver": 20, "gold": 30, "omnibits": {"bronze": 1, "silver": 1, "gold": 1}, "items": {"bronze": 85133, "silver": 85133, "gold": 85134}}
       }
 
   A station is a list of steps: a group of `sequence` steps that belongs together (the Deals step and
@@ -36,23 +36,26 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
   ## The pay
 
-  Owner decision 2026-12-19: the run pays on every completed run, like retail, with no daily limit.
-  A station won pays its amount and the Main Event its own, both **when the run is completed** (the
-  step `main_event_objective` succeeds), so nobody wins one quick station, leaves and starts over
-  for 10 each time. `payout/2` says what a member is paid: the Main Event's amount plus the
-  station's for each station won while they were a member of the event (`BezgelorWorld.PublicEvent`
-  keeps that count by character id, so a short disconnect does not lose it). Someone who arrives for
-  the Main Event is paid its amount and nothing for the stations before them; someone who is not in
-  the event when it completes is paid nothing, and neither is anyone in a run that is lost or
-  abandoned. A station's optional objectives pay nothing. The amounts go through the ordinary
-  character-currency path, the player seeing the usual currency-gain feedback. The event's own
-  end-of-event reward (its medal tier and the loot and achievements of it, `"medal": "points"` in
-  the definition) is paid on top, as for any public event: what the run pays is what its steps pay.
+  The run pays once, when it is completed (the step `main_event_objective` succeeds), to each member of
+  the event present at that moment: the pay of the run's medal (`run.reward`, read by `payout/2`): ColdCash
+  by medal, one OmniBit, and a bag (gold the Winterfest Bonus Bag 85134, silver the Winterfest Promotional
+  Pack 85133). The retail ColdCash amounts are gold 30 and silver 20, seen on the recorded scoreboards with
+  their bags. Bronze pays 10 and the Promotional Pack (85133): the owner's decision, not retail (no recording
+  shows a bronze run). The medal is the run's group medal points
+  against the definition's thresholds, so nobody wins a quick station, leaves and starts over for it.
+  `payout/2` reads the amount; someone who arrives for the Main Event is paid the same amount, and
+  someone who is not in the event when it completes is paid nothing, and neither is anyone in a run
+  that is lost or abandoned. A station's optional objectives pay nothing except through the medal
+  points they score. The amounts go through the ordinary character-currency path, the player seeing the
+  usual currency-gain feedback. The event's own end-of-event reward (its medal tier and the loot and
+  achievements of it, `"medal": "points"` in the definition) is paid on top, as for any public event.
   """
 
   alias BezgelorData.LiveEventStages
 
   @random_key 0x5_7A_12
+  # OmniBits are AccountCurrencyType 6.
+  @omnibits_currency 6
 
   @type drawn :: %{
           seed: non_neg_integer(),
@@ -92,6 +95,39 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
+  The steps a run can score points in, flattened to objective ids: its opening, the stations it drew
+  that are finished (`run.finished`, so a station not on the list never counts, drawn or not), and its
+  Main Event. The medal thresholds of a run are the share of the points of these steps and of the
+  objectives that open beside them (`BezgelorWorld.PublicEvent.run_thresholds/1`). The definition's
+  static `sequence` is not used: it is the undrawn list and has no finished station it leaves out.
+  """
+  @spec scoring_ids(map()) :: [non_neg_integer()]
+  def scoring_ids(definition) do
+    run = Map.get(definition, :run) || %{}
+    finished = Map.get(run, :finished)
+
+    stations = Map.get(run, :stations) || pool(definition)
+
+    stations =
+      case finished do
+        nil -> stations
+        list -> Enum.filter(stations, &(station_id(definition, &1) in list))
+      end
+
+    steps =
+      (opening(run) ++ Enum.flat_map(stations, & &1) ++ main_event(run))
+      |> List.flatten()
+
+    alongside = Map.get(definition, :alongside, %{})
+    offers = Map.get(definition, :offers, %{})
+
+    beside = steps ++ Enum.flat_map(steps, &Map.get(alongside, &1, []))
+
+    (beside ++ Enum.flat_map(beside, &Map.get(offers, &1, [])))
+    |> Enum.uniq()
+  end
+
+  @doc """
   The station groups a run draws among: the finished ones (`run.finished`, each named by its id,
   `station_id/2`) of the whole pool of the definition's `run.stations` (`run.pool` once a run has
   been drawn from it), each a list of steps. A definition that names no `finished` draws among the
@@ -121,6 +157,67 @@ defmodule BezgelorWorld.PublicEvent.Run do
   # A station's steps: a step named by one id becomes a one-id step, and a station already written
   # as a list of steps keeps them as they are (so drawing it again does not split a step).
   defp steps(group), do: Enum.map(List.wrap(group), &List.wrap/1)
+
+  @doc """
+  The Creature2 ids of the closed stations: every station the run does not finish is closed, whether
+  it is one of `run.stations` or not. A closed station's creatures are the ids its objectives credit
+  or cast at (with the objectives they open beside and succeed with), plus the units the definition
+  ties to it in `run.units` (`station id => [Creature2 id]`: the units of a station that is not in the
+  pool, such as Chain Store, or a unit the client names by its station). A creature an open station
+  uses (credit, cast, or a unit tied to it) stays open, so no open station is left half-built. A
+  closed station's creatures are not spawned (see `BezgelorWorld.Zone.InstanceHooks`), so nothing in
+  its area can be used. A definition with no `run.finished` has no closed stations.
+  """
+  @spec closed_creatures(map()) :: [non_neg_integer()]
+  def closed_creatures(definition) do
+    run = Map.get(definition, :run) || %{}
+
+    case Map.get(run, :finished) do
+      nil ->
+        []
+
+      finished ->
+        units = Map.get(run, :units) || %{}
+
+        {open, closed} =
+          Enum.split_with(all_stations(definition), &(station_id(definition, &1) in finished))
+
+        tied = fn keep? ->
+          for {station, ids} <- units, keep?.(station), id <- ids, do: id
+        end
+
+        closed_set =
+          MapSet.new(creatures_of(definition, closed) ++ tied.(&(&1 not in finished)))
+
+        open_set = MapSet.new(creatures_of(definition, open) ++ tied.(&(&1 in finished)))
+
+        closed_set |> MapSet.difference(open_set) |> Enum.sort()
+    end
+  end
+
+  defp creatures_of(definition, groups) do
+    credit = Map.get(definition, :credit) || %{}
+    abilities = Map.get(definition, :abilities) || %{}
+    alongside = Map.get(definition, :alongside) || %{}
+    succeed_with = Map.get(definition, :succeed_with) || %{}
+
+    objectives =
+      groups
+      |> List.flatten()
+      |> Enum.flat_map(&[&1 | Map.get(alongside, &1, []) ++ Map.get(succeed_with, &1, [])])
+
+    for o <- Enum.uniq(objectives),
+        c <- credited(credit, o) ++ Map.get(Map.get(abilities, o) || %{}, :creatures, []),
+        uniq: true,
+        do: c
+  end
+
+  defp credited(credit, o) do
+    case Map.get(credit, o) do
+      %{} = c -> Map.get(c, :activate, []) ++ Map.get(c, :kill, [])
+      _ -> []
+    end
+  end
 
   @doc """
   Draw a run after another one has been played (`redraw`): the seed is worked forward from the seed
@@ -220,7 +317,7 @@ defmodule BezgelorWorld.PublicEvent.Run do
 
   @doc """
   Whether `step` completing is the completion of a station (it is one of a station's last step's
-  objectives) or of the Main Event (it is `run.main_event_objective`): the moments a run pays for.
+  objectives) or of the Main Event (it is `run.main_event_objective`): the steps the run's progress is counted at.
   A step in the middle of a station is not one, so a station of many steps pays once, when it is
   done.
   """
@@ -329,23 +426,49 @@ defmodule BezgelorWorld.PublicEvent.Run do
   end
 
   @doc """
-  What a member of a completed run is paid, as `{:currency, currency_type, amount}`, or nil when the
-  definition has no run or no reward: the Main Event's amount plus the station's for each of
-  `stations_won` (the number of stations won while the member was in the event).
+  The ColdCash a Signature account gets for a run's amount: a quarter more, rounded down (the recordings:
+  20 gives 25, 30 gives 37). Applied by the zone (`{:run_currency, ...}`), not by `payout/2`.
   """
-  @spec payout(map(), non_neg_integer()) :: {:currency, non_neg_integer(), pos_integer()} | nil
-  def payout(definition, stations_won) when is_integer(stations_won) and stations_won >= 0 do
-    reward = (Map.get(definition, :run) || %{})[:reward]
+  @spec signature(non_neg_integer()) :: non_neg_integer()
+  def signature(amount) when is_integer(amount) and amount >= 0,
+    do: amount + div(amount * 25, 100)
 
-    with %{} <- reward,
-         currency when is_integer(currency) <- reward["currency"],
-         amount = (reward["main_event"] || 0) + stations_won * (reward["station"] || 0),
-         true <- amount > 0 do
-      {:currency, currency, amount}
-    else
-      _ -> nil
-    end
+  @doc """
+  What a member of a completed run is paid, as reward actions (the `Rewards` forms: `{:currency, type,
+  amount}`, `{:account_currency, id, amount, source}`, `{:item, item_id, count}`), or `[]` when the run's
+  medal pays nothing or the definition has no run or reward. `medal_tier` is the run's medal (1 bronze,
+  2 silver, 3 gold; 0 none). Every amount is data in `run.reward`, keyed by medal:
+
+    * `bronze` / `silver` / `gold`: ColdCash (`currency`) by medal;
+    * `omnibits`: OmniBits (account currency 6) by medal;
+    * `items`: item ids by medal (the bags: `85134` gold; `85133` silver and bronze, the owner's decision for bronze).
+
+  A medal with no entry in a map pays nothing of that kind.
+  """
+  @spec payout(map(), non_neg_integer()) :: [tuple()]
+  def payout(definition, medal_tier) when medal_tier in 1..3 do
+    reward = (Map.get(definition, :run) || %{})[:reward] || %{}
+    medal = Enum.at(["bronze", "silver", "gold"], medal_tier - 1)
+    # The OmniBits' source is this event, so the ledger names the public event that paid them.
+    source = {:public_event, Map.get(definition, :id)}
+
+    coin =
+      if is_integer(reward[medal]),
+        do: [{:run_currency, reward["currency"], reward[medal]}],
+        else: []
+
+    omnibits =
+      for n when is_integer(n) and n > 0 <- [get_in(reward, ["omnibits", medal])],
+          do: {:account_currency, @omnibits_currency, n, source}
+
+    items =
+      for id when is_integer(id) <- List.wrap(get_in(reward, ["items", medal])),
+          do: {:item, id, 1}
+
+    if is_integer(reward["currency"]), do: coin ++ omnibits ++ items, else: []
   end
+
+  def payout(_definition, _medal_tier), do: []
 
   @doc false
   def hash(seed, key) when is_integer(seed), do: :erlang.phash2(key, 0x3FFF_FFFF) * 2 + seed

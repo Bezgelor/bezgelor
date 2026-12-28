@@ -33,3 +33,8 @@ config :bezgelor_portal, BezgelorPortal.Mailer, adapter: Swoosh.Adapters.Resend
 
 # Resend is called over HTTP with hackney (a portal dependency); no local mailbox in production.
 config :swoosh, api_client: Swoosh.ApiClient.Hackney, local: false
+
+# How many calls a logged stack holds (the runtime's own default is 8). A wait for the database has more library calls
+# than that before the first of ours, so a stalled zone's report (BezgelorWorld.Telemetry.StallReport) would not say
+# which read it waits for. It holds for every logged exception too.
+config :phoenix, :stacktrace_depth, 20

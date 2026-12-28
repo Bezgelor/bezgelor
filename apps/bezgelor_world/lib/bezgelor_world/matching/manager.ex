@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Matching.Manager do
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorWorld.Group
   alias BezgelorWorld.Instances
-  alias BezgelorWorld.Matching.{Core, Match, Rewards, Rules}
+  alias BezgelorWorld.LevelScaling
+  alias BezgelorWorld.Matching.{Board, Core, Match, Rewards, Rules}
 
   require Logger
 
@@ -91,6 +92,12 @@ defmodule BezgelorWorld.Matching.Manager do
   @doc "Everything the portal shows (see `snapshot/1`)."
   def snapshot, do: call(:snapshot)
 
+  @doc """
+  The queue's counts for an addon (`Board.shared/3`: one answer for everybody for 5 seconds). Asked from a
+  player's connection, so it waits 2 seconds at most.
+  """
+  def board, do: call(:board, 2_000)
+
   @doc "GM and portal: put these online players into a match for `map_id` now."
   def force_match(cids, map_id, opts \\ []), do: call({:force_match, cids, map_id, opts})
 
@@ -125,7 +132,7 @@ defmodule BezgelorWorld.Matching.Manager do
   def init(opts) do
     Logger.metadata(service: :matching)
     Process.send_after(self(), :tick, @tick_ms)
-    {:ok, %{core: Core.new(Keyword.get(opts, :core, [])), conns: %{}, pending: %{}}}
+    {:ok, %{core: Core.new(Keyword.get(opts, :core, [])), conns: %{}, pending: %{}, board: nil}}
   end
 
   @impl true
@@ -189,6 +196,12 @@ defmodule BezgelorWorld.Matching.Manager do
 
   @impl true
   def handle_call(:snapshot, _from, state), do: {:reply, snapshot(state), state}
+
+  def handle_call(:board, _from, state) do
+    {_at, board} = shared = Board.shared(state[:board], state.core, now())
+    {:reply, board, Map.put(state, :board, shared)}
+  end
+
   def handle_call(:sync, _from, state), do: {:reply, :ok, state}
   def handle_call(:state, _from, state), do: {:reply, state.core, state}
 
@@ -300,8 +313,9 @@ defmodule BezgelorWorld.Matching.Manager do
   defp effect(state, {:form_match, match_id}, now), do: form_match(state, match_id, now)
 
   defp effect(state, {:backfill, match_id, cids}, _now) do
-    with %{group_id: gid} when is_integer(gid) <- state.core.matches[match_id] do
-      for cid <- cids, do: Group.Manager.add_to_group(gid, cid)
+    with %{group_id: gid} = match when is_integer(gid) <- state.core.matches[match_id] do
+      roles = group_roles(match)
+      for cid <- cids, do: Group.Manager.add_to_group(gid, cid, Map.get(roles, cid, 0))
     end
 
     state
@@ -349,7 +363,9 @@ defmodule BezgelorWorld.Matching.Manager do
   defp effect(state, {:pvp_reward, match_id, cid, reward}, _now) do
     with %{instance: key} = match when key != nil <- state.core.matches[match_id],
          %{} = m <- match.members[cid] do
-      actions = BezgelorWorld.Pvp.Rewards.actions(reward, m.level)
+      # (and, now and then, housing decor of the retail reward bags)
+      actions =
+        BezgelorWorld.Pvp.Rewards.actions(reward, m.level) ++ BezgelorWorld.Loot.DecorFinds.match()
 
       Logger.info("[Matching] #{m.name} #{reward.result} match #{match.id}: #{inspect(actions)}")
       BezgelorWorld.Zone.Instance.grant_reward(key, cid, actions)
@@ -436,7 +452,16 @@ defmodule BezgelorWorld.Matching.Manager do
   end
 
   defp match_group(%{match_type: mt} = match, cids) do
-    if Rules.pvp?(mt), do: {:ok, nil}, else: Group.Manager.form_group(cids, match.leader)
+    if Rules.pvp?(mt), do: {:ok, nil}, else: Group.Manager.form_group(cids, match.leader, group_roles(match))
+  end
+
+  # The roles the group frame shows: the ones the finder assigned where the match
+  # type has a tank/healer/DPS composition (dungeons, adventures). Elsewhere a
+  # member's role is only the first it queued as, so the group gets none.
+  defp group_roles(match) do
+    if Rules.composition_enforced?(match.match_type),
+      do: Map.new(match.members, fn {cid, m} -> {cid, Map.get(m, :role, 0)} end),
+      else: %{}
   end
 
   defp make_instance(match, group_id) do
@@ -451,8 +476,10 @@ defmodule BezgelorWorld.Matching.Manager do
       kind: kind,
       difficulty: match.difficulty,
       prime_level: match.prime_level,
-      # Normal dungeons and adventures from the Group Finder are rallied (retail).
-      rally: BezgelorWorld.LevelScaling.group_finder_rally?(kind, match.difficulty),
+      # Normal dungeons, adventures and expeditions from the Group Finder are rallied (retail).
+      rally:
+        LevelScaling.group_finder_rally?(kind, match.difficulty) or
+          LevelScaling.expedition_rally?(kind, match.difficulty, match.world_id),
       max_players: if(pvp?, do: 2 * match.team_size, else: max(Instances.Rules.max_players(match.world_id), match.team_size)),
       owner: if(pvp?, do: {:match, match.id}),
       lockout: Instances.Rules.lockout_period(match.world_id),

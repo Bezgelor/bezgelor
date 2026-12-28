@@ -84,6 +84,10 @@ failed, food, ink shield, going all the way, run started, `room <key>` done / fa
   and the map script (the plan, the lobby, the Elemental Hospital through five waves and the Master, a boss room with its challenges,
   deaths and the regroup, the Prototentiary, Lost and Found through 80 crates, the Derby and its timeout, Pest Control, H.M.S.
   Phineas, Squirgnasium, and a whole run to the medal).
+* `apps/bezgelor_world/test/bezgelor_world/script/ultimate_protogames_rooms_test.exs` (9): every room's start against the floor
+  measured under it, the wall and the eight gates as the client is told of them, the player's place at each transfer of a whole
+  run, after a wipe, after entering during a run (by a login and by the portal) and after its end, a move that the client lost,
+  and a tester's way to a room by its name.
 * `apps/bezgelor_world/test/e2e/ultimate_protogames_session_test.exs`: a headless client enters, finds the Start Button and the
   exit in the lobby, presses the button, goes to Bev-O-Rage's room, pulls him, sees Carbonated Destruction as a spell start, interrupts
   it, takes him through his four phases, kills him (objective 2680, the room scored, loot on the floor, no lockout).
@@ -93,7 +97,11 @@ failed, food, ink shield, going all the way, run started, `room <key>` done / fa
 1. Does the Start Button's 3 s cast work with the automatic transfer, and do the turnstile objectives read right?
 2. Does the medals window show the optionals and challenges of the rooms played and our points?
 3. Do the food units of Slimy Feast read as something to destroy, and Pulverize's pounds as something to dodge?
-4. Are the room starts (offsets from the anchors) on the floor?
+4. ~~Are the room starts (offsets from the anchors) on the floor?~~ Measured on the client's geometry on 2026-12-23
+   (`tools/placement_check/room_walk.py ultimate-protogames`): seven were, Bev-O-Rage's, Hut-Hut's and the Prototentiary's were
+   not in a place a group can play from, and doors nobody opened stood in two rooms. Repaired; the table is in
+   `docs/dungeons/ultimate-protogames.md` ("The rooms on the client's floors"). Not yet seen in the client: whether the wall
+   across Bev-O-Rage's lane, a prop with one shape only, lets go when its unit says open.
 
 ## Client test checklist
 

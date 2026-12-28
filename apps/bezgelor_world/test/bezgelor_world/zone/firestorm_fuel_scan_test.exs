@@ -126,6 +126,7 @@ defmodule BezgelorWorld.Zone.FirestormFuelScanTest do
     parameters = await_scan_parameters(fuel.entity.guid, 5_000)
 
     Instance.set_target(zone, guid, fuel.entity.guid)
+    hold_scan(zone, guid)
     {fuel, marker, parameters}
   end
 

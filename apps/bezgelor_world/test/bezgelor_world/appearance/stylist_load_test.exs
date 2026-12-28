@@ -19,15 +19,21 @@ defmodule BezgelorWorld.Appearance.StylistLoadTest do
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.{Characters, Inventory}
   alias BezgelorProtocol.{Customization, PacketWriter}
+  alias BezgelorProtocol.CustomizationReference, as: Ref
   alias BezgelorWorld.Handler.{NpcHandler, StylistHandler}
   alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor}
 
   @moduletag :soak
   @moduletag timeout: 900_000
 
-  # A Human man of faction 167 (the fixture's character), as in StylistTest.
-  @labels [2, 3, 4, 7, 22, 24, 25]
-  @values [1, 1, 1, 1, 1, 1, 1]
+  # A Human man of faction 167 (the fixture's character), as in StylistTest: the labels of his
+  # index, the ones the client sends, each at its first offered value, from the client tables.
+  @human_man if(BezgelorData.DataDir.available?(),
+               do: Ref.base(Ref.load(), {167, 1, 0}),
+               else: []
+             )
+  @labels Enum.map(@human_man, &elem(&1, 0))
+  @values Enum.map(@human_man, &elem(&1, 1))
   # Hair color (label 4) goes back and forth between 1 and 2: each save changes it, 15 gold.
   @hair_price 150_000
   @stylist_pos [1003.0, 10.0, 1000.0]
@@ -101,7 +107,7 @@ defmodule BezgelorWorld.Appearance.StylistLoadTest do
         labels: @labels,
         values: @values,
         bones: [],
-        visuals: Customization.visuals(1, 0, @labels, @values)
+        visuals: Customization.visuals(1, 0, 167, @labels, @values)
       })
       |> BezgelorDb.Repo.update()
 

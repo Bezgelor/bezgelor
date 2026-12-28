@@ -24,6 +24,9 @@ defmodule BezgelorWorld.Handler.NpcHandler do
       is a banker within reach (`BezgelorWorld.Bank.Access`), which item moves
       into and out of the bank need. Any other interaction, including the
       client's close (type 0x65), closes the bank;
+    * HousingMannequin (0x50) opens the client's mannequin window by itself, with the
+      costume the home's zone sent for it; the save goes to that zone
+      (`BezgelorWorld.Housing.Mannequins`);
     * GuildBank (0x48) opens the client's guild bank window by itself; the server
       records the unit as the session's `:guild_bank_unit`, which the guild bank
       messages need. Any other interaction closes it. The guild registrar (0x46)
@@ -93,6 +96,11 @@ defmodule BezgelorWorld.Handler.NpcHandler do
     end
 
     cond do
+      # A unit the server keeps from this player (`{:hide_creature, _}`) is not on the screen of an
+      # honest client: no dialog and no shop.
+      MapSet.member?(session_data[:hidden_creatures] || MapSet.new(), packet.unit_id) ->
+        Logger.debug("[Interact] unit #{packet.unit_id} is hidden from the player: ignored")
+
       packet.type == ClientEntityInteract.talk_to() ->
         send(connection_pid, {:send_packet, %ServerDialogStart{dialog_unit_id: packet.unit_id}})
 

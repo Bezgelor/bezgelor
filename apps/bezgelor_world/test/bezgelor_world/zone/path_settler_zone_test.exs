@@ -118,19 +118,32 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     end
   end
 
+  # A Settler's gathered parts, wherever they sit: the supply satchel (a material) plus the bags.
+  defp parts_held(character_id) do
+    Inventory.item_count(Inventory.load(character_id), @salvaged_parts) +
+      SupplySatchel.count(SupplySatchel.load(character_id), @salvaged_parts)
+  end
+
   test "resource nodes are placed and gathered; a depot builds an improvement for the hub mission" do
     {zone, guid, character} = start(1)
 
-    # The hub's resource places got nodes; activating one gives a part.
+    # The hub's resource places got nodes; activating one gives a part, sometimes two
+    # (`Settler.resource_count/1`), to the satchel first when the part is a material.
     [node | _] =
       eventually(fn -> creatures_of(zone, @resource_node, @resource_place, 10.0) end, 3_000)
 
     Instance.activate_unit(zone, guid, node.entity.guid)
 
-    assert eventually(
-             fn -> Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 1 end,
-             10_000
-           )
+    gathered =
+      eventually(
+        fn ->
+          case parts_held(character.id) do
+            n when n in [1, 2] -> n
+            _ -> nil
+          end
+        end,
+        10_000
+      )
 
     assert eventually(
              fn ->
@@ -154,7 +167,7 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert build_result() == {0, 11}
     _ = await_packet(:server_path_settler_build_status, 60_000)
     assert %{completed: false, flags: 1} = mission_update(@hub_mission)
-    assert Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 5
+    assert parts_held(character.id) == gathered + 9 - 5
 
     # The Medical Station stands while the improvement does: the test's depot stands far from
     # Settler's Reach, so at the groups' display point (WorldLocation2 17552, the real depot's place).
@@ -168,7 +181,7 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert [_] = eventually(fn -> creatures_of(zone, 25_873, @display_point, 10.0) end, 3_000)
     Instance.path_mission(zone, guid, {:build_tier, 13, 0})
     assert build_result() == {1, 13}
-    assert Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 0
+    assert parts_held(character.id) == gathered + 9 - 10
 
     assert %{improvements: improvements} = Instance.path_summary(zone)
     assert Enum.map(improvements, & &1.group_id) |> Enum.sort() == [11, 12]
@@ -502,6 +515,28 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert held(character) == {3, 4}
   end
 
+  # A satchel slot holds 250 (`SupplySatchel.limit/0`). `{bags, satchel}` before and after a node gives two parts.
+  for {name, before, left} <- [
+        {"room for both", {3, 4}, {3, 6}},
+        {"room for one", {0, 249}, {1, 250}},
+        {"a full satchel", {0, 250}, {2, 250}}
+      ] do
+    test "gathered parts go to the satchel while it has room, the rest to the bags: #{name}" do
+      {_account, character} = account_with_character(%{world_id: 426, world_zone_id: 35})
+      {bags, satchel} = unquote(before)
+      stock(character, bags, satchel)
+      info = %{character: %{id: character.id}}
+
+      assert {^info, packets} = PlayerPaths.give_items(info, [{@salvaged_parts, 2}])
+      assert held(character) == unquote(left)
+
+      # The client hears of the slot's new count, and only when it changed.
+      {_, now} = unquote(left)
+      told = for {:player, :server_supply_satchel_update, data} <- packets, do: satchel_update(data)
+      assert told == if(now == satchel, do: [], else: [{@parts_material, now}])
+    end
+  end
+
   # ServerPathSettlerBuildStatusList: hub (14 bits), count (32), then per group: id (14), tier
   # (32), time left (32), bundles (32). `%{group_id => tier}`.
   defp status_list do
@@ -542,6 +577,45 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     {zone, guid, _character} = start(1)
     Instance.path_mission(zone, guid, {:build_tier, 11, 0})
     assert build_result() == {1, 11}
+  end
+
+  # Vendbot 9000 (group 406, 5 parts) waits for the Invasion Point (393, 6 parts) of the same depot.
+  test "a build that waits for another is refused with a line that names it, and costs nothing" do
+    {zone, guid, character} = start(1)
+    stock(character, 5, 6)
+    open_depot(zone, guid, 24_975)
+    _ = collect_packets(500)
+
+    assert build_tier(zone, guid, 406, 0) == 1
+    {:ok, first} = BezgelorData.get_text(Paths.row(:improvement_group, 393).localizedTextIdName)
+    assert first != ""
+    line = system_line(await_packet(:server_chat, 60_000))
+    assert line =~ first, "the line does not name #{first}: #{line}"
+
+    assert held(character) == {5, 6}
+    assert Instance.path_summary(zone).improvements == []
+
+    # Once that one stands the same build is taken.
+    assert build_tier(zone, guid, 393, 0) == 0
+    assert build_tier(zone, guid, 406, 0) == 0
+    assert held(character) == {0, 0}
+  end
+
+  # ServerChat up to its text: channel (14 bits), chat id (64), three flags, realm (14), sender (64).
+  defp system_line(data) do
+    r = PacketReader.new(data)
+
+    r =
+      Enum.reduce([14, 64, 3, 14, 64], r, fn bits, r ->
+        {:ok, _, r} = PacketReader.read_bits(r, bits)
+        r
+      end)
+
+    {:ok, _name, r} = PacketReader.read_wide_string(r)
+    {:ok, _realm, r} = PacketReader.read_wide_string(r)
+    {:ok, _presence, r} = PacketReader.read_bits(r, 3)
+    {:ok, text, _} = PacketReader.read_wide_string(r)
+    text
   end
 
   test "an Explorer's scavenger hunt starts at its creature and lists its clues" do

@@ -100,4 +100,22 @@ defmodule BezgelorWorld.Tradeskills.RightClickContainersTest do
       assert BezgelorDb.Inventory.get_currency(cid, :renown) == before + renown, "box #{box}"
     end
   end
+
+  # The Expedition Merits' "a bit of money" names no sum: they pay their Renown times the opener's
+  # level in copper (Crafting.LootBags.voucher/1, a designed guess). A Renown voucher whose tooltip
+  # names no money pays none.
+  test "an Expedition Merit also pays a bit of money, its Renown times the opener's level in copper" do
+    {cid, state} = character(@medic, 16)
+
+    for {box, copper} <- [{71_833, 20 * 16}, {71_834, 80 * 16}, {55_179, 320 * 16}, {84_803, 0}] do
+      give(cid, box)
+      before = BezgelorDb.Inventory.get_currency(cid, :gold)
+
+      assert {:reply_multi_world_encrypted, [_ | _], _} = right_click(cid, box, state),
+             "box #{box}"
+
+      assert count(cid, box) == 0, "box #{box} is used up"
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == before + copper, "box #{box}"
+    end
+  end
 end

@@ -185,6 +185,7 @@ in metres, `hp` a share from 0 to 1.
 | `["chat", channel, {from, unit, text}]` | `say`, `yell`, `whisper`, `party` |
 | `["invited", name]`, `["group", {leader, members} or null]`, `["ready_check", character]` | |
 | `["world", id, pos]` | The world the bot is in: first after `attached`, and after each change. Units seen before it are gone; an `enter` for each one in view follows |
+| `["self", guid]` | The id of the bot's own unit, after each `world`: a change of world gives it another one, and `pos`, `hp`, `level`, `combat` and `dead` name it by this id. A program that subscribes to chosen kinds hears it only if it names this one |
 
 Programs must ignore percepts, fields and reasons they do not know: new ones come without a new protocol version.
 

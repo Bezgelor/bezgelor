@@ -303,7 +303,11 @@ any in the party being struck by Laveka" and 838 is surviving the cavern heat
   and explode (Squirgsplosion 44380: 10 m, 10 s cast, derived).
 - Challenge 943 "Bury the Bosun": kill him with 10+ Broken Armor stacks (derived),
   done by kiting him through the mines that spawn after phase 2 (reference,
-  https://wildstar.fandom.com/wiki/Bury_the_Bosun).
+  https://wildstar.fandom.com/wiki/Bury_the_Bosun: a veteran achievement). The mines are veteran only, in
+  both phases; normal has none (reference: "Phase 1" above, written from the same wiki, has them as
+  veteran's; achievement 2235 is a veteran one; a 2015 normal run read frame by frame shows no mine, #3201.
+  Derived: the client has the mine once, 33556 at level 50, and Octog at level 35 and at level 50). So 943
+  is veteran's too: on normal it does not open (designed).
 
 | Ability | Spell4 | Telegraph | Timing | Effects (coeff N/V) | Client description | Label |
 |---|---|---|---|---|---|---|
@@ -655,7 +659,7 @@ generator: `skullcano.json`, `tools/research/skullcano.py`; the choices:
 | Part | Built as |
 |---|---|
 | Entry and exit | the Whitevale boat 32444 (InstancePortal 28) and `!instance enter 1263 [veteran]`; exit portal 40772 behind Mordechai and the boat 32419 at the landing; no lockout (reference) |
-| Event 148 | `public_event_dungeons.json`: sequence 322 -> 323 -> 324 (Thunderfoot, Octog, Mordechai), the optional objectives credited by kills, activations and scripts, medal rule "points" (bronze 6300 all bosses and optionals, silver 8800 with the 45-minute bonus, gold 10600 with the challenges) |
+| Event 148 | `public_event_dungeons.json`: sequence 322 -> 323 -> 324 (Thunderfoot, Octog, Mordechai), the optional objectives credited by kills, activations and scripts, medal rule "points" (bronze 6300 all bosses and optionals, silver 8800 with the 45-minute bonus, gold 10600 with the challenges; on normal, where 943 does not open, gold 10300) |
 | The branch | at Thunderfoot's death the Molten Chasm (339) or the Molten Cavern (340) opens at random (guess; a GM can force it); the path's creatures arrive as the event's phase 1 or 2 |
 | Tugga (optional) | encounter script + module: Molten Rain, Magma Totems (25,000 health), Into the Stew (root unless interrupted), Feeding Frenzy at 75% (armor 0, +1 per interrupt), Blast Force, Meat Wave and Devour Flesh (the meat; challenge 941) |
 | Thunderfoot | encounter script + module: Swipe autos, Thunder Pound, Pulverize, Seismic Tremor (challenge 942 from the height), mushrooms that give the Moment of Opportunity when destroyed, Enraging Fury, spores, veteran Moodies and no new mushrooms |

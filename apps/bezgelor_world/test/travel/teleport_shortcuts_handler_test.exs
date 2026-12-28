@@ -155,18 +155,15 @@ defmodule BezgelorWorld.Travel.TeleportShortcutsHandlerTest do
     refute state.session_data[:pending_teleport]
   end
 
-  test "tp quest by id and by title words goes to the giver", %{state: state} do
-    {packets, _} = run(state, "tp quest 6667")
-    assert %{world_id: @celestion} = change_world(packets)
+  # One test per form: a character that has left its world cannot teleport from there a second time.
+  for {form, line} <- [{"by id", "tp quest 6667"}, {"by title words", "tp quest moodoo voodoo"}] do
+    test "tp quest #{form} goes to the giver", %{state: state} do
+      {packets, _} = run(state, unquote(line))
+      assert %{world_id: @celestion} = change_world(packets)
 
-    assert ["To Apprentice Laveka (Celestion, Celestial River), who gives 'Moodoo Voodoo'"] =
-             texts(packets)
-
-    {packets, _} = run(state, "tp quest moodoo voodoo")
-    assert %{world_id: @celestion} = change_world(packets)
-
-    assert ["To Apprentice Laveka (Celestion, Celestial River), who gives 'Moodoo Voodoo'"] =
-             texts(packets)
+      assert ["To Apprentice Laveka (Celestion, Celestial River), who gives 'Moodoo Voodoo'"] =
+               texts(packets)
+    end
   end
 
   test "tp challenge by an unknown id says so", %{state: state} do

@@ -74,7 +74,9 @@ defmodule BezgelorWorld.Zone.HousingExit do
     state
   end
 
-  defp combat_message do
+  @doc "The client's text for a teleporter used in combat (61374)."
+  @spec combat_message() :: String.t()
+  def combat_message do
     case BezgelorData.get_text(@combat_text) do
       {:ok, text} -> text
       :error -> "You cannot use this teleporter while you are in combat."

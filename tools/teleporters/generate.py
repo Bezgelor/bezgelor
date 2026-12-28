@@ -40,6 +40,9 @@ client tables and the retail captures do hold is both ends of each door:
     reports 1342 and 1086).
   * Rule `lab_in_zone` (derived): rule 1's door for a lab that is a child zone of the zone outside it, where the
     door marker stands on a captured pad (Exo-Lab 22 under Scarhide Camp, Crimson Isle; report 130).
+  * Rule `zone_chain` (derived): rule 1's door for the rooms of a facility named in `CHAIN_ZONES`: its directions give
+    the way in room by room, though its quests name no teleporter and its exit markers have the default radius (the
+    Nursery in Blighthaven, from its entrance to the Genesis Chamber; issue 3265).
   * Rule `sim_core_pads` (derived): a direction entry for a Sim Core followed by the way in for anyone elsewhere, a
     marker on a captured "Generic Transimulation Core Entrance Teleporter" (Creature2 47375): the door. The pad inside
     is the Sim Core's exit marker, or, where it has none, its own marker at the place the other Sim Cores' exit
@@ -110,6 +113,15 @@ NOT_A_PAD = re.compile(r'panel|console|control|terminal|switch|door', re.I)
 # A quest's invisible unit at a pad (rule 5): "Q6969 - Teleport Pad Controller - Celestion T2E2 (Quest Flavor)".
 PAD_CONTROLLER = re.compile(r'^Q\d+ - Teleport Pad Controller\b', re.I)
 ENTER_ZONE = 17
+# Facilities whose rooms are joined by pads (rule `zone_chain`): the zone around the rooms, the quests whose
+# directions give the way in room by room (others, as 9537's, list the chambers side by side), and what shows the pads.
+CHAIN_ZONES = {
+    4310: ({9014, 9015, 9016, 9017},
+           'A recording of the live game goes through all the pads, both ways '
+           '(https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the '
+           'Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers '
+           'one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions'),
+}
 # The Sim Cores (rule `sim_core_pads`): their parent zone, their door pad unit (Creature2 47375) and the hub unit in
 # each room ("Astrovoid Adventure Hub - Illium Sim Core", 53446).
 SIM_CORE_ROOT = re.compile(r'^The Transimulation Core$')
@@ -347,6 +359,32 @@ def main():
             'interior': interior, 'quests': set().union(*(direction_quests.get(d, set()) for d in dids)),
             'directions': set(dids), 'door_pad': on_pad(door_wl['worldId'], pos3(door_wl))}
 
+    # ---- rule 1, a facility of rooms joined by pads ----------------------------------------------
+    # The directions of the Nursery's quests (9014 to 9017) list its rooms from the target outwards: the Chamber of
+    # Primal Fire, then the Transfusion Chamber's marker 41245, the Observation Rooms' 41227, the Checkpoint's 41223
+    # and the entrance hall's 41219. Each is the pad towards the room listed before it, and that room's exit marker
+    # the pad it lands on, as in rule 1, which leaves them out: their quests name no teleporter, and the exit markers
+    # have the default radius.
+    chain = collections.defaultdict(set)    # (exit wl, door wl, room) -> directions
+    for did in sorted(qd):
+        es = entries(did)
+        for a, b in zip(es, es[1:]):
+            room, zb = a['worldZoneId'], b['worldZoneId']
+            root = next((z for z in CHAIN_ZONES if z in ancestors(room)), None)
+            door_wl, exit_wl = wl.get(b['worldLocation2Id']), wl.get(wz.get(room, {}).get('worldLocation2IdExit'))
+            if root is None or not zb or related(room, zb) or door_wl is None or exit_wl is None:
+                continue
+            if not CHAIN_ZONES[root][0] & direction_quests.get(did, set()):
+                continue
+            if zb not in ancestors(door_wl['worldZoneId']) or door_wl['worldId'] != exit_wl['worldId']:
+                continue
+            chain[(exit_wl['ID'], door_wl['ID'], room)].add(did)
+    for (exit_id, door_id, room), dids in sorted(chain.items()):
+        pairs.setdefault((exit_id, door_id), {
+            'rule': 'zone_chain', 'world': wl[door_id]['worldId'], 'door_wl': wl[door_id], 'exit_wl': wl[exit_id],
+            'interior': room, 'evidence': CHAIN_ZONES[next(z for z in CHAIN_ZONES if z in ancestors(room))][1],
+            'quests': set().union(*(direction_quests.get(d, set()) for d in dids)), 'directions': dids})
+
     # ---- rule 6: two floors whose directions point at each other's pad ---------------------------
     # A direction's first entry is the zone its target is in; each later entry tells a player in another zone where
     # to go next. Where the directions to a place on one floor send a player on the other floor to a captured pad on
@@ -534,6 +572,8 @@ def main():
         if p['rule'] == 'lab_in_zone':
             basis += (' The lab is a child zone of the zone its door stands in, which rule 1 leaves out; the door marker '
                       'stands on a captured pad (rule lab_in_zone).')
+        if p['rule'] == 'zone_chain':
+            basis += ' %s (rule zone_chain).' % p['evidence']
         if p.get('door_pad'):
             basis += (' The door marker stands on the captured pad unit Creature2 %d "%s", which makes it a door though no '
                       'objective of these directions names a teleporter.' % (p['door_pad'], c2[p['door_pad']]['description']))
@@ -1102,7 +1142,7 @@ def main():
     print('wrote %d teleporters (%s) to %s' % (len(records), dict(by_rule), args.out))
     for r in records:
         print(' ', r['id'], r['name'][:60], r['from']['world_id'], [round(v) for v in r['from']['position']], '->',
-              [round(v) for v in r['to']['position']], r['quests'])
+              [round(v) for v in r['to']['position']] if r.get('to') else None, r['quests'])
 
 
 if __name__ == '__main__':

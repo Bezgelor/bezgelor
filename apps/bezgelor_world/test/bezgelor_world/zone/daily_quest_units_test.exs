@@ -40,8 +40,15 @@ defmodule BezgelorWorld.Zone.DailyQuestUnitsTest do
     } do
       zone = gather_whims(id, 9687, 22, 65_425, [47_185, 47_186, 47_187, 47_188], @dominion)
 
-      # Sergeant Akida gives the quest and takes it in, at its receiver location.
-      assert [_] = creatures_of(zone, 65_409, location(47_588), 2.0)
+      # Sergeant Akida gives the quest and takes it in: one of him, beside the place of the Winterfest gate,
+      # whose base covers the quest's receiver location 47588 (designed_live_event_plugs.json, socket 2293).
+      assert [akida] = creatures_of(zone, 65_409, location(47_588), 40.0)
+      assert distance(akida.entity.position, {-3490.5, -884.964, -956.0}) <= 0.5
+
+      # Effigy Engineer Barnard, who takes 9737, stands on the paving beside the leg of the large silo that the
+      # decoration puts over his marker 47820 (1.9 m over the paving), not on its foot.
+      assert [barnard] = creatures_of(zone, 66_258, location(47_820), 10.0)
+      assert distance(barnard.entity.position, {-3490.586, -885.0, -1004.006}) <= 0.05
     end
   end
 

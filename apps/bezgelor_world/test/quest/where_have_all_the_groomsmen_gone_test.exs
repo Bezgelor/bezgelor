@@ -4,48 +4,34 @@ defmodule BezgelorWorld.Quest.WhereHaveAllTheGroomsmenGoneTest do
   groomsman is present and works"; the other three belong by the haystacks near the kurg pens, near a snow lopp, and
   with two fallen Granok women).
 
-  "Find $m(creature=24119)" (8307, count 4) names the four Lopp Groomsmen 24119-24122 by its TargetGroup 6249 and marks
-  Softsnow Meadows (WorldLocation2 44055, 170 m wide). Each groomsman is also the data of its own hidden step, "Find Lopp
-  Groomsman" (8239-8242), whose marker (WorldLocation2 17756-17759, 1 m wide) is his own place, 150 to 330 m from the
-  others. The generator put all four on a ring round the wide marker, in one cluster 23 m across away from every one of those
-  places; it now places a unit that one other step names alone on that step's point (`named_markers` in
-  tools/designed_spawns/generate.py).
+  Each groomsman is the data of his own hidden step, "Find Lopp Groomsman" (8239-8242), whose marker (WorldLocation2
+  17756-17759, 1 m wide) is his place, 150 to 330 m from the others. `BezgelorWorld.Scripts.LoppGroomsmen` stands them
+  there, one for each player on the quest; no copy of them stands there for everyone.
   """
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
   alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Scripts.LoppGroomsmen
 
-  @world 51
   # Groomsman => the marker of the hidden step that names him.
   @places %{24_119 => 17_756, 24_120 => 17_757, 24_121 => 17_758, 24_122 => 17_759}
 
-  test "each groomsman stands at the marker of his own hidden step" do
+  test "each groomsman stands at the marker of his own hidden step, facing as it does" do
     for {unit, location} <- @places do
       {:ok, m} = Store.get_world_location(location)
-      spawns = for s <- DesignedSpawns.for_world(@world), s.creature_id == unit, do: s
-      assert [%{position: [x, _y, z]}] = spawns, "groomsman #{unit} has one designed spawn"
+      {_index, {x, _y, z}, yaw} = LoppGroomsmen.groomsmen()[unit]
+      off = :math.sqrt((m.position0 - x) ** 2 + (m.position2 - z) ** 2)
 
-      off = :math.sqrt(sq(m.position0 - x) + sq(m.position2 - z))
-
-      # 24120's marker holds a captured Stinky Smell (31782) within a metre, so he stands 3 m aside.
-      assert off <= 3.5,
+      assert off <= 0.1,
              "groomsman #{unit} stands #{Float.round(off, 1)} m from WorldLocation2 #{location}"
+
+      assert_in_delta yaw, 2 * :math.atan2(m.facing1, m.facing3), 0.01
     end
   end
 
-  test "the four stand apart, not in one cluster" do
-    positions =
-      for {unit, _} <- @places,
-          %{creature_id: ^unit, position: [x, _, z]} <- DesignedSpawns.for_world(@world),
-          do: {x, z}
-
-    for {a, i} <- Enum.with_index(positions), {b, j} <- Enum.with_index(positions), i < j do
-      {ax, az} = a
-      {bx, bz} = b
-      assert :math.sqrt(sq(ax - bx) + sq(az - bz)) > 50.0
-    end
+  test "none of them stands there for everyone as well" do
+    units = [24_218, 25_644 | Map.keys(@places)]
+    assert for(s <- DesignedSpawns.for_world(51), s.creature_id in units, do: s.creature_id) == []
   end
-
-  defp sq(v), do: v * v
 end

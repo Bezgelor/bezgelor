@@ -31,12 +31,16 @@ bytes: id u16 +0x00, weight u16 +0x08, start u32 +0x0c, end u32 +0x10); +0x280/+
 kinds (8 bytes: kind u16, -, id u32); +0x290 the event count, +0x298 their times (u32), +0x2a0
 their kinds (u16 index).
 
-Output (one file, five row tables):
-  modelhits       ID = model number: `path`, `hits` = [[sequence, event, ms], ...] (ms > 0 only)
+Output (one file, six row tables):
+  modelhits       ID = model number: `path`, `hits` = [[sequence, event, ms], ...] (ms > 0 only), `plays` =
+                  the sequences of those spells the model has an animation for (a rifle's shot, 2HGun_Fire,
+                  hits as it starts: 0 ms, so it is not among the hits)
   displaymodels   ID = Creature2DisplayInfo: `model`, `weapon` (ByWeapon index, 0 = none)
   racemodels      ID = Race: `male`, `female` (model numbers)
   spellsequences  ID = Spell4 (rows with a timed effect type): `sequence`
   weaponsequences ID = ModelSequence: `weapons` = its ModelSequenceByWeapon ids for indexes 1-10
+  itemweapons     ID = ItemDisplay that is a weapon: `type` (Item2Type), `weapon` (ByWeapon index). A
+                  creature's Creature2 `itemIdDisplayItemRight` names one: what it holds
 Only models with at least one hit time are listed; a caster whose model is absent has no delay.
 """
 import argparse
@@ -171,6 +175,11 @@ def hit_times(seqs, events, fallback, sequences, event_ids):
     return hits
 
 
+def played(seqs, fallback, sequences):
+    """The sequences the model has an animation for, its own or one up the FallBackID chain."""
+    return [s for s in sorted(sequences) if resolve(seqs, fallback, s) is not None]
+
+
 def main(db_dir, index_path, out_dir):
     spells = table(db_dir, "Spell4")
     effects = table(db_dir, "Spell4Effects")
@@ -240,7 +249,7 @@ def main(db_dir, index_path, out_dir):
                 continue
             hits = hit_times(parsed[0], parsed[1], fallback, sequences, event_ids)
             if hits:
-                models[path] = hits
+                models[path] = (hits, played(parsed[0], fallback, sequences))
             if n % 500 == 0:
                 print("  %d/%d models read" % (n, len(wanted)), file=sys.stderr)
     finally:
@@ -248,7 +257,8 @@ def main(db_dir, index_path, out_dir):
 
     numbers = {path: i + 1 for i, path in enumerate(sorted(models))}
     out = {
-        "modelhits": [{"ID": numbers[p], "path": p, "hits": models[p]} for p in sorted(models)],
+        "modelhits": [{"ID": numbers[p], "path": p, "hits": models[p][0], "plays": models[p][1]}
+                      for p in sorted(models)],
         "displaymodels": [
             {"ID": d["ID"], "model": numbers[display_model(d)], "weapon": display_weapon(d)}
             for d in displays
@@ -261,6 +271,8 @@ def main(db_dir, index_path, out_dir):
         ],
         "spellsequences": [{"ID": k, "sequence": v} for k, v in sorted(spell_sequences.items())],
         "weaponsequences": [{"ID": k, "weapons": v} for k, v in sorted(weapon_sequences.items())],
+        "itemweapons": [{"ID": k, "type": t, "weapon": WEAPON_KIND[t]}
+                        for k, t in sorted(item_displays.items()) if t in WEAPON_KIND],
     }
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "ModelEvents.json"), "w", encoding="utf-8") as f:

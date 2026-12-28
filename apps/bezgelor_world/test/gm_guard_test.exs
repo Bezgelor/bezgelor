@@ -58,7 +58,15 @@ defmodule BezgelorWorld.GmGuardTest do
     test "dev starts, as before, and logs one warning" do
       Application.put_env(:bezgelor_world, :config_env, :dev)
       Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
-      log = capture_log([level: :warning], fn -> assert :ok = GmGuard.enforce!() end)
+
+      # The guard logs in the caller. Other processes can warn during the same capture.
+      log =
+        [level: :warning, metadata: [:pid], format: "\x1e$metadata[$level] $message"]
+        |> capture_log(fn -> assert :ok = GmGuard.enforce!() end)
+        |> String.split("\x1e", trim: true)
+        |> Enum.filter(&String.starts_with?(&1, "pid=#{:erlang.pid_to_list(self())} "))
+        |> Enum.join("\n")
+
       assert log =~ "gm_commands_for_all is on"
       assert length(Regex.scan(~r/\[warning\]/, log)) == 1
     end

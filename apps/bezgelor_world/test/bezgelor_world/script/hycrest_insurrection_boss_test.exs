@@ -100,9 +100,11 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionBossTest do
       assert eventually(fn -> Enum.count(spawned_ids(zone), &(&1 == 17_964)) >= 2 end, 3_000)
     end
 
-    test "the ambush variant leaves at 20% health: untouchable, the map script is told, and he is gone" do
+    test "the ambush variant leaves at half his health: untouchable, the map script is told, and he is gone" do
       {zone, player, guid} = fight(48_373, fast(spec_for(48_373), only: ["Onslaught"])) |> pull()
-      health_pct(zone, guid, player, 19)
+      health_pct(zone, guid, player, 55)
+      refute "arsenax_left" in map_signals(zone)
+      health_pct(zone, guid, player, 49)
       assert eventually(fn -> "arsenax_left" in map_signals(zone) end, 3_000)
       assert Instance.get_creature(zone, guid).script_flags |> Map.get(:invulnerable, false)
       assert eventually(fn -> creatures_of(zone, 48_373, @boss_at, 50.0) |> Enum.filter(&(&1.ai.state != :dead)) == [] end, 6_000), "he did not leave"
@@ -181,13 +183,13 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionBossTest do
       end
     end
 
-    test "at 66% and 33% Suppressionbots and a Forcefield Lever appear" do
+    test "fights alone, without a second phase (retail video)" do
       {zone, player, guid} = fight(50_758, fast(spec_for(50_758), only: ["Drop-Off"], first: 3_600_000)) |> pull()
-      refute 53_908 in spawned_ids(zone)
       health_pct(zone, guid, player, 60)
-      assert eventually(fn -> Enum.count(spawned_ids(zone), &(&1 == 53_908)) >= 3 and 50_775 in spawned_ids(zone) end, 3_000)
       health_pct(zone, guid, player, 30)
-      assert eventually(fn -> Enum.count(spawned_ids(zone), &(&1 == 53_908)) >= 6 end, 3_000)
+      Process.sleep(500)
+      refute 53_908 in spawned_ids(zone)
+      refute 50_775 in spawned_ids(zone)
     end
   end
 

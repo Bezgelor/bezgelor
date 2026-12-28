@@ -165,8 +165,8 @@ group_size    {max, source, basis}                     (instanced kinds)
 lockout       {period: none | daily | weekly, source, basis}
 spawn_source  "world_spawns" when the creatures come from the world's capture
               (creature_spawns.json, NF world DB) instead of spawns[]
-entrances[]   kind (start | open_world_portal | exit_portal), label, world_id,
-              position [x,y,z], yaw, world_location_id?, creature_id?,
+entrances[]   kind (start | open_world_portal | exit_portal | housing_portal), label, world_id,
+              position [x,y,z] (none: housing_portal), yaw, world_location_id?, creature_id?,
               instance_portal_id?, spawned_by?, source, basis
 spawns[]      id, label, creature_id {normal, veteran?}, position, yaw, role
               (boss | miniboss | add | helper | flavour | object | portal),

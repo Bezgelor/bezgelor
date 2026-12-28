@@ -304,6 +304,56 @@ defmodule BezgelorDb.InventoryTest do
       assert [%{id: ^id, quantity: 1}] = Inventory.get_items(character.id)
     end
 
+    # A plan is made from a character's inventory as it was read. A row that has another owner by the time
+    # the plan is written (a trade committed in between) is not that character's to change.
+    test "a change planned for an item that now belongs to another character is refused and changes nothing",
+         %{character: character} do
+      {_account, other} = account_with_character()
+
+      plans = [
+        fn item -> [{:place, item, :bank, 3}] end,
+        fn item -> [{:quantity, item, 1}] end,
+        fn item -> [{:max_stack, item, 30}] end,
+        fn item -> [{:durability, item, 40}] end,
+        fn item -> [{:attrs, item, %{charges: 3}}] end,
+        fn item -> [{:delete, item}] end,
+        # a split: the rest of the stack must not appear either
+        fn item ->
+          [
+            {:quantity, item, 1},
+            {:insert,
+             %{character_id: character.id, item_id: 3, slot: 1, quantity: 4, max_stack: 20}}
+          ]
+        end
+      ]
+
+      for plan <- plans do
+        item = insert!(character, %{item_id: 3, slot: 0, quantity: 5, max_stack: 20})
+
+        traded = item |> Ecto.Changeset.change(character_id: other.id) |> Repo.update!()
+
+        assert {:error, :stale_item} = Inventory.apply_changes(plan.(item))
+        assert Repo.get!(BezgelorDb.Schema.InventoryItem, item.id) == traded
+        assert Inventory.get_items(character.id) == []
+
+        Repo.delete!(traded)
+      end
+    end
+
+    test "a change planned for an item that is gone is refused", %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 5, max_stack: 20})
+      Repo.delete!(item)
+
+      for change <- [
+            {:place, item, :bank, 3},
+            {:quantity, item, 1},
+            {:durability, item, 40},
+            {:delete, item}
+          ] do
+        assert {:error, :stale_item} = Inventory.apply_changes([change])
+      end
+    end
+
     test "money maps currency columns to CurrencyType ids", %{character: character} do
       assert Inventory.money(character.id) == %{}
       {:ok, _} = Inventory.modify_currency(character.id, :gold, 1234)

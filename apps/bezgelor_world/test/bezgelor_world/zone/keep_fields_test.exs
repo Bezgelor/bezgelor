@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Zone.KeepFieldsTest do
   @moduledoc """
   The zone's `units_near_where` hands a telegraph's `keep?` a light unit (`Unit.light_from_creature/2`,
-  `Unit.light_from_player/1`): only `guid`, `position`, `hit_radius` and `field_unit?`. A `keep?` that read any
+  `Unit.light_from_player/1`): only `guid`, `position`, `hit_radius` and `field_unit?`, and `spawn_def` for a unit that is there for one
+  player alone. A `keep?` that read any
   other field would get nil (or its default) there and keep the wrong units without a sound. So the real
   `keep?` closures, from `Spell.Caster`'s target selection and from `Instance.trap_foe/5`, are run against the
   light units with each other field of the whole unit added, at several values: the answer must not change.
@@ -15,7 +16,7 @@ defmodule BezgelorWorld.Zone.KeepFieldsTest do
   # Warrior Kick (Spell4Base 38017): a 7-unit cone in front of the caster, with a Damage effect.
   @kick 38017
   @centre {100.0, 0.0, 100.0}
-  @light_fields [:guid, :position, :hit_radius, :field_unit?]
+  @light_fields [:guid, :position, :hit_radius, :field_unit?, :spawn_def]
 
   # Players round the centre: {guid, faction, distance, angle}. Exile (166) and Dominion (167).
   @players [

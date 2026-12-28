@@ -2034,6 +2034,15 @@
      "reason": "Infestation: after the medical supplies (230) the script runs the quake, the parasites and the dark, and on veteran activates the medbay attack (4698); on normal it opens the door at once (guess)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{:public_event, :activate, @event, 980}",
+     "ids": [
+      980
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: the last step, \"Deactivate the Caretaker using the Eldan Control Panel\" (980, type 3, ActivateTargetGroup) of event 245, is activated by the script once the second Purifier is down; the order of the steps is a phase of the script that no column of the row holds."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/auto_mania.ex",
      "match": "@displays 4568",
      "ids": [
@@ -3393,7 +3402,7 @@
       1778
      ],
      "issue": "#1563",
-     "reason": "The Water and Air trial requires both sets of cores."
+     "reason": "The Water and Air trial opens with the mainframe, beside the Earth and Fire trial: the player chooses which comes first."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
@@ -3411,7 +3420,7 @@
       1750
      ],
      "issue": "#1563",
-     "reason": "The Life trial starts after the player survives the Water and Air encounter."
+     "reason": "The Life trial starts after both trials: both sets of cores and the survived Water and Air encounter."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/opening_doors.ex",
@@ -3450,6 +3459,36 @@
      "reason": "Infestation: the rescue (1006) succeeds when all six breaches are sealed with nobody lost; the count is the script's."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "defp event_start(:mark_2), do: [{:public_event, :activate, @event, 4682}]",
+     "ids": [
+      4682
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: the second \"Listen to the Security Avatar\" step (4682, type 5) of event 245 is activated by the script when Mark II walks out; which of the two listen steps runs when is a phase of the script that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{:public_event, :activate, @event, 4681}",
+     "ids": [
+      4681
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: the first \"Listen to the Security Avatar\" step (4681, type 5) of event 245 is activated by the script when Mark I walks out; which of the two listen steps runs when is a phase of the script that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{listen, kill} = if phase == :mark_1, do: {4681, 978}, else: {4682, 979}",
+     "ids": [
+      4681,
+      978,
+      4682,
+      979
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: the script pairs each \"Listen to the Security Avatar\" step (4681, 4682, type 5) with the Purifier step that follows it (978, 979, type 8) of event 245; which pair belongs to which Mark is a phase of the script that no column of the row holds."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
      "match": "@plushies 4485",
      "ids": [
@@ -3466,6 +3505,15 @@
      ],
      "issue": "bez-29nn",
      "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4608 (type 5, count 1, 240 s) is the station's gating goal; the script reads and closes it by id. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/bargain_basement.ex",
+     "match": "@gather 4609",
+     "ids": [
+      4609
+     ],
+     "issue": "bez-29nn",
+     "reason": "The Bargain Basement station of the SuperMall (event 679): objective 4609 is the station's gather step; the script plays the announcer's line when it opens. The data gives no way to know that this id is the one the script means."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
@@ -3486,6 +3534,60 @@
      ],
      "issue": "bez-3hdq",
      "reason": "The Ferris Wheel station of the SuperMall (event 679): objectives 4566 (the capture step) and 4488, 4489 (its optional objectives) are the ones the script opens when the group has gathered. The data gives no way to know that these ids are the ones the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex",
+     "match": "@gather 4567",
+     "ids": [
+      4567
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4567 is the station's gather step; the slank script reads it to know when the group has gathered. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex",
+     "match": "@captures 4566",
+     "ids": [
+      4566
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4566 is the station's capture step; the slank script counts the catches towards it. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_slanks.ex",
+     "match": "@nest_goal 4488",
+     "ids": [
+      4488
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4488 is the station's nest objective; once it has ended, won or lost, the slank script puts the missing slanks back while the captures are open. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@captures 4566",
+     "ids": [
+      4566
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4566 is the station's capture step; the wheel script reads its progress. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@nests 4488",
+     "ids": [
+      4488
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4488 is the station's nest objective; the wheel script advances it when a nest is pressed. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/ferris_wheel.ex",
+     "match": "@mall_slank 4489",
+     "ids": [
+      4489
+     ],
+     "issue": "bez-3hdq",
+     "reason": "The Ferris Wheel station of the SuperMall (event 679): objective 4489 is the station's mall slank objective; the wheel script advances it when one is caught. The data gives no way to know that this id is the one the script means."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/winterfest/shop_till_you_drop.ex",
@@ -4186,6 +4288,24 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's raiders' leader (4700, type 8, KillEventObjectiveUnit) is the camp's last veteran step: a normal run's retail tracker skips the camp, so the script completes it as it opens. Nothing in the row says which difficulty it is for, so the script names it by id."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{:public_event, :advance, @event, 978, 1}",
+     "ids": [
+      978
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: \"Eliminate the avatar's Purifier\" (978, type 8, KillEventObjectiveUnit) of event 245 is credited by the script when the Purifier it spawned dies; which Purifier belongs to which step is a phase of the script that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/exo_lab_14_purifiers.ex",
+     "match": "{:public_event, :advance, @event, 979, 1}",
+     "ids": [
+      979
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14: \"Eliminate the avatar's second Purifier\" (979, type 8, KillEventObjectiveUnit) of event 245 is credited by the script when the Purifier it spawned dies; which Purifier belongs to which step is a phase of the script that no column of the row holds."
     }
    ],
    "next_experiment": "",

@@ -75,6 +75,15 @@ def _near_path(mesh, points, body):
     return False
 
 
+class UncertainRotation(ValueError):
+    """An object whose rotation can be read in two ways, and that may reach the box. It lies in the sphere of
+    `radius` round `center` in either reading."""
+
+    def __init__(self, center, radius):
+        super().__init__("uncertain rotation near walk")
+        self.center, self.radius = center, radius
+
+
 def _nearby_mesh(mesh, transforms, lower, upper):
     """Exclude distant objects even when an unnormalized rotation is ambiguous."""
     if not len(mesh):
@@ -96,7 +105,7 @@ def _nearby_mesh(mesh, transforms, lower, upper):
             radius *= scale * (abs(1 - norm) + norm)
         if (center + radius < lower).any() or (center - radius > upper).any():
             return np.empty((0, 3, 3))
-        raise ValueError("uncertain rotation near walk")
+        raise UncertainRotation(center, radius)
     return _crop(placed(mesh, transforms), lower, upper)
 
 

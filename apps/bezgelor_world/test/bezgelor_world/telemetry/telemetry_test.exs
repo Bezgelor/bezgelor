@@ -16,6 +16,8 @@ defmodule BezgelorWorld.TelemetryTest do
   @first_tick_ms 30_000
 
   setup do
+    # A sample lists every running zone: those of earlier tests go first, then their statistics.
+    BezgelorWorld.TestHelpers.stop_all_instances()
     Store.reset()
     :ok
   end
@@ -326,20 +328,36 @@ defmodule BezgelorWorld.TelemetryTest do
     end
 
     test "samples go into a history and counter rates are differences" do
+      # The store takes a sample of its own on a timer, and one may fall before, between or after the test's own
+      # two. A sample is keyed by its millisecond, so each of these waits a few ms to stand apart from the next.
+      periodic = fn ->
+        _ = Store.sample_now()
+        Process.sleep(5)
+      end
+
+      periodic.()
       first = Store.sample_now()
       assert %{counters: %{logins: 0}, zones: [], vm: %{processes: p}} = first
       assert p > 0
 
       Process.sleep(20)
+      periodic.()
       :telemetry.execute([:bezgelor, :script, :error], %{count: 1}, %{})
       :telemetry.execute([:bezgelor, :script, :error], %{count: 1}, %{})
       second = Store.sample_now()
+      Process.sleep(5)
+      periodic.()
 
+      # Look for the test's own two samples among the others.
       history = Store.history(10)
-      assert [^first, ^second] = history
-      assert Store.latest() == second
+      assert first in history and second in history
+      from_first = Enum.drop_while(history, &(&1 != first))
+      assert second in from_first, "the second sample comes after the first"
+      mine = Enum.take(from_first, Enum.find_index(from_first, &(&1 == second)) + 1)
+      assert length(mine) >= 3, "the sample between them is in the history"
+      assert Store.latest().at >= second.at
 
-      rate = Store.rate_per_minute(history, :script_errors)
+      rate = Store.rate_per_minute(mine, :script_errors)
       # 2 errors over (second.at - first.at) ms
       assert_in_delta rate, 2 * 60_000 / (second.at - first.at), 0.001
       assert Store.rate_per_minute([first], :script_errors) == nil

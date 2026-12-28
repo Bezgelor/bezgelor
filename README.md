@@ -3,7 +3,8 @@
 Bezgelor is a community server for WildStar, the MMORPG that NCSOFT shut down on 28 November 2018. It is written in
 [Elixir](docs/community/why-elixir.md) and runs on the Erlang virtual machine (OTP). The goal is to be as close to
 retail WildStar as the surviving evidence allows. Where that evidence runs out, the code and the docs say so and
-label the guess. This repository is published on the anniversary of the shutdown.
+label the guess. Release 1.0 came out on 28 November 2026, eight years to the day after the shutdown; what each release
+since then changed is in the [release notes](docs/players/release-notes.md).
 
 Bezgelor is built on the work of the [NexusForever](https://github.com/NexusForever/NexusForever) project (C#).
 Its message models, names and captured world data are the foundation of this server. We are grateful to its
@@ -20,7 +21,7 @@ Website: [bezgelor.com](https://bezgelor.com).
 >   this project downloads it. The server needs data extracted from that copy to run.
 > * The server's data falls into three kinds: tables extracted from a client you own (not in the public
 >   repository), captured world data from the NexusForever project, and data we designed or derived. Each generated
->   record is labelled *reference*, *derived* or *guess*, with its basis ([provenance](docs/design/provenance.md)).
+>   record is labeled *reference*, *derived*, or *guess*, with its basis ([provenance](docs/design/provenance.md)).
 > * **Bezgelor is an unofficial fan project.** It is not affiliated with or endorsed by NCSOFT or Carbine Studios.
 >   WildStar is a trademark of NCSOFT.
 
@@ -36,8 +37,8 @@ not a level cap.
 | Levels 1 and 2 (new player experience) | Validated | Short runs of a new level 1 character of every class and faction, up to level 3 |
 | Levels 3 to 15 | Validated; released as 1.0 | All six classes on both factions reach level 15. Each of the twelve routes (class and faction) reached level 15 in a confirming run within an eight-hour budget (newest round: 4 November 2026) |
 | Levels 16 to 30 | Levels validated; band in progress | All six classes on both factions reached every level, in runs of five levels each (15 to 20, 20 to 25, 25 to 30) |
-| Instances of levels 16 to 30 | Five simulated, two partly tested | Seven instances (dungeons, adventures and expeditions), each played through by a group of five test characters over the wire; boss abilities are tested by simulation only |
-| Levels 31 to 50 | Not yet tested | |
+| Instances of levels 16 to 30 | Three played through, two simulated, two in progress | Seven instances (dungeons, adventures, and expeditions), each run by a group of five test characters over the wire; boss abilities are tested by simulation only. As of release 1.2.11, players have finished Stormtalon's Lair, the Ruins of Kel Voreth, and Infestation on the live server, and Protogames Academy and They Came from Fragment Zero! of the band below |
+| Levels 31 to 50 | Levels untested; four instances simulated, three in progress | Headless group tests and encounter simulations of Skullcano, the Sanctuary of the Swordmaiden, Crimelords of Whitevale and the Malgrave Trail; three expeditions are partly tested |
 | Level 50 raids, dungeons and world bosses | Simulated | Headless group tests and encounter simulations; level 50 characters, gear and attunement are not validated |
 | PvP | In progress | Duels validated; battlegrounds and the Slaughterdome arena play over the wire; rated play is not built |
 
@@ -48,16 +49,23 @@ after the levelling and confirming-run conditions were met and the maintainers s
 No zone is rated Complete yet. Known gaps, from the [roadmap](https://bezgelor.com/community/docs/roadmap) and the
 [fidelity map](docs/community/fidelity-map.md):
 
-* Farside has no spawn data: the client has its 270 quests, but only one world boss is placed. The level 50 zones
-  have no spawn data either.
+* Farside and three of the level 50 zones are built from the places where players recorded creatures in retail, and no
+  test character has levelled through them yet. Arcterra has no recorded creature positions.
 * Instance boss abilities are tested by simulation only. Boss loot, wipes and deaths are not yet tested over the wire.
 * Many open-world creatures cast abilities in a fight, on timing we chose. Abilities that would hit with no warning
   are not cast yet, and this has not been tested in the game client.
-* Of the 115 open-world public events the client places in the zones of levels 1 to 15, the server runs 18.
-* 18 quests on the level 1 to 15 path have been attempted by test characters and none has completed them (Exile 7,
-  Dominion 11). Quest audits for levels 16 to 30 still fail some quests, and no class has head armour at levels 16
-  to 22.
-* AMP effects that rewrite other spells' numbers are not applied yet.
+* The server runs 69 of the 115 open-world events the client places in its zones.
+* 16 quests on the level 1 to 15 path have been attempted by test characters and none has completed them (Exile 7,
+  Dominion 9; runs up to 4 November 2026). Quest audits for levels 16 to 30 still fail some quests, and no class has
+  head armor at levels 16 to 22.
+* Not built as of release 1.2.11: community plots, warplots, the second arena, the battleground Daggerstone Pass, rated
+  PvP, contracts, Riot in the Void, and Coldblood Citadel. Some housing plugs are still scenery.
+* The effects of AMPs are applied, among them those that change another ability and those that act during a fight; a
+  few AMPs still have no effect.
+
+Beyond leveling and instances, release 1.2.11 has housing with working plugs and decor, gathering and crafting, the
+store and daily rewards, groups, guilds, and whispers across the factions, world bosses on a schedule, and Winterfest
+(16 December 2026 through 1 January 2027). The fidelity map rates most of them.
 
 The live pages are rebuilt from the published test reports:
 [roadmap](https://bezgelor.com/community/docs/roadmap),
@@ -79,7 +87,7 @@ account.
 | Windows | Supported | [download page](https://bezgelor.com/download) |
 | Linux (Proton) | In testing: tested on Arch Linux with Intel graphics | [Linux client guide](docs/community/linux-client.md) |
 | Steam Deck | Untested | [Steam Deck guide](docs/community/steam-deck.md) |
-| macOS (Wine) | Untested | [macOS guide](docs/community/macos.md) |
+| macOS (Wine) | In testing: tested on an Apple M2 Pro with macOS 27.2 | [macOS guide](docs/community/macos.md) |
 
 *Supported* means fully tested. *In testing* means it works on the configurations listed and more reports are
 wanted. *Untested* means it has not yet been run.
@@ -114,7 +122,8 @@ http://localhost:4000/dev/mailbox (signing in needs a verified email). If client
 `WORLD_PUBLIC_ADDRESS` to this machine's IPv4 address before `setup.sh`; the realm list is seeded with it. The server
 reads the extracted data from `~/.local/share/bezgelor/data`, or from `BEZGELOR_DATA_DIR`. Add `--terrain` to the
 extraction to write the terrain heights and zone maps as well (read from `~/.local/share/bezgelor/terrain`, or from
-`BEZGELOR_TERRAIN_DIR`); without them the server runs, with no ground heights to check positions against. The output is
+`BEZGELOR_TERRAIN_DIR`); without them the server runs, with no ground heights to check positions against. The floors of buildings are a
+further, optional step ([tools/extract](tools/extract/README.md#floors-of-buildings)). The output is
 the game's own data, so keep it as you keep the client. The extractor's options are in
 [tools/extract](tools/extract/README.md).
 
@@ -151,7 +160,7 @@ make an account an administrator. Deployment scripts are in `deploy/` ([docs/dep
 
 * `tools/`: the extractors that read your own client (`tools/extract`, `tools/tbl_extractor`, `tools/terrain`),
   the generators for the community pages (`tools/community`, `tools/day_one`), and `tools/botkit`, a Python library
-  for bots that play through the real protocol (MIT licence).
+  for bots that play through the real protocol (MIT license).
 * `addons/BezgelorFieldKit`: the Field Kit add-on ([guide](docs/players/field-kit.md)).
 * `docs/`: the community pages (`docs/community`), the player help pages (`docs/players`), design notes and
   research. The [architecture walkthrough](docs/community/architecture/README.md) explains how the server fits
@@ -188,6 +197,39 @@ the terrain files, the archived third-party pages, the client oracle) are skippe
 needs and the command that makes it. Every app except `bezgelor_world` finishes in about a minute; the world suite
 takes several minutes. [AGENTS.md](AGENTS.md) has the full details.
 
+**Tip: hear when a test run is finished.** The world suite takes minutes, so let the shell play a sound when a
+command ends: one sound for success, another for failure. On WSL this plays the Windows system sounds. The setup
+is done once, in your WSL (bash) terminal:
+
+1. Open your bash config: `nano ~/.bashrc`. It is a plain text file that bash reads each time a terminal starts.
+2. Scroll to the very end and paste this function there. It reads the exit code of the previous command (`$?`:
+   0 means success), picks a sound file and plays it through Windows PowerShell:
+
+   ```bash
+   ready() {
+     local rc=$?
+     local wav=tada.wav
+     [ $rc -ne 0 ] && wav="Windows Critical Stop.wav"
+     powershell.exe -NoProfile -c "(New-Object Media.SoundPlayer 'C:\\Windows\\Media\\$wav').PlaySync()" >/dev/null 2>&1
+     return $rc
+   }
+   ```
+
+3. Save and leave nano (`Ctrl+O`, `Enter`, `Ctrl+X`).
+4. Terminals that are already open do not know the function yet. Load it there with `source ~/.bashrc`. New
+   terminals load it by themselves.
+5. Check it: `true; ready` plays the success sound, `false; ready` the failure sound. If you get
+   `ready: command not found`, step 2 or 4 was missed.
+
+Then end a long command with `; ready` (a semicolon, not `&&`, so a failing run plays the failure sound too):
+
+```bash
+cd apps/bezgelor_world && mix test; ready
+```
+
+Any `.wav` in `C:\Windows\Media` works: change the two file names. Without WSL, replace the `powershell.exe` line
+with `paplay`, `afplay` or `aplay` and the path of a sound file.
+
 ## Contributing and reporting bugs
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It covers the tests, the conventions, release notes and how to cite
@@ -201,11 +243,11 @@ thanks the people whose work is in the project.
 * **On GitHub:** open an [issue](https://github.com/jrimmer/bezgelor/issues) with what you did, what you expected
   and what happened. Name the character, zone or quest if you can.
 
-## Licence and credits
+## License and credits
 
 The code is licensed under the [GNU Affero General Public License v3.0](LICENSE); see also [NOTICE](NOTICE). If you
-run a modified version of the server for other people, the licence requires you to make its source available to
-them. The [`tools/botkit`](tools/botkit/LICENSE) library is licensed under the MIT licence.
+run a modified version of the server for other people, the license requires you to make its source available to
+them. The [`tools/botkit`](tools/botkit/LICENSE) library is licensed under the MIT license.
 
 Bezgelor is built on the work of the [NexusForever](https://github.com/NexusForever/NexusForever) project and its
 contributors (AGPL-3.0). The game data the server needs from the client is not distributed here: each operator
@@ -213,6 +255,9 @@ extracts it from their own copy of the client.
 
 With thanks to [Jabbithole](http://www.jabbithole.com) and everyone who contributed to it: much of what the vendors
 sell, and most of the abilities creatures cast, come from the lists its contributors collected from the retail game.
+
+With thanks to [Datacube](https://datacube.nexus), where many places and abilities of creatures in dungeons and
+expeditions were looked up.
 
 WildStar is a trademark of NCSOFT. Bezgelor is an unofficial fan project and is not affiliated with or endorsed by
 NCSOFT or Carbine Studios.

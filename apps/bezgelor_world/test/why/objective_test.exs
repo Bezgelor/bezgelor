@@ -57,7 +57,200 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
   defp first_step(result), do: hd(result.objectives)
 
+  defp creature_name(id) do
+    {:ok, %{name: name}} = BezgelorData.get_creature_with_name(id)
+    String.trim(name)
+  end
+
+  # What the text says of who or what starts a holdout: the first words when it is the quest's first step.
+  defp starts_text({:use, _creature}), do: ~r/Using .+ starts them\.|They come once you have used .+\./
+  defp starts_text({:talk, _creature}), do: ~r/Talking to .+ starts them\.|They come once you have talked to .+\./
+  defp starts_text(_accepted_or_step), do: nil
+
+  test "the quiz of On Record, whose script owns the step, says to talk to the Formbot and answer" do
+    {:ok, result} = Objective.explain(7419, 1, snap(%{log: in_progress(7419)}))
+
+    counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
+    assert counts =~ "Talk to the Protostar Formbot and answer its question"
+    refute counts =~ "I can't tell"
+  end
+
+  test "the ride of On to Sylvan Glade, whose script owns the step, says to answer the dealer yes" do
+    {:ok, result} = Objective.explain(7006, 0, snap(%{log: in_progress(7006)}))
+    counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
+    assert counts =~ "Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes"
+    refute counts =~ "I can't tell"
+  end
+
+  test "Buried Shinies! Exploding Mines! says that the treasure counts and not the dig" do
+    {:ok, result} = Objective.explain(7149, 0, snap(%{log: in_progress(7149)}))
+    counts = inspect(first_step(result), printable_limit: :infinity)
+    assert counts =~ "take the Darkspur Treasure"
+    refute counts =~ "when you defeat: Dirt Pile"
+  end
+
+  test "a step that a use alone does names what to use, and says that a kill of the others does not count" do
+    say = fn quest ->
+      {:ok, result} = Objective.explain(quest, 0, snap(%{log: in_progress(quest)}))
+      inspect(first_step(result), printable_limit: :infinity)
+    end
+
+    for {quest, use, kill} <- [
+          {5324, "Osun Chains", "Vishal-Thun Soul Slaver"},
+          {8059, "Dead Corrupted Cankertail", "Corrupted Cankertail"}
+        ] do
+      text = say.(quest)
+      assert text =~ ~r/It counts when you use: [^.]*#{use}[^.]*\. Killing does not count: [^.]*#{kill}/
+      refute text =~ "talk to"
+    end
+  end
+
+  test "the song of Darkspur Karaoke, whose script owns the step, says what to use and when it counts" do
+    {:ok, result} = Objective.explain(7154, 0, snap(%{log: in_progress(7154)}))
+    assert result.answer == :nothing_wrong
+    counts = inspect(first_step(result), printable_limit: :infinity)
+    assert counts =~ "Darkspur Microphone"
+    refute counts =~ "I can't tell"
+  end
+
+  test "the step of somebody eaten says what to defeat, though its script owns it" do
+    for {quest, step, objectives, beast, which} <- [
+          {7964, 0, [0, 3], 48_126, "fifteenth"},
+          {8044, 0, [0, 3], 48_126, "fifteenth"},
+          {3297, 1, [250, 0], 61_490, "fourth"}
+        ] do
+      log = QuestLog.new([%{id: quest, state: 1, flags: 0, objectives: objectives, reset: nil}])
+      {:ok, result} = Objective.explain(quest, step, snap(%{log: log}))
+      refute inspect(result, printable_limit: :infinity) =~ "I can't tell", "#{quest}"
+      assert first_step(result).counts =~ which, "#{quest}"
+
+      ids = Objective.creature_ids(quest, step)
+      assert beast in ids, "#{quest}"
+      # (the Irontusk 61492 is in the group and stands nowhere)
+      assert ids -- Map.keys(BezgelorWorld.TeleportShortcuts.spawn_worlds(ids)) == [], "#{quest}"
+    end
+
+    # The hidden tally of "Eaten!" counts each mammodin the same.
+    log = QuestLog.new([%{id: 3297, state: 1, flags: 0, objectives: [250, 0], reset: nil}])
+    {:ok, tally} = Objective.explain(3297, 0, snap(%{log: log}))
+    refute inspect(tally, printable_limit: :infinity) =~ "tougher enemies"
+  end
+
+  test "the round-up of Rowsdower at Stake counts the wild Rowsdower, not the ones its ability refuses" do
+    {:ok, result} = Objective.explain(7000, 0, snap(%{log: in_progress(7000)}))
+    assert first_step(result).counts == "It counts when you use: Rowsdower."
+  end
+
+  test "the ritual of The Calmwater Ritual says to stay in the circle" do
+    log = QuestLog.new([%{id: 5853, state: 1, flags: 0, objectives: [5, 3, 0], reset: nil}])
+    {:ok, result} = Objective.explain(5853, 2, snap(%{log: log}))
+    text = inspect(result, printable_limit: :infinity)
+    assert text =~ "Stay in the ritual circle"
+    refute text =~ "I can't tell from the game data"
+  end
+
+  test "a step that is a holdout says that its waves count" do
+    for holdout <- BezgelorData.QuestHoldouts.all() do
+      {:ok, info} = Info.get(holdout.quest_id)
+      step = Enum.find_index(info.objectives, &(&1.id == holdout.objective_id))
+
+      {:ok, result} =
+        Objective.explain(holdout.quest_id, step, snap(%{log: in_progress(holdout.quest_id)}))
+
+      assert result.answer == :nothing_wrong, holdout.name
+      # (a timed one is won when its time is up, not when its waves are dead)
+      counts_on =
+        if BezgelorWorld.Path.Holdout.timed?(holdout),
+          do: "the time is up in the fight against the waves of attackers",
+          else: "defeat the waves of attackers"
+
+      assert inspect(first_step(result)) =~ counts_on, holdout.name
+
+      # (standing at the place starts nothing before that: the text names who or what does)
+      counts = inspect(first_step(result), printable_limit: :infinity)
+      assert counts =~ "Using Enemy Ground starts them" == (holdout.quest_id == 7404), holdout.name
+
+      # (nor at a stone, whose use is the step: the text names it, and where it is)
+      stone = holdout.quest_id == 6618 && creature_name(BezgelorData.QuestHoldouts.starter(holdout))
+      assert !stone or counts =~ "Using #{stone} starts them", holdout.name
+      assert !stone or Enum.map(first_step(result).units, & &1.name) == [stone], holdout.name
+
+      # (standing at the crystals starts nothing: no step of the quest is done by using them)
+      if holdout.objective_id in [5_281, 16_622, 18_275, 16_595, 18_186],
+        do: assert(counts =~ ~r/Using .+ starts them/, holdout.name)
+
+      starts =
+        case holdout.objective_id do
+          5281 -> "Using Chronicler Holt starts them."
+          6751 -> "They come once you have used Exo-Lab Door Control Console 1."
+          6852 -> "They come once you have used Exo-Lab Door Control Console 2."
+          7260 -> nil
+          8314 -> "They come once you have used Plagued Hycrest Guard."
+          12_725 -> "They come once you have talked to Alchemist Polovic."
+          12_928 -> "They come once you have used Chernobog's Last Charge."
+          _ -> starts_text(holdout.start)
+        end
+
+      if starts,
+        do: assert(counts =~ starts, "#{holdout.name}: #{counts}"),
+        else: refute(counts =~ ~r/starts them|They come once/, holdout.name)
+
+      assert counts =~ "Talking to Assistant Jr. Field Marketing Agent starts them" == (holdout.quest_id == 7166),
+             holdout.name
+
+      # (the map marks the entrance of the Exo-Lab, 160 m above the consoles, and nothing for "Terminated!")
+      place =
+        case holdout.objective_id do
+          6751 -> "at Exo-Lab Door Control Console 1."
+          6852 -> "at Exo-Lab Door Control Console 2."
+          8494 -> "at Eldan Power Controller."
+          _ when stone != false -> "at #{stone}."
+          16_341 -> "at Altar Focus."
+          # (the last of the four journals, not the device's areas the step marks)
+          id when id in [18_396, 18_400] -> "at #{creature_name(63_334)}."
+          id when id in [13_973, 14_619] -> "at Luring Flare."
+          id when id in [13_816, 13_818, 13_819, 13_820] -> "at Rations Flare."
+          id when id in [15_320, 16_210] -> "at Platform Control Panel."
+          _ -> "at the place marked on your map."
+        end
+
+      assert counts =~ place, holdout.name
+    end
+  end
+
+  test "the step the player sees while hidden ones are the holdouts says so too" do
+    {:ok, result} = Objective.explain(7443, 0, snap(%{log: in_progress(7443)}))
+    assert first_step(result).counts =~ "when you defeat the waves of attackers at Rations Flare. Using Rations Flare starts them."
+  end
+
+  test "a stop of a quest's companion that its place does says so" do
+    {:ok, result} = Objective.explain(9176, 3, snap(%{log: in_progress(9176)}))
+    assert first_step(result).counts =~ "when you reach the place marked on your map"
+  end
+
+  test "a step that may not happen says so, and not that it finishes by itself" do
+    # Get Along Little Dawngrazer 7191: the hidden step 17905.
+    {:ok, result} = Objective.explain(7191, 1, snap(%{log: in_progress(7191)}))
+    assert ["It may happen" <> _] = first_step(result).waiting
+  end
+
+  test "the two steps Deathbringer Kala's scene does say so, for both sides" do
+    for {quest, defeat} <- [{6175, 2}, {6373, 3}] do
+      {:ok, result} = Objective.explain(quest, defeat, snap(%{log: in_progress(quest)}))
+      assert inspect(result) =~ "gives up the fight"
+      {:ok, result} = Objective.explain(quest, defeat + 1, snap(%{log: in_progress(quest)}))
+      assert inspect(result) =~ "gives you the sword"
+    end
+  end
+
   describe "a step in progress" do
+    test "Calling the Arkship: the talk with Nanci counts when her scene ends" do
+      {:ok, result} = Objective.explain(4926, 0, snap(%{log: in_progress(4926), world_id: 51}))
+      assert [%{counts: counts} | _] = Objective.data(result).objectives
+      assert counts =~ "Technician Nanci"
+      assert counts =~ "when her scene ends"
+    end
+
     test "says what it counts, how many are left and that the creatures are near you" do
       {id, _title, info} = kill_quest()
       [o | _] = info.objectives
@@ -108,6 +301,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert step.counts =~ "quest tracker"
       assert step.counts =~ "target an unfed Famished Farmer within 5 m"
       assert Enum.any?(Objective.lines(result), &(&1 =~ step.counts))
+    end
+
+    test "the two steps a script does in Where Have All the Groomsmen Gone? say what they count" do
+      for {step, word} <- [{0, "caravan"}, {1, "snoglug"}] do
+        {:ok, result} =
+          Objective.explain(5539, step, snap(%{log: in_progress(5539), world_id: 51}))
+
+        assert Enum.any?(Objective.lines(result), &(&1 =~ word)), "step #{step}"
+        refute Enum.any?(Objective.lines(result), &(&1 =~ "I can't tell"))
+      end
     end
 
     test "the units' places: elsewhere in the area, defeated for now, another world, nowhere" do
@@ -174,6 +377,19 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
       assert {:error, :no_step} = Objective.explain(id, 9, snap(), opts(1, []))
       assert :error = Objective.explain(999_999_999, nil, snap(), opts(1, []))
+    end
+
+    test "a work order's step names the one item its row draws, not the others of its set" do
+      # Weaponsmith Training (10348); 20277 is "Obtain Apprentice's Training Chargers to be delivered to Thayd"
+      quest = %{id: 10_348, state: 1, flags: 0, objectives: [2], reset: nil, drawn: 20_277}
+      {:ok, r} = Objective.explain(10_348, 0, snap(%{log: QuestLog.new([quest])}), opts(1, []))
+      step = first_step(r)
+      assert step.text == "Obtain Apprentice's Training Chargers to be delivered to Thayd"
+
+      assert step.counts ==
+               "It counts Apprentice's Training Chargers in your bags. The hand-in takes 6."
+
+      assert {step.progress, step.max} == {2, 6}
     end
 
     test "an equip step says which item to equip (Celestion Mining Expedition 9031, \"Equip the $(item=12631)\")" do

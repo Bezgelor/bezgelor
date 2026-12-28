@@ -133,6 +133,20 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
     assert count(cid, @feretory) == 0
   end
 
+  # The reward of "Snowbound Survivors" (quest 10484): one of the six decor items the client lists before it.
+  test "Elby's Decor Bag gives one piece of the refugee camp's decor", %{c: c, cid: cid} do
+    pieces = [85_935, 85_936, 85_937, 85_939, 85_940, 85_941]
+    decor = Enum.map(pieces, &HousingData.item_decor/1)
+
+    for {roll, piece} <- [{0.0, hd(pieces)}, {0.99, List.last(pieces)}] do
+      assert {:ok, _packets, [{^piece, 1}]} = open(c, give(cid, 85_942), rand: fn -> roll end)
+      assert count(cid, piece) == 1
+    end
+
+    assert count(cid, 85_942) == 0
+    assert bag_decor(cid) == Enum.sort([hd(decor), List.last(decor)])
+  end
+
   test "the Shardspire Canyon FABKit Unlock gives its FABkit in the account inventory", %{
     c: c,
     cid: cid,
@@ -190,6 +204,44 @@ defmodule BezgelorWorld.Housing.DecorChestsTest do
   test "the Spring Fencing Decor Bag gives its fence, vines and arbors", %{c: c, cid: cid} do
     assert {:ok, _packets, _yield} = open(c, give(cid, @spring_fencing))
     assert bag_decor(cid) == @spring_fencing_decor
+  end
+
+  # The Expedition Supplies (Item2Type 449) were refused. Their archived Jabbithole pages (as Shiphand
+  # Supplies) record decor and dyes, and runes and AMPs that are retired now: one live decor or dye item per
+  # open, by its recorded count (the Basic bag: the Aurin Landing Pad 11 of its 258 records, Rowsbrown Dye 4).
+  # The later rows 92630-92632 give their namesakes' lists. With every roll at 0 the bag gives its first item.
+  test "the Expedition Supplies give one live decor or dye item, by its recorded weight",
+       %{c: c, cid: cid} do
+    basic = BezgelorData.Store.decor_chest(55_396).contents
+    assert {71_858, 11} in basic and {29_787, 4} in basic
+
+    for {bag, namesake} <- [
+          {55_396, 55_396},
+          {55_397, 55_397},
+          {55_398, 55_398},
+          {92_630, 55_396},
+          {92_631, 55_397},
+          {92_632, 55_398}
+        ] do
+      assert %{open: :one, picks: 1, contents: [{first, _} | _] = contents} =
+               BezgelorData.Store.decor_chest(bag),
+             "bag #{bag}"
+
+      assert contents == BezgelorData.Store.decor_chest(namesake).contents
+
+      for {id, weight} <- contents do
+        assert {:ok, row} = BezgelorData.Store.get(:items, id)
+        assert weight > 0
+        refute BezgelorWorld.Marketplace.Rules.retired_item?(id), "bag #{bag}: #{id} retired"
+        assert row.type_id == 332 or HousingData.item_decor(id), "bag #{bag}: item #{id}"
+      end
+
+      had = count(cid, first)
+      item = give(cid, bag)
+      assert {:ok, _packets, [{^first, 1}]} = open(c, item, rand: fn -> 0.0 end)
+      assert count(cid, bag) == 0
+      assert count(cid, first) == had + 1
+    end
   end
 
   test "every decor chest opens" do

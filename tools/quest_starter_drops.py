@@ -7,6 +7,8 @@ creature ("You've recovered a Soul Stone from Gloomstone's pile of rubble"), and
 table saying what drops it. This tool names the dropping creature for every such quest, all levels,
 from the best source available:
 
+  * `reference` (`NAMED_DROPPERS`) - an item listed there drops from the creature written there, with its basis, and no
+    other source is asked: its item page maps only to an "Invisible Loot Unit", and the archive names the creature as well.
   * `attested` - an archived Jabbithole NPC page's drop list holds the item. The page is mapped to a
     Creature2 id by the ground-truth pass (`tools/ground_truth/build_facts.py`, its name+zone matcher);
     `ground_truth/jabbithole_drops.json` is that result, keyed by Creature2 id, and is read here.
@@ -21,6 +23,10 @@ from the best source available:
     `questIdGiven`/`questIdReceive`, or a description marking a quest giver or receiver): those are the people an item is taken to, not the thing it came from
     (6013's text names the Protostar Housing Specialist 3090, who receives the Exile deed quest 1177). Several ids are kept; the
     creature may have no spawn anywhere (that is a placement question, not this one).
+  * `derived` (the unit's gate) - a unit's own prerequisite (Creature2 `prerequisiteIdAnimState`, `prerequisiteIdVisibility`
+    or `prerequisiteIdActivateSpell00`-`03`, nested ones followed) asks that the quest is untaken and that the player does
+    not hold the item: the unit hands the item out (the Alchemist's Notes 31162 of Warning Signs 6658, the Mask of Life
+    39756 of 7987, "Quest Giver" in its description). Asked before the quest's text, after the archived pages.
   * none of these - the quest is listed under `unplaced` with the reason.
 
 The file carries ids only: no client text (the data files name things by id; `BezgelorData.Names`
@@ -140,6 +146,43 @@ def spawned_creatures():
     return ids
 
 
+GATE_KEYS = ['prerequisiteIdAnimState', 'prerequisiteIdVisibility'] + ['prerequisiteIdActivateSpell%02d' % i for i in range(4)]
+# PrerequisiteType: QuestState, OtherPrerequisite, ItemOnCharacter; comparisons Equal and NotEqual.
+QUEST_STATE, OTHER_PREREQUISITE, ITEM_ON_CHARACTER = 6, 11, 14
+EQUAL, NOT_EQUAL = 1, 2
+
+
+def gate_conditions(prerequisites, pid, depth=4):
+    """The conditions of Prerequisite `pid` as {(type, comparison, object, value)}. A row whose conditions are alternatives
+    (flags bit 0) asks for none of them by itself, and gives none."""
+    row = prerequisites.get(pid)
+    if not row or depth == 0 or row.get('flags', 0) & 1:
+        return set()
+    out = set()
+    for i in range(3):
+        kind = row.get('prerequisiteTypeId%d' % i, 0)
+        comparison = row.get('prerequisiteComparisonId%d' % i, 0)
+        obj, value = row.get('objectId%d' % i, 0), row.get('value%d' % i, 0)
+        if kind == OTHER_PREREQUISITE and comparison == EQUAL:
+            out |= gate_conditions(prerequisites, obj or value, depth - 1)
+        elif kind:
+            out.add((kind, comparison, obj, value))
+    return out
+
+
+def gated_givers(creatures, prerequisites, starters):
+    """quest id -> [Creature2 ids] whose gate asks that the quest is untaken and its starter item is not held."""
+    out = collections.defaultdict(list)
+    for c in creatures:
+        for key in GATE_KEYS:
+            asks = gate_conditions(prerequisites, c.get(key, 0))
+            for quest_id, item_id in starters:
+                if (QUEST_STATE, EQUAL, quest_id, 0) in asks and (ITEM_ON_CHARACTER, NOT_EQUAL, 0, item_id) in asks:
+                    if c['ID'] not in out[quest_id]:
+                        out[quest_id].append(c['ID'])
+    return {q: sorted(ids) for q, ids in out.items()}
+
+
 # Starter quests left unplaced on purpose; the reason is added to the generator's `unplaced` text.
 KNOWN_UNPLACED = {
     3895: 'probably cut content: the item (7099) has no dropper on any archived page and no creature in the quest text',
@@ -147,6 +190,15 @@ KNOWN_UNPLACED = {
           "text speaks of Protostar's housing offer, so it most likely arrived by mail",
     9760: "a Shade's Eve holiday gourd, which arrives by mail rather than from a creature",
     9761: "a Shade's Eve holiday gourd, which arrives by mail rather than from a creature",
+}
+
+
+# Items whose archived item page maps only to an "Invisible Loot Unit", which stands for the loot of another creature,
+# where the archive names that creature as well: item -> ([Creature2 ids], basis). (61397, the dropper of the Eldan
+# Leadership Talismans 41239 and 41240, stays: the archive names no other for them.)
+NAMED_DROPPERS = {
+    42284: ([52295], 'Datacube https://datacube.nexus/#/creatures/22134 (the Jabbithole archive), Elyona the Mad: 6,355 of '
+                     'them from her; its item page heart-of-elyona-the-mad-42284 maps only to the Invisible Loot Unit 42806'),
 }
 
 
@@ -180,13 +232,22 @@ def build(texts=None, spawned=None):
     quest_npcs = set().union(*givers.values(), *receivers.values()) | described_quest_npcs(creatures)
     by_item = drop_pages(load('ground_truth/jabbithole_drops.json'))
     by_item_page = item_page_droppers(load('ground_truth/jabbithole_item_drops.json'))
+    starters = sorted(starter_quests(quests, activations))
+    prerequisites = {row['ID']: row for row in table('prerequisites.json', 'prerequisite')}
+    gated = gated_givers(creatures, prerequisites, starters)
     if spawned is None:
         spawned = spawned_creatures()
     if texts is None:
         texts = table('texts.json', 'texts')
 
     entries, unplaced = [], []
-    for quest_id, item_id in sorted(starter_quests(quests, activations)):
+    for quest_id, item_id in starters:
+        if item_id in NAMED_DROPPERS:
+            creature_ids, basis = NAMED_DROPPERS[item_id]
+            entries.append({'quest_id': quest_id, 'item_id': item_id, 'creature_ids': creature_ids,
+                            'basis': basis, 'provenance': 'reference'})
+            continue
+
         pages = by_item.get(item_id, [])
         if pages:
             creature_ids = sorted({cid for cid, _slug, _snap in pages})
@@ -203,6 +264,14 @@ def build(texts=None, spawned=None):
                      % (slug, snapshot, ', '.join('creature %d' % c for c in creature_ids)))
             entries.append({'quest_id': quest_id, 'item_id': item_id, 'creature_ids': creature_ids,
                             'basis': basis, 'provenance': 'reference'})
+            continue
+
+        if quest_id in gated:
+            ids = gated[quest_id]
+            basis = ('the gate of %s asks that quest %d is untaken and item %d is not held: the unit hands the item out'
+                     % (', '.join('creature %d' % i for i in ids), quest_id, item_id))
+            entries.append({'quest_id': quest_id, 'item_id': item_id, 'creature_ids': ids,
+                            'basis': basis, 'provenance': 'derived'})
             continue
 
         row = next(q for q in quests if q['ID'] == quest_id)
@@ -233,7 +302,7 @@ def build(texts=None, spawned=None):
                      'each dropper can be reviewed and edited. Every entry is a designed value '
                      '(docs/design/designed-values.md, "Quest starter drops"): it drops once while the quest is not '
                      'taken, and `basis` says where the creature comes from (an archived Jabbithole NPC or item page, or the '
-                     "quest's own text)."),
+                     "quest's own text, or the gate of the unit that hands it out)."),
         'drops': entries,
         'unplaced': unplaced,
     }

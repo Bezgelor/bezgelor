@@ -52,6 +52,13 @@ telegraph code; they would be server-side, or unused.
 So 0x40 means "never drawn". The ally/enemy question in the issue has a plain answer: rows have no
 ally or enemy bit; the client colours and hides telegraphs by the caster's relation to the viewer.
 
+Update (2026-12-26): the colour of some circles does not depend on the caster. FUN_14054cf70 first tests
+bit 0x1 of the spell's Spell4Base `telegraphFlagsEnum` (copied by FUN_14055e180, kept on the telegraph at
++0x8c). Set (942 bases), the row decides for everybody: `telegraphSubtypeEnum` 1 and 3 are drawn green, 0
+and 2 red. Clear, the caster's relation to the viewer counts as well: a friendly caster's circle has a
+colour setting of its own. Bit 0x2 skips the finer display options for an enemy's telegraph. The Proximity
+Mine Arming (72840: 1, row 12171 of subtype 1) is green whoever casts it.
+
 ### Where the client places a drawn row (2026-12-05)
 
 FUN_140546e60 runs every frame while the spell lives and spawns each row once (spawned rows are
@@ -68,9 +75,9 @@ after the Go. Where a row goes:
 
 The Esper's Telekinetic Strike (32893) draws 125 (0x620) on the caster and 133 (0x1220, the same
 cone) at the caster's InitialPosition, both while casting. With the caster's InitialPosition in the
-start flagged 0x1, a player who moved during the 1.25 s cast saw 133 stay where it began. A player's
-start now flags the caster 0x2 only (`Caster.start_initial_position/1`); the Go's 0x3 draws 133
-where the strike went off. Of the player cast-time spells, it is the only one with a 0x1000 row
+start flagged 0x1, a player who moved during the 1.25 s cast saw 133 stay where it began. The
+start of a pressed Telekinetic Strike now flags the caster 0x2 only
+(`Caster.start_initial_positions/2`); the Go's 0x3 draws 133 where the strike went off. Of the player cast-time spells, it is the only one with a 0x1000 row
 beside a caster row of the same shape (a deprecated variant, 32894, aside).
 
 ## Evidence from the data

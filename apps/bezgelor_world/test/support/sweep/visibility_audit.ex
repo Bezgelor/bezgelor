@@ -16,6 +16,8 @@ defmodule BezgelorWorld.Sweep.VisibilityAudit do
   is always shown. The chain is the one for no particular character (`Chain.required/1`): where a
   quest takes any one of several, the one open to the most characters of its faction; the gates
   read only quest state, so a per-race pass would differ only by the quests of such a choice.
+  The one gate that also asks for a live event (`Quest.LiveEventGivers.giver_gate/1`) is open for a giver: its
+  quests can be taken only while their event is on, whatever the day of the audit.
   Copies of one NPC for different stages are why a role has several units, so a
   hidden copy beside a shown one is not a failure (it is counted, as `hidden_copies`).
 
@@ -31,7 +33,7 @@ defmodule BezgelorWorld.Sweep.VisibilityAudit do
 
   alias BezgelorData.Store
   alias BezgelorWorld.DayOne.Knowledge
-  alias BezgelorWorld.Quest.{Chain, Communicator, Info, QuestLog, Relations}
+  alias BezgelorWorld.Quest.{Chain, Communicator, Info, LiveEventGivers, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Sweep.Scope
   alias BezgelorWorld.Zone.VisibilityGates
@@ -126,6 +128,7 @@ defmodule BezgelorWorld.Sweep.VisibilityAudit do
       {kind, ids} when kind in [:kill, :activate, :talk] and is_list(ids) -> ids
       {:use_item, _item, ids} -> ids
       {:mixed, use, fight} -> use ++ fight
+      {:holdout, holdout} -> Knowledge.attackers(holdout)
       {:spell, _spell, ids} -> ids
       _ -> []
     end
@@ -136,7 +139,14 @@ defmodule BezgelorWorld.Sweep.VisibilityAudit do
 
   defp check_role({role, index, ids, logs}, q, ctx, acc) do
     spawned = Enum.filter(ids, &Scope.spawned?/1)
-    gates = for id <- spawned, g = gate(ctx, id), g != nil, into: %{}, do: {id, g}
+
+    gates =
+      for id <- spawned,
+          g = gate(ctx, id),
+          g != nil and not in_season?(role, g, q.id),
+          into: %{},
+          do: {id, g}
+
     acc = %{acc | units: acc.units + length(spawned), gated: acc.gated + map_size(gates)}
 
     if map_size(gates) == 0 do
@@ -192,6 +202,12 @@ defmodule BezgelorWorld.Sweep.VisibilityAudit do
       end
     end
   end
+
+  # A giver whose gate waits for the live event of this quest: in view at the moment the quest can be taken.
+  defp in_season?(:giver, {:event_giver, events, _quests}, quest_id),
+    do: LiveEventGivers.event_of(quest_id) in events
+
+  defp in_season?(_role, _gate, _quest_id), do: false
 
   # A creature of the same name whose gate one of the moment's logs meets: the copy for that step.
   defp cause(hidden, logs, ctx) do
@@ -249,7 +265,7 @@ defmodule BezgelorWorld.Sweep.VisibilityAudit do
 
     units =
       Enum.map_join(failure.units, "; ", fn u ->
-        "#{u.name || "?"} #{u.creature_id} gate #{u.gate} #{format_conditions(u.conditions)}"
+        "#{u.name || "?"} #{u.creature_id} gate #{inspect(u.gate)} #{format_conditions(u.conditions)}"
       end)
 
     "#{failure.quest_id} #{inspect(failure.title)} (#{failure.zone}, chain #{failure.chain}) #{failure.role}#{where}#{cause}: #{units}"

@@ -123,11 +123,15 @@ defmodule BezgelorWorld.Zone.QuarantineScanTest do
       refute @tag_spell in auras(zone, guid)
     end
 
-    test "the rule's givers in the client data: the generator (5646, 30972) and the two suit stands (5343, 29564)" do
+    test "the rules' givers in the client data: the generator (5646, 30972), the two suit stands (5343, 29564), and by the unit's own condition the jetpacks (5707, 5727) and the dispensers of 4760" do
       assert BezgelorWorld.Quest.TagAuras.givers() == %{
                @generator => [{@quest, @tag_spell}],
                34_645 => [{5343, 29_564}],
-               34_646 => [{5343, 29_564}]
+               34_646 => [{5343, 29_564}],
+               45_445 => [{5707, 44_437}],
+               45_446 => [{5727, 44_437}],
+               17_478 => [{4760, 26_710}],
+               17_602 => [{4760, 26_711}]
              }
     end
 

@@ -13,7 +13,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
   ## Validation
 
-  - Name format (3-24 characters, alphanumeric + spaces)
+  - Name format (3-29 characters, alphanumeric + spaces)
   - Name availability (case-insensitive)
   - Valid character creation template
   - Character slots: the account's slots as the client counts them (the base 2 plus the
@@ -37,15 +37,12 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
   require Logger
 
-  # Character name validation: 3-24 characters, letters, numbers, spaces, apostrophes
+  # Character name validation: letters, numbers, spaces, apostrophes
   # Must start with a letter, no consecutive spaces
-  @name_min_length 3
-  @name_max_length 24
   @name_regex ~r/^[A-Za-z][A-Za-z0-9' ]*$/
 
   # Customization limits to prevent abuse
-  # The character list carries at most 15 pairs (ServerCharacterList), so a longer look could be stored
-  # and never shown; the creation screen sends far fewer.
+  # At most 15 pairs (ServerCharacterList.max_look_pairs/0); the creation screen sends far fewer.
   @max_customization_count BezgelorProtocol.Packets.World.ServerCharacterList.max_look_pairs()
   @max_bone_count 200
   @max_bone_value 10.0
@@ -104,19 +101,22 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
     end
   end
 
-  # Validate character name format
-  defp valid_name?(name) when is_binary(name) do
+  @doc """
+  Is this a name a character may be given? The rule of character creation; a rename
+  (`BezgelorWorld.Handler.CharacterRenameHandler`) asks the same.
+  """
+  @spec valid_name?(term()) :: boolean()
+  def valid_name?(name) when is_binary(name) do
     len = String.length(name)
     trimmed = String.trim(name)
 
-    len >= @name_min_length and
-      len <= @name_max_length and
+    len in BezgelorDb.Schema.Character.name_length_range() and
       trimmed == name and
       not String.contains?(name, "  ") and
       Regex.match?(@name_regex, name)
   end
 
-  defp valid_name?(_), do: false
+  def valid_name?(_), do: false
 
   # Validate customization data to prevent abuse
   defp valid_customization?(packet) do
@@ -226,16 +226,19 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
       total_xp: total_xp
     }
 
-    # A value the race and sex cannot wear would leave its body slots out
+    # Only the labels of the race, sex and faction's index are stored (the client sends no
+    # other), and a value the race and sex cannot wear would leave its body slots out
     # (BezgelorProtocol.Customization): keep a value they can.
-    packet = keep_wearable_values(packet, race, sex, account_id)
+    index = Customization.index(race, sex, faction_id)
+    packet = keep_index_labels(packet, index, account_id)
+    packet = keep_wearable_values(packet, index, account_id)
 
     # Convert customization data
     customization_attrs = ClientCharacterCreate.customization_to_map(packet)
 
     # Compute appearance visuals from labels/values using CharacterCustomization table
     # This converts the customization options to actual body slot/displayId pairs
-    visuals = Customization.visuals(race, sex, packet.labels, packet.values)
+    visuals = Customization.visuals(index, packet.labels, packet.values)
     customization_attrs = Map.put(customization_attrs, :visuals, visuals)
 
     result = Characters.create_character(account_id, character_attrs, customization_attrs, max_characters: slots)
@@ -289,8 +292,26 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
     PacketWriter.to_binary(writer)
   end
 
-  defp keep_wearable_values(packet, race, sex, account_id) do
-    case Customization.normalize(race, sex, packet.labels, packet.values) do
+  defp keep_index_labels(%{labels: labels, values: values} = packet, index, account_id)
+       when length(labels) == length(values) do
+    case Customization.index_labels(index, labels, values) do
+      {_labels, _values, []} ->
+        packet
+
+      {kept_labels, kept_values, left_out} ->
+        Logger.info(
+          "[CharacterCreate] Account #{account_id}: labels outside the index left out: " <>
+            inspect(left_out)
+        )
+
+        %{packet | labels: kept_labels, values: kept_values}
+    end
+  end
+
+  defp keep_index_labels(packet, _index, _account_id), do: packet
+
+  defp keep_wearable_values(packet, index, account_id) do
+    case Customization.normalize(index, packet.labels, packet.values) do
       {_values, []} ->
         packet
 

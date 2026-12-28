@@ -20,7 +20,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
   The doors and presents are the units the mall places; they are broken by a player's damage (a real cast is
   `BezgelorWorld.LiveEvents.WinterfestDoorbusterCombatTest`) and the gifts are taken with the vacuum. The run
   draws this station alone. The time limit is the zone's own clock: the test that loses to it sets the
-  objective's start back, and the event's tick finds it run out.
+  objective's start back, and the event's tick finds it run out. After that the open store's broken presents
+  come back every 30 s, so a present nobody can reach does not keep the run open for good.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -276,7 +277,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
              )
 
     finish_run(zone)
-    won = Stations.pay(Stations.definition(), 1)
+    {_medal, won} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == won end, 3_000) ||
              flunk("paid #{cold_cash(id)}, not #{won}")
@@ -308,10 +309,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     refute 635_731 in told
 
     finish_run(zone)
-    won = Stations.pay(Stations.definition(), 1)
+    {_medal, won} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == won end, 3_000) ||
-             flunk("a late Doorbuster was paid #{cold_cash(id)}, not the #{won} of a station won")
+             flunk("a late Doorbuster was paid #{cold_cash(id)}, not the #{won} of its medal")
 
     assert script_errors(zone) == []
   end
@@ -353,10 +354,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
            "the clock's #{bonus} points: #{PublicEvent.medal_points(in_time)} in time, " <>
              "#{PublicEvent.medal_points(late)} late"
 
-    assert in_time.run_wins == %{1 => MapSet.new([@gather])}
+    assert BezgelorWorld.MallRunStations.won_stations(in_time) == [@gather]
 
-    assert late.run_wins == in_time.run_wins,
-           "a late Doorbuster is not won: #{inspect(late.run_wins)}"
+    assert BezgelorWorld.MallRunStations.won_stations(late) == [@gather],
+           "a late Doorbuster is not won as the in-time one is: #{inspect(BezgelorWorld.MallRunStations.won_stations(late))}"
 
     assert Run.time_goal(Stations.definition(), @gather) == nil
   end
@@ -551,6 +552,198 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     assert script_errors(zone) == []
   end
 
+  # -- the refill after the clock ---------------------------------------------------------
+
+  # The refill timers the Doorbuster's script has running (its `:clock` is the 8 s before the time limit).
+  defp refills({world_id, instance_id}) do
+    state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world_id, instance_id)))
+
+    [script] =
+      for {{:map, BezgelorWorld.Scripts.Winterfest.Doorbuster, _}, script} <-
+            state.scripts.instances,
+          do: script
+
+    Map.keys(script.timers) -- [:clock]
+  end
+
+  defp clock_out(zone) do
+    await_status(zone, @clock, :active, 10_000)
+    run_out_the_clock(zone)
+    await_status(zone, @clock, :failed, 3_000)
+  end
+
+  defp whole(zone, present), do: length(alive(zone, present)) == length(placed(present))
+
+  defp await_stock(zone, present, ms) do
+    assert eventually(fn -> whole(zone, present) end, ms) ||
+             flunk(
+               "#{length(alive(zone, present))} of #{length(placed(present))} presents #{present} " <>
+                 "stand after #{ms} ms; refill timers #{inspect(refills(zone))}"
+             )
+  end
+
+  # The open store when one of its presents is out of reach and too many gifts are lost: ten gifts are
+  # taken, and another shopper breaks the other presents but one and leaves the mall with their gifts.
+  # Returns the present that nobody touched.
+  defp lose_gifts(zone, player, {step, door, _wall, present, _item}) do
+    await_status(zone, step, :active)
+    break_door(zone, player, door)
+    {_id, leaver} = shopper(zone)
+    [unreachable | others] = alive(zone, present)
+    {mine, lost} = Enum.split(others, 10)
+    for unit <- lost, do: break(zone, leaver, unit)
+    assert length(gifts(zone)) == length(lost)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, leaver)
+    _ = Instance.info(zone)
+
+    for unit <- mine do
+      break(zone, player, unit)
+      Instance.loot(zone, player, :vacuum)
+    end
+
+    # The gifts of the shopper who left lie there for nobody else.
+    Instance.loot(zone, player, :vacuum)
+    _ = Instance.info(zone)
+    assert count(zone, step) == 10
+    unreachable
+  end
+
+  # The last five gifts, from the presents that came back.
+  defp finish_store(zone, player, {step, _door, _wall, present, _item}, unreachable) do
+    guid = unreachable.entity.guid
+    back = Enum.reject(alive(zone, present), &(&1.entity.guid == guid))
+
+    assert length(back) == length(placed(present)) - 1,
+           "the untouched present is not the one left"
+
+    for unit <- Enum.take(back, 5) do
+      break(zone, player, unit)
+      Instance.loot(zone, player, :vacuum)
+    end
+
+    await_status(zone, step, :succeeded)
+    assert count(zone, step) == 15
+  end
+
+  defp assert_paid_once(zone, id) do
+    finish_run(zone)
+    {_medal, won} = Stations.medal_pay(zone)
+    assert won > 0
+
+    assert eventually(fn -> cold_cash(id) == won end, 3_000) ||
+             flunk("paid #{cold_cash(id)}, not #{won}")
+
+    refute eventually(fn -> cold_cash(id) != won end, 2_000), "paid again: #{cold_cash(id)}"
+  end
+
+  test "a present nobody can reach and too many gifts lost: after the clock the others come back, the store is finished and the run pays once" do
+    zone = zone()
+    {id, player} = shopper(zone)
+    gather(zone, [player])
+    {_, _, _, present, _} = store = @first_store
+
+    unreachable = lose_gifts(zone, player, store)
+    assert length(alive(zone, present)) == 1
+    assert refills(zone) == []
+
+    clock_out(zone)
+    await_stock(zone, present, 33_000)
+    finish_store(zone, player, store, unreachable)
+
+    for next <- tl(@stores), do: empty(zone, player, next)
+    assert refills(zone) == [], "the refill goes on after the last store"
+    assert_paid_once(zone, id)
+    assert script_errors(zone) == []
+  end
+
+  test "the same in a store that opens after the clock has run out" do
+    zone = zone()
+    {id, player} = shopper(zone)
+    gather(zone, [player])
+    clock_out(zone)
+    empty(zone, player, @first_store)
+
+    {_, _, _, present, _} = store = Enum.at(@stores, 1)
+    unreachable = lose_gifts(zone, player, store)
+    await_stock(zone, present, 33_000)
+    assert refills(zone) == [:refill]
+    finish_store(zone, player, store, unreachable)
+
+    for next <- Enum.drop(@stores, 2), do: empty(zone, player, next)
+    assert refills(zone) == [], "the refill goes on after the last store"
+    assert_paid_once(zone, id)
+    assert script_errors(zone) == []
+  end
+
+  test "before the clock runs out a broken present stays broken while others stand" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    gather(zone, [player])
+    {step, door, _wall, present, _item} = @first_store
+    break_door(zone, player, door)
+    take(zone, player, present, 5)
+    left = length(placed(present)) - 5
+    await_status(zone, @clock, :active, 10_000)
+    assert refills(zone) == []
+
+    # Longer than the 30 s of the refill after the clock.
+    refute eventually(fn -> length(alive(zone, present)) != left end, 33_000),
+           "#{length(alive(zone, present))} presents stand before the clock is out, not #{left}"
+
+    assert status(zone, @clock) == :active
+    assert count(zone, step) == 5
+    assert script_errors(zone) == []
+  end
+
+  test "a store with every present broken is stocked after 10 s also around the clock's end, with one refill timer" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    gather(zone, [player])
+    {step, door, _wall, present, _item} = @first_store
+    break_door(zone, player, door)
+    await_status(zone, @clock, :active, 10_000)
+
+    # Emptied just before the clock runs out: the 10 s go on, the 30 s do not take their place.
+    for unit <- alive(zone, present), do: break(zone, player, unit)
+    assert refills(zone) == [:refill]
+    clock_out(zone)
+    assert refills(zone) == [:refill]
+    await_stock(zone, present, 13_000)
+
+    # Emptied after it.
+    for unit <- alive(zone, present), do: break(zone, player, unit)
+    assert refills(zone) == [:refill]
+    await_stock(zone, present, 13_000)
+    assert eventually(fn -> refills(zone) == [:refill] end, 1_000)
+    assert status(zone, step) == :active
+    assert script_errors(zone) == []
+  end
+
+  test "everybody leaves a late store: the refill ends with the run, and the next run has none" do
+    zone = zone()
+    {_id, player} = shopper(zone)
+    gather(zone, [player])
+    take(zone, player, elem(@first_store, 3), 3)
+    clock_out(zone)
+    assert refills(zone) == [:refill]
+
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
+
+    assert eventually(fn -> running(zone) == nil end, 5_000) ||
+             flunk("the run outlived its player")
+
+    assert refills(zone) == [], "the refill outlived the run"
+
+    {_id, player} = shopper(zone)
+    await_status(zone, @greeter, :active)
+    assert_whole(zone)
+    gather(zone, [player])
+    take(zone, player, elem(@first_store, 3), 3)
+    await_status(zone, @clock, :active, 10_000)
+    assert refills(zone) == []
+    assert script_errors(zone) == []
+  end
+
   # -- leaving, dying, arriving late ------------------------------------------------------
 
   test "a shopper who dies in a store gets up and goes on" do
@@ -585,7 +778,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     break_door(zone, first, door)
     take(zone, first, present, 4)
 
-    assert {:ok, _} = Instance.leave(zone, first)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, first)
     _ = Instance.info(zone)
     assert status(zone, step) == :active
     assert count(zone, step) == 4
@@ -609,7 +802,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
     empty(zone, player, @first_store)
     break_door(zone, player, elem(Enum.at(@stores, 1), 1))
 
-    assert {:ok, _} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
              flunk("the run outlived its player")
@@ -631,23 +824,28 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDoorbusterTest do
   test "a second run in the same mall has its doors and presents again, and can be won" do
     zone = zone()
     {id, player} = shopper(zone)
-    won = Stations.pay(Stations.definition(), 1)
 
-    for run <- 1..2 do
+    Enum.reduce(1..2, 0, fn run, paid ->
       gather(zone, [player])
       assert_whole(zone, elem(@first_store, 0))
       for store <- @stores, do: empty(zone, player, store)
       finish_run(zone)
 
-      assert eventually(fn -> cold_cash(id) == run * won end, 3_000) ||
-               flunk("run #{run} paid up to #{cold_cash(id)}, not #{run * won}")
+      # Each run is paid the medal it has, so the expected total is the sum of the two runs' pays.
+      {_medal, won} = Stations.medal_pay(zone)
+      paid = paid + won
+
+      assert eventually(fn -> cold_cash(id) == paid end, 3_000) ||
+               flunk("run #{run} paid up to #{cold_cash(id)}, not #{paid}")
 
       if run == 1 do
-        assert {:ok, _} = Instance.leave(zone, player)
+        assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
         _ = Instance.info(zone)
         enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
       end
-    end
+
+      paid
+    end)
 
     assert script_errors(zone) == []
   end

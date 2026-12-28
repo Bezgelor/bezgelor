@@ -13,7 +13,10 @@ defmodule BezgelorWorld.Appearance.Stylist do
     * the race has a race row (CharacterCustomization flag Race) for the character's faction;
     * every changed label and value has a price row (CharacterCustomizationSelection, row 1
       left out as the client leaves it out), and a label of a faction
-      (CharacterCustomizationLabel) belongs to the character's faction;
+      (CharacterCustomizationLabel) belongs to the character's faction. A value the creation
+      screen offers with no price row is sold at 0, as the client's stylist screen prices it
+      (an unlisted value shows 0; checked in game). The client tables have one: the Dominion
+      Chua man's body type (label 25) 100, the body type other races have at 80;
     * the player can pay.
 
   **Checked as well** (designed; `docs/design/designed-values.md`):
@@ -23,13 +26,24 @@ defmodule BezgelorWorld.Appearance.Stylist do
       (`BezgelorWorld.Interaction`, GameFormula 237); NexusForever has this as a to-do;
     * the counts match and stay within the creation screen's limits, and bone values are
       within its range;
-    * a changed value is one the stylist offers the race and sex (`offered_values/2`); with a
-      new race or sex, every value is;
+    * a changed value is one the race, sex and faction can pick, the creation screen's list
+      (`BezgelorProtocol.Customization.pickable/3`); with a new race or sex, every value is;
     * a new race or sex is a body character creation offers the faction, with the character's
       class (an enabled CharacterCreation row), and is paid in service tokens;
-    * with the same race and sex, no label the character has goes missing;
-    * the look keeps head and body skin, eyes, hair and body type (`@body_slots`);
+    * with the same race and sex, no label the character has goes missing, of those its index
+      has (a stored label the index does not have, as v1.2.6's starter characters have, is one
+      the client never sends);
     * something changed.
+
+  **Left out:** a label the body's index does not have, unless it is the other faction's
+  (refused above). The client never sends one (`BezgelorProtocol.Customization`, "Only the
+  index's labels are stored"), so the save stores the look without it and logs it.
+
+  **Not checked, as the client does not:** that the look has every body part. The client's
+  window offers every value of its index and draws a look from the same rows the server
+  does (`BezgelorProtocol.Customization`), so a look with no row for a part (an Aurin man's
+  face 9 has no eyes, a Draken man's face 7 with eye color 7 none either) is what its
+  preview showed the player, and is saved as such.
 
   **Price** (NexusForever `CalculateCostCredits` / `CalculateCostTokens`):
 
@@ -41,7 +55,7 @@ defmodule BezgelorWorld.Appearance.Stylist do
       the storefront's free mode (`BezgelorWorld.Storefront.Mode`), as for costumes.
 
   **Saved**: race, sex, labels, values, bones and the body visuals worked out from them
-  (`BezgelorProtocol.Customization.visuals/4`), and the payment, in one transaction: a save
+  (`BezgelorProtocol.Customization.visuals/5`), and the payment, in one transaction: a save
   that fails or raises takes nothing (the balance is as it was). Then:
 
     * everyone in the zone, the player included, is sent the new visuals
@@ -141,13 +155,50 @@ defmodule BezgelorWorld.Appearance.Stylist do
   """
   @spec price(map(), map()) :: {:ok, {:credits | :tokens, non_neg_integer()}} | {:error, atom()}
   def price(character, request) do
+    index = index(character, request)
+    {request, _left_out} = index_labels(character, request, index)
+    price(character, request, index)
+  end
+
+  # The requested body's index (`Customization.index/3`), built once for the request.
+  defp index(character, request),
+    do: Customization.index(request.race, request.sex, character.faction_id)
+
+  # The request without the labels its body's index does not have, and those labels
+  # (`Customization.index_labels/3`; the client sends none). A label of the other faction stays,
+  # to be refused (`check_pairs/5`), and so does every label of a request out of shape (counts
+  # that differ, too many pairs, a label twice), to be refused (`check_shape/1`).
+  defp index_labels(character, %{labels: labels, values: values} = request, index)
+       when length(labels) == length(values) and length(labels) <= @max_pairs do
+    if length(Enum.uniq(labels)) == length(labels),
+      do: leave_out(character, request, index),
+      else: {request, []}
+  end
+
+  defp index_labels(_character, request, _index), do: {request, []}
+
+  defp leave_out(character, %{labels: labels, values: values} = request, index) do
+    faction = character.faction_id
+    {_kept, _values, outside} = Customization.index_labels(index, labels, values)
+
+    case Enum.filter(outside, &(Store.customization_label_faction(&1) in [0, faction])) do
+      [] ->
+        {request, []}
+
+      left_out ->
+        pairs = for {l, _} = pair <- Enum.zip(labels, values), l not in left_out, do: pair
+        {kept_labels, kept_values} = Enum.unzip(pairs)
+        {%{request | labels: kept_labels, values: kept_values}, left_out}
+    end
+  end
+
+  defp price(character, request, index) do
     with :ok <- check_shape(request),
-         :ok <- check_race(character, request),
+         :ok <- check_race(character, request, index),
          pairs = Enum.zip(request.labels, request.values),
          changed = changed_pairs(character, pairs),
-         :ok <- check_pairs(character, request, pairs, changed),
-         :ok <- check_no_dropped_labels(character, request),
-         :ok <- check_whole_body(request),
+         :ok <- check_pairs(character, request, pairs, changed, index),
+         :ok <- check_no_dropped_labels(character, request, index),
          :ok <- check_something_changed(character, request, changed) do
       if request.use_service_tokens,
         do: {:ok, {:tokens, token_cost(character, request)}},
@@ -175,9 +226,18 @@ defmodule BezgelorWorld.Appearance.Stylist do
       # The payment and the saved look are one transaction: a refused save, or a raise, leaves
       # the balance as it was. The economy event is sent after the commit (`change/2`).
       Repo.transaction(fn ->
-        with {:ok, cost} <- price(character, request),
+        index = index(character, request)
+        {request, left_out} = index_labels(character, request, index)
+
+        if left_out != [] do
+          Logger.info("[Stylist] labels outside the index left out: #{inspect(left_out)}",
+            character_id: character.id
+          )
+        end
+
+        with {:ok, cost} <- price(character, request, index),
              {:ok, charged} <- charge(ctx, cost),
-             {:ok, updated} <- store(save, character, request) do
+             {:ok, updated} <- store(save, character, request, index) do
           {updated, charged}
         else
           {:error, reason} -> Repo.rollback(reason)
@@ -190,14 +250,14 @@ defmodule BezgelorWorld.Appearance.Stylist do
     end
   end
 
-  defp store(save, character, request) do
+  defp store(save, character, request, index) do
     attrs = %{
       race: request.race,
       sex: request.sex,
       labels: request.labels,
       values: request.values,
       bones: request.bones,
-      visuals: Customization.visuals(request.race, request.sex, request.labels, request.values)
+      visuals: Customization.visuals(index, request.labels, request.values)
     }
 
     case save.(character, attrs) do
@@ -225,14 +285,14 @@ defmodule BezgelorWorld.Appearance.Stylist do
     end
   end
 
-  defp check_race(character, request) do
+  defp check_race(character, request, index) do
     faction = character.faction_id
 
     cond do
       race_row(request.race, faction) == nil ->
         {:error, :race_not_of_faction}
 
-      Store.customization_values(request.race, request.sex) == %{} ->
+      Customization.pickable(index) == %{} ->
         {:error, :unknown_race_or_sex}
 
       # A new race or sex must be a body character creation offers the faction (Chua are men
@@ -254,9 +314,9 @@ defmodule BezgelorWorld.Appearance.Stylist do
     end
   end
 
-  defp check_pairs(character, request, pairs, changed) do
-    wearable = offered_values(request.race, request.sex)
+  defp check_pairs(character, request, pairs, changed, index) do
     faction = character.faction_id
+    wearable = Customization.pickable(index)
     # A new race or sex wears every value, kept or changed, on its own body.
     new_body? = request.race != character.race or request.sex != character.sex
 
@@ -268,7 +328,8 @@ defmodule BezgelorWorld.Appearance.Stylist do
         label_faction != 0 and label_faction != faction ->
           {:halt, {:error, {:label_of_other_faction, label}}}
 
-        new? and Store.customization_selection(label, value) == :error ->
+        new? and Store.customization_selection(label, value) == :error and
+            value not in Map.get(wearable, label, []) ->
           {:halt, {:error, {:not_for_sale, label, value}}}
 
         (new? or new_body?) and not wearable?(wearable, label, value) ->
@@ -280,33 +341,17 @@ defmodule BezgelorWorld.Appearance.Stylist do
     end)
   end
 
-  # ItemSlots every look of every race and sex has (head and body skin, eyes, hair, body type).
-  # A few pairs of values have no row for one of them in CharacterCustomization (a Draken man's
-  # face 7 with eye color 7, or face 9 with eye color 2, has no eyes): such a look is refused
-  # rather than worn without the part.
-  @body_slots [24, 25, 26, 28, 70]
-
-  defp check_whole_body(request) do
-    worn =
-      MapSet.new(
-        Customization.visuals(request.race, request.sex, request.labels, request.values),
-        & &1.slot
-      )
-
-    case Enum.reject(@body_slots, &MapSet.member?(worn, &1)) do
-      [] -> :ok
-      missing -> {:error, {:missing_body_parts, missing}}
-    end
-  end
-
-  # The client sends the labels of its race and sex, the same ones the character was created
-  # with; with the same race and sex, a label it has must not go missing.
-  defp check_no_dropped_labels(character, request) do
+  # The client sends the labels of its race and sex's index, the same ones the character was
+  # created with; with the same race and sex, a label it has must not go missing. A stored
+  # label the index does not have is one the client never sends (v1.2.6's starter characters
+  # had race 0's and the other faction's labels): it does not count, and the save leaves it out.
+  defp check_no_dropped_labels(character, request, index) do
     {old, _bones} = stored(character)
+    pickable = Customization.pickable(index)
 
     dropped =
       if request.race == character.race and request.sex == character.sex,
-        do: Enum.map(old, &elem(&1, 0)) -- request.labels,
+        do: for({l, _} <- old, Map.has_key?(pickable, l), do: l) -- request.labels,
         else: []
 
     if dropped == [], do: :ok, else: {:error, {:labels_dropped, dropped}}
@@ -319,38 +364,8 @@ defmodule BezgelorWorld.Appearance.Stylist do
        else: :ok
   end
 
-  @doc """
-  The values the stylist offers a race and sex, by label: those an enabled CharacterCustomization
-  row of the race and sex names, and, for a label none of its rows has, those of an enabled row
-  of race 0. A race 0 row that pairs a label with another (a facial hair color with a skin
-  color) does not offer that value on its own: skin color 8 is in one for every Human man, but
-  no Human man's skin row has it, and worn it gives no skin (no visual for ItemSlot 24 or 25).
-  """
-  @spec offered_values(non_neg_integer(), non_neg_integer()) :: %{
-          non_neg_integer() => [non_neg_integer()]
-        }
-  def offered_values(race, sex) do
-    own = values_of(Store.customization_rows(race, sex))
-    generic = values_of(Store.customization_rows(0, sex))
-    Map.merge(generic, own)
-  end
-
-  defp values_of(rows) do
-    rows
-    |> Enum.filter(&(&1.flags == 2))
-    |> Enum.flat_map(
-      &[
-        {&1.characterCustomizationLabelId00, &1.value00},
-        {&1.characterCustomizationLabelId01, &1.value01}
-      ]
-    )
-    |> Enum.reject(fn {label, _} -> label == 0 end)
-    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-    |> Map.new(fn {label, values} -> {label, values |> Enum.uniq() |> Enum.sort()} end)
-  end
-
-  # A label neither the race and sex nor race 0 has rows for is kept as sent
-  # (`Customization.normalize/4`).
+  # A label the body's index does not have never gets here (`index_labels/3` leaves it out, or it
+  # is the other faction's and refused); with no list for it, any value would do.
   defp wearable?(wearable, label, value) do
     case Map.get(wearable, label) do
       nil -> true

@@ -212,6 +212,42 @@ defmodule BezgelorWorld.Progress.ZoneProgressTest do
     drain_and_check()
   end
 
+  # Report: a Dominion soldier (faction 170) paid Galeras and Whitevale at once, wherever it stood.
+  test "a kill pays the reputation of the zone the creature stands in, and no other", %{
+    zone: zone,
+    world_id: w
+  } do
+    guid = join(zone, w, fake_connection())
+
+    kill = fn area_id ->
+      soldier = spawn_creature(w, @target, @position, 30, 170)
+
+      :ok =
+        Instance.update_creature(zone, soldier, fn c ->
+          put_in(c, [:spawn_def, :area_id], area_id)
+        end)
+
+      {:ok, :killed, _} = CreatureManager.damage_creature(w, soldier, guid, 30)
+    end
+
+    # 121 Eastern Galeras: OPERATION: Galeras (261), not The Whitevale Frontier (905)
+    kill.(121)
+    assert %{faction_id: 261, value: 5.0} = receive_packet(:server_reputation_update, 2_000)
+
+    # 143 Central Whitevale
+    kill.(143)
+    assert %{faction_id: 905, value: 5.0} = receive_packet(:server_reputation_update, 2_000)
+
+    # 122 Thayd: nothing. A spawn with no zone of its own counts for the killer's: 29 Galeras.
+    kill.(122)
+    Instance.update_entity(zone, guid, &%{&1 | zone_id: 29})
+    kill.(0)
+    assert %{faction_id: 261, value: 5.0} = receive_packet(:server_reputation_update, 2_000)
+
+    {:ok, state} = sync(@character_id)
+    assert state.reputation == %{261 => 10.0, 905 => 5.0}
+  end
+
   test "an active title is shown to everyone in the zone", %{zone: zone, world_id: w} do
     conn = fake_connection()
     guid = join(zone, w, conn)

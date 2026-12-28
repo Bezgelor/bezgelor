@@ -10,6 +10,7 @@ defmodule BezgelorPortalWeb.RegisterLive do
 
   alias BezgelorDb.Accounts
   alias BezgelorPortal.{Notifier, RateLimiter}
+  alias BezgelorPortalWeb.Community
 
   @min_password_length 8
   @max_password_length BezgelorDb.Accounts.max_password_length()
@@ -60,6 +61,10 @@ defmodule BezgelorPortalWeb.RegisterLive do
       the address before you sign in, on this website or in the game.
     </p>
 
+    <p :if={Phoenix.Flash.get(@flash, :error) == limit_message(:address) && Community.discord?()} class="mb-4">
+      You can also <a href={Community.discord_url()} target="_blank" rel="noopener" class="link link-primary">ask us on Discord</a>.
+    </p>
+
     <.form method="post" for={@form} phx-change="validate" phx-submit="register" class="space-y-4">
       <.input
         field={@form[:email]}
@@ -77,7 +82,6 @@ defmodule BezgelorPortalWeb.RegisterLive do
           type="password"
           label="Password"
           placeholder={"8 to #{max_password_length()} characters"}
-          maxlength={max_password_length()}
           required
           autocomplete="new-password"
           phx-debounce="300"
@@ -231,25 +235,6 @@ defmodule BezgelorPortalWeb.RegisterLive do
     # Ensure terms_accepted has a value (browsers don't send unchecked checkboxes)
     params = Map.put_new(params, "terms_accepted", "false")
 
-    # Check rate limit first (client_ip stored during mount)
-    case RateLimiter.check_registration(socket.assigns.client_ip) do
-      :ok ->
-        do_register(params, socket)
-
-      {:error, :rate_limited} ->
-        {:noreply,
-         socket
-         |> put_flash(:error, "Too many registration attempts. Please try again later.")}
-    end
-  end
-
-  # An unmatched event would crash the page, and a crash report carries the event as it arrived.
-  def handle_event("register", _params, socket) do
-    Logger.warning("RegisterLive: register event without the form, ignored")
-    {:noreply, socket}
-  end
-
-  defp do_register(params, socket) do
     changeset = registration_changeset(params)
 
     cond do
@@ -260,16 +245,40 @@ defmodule BezgelorPortalWeb.RegisterLive do
            check_errors: true
          )}
 
-      # The site-wide cap on new accounts (RateLimiter.check_registration_global/0), counted
-      # only for a form that would make one.
+      # Check both limits before looking up the email, so an existing account counts
+      # exactly like a new one. A network over its limit uses none of the site's quota.
+      RateLimiter.check_registration(socket.assigns.client_ip) != :ok ->
+        refused(socket, params, :address)
+
       RateLimiter.check_registration_global() != :ok ->
-        {:noreply,
-         put_flash(socket, :error, "Sign-up is very busy right now. Please try again in a few minutes.")}
+        refused(socket, params, :site)
 
       true ->
         create_account(params, socket)
     end
   end
+
+  # An unmatched event would crash the page, and a crash report carries the event as it arrived.
+  def handle_event("register", _params, socket) do
+    Logger.warning("RegisterLive: register event without the form, ignored")
+    {:noreply, socket}
+  end
+
+  defp refused(socket, params, limit) do
+    Logger.info("Sign-up refused by #{limit} limit")
+    form = to_form(Map.take(params, ["email", "terms_accepted"]), as: :registration)
+
+    {:noreply,
+     socket
+     |> assign(form: form, password_strength: nil)
+     |> put_flash(:error, limit_message(limit))}
+  end
+
+  defp limit_message(:address),
+    do: "There have been a lot of sign-ups from your network. Please try again in an hour."
+
+  defp limit_message(:site),
+    do: "Sign-up is very busy right now. Please try again in an hour."
 
   defp create_account(params, socket) do
     email = params["email"]
@@ -356,10 +365,11 @@ defmodule BezgelorPortalWeb.RegisterLive do
       min: @min_password_length,
       message: "must be at least #{@min_password_length} characters"
     )
-    |> Ecto.Changeset.validate_length(:password,
-      max: @max_password_length,
-      message: "must be at most #{@max_password_length} characters (the game client takes no more)"
-    )
+    |> Ecto.Changeset.validate_change(:password, fn :password, password ->
+      if BezgelorDb.Accounts.client_password(password) == password,
+        do: [],
+        else: [password: "must be at most #{@max_password_length} characters (the game client takes no more)"]
+    end)
     |> validate_password_confirmation()
     |> validate_terms_accepted()
   end

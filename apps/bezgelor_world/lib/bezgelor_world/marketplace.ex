@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Marketplace do
   alias BezgelorWorld.Account.{Entitlements, Tier}
   alias BezgelorWorld.EconomyEvents
   alias BezgelorWorld.Inventory, as: Bags
-  alias BezgelorWorld.Marketplace.{Notifier, Rules, Wire}
+  alias BezgelorWorld.Marketplace.{Notifier, PriceMemory, Rules, Wire}
   alias BezgelorWorld.SupplySatchel
 
   require Logger
@@ -117,12 +117,17 @@ defmodule BezgelorWorld.Marketplace do
   @spec commodity_info(ctx(), map()) :: [struct()]
   def commodity_info(_ctx, %{item_id: item_id}) do
     now = DateTime.utc_now()
-    stats = Marketplace.commodity_stats(item_id, now)
+    clock = System.monotonic_time(:millisecond)
+
+    book =
+      if Rules.commodity_item?(item_id) do
+        PriceMemory.fetch(item_id, clock, fn -> Marketplace.commodity_book(item_id, now) end)
+      else
+        Marketplace.commodity_book(item_id, now)
+      end
 
     levels =
-      item_id
-      |> Marketplace.price_levels(now)
-      |> Enum.map(fn l ->
+      Enum.map(book.buy_levels ++ book.sell_levels, fn l ->
         %{
           order_id: 0,
           item_id: item_id,
@@ -138,10 +143,10 @@ defmodule BezgelorWorld.Marketplace do
     [
       %ServerCommodityInfoResults{
         item_id: item_id,
-        buy_count: stats.buy_units,
-        buy_prices: stats.buy_prices,
-        sell_count: stats.sell_units,
-        sell_prices: stats.sell_prices,
+        buy_count: book.buy_units,
+        buy_prices: book.buy_prices,
+        sell_count: book.sell_units,
+        sell_prices: book.sell_prices,
         orders: levels
       }
     ]
@@ -192,7 +197,16 @@ defmodule BezgelorWorld.Marketplace do
       # The player's queued write-behind writes (loot, credits) land first, before the transaction.
       BezgelorDb.WriteBehind.flush(ctx.character_id)
 
-      case Marketplace.place_order(params, opts) do
+      # Whatever comes of it, the client's next request reads the book anew: a refusal can mean that an
+      # offer it still shows has ended, and a lost answer that the order was placed after all.
+      placed =
+        try do
+          Marketplace.place_order(params, opts)
+        after
+          PriceMemory.forget(req.item_id)
+        end
+
+      case placed do
         {:ok, r} ->
           {inventory_packets, deltas} = Process.delete(escrow_ref) || {[], []}
           after_commit(ctx, r, deltas, :commodity)
@@ -308,6 +322,7 @@ defmodule BezgelorWorld.Marketplace do
   def cancel_order(ctx, %{order_id: order_id}) do
     case Marketplace.cancel_order(order_id, ctx.character_id, settings: Rules.settings()) do
       {:ok, r} ->
+        PriceMemory.forget(r.order.item_id)
         after_commit(ctx, r, [], :commodity)
         Logger.info("[Marketplace] #{ctx.character_name} cancelled commodity order #{order_id}")
         :telemetry.execute([:bezgelor, :marketplace, :order_cancelled], %{count: 1}, %{item_id: r.order.item_id})
@@ -518,6 +533,7 @@ defmodule BezgelorWorld.Marketplace do
         Keyword.take(opts, [:limit, :after_each])
 
     orders = Marketplace.expire_orders(base)
+    for result <- orders, do: PriceMemory.forget(result.order.item_id)
     auctions = Marketplace.expire_auctions(base)
 
     for result <- orders ++ auctions, do: after_commit(%{}, result, [], :sweep)
@@ -549,6 +565,7 @@ defmodule BezgelorWorld.Marketplace do
   def admin_cancel_order(order_id, admin_account_id) do
     case Marketplace.admin_cancel_order(order_id, settings: Rules.settings(), admin_account_id: admin_account_id) do
       {:ok, r} ->
+        PriceMemory.forget(r.order.item_id)
         after_commit(%{character_id: nil}, r, [], :commodity)
         Logger.info("[Marketplace] staff #{admin_account_id} cancelled commodity order #{order_id}")
         {:ok, r}

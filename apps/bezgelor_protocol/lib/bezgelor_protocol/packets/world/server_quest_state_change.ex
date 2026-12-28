@@ -7,7 +7,9 @@ defmodule BezgelorProtocol.Packets.World.ServerQuestStateChange do
   ```
   quest_id           : 15 bits
   state              : uint32 - QuestState
-  quest_objective_id : uint32 - NexusForever always sends 0
+  quest_objective_id : uint32 - the row drawn for the quest's objective of type 31 (a work
+                       order), which the client then shows in its place (0x1405fbdc0); else 0.
+                       NexusForever always sends 0
   ```
 
   QuestState (NexusForever): 0 Unknown, 1 Accepted, 2 Achieved, 3 Completed,

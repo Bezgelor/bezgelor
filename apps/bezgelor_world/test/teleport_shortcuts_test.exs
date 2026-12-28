@@ -205,6 +205,16 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
       assert location.position == {1678.547485, -958.82666, -2186.120361}
     end
 
+    test "a work order names the item it asks for" do
+      # Weaponsmith Training (10348); 20277 names the Chargers
+      order = Map.put(quest_entry(10_348, 1, 2), :drawn, 20_277)
+
+      assert {:go, _location, text, _} =
+               Shortcuts.run(["next"], session(), snapshot: snapshot(%{10_348 => order}))
+
+      assert text =~ "Obtain Apprentice's Training Chargers to be delivered to Thayd"
+    end
+
     test "a marker far under the terrain lands beside the nearest unit in its area, not at the marker" do
       # "Xenophobia" (Exile 8040): objective 14538's marker 30187 (radius 300) is 6 m under the terrain, the
       # Spineridge units stand on it 170 m away.
@@ -350,8 +360,9 @@ defmodule BezgelorWorld.TeleportShortcutsTest do
 
       # The 21st is the Caravan Kurg's ride in "On to Sylvan Glade" (quest 7006, objective 16393, vehicle 34531),
       # the 22nd Lukov's Speeder in "The Reaper's Harvest" (6901, 12933, 33812) and the 23rd the "Protect
-      # Mr. Wiggles as he digs" escort of "Truffle Sniffer" (5064, 7237).
-      assert length(routes) == 23
+      # Mr. Wiggles as he digs" escort of "Truffle Sniffer" (5064, 7237). The 24th is the ghost's walk of "An Earnest
+      # Request" (9306, 17791).
+      assert length(routes) == 24
 
       for %{kind: kind, objective_id: objective_id, quest_id: quest_id, world_id: world_id} <-
             routes do

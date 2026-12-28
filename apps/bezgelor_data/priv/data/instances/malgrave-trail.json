@@ -21349,7 +21349,8 @@
           "normal": 45,
           "veteran": 50
          },
-         "faction": 586
+         "faction": 586,
+         "experience": 3
         }
        ],
        "provenance": "guess"
@@ -21728,7 +21729,11 @@
           "normal": 45,
           "veteran": 50
          },
-         "faction": 854
+         "faction": 854,
+         "experience": {
+          "normal": 2,
+          "veteran": 4
+         }
         }
        ],
        "provenance": "guess"
@@ -21751,7 +21756,11 @@
           "normal": 45,
           "veteran": 50
          },
-         "faction": 854
+         "faction": 854,
+         "experience": {
+          "normal": 2,
+          "veteran": 4
+         }
         }
        ],
        "provenance": "guess"

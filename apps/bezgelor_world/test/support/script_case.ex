@@ -19,7 +19,9 @@ defmodule BezgelorWorld.ScriptCase do
     with explicit script bindings (`scripts:` - `{type, ids, module, args}`,
     the same shape as `zone_data[:scripts]`), stopped when the test ends.
     `world_id:` picks the world (its static spawns load, its registry
-    bindings don't apply unless listed); `instance:` makes it an instanced
+    bindings don't apply unless listed; without `scripts:` the zone runs no
+    script at all, and `scripts: nil` gives it the registry's, as on a live
+    server); `instance:` makes it an instanced
     map's instance (`%{kind: :tutorial, ...}`: the instance data's spawns load);
     `load_timeout:` how long a big world (a city's thousands of spawns) may take
     to load before `start_zone/1` returns (10 s by default, as `Instance.info/1`).
@@ -100,8 +102,13 @@ defmodule BezgelorWorld.ScriptCase do
     _, _ -> :ok
   end
 
-  @doc "A fake connection forwarding every packet to the test, with the oracle's verdict."
+  @doc """
+  A fake connection forwarding every packet to the test, with the oracle's verdict. The oracle has answered once before
+  this returns: it starts at its first use, and until then no packet would reach the test, whose waits have begun.
+  (One of its workers has: with `ORACLE_WORKERS` above 1 the others still start at their own first packet.)
+  """
   def connection(test \\ self()) do
+    if ClientOracle.available?(), do: ClientOracle.accepts?(:server_cinematic_complete, <<>>)
     spawn_link(fn -> loop(test) end)
   end
 
@@ -120,6 +127,20 @@ defmodule BezgelorWorld.ScriptCase do
     end
 
     loop(test)
+  end
+
+  @doc """
+  The character `id` changes worlds, the instance's own reload at a Holo-Crypt wake too: their unit has the
+  other id, which this answers. It is put back when the test ends (a test's character id may be a fixed one).
+  """
+  def change_unit_id(id) do
+    before = EntityId.player(id)
+
+    ExUnit.Callbacks.on_exit(fn ->
+      if EntityId.player(id) != before, do: EntityId.next_player(id)
+    end)
+
+    EntityId.next_player(id)
   end
 
   @doc """
@@ -263,6 +284,42 @@ defmodule BezgelorWorld.ScriptCase do
     end
   end
 
+  @doc """
+  Everything the zone has sent player `guid` so far and the test has not read yet, as `[{opcode, payload}]`, each accepted
+  by the client. The test connection has the client's parser read every packet before it hands it over, so it can be behind
+  the zone, and no fixed wait says that it has caught up. A marker sent behind the zone's packets does.
+  """
+  def packets_so_far(zone, guid, ms \\ 60_000), do: zone |> mark_packets(guid) |> packets_before(ms)
+
+  @doc """
+  Put a marker behind the packets the zone has sent player `guid` by now, without waiting for them; read them later
+  with `packets_before/2`. For a fight that would go on while the test waits.
+  """
+  def mark_packets({world_id, instance_id}, guid) do
+    # (The zone answers after what the test asked of it before, so those packets are ahead of the marker.)
+    state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
+    marker = {:packets_so_far, make_ref()}
+    send(state.player_info[guid].connection, marker)
+    marker
+  end
+
+  @doc "The packets ahead of a `mark_packets/2` marker, each accepted by the client."
+  def packets_before(marker, ms \\ 60_000), do: packets_until(marker, System.monotonic_time(:millisecond) + ms)
+
+  defp packets_until(marker, deadline) do
+    receive do
+      {:connection_message, ^marker} ->
+        []
+
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+        [{op, data} | packets_until(marker, deadline)]
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) ->
+        ExUnit.Assertions.flunk("the test's connection is still behind the zone")
+    end
+  end
+
   @doc "No `opcode` within `ms`."
   def refute_packet(opcode, ms \\ 500) do
     packets = collect_packets(ms)
@@ -348,6 +405,36 @@ defmodule BezgelorWorld.ScriptCase do
   @doc "Damage a creature as `attacker`."
   def damage(zone, guid, attacker, amount),
     do: Instance.damage_creature(zone, guid, attacker, amount)
+
+  @doc """
+  Press the Scientist's Scan key once (ClientPathScientistDismissScanbotPathAction, 0x015F, which
+  the zone takes as `:scan_with_scanbot`): with the scanbot out it scans the player's target. A
+  target is not scanned by being targeted alone.
+  """
+  def press_scan(zone, guid), do: Instance.path_mission(zone, guid, :scan_with_scanbot)
+
+  @doc """
+  Keep pressing the Scan key every 250 ms, as a player who presses it again until a scan starts
+  (through a running scan or the bot's cooldown, where a press does nothing), until
+  `release_scan/1` or the test's end. Returns the presser.
+  """
+  def hold_scan(zone, guid) do
+    test = self()
+    spawn_link(fn -> scan_presses(zone, guid, test) end)
+  end
+
+  @doc "Stop a `hold_scan/2` presser."
+  def release_scan(presser), do: send(presser, :release)
+
+  defp scan_presses(zone, guid, test) do
+    press_scan(zone, guid)
+
+    receive do
+      :release -> :ok
+    after
+      250 -> if Process.alive?(test), do: scan_presses(zone, guid, test), else: :ok
+    end
+  end
 
   @doc "Poll `fun` until it returns a truthy value or `timeout` passes; returns the value (or false)."
   def eventually(fun, timeout) do

@@ -703,7 +703,7 @@ fight order is therefore a guess, said so in each record.
 | Part | Level | Built | Not built (issues) |
 |---|---|---|---|
 | Lobby, entry, exit | 1 | `!instance enter 2980`, portal 68506 in, Start Button 65900 (activate or signal `start`), exit portal 67513 in the lobby and by the last room, no lockout | the teleporter creatures (#247) |
-| The run | 2 | six rooms: boss rooms 2, 4, 6, three event rooms drawn from seven, transfers after the loot time, turnstile objectives counted, wipe regroup | which rooms fill the slots is a guess (#250) |
+| The run | 2 | six rooms: boss rooms 2, 4, 6 (Slimy Feast, Bev-O-Rage, Hut-Hut: a retail player), one event room from each of three groups, transfers after the loot time, a room begins when a player leaves the starter ring, turnstile objectives counted, wipe regroup | which rooms fill the slots is a guess (#250) |
 | Bev-O-Rage | 2 | Sparks and Beverage Barrage from hazard units, Tri Burst, Lazer Spark, Steam Blast, Carbonated Destruction (armor 0, MoO 79329, completes: half health), Reboot, burst of 20% | Anti-Theft shield (75 s cast), the gauntlet's obstacle course, coins (#249) |
 | Slimy Feast | 2 | food and bombs (eat or destroy), four buffs, Gastric Rupture (armor 0, MoO 72392), Acid Reflux, Heat Wave, Sputter, Splattered Parts, Devour; no soup, binge, purge, one of each | Hangry buffs (#249) |
 | Hut-Hut | 2 | Swipe, Tackle, linemen and special teams (fuse), Going All The Way as a shield to break (Fumble, Touchdown Vulnerability) or a score (Celebration Dance) | the football, Teamwork, Slick Moves, Extra Point (#247) |
@@ -718,9 +718,41 @@ fight order is therefore a guess, said so in each record.
 | Medals | 2 | event 594 scored by points (the client's are all 0), 6500 / 10000 / 14000 | the numbers are ours (#250) |
 | Loot | 1 | group boss tier from the creature rank | pools (#250) |
 
+### The rooms on the client's floors
+
+Measured on the client's own geometry (build 16042) with `tools/placement_check/room_walk.py ultimate-protogames`: the start's
+height over the floor under it, and whether a walking body gets from the start to each boss with every door shut that no unit of
+ours opens. Not yet seen in the client.
+
+| Room | Start (x, y, z) | Over the floor | Way to the boss |
+|---|---|---|---|
+| Bev-O-Rage | was (-12737.2, -799.5, 1363.6), now WL41747 (-12737.4, -808.9, 1512.8) | was 38.6 m, now 0.5 m | was none; now open, 186 m down the lane, through the wall (prop 6134539) that Creature2 65751 opens |
+| Slimy Feast | (-12176.2, -198.4, 5345.8) | -0.3 m | open (he stands in his pot) |
+| Hut-Hut | was (-12400.7, -788.2, -6863.2), now WL46229 (-12430.7, -788.2, -6863.2) | was -0.4 m, now 0.0 m | was none (the start was behind the stands); now open, 74 m to the middle of the field |
+| Elemental Hospital | (-24985.9, -957.2, -11038.6) | -0.1 m | open |
+| Prototentiary | was (-20841.1, -940.9, -7005.4), now WL48490 (-20812.4, -946.0, -7027.1) | was 5.4 m, now -0.2 m | was none; now open to the Gatekeeper, and through eight gates (Creature2 62328) to the Warden, about 420 m |
+| Lost and Found | (-16533.1, -907.6, -10966.8) | 0.0 m | open |
+| Squirgnasium | (-28745.0, -22.3, -2920.2) | -0.1 m | open |
+| Destruct-O-Derby | (-29034.0, -940.8, 1552.8) | 0.0 m | open |
+| Petting Zoo | (-16891.0, -799.2, 5593.4) | -0.2 m | open |
+| H.M.S. Phineas | (-28982.2, -895.8, -6877.5) | -0.5 m | open |
+
+There were two separate causes. **Starts in the wrong place:** three of them were offsets from a boss's anchor. The client has
+its own points, and the film of a retail run (https://www.youtube.com/watch?v=eZsj02Rm_NA) shows the group arrive there: at the
+far end of Bev-O-Rage's lane (22:45) and in Hut-Hut's end zone (35:38). **Doors without a unit:** the client keeps a door of
+its map shut until a unit bound to it (`active_prop_id`) says that it is open. In the film the Prototentiary's first gate opens
+at a console (11:48) and a later one when its guards are down (13:50); ours stand open from the start until the stealth is
+built (#248). Its seventeen magenta force fields are the sides of the way and stay shut in the film too.
+
+A player who enters once the run has begun is put at the start of the room under way if they are far from it (300 m): neither the
+lobby, where the portal leads, nor an earlier room, where a login can put them, leads anywhere then. After the end it is the last
+room, with its drops and the exit portal. The Warden's challenge starts with the fight.
+
+A tester reaches any room by its name, whatever the draw was: `/c script signal room hms_phineas`.
+
 ## Open questions
 
-1. The room order rules (which rooms can be slots 1/3/5, and what fills 2/4/6): we run the three bosses as 2, 4, 6 (guess).
+1. The room order rules: the bosses are 2, 4, 6 (Slimy Feast, Bev-O-Rage, Hut-Hut, a retail player); slot 1 draws from H.M.S. Phineas, Squirgnasium, Elemental Hospital, slot 3 from Lost and Found, Prototentiary, Destruct-O-Derby, slot 5 from Petting Zoo and Proto-Plunge (the player and two runs; the player may have forgotten a group-1 room).
 2. Score values per objective and medal thresholds: designed (`docs/design/designed-values.md`, "Ultimate Protogames").
 3. Teleporter positions between room islands (the transfer is automatic).
 4. Most boss rotations: only ability names are documented; every order and cadence is a guess.

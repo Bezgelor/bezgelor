@@ -91,6 +91,7 @@ defmodule BezgelorWorld.Zone.TurningTheTideScanTest do
            "the turret was never marked as a scan target of Turning the Tide"
 
     Instance.set_target(zone, guid, unit)
+    hold_scan(zone, guid)
 
     assert %{completed: false, flags: 20} = await_mission(@turning_the_tide, 60_000)
     assert MemoryStore.dump(id).missions[@turning_the_tide].objective_flags == 20

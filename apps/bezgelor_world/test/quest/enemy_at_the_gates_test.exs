@@ -1,9 +1,9 @@
 defmodule BezgelorWorld.Quest.EnemyAtTheGatesTest do
   @moduledoc """
-  "Enemy at the Gates" (6373, Dominion) and its Exile twin (6175), Wilderrun, GitHub #2104: "Challenge and
-  Defeat Deathbringer Kala" (9774 / 9618) is followed by "Listen to Deathbringer Kala at the Everpool Sanctum"
-  (17957 / 17953, ActivateEntity, TargetGroup 8820 = Kala 28167). Here the defeat is her death, so there was
-  no one left to listen to: the kill that defeats her counts for both steps.
+  "Enemy at the Gates" (6373, Dominion) and its Exile twin (6175), Wilderrun, GitHub #2104 and #3312: "Challenge and
+  Defeat Deathbringer Kala" (9774 / 9618) and "Listen to Deathbringer Kala at the Everpool Sanctum" (17957 / 17953) are
+  her scene's (`Scripts.DeathbringerKala`, `test/bezgelor_world/scripts/deathbringer_kala_test.exs`), so no general rule
+  does them, and the sword she gives shows once both are done.
   """
   use ExUnit.Case, async: false
 
@@ -13,26 +13,36 @@ defmodule BezgelorWorld.Quest.EnemyAtTheGatesTest do
   @kala 28_167
 
   defp player(quest, objectives) do
-    %{character: %{id: nil, level: 45}, quests: QuestLog.new([%{id: quest, state: 1, objectives: objectives}]), guid: 1}
+    %{
+      character: %{id: nil, level: 45},
+      quests: QuestLog.new([%{id: quest, state: 1, objectives: objectives}]),
+      guid: 1
+    }
   end
 
   defp quest(player, id), do: Enum.find(QuestLog.active(player.quests), &(&1.id == id))
 
-  test "killing Kala does the defeat and the listening, for both sides" do
-    for {quest, before} <- [{6373, [1, 1, 1, 0, 0]}, {6175, [1, 1, 0, 0]}] do
+  test "a kill of Kala does neither step by itself, for both sides" do
+    for {quest, before} <- [
+          {6373, [1, 1, 1, 0, 0]},
+          {6175, [1, 1, 0, 0]},
+          {6373, [1, 1, 1, 1, 0]}
+        ] do
       {after_kill, _out} = PlayerQuests.creature_killed(player(quest, before), @kala)
-      done = List.duplicate(1, length(before))
-      assert %{state: 2, objectives: ^done} = quest(after_kill, quest)
+      assert %{state: 1, objectives: ^before} = quest(after_kill, quest)
     end
   end
 
-  test "before the defeat step is open, her kill counts for nothing" do
-    {after_kill, _out} = PlayerQuests.creature_killed(player(6373, [1, 1, 0, 0, 0]), @kala)
-    assert %{state: 1, objectives: [1, 1, 0, 0, 0]} = quest(after_kill, 6373)
-  end
+  test "both steps done end the quest" do
+    for {quest, before, index} <- [{6373, [1, 1, 1, 1, 0], 4}, {6175, [1, 1, 1, 0], 3}] do
+      log = player(quest, before).quests
+      listen = if quest == 6373, do: 17_957, else: 17_953
 
-  test "another creature's kill does not do the listening" do
-    {after_kill, _out} = PlayerQuests.creature_killed(player(6373, [1, 1, 1, 1, 0]), 28_166)
-    assert %{state: 1, objectives: [1, 1, 1, 1, 0]} = quest(after_kill, 6373)
+      {:ok, log, _events} =
+        QuestLog.objective_update_matching(log, fn id, o -> id == quest and o.id == listen end, 1)
+
+      assert QuestLog.objective_progress(log, quest, index) == 1
+      assert QuestLog.quest_state(log, quest) == QuestLog.state(:achieved)
+    end
   end
 end

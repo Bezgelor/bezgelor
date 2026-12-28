@@ -91,7 +91,7 @@ and received by Captain Weir 70999 inside the expedition (world 3404); 10114 (bo
   Fix: the use loop finishes a pending world change and waits for the credit (up to 5 s) before it reads the objective again
   (`Bot.settle_for_credit/3`).
 
-### 10114: the objective names Axiom, which is not in the expedition (not fixed)
+### 10114: the objective names Axiom, which is not in the expedition (since fixed: the event's success does it, see designed-values.md)
 
 * Objective 19332: type 5 (ActivateEntity), `data` 32326, no TargetGroup, no marker, text "Explore the Zarkhov's Shade and recover technical data".
   Creature 32326 is "Axiom - Exile Warbot - Boss - W1627", the boss of Rage Logic (`instances/rage-logic.json`). It has spawns in worlds 51 and 1627 and none in

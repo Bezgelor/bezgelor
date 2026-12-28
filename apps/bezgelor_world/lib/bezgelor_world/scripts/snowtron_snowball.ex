@@ -1,8 +1,12 @@
 defmodule BezgelorWorld.Scripts.SnowtronSnowball do
   @moduledoc """
   **Toss Snowball** (Spell4 80191, "Toss Snowball - Winterfest Public Event - Vs Snowtron", the spell
-  the Snowtron Smash's objectives ask for): a 0.25 s cast with a 10 m reach and a 3 s cooldown, which
-  the client gives a player in the capitals' event while the Snowtron stands there.
+  the Snowtron Smash's objectives ask for): a 0.25 s cast with a 10 m reach and a 3 s cooldown.
+
+  No client table hands it to a player: the server puts it on the event tracker, as the button of the
+  throwing objective (4809 in Illium, 4869 in Thayd), with the definition's `abilities`
+  (`BezgelorWorld.PublicEvent.Definitions`). A retail recording of December 2015 shows it there. The
+  client aims it at the ground, so a cast names no target.
 
   Its effects are a Proxy (80274 "Proxy Effects 1", whose rows are its Fluff and the Proxies 80295
   "Proxy Effects 2" and 80300 "Snowball Reflect") and a RavelSignal: nothing in the server applies

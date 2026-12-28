@@ -17,8 +17,11 @@ defmodule BezgelorWorld.Hazard.Proximity do
       meter's maximum, in metres (75 m for 116), and its value is that maximum less the distance to
       the nearest target unit: it fills as the player closes in. A Proximity row with no threshold
       spell (85 "Proximity", "Find the buried treasure.") makes sense only as such a gauge;
-    * the threshold's spell is put on the player while the meter is at or above it (within 25 m
-      for 116), and taken off when it falls below, the step is done or the meter goes;
+    * the threshold's spell is put on the player while the meter is at or above it, and taken off when
+      it falls below, the step is done or the meter goes. A threshold is a percentage of the maximum
+      (50 % of 75 for 116: within 37.5 m), as the client reads it: its window writes the meter in
+      percent and draws the threshold's mark at that percentage of the bar (`UI/Hazards/hazards.lua`,
+      `tMeterThresholds`);
     * a dig (`dig_found/3`) finds the nearest target unit within #{5.0} m and gives the item the
       step collects.
 
@@ -129,7 +132,7 @@ defmodule BezgelorWorld.Hazard.Proximity do
     case distance do
       d when is_number(d) and d < max ->
         value = Float.round(max - d, 1)
-        tier = Hazard.tier(entry, value)
+        tier = Hazard.tier(entry, value / max * 100)
         old = if meter, do: meter.tier, else: 0
 
         switch =

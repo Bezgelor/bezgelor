@@ -145,7 +145,6 @@ defmodule BezgelorWorld.E2E.MalgraveSessionTest do
 
   test "enter, Exodus, the caravan at the Blisterbone Staging Grounds, the Dreglord to the loot; no lockout", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
     handler = "e2e-mg-#{System.unique_integer([:positive])}"
 
@@ -164,6 +163,7 @@ defmodule BezgelorWorld.E2E.MalgraveSessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @malgrave
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     assert_receive {:event, :instance_entered, %{world_id: @malgrave}}, 5_000
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @malgrave))

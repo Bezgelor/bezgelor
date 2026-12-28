@@ -11,14 +11,28 @@ defmodule BezgelorCore.EntityId do
 
   | Type      | Range                     |
   |-----------|---------------------------|
-  | player    | 0x2000_0000 + character id |
+  | player    | 0x2000_0000 + character id, or 0x3000_0000 + character id |
   | creature  | 0x4000_0000 + n           |
   | object    | 0x6000_0000 + n           |
   | vehicle   | 0x7000_0000 + n           |
   | corpse    | 0x8000_0000 + n           |
 
-  Players keep `0x2000_0000 + character_id`, the scheme already verified with the
-  real client. Counters wrap within their range.
+  Counters wrap within their range.
+
+  ## A player has two ids, in turn
+
+  A player's id is `0x2000_0000 + character id`, with bit 28 set or not. While the server runs, a
+  login and a move in place (`BezgelorProtocol.Teleport`) keep it; a change of world (`next_player/1`),
+  one into the same world too, takes the other one. The client's
+  interface tells units apart by this id alone (`Unit:__eq`, WildStar64.exe 0x140662550), and the
+  player's frame binds its buff bars to a unit when the player's unit is another one than
+  before (UI/TargetFrame/TargetFrame.lua, `UnitFrames:OnFrame`). With one id for the whole session
+  the bars stayed on the unit of the world left behind: no buff icon until the next login. In
+  NexusForever a map numbers its own units (`BaseMap.AddEntity`), so a player is numbered anew there.
+
+  `player/1` answers the id the character has now, wherever it is asked. Two ids and not a new one
+  each time: a player who leaves an instance and comes straight back has the id the instance knew.
+  After another way back it can be the other one: `BezgelorWorld.Zone.ReturningPlayer`.
   """
 
   import Bitwise
@@ -33,14 +47,60 @@ defmodule BezgelorCore.EntityId do
     corpse: 0x8000_0000
   }
 
+  # The bit that tells a player's two ids apart, and the table of the characters whose id has it set.
+  @turn @range_size
+  @types @bases
+         |> Map.new(fn {type, base} -> {base, type} end)
+         |> Map.put(@bases.player + @turn, :player)
+  @turns __MODULE__.Turns
+
   @type entity_type :: :player | :creature | :object | :vehicle | :corpse
   @type t :: non_neg_integer()
 
-  @doc "Unit id for a player character."
+  @doc false
+  # The characters on their second id: made once by `BezgelorCore.Application`, and kept as long as the server runs.
+  @spec init() :: :ok
+  def init do
+    if :ets.whereis(@turns) == :undefined,
+      do: :ets.new(@turns, [:set, :public, :named_table, read_concurrency: true])
+
+    :ok
+  end
+
+  @doc "The unit id player character `character_id` has now (see the moduledoc)."
   @spec player(non_neg_integer()) :: t()
   def player(character_id) when is_integer(character_id) and character_id > 0 do
-    @bases.player + rem(character_id, @range_size)
+    id = @bases.player + rem(character_id, @range_size)
+    if second?(character_id), do: id ||| @turn, else: id
   end
+
+  @doc """
+  The player character changes worlds: gives it its other id and answers it. Call it when the unit in
+  the world left behind is gone and before anything names the unit in the next one.
+  """
+  @spec next_player(non_neg_integer()) :: t()
+  def next_player(character_id) when is_integer(character_id) and character_id > 0 do
+    if second?(character_id),
+      do: :ets.delete(@turns, character_id),
+      else: :ets.insert(@turns, {character_id})
+
+    player(character_id)
+  end
+
+  @doc "The character of a player's unit id, whichever of the two it is; nil for any other id."
+  @spec character_id(term()) :: non_neg_integer() | nil
+  def character_id(id) do
+    if player?(id), do: id &&& @range_size - 1
+  end
+
+  @doc "The other one of a player's two unit ids; nil for any other id."
+  @spec other(term()) :: t() | nil
+  def other(id) do
+    if player?(id), do: bxor(id, @turn)
+  end
+
+  defp second?(character_id),
+    do: :ets.whereis(@turns) != :undefined and :ets.member(@turns, character_id)
 
   @doc "Unit id for the `counter`th entity of a non-player type (counter wraps)."
   @spec build(entity_type(), non_neg_integer()) :: t()
@@ -53,7 +113,7 @@ defmodule BezgelorCore.EntityId do
   @spec type(term()) :: entity_type() | :unknown
   def type(id) when is_integer(id) and id > 0 and id <= 0xFFFF_FFFF do
     base = id &&& bnot(@range_size - 1)
-    Enum.find_value(@bases, :unknown, fn {type, b} -> if b == base, do: type end)
+    Map.get(@types, base, :unknown)
   end
 
   def type(_), do: :unknown

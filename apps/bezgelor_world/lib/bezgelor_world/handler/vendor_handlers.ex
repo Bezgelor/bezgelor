@@ -7,21 +7,34 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
   alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.Vendor
 
+  require Logger
+
   @impl true
   def handle(payload, state) do
     case ClientVendorPurchase.read(PacketReader.new(payload)) do
       {:ok, p, _} ->
-        InventoryHandler.run_vendor(
-          state,
-          "ClientVendorPurchase",
-          fn model, money -> Vendor.purchase(model, money, p.vendor_index, p.vendor_item_qty) end,
-          Vendor.expire_buyback(),
-          purchase_notice(state.session_data, p.vendor_index)
-        )
+        if Vendor.repeated?(p.vendor_index) do
+          Logger.debug("[Vendor] the client's repeat of the purchase at #{p.vendor_index}: not bought twice")
+          {:ok, state}
+        else
+          result = buy(state, p)
+          Vendor.bought(p.vendor_index)
+          result
+        end
 
       {:error, reason} ->
         {:error, reason}
     end
+  end
+
+  defp buy(state, p) do
+    InventoryHandler.run_vendor(
+      state,
+      "ClientVendorPurchase",
+      fn model, money -> Vendor.purchase(model, money, p.vendor_index, p.vendor_item_qty) end,
+      Vendor.expire_buyback(),
+      purchase_notice(state.session_data, p.vendor_index)
+    )
   end
 
   # What the zone is told once a purchase is saved: the open vendor's unit and the item, for the

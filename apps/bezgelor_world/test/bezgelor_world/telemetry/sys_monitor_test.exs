@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Telemetry.SysMonitorTest do
   use ExUnit.Case, async: false
   @moduletag :no_client_data
 
+  import BezgelorWorld.TestHelpers, only: [flush_collections: 0, wait_until: 1]
   import ExUnit.CaptureLog
 
   alias BezgelorWorld.Telemetry.SysMonitor
@@ -27,6 +28,13 @@ defmodule BezgelorWorld.Telemetry.SysMonitorTest do
                long_schedule_ms: nil,
                large_heap_words: nil
              ) == []
+    end
+
+    test "collections are told from the lower of the two thresholds" do
+      assert SysMonitor.monitor_options(long_gc_ms: 100, count_gc_ms: 10) == [long_gc: 10]
+      assert SysMonitor.monitor_options(long_gc_ms: 5, count_gc_ms: 10) == [long_gc: 5]
+      assert SysMonitor.monitor_options(long_gc_ms: nil, count_gc_ms: 10) == [long_gc: 10]
+      assert SysMonitor.monitor_options(long_gc_ms: 100, count_gc_ms: 0) == [long_gc: 100]
     end
   end
 
@@ -116,6 +124,110 @@ defmodule BezgelorWorld.Telemetry.SysMonitorTest do
 
       assert log =~ "[SysMon] long_gc zone 51/4243:"
       GenServer.stop(monitor)
+    end
+
+    @tag timeout: 60_000
+    test "collections too short for a line are counted for their process, full and small ones apart" do
+      parent = self()
+      previous = :erlang.system_monitor()
+      on_exit(fn -> restore(previous) end)
+      assert SysMonitor.collections(self()) == nil
+
+      {:ok, monitor} =
+        SysMonitor.start_link(
+          name: :sys_monitor_test,
+          enabled: true,
+          long_gc_ms: 60_000,
+          count_gc_ms: 1,
+          long_schedule_ms: nil
+        )
+
+      busy =
+        spawn(fn ->
+          data = for i <- 1..3_000_000, do: {i, i}
+          send(parent, :ready)
+          collect(parent, data)
+        end)
+
+      assert_receive :ready, 30_000
+      # The list was built with collections of its own: count from here.
+      flush_collections()
+      {full, full_ms, small, _} = SysMonitor.collections(busy)
+
+      log =
+        capture_log(fn ->
+          for _ <- 1..3 do
+            send(busy, {:collect, :major})
+            assert_receive :collected, 10_000
+          end
+
+          flush_collections()
+        end)
+
+      assert {full_now, full_ms_now, ^small, _} = SysMonitor.collections(busy)
+      assert full_now == full + 3
+      assert full_ms_now >= full_ms + 3
+      refute log =~ "[SysMon]"
+
+      # After a full collection the next small one moves the whole list into the old heap.
+      send(busy, {:collect, :minor})
+      assert_receive :collected, 10_000
+      flush_collections()
+      assert {^full_now, _, small_now, small_ms} = SysMonitor.collections(busy)
+      assert small_now == small + 1 and small_ms >= 1
+
+      assert SysMonitor.collections(self()) == {0, 0, 0, 0}
+
+      # A process that is gone is forgotten.
+      ref = Process.monitor(busy)
+      Process.exit(busy, :kill)
+      assert_receive {:DOWN, ^ref, :process, _, _}
+      wait_until(fn -> SysMonitor.collections(busy) == {0, 0, 0, 0} end)
+      GenServer.stop(monitor)
+    end
+
+    test "a monitor that is told of no collections says that nobody counts" do
+      previous = :erlang.system_monitor()
+      on_exit(fn -> restore(previous) end)
+
+      {:ok, monitor} =
+        SysMonitor.start_link(
+          name: :sys_monitor_test,
+          enabled: true,
+          long_gc_ms: nil,
+          count_gc_ms: nil,
+          long_schedule_ms: 60_000
+        )
+
+      assert SysMonitor.collections(self()) == nil
+      GenServer.stop(monitor)
+    end
+
+    test "a monitor that was running before it counted says that nobody counts, not that there was nothing" do
+      info = [timeout: 150, heap_size: 1, old_heap_size: 1, old_heap_block_size: 0]
+      state = %{previous: :undefined}
+
+      log =
+        capture_log(fn ->
+          assert SysMonitor.handle_info({:monitor, self(), :long_gc, info}, state) ==
+                   {:noreply, state}
+        end)
+
+      assert log =~ "[SysMon] long_gc"
+      assert SysMonitor.collections(self()) == nil
+    end
+  end
+
+  # Keeps its large list alive and collects its garbage when told to.
+  defp collect(parent, data) do
+    receive do
+      {:collect, type} ->
+        :erlang.garbage_collect(self(), type: type)
+        send(parent, :collected)
+        collect(parent, data)
+
+      :length ->
+        length(data)
     end
   end
 

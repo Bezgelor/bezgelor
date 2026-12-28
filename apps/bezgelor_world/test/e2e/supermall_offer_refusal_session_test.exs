@@ -14,6 +14,7 @@ defmodule BezgelorWorld.E2E.SupermallOfferRefusalSessionTest do
   alias BezgelorDb.Inventory, as: Stored
   alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.{LiveEvents, TestClient}
+  alias BezgelorWorld.Zone.InstanceSupervisor
 
   @moduletag timeout: 400_000
 
@@ -69,6 +70,10 @@ defmodule BezgelorWorld.E2E.SupermallOfferRefusalSessionTest do
       restore(:live_event_overrides, previous_overrides)
       restore(:gm_commands_for_all, previous_gm)
       restore(:quest_store, previous_store)
+
+      # World entry starts the capital's zone and nothing stops it: left running, the next test would
+      # get it with whatever a third one made of its events.
+      for %{world_id: world} <- [@illium, @thayd], do: InstanceSupervisor.stop_instance(world, 1)
     end)
 
     :ok

@@ -11,6 +11,9 @@ defmodule BezgelorCore.Application do
     # Set up rotating file log in dev (keeps console clean, captures debug)
     setup_file_log()
 
+    # The players' current unit ids.
+    BezgelorCore.EntityId.init()
+
     # (The PubSub that carried the invented achievement events is gone: progression
     # events are plain messages, see BezgelorWorld.Progress.)
     children = []

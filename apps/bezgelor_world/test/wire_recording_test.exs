@@ -17,6 +17,115 @@ defmodule BezgelorWorld.WireRecordingTest do
 
   defp op(name), do: BezgelorProtocol.Opcode.to_integer(name)
 
+  test "only one message can move among its neighbors after the specified anchor" do
+    packet = fn name -> %{name: name, opcode: op(name), seq: 1, payload: <<0>>} end
+    start = packet.(:server_achievement_init)
+    list = packet.(:server_datacube_update_list)
+    props = packet.(:server_entity_properties_update)
+    health = packet.(:server_player_health_update)
+    chat = packet.(:server_chat_zone_change)
+    opts = [interleave: {start.name, list.name, [props.name, health.name]}]
+    recorded = [start, list, props, health, chat]
+    later = [start, props, health, list, chat]
+
+    assert {:error, _} = WireReplay.compare_messages(recorded, later, [])
+    assert :ok = WireReplay.compare_messages(recorded, later, opts)
+    assert :ok = WireReplay.compare_messages(later, [start, props, list, health, chat], opts)
+
+    for changed <- [
+          [start, props, health, chat],
+          [start, list, props, list, health, chat],
+          [start, props, health, %{list | payload: <<1>>}, chat],
+          [start, health, props, list, chat],
+          [list, start, props, health, chat],
+          [start, props, health, chat, list]
+        ] do
+      assert {:error, _} = WireReplay.compare_messages(recorded, changed, opts)
+    end
+
+    assert {:error, _} = WireReplay.compare_messages(tl(recorded), tl(later), opts)
+  end
+
+  test "the empty login snapshot follows its tracker while stats and chat keep their order" do
+    packet = fn name -> %{name: name, opcode: op(name), seq: 1, payload: <<0>>} end
+    start = packet.(:server_achievement_init)
+    list = %{packet.(:server_datacube_update_list) | payload: <<0::64>>}
+    character = packet.(:server_character_list)
+    changed = %{character | payload: <<1>>}
+    broadcast = packet.(:server_realm_broadcast)
+    opts = [interleave: :login_datacubes]
+
+    others =
+      Enum.map(
+        [
+          :server_entity_properties_update,
+          :server_player_health_update,
+          :server_resurrection_state,
+          :server_plane_visibility_spell_slinger_void,
+          :server_chat_zone_change,
+          :server_chat_join,
+          :server_chat_join,
+          :server_chat_join,
+          :server_path_set_current_episode
+        ],
+        packet
+      )
+      |> Enum.with_index(fn event, index -> %{event | payload: <<index>>} end)
+
+    recorded = [start, list | others]
+
+    for index <- 0..length(others) do
+      variant = [start | List.insert_at(others, index, list)]
+      assert :ok = WireReplay.compare_messages(recorded, variant, opts)
+      assert :ok = WireReplay.compare_messages(variant, recorded, opts)
+
+      assert {:error, mismatch} =
+               WireReplay.compare_messages(recorded, variant ++ [broadcast], opts)
+
+      assert mismatch =~ "server_realm_broadcast"
+
+      assert {:error, field} =
+               WireReplay.compare_messages([character | recorded], [changed | variant], opts)
+
+      assert field =~ "expected server_character_list"
+      assert field =~ "first differing bit"
+    end
+
+    populated = %{list | payload: <<1::64>>}
+
+    assert {:error, _} =
+             WireReplay.compare_messages(
+               [start, populated | others],
+               [start | others] ++ [populated],
+               opts
+             )
+
+    assert {:error, _} = WireReplay.compare_messages([list | others], others ++ [list], opts)
+
+    for name <- [
+          :server_datacube_update,
+          :server_galactic_archive_update,
+          :server_zone_map,
+          :server_change_world
+        ] do
+      next = packet.(name)
+
+      assert {:error, _} =
+               WireReplay.compare_messages([start, list, next], [start, next, list], opts)
+    end
+
+    for changed <- [
+          [list, start | others],
+          [start | others],
+          [start, list, list | others],
+          [start, %{list | payload: <<1::64>>} | others],
+          [start, list | Enum.slide(others, 0, 1)],
+          [start, list | Enum.slide(others, 5, 6)]
+        ] do
+      assert {:error, _} = WireReplay.compare_messages(recorded, changed, opts)
+    end
+  end
+
   test "a recording reads back as it was written", %{tmp_dir: dir} do
     path = Path.join(dir, "session.jsonl")
 

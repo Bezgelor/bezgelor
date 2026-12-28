@@ -6,14 +6,16 @@ Shared by `tools/community/fidelity_map.py` and `tools/research/open_world_event
   run       the event has a definition and runs where the quest is done: its world is one of the worlds of the
             quest's map markers and receiver;
   stand-in  the server runs no event for it and the objective has a map marker: being in the marker completes it
-            (designed stand-in, docs/design/designed-values.md, Quests);
-  paired    no event and no marker: the objective completes with the one before it;
+            (designed stand-in, docs/design/designed-values.md, Quests). A step with a marker whose fight a script
+            runs (BezgelorData.QuestHoldouts and the scripts ObjectiveRules.event_stand_in?/1 names) counts here too;
+  paired    no event and no marker: the objective completes with the one before it. A step without a marker whose
+            fight a script runs (BezgelorData.QuestHoldouts: "Terminated!", 5696) counts here too;
   instance  the event is defined but belongs to an adventure, dungeon or arena map that the quest is not done in,
             and the objective has a marker: only a run of that instance completes it;
             the quest's players never run that instance for it (`unserved`, issues #343 and #2020): an instance's
             event in a world that is none of the quest's is stood in for by the marker like an event the server
-            does not run, at any level (In Too Deep names a step of the Hycrest Insurrection; Dark Moodie Magic
-            the Skullcano dungeon), and without a marker it is paired; so with a definition this status is not
+            does not run, at any level (Recognition of Faith names a step of the Crimelords of Whitevale; Dark
+            Moodie Magic the Skullcano dungeon), and without a marker it is paired; so with a definition this status is not
             reached. An open-world event of another world (Breaking and Entering, Whitevale, names the Bloodfire
             Arena of Deradune) or above the quest's level is unserved too.
 

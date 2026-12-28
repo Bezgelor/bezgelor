@@ -65,6 +65,7 @@ any zone is involved. These handlers also live in `apps/bezgelor_protocol/lib/be
 | `ClientCharacterList` | `CharacterListHandler` | Sends the account's currencies, unlocks and entitlements, then `ServerCharacterList`. |
 | `ClientCharacterCreate` | `CharacterCreateHandler` | Looks up the chosen template (race, class, sex, faction) in the client's own CharacterCreation table, checks the name and the slot limit, and creates the character (`BezgelorDb.Characters`). |
 | `ClientCharacterDelete` | `CharacterDeleteHandler` | Deletes a character. |
+| `ClientCharacterRename` | `CharacterRenameHandler` (in `apps/bezgelor_world`) | Gives a character a new name for one Character Rename Token and answers with `ServerCharacterRenameResult`. |
 | `ClientRealmList`, `ClientRealmSelect` | `RealmListHandler`, `RealmSelectHandler` | The "change realm" screen. |
 | `ClientCharacterSelect` | `CharacterSelectHandler` | Checks the character belongs to the account and starts entering the world. |
 

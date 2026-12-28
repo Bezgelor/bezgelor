@@ -1,0 +1,517 @@
+{
+ "_comment": "Which reputations a kill can raise, by the place it happens in (docs/design/designed-values.md, 'Kill reputation'; BezgelorWorld.Progress.KillZones). A place is a list of worlds (world_ids: an instance, or a world that is one zone) or of WorldZones (world_zone_ids: the zone and everything under it); a world wins over a zone. factions: the Faction2 ids a kill there may pay, both sides' versions of a settlement; a creature pays one only when that faction counts it as an enemy and the player's side is not at war with it. without: the sides (exile, dominion) that earn nothing there although creatures of the place are somebody's enemies, each with the reason. A place in no entry pays nothing; BezgelorWorld.Progress.KillZonesTest fails for one whose creatures would pay.",
+ "places": [
+  {
+   "name": "Algoroc",
+   "world_zone_ids": [13],
+   "world_ids": [],
+   "factions": [260],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 5, 6, 7 and 9 name The Algoroc Accord (260). The zone's quests pay the same.",
+   "without": {
+    "dominion": "The Algoroc Accord, the zone's one settlement reputation, is an Exile one, and the client names none for the Dominion here."
+   }
+  },
+  {
+   "name": "Galeras",
+   "world_zone_ids": [29],
+   "world_ids": [],
+   "factions": [261],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 51 to 54 name OPERATION: Galeras (261). The zone's quests pay the same.",
+   "without": {
+    "dominion": "OPERATION: Galeras, the zone's one settlement reputation, is an Exile one, and the client names none for the Dominion here."
+   }
+  },
+  {
+   "name": "Celestion",
+   "world_zone_ids": [248],
+   "world_ids": [],
+   "factions": [533],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 36 to 38 name Protectors of Celestion (533). The zone's quests pay the same.",
+   "without": {
+    "dominion": "Protectors of Celestion, the zone's one settlement reputation, is an Exile one, and the client names none for the Dominion here."
+   }
+  },
+  {
+   "name": "Deradune",
+   "world_zone_ids": [483],
+   "world_ids": [],
+   "factions": [609],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 25 to 27 name The Deradune Watch (609). The zone's quests pay the same.",
+   "without": {
+    "exile": "The Deradune Watch, the zone's one settlement reputation, is a Dominion one, and the client names none for the Exiles here."
+   }
+  },
+  {
+   "name": "Ellevar",
+   "world_zone_ids": [37],
+   "world_ids": [],
+   "factions": [915],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 55 to 57 name The Ellevar Sanction (915). The zone's quests pay the same.",
+   "without": {
+    "exile": "The Ellevar Sanction, the zone's one settlement reputation, is a Dominion one, and the client names none for the Exiles here."
+   }
+  },
+  {
+   "name": "Auroria",
+   "world_zone_ids": [36],
+   "world_ids": [],
+   "factions": [916],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 28, 29, 30 and 33 name Auroria Province (916). The zone's quests pay the same. Row 18, on one of the same regions, names The Algoroc Accord (260), which no quest in Auroria pays: left out.",
+   "without": {
+    "exile": "Auroria Province, the zone's one settlement reputation, is a Dominion one, and the client names none for the Exiles here."
+   }
+  },
+  {
+   "name": "Whitevale",
+   "world_zone_ids": [137],
+   "world_ids": [],
+   "factions": [905, 919],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 19 to 24 name The Whitevale Frontier (905) and The Whitevale Offensive (919). The zone's quests pay the same.",
+   "without": {}
+  },
+  {
+   "name": "Farside",
+   "world_zone_ids": [936],
+   "world_ids": [1421],
+   "factions": [904, 917],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 47 to 50 name Farside Sector (904) and MISSION: Farside (917). The zone's quests pay the same.",
+   "without": {}
+  },
+  {
+   "name": "Wilderrun",
+   "world_zone_ids": [1402],
+   "world_ids": [],
+   "factions": [907, 920],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 10 to 13 name Wilderrun Expedition (907) and The Wilderrun Campaign (920). The zone's quests pay the same.",
+   "without": {}
+  },
+  {
+   "name": "Malgrave",
+   "world_zone_ids": [377],
+   "world_ids": [],
+   "factions": [909, 922, 1282, 1285],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 14 to 17 name The Malgrave Outriders (909) and The Malgrave Territories (922). The zone's quests pay the same. Malgrave Research Initiative (1282) and Malgrave Research Expedition (1285): the reputation of Containment R-12, a part of Malgrave (WorldZone 2435 under 377), which its quests 8871 and 8859, 'Critical Containment!', pay. Their enemies are other creatures than those of 909 and 922, so no kill pays both.",
+   "without": {}
+  },
+  {
+   "name": "Southern Grimvault",
+   "world_zone_ids": [2067],
+   "world_ids": [],
+   "factions": [913, 925],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 39, 40, 43 and 44 (Southern and Western Grimvault) name The Grimvault Alliance (913) and The Grimvault Crusade (925). The zone's quests pay the same.",
+   "without": {}
+  },
+  {
+   "name": "Western Grimvault",
+   "world_zone_ids": [2121],
+   "world_ids": [],
+   "factions": [913, 925],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 39, 40, 43 and 44 (Southern and Western Grimvault) name The Grimvault Alliance (913) and The Grimvault Crusade (925). The zone's quests pay the same.",
+   "without": {}
+  },
+  {
+   "name": "Halon Ring",
+   "world_zone_ids": [866],
+   "world_ids": [1068],
+   "factions": [912, 924],
+   "provenance": "reference",
+   "basis": "MapZoneNemesisRegion.tbl, the regions the zone map marks as the enemies of a settlement (client text 521760: 'Need some rep? Take a peek at the Nemesis Regions on the world map to find out who to eliminate!'): rows 58 and 59 (the Borellian Cluster) name Deadman's Emporium (912 Exile, 924 Dominion). World 1068 is the Halon Ring: every WorldLocation2 of it that has a WorldZone lies under 866.",
+   "without": {
+    "exile": "Deadman's Emporium (912, 924) counts the ring's pirates as enemies (factions 738, 966, 1375, 1376 and 1378), and none of them is placed yet. The one fight there, Sulak the Xenophage (978, the Strain), is no enemy of it.",
+    "dominion": "Deadman's Emporium (912, 924) counts the ring's pirates as enemies (factions 738, 966, 1375, 1376 and 1378), and none of them is placed yet. The one fight there, Sulak the Xenophage (978, the Strain), is no enemy of it."
+   }
+  },
+  {
+   "name": "Redmoon Terror",
+   "world_zone_ids": [],
+   "world_ids": [3032],
+   "factions": [1453],
+   "provenance": "reference",
+   "basis": "The patch notes of 16 November 2016 (https://wildstar.fandom.com/wiki/Patch_11/16/2016) say that kills of the raid's ordinary population count towards The Bloodied. The Bloodied (1453) counts the raid's crew (faction 1454) as an enemy.",
+   "without": {}
+  },
+  {
+   "name": "Stormtalon's Lair",
+   "world_zone_ids": [],
+   "world_ids": [382],
+   "factions": [261],
+   "provenance": "derived",
+   "basis": "The dungeon's entrance stands in Galeras (its portal, world 51), so it pays what Galeras pays.",
+   "without": {}
+  },
+  {
+   "name": "Siege of Tempest Refuge",
+   "world_zone_ids": [],
+   "world_ids": [1233],
+   "factions": [261],
+   "provenance": "derived",
+   "basis": "The adventure is set in Galeras: its MapZone names WorldZone 29.",
+   "without": {
+    "dominion": "OPERATION: Galeras, the zone's one settlement reputation, is an Exile one, and the client names none for the Dominion here."
+   }
+  },
+  {
+   "name": "Hycrest Insurrection",
+   "world_zone_ids": [],
+   "world_ids": [1149],
+   "factions": [916],
+   "provenance": "derived",
+   "basis": "The adventure is set in Auroria: its MapZone names WorldZone 36.",
+   "without": {
+    "exile": "Auroria Province, the zone's one settlement reputation, is a Dominion one, and the client names none for the Exiles here."
+   }
+  },
+  {
+   "name": "Truthbound Exo-Lab",
+   "world_zone_ids": [],
+   "world_ids": [1318],
+   "factions": [905, 919],
+   "provenance": "derived",
+   "basis": "The mission is set in Whitevale: its WorldZone 1288 lies in Whitevale (137).",
+   "without": {}
+  },
+  {
+   "name": "Blighthaven",
+   "world_zone_ids": [2227],
+   "world_ids": [],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "The reputation its quests pay, Guardians of the Grove (1323), counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it.",
+    "dominion": "The reputation its quests pay, Guardians of the Grove (1323), counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it."
+   }
+  },
+  {
+   "name": "The Defile",
+   "world_zone_ids": [2228],
+   "world_ids": [],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "The reputation its quests pay, Champions of the Defile (1341) and Crusaders of the Defile (1342), counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it.",
+    "dominion": "The reputation its quests pay, Champions of the Defile (1341) and Crusaders of the Defile (1342), counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it."
+   }
+  },
+  {
+   "name": "Northern Wastes",
+   "world_zone_ids": [1784],
+   "world_ids": [1658],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "The reputation its quests pay, OPERATION: Northern Wastes (1280) and MISSION: Northern Wastes (1283), counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it.",
+    "dominion": "The reputation its quests pay, OPERATION: Northern Wastes (1280) and MISSION: Northern Wastes (1283), counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it."
+   }
+  },
+  {
+   "name": "Crimson Badlands",
+   "world_zone_ids": [1949],
+   "world_ids": [2997],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "The reputation its quests pay, OPERATION: Crimson Badlands (1281) and MISSION: Crimson Badlands (1284), counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it.",
+    "dominion": "The reputation its quests pay, OPERATION: Crimson Badlands (1281) and MISSION: Crimson Badlands (1284), counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it."
+   }
+  },
+  {
+   "name": "Star-Comm Basin",
+   "world_zone_ids": [4197],
+   "world_ids": [2979],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "Its reputations, Star-Comm Control (1290), OPERATION: Star-Comm Basin (1348) and MISSION: Star-Comm Basin (1349), count no creature's faction as an enemy (Faction2Relationship), so no kill can earn one.",
+    "dominion": "Its reputations, Star-Comm Control (1290), OPERATION: Star-Comm Basin (1348) and MISSION: Star-Comm Basin (1349), count no creature's faction as an enemy (Faction2Relationship), so no kill can earn one."
+   }
+  },
+  {
+   "name": "Murkmire",
+   "world_zone_ids": [207],
+   "world_ids": [],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "The Murkmire Compact (733) counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it.",
+    "dominion": "The Murkmire Compact (733) counts no creature's faction as an enemy (Faction2Relationship), so no kill can earn it."
+   }
+  },
+  {
+   "name": "Thayd",
+   "world_zone_ids": [122],
+   "world_ids": [],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A capital city: no settlement reputation belongs to it.",
+    "dominion": "A capital city: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "Illium",
+   "world_zone_ids": [2191],
+   "world_ids": [],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A capital city: no settlement reputation belongs to it.",
+    "dominion": "A capital city: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "Northern Wilds",
+   "world_zone_ids": [35],
+   "world_ids": [426],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A starting area: no settlement reputation belongs to it.",
+    "dominion": "A starting area: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "Crimson Isle",
+   "world_zone_ids": [622],
+   "world_ids": [870],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A starting area: no settlement reputation belongs to it.",
+    "dominion": "A starting area: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "Everstar Grove",
+   "world_zone_ids": [1414],
+   "world_ids": [990],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A starting area: no settlement reputation belongs to it.",
+    "dominion": "A starting area: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "Levian Bay",
+   "world_zone_ids": [1304, 3030],
+   "world_ids": [1387],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A starting area: no settlement reputation belongs to it.",
+    "dominion": "A starting area: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "The Destiny",
+   "world_zone_ids": [1678],
+   "world_ids": [1634],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A starting area: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "New Player Experience",
+   "world_zone_ids": [],
+   "world_ids": [3460],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A starting area: no settlement reputation belongs to it.",
+    "dominion": "A starting area: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "The Transimulation Core",
+   "world_zone_ids": [1997],
+   "world_ids": [],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A place of its own below the open world: no settlement reputation belongs to it.",
+    "dominion": "A place of its own below the open world: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "Skullcano",
+   "world_zone_ids": [],
+   "world_ids": [1263],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "The dungeon's entrance stands in Whitevale (its portal, world 51).",
+   "without": {
+    "exile": "Its entrance stands in Whitevale, and neither Whitevale settlement (905, 919) counts any creature of it as an enemy.",
+    "dominion": "Its entrance stands in Whitevale, and neither Whitevale settlement (905, 919) counts any creature of it as an enemy."
+   }
+  },
+  {
+   "name": "Sanctuary of the Swordmaiden",
+   "world_zone_ids": [],
+   "world_ids": [1271],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "The dungeon's entrance stands in Wilderrun (its portal, world 22).",
+   "without": {
+    "exile": "Its entrance stands in Wilderrun, and neither Wilderrun settlement (907, 920) counts any creature of it as an enemy.",
+    "dominion": "Its entrance stands in Wilderrun, and neither Wilderrun settlement (907, 920) counts any creature of it as an enemy."
+   }
+  },
+  {
+   "name": "Crimelords of Whitevale",
+   "world_zone_ids": [],
+   "world_ids": [1323],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "Its MapZone names WorldZone 137, Whitevale.",
+   "without": {
+    "exile": "The adventure is set in Whitevale, and neither Whitevale settlement (905, 919) counts any creature of it as an enemy.",
+    "dominion": "The adventure is set in Whitevale, and neither Whitevale settlement (905, 919) counts any creature of it as an enemy."
+   }
+  },
+  {
+   "name": "The Malgrave Trail",
+   "world_zone_ids": [],
+   "world_ids": [1181],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "Its MapZone names WorldZone 1711, a part of Malgrave (377).",
+   "without": {
+    "exile": "The adventure is set in Malgrave, and none of Malgrave's reputations counts any creature of it as an enemy.",
+    "dominion": "The adventure is set in Malgrave, and none of Malgrave's reputations counts any creature of it as an enemy."
+   }
+  },
+  {
+   "name": "War of the Wilds",
+   "world_zone_ids": [],
+   "world_ids": [1393],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "Its MapZone names WorldZone 35, Northern Wilds.",
+   "without": {
+    "exile": "The adventure is set in Northern Wilds, a starting area with no settlement reputation.",
+    "dominion": "The adventure is set in Northern Wilds, a starting area with no settlement reputation."
+   }
+  },
+  {
+   "name": "Bay of Betrayal",
+   "world_zone_ids": [],
+   "world_ids": [3176],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "Its MapZone names WorldZone 4593, Levian Bay.",
+   "without": {
+    "exile": "The expedition is set in Levian Bay, a starting area with no settlement reputation.",
+    "dominion": "The expedition is set in Levian Bay, a starting area with no settlement reputation."
+   }
+  },
+  {
+   "name": "Research Station Tideborn",
+   "world_zone_ids": [],
+   "world_ids": [2161],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "Its WorldZone 1979 lies in Ellevar (37).",
+   "without": {
+    "exile": "Set in Ellevar, whose one settlement reputation, The Ellevar Sanction (915), counts none of its creatures as an enemy."
+   }
+  },
+  {
+   "name": "Deep Space Exploration",
+   "world_zone_ids": [],
+   "world_ids": [2188],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A shiphand mission away from every settlement: no reputation belongs to it.",
+    "dominion": "A shiphand mission away from every settlement: no reputation belongs to it."
+   }
+  },
+  {
+   "name": "Gambler's Ruin",
+   "world_zone_ids": [],
+   "world_ids": [1537],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A shiphand mission away from every settlement: no reputation belongs to it.",
+    "dominion": "A shiphand mission away from every settlement: no reputation belongs to it."
+   }
+  },
+  {
+   "name": "Fragment Zero",
+   "world_zone_ids": [],
+   "world_ids": [3180],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "dominion": "A shiphand mission away from every settlement: no reputation belongs to it."
+   }
+  },
+  {
+   "name": "Rage Logic",
+   "world_zone_ids": [],
+   "world_ids": [1627],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "dominion": "A shiphand mission away from every settlement: no reputation belongs to it."
+   }
+  },
+  {
+   "name": "Protogames Academy",
+   "world_zone_ids": [],
+   "world_ids": [3173],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "dominion": "A Protostar arena: no settlement reputation belongs to it."
+   }
+  },
+  {
+   "name": "Combat Training Room",
+   "world_zone_ids": [],
+   "world_ids": [3406],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "No row of MapZoneNemesisRegion.tbl names a settlement for this place, and no other source does.",
+   "without": {
+    "exile": "A training simulation: no settlement reputation belongs to it.",
+    "dominion": "A training simulation: no settlement reputation belongs to it."
+   }
+  }
+ ]
+}

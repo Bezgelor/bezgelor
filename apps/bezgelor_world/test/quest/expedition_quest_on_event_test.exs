@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
   """
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Zone.PlayerQuests
 
   @complete_event 25
@@ -52,8 +52,11 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
     test "blast radius: the in-instance expedition quests whose step has no place in the event's world" do
       # Infestation (10127, event 95: marker 16586 in world 51) and Space Madness (10128, event 390: no marker) are the
       # same shape; Deep Space Exploration's steps (10130, 10131) have markers in the instance's world 2188 and stay places.
+      # Rage Logic (6837, 12547) and Evil from the Ether (10114, 19332) are found by their title.
       assert ObjectiveRules.event_success_objectives() == %{
                19_343 => 108,
+               12_547 => 214,
+               19_332 => 781,
                19_344 => 680,
                19_346 => 95,
                19_348 => 390
@@ -73,6 +76,28 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
     test "another expedition's success does not" do
       {info, _out} = PlayerQuests.objective(info(10_125, [0]), @complete_event, 680)
       assert progress(info, 10_125) == [0]
+    end
+  end
+
+  # The quests of WorldZone 203, whose step names Axiom (Creature2 32326), Rage Logic's normal boss.
+  describe "Expedition: Evil from the Ether! (10114) and Expedition: Rage Logic (6837)" do
+    test "each is done by the event that ends its own expedition, and by no other" do
+      for {quest, own, others} <- [{10_114, 781, [213, 214, 680]}, {6837, 214, [213, 781, 680]}] do
+        {info, _out} = PlayerQuests.objective(info(quest, [0]), @complete_event, own)
+        assert progress(info, quest) == [1]
+
+        for other <- others do
+          {info, _out} = PlayerQuests.objective(info(quest, [0]), @complete_event, other)
+          assert progress(info, quest) == [0], "#{quest} by event #{other}"
+        end
+      end
+    end
+
+    test "Axiom's death does not do 10114" do
+      for axiom <- [32_326, 69_099] do
+        groups = MapSet.new(Relations.target_groups(axiom))
+        refute ObjectiveRules.matches?(objective(10_114, 19_332), {:kill, axiom}, groups)
+      end
     end
   end
 
@@ -101,12 +126,12 @@ defmodule BezgelorWorld.Quest.ExpeditionQuestOnEventTest do
       assert progress(info, 10_126) == [0]
     end
 
-    test "a CompleteEvent objective is still done by its own event (Experiment Extermination 8914, event 553)" do
-      {:ok, q} = Info.get(8914)
-      start = for o <- q.objectives, do: if(o.type == @complete_event and o.data == 553, do: 0, else: Info.max_progress(o))
-      index = Enum.find_index(q.objectives, &(&1.type == @complete_event and &1.data == 553))
-      {info, _} = PlayerQuests.objective(info(8914, start), @complete_event, 553)
-      assert Enum.at(progress(info, 8914), index) == 1
+    test "a CompleteEvent objective is still done by the event with its number (Here They Come 5655, event 163)" do
+      {:ok, q} = Info.get(5655)
+      start = for o <- q.objectives, do: if(o.type == @complete_event and o.data == 163, do: 0, else: Info.max_progress(o))
+      index = Enum.find_index(q.objectives, &(&1.type == @complete_event and &1.data == 163))
+      {info, _} = PlayerQuests.objective(info(5655, start), @complete_event, 163)
+      assert Enum.at(progress(info, 5655), index) == 1
     end
 
     test "Deep Space Exploration's first step keeps its place in the instance" do

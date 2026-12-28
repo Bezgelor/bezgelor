@@ -8,7 +8,6 @@ defmodule BezgelorWorld.Bank.Access do
   dragged item back).
   """
 
-  alias BezgelorDb.CharacterServices
   alias BezgelorWorld.{Bank, Interaction}
 
   require Logger
@@ -89,15 +88,7 @@ defmodule BezgelorWorld.Bank.Access do
 
   @doc "The bank bag slots a connection's character has."
   @spec bag_slots(map()) :: pos_integer()
-  def bag_slots(session) do
-    bought =
-      case session[:character_id] && CharacterServices.get(session[:character_id]) do
-        %{bank_slots_bought: bought} -> bought
-        _ -> 0
-      end
-
-    Bank.bag_slots(bought)
-  end
+  def bag_slots(session), do: Bank.Slots.of(session[:character_id]).total
 
   defp touches_bank?(location), do: Bank.touches_bank?(location, location)
 

@@ -101,15 +101,18 @@ defmodule BezgelorWorld.Spell.UnitTest do
         health: 37
       },
       ai: %{state: :idle},
+      spawn_def: %{yields_at: 25},
       auras: auras
     }
 
     full = Unit.from_creature(creature)
+    assert full.yields?
 
     fields = [
       :guid,
       :type,
       :creature_id,
+      :yields?,
       :health,
       :shield,
       :cc_states,

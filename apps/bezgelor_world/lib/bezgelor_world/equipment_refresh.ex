@@ -57,8 +57,9 @@ defmodule BezgelorWorld.EquipmentRefresh do
   end
 
   @doc """
-  Put on player `guid` the spells its rune set bonuses grant and take off the
-  ones they no longer do, as lasting passives (`{:spec_auras, ...}`); the
+  Put on player `guid` the spells its rune set bonuses and its items' done
+  imbuements (`BezgelorWorld.Imbuements.spells/2`) grant and take off the ones
+  they no longer do, as lasting passives (`{:spec_auras, ...}`); the
   granted list is kept in its player info (`:set_spells`). `equipped` is read
   from the database unless given.
   """
@@ -68,7 +69,7 @@ defmodule BezgelorWorld.EquipmentRefresh do
       nil ->
         state
 
-      # A dead player casts nothing: nothing is recorded, so the next change or entry grants it.
+      # A dead player casts nothing: nothing is recorded, so the wake, the next change or the next entry grants it.
       %{ghost: %{}} ->
         state
 
@@ -77,7 +78,13 @@ defmodule BezgelorWorld.EquipmentRefresh do
           (equipped || PlayerProperties.equipped_items(info.character))
           |> Enum.reject(&BezgelorWorld.Durability.broken?/1)
 
-        spells = BezgelorWorld.ItemProperties.set_spells(worn)
+        # (the item specials' tooltips all end with "Disabled while in PvP instances")
+        imbued =
+          if BezgelorWorld.Instances.Rules.kind(state[:zone_id]) in [:pvp, :warplot],
+            do: [],
+            else: Enum.flat_map(worn, &BezgelorWorld.Imbuements.spells(&1.item_id, Map.get(&1, :imbuement_progress)))
+
+        spells = Enum.uniq(BezgelorWorld.ItemProperties.set_spells(worn) ++ imbued)
         had = Map.get(info, :set_spells, [])
 
         if spells != had do
@@ -173,20 +180,22 @@ defmodule BezgelorWorld.EquipmentRefresh do
   end
 
   @doc """
-  `visual_update/2` for the player as the zone has it: a rider's hoverboard is the pilot's item visual in
-  ItemSlot.Mount (`Zone.Mounts.pilot_visual/1`), part of the complete visual set while it rides, so a
-  refresh (a gear change, a costume, a new look) does not take the board away.
+  `visual_update/2` for the player as the zone has it: a rider's hoverboard and its flair are the pilot's item
+  visuals (`Zone.Mounts.pilot_visuals/1`), part of the complete visual set while it rides, so a
+  refresh (a gear change, a costume, a new look) does not take the board away. A Disguise the player is
+  under is its creature and display (`Zone.DisguiseAuras`), so a refresh does not undo it either.
   """
   @spec visual_update(map(), non_neg_integer(), map()) :: ServerEntityVisualUpdate.t()
   def visual_update(state, guid, character) do
     update = visual_update(guid, character)
+    info = get_in(state, [:player_info, guid])
     # (a DisguiseOutfit the player wears stays over the gear: Zone.OutfitAuras)
-    update = %{update | item_visuals: BezgelorWorld.Zone.OutfitAuras.overlay(update.item_visuals, get_in(state, [:player_info, guid]))}
+    update = %{update | item_visuals: BezgelorWorld.Zone.OutfitAuras.overlay(update.item_visuals, info)}
+    # (a Disguise the player is under is its look: Zone.DisguiseAuras)
+    update = BezgelorWorld.Zone.DisguiseAuras.dress(update, info)
 
-    case BezgelorWorld.Zone.Mounts.pilot_visual(get_in(state, [:player_info, guid, :mount])) do
-      nil -> update
-      visual -> %{update | item_visuals: update.item_visuals ++ [visual]}
-    end
+    riding = BezgelorWorld.Zone.Mounts.pilot_visuals(get_in(state, [:player_info, guid, :mount]))
+    %{update | item_visuals: update.item_visuals ++ riding}
   end
 
   defp broadcast_visuals(state, guid, character) do

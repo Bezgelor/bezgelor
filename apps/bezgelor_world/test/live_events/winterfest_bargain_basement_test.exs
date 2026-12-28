@@ -17,8 +17,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
 
   alias BezgelorData.Instances
   alias BezgelorData.PublicEvents, as: Data
+  alias BezgelorWorld.MallRunStations, as: Stations
   alias BezgelorWorld.PublicEvent
-  alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.PublicEvent.{Definitions, Run}
 
   @mall 3094
   @event 679
@@ -26,6 +27,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
   @plushies 4485
   @bobbleheads 4572
   @timer 4608
+  @main 4577
 
   @plushie 68_341
   @bobblehead 68_415
@@ -117,8 +119,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
 
   test "the station's script is bound to the event" do
     assert {BezgelorWorld.Scripts.Winterfest.BargainBasement, nil} in BezgelorWorld.Script.Registry.lookup(
-             :public_event,
-             @event
+             :map,
+             @mall
            )
   end
 
@@ -178,7 +180,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     assert PublicEvent.contribution(e, @player.character_id) == 400
   end
 
-  test "out of time: the four-minute goal fails and the count stays open for the run to end" do
+  test "out of time: the four-minute goal fails and the count goes on to its forty" do
     e = at_the_station()
     activated_at = e.objectives[@timer].activated_at
     assert is_integer(activated_at)
@@ -186,49 +188,198 @@ defmodule BezgelorWorld.LiveEvents.WinterfestBargainBasementTest do
     {e, out} = PublicEvent.tick(e, activated_at + 240_001, %{@gather => 1})
     assert e.objectives[@timer].status == :failed
     assert Enum.any?(transitions(out), &match?({:objective, @timer, :failed, _}, &1))
-    # A goal that may fail does not fail the event by itself: the station's script ends it.
+
+    # A goal that may fail does not fail the event, and it closes nothing: the plushies still count.
     assert e.status == :active
     assert e.objectives[@plushies].status == :active
+
+    {e, _} = gather(e, @plushie, 39)
+    assert e.objectives[@plushies].status == :active
+    {e, _} = gather(e, @plushie, 1)
+    assert e.objectives[@plushies].status == :succeeded
+    assert e.objectives[@timer].status == :failed, "the missed time limit was made good"
+  end
+
+  # The run's event up to the Main Event, with the Basement its only station: the gather, the four minutes run
+  # out when `late?`, then the plushies.
+  defp played(late?) do
+    definition = Stations.with_finished(Stations.definition(), [@gather])
+    {e, _} = PublicEvent.new(Data.template(@event), Run.draw(definition, 1), 0)
+    {e, _} = PublicEvent.join(e, @player, 1)
+
+    e.definition.sequence
+    |> List.flatten()
+    |> Enum.take_while(&(&1 != @main))
+    |> Enum.reduce(e, fn step, e ->
+      {e, _} = PublicEvent.succeed(e, step, 10)
+      if late? and step == @gather, do: elem(PublicEvent.fail(e, @timer, 12), 0), else: e
+    end)
+  end
+
+  test "the four minutes cost their bonus points and nothing else: the station is won either way" do
+    in_time = played(false)
+    late = played(true)
+
+    assert in_time.objectives[@timer].status == :succeeded
+    assert late.objectives[@timer].status == :failed
+
+    bonus = late.objectives[@timer].def.medal_points
+    assert bonus > 0
+
+    assert PublicEvent.medal_points(in_time) - PublicEvent.medal_points(late) == bonus,
+           "the four minutes' #{bonus} points: #{PublicEvent.medal_points(in_time)} in time, " <>
+             "#{PublicEvent.medal_points(late)} late"
+
+    # The station's last step (the plushies) succeeds in time and late alike; the four minutes only decide
+    # the bonus points above.
+    assert in_time.objectives[@plushies].status == :succeeded
+    assert late.objectives[@plushies].status == :succeeded
+
+    assert Run.time_goal(Stations.definition(), @gather) == nil
   end
 
   # -- the station's script ------------------------------------------------------------------
 
-  test "a gate that runs out closes the station: the count succeeds, so the run moves on" do
+  test "the plushies no longer hop away from a shopper (retail's do not flee, recordings I 12:16-15:04)" do
     script = BezgelorWorld.Scripts.Winterfest.BargainBasement
 
-    assert script.closing(%{@plushies => :active, @timer => :failed}) ==
-             [{:public_event, :succeed, @event, @plushies}]
-
-    # Nothing to do while the station runs, and nothing once its count is done in time.
-    assert script.closing(%{@plushies => :active, @timer => :active}) == []
-    assert script.closing(%{@plushies => :succeeded, @timer => :succeeded}) == []
-    assert script.closing(%{}) == []
-
-    assert script.station_over?(%{@plushies => :succeeded})
-    assert script.station_over?(%{@plushies => :active, @timer => :failed})
-    refute script.station_over?(%{@plushies => :active, @timer => :active})
+    for {name, arity} <- [
+          hop: 2,
+          station_over?: 1,
+          startle_range: 0,
+          hop_distance: 0,
+          store_radius: 0,
+          centre: 0
+        ] do
+      refute function_exported?(script, name, arity), "the script still has #{name}/#{arity}"
+    end
   end
 
-  test "a shopper startles a plushie, which hops away and stays in the store" do
-    script = BezgelorWorld.Scripts.Winterfest.BargainBasement
-    {cx, _, cz} = script.centre()
-    at = {cx, -907.3, cz}
-
-    # Alone, a plushie stays put.
-    assert script.hop(at, []) == nil
-    assert script.hop(at, [{cx + 20.0, -907.3, cz}]) == nil
-
-    # A shopper within reach: it hops the hop's length straight away from them.
-    {x, _, z} = script.hop(at, [{cx + 5.0, -907.3, cz}])
-    assert_in_delta x, cx - script.hop_distance(), 0.01
-    assert_in_delta z, cz, 0.01
-    assert_in_delta :math.sqrt((x - (cx + 5.0)) ** 2 + (z - cz) ** 2), 7.0, 0.01
-
-    # At the store's edge it cannot be chased out of it: the hop comes back in by its own length.
-    edge = {cx + script.store_radius() - 1.0, -907.3, cz}
-    {ex, _, ez} = script.hop(edge, [{cx + script.store_radius() - 3.0, -907.3, cz}])
-
-    assert :math.sqrt((ex - cx) ** 2 + (ez - cz) ** 2) <= script.store_radius()
-    assert ex > cx
+  test "the announcer's four lines are the recorded ones" do
+    assert BezgelorWorld.Scripts.Winterfest.BargainBasement.lines() ==
+             %{gather: 638_724, start: 638_753, in_time: 638_755, late: 638_751}
   end
+
+  # -- the store's heights and the reach ----------------------------------------------------------
+
+  # The store's floor is the y the mall places its other units at (the instance has no terrain file);
+  # its ceiling is not in the client data and is taken as 6.0 m above (guess, designed-values.md).
+  @floor -907.3
+  @ceiling 6.0
+  @jump_height 129
+  @device 68_491
+  @device_spell 80_318
+
+  defp spawns_of(id),
+    do:
+      for(s <- Instances.spawns(Instances.for_world(@mall), :normal), s.creature_id == id, do: s)
+
+  defp float(bits) do
+    <<value::float-32>> = <<bits::32>>
+    value
+  end
+
+  # The jump the client allows (UnitProperty2 129's default, metres) and the one the device gives: the
+  # device's spell raises it by the factor of its UnitPropertyModifier row.
+  defp jump_alone, do: BezgelorData.Store.unit_property_default(@jump_height)
+
+  defp jump_with_device do
+    row =
+      BezgelorData.Store.get_spell4_effects(@device_spell)
+      |> Enum.find(&(&1.effectType == 11 and &1.dataBits00 == @jump_height))
+
+    jump_alone() * float(row.dataBits02)
+  end
+
+  test "the client's jump values: 2.5 m alone, 5.4 m with the device" do
+    assert_in_delta jump_alone(), 2.5, 0.001
+    assert_in_delta jump_with_device(), 5.375, 0.001
+    assert jump_with_device() < @ceiling
+  end
+
+  test "the mall places the gravity device, one in the middle of the carpet and more in the store" do
+    devices = spawns_of(@device)
+    assert length(devices) >= 3
+
+    assert Enum.any?(devices, fn %{position: {x, _, z}} ->
+             :math.sqrt((x - 344.122) ** 2 + (z - 272.641) ** 2) < 1.0
+           end),
+           "no device in the middle of the round carpet"
+
+    for d <- devices do
+      assert d.entity_type == 32, "a device is a creature-type-20 unit with an activate spell"
+      {x, _, z} = d.position
+      assert :math.sqrt((x - 344.122) ** 2 + (z - 272.641) ** 2) <= 62.0
+    end
+  end
+
+  # The touch sphere's radius: a plushie is taken by running or jumping through it (`Zone.PassThrough`).
+  defp sphere do
+    {:sphere, radius} = BezgelorWorld.Zone.PassThrough.touch_trigger(@plushie)
+    radius
+  end
+
+  test "every plushie floats (keep_height) and can be reached with the device; about half need it" do
+    plushies = spawns_of(@plushie)
+    assert length(plushies) == 40
+    heights = for %{position: {_, y, _}} = s <- plushies, do: {s, y - @floor}
+
+    # A plushie is had when the player's jump brings them within the sphere of it: the jump's height
+    # and the sphere's radius, not the point.
+    alone = jump_alone() + sphere()
+    with_device = jump_with_device() + sphere()
+
+    for {s, h} <- heights do
+      assert s.keep_height == true,
+             "#{s.id} stands on the floor: it is placed with no keep_height"
+
+      assert h >= 0.4, "#{s.id} is #{h} m above the floor: below the knee"
+      assert h < @ceiling, "#{s.id} is #{h} m above the floor, at the ceiling (#{@ceiling} m)"
+
+      assert h <= with_device,
+             "#{s.id} is #{h} m up: out of reach of the jump with the device and the sphere (#{with_device} m)"
+    end
+
+    needs_device = Enum.count(heights, fn {_, h} -> h > alone end)
+
+    assert needs_device in 16..24,
+           "#{needs_device} of 40 plushies need the device (a jump alone reaches #{alone} m)"
+  end
+
+  test "the plushies are spread over the whole store, along its walls and over the shelf rows" do
+    spots = for %{position: {x, _, z}} <- spawns_of(@plushie), do: {x - 344.122, z - 272.641}
+    reach = for {x, z} <- spots, do: :math.sqrt(x * x + z * z)
+
+    assert Enum.max(reach) <= 41.0, "a plushie stands #{Enum.max(reach)} m from the centre"
+
+    assert Enum.max(reach) >= 38.0,
+           "no plushie stands out along the walls (the farthest is #{Enum.max(reach)} m)"
+
+    assert Enum.count(reach, &(&1 > 30.0)) >= 10,
+           "fewer than ten plushies stand in the outer part of the store"
+
+    for {x, z} <- spots, do: assert(abs(x) <= 41.0 and abs(z) <= 41.0)
+
+    # More than a ring: the radii cover the store from the carpet to the wall.
+    assert length(Enum.uniq(Enum.map(reach, &round(&1 / 5)))) >= 5
+  end
+
+  test "the heights, the ceiling and the devices are marked a guess, with the recording as the basis" do
+    for s <- Instances.for_world(@mall)["spawns"], s["creature_id"] in [@plushie, @device] do
+      assert s["provenance"] == "guess", "#{s["id"]} is not marked a guess"
+      assert s["basis"] =~ "recordings", "#{s["id"]} names no recording as its basis"
+    end
+  end
+
+  test "the plushies stand at least 5 m apart, so the touch sphere takes one at a time" do
+    plushies = spawns_of(@plushie)
+
+    for a <- plushies, b <- plushies, a.id < b.id do
+      assert distance(a.position, b.position) >= 5.0,
+             "#{a.id} and #{b.id} stand #{distance(a.position, b.position)} m apart"
+    end
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 end

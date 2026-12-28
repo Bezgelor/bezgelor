@@ -24,9 +24,10 @@ defmodule BezgelorWorld.Loot.Rules do
       a member near the corpse; after `master_ffa_after_ms`, or if the master
       leaves, anyone.
 
-  Need is allowed when the roller's class can use the item (the client's
-  `GameLib.IsNeedRollAllowed`, FUN_14070cce0: the item's proficiency against
-  the player's); otherwise a Need counts as Greed.
+  Need is allowed when the roller can use the item: by class, as the client's
+  `GameLib.IsNeedRollAllowed` asks (FUN_14070cce0: the item's proficiency
+  against the player's), and by the faction an item asks for; otherwise a Need
+  counts as Greed.
   """
 
   @rules %{0 => :ffa, 1 => :round_robin, 2 => :need_before_greed, 3 => :master}

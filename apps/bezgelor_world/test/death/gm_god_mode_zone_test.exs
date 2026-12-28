@@ -8,6 +8,7 @@ defmodule BezgelorWorld.GmGodModeZoneTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorCore.EntityId
   alias BezgelorWorld.Death.Commands
   alias BezgelorWorld.GodMode
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -54,6 +55,21 @@ defmodule BezgelorWorld.GmGodModeZoneTest do
     Instance.fall_landed(zone, guid, 60.0)
     assert player(zone, guid).health == 0
     assert dead?(zone, guid)
+  end
+
+  test "god mode lasts over a world change, which gives the player's unit its other id" do
+    cid = 7_000_000 + System.unique_integer([:positive])
+    first = EntityId.player(cid)
+    GodMode.set(first, true)
+    second = EntityId.next_player(cid)
+    assert second != first
+    assert GodMode.on?(second)
+    refute GodMode.on?(EntityId.player(cid + 1))
+
+    # Switched off under the new id, it is off under both.
+    GodMode.set(second, false)
+    refute GodMode.on?(second)
+    refute GodMode.on?(first)
   end
 
   test "`/c death god` alone toggles", %{zone: zone} do

@@ -8,12 +8,13 @@ defmodule BezgelorWorld.Housing.Neighbours do
     friend list): a target named, or the target's character identity with no
     name. The inviter and the target must both own a residence (the client's
     Neighbour_PlayerNotAHomeowner), be of the same faction, be online, not
-    already neighbours, and the inviter's list not full. The target gets
+    already neighbours, and neither list full (the client has a line for each:
+    "$1p neighbor list is full.", "Your neighbor list is full."). The target gets
     ServerHousingNeighbourInviteReceived; the invite waits
     `invite_timeout_ms/0` (`BezgelorWorld.Housing.Invites`, one per target).
   - **Answer** (0x0513, one bit, no identity: the server remembers the invite).
     Accepting makes the two residences neighbours of each other (designed:
-    mutual) and both players get ServerHousingResult 16 (RequestAccepted, which
+    mutual; both lists are looked at again) and both players get ServerHousingResult 16 (RequestAccepted, which
     fires HousingNeighborInviteAccepted with the other's name) and a
     ServerHousingNeighbourUpdate Add. Declining: both get 13
     (HousingNeighborInviteDeclined); a timeout: the inviter gets 12.
@@ -159,10 +160,14 @@ defmodule BezgelorWorld.Housing.Neighbours do
       target_residence == nil -> {:error, @not_homeowner, target.name}
       target.faction_id != inviter.faction_id -> {:error, @wrong_faction, target.name}
       safe(fn -> Db.neighbour(own.id, target.id) end) != nil -> {:error, @already, target.name}
-      (safe(fn -> Db.neighbour_count(own.id) end) || 0) >= limit() -> {:error, @full, target.name}
+      full?(own.id) -> {:error, @full, inviter.name}
+      full?(target_residence.id) -> {:error, @full, target.name}
       true -> :ok
     end
   end
+
+  # Has this residence as many neighbours as it may have?
+  defp full?(residence_id), do: (safe(fn -> Db.neighbour_count(residence_id) end) || 0) >= limit()
 
   @doc "ClientHousingNeighbourInviteResponse from the session's character."
   @spec respond(map(), boolean()) :: list()
@@ -189,6 +194,8 @@ defmodule BezgelorWorld.Housing.Neighbours do
 
   defp accept(me, invite) do
     with %{id: my_rid} <- Housing.residence_of(me.id),
+         {:mine, false} <- {:mine, full?(my_rid)},
+         {:theirs, false} <- {:theirs, full?(invite.residence_id)},
          :ok <-
            safe(fn -> Db.link(invite.residence_id, invite.inviter_id, my_rid, me.id) end) ||
              :error do
@@ -219,6 +226,12 @@ defmodule BezgelorWorld.Housing.Neighbours do
         }
       ]
     else
+      # (filled up since the invite) Whose list is full, to both.
+      {whose, true} ->
+        name = if whose == :mine, do: me.name, else: invite.inviter_name
+        send_to(invite.inviter_id, [Housing.result_packet(invite.residence_id, name, @full)])
+        refuse(me, invite.residence_id, name, @full, "accept: the list of #{name} is full")
+
       _ ->
         refuse(
           me,

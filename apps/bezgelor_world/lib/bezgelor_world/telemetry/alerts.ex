@@ -27,6 +27,10 @@ defmodule BezgelorWorld.Telemetry.Alerts do
   is cleared (info log, `[:bezgelor, :alert, :cleared]`). Raising happens once
   per episode, not every check.
 
+  A raised `:zone_stalled` also starts a report of what the zone's process is doing
+  (`BezgelorWorld.Telemetry.StallReport`, two `[ZoneStall]` log lines), at most once per zone every
+  10 minutes and for at most 20 zones per check.
+
   Thresholds: `config :bezgelor_world, :alerts, zone_tick_p95_ms: 100,
   script_errors_per_min: 10, ...`. `evaluate/4` is pure and unit-tested.
 
@@ -42,9 +46,13 @@ defmodule BezgelorWorld.Telemetry.Alerts do
   require Logger
 
   alias Bezgelor.Events
-  alias BezgelorWorld.Telemetry.{Abuse, Store}
+  alias BezgelorWorld.Telemetry.{Abuse, StallReport, Store}
 
   @table :bezgelor_alerts
+
+  # A stalled zone's report: at most one per zone in this time, and at most this many zones per check.
+  @stall_report_every_ms 600_000
+  @stall_reports_per_check 20
 
   @defaults [
     check_ms: 10_000,
@@ -369,7 +377,7 @@ defmodule BezgelorWorld.Telemetry.Alerts do
     Logger.metadata(service: :alerts)
     interval = Keyword.get(opts, :check_ms) || settings()[:check_ms]
     Process.send_after(self(), :check, interval)
-    {:ok, %{interval: interval, active: %{}, stream: nil, gauges: MapSet.new()}}
+    {:ok, %{interval: interval, active: %{}, stream: nil, gauges: MapSet.new(), stall_reports: %{}}}
   end
 
   @impl true
@@ -407,6 +415,12 @@ defmodule BezgelorWorld.Telemetry.Alerts do
       Events.emit(:alert_raised, alert_attrs(alert, %{severity: alert.severity, message: alert.message}))
     end)
 
+    {due, left_out, stall_reports} =
+      stall_reports_due(Map.keys(raised), state.stall_reports, System.monotonic_time(:millisecond))
+
+    Enum.each(due, fn {zone_id, instance_id} -> StallReport.start(zone_id, instance_id) end)
+    if left_out > 0, do: Logger.warning("[ZoneStall] #{left_out} more stalled zones without a report")
+
     Enum.each(cleared, fn {_id, alert} ->
       Logger.info("[Alert] cleared: #{alert.message}")
       Events.emit(:alert_cleared, alert_attrs(alert, %{}))
@@ -422,7 +436,24 @@ defmodule BezgelorWorld.Telemetry.Alerts do
 
     :ets.insert(@table, {:active, active |> Map.values() |> Enum.sort_by(&{&1.severity != :critical, &1.since})})
     gauges = emit_gauges(active, state.gauges)
-    %{state | active: active, stream: stream, gauges: gauges}
+    %{state | active: active, stream: stream, gauges: gauges, stall_reports: stall_reports}
+  end
+
+  @doc """
+  Which stalled zones get a report now (pure): the ids of the alerts just raised, when each zone had
+  its last report (`%{{zone_id, instance_id} => ms}`) and the time now in; the zones due, how
+  many more were left out over the limit per check, and the updated times out.
+  """
+  @spec stall_reports_due([term()], map(), integer()) :: {[{term(), term()}], non_neg_integer(), map()}
+  def stall_reports_due(raised_ids, last, now) do
+    recent = Map.filter(last, fn {_zone, at} -> now - at < @stall_report_every_ms end)
+
+    {due, left_out} =
+      for({:zone_stalled, zone_id, instance_id} <- raised_ids, do: {zone_id, instance_id})
+      |> Enum.reject(&Map.has_key?(recent, &1))
+      |> Enum.split(@stall_reports_per_check)
+
+    {due, length(left_out), Map.merge(recent, Map.new(due, &{&1, now}))}
   end
 
   @zone_rules [:zone_tick_p95, :zone_tick_lateness, :zone_tick_missed, :zone_queue, :zone_stalled]

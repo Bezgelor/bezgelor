@@ -87,13 +87,16 @@ defmodule BezgelorWorld.Group.Manager do
   def group_info(cid), do: GenServer.call(__MODULE__, {:group_info, cid})
 
   @doc """
-  Put matched players into one group (`Core.form_group/3`): `{:ok, group_id}`.
+  Put matched players into one group (`Core.form_group/4`), each with the role
+  the finder gave it (`roles`, `%{cid => role}`): `{:ok, group_id}`.
   Synchronous, because the instance for the group is made next.
   """
-  def form_group(cids, leader), do: GenServer.call(__MODULE__, {:form_group, cids, leader})
+  def form_group(cids, leader, roles \\ %{}),
+    do: GenServer.call(__MODULE__, {:form_group, cids, leader, roles})
 
-  @doc "Add a player to an existing group (a found replacement). Synchronous."
-  def add_to_group(group_id, cid), do: GenServer.call(__MODULE__, {:add_to_group, group_id, cid})
+  @doc "Add a player to an existing group (a found replacement) with its finder role. Synchronous."
+  def add_to_group(group_id, cid, role \\ 0),
+    do: GenServer.call(__MODULE__, {:add_to_group, group_id, cid, role})
 
   @doc "A player leaves the group they are in (a kick from a match). Asynchronous."
   def leave_group(cid, group_id), do: request(:leave, [cid, group_id, false])
@@ -146,14 +149,14 @@ defmodule BezgelorWorld.Group.Manager do
   def handle_call({:group_info, cid}, _from, state),
     do: {:reply, Core.group_info_of(state.core, cid), state}
 
-  def handle_call({:form_group, cids, leader}, _from, state) do
-    {core, group_id, out} = Core.form_group(state.core, cids, leader)
+  def handle_call({:form_group, cids, leader, roles}, _from, state) do
+    {core, group_id, out} = Core.form_group(state.core, cids, leader, roles)
     state = finish_run(state, core, out)
     {:reply, {:ok, group_id}, state}
   end
 
-  def handle_call({:add_to_group, group_id, cid}, _from, state) do
-    {core, out} = Core.add_to_group(state.core, group_id, cid)
+  def handle_call({:add_to_group, group_id, cid, role}, _from, state) do
+    {core, out} = Core.add_to_group(state.core, group_id, cid, role)
     state = finish_run(state, core, out)
     {:reply, :ok, state}
   end
