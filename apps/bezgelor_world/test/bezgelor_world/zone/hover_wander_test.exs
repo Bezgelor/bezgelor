@@ -34,9 +34,10 @@ defmodule BezgelorWorld.Zone.HoverWanderTest do
     assert hovering, "no Whimwood Bladewing walks about"
     assert ServerEntityCreate.movement_mode(hovering) == @hover
 
+    # (not one on a rock or a deck: those walk without the bit too, #1291)
     on_ground =
       walkers
-      |> Enum.filter(&(ServerEntityCreate.movement_mode(&1) == 0))
+      |> Enum.filter(&(ServerEntityCreate.walk_mode(&1) == 0))
       |> Enum.min_by(&flat(&1.spawn_position, hovering.spawn_position))
 
     assert first_walk(cs, hovering) == @moving_hover
