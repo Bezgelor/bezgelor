@@ -7,13 +7,13 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
 
   import BezgelorWorld.ScriptCase,
-    only: [connection: 1, enter: 3, eventually: 2, script_errors: 1, start_zone: 0, start_zone: 1]
+    only: [connection: 1, enter: 3, eventually: 2, script_errors: 1]
 
   import ExUnit.CaptureIO
 
   alias BezgelorCore.{AI, GroupRenown}
   alias BezgelorData.Store
-  alias BezgelorDb.{Authorization, BotNames, Inventory, Repo, WriteBehind}
+  alias BezgelorDb.{Authorization, BotNames, Bots, Inventory, Repo, WriteBehind}
   alias BezgelorDb.Authorization.Sync
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Account.Tier
@@ -21,6 +21,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Rewards.RotationEssence
   alias BezgelorWorld.Zone.{CreatureCombat, Instance}
+  alias Ecto.Adapters.SQL.Sandbox
 
   # Famished Boreal Snowstalker: Creature2Difficulty 4 (Challenger, weight 60).
   @snowstalker 11_441
@@ -37,8 +38,17 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     :ok
   end
 
+  # `ScriptCase.start_zone/1` gives the test and the zone a database connection of their own beside the one
+  # `DataCase` shares, and what is written on one is not seen on the other. A character's background writer
+  # uses the shared one, so the test hands its own back: then all of them use the same.
+  defp open_zone(opts \\ []) do
+    zone = BezgelorWorld.ScriptCase.start_zone(opts)
+    Sandbox.checkin(Repo)
+    zone
+  end
+
   defp character!(prefix, level, opts \\ []) do
-    account = create_account(prefix)
+    account = opts[:account] || create_account(prefix)
 
     attrs = %{level: level, class: 1, world_id: 426, world_zone_id: 647}
     attrs = if name = opts[:name], do: Map.put(attrs, :name, name), else: attrs
@@ -198,7 +208,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "two of a group hit: both paid, and the packets with the new total arrive" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownA", 50))
     b = join(zone, character!("renownB", 50))
     group!(zone, [a, b])
@@ -214,14 +224,14 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "alone: nothing" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownAlone", 50))
     kill(zone, [a])
     assert renown(a.id) == 0
   end
 
   test "two strangers without a group: nothing" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownStrA", 50))
     b = join(zone, character!("renownStrB", 50))
     kill(zone, [a, b])
@@ -230,7 +240,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "one hits, the member beside only stands there: nothing for either" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownOneA", 50))
     b = join(zone, character!("renownOneB", 50))
     group!(zone, [a, b])
@@ -240,7 +250,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "two hit, a third member stands beside: three paid at three's share" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownThrA", 50))
     b = join(zone, character!("renownThrB", 50))
     c = join(zone, character!("renownThrC", 50))
@@ -254,7 +264,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "one hits, the other only drew its attention: nothing for either" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownAttA", 50))
     b = join(zone, character!("renownAttB", 50))
     group!(zone, [a, b])
@@ -265,7 +275,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "one hits, one only heals the hitter, a third stands beside: three paid at three's share" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownHealA", 50))
     b = join(zone, character!("renownHealB", 50), character: [class: 7])
     c = join(zone, character!("renownHealC", 50))
@@ -319,7 +329,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "two groups at one creature: each is paid by its own size, and one who left gets nothing" do
-    zone = start_zone()
+    zone = open_zone()
     [a, b] = pair = for n <- ["A", "B"], do: join(zone, character!("renownTwoG" <> n, 50))
 
     [c, d, e, f] =
@@ -344,11 +354,13 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "a bot neither counts nor is paid" do
-    zone = start_zone()
+    zone = open_zone()
     name = "Bot" <> for(_ <- 1..8, into: "", do: <<Enum.random(?a..?z)>>)
     :ok = BotNames.reserve(name, 1)
     a = join(zone, character!("renownBotA", 50))
-    bot = join(zone, character!("renownBotB", 50, name: name))
+    {:ok, account} = Bots.create_account()
+    bot = join(zone, character!("renownBotB", 50, name: name, account: account))
+    :ok = BotNames.given(name, bot.id)
     group!(zone, [a, bot])
     kill(zone, [bot, a])
     assert renown(a.id) == 0
@@ -356,7 +368,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "a creature that gives no experience gives no renown" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownNoXpA", 50))
     b = join(zone, character!("renownNoXpB", 50))
     group!(zone, [a, b])
@@ -366,7 +378,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "a raid group in the open world: nothing" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownRaidA", 50))
     b = join(zone, character!("renownRaidB", 50))
     group_id = group!(zone, [a, b])
@@ -379,7 +391,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "a level 40 member is paid for a level 50 creature, a level 50 member is not for a level 40 creature" do
-    zone = start_zone()
+    zone = open_zone()
     low = join(zone, character!("renownLvlLow", 40))
     high = join(zone, character!("renownLvlHigh", 50))
     group!(zone, [low, high])
@@ -388,7 +400,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     assert renown(low.id) == expected
     assert renown(high.id) == expected
 
-    zone2 = start_zone()
+    zone2 = open_zone()
     high2 = join(zone2, character!("renownLvlHigh2", 50))
     high3 = join(zone2, character!("renownLvlHigh3", 50))
     group!(zone2, [high2, high3])
@@ -399,7 +411,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
 
   test "the level before the kill counts: a member who reaches 50 with it is still paid" do
     {:ok, %{minXpForLevel: cap}} = Store.get_xp_per_level(50)
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownLvlUpA", 49), character: [total_xp: cap - 1])
     b = join(zone, character!("renownLvlUpB", 49))
     group!(zone, [a, b])
@@ -414,7 +426,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "a mentor is judged by the level they mentor at" do
-    zone = start_zone()
+    zone = open_zone()
     high = join(zone, character!("renownMentor", 50))
     low = join(zone, character!("renownMentee", 20))
     group!(zone, [high, low])
@@ -439,7 +451,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
 
   test "a player whom the run scales down is judged by their own level" do
     zone =
-      start_zone(
+      open_zone(
         world_id: @dungeon,
         instance: %{kind: :dungeon, owner: nil, difficulty: 0, rally: true, defeated: []}
       )
@@ -454,7 +466,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "after the daily limit the open world pays a quarter; a dungeon pays on" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownDayA", 50))
     b = join(zone, character!("renownDayB", 50))
     group!(zone, [a, b])
@@ -471,7 +483,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
     assert renown(b.id) == 13
 
     dungeon =
-      start_zone(
+      open_zone(
         world_id: @dungeon,
         instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []}
       )
@@ -488,7 +500,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "an account with the Signature permission gets a quarter more" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownSig", 50, signature: true))
     b = join(zone, character!("renownBasic", 50))
     group!(zone, [a, b])
@@ -500,7 +512,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "the contract 9935 moves by what was paid" do
-    zone = start_zone()
+    zone = open_zone()
     a = character!("renownQuestA", 50)
 
     MemoryStore.save_quest(a.id, %{id: @quest, state: 1, flags: 0, objectives: [0], reset: nil})
@@ -523,7 +535,7 @@ defmodule BezgelorWorld.Zone.GroupRenownTest do
   end
 
   test "the kill does not wait: the zone answers a call well before the slow write ends" do
-    zone = start_zone()
+    zone = open_zone()
     a = join(zone, character!("renownSlowA", 50))
     b = join(zone, character!("renownSlowB", 50))
     group!(zone, [a, b])
