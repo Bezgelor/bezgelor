@@ -69046,7 +69046,7 @@
     -5052.447
    ],
    "rotation": [
-    0.0,
+    0.538339,
     0.0,
     0.0
    ],
@@ -69058,7 +69058,7 @@
    "respawn_time_ms": 0,
    "quest_id": 9052,
    "role": "talk",
-   "basis": "objective 16292 marker WorldLocation2 41431 (talk of 1); corrected by hand: on the floor under the marker, which is 2 m over it",
+   "basis": "objective 16292 marker WorldLocation2 41431 (talk of 1); corrected by hand: on the floor under the marker, which is 2 m over it; turned as the marker is",
    "provenance": "derived"
   },
   {

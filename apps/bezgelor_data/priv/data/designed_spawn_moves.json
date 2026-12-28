@@ -662,22 +662,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 30266,
-   "from": [
-    -2265.792,
-    -747.6027,
-    -3203.842
-   ],
-   "to": [
-    -2265.792,
-    -749.694,
-    -3203.842
-   ],
-   "label": "Darkfang Prowler - Dagun - Ellevar Tract 3 Episode 2 [EL3-CBC]",
-   "basis": "designed: the capture has this unit 2.1 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free."
-  },
-  {
-   "world_id": 22,
    "creature_id": 23977,
    "from": [
     -4582.715,
