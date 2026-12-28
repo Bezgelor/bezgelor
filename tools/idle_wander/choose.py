@@ -165,6 +165,8 @@ STAYS = frozenset({
     (22, -5949.3, -1486.7), (22, -5922.3, -1499.4), (22, -5918.8, -1629.0), (22, -5925.5, -1520.8), (22, -5799.9, -1636.1),
     (22, -5331.8, -1127.0),                                                 # stir a pot
     (51, 2336.4, -2836.2), (51, 2607.1, -2787.8), (51, 2343.1, -3111.6), (51, 2372.2, -3279.6), (51, 2551.3, -3016.1)})     # at a forge, a blade
+# The capital cities, Illium and Thayd: world, the middle (x, z) and how far they reach. All of the plain people in them who may walk do (`citizens`).
+CITIES = ((22, -3185.0, -948.0, 640.0), (51, 4080.0, -2010.0, 560.0))
 # A number of four to six digits in a script (4000 or 40_000), but no part of a decimal, as in a coordinate; or a range of two such numbers.
 NUMBER = re.compile(r'(?<!\w)(?<!\d\.)(\d{1,3}(?:_\d{3})+|\d{4,6})(?:\.\.(\d{1,3}(?:_\d{3})+|\d{4,6}))?(?!\w|\.\d)')
 LONGEST = 100               # a range of more numbers is no list of creatures but a span of time: its two ends count
@@ -771,6 +773,15 @@ class Rules:
         # Three quarters of every camp, also of the kinds of which the archive saw a smaller part moving: our choice, a line of its own.
         return kind and (kind[0], max(kind[1], THREE_QUARTERS))
 
+    def citizen(self, unit):
+        """The kind one of the plain people of a city may walk as, and the share of them that does: all; or None, for a guard or
+        an enemy of the city too."""
+        x, _, z = unit['position']
+        if not any(unit['world'] == w and math.hypot(x - a, z - b) <= reach for w, a, b, reach in CITIES):
+            return None
+        kind, side = self.person(unit), self.table[unit['creature']].get('factionId')
+        return kind and kind[0] != POST and side in SIDES and not WATCH.search(unit['name']) and (kind[0], 1.0) or None
+
     def critter(self, unit):
         """The kind of a small animal of the CRITTERS that stands and may move by our choice, or None: neither what its kind did, nor
         that players use it, holds it; being part of a scene, a route, a quest giver at its side and the like do."""
@@ -1040,6 +1051,19 @@ def misread(rules, units, walkers, stuck, still=()):
     return out
 
 
+def citizens(rules, units, walkers, stuck, still=()):
+    """Who walks besides `walkers` of the plain people of the CITIES: all who may, not three quarters of a camp. By the
+    limits of `fuller` and after everybody else, so that nobody else's walk changes."""
+    return asked(rules, units, walkers, stuck, rules.citizen, Full, still)
+
+
+def strollers(rules, table):
+    """The citizens of our own design who stroll (`CITIZENS` of tools/designed_spawns/generate.py): they were made for it, so all of them do."""
+    out = [u for u in captured.placed(table) if u['for'] == 'citizen']
+    rules.chose = {**rules.chose, **{id(u): OTHERS for u in out}}
+    return out
+
+
 def asked(rules, units, walkers, stuck, who, crowd, still=()):
     """Who walks besides `walkers`: `who` gives the kind each one may walk as and the share of its camp that does. After all others, so that nobody
     else's walk changes: of each
@@ -1240,6 +1264,12 @@ def chosen():
         more = elsewhere(rules, there, everything, walk, stuck())
         why[what] = len(more)
         walk += more
+    more = citizens(rules, [u for u in wide if not rules.by_hand(u)], walk, stuck(), [u for u in wide if rules.by_hand(u)])
+    why['plain people of the cities'] = len(more)
+    walk += more
+    more = strollers(rules, table)
+    why['citizens of our own design'] = len(more)
+    walk += more
     why['wanders'] = len(walk)
     return rules, walk, why
 
