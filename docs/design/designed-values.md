@@ -14552,8 +14552,17 @@ messages; everything below is ours.
   Where: `quest/scan_steps.ex`, `zone/path_hooks.ex`. Status: derived from the client
   tables; the scan not yet checked in a client.
 - **Power maps:** one ClientPathExplorerPowerMapProgress = one orb (no server
-  check of the orb). **Doors:** complete on activating or killing one of the
-  door's targets or activating its surface entrance. Status: designed.
+  check of the orb). **Doors:** one with targets completes on activating or killing one
+  of them or activating its surface entrance (status: designed). One without targets completes when the Explorer is in its
+  inside zone (PathExplorerDoor `worldZoneIdInsideMicro`, or a zone in it; 2026-12-27, issue 3761): a retail recording of
+  "Dark Mysteries" (1304, https://www.youtube.com/watch?v=kHUNJJkbwxg, 1:43 to 1:50) shows the mission done in the room behind
+  the door, not at the press nor at the arrival, but 1.4 s after the first step off the arrival pad, 8 to 12 m from its middle.
+  So 1304 alone waits for 8 m of walking (status: guess, one recording; the client reports the inside zone on the pad already, so the
+  zone's border does not explain it); the other rooms were not measured and some may be smaller, so theirs are done at the arrival; every destination the server has for such an entrance lies in that zone (694, 788, 884, 1130,
+  1131, 1167, 1304, 1335, 1344), and doors with no entrance placed in the world (704, 1519, 1664, 1688, 2210, 2281, 2338, 2379, 3244) can be
+  completed by it. Not for the three whose zone is the open country they stand in (1339, 1759, 2299): the row's surface marker
+  lies in it and it has not the flag 0x8 of a cave or room. An entrance from which the server takes nobody anywhere still completes its mission (the Lost Caverns'
+  floors, 897). Status: reference (1304), derived (the others). Where: `Path.Explorer.door_inside?/2`.
 - **Settler resource nodes:** the "<item> - Common Settler Resource" creature
   at each hub's resource map places, or 6 in a 35-unit ring around each depot
   when it has none; one item per activation, 2 with a 20% chance (a community
@@ -16212,7 +16221,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   does (`PortalPads.moved/5`), these and the thirteen of the next entry. A door of type 2 opens in place and stays out. Still not written: row 23 (the air vent
   23182, whose row has no surface marker) and the rows whose units have no capture. Status: derived (which doors,
   where they lead) / designed (walking in). Where: `tools/objective_teleports/generate.py`,
-  `objective_teleports.json`, `Zone.WalkInDoorsTest`.
+  `objective_teleports.json`, `Zone.WalkInDoorsTest`. Since 2026-12-27 a door without a target completes inside, not by the use
+  of its entrance ("Doors" under Paths), and an Explorer's press on such an entrance does what walking into it does.
 - **Exo-Lab K58's teleport pads** (2026-12-20, issue 2711, report 3256). The pad at the XAS Campsite (Whitevale, Creature2
   21063, "m793 - Explorer Door - Surface Teleport Pad") moved nobody, so the lab and its mission "EXPLORATION: The Eldan
   Dig" (793) could not be reached. The pad now leads to the pad in the lab's first hall and back. Basis (derived):
@@ -28033,6 +28043,32 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   reports 92, 125, 146). The tutorial script now spawns the missing ones again at the group's spawn
   points once they have been missing 3 s while the combat quest is accepted and the kill is not done.
   Where: `Tutorial.refill/4`, `Scripts.TutorialMap.update/2`. Status: designed.
+
+## Dark Mysteries: the platforms of Exo-Lab A37
+
+- **The Platform Control Panel (Creature2 26651) brings two lifts and a floor of platforms that changes** (path mission 1304,
+  issue 3761, player report 4116). Evidence: a retail recording (https://www.youtube.com/watch?v=kHUNJJkbwxg, July 2014) and
+  the client's tables. Where: `BezgelorWorld.Scripts.DarkMysteries`.
+  - **The lifts.** Creature2 35050 on Spline2 10568 and 10569, to the end and back (mode 6: 2 s of rest at each
+    end of a pass, so a rise starts 2.0, 15.7 and 29.4 s after the cast; the recording's agree to within a second), for as long
+    as the platforms run. Status: reference.
+  - **The platforms.** Creature2 26648, on a grid of 7 m at the height of the lifts' upper end: 5 that stand all the time, 14
+    in the first pattern and 17 in the second. Every 6 s the next pattern forms (the model's own appearing effect),
+    and the old one stands on for 1 s. The long side of the figure on each lies north and south. The
+    places are measured from the picture (each frame's camera solved against the hall's props and the splines, within about
+    0.3 m); the two halves of the hall mirror each
+    other but for {8, 1} and {9, -4}, whose counterparts the frames show empty; {0, -4}, {1, -4} and {2, -2} are seen in single
+    frames only. Which of the
+    client's square platforms it is follows from the size measured. Status: reference (times, places), derived (26648).
+  - **How long they run: about 90 s** after the last use of the panel, and a use while they run starts nothing new but gives the full
+    time again. The recording shows them 54 s after the use and no longer at 107 s; the tables name no time. A round number
+    between the two, a whole number of patterns. Status: guess.
+- **The lockbox's Protectors** (30055, 30056): of themselves they attack nobody until somebody opens the lockbox (one that is
+  attacked fights back), then all four go for that player; back at their places they stand guard again. The recording shows both
+  but not their return or a fight before the lockbox. Status: reference (the start), designed (the return, fighting back). Where: `BezgelorWorld.Scripts.SuspiciousLockbox`.
+- **The two panels of the secret room** (26475 in, 26476 out) are used by the Explorer's own click only, not by walking into
+  them (`pressed` in `objective_teleports.json`). The recording shows the press and both arrivals (WorldLocation2 19747 and
+  19748). Status: reference.
 
 ## Trampolines lift any player they land on
 

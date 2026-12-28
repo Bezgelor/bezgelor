@@ -13,7 +13,10 @@ defmodule BezgelorWorld.Path.Explorer do
   with a creature / target group or a minimap place and an active radius);
   bit = clue index. A power map (PathExplorerPowerMap) collects
   collectQuantity orbs. A door (PathExplorerDoor) is an entrance creature
-  to activate and targets inside.
+  to activate, the zone inside (worldZoneIdInsideMicro) and, for some, targets there. A door without
+  targets is done once the Explorer is in that zone (1304 some steps later, `door_walk/1`): in a retail recording of "Dark Mysteries" (1304,
+  youtu.be/kHUNJJkbwxg, 1:43 to 1:50) the use of the entrance does not complete it, the room does. Every
+  destination the server has for such a door's entrance lies in its inside zone (`door_inside?/2`).
 
   Designed (docs/design/designed-values.md, "Paths"):
 
@@ -31,8 +34,9 @@ defmodule BezgelorWorld.Path.Explorer do
       CreatureDrop clue by killing one, a Dig clue by searching within its
       radius (at least #{20}) of its place;
     * a power map counts each ClientPathExplorerPowerMapProgress;
-    * a door completes when one of its targets is activated or killed, or its
-      surface entrance is activated.
+    * a door with targets completes when one of them is activated or killed, or its surface entrance is
+      activated; one without completes in its inside zone, and at its entrance only when the server has
+      nowhere to take the player from there (`door_by_entrance?/2`: a floor that opens in place).
   """
 
   import Bitwise
@@ -184,7 +188,7 @@ defmodule BezgelorWorld.Path.Explorer do
   @doc """
   The creature2 ids that complete a door mission, by how: `%{activate: [...], kill: [...], entrance: [...]}`
   (the door's activate and kill target groups, and the surface entrances of its PathExplorerDoorEntrance rows).
-  The server credits any of them (`door_creatures/1`) whichever way it is used; the groups say how the
+  The server credits any of them (`door_creatures/1`, but see `door_by_entrance?/2`) whichever way it is used; the groups say how the
   client means each to be.
   """
   @spec door_targets(map()) :: %{activate: [non_neg_integer()], kill: [non_neg_integer()], entrance: [non_neg_integer()]}
@@ -206,6 +210,80 @@ defmodule BezgelorWorld.Path.Explorer do
         }
     end
   end
+
+  # How far an Explorer walks behind the door before the mission is done (m). Only where a recording shows it: "Dark
+  # Mysteries" (1304) is done 1.4 s after the first step off the arrival pad, 8 to 12 m from its middle, not at the
+  # arrival 4 s before, though the client is in the inside zone on the pad already. The other rooms were not measured,
+  # and some may be too small for it: their missions are done at the arrival.
+  @door_walk %{1304 => 8.0}
+
+  @doc "How far behind its door mission `id` is done, from where the player came in (m); 0.0 at the arrival."
+  @spec door_walk(non_neg_integer()) :: float()
+  def door_walk(id), do: Map.get(@door_walk, id, 0.0)
+
+  # WorldZone flag of the caves, caches and rooms a door leads into (of the 24 inside zones of doors with no target, 18).
+  @micro_zone 0x8
+
+  @doc """
+  Is a player in WorldZone `zone_id` inside the door of mission `row`: a door with no targets, and its inside zone
+  (PathExplorerDoor.worldZoneIdInsideMicro) or a zone in that one? Never when that zone is the open country the door
+  stands in (the Warp Pipe's Silverscale Station 1339, Harehollow 1759, the Wormhole's Apex-9 2299): being there says nothing
+  about the door.
+  """
+  @spec door_inside?(map(), non_neg_integer()) :: boolean()
+  def door_inside?(%{objectId: id}, zone_id) do
+    case PathData.row(:explorer_door, id) do
+      %{targetGroupIdActivate: 0, targetGroupIdKill: 0, worldZoneIdInsideMicro: inside} when inside > 0 ->
+        in_zone?(zone_id, inside, 8) and behind_door?(id, inside)
+
+      _ ->
+        false
+    end
+  end
+
+  # Not a zone the door itself stands in, by the row's surface marker; a cave's own zone (`@micro_zone`) is one all the same.
+  defp behind_door?(id, inside) do
+    micro? = match?({:ok, %{flags: flags}} when band(flags, @micro_zone) != 0, Store.get(:zones, inside))
+
+    micro? or
+      not Enum.any?(PathData.rows(:explorer_door_entrance), fn e ->
+        e.pathExplorerDoorId == id and
+          case Store.get(:world_locations, e.worldLocation2IdSurfaceRevealed) do
+            {:ok, %{worldZoneId: zone}} -> in_zone?(zone, inside, 8)
+            _ -> false
+          end
+      end)
+  end
+
+  defp in_zone?(zone, zone, _depth), do: true
+
+  defp in_zone?(zone, inside, depth) when is_integer(zone) and zone > 0 and depth > 0 do
+    case Store.get(:zones, zone) do
+      {:ok, row} -> in_zone?(Map.get(row, :parent_zone_id), inside, depth - 1)
+      _ -> false
+    end
+  end
+
+  defp in_zone?(_zone, _inside, _depth), do: false
+
+  @doc """
+  Does the use of entrance `creature_id` complete door mission `row`? Not when the door has no targets and the
+  entrance takes the player inside (`BezgelorWorld.ObjectiveTeleports`): then the zone inside does.
+  """
+  @spec door_by_entrance?(map(), non_neg_integer()) :: boolean()
+  def door_by_entrance?(row, creature_id) do
+    %{activate: a, kill: k, entrance: e} = door_targets(row)
+
+    creature_id not in e or a != [] or k != [] or
+      BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil) == nil
+  end
+
+  @doc "Is Creature2 `creature_id` the outer or the inner unit of an Explorer door (PathExplorerDoorEntrance)?"
+  @spec entrance?(non_neg_integer()) :: boolean()
+  def entrance?(creature_id) when creature_id > 0,
+    do: Enum.any?(PathData.rows(:explorer_door_entrance), &(creature_id in [&1.creature2IdSurface, &1.creature2IdMicro]))
+
+  def entrance?(_creature_id), do: false
 
   defp ids(list), do: list |> Enum.reject(&(&1 == 0)) |> Enum.uniq()
 

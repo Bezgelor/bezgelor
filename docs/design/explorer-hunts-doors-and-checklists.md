@@ -43,14 +43,15 @@ The rest cannot be finished, each counted under its first gap:
   link. 2536 and 3135 have a kill clue whose target group names a faction (type 3), which `target_group_creatures/1` does not read.
 * **Clue creatures without a spawn (5 hunts):** 2204, 2335, 2382, 3094, 3209.
 
-## Doors (12): 19 of 36 can be played
+## Doors (12): 19 of 36 could be played (2026-12-15)
 
-Activating or killing one of a door's creatures (target groups, surface entrances) completes it
-(`Path.Explorer.door_targets/1`; over the wire 788, 794, 793).
+Activating or killing one of a door's targets completes it (`Path.Explorer.door_targets/1`). A door without targets can
+complete in its inside zone (`Path.Explorer.door_inside?/2`, 2026-12-27); `door_by_entrance?/2` says when the use of its
+entrance completes it.
 
 * **8 doors name no creature**: no activate or kill group, and entrance rows whose surface creature is 0 (entrance types 1 and 3
-  by place only), e.g. 704 (door 4) and 1339 (door 36). The server credits a door only by a creature, so there is nothing
-  to use. The interior of an entrance (`creature2IdMicro`, `worldZoneIdInsideMicro`) is not modelled either.
+  by place only), e.g. 704 (door 4) and 1339 (door 36). There is nothing to use; the zone inside
+  (`worldZoneIdInsideMicro`) can complete such a door (`Path.Explorer.door_inside?/2`). `creature2IdMicro` is not modelled.
 * **9 doors name creatures with no spawn** in the episode's world.
 
 ## Activate checklists (17): units counted once

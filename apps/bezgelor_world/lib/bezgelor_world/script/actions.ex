@@ -65,7 +65,7 @@ defmodule BezgelorWorld.Script.Actions do
       anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`),
       `keeps_wounds: true` (it runs home from a fight without being healed there),
       `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
-      end), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
+      end; `rail: {spline_id, :back_and_forth}`: to its end and back, on and on), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
       creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
     * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)

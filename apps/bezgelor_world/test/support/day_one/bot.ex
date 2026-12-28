@@ -7466,13 +7466,29 @@ defmodule BezgelorWorld.DayOne.Bot do
           {:ok, s, c} ->
             s = s |> approach(c) |> use_unit(c, :activate)
             used = Map.put(used, c.entity.guid, {now_ms(), c.entity.creature_id, 0})
-            path_activate_loop(s, m, ids, deadline, used, seen)
+            s |> behind_door(m) |> path_activate_loop(m, ids, deadline, used, seen)
         end
     end
   end
 
+  # Behind an Explorer door whose mission is done only some steps from the arrival (`Explorer.door_walk/1`): walk them,
+  # once the press's loading screen has come (it ends a walk).
+  defp behind_door(s, m) do
+    walk = BezgelorWorld.Path.Explorer.door_walk(m.id)
+
+    if walk > 0 and not path_completed?(s, m.id) do
+      {s, _} = pump(s, 1_000)
+      {x, y, z} = adopt_server_position(s).position
+      s = s |> move_to({x + 0.5, y, z}) |> move_to({x + walk + 3.0, y, z})
+      elem(pump(s, 500), 0)
+    else
+      s
+    end
+  end
+
   # Explorer door (12): the server completes it when one of the door's creatures is activated or killed
-  # (`PathHooks.activated/5`, `killed/5`). The plan (`ExplorerPlan.door_plan/2`) names the ones with a spawn
+  # (`PathHooks.activated/5`, `killed/5`), or, for some doors without targets, in the inside zone
+  # (`Explorer.door_inside?/2`). The plan (`ExplorerPlan.door_plan/2`) names the ones with a spawn
   # in the world: entrances and activate targets are used, kill targets fought. A door row that names no
   # creature is a gap in the data, reported as one.
   defp path_door(s, m) do
