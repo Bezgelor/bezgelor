@@ -69,7 +69,8 @@ defmodule BezgelorWorld.Inventory do
     :enchant_id,
     :gem_ids,
     :circuit,
-    :runes
+    :runes,
+    :imbuement_progress
   ]
   @locations %{equipped: @equipped, bag: @inventory, bank: @bank}
 

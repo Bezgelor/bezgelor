@@ -20846,8 +20846,10 @@ schematics (their cost in credits is not charged).
 
 - **A drop's default rune slots are drawn at random, once, from the item's
   database id** (never Fusion); fixed-socket items (ItemRuneInstance) keep
-  theirs. The client's ItemRuneSlotRandomization table is empty. Where:
-  `BezgelorData.Runes.default_slots/2`. Status: designed.
+  theirs. The client's ItemRuneSlotRandomization table is empty. An item that
+  goes by mail or through the guild bank gets another row, so it takes the
+  slots it has along. Where: `BezgelorData.Runes.default_slots/2`,
+  `Runecrafting.kept_runes/3`. Status: designed.
 - **Only gear of Good quality and better (armour, weapons) carries rune
   slots** (the table gives 0 maxRunes below). Where: `Runes.gear?/1`. Status:
   derived.

@@ -50,9 +50,9 @@ defmodule BezgelorWorld.Guild.Bank do
   alias BezgelorDb.Guilds
   alias BezgelorDb.Schema.GuildBankItem
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
-  alias BezgelorProtocol.Packets.World.ServerCombatReward
+  alias BezgelorProtocol.Packets.World.{NetworkItem, ServerCombatReward}
   alias BezgelorWorld.Guild.{Manager, Permissions, Result, Rules}
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Inventory, Runecrafting}
 
   require Logger
 
@@ -640,7 +640,10 @@ defmodule BezgelorWorld.Guild.Bank do
       charges: Map.get(stored, :charges),
       random_seed: Map.get(stored, :random_seed),
       enchant_id: Map.get(stored, :enchant_id),
-      gem_ids: Map.get(stored, :gem_ids) || []
+      gem_ids: Map.get(stored, :gem_ids) || [],
+      circuit: Map.get(stored, :circuit),
+      runes: Runecrafting.kept_runes(item.id, item.item_id, Map.get(stored, :runes)),
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0
     }
   end
 
@@ -659,7 +662,10 @@ defmodule BezgelorWorld.Guild.Bank do
       charges: row.charges,
       random_seed: row.random_seed,
       enchant_id: row.enchant_id,
-      gem_ids: row.gem_ids
+      gem_ids: row.gem_ids,
+      circuit: row.circuit,
+      runes: row.runes,
+      imbuement_progress: row.imbuement_progress
     }
   end
 
@@ -719,6 +725,7 @@ defmodule BezgelorWorld.Guild.Bank do
       charges: row.charges || 0,
       durability: row.durability
     }
+    |> Map.merge(NetworkItem.state_fields(row))
   end
 
   ## Refusals

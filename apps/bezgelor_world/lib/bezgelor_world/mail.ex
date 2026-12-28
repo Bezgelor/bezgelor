@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Mail do
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.Schema.Mail, as: MailRow
-  alias BezgelorWorld.{EconomyEvents, Inventory, Vendor}
+  alias BezgelorWorld.{EconomyEvents, Inventory, Runecrafting, Vendor}
   alias BezgelorWorld.Mail.{Rules, Service}
   alias BezgelorWorld.Social.Moderation
 
@@ -217,7 +217,10 @@ defmodule BezgelorWorld.Mail do
       charges: Map.get(stored, :charges),
       random_seed: Map.get(stored, :random_seed),
       enchant_id: Map.get(stored, :enchant_id),
-      gem_ids: Map.get(stored, :gem_ids) || []
+      gem_ids: Map.get(stored, :gem_ids) || [],
+      circuit: Map.get(stored, :circuit),
+      runes: Runecrafting.kept_runes(item.id, item.item_id, Map.get(stored, :runes)),
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0
     }
   end
 
@@ -340,7 +343,10 @@ defmodule BezgelorWorld.Mail do
       charges: a.charges,
       random_seed: a.random_seed,
       enchant_id: a.enchant_id,
-      gem_ids: a.gem_ids
+      gem_ids: a.gem_ids,
+      circuit: a.circuit,
+      runes: a.runes,
+      imbuement_progress: a.imbuement_progress
     }
   end
 
