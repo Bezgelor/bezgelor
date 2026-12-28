@@ -14340,9 +14340,9 @@
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1430.952,
-    -685.375,
-    -3471.563
+    1430.7,
+    -683.4,
+    -3476.3
    ],
    "rotation": [
     0.0,
@@ -14357,17 +14357,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922)",
-   "provenance": "derived"
+   "basis": "objective 18016 marker WorldLocation2 44922 (activate of 5); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1430.952,
-    -685.375,
-    -3457.456
+    1431.3,
+    -684.1,
+    -3473.7
    ],
    "rotation": [
     0.0,
@@ -14382,17 +14382,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922)",
-   "provenance": "derived"
+   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1444.369,
-    -685.375,
-    -3475.922
+    1439.0,
+    -682.5,
+    -3481.2
    ],
    "rotation": [
     0.0,
@@ -14407,17 +14407,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922)",
-   "provenance": "derived"
+   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1444.369,
-    -685.375,
-    -3453.097
+    1439.5,
+    -682.8,
+    -3451.6
    ],
    "rotation": [
     0.0,
@@ -14432,17 +14432,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922)",
-   "provenance": "derived"
+   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1452.66,
-    -685.375,
-    -3464.51
+    1452.6,
+    -682.35,
+    -3472.9
    ],
    "rotation": [
     0.0,
@@ -14457,8 +14457,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "objective 18016 marker WorldLocation2 44922 (activate of 5)",
-   "provenance": "derived"
+   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,

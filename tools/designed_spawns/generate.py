@@ -494,6 +494,13 @@ CORRECTED_PLACES = {
     (51, 53464, 8834, (4409.6, -2127.2)): ((4404.6, -954.22, -2115.08), SIM_CORE_FLOOR),
     (51, 53465, 8834): ((4397.6, -954.25, -2113.2), SIM_CORE_FLOOR),
     (51, 53464, 8834, (4391.6, -2137.6)): ((4390.6, -954.22, -2115.08), SIM_CORE_FLOOR),
+    # "Tresayne's Late Arrival" (7759, objective 18016; GitHub #2483): the Eldan Energy Shards. The marker (WorldLocation2
+    # 44922) lies on the bed of the glade's pond, 1.7 m under its water, and the rule's ring with it.
+    (22, 58900, 7759): ([(1430.7, -683.4, -3476.3), (1439.5, -682.8, -3451.6), (1439.0, -682.5, -3481.2),
+                         (1431.3, -684.1, -3473.7), (1452.6, -682.35, -3472.9)],
+                        "over the pond of the Strange Glade, where a recording of the quest has the five a player finds "
+                        "(https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of "
+                        "its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)", 'reference'),
     # "The Lifeblood Pool" (6956), objective 12902 "Speak with Alchemist Polovic": the rule stood her (33231, no capture)
     # at the centre of the area marker WorldLocation2 25238, among the rocks at the foot of the Godwood Root (32915). The
     # recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4, 2014) has her in front of it, 2 m

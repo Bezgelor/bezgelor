@@ -14440,6 +14440,10 @@ defmodule BezgelorWorld.Zone.Instance do
           ObjectiveRules.means_target?(creature_id) ->
         {:sphere, PassThrough.radius(creature_id)}
 
+      # An Eldan Energy Shard: two of them hang 2.7 m apart, and a jump over one takes that one.
+      ObjectiveRules.bursting_unit?(creature_id) ->
+        {PassThrough.hit_radius(creature_id), PassThrough.height()}
+
       ObjectiveRules.pass_through_unit?(creature_id) or
         PrimalLifeEnergy.anomaly?(creature_id) or
         ObjectiveRules.stand_in_step(creature_id) != nil or
