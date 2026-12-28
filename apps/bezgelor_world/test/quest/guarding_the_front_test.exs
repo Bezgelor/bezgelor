@@ -14,6 +14,8 @@ defmodule BezgelorWorld.Quest.GuardingTheFrontTest do
   @world 2997
   @crate 36_211
   @count 20
+  # Munitions the player has at the start: a use takes its 2 s, and the last ten show what all twenty do.
+  @before 10
   @station {-22_650.0, -945.0, -28_500.0}
   @generator {-22_550.0, -947.0, -27_460.0}
 
@@ -41,7 +43,14 @@ defmodule BezgelorWorld.Quest.GuardingTheFrontTest do
       id = 76_800 + System.unique_integer([:positive])
       MemoryStore.reset(id)
       on_exit(fn -> MemoryStore.reset(id) end)
-      MemoryStore.save_quest(id, %{id: quest, state: 1, flags: 0, objectives: [0, 0], reset: nil})
+
+      MemoryStore.save_quest(id, %{
+        id: quest,
+        state: 1,
+        flags: 0,
+        objectives: [@before, 0],
+        reset: nil
+      })
 
       zone =
         start_zone(
@@ -63,9 +72,9 @@ defmodule BezgelorWorld.Quest.GuardingTheFrontTest do
 
       progress = fn -> get_in(MemoryStore.dump(id), [:quests, quest, :objectives]) end
 
-      # One crate after another until the step has its munitions: ten at most, as each holds at least two.
+      # One crate after another until the step has its munitions: three to five, as each holds two to four.
       {uses, munitions} =
-        Enum.reduce_while(crates, {0, 0}, fn %{entity: crate}, {uses, had} ->
+        Enum.reduce_while(crates, {0, @before}, fn %{entity: crate}, {uses, had} ->
           Instance.player_moved(zone, guid, crate.position, nil)
           Instance.activate_unit(zone, guid, crate.guid)
 
@@ -78,7 +87,7 @@ defmodule BezgelorWorld.Quest.GuardingTheFrontTest do
         end)
 
       assert munitions == @count
-      assert uses in 5..10
+      assert uses in 3..5
       assert progress.() == [@count, 0]
 
       [%{entity: unit}] = creatures_of(zone, depot, depot_at, 5.0)

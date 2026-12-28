@@ -304403,6 +304403,906 @@
      ],
      "display_info": 25681,
      "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22817.0,
+      -941.2,
+      -28471.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22815.0,
+      -941.2,
+      -28440.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22801.0,
+      -941.2,
+      -28525.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22800.0,
+      -926.6,
+      -28400.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22780.0,
+      -940.6,
+      -28549.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22776.0,
+      -941.2,
+      -28494.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22771.0,
+      -941.2,
+      -28423.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22759.0,
+      -940.1,
+      -28584.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22743.0,
+      -941.2,
+      -28585.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22729.0,
+      -941.2,
+      -28433.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22710.0,
+      -941.2,
+      -28592.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22699.0,
+      -939.9,
+      -28607.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22666.0,
+      -941.1,
+      -28599.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22648.0,
+      -940.4,
+      -28577.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22638.0,
+      -949.1,
+      -28429.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22630.0,
+      -945.2,
+      -28465.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22609.0,
+      -950.4,
+      -28483.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22603.0,
+      -949.8,
+      -28514.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22602.0,
+      -949.7,
+      -28581.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22585.0,
+      -950.0,
+      -28590.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22547.0,
+      -950.1,
+      -28588.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22530.0,
+      -950.1,
+      -28407.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22527.0,
+      -950.2,
+      -28552.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22507.0,
+      -933.8,
+      -28545.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22504.0,
+      -949.9,
+      -28519.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22469.0,
+      -955.1,
+      -28512.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22463.0,
+      -952.5,
+      -28431.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22432.0,
+      -955.3,
+      -28499.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22425.0,
+      -955.1,
+      -28455.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22737.0,
+      -954.6,
+      -27460.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22736.0,
+      -952.5,
+      -27494.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22705.0,
+      -954.6,
+      -27412.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22692.0,
+      -951.3,
+      -27453.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22663.0,
+      -949.8,
+      -27397.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22656.0,
+      -943.6,
+      -27538.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22654.0,
+      -948.1,
+      -27440.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22642.0,
+      -945.1,
+      -27499.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22638.0,
+      -945.0,
+      -27525.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22632.0,
+      -947.4,
+      -27424.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22604.0,
+      -944.1,
+      -27539.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22589.0,
+      -948.2,
+      -27370.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22586.0,
+      -948.4,
+      -27441.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22586.0,
+      -948.4,
+      -27392.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22584.0,
+      -931.1,
+      -27418.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22571.0,
+      -945.5,
+      -27527.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22565.0,
+      -947.9,
+      -27476.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22560.0,
+      -950.2,
+      -27365.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22557.0,
+      -943.2,
+      -27557.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22554.0,
+      -948.0,
+      -27502.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22550.0,
+      -948.4,
+      -27433.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22549.0,
+      -948.5,
+      -27394.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22536.0,
+      -958.2,
+      -27351.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22531.0,
+      -948.0,
+      -27469.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22517.0,
+      -943.6,
+      -27546.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22516.0,
+      -949.8,
+      -27430.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22509.0,
+      -943.7,
+      -27509.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22501.0,
+      -958.1,
+      -27374.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22493.0,
+      -942.6,
+      -27539.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22480.0,
+      -950.6,
+      -27448.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
+    },
+    {
+     "creature_id": 36211,
+     "position": [
+      -22469.0,
+      -955.6,
+      -27411.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "display_info": 28039,
+     "entity_type": 8
     }
    ]
   }
@@ -305561,12 +306461,6 @@
   {
    "jh_id": 5204,
    "name": "Novacite Node",
-   "reason": "no Creature2 row",
-   "world_id": 2997
-  },
-  {
-   "jh_id": 7569,
-   "name": "Stolen Munitions",
    "reason": "no Creature2 row",
    "world_id": 2997
   },

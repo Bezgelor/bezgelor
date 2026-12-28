@@ -10680,6 +10680,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   a Garr of 2, four of 1 and a last one with one bone still missing; [the second](https://www.youtube.com/watch?v=fZus69NxEDw&t=18), of the beta, three piles of 3,
   1 and 2 and three pairs of Bonecallers of 4, 4 and 3. **Our choice** (guess): every number of a range is as likely.
   Where: `collected` and `amount` in `designed_virtual_kill_drops.json`, `BezgelorWorld.Quest.KillDrops`.
+- **The crates of "Guarding the Front"** (7463, objective 13496, and 7467, objective 13504; 2026-12-28). A crate of Stolen
+  Munitions (36211) counts two to four munitions as its bar ends. Basis (reference):
+  [a recording](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=204) of both sides, whose tracker counts to 20 in steps of 5 %.
+  The Exile takes seven crates: 2, 4, 2, 2, 4, 4 and a last one with two still missing; the Dominion player
+  [eight](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=1212): 2, 2, 2, 2, 4, 3, 4 and a last one with one still missing.
+  **Our choice** (guess): every number of the range is as likely, 3 on average where the thirteen readings have 2.8.
+  Where: `collected` in `designed_virtual_kill_drops.json`, `BezgelorWorld.Quest.KillDrops`.
 - **A collected object's virtual item flies to the player** (2026-12-26, GitHub #2964): a gold orb, as the pile goes and
   just after the tracker has moved. Basis: both recordings above for this quest (reference); for the other steps derived
   from the client, which flies the orb only from a CollectableUnit (Creature2 CreationTypeEnum 8;
@@ -11299,9 +11306,11 @@ In Megatech Station (2997) the same goes for the stairs before the World Destroy
 ground below them, 24 m round -22782 -28485: a recording ([Kaos Sverige,
 2015](https://www.youtube.com/watch?v=vJ6zW65HGVA&t=251), 4:11, 4:20 and 4:29 to 4:41) shows it empty before the panel of
 "Electrical Disturbance" (7488) is used, and the archive's spawns there are the attackers of its wave defence and what
-players had set up (campfires, a lantern, a supply drop); the electrified puddle stays. On the quest's two overlooks, 8 m
-round their mounds, nothing else stands either (2:58 and 3:26). All derived; the radii are by eye. The Surge Beacons
-(36379) stand nowhere until they are placed (#3592).
+players had set up (campfires, a lantern, a supply drop); the electrified puddle stays, and so does a crate of the Stolen
+Munitions of "Guarding the Front" at the foot of the stairs, which the same recording shows (4:32), as does
+[another](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=296) before the panel is used (4:56) and after the defence (5:55).
+On the quest's two overlooks, 8 m round their mounds, nothing else stands either (2:58 and 3:26). All derived; the radii
+are by eye. The Surge Beacons (36379) stand nowhere until they are placed (#3592).
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
@@ -12104,6 +12113,22 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   a count of 30 is 1.95. The last client's count is 22, which makes it 1.43 a Shard, about 16 Shards for the step. They come
   back by the general rule for their rank, 45 to 75 s ("Respawn by rank"). Status: reference (the places), derived (how many
   stand at once, the heights), guess (the facing, 0, as for every sighted unit without a prop).
+- **60 Stolen Munitions stand in the two Dreg camps of the Crimson Badlands** (Creature2 36211; 2026-12-28). "Guarding the
+  Front" (7463 Exile, 7467 Dominion) wants 20 from them, and none stood anywhere, for the reason the Shards of Aggregor did
+  not: the client's name is "Stolen Munitions{p:Stolen Munitions}". Step 9 of `tools/spawn_importer/jabbithole_spawns.py`
+  places them, 29 in Megatech Station and 31 at the Megatech Shield Generator. Basis: 63 retail sightings
+  ([Datacube creatures/7569](https://datacube.nexus/#/creatures/7569), whole metres), 16 m and more apart. A crate stands
+  still, so each sighting is a place, as for the 374 above, and not one for every 35 m.
+  [A recording](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=1212) shows the player's coordinates: the eight crates a
+  Dominion player takes within 80 s are eight of these places, five of them nearer than 35 m to another. Height is the
+  client's floor, because Datacube gives none. The recording settles it where a floor lies over the ground: one crate on
+  the eastern landing pad (3:30), one on the walkway by Control Panel Beta (4:21), one by the Radar Dish Control Panel
+  (22:14), and one on the ground under the tower of Panel Beta (4:32). The western landing pad is taken as the eastern one:
+  its ground lies inside a rock. Three sightings are left out, (-22803, -28502), (-22704, -28487) and (-22620, -28407): a
+  platform or walkway lies 6 to 19 m over the ground there and nothing tells which of the two it was. A crate is used up for
+  the player who took it and is back after a minute, as every object whose spawn names no respawn time; the recording shows
+  it go and does not show it return. Status: reference (the places), derived (that they stood at once, the heights), guess
+  (the facing, 0, and the return). What a crate counts: "The crates of "Guarding the Front"", above.
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver

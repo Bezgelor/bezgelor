@@ -111,9 +111,11 @@ units per captured spawn there):
 
   9. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
      compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
-     the ones looked up since, with the places step 2 gives their sightings; `add_plural_names` puts the unit on each
-     that has none and takes the archive's rows off the `skipped` list. It runs last, as step 5 to 8 are for units the
-     extract does know.
+     the ones looked up since, with the places step 2 gives their sightings, or step 6 for an object that stands still
+     (every sighting of its own); `add_plural_names` puts the unit on each that has none and `still_left_out` takes the
+     archive's rows off the `skipped` list. It runs last, as step 5 to 8 are for units the extract does know. Left out:
+       * Stolen Munitions (36211) at (-22803, -28502), (-22704, -28487) and (-22620, -28407): a platform or a walkway lies
+         6 to 19 m over the ground there and nothing tells on which of the two the crate stood.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -304,6 +306,17 @@ def creature_spawn(spawn_id, candidate, position):
     }
 
 
+def object_spawn(candidate, position):
+    """A row of `object_spawns`."""
+    return {
+        "creature_id": candidate["id"],
+        "position": position,
+        "rotation": [0.0, 0.0, 0.0],
+        "display_info": display(candidate, position),
+        "entity_type": entity_type(candidate),
+    }
+
+
 def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
     jh = {int(c["id"]): c for c in extract["jh_creatures"]}
     matched = {m["jh_id"]: m for m in extract["creature2"]}
@@ -358,13 +371,7 @@ def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
             if etype in CREATURE_TYPES:
                 creature_spawns.append(creature_spawn(len(creature_spawns) + 1, candidate, position))
             else:
-                object_spawns.append({
-                    "creature_id": candidate["id"],
-                    "position": position,
-                    "rotation": [0.0, 0.0, 0.0],
-                    "display_info": display(candidate, position),
-                    "entity_type": etype,
-                })
+                object_spawns.append(object_spawn(candidate, position))
     zone = {
         "world_id": world_id,
         "zone_name": zone_name,
@@ -931,7 +938,7 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
 
 # Step 9: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
 # the archive's creatures (Datacube, https://datacube.nexus/#/creatures/<id>) and the places step 2 gives their
-# sightings. x and z are the archive's whole metres, y the client's own terrain there: Datacube gives no height.
+# sightings. x and z are the archive's whole metres, y the client's own floor there: Datacube gives no height.
 PLURAL_NAMES = {
     # Shard of Aggregor, "Boulders to Pebbles" (quests 7572 and 7573, #3892). 3042 has 111 sightings in Aggregor's Gulch.
     # 30904 has 4 under the name of Drybore Hollow, on the ground above it: three within 7 m of these places and one
@@ -944,23 +951,57 @@ PLURAL_NAMES = {
         (-22298.0, -989.6, -28140.0), (-22282.0, -985.9, -27985.0), (-22276.0, -989.2, -28044.0),
         (-22255.0, -988.0, -28080.0), (-22247.0, -985.7, -27964.0), (-22236.0, -989.2, -28141.0),
         (-22233.0, -989.8, -28201.0)]),
+    # Stolen Munitions, "Guarding the Front" (quests 7463 and 7467), a crate that stands still: each of the 63 sightings
+    # is a place, as in step 6 (16 m and more apart), but for the three the docstring names. A recording
+    # (https://www.youtube.com/watch?v=cK2sqiyaDn8&t=1212) shows the player's coordinates at eight crates taken within 80 s:
+    # all eight are places of this list, five of them nearer than step 2's 35 m to another. Where a prop is the floor, y is
+    # the prop's: the two landing pads, the ramp, the bridge's foot, the bunker, the walkway by Control Panel Beta and the
+    # platform of the Radar Dish Control Panel. The same recording shows a crate on the eastern pad (3:30), on that
+    # walkway (4:21), on that platform (22:14) and on the ground by the tent under the tower of Panel Beta (4:32).
+    (2997, 36211): ((7569,), [
+        # Megatech Station
+        (-22817.0, -941.2, -28471.0), (-22815.0, -941.2, -28440.0), (-22801.0, -941.2, -28525.0),
+        (-22800.0, -926.6, -28400.0), (-22780.0, -940.6, -28549.0), (-22776.0, -941.2, -28494.0),
+        (-22771.0, -941.2, -28423.0), (-22759.0, -940.1, -28584.0), (-22743.0, -941.2, -28585.0),
+        (-22729.0, -941.2, -28433.0), (-22710.0, -941.2, -28592.0), (-22699.0, -939.9, -28607.0),
+        (-22666.0, -941.1, -28599.0), (-22648.0, -940.4, -28577.0), (-22638.0, -949.1, -28429.0),
+        (-22630.0, -945.2, -28465.0), (-22609.0, -950.4, -28483.0), (-22603.0, -949.8, -28514.0),
+        (-22602.0, -949.7, -28581.0), (-22585.0, -950.0, -28590.0), (-22547.0, -950.1, -28588.0),
+        (-22530.0, -950.1, -28407.0), (-22527.0, -950.2, -28552.0), (-22507.0, -933.8, -28545.0),
+        (-22504.0, -949.9, -28519.0), (-22469.0, -955.1, -28512.0), (-22463.0, -952.5, -28431.0),
+        (-22432.0, -955.3, -28499.0), (-22425.0, -955.1, -28455.0),
+        # Megatech Shield Generator
+        (-22737.0, -954.6, -27460.0), (-22736.0, -952.5, -27494.0), (-22705.0, -954.6, -27412.0),
+        (-22692.0, -951.3, -27453.0), (-22663.0, -949.8, -27397.0), (-22656.0, -943.6, -27538.0),
+        (-22654.0, -948.1, -27440.0), (-22642.0, -945.1, -27499.0), (-22638.0, -945.0, -27525.0),
+        (-22632.0, -947.4, -27424.0), (-22604.0, -944.1, -27539.0), (-22589.0, -948.2, -27370.0),
+        (-22586.0, -948.4, -27441.0), (-22586.0, -948.4, -27392.0), (-22584.0, -931.1, -27418.0),
+        (-22571.0, -945.5, -27527.0), (-22565.0, -947.9, -27476.0), (-22560.0, -950.2, -27365.0),
+        (-22557.0, -943.2, -27557.0), (-22554.0, -948.0, -27502.0), (-22550.0, -948.4, -27433.0),
+        (-22549.0, -948.5, -27394.0), (-22536.0, -958.2, -27351.0), (-22531.0, -948.0, -27469.0),
+        (-22517.0, -943.6, -27546.0), (-22516.0, -949.8, -27430.0), (-22509.0, -943.7, -27509.0),
+        (-22501.0, -958.1, -27374.0), (-22493.0, -942.6, -27539.0), (-22480.0, -950.6, -27448.0),
+        (-22469.0, -955.6, -27411.0)]),
 }
 
 
 def add_plural_names(zone, tables, plural=PLURAL_NAMES):
     """Step 9 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
     [(unit, how many)]."""
-    done, listed = [], zone["creature_spawns"]
+    done = []
     for (world, unit), (_archive, spots) in sorted(plural.items()):
         if world != zone["world_id"]:
             continue
         row = tables["creatures"][unit]
+        candidate = {"id": unit, "creationTypeEnum": row.get("CreationTypeEnum") or 0, "factionId": row.get("factionId"),
+                     "display_infos": tables["displays"](unit)}
+        creature = entity_type(candidate) in CREATURE_TYPES
+        listed = zone["creature_spawns" if creature else "object_spawns"]
         stand = [s["position"] for s in listed if s["creature_id"] == unit]
         free = [p for p in spots if all(math.hypot(p[0] - q[0], p[2] - q[2]) > SAME_PLACE for q in stand)]
         for p in free:
-            listed.append(creature_spawn(max((s["id"] for s in listed), default=0) + 1, {
-                "id": unit, "creationTypeEnum": row.get("creationTypeEnum") or 0, "factionId": row.get("factionId"),
-                "display_infos": tables["displays"](unit)}, list(p)))
+            listed.append(creature_spawn(max((s["id"] for s in listed), default=0) + 1, candidate, list(p)) if creature
+                          else object_spawn(candidate, list(p)))
         if free:
             done.append((unit, len(free)))
     return done
