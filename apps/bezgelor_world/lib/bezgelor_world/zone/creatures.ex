@@ -973,6 +973,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :outfit_info,
     :owner,
     :quest_checklist_idx,
+    :raised,
     :riding,
     :scale,
     :socket_id,
@@ -1726,7 +1727,10 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         broadcast_entity_commands(
           guid,
-          CreatureMovement.stop_commands(new_entity.position) ++
+          CreatureMovement.stop_commands(
+            new_entity.position,
+            ServerEntityCreate.walk_mode(creature_state)
+          ) ++
             CreatureCombat.facing_commands(%{creature_state | entity: new_entity}, false)
         )
 
@@ -1948,8 +1952,14 @@ defmodule BezgelorWorld.Zone.Creatures do
           if moving?(creature_state, now) or Map.get(creature_state, :announced_target) do
             broadcast_entity_commands(
               guid,
-              CreatureMovement.stop_commands(died_at) ++
-                CreatureMovement.face_commands(CreatureCombat.death_rotation(creature_state, died_at), false)
+              CreatureMovement.stop_commands(
+                died_at,
+                ServerEntityCreate.rest_mode(creature_state, died_at)
+              ) ++
+                CreatureMovement.face_commands(
+                  CreatureCombat.death_rotation(creature_state, died_at),
+                  false
+                )
             )
           end
 
@@ -2639,8 +2649,16 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         commands =
           if Keyword.get(opts, :blend, true),
-            do: CreatureMovement.stop_commands(position),
-            else: [%{type: :set_state_default}, %{type: :set_move_defaults, blend: false}, %{type: :set_position, position: position, blend: false}]
+            do:
+              CreatureMovement.stop_commands(
+                position,
+                ServerEntityCreate.rest_mode(c, position)
+              ),
+            else: [
+              %{type: :set_state_default},
+              %{type: :set_move_defaults, blend: false},
+              %{type: :set_position, position: position, blend: false}
+            ]
 
         broadcast_entity_commands(guid, commands)
         put(cs, %{c | entity: %{c.entity | position: position}})
@@ -2665,7 +2683,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       do:
         broadcast_entity_commands(
           creature_state.entity.guid,
-          CreatureMovement.stop_commands(position)
+          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(creature_state))
         )
 
     %{
@@ -2777,7 +2795,11 @@ defmodule BezgelorWorld.Zone.Creatures do
           {:walk, path, c, starts} ->
             broadcast_entity_commands(
               guid,
-              CreatureMovement.path_commands(path, c.ai.wander_speed, mode(c))
+              CreatureMovement.path_commands(
+                path,
+                c.ai.wander_speed,
+                ServerEntityCreate.walk_mode(c)
+              )
             )
 
             {put(cs, %{c | entity: path_end(c.entity, path)}), starts}
@@ -3345,7 +3367,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp stand_where_it_is(%{ai: ai, entity: entity} = creature_state, now) do
     if is_integer(ai.movement_start_time) and ai.state in [:patrol, :wandering] do
       position = CreatureCombat.current_position(creature_state, now)
-      broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position))
+      mode = ServerEntityCreate.walk_mode(creature_state)
+      broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position, mode))
 
       # A patrol stays a patrol with no leg under way (its next leg starts from here, to the waypoint it was
       # walking to); a wander is over.

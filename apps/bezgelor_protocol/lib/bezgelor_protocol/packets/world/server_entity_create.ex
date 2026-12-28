@@ -72,6 +72,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   import Bitwise, only: [&&&: 2]
 
+  alias BezgelorData.{Floors, Terrain}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorDb.WornCache
 
@@ -1396,7 +1397,12 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       rotation: rotation,
       # `keep_height` (a scene prop, BezgelorWorld.Zone.SceneProps): the explicit state 0,
       # without the Walk bit 0x100 the client lowers a unit onto the terrain with.
-      initial_commands: if(spawn_def[:keep_height], do: :explicit, else: :client_defaults),
+      # (So is one on a prop of the map, where it walks, while it is there: `standing_mode/1`.)
+      initial_commands:
+        if(spawn_def[:keep_height] || standing_mode(creature_state) == :raised,
+          do: :explicit,
+          else: :client_defaults
+        ),
       # (a spawn's own `mode`: 3, Free, for a unit placed tipped over, whose pitch and roll the client
       # applies only outside the Walk mode, BezgelorWorld.Zone.ScriptHooks)
       mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
@@ -1414,6 +1420,89 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     spawn_def = Map.get(creature_state, :spawn_def) || %{}
     spawn_def[:mode] || creature_mode(creature_state, entity.creature_id) || 0
   end
+
+  # How far from the nearest of its places a creature is still on their prop, in a fight and when it was thrown or died there, and how
+  # far above or below that place (designed).
+  @prop_reach 6.0
+  @prop_close 2.0
+  @prop_level 1.0
+  # How far the client takes a unit in Walk mode down to the terrain (its movement tick).
+  @client_lowers 2.0
+
+  @doc """
+  The mode a creature takes its idle walks in, for `CreatureMovement.path_commands/3`: `:raised` for one in Walk mode that walks on
+  a prop of the map (`raised` in its spawn definition: its home and the places it walks to, `BezgelorWorld.Zone.CreatureWander`),
+  else `movement_mode/1`.
+
+  With `points`, for the way of one that fights, or the spot it stops at: `:raised` only when each of them is on its prop, as far as
+  those places tell, or so far over the terrain that the client could not take it down there. Anywhere else the client stands it on
+  the ground, as every other creature.
+  """
+  @spec walk_mode(map(), [{number(), number(), number()}] | nil) :: non_neg_integer() | :raised
+  def walk_mode(creature_state, points \\ nil) do
+    places = places_on_prop(creature_state)
+
+    if places != [] and
+         (points == nil or
+            Enum.all?(points, &(near?(&1, places, @prop_reach) or high?(creature_state, &1)))),
+       do: :raised,
+       else: movement_mode(creature_state)
+  end
+
+  @doc """
+  As `walk_mode/2`, for one that something threw to `point`, or that died there. It keeps the height it had, so its places tell only
+  close by whether the prop is still under it: farther away the floors of the map do (`BezgelorData.Floors`, for single events).
+  """
+  @spec rest_mode(map(), {number(), number(), number()}) :: non_neg_integer() | :raised
+  def rest_mode(creature_state, point) do
+    places = places_on_prop(creature_state)
+
+    if places != [] and (near?(point, places, @prop_close) or floor?(creature_state, point)),
+      do: :raised,
+      else: movement_mode(creature_state)
+  end
+
+  # Its home and the places it walks to, when it walks on a prop in Walk mode.
+  defp places_on_prop(%{spawn_def: %{raised: [_ | _] = places}} = creature_state),
+    do: if(movement_mode(creature_state) == 0, do: places, else: [])
+
+  defp places_on_prop(_creature_state), do: []
+
+  defp near?({x, y, z}, places, reach) do
+    {off, level} =
+      places
+      |> Enum.map(fn {px, py, pz} -> {(px - x) * (px - x) + (pz - z) * (pz - z), abs(py - y)} end)
+      |> Enum.min()
+
+    off <= reach * reach and level <= @prop_level
+  end
+
+  # The client lowers a unit by 2 m at most: farther up it would only sink into what it stands on.
+  defp high?(creature_state, {x, y, z}) do
+    case Terrain.height_at(Map.get(creature_state, :world_id), x, z) do
+      height when is_number(height) -> y - height > @client_lowers
+      nil -> false
+    end
+  end
+
+  # (Where the files know nothing its places tell, as in a fight.)
+  defp floor?(creature_state, {x, y, z} = point) do
+    case Floors.at(Map.get(creature_state, :world_id), x, z) do
+      :unknown -> walk_mode(creature_state, [point]) == :raised
+      surfaces -> Enum.any?(surfaces, &match?({h, :floor} when abs(h - y) <= @prop_level, &1))
+    end
+  end
+
+  # The mode of one who is seen for the first time: idle or on its way home it is on its walk, dead or in a fight where it is decides.
+  defp standing_mode(%{entity: %{position: position}} = creature_state) do
+    case Map.get(creature_state, :ai) do
+      %{state: :dead} -> rest_mode(creature_state, position)
+      %{state: :combat} -> walk_mode(creature_state, [position])
+      _ -> walk_mode(creature_state)
+    end
+  end
+
+  defp standing_mode(_creature_state), do: 0
 
   @mode_hover 2
   @flag_hover 0x1000

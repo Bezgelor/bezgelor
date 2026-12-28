@@ -677,6 +677,41 @@ class Hovering(unittest.TestCase):
         ways = self.open(1.5, floor=shore)
         self.assertIsNone(ways.leg(ways.home, (7.0, 1.5, 0.0)))
 
+    def test_who_stands_on_a_prop_stays_on_props(self):
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'traversal'))
+        from walk import Scene
+        low = [((-3, 0.4, -9), (-3, 0.4, 9), (3, 0.4, 9)), ((-3, 0.4, -9), (3, 0.4, 9), (3, 0.4, -9))]
+        scene = Scene([*self.FLOOR, *low], [0, 0, 7, 7], (-30, -30, -30), (30, 30, 30))
+        others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
+        args = scene, self.Dry(), (0.0, 0.4, 0.0), 8.0, 0.4, 1.8, 0.0, unit(1, 0, 0), others, False
+        self.assertTrue(any(abs(p[0]) > 3 for p in gen.Walks(*args).all()[0]))
+        others.places.clear()
+        places, legs = gen.Raised(*args).all()
+        self.assertTrue(places and legs)
+        self.assertTrue(all(abs(p[0]) <= 3 and abs(p[1] - 0.4) < 0.01 for p in places))
+        # (on it, not over or under it)
+        self.assertEqual([gen.Raised(*args).on_prop((1.0, y, 1.0)) for y in (0.3, 0.4, 0.5)], [False, True, False])
+
+    def test_the_height_of_a_walk_on_a_prop_follows_it_closely(self):
+        hump = [(x / 4, 0.1 if 8 <= x <= 12 else 0.0, 0.0) for x in range(21)]
+        self.assertEqual(gen.bends(hump, gen.Walks.BEND), [])
+        self.assertTrue(gen.bends(hump, gen.Raised.BEND))
+        # A ridge of 0.1 m across a deck: the ways over it, from home and between two places, have it when nothing else sets the unit down.
+        deck = [t for x0, x1, y0, y1 in ((-20, 2, 0.4, 0.4), (2, 2.5, 0.4, 0.5), (2.5, 3.5, 0.5, 0.5), (3.5, 4, 0.5, 0.4), (4, 20, 0.4, 0.4))
+                for t in self.flat(x0, x1, y0, y1)]
+        for walks, bent in ((gen.Walks, {False}), (gen.Raised, {False, True})):
+            others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
+            _places, legs = walks(self.scene((), deck), self.Dry(), (0.0, 0.4, 0.0), 8.0, 0.4, 1.8, 0.0, unit(1, 0, 0), others, False).all()
+            self.assertEqual({bool(way) for at, _, way in legs if at == 0}, bent)
+            self.assertEqual({bool(way) for at, _, way in legs if at > 0}, bent)
+
+    def test_a_walk_on_a_prop_is_marked_in_the_file(self):
+        got, _why = gen.written((0.0, 0.0, 0.0), [(3.0, 0.0, 0.0)], [(0, 1, [])], raised=True)
+        self.assertEqual(got, ([300, 0, 0], [[0, 1, []]], 1))
+        row = [1, 0.0, 0.0, 0.0, choose.OURS, 'ours', 8, *got]
+        others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
+        self.assertEqual(gen.clear(row, others, 0.4), row)
+
     def test_a_hostile_one_stays_in_reach_from_the_terrain_and_so_does_one_that_was(self):
         # Up a crag at 1.7 in 2, 3.4 m high: a prop, which a player on the terrain does not stand on.
         crag = [*self.flat(3, 7, 0, 3.4), *self.flat(7, 15, 3.4)]
@@ -714,26 +749,44 @@ class Hovering(unittest.TestCase):
             self.assertEqual(ways.leg(ways.home, (8.0, 1.5, 0.0)) is None, hostile)
 
     def looked(self, y, faces=(), source=5, floor=FLOOR, **how):
-        """What `unit_walks` says of a unit at that height: whether it walks, or why it stands."""
+        """What `unit_walks` says of a unit at that height: on what it walks, or why it stands."""
         sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'placement_check'))
         this = unit(1, 0, 0, y=y)
         found, why = gen.unit_walks(self.scene(floor, faces, source), {source: 'a prop'}, self.Dry(), this, 8.0, 0.4, 1.8,
                                     Round.around(Round(), this, walkers=[this]), False, **how)
-        return why or found is not None
+        return why or ('a prop' if len(found) == 3 else True)
 
     def test_on_what_a_unit_walks_and_when_it_goes_through_the_air(self):
-        walks, air, deck = True, 'not on the ground', self.flat(-20, 20, 0)
+        walks, prop, air, deck = True, 'a prop', 'not on the ground', self.flat(-20, 20, 0)
         self.assertEqual([self.looked(y) for y in (0.5, 1.8, 2.2)], [walks, walks, air])
         self.assertEqual([self.looked(y, hovers=True) for y in (0.5, 1.8, 6.0)], [walks] * 3)
         # The client lowers a unit onto the terrain only: over the floor of a cave or a house 2 m are too many.
-        self.assertEqual([self.looked(y, deck, -3, floor=()) for y in (0.5, 1.8)], [walks, air])
-        self.assertEqual([self.looked(y, deck, 5, floor=()) for y in (0.5, 1.8)], ['on a prop', air])
+        under = self.flat(-20, 20, 9)
+        self.assertEqual([self.looked(y, deck, -3, floor=under) for y in (0.5, 1.8)], [walks, air])
+        # One on a prop is drawn at the height it is sent at: it stands on it, near enough.
+        self.assertEqual([self.looked(y, deck, 5, floor=()) for y in (-0.4, -0.2, 0.2, 0.4)], [air, prop, prop, air])
+        # So is one on a house's floor over the terrain, however far: the client takes it down by up to 2 m. Not so under the terrain.
+        self.assertEqual([self.looked(y, self.flat(-20, 20, y), -3) for y in (1.0, 2.5, 9.0, -9.0)], [prop, prop, prop, walks])
+        # One that flies is never taken down, but doesn't walk on props.
+        self.assertEqual([self.looked(5.0, self.flat(-20, 20, 4), source, flies=True) for source in (-3, 5)], [walks, 'on a prop'])
         self.assertEqual(self.looked(0.5, deck, 5, floor=(), hovers=True), walks)
+        # (the terrain may lie deeper than the scene shows)
+        self.assertEqual(self.looked(2.5, self.flat(-20, 20, 2.5), -3, floor=()), prop)
         # In a crate of 2 m on each side.
         c = [(x, y, z) for x in (-1, 1) for y in (-0.5, 3) for z in (-1, 1)]
         sides = ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))
         crate = [t for i, j, k, m in sides for t in ((c[i], c[j], c[k]), (c[i], c[k], c[m]))]
         self.assertEqual(self.looked(1.5, crate, hovers=True), 'inside a prop')
+
+    def test_the_places_of_one_on_a_prop_are_on_it_and_counted_from_its_own_height(self):
+        this = unit(1, 0, 0, y=0.6)
+        hump = [*self.flat(-3, 1, 0.4), *self.flat(1, 1.5, 0.4, 0.5), *self.flat(1.5, 3, 0.5)]
+        got, _why = gen.unit_walks(self.scene(self.FLOOR, hump), {5: 'a prop'}, self.Dry(), this, 8.0, 0.4, 1.8,
+                                   Round.around(Round(), this, walkers=[this]), False)
+        places, _legs, raised = got
+        self.assertEqual(raised, 1)
+        self.assertTrue(places and all(abs(x) <= 300 for x in places[::3]))
+        self.assertTrue(set(places[1::3]) <= set(range(-20, -9)), places[1::3])
 
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
@@ -814,13 +867,14 @@ class Written(unittest.TestCase):
 
     def test_every_place_has_a_way_home(self):
         for rows in self.data['worlds'].values():
-            for creature, _x, _y, _z, kind, evidence, radius, places, legs in rows:
+            for creature, _x, _y, _z, kind, evidence, radius, places, legs, *raised in rows:
                 self.assertIn(kind, self.data['kinds'])
                 self.assertEqual(evidence, 'ours' if kind in choose.FIGURES else
                                  ('race' if kind.startswith('race ') else 'name'))
                 self.assertEqual(len(places) % 3, 0)
                 self.assertEqual({b for a, b, _ in legs if a == 0}, set(range(1, len(places) // 3 + 1)), creature)
                 self.assertLessEqual(radius, choose.RADII[1])
+                self.assertIn(raised, ([], [1]))
 
     def test_no_two_walkers_share_a_place(self):
         for world, rows in self.data['worlds'].items():

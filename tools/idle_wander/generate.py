@@ -59,6 +59,7 @@ OFF_FLOOR = (-0.6, 1.0)      # how far from its floor a unit that stands on it w
 LOWERED = 2.0        # over terrain up to so far: the client draws a unit in Walk mode on the terrain it is so much above
 FLIGHT = 7.0         # a flyer (choose.FLYER) hangs in the air up to so high over the floor it is checked above
 LOW = 2.5            # and comes down to so much over it on its flights, for a player on the ground to reach it
+ON_PROP = 0.3        # one that walks on a prop was captured so far from its floor at most: the client draws it at the height it is sent at
 REACH = 3.5          # a melee player on the terrain reaches one that hovers so high over it
 BEND = 0.15
 GOLDEN = math.pi * (3 - math.sqrt(5))
@@ -66,7 +67,7 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'Units by world: [creature, home x, y, z, kind, evidence, circle in m, '
            '[x, y, z of each place, cm from home], [[from, to, [x, y, z of each bend, cm from home]]]]; place 0 is home. '
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
-           'and \'ours\' has no evidence, or against it: we chose it. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
+           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
            'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
            'walks (choose.py), and `home` is the median of the kinds that moved.')
 
@@ -105,8 +106,8 @@ class Water:
         return top - y
 
 
-def bends(path):
-    """The points of a walk on a straight line that its height needs, both ends left out."""
+def bends(path, most=BEND):
+    """The points of a walk on a straight line that its height needs to be off by `most` at the most, both ends left out."""
     def split(i, j):
         if j - i < 2:
             return []
@@ -116,13 +117,14 @@ def bends(path):
             off = abs(path[k][1] - path[i][1] - t * (path[j][1] - path[i][1]))
             if off > far:
                 far, at = off, k
-        return [] if far <= BEND else split(i, at) + [at] + split(at, j)
+        return [] if far <= most else split(i, at) + [at] + split(at, j)
     return [path[k] for k in split(0, len(path) - 1)]
 
 
 class Walks:
     """The walks round one unit in a scene. `lift`: how high over its floor one that flies is at home (0 for all others). Its places are
     LOW over the floor, or as high as home if that is less. The way is looked for on the floor, for a body that reaches over its head."""
+    BEND = BEND
 
     def __init__(self, scene, water, home, radius, width, height, seed, unit, others, hostile, lift=0.0):
         from walk import Body
@@ -165,16 +167,33 @@ class Walks:
                     self.others.own(self.unit, self.flown(path)[-1], self.width):
                 places.append(path[-1])
                 self.others.take(self.unit, self.flown(path)[-1], self.width)
-                legs.append((0, len(places), bends(self.flown(path))))
+                legs.append((0, len(places), bends(self.flown(path), self.BEND)))
         order = sorted(range(len(places)), key=lambda i: math.atan2(places[i][0] - x, places[i][2] - z))
         for i, j in zip(order, order[1:] + order[:1]):
             if i != j and (j + 1, i + 1) not in {leg[:2] for leg in legs}:
                 path = self.leg(places[i], places[j])
                 # (the walk ends on the same floor the place is on)
                 if path and abs(path[-1][1] - places[j][1]) < 0.1:
-                    legs.append((i + 1, j + 1, bends(self.flown(path))))
+                    legs.append((i + 1, j + 1, bends(self.flown(path), self.BEND)))
         low = min(self.lift, LOW)
         return [(p[0], p[1] + low, p[2]) if low else p for p in places], legs
+
+
+class Raised(Walks):
+    """The walks of a unit that stands on a prop of the map (a rock, a deck, a platform) or on a house's floor
+    over the terrain: as on the ground, and every place is on one too. The way between them may cross the ground. Nothing sets
+    it on its floor in the client, so its height follows it closely."""
+    BEND = 0.05
+
+    def leg(self, a, b):
+        path = super().leg(a, b)
+        return path if path and self.on_prop(path[-1]) else None
+
+    def on_prop(self, p):
+        import numpy as np
+        near = self.scene._near((*np.floor(np.array([p[0], p[2]]) / 4).astype(int), self.body.radius))
+        return any(source != 0 and abs(h - p[1]) < 0.05
+                   for h, source, _ in self.scene._support(np.array([[p[0], p[2]]], dtype=float), near, self.body)[0])
 
 
 class Open(Walks):
@@ -268,13 +287,22 @@ def floor_at(patch, p):
     return seen['floor'], seen['floor_source'], seen['inside']
 
 
+def under_terrain(scene, near, p, width):
+    """Is there terrain over the floor at `p` (a cave's)? If not, the client takes a unit in Walk mode down from it by up to 2 m, however
+    deep the terrain lies: also deeper than the scene shows."""
+    import numpy as np
+    from walk import Body
+    column, = scene._support(np.array([(p[0], p[2])], dtype=float), np.flatnonzero(near), Body(radius=width, slope=89.0))
+    return any(source == 0 and h >= p[1] for h, source, _ in column)
+
+
 def headroom(body):
     """The height a unit's way needs, by its whole body, also where the way itself is narrow (`Rules.width`)."""
     return max(HEIGHT, 2 * body)
 
 
 def unit_walks(scene, names, water, unit, radius, width, height, others, hostile, flies=False, hovers=False):
-    """((places, legs) or None, why it stands). One that `flies` comes down from its height at home to that of its places (`Walks.flown`).
+    """((places, legs) or (places, legs, 1) or None, why it stands). One that `flies` comes down from its height at home to that of its places (`Walks.flown`).
     One that `hovers` goes through the air (`Open`) when it was captured there, or over a prop or water; the client draws it at the height it
     is sent at, any other one it draws on the terrain."""
     import numpy as np
@@ -295,25 +323,31 @@ def unit_walks(scene, names, water, unit, radius, width, height, others, hostile
         return written((x, y, z), places, legs)
     if floor is None or not OFF_FLOOR[0] <= y - floor <= (FLIGHT if flies else LOWERED if source == 0 else OFF_FLOOR[1]):
         return None, 'not on the ground'
-    if source > 0:
-        return None, 'on a prop'
     if inside:
         return None, 'inside a prop'
     if water.depth(x, floor, z) > WADE:
         return None, 'in the water'
+    # (the floor of a building is no terrain either)
+    if source > 0 or source < 0 and not flies and not under_terrain(scene, near, (x, floor, z), width):
+        if flies:
+            return None, 'on a prop'
+        if abs(y - floor) > ON_PROP:
+            return None, 'not on the ground'
+        places, legs = Raised(scene, water, (x, floor, z), radius, width, height, seed, unit, others, hostile).all()
+        return written((x, y, z), places, legs, raised=True)
     lift = max(y - floor, 0.0) if flies else 0.0
     places, legs = Walks(scene, water, (x, floor, z), radius, width, height + lift, seed, unit, others, hostile, lift).all()
     return written((x, floor + lift, z), places, legs)
 
 
-def written(home, places, legs):
-    """The places and legs in cm from home, as the file has them."""
+def written(home, places, legs, raised=False):
+    """The places and legs in cm from home, as the file has them, and a 1 behind them for walks on a prop."""
     if not places:
         return None, 'no way to go'
 
     def rel(p):
         return [round((p[k] - home[k]) * 100) for k in range(3)]
-    return ([v for p in places for v in rel(p)], [[a, b, [v for p in ps for v in rel(p)]] for a, b, ps in legs]), None
+    return ([v for p in places for v in rel(p)], [[a, b, [v for p in ps for v in rel(p)]] for a, b, ps in legs], *([1] if raised else [])), None
 
 
 def way(row, leg):
@@ -337,7 +371,7 @@ def clear(row, others, body):
         return None
     number = {old: new for new, old in enumerate(kept)}
     return row[:7] + [[v for i in kept[1:] for v in row[7][3 * i - 3:3 * i]],
-                      [[number[a], number[b], between] for a, b, between in legs if a in number and b in number]]
+                      [[number[a], number[b], between] for a, b, between in legs if a in number and b in number]] + row[9:]
 
 
 def settle(rows, stands, others, rules):
