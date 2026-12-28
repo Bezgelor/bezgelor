@@ -16,14 +16,15 @@ defmodule BezgelorData.IdleWander do
   @file_name "idle_wander.json"
 
   @typedoc """
-  `home`: the share of the time the archive shows its kind at one place. `evidence`: is that kind its own name, or
-  only its race (few or no sightings of its name)? `radius`: its circle, in metres.
+  `home`: the share of the time the archive shows its kind at one place. `evidence`: `:name` or `:race` when the
+  figures are of its own name or only of its race (few or no sightings of its name), `:ours` when there are no
+  sightings at all and it walks by our choice. `radius`: its circle, in metres.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """
   @type entry :: %{
           kind: String.t(),
           home: float(),
-          evidence: :name | :race,
+          evidence: :name | :race | :ours,
           radius: number(),
           places: tuple(),
           legs: [{non_neg_integer(), pos_integer(), tuple()}]
@@ -81,15 +82,17 @@ defmodule BezgelorData.IdleWander do
     error -> {:error, "a broken entry (#{Exception.message(error)})"}
   end
 
+  @evidence %{"name" => :name, "race" => :race, "ours" => :ours}
+
   defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs], homes)
-       when evidence in ["name", "race"] and rem(length(places), 3) == 0 do
+       when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 do
     last = div(length(places), 3)
 
     {{creature_id, x / 1, y / 1, z / 1},
      %{
        kind: kind,
        home: Map.fetch!(homes, kind),
-       evidence: if(evidence == "name", do: :name, else: :race),
+       evidence: Map.fetch!(@evidence, evidence),
        radius: radius,
        places: List.to_tuple(places),
        legs:

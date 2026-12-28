@@ -13,7 +13,11 @@ defmodule BezgelorData.IdleWanderTest do
   @moduletag :tmp_dir
 
   @row [7, 1.5, 2.0, 3.0, "roan", "race", 6.5, [100, 0, 50], [[0, 1, [50, 10, 25]]]]
-  @file_ok %{"kinds" => %{"roan" => %{"home" => 0.2}}, "worlds" => %{"51" => [@row]}}
+  @ours [8, 4.0, 0.0, 1.0, "our choice: animal", "ours", 5.0, [100, 0, 0], [[0, 1, []]]]
+  @file_ok %{
+    "kinds" => %{"roan" => %{"home" => 0.2}, "our choice: animal" => %{"home" => 0.12}},
+    "worlds" => %{"51" => [@row]}
+  }
 
   # The real walks are for the whole test run: put them back.
   setup do
@@ -39,11 +43,11 @@ defmodule BezgelorData.IdleWanderTest do
     assert map_size(all) == 7
 
     evidence = for {_, units} <- all, {_, entry} <- units, uniq: true, do: entry.evidence
-    assert Enum.sort(evidence) == [:name, :race]
+    assert Enum.sort(evidence) == [:name, :ours, :race]
   end
 
   test "an entry says what its evidence is", %{tmp_dir: dir} do
-    path = write(dir, @file_ok)
+    path = write(dir, put_in(@file_ok, ["worlds", "51"], [@row, @ours]))
     assert log_of(fn -> IdleWander.load(path) end) == ""
 
     assert IdleWander.get(51, 7, {1.5, 2, 3}) == %{
@@ -53,6 +57,15 @@ defmodule BezgelorData.IdleWanderTest do
              radius: 6.5,
              places: {100, 0, 50},
              legs: [{0, 1, {50, 10, 25}}]
+           }
+
+    assert IdleWander.get(51, 8, {4, 0, 1}) == %{
+             kind: "our choice: animal",
+             home: 0.12,
+             evidence: :ours,
+             radius: 5.0,
+             places: {100, 0, 0},
+             legs: [{0, 1, {}}]
            }
   end
 

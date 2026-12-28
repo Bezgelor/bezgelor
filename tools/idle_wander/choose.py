@@ -1,7 +1,8 @@
 """Which captured units wander while idle, and how far (issue 1291): by kind, from kinds.json.
 
-A unit wanders when its kind moved about on retail (home share under MOVED) and nothing gives it a place to keep. The
-reasons to stand are in `Rules.stands`; `python3 -I tools/idle_wander/choose.py` prints how many units each holds back.
+A unit wanders when its kind moved about on retail (home share under MOVED) and nothing gives it a place to keep.
+Ordinary animals on the ANIMALS list walk by our choice when no page shows their kind. The reasons to stand are in
+`Rules.stands`; `python3 -I tools/idle_wander/choose.py` prints how many units each holds back.
 """
 
 import collections
@@ -24,6 +25,20 @@ MOVED = 0.35        # a kind seen at home less than this share of the time moved
 # circle of 10 m fits that. A kind's own circle is as much wider or narrower as its places are, within these bounds.
 RADIUS, SPREAD = 10.0, 8.0
 RADII = (5.0, 12.0)
+ANIMALS = {
+    # Ordinary animals no page shows, by Creature2 race: they walk by our choice. Left out: bosses, one of a kind,
+    # perched ones, a quest's or a mission's own, creatures that are not plain animals (mutated, warped, augmented,
+    # cloned), and the races whose few recorded units all stood (vulcarrions, gribbons, kurgs).
+    108: ('Bloodmaul Ravager', 'Bloodsnout Bellower', 'Bloodsnout Charger', 'Bloodsnout Stalker', 'Sandstorm Heynar',
+          'Voreth Fiend'),
+    142: ('Razorback Cuboar',),
+    155: ('Darkcavern Slank', 'Darkspire Slank', 'Darkwood Fester', 'Exocave Slank', 'Ferocious Darkspire Slank',
+          'Hearty Slank', 'Larallen Slank', 'Mole Slank', 'Pesky Vermin', 'Watersniffer Slank'),
+    220: ('Bloodfire Warpig', 'Corpsetusk Bull', 'Corpsetusk Squealer', 'Corpsetusk Trampler', 'Crimson Gorger'),
+    278: ('Ulgar Mauler', 'Vishal-Dagh Bloodhound', 'Vishal-Dagh Howler', 'Vishal-Dagh Pup'),
+}
+OURS = 'our choice: animal'
+OURS_HOME = 0.12      # the median home share of the 132 names that moved, kinds.json
 
 GIVEN = ['questId%s%02d' % (k, i) for k in ('Given', 'Receive') for i in range(25)]
 PRESSED = ['spell4IdActivate%02d' % i for i in range(4)] + ['localizedTextIdActivateSpellText', 'gossipSetId']
@@ -109,12 +124,17 @@ class Rules:
         return out
 
     def kind(self, unit):
-        """(what it is called in kinds.json, its figures) or None: the name when it was seen often enough, else the race."""
+        """(what it is called in kinds.json, its figures) or None: the name when it was seen often enough, else the race;
+        a name on the ANIMALS list without figures walks by our choice, else None."""
         k = self.kinds['names'].get(unit['name'].lower())
         if k:
             return unit['name'].lower(), k
         k = self.kinds['races'].get(str(unit['race']))
-        return ('race %d' % unit['race'], k) if k else None
+        if k:
+            return 'race %d' % unit['race'], k
+        if unit['name'] in ANIMALS.get(unit['race'], ()):
+            return OURS, {'home': OURS_HOME, 'units': 0}
+        return None
 
     def mixed(self, race):
         """Did at least as many units of the race stand as moved, each by the figures of its own name?"""
@@ -142,8 +162,11 @@ class Rules:
         return bool(HELD.search(re.sub(r'[_\W]+', ' ', unit['name'] + ' ' + (row.get('description') or ''))))
 
     def evidence(self, unit):
-        """'name' when the figures are of its own kind, 'race' when only of its race."""
-        return 'race' if self.kind(unit)[0].startswith('race ') else 'name'
+        """'name' when the figures are of its own kind, 'race' when only of its race, 'ours' when we chose it."""
+        what = self.kind(unit)[0]
+        if what == OURS:
+            return 'ours'
+        return 'race' if what.startswith('race ') else 'name'
 
     def stood(self, unit):
         """Has its name too few units for a figure that counts, but was seen at home?"""
@@ -190,6 +213,10 @@ class Rules:
             return 'as many of its race stood as moved'
         if k[0].startswith('race ') and self.stood(unit):
             return 'its name stood, whatever its race did'
+        if k[0] == OURS and self.mixed(unit['race']) and any(self.races[unit['race']]):
+            return 'as many of its race stood as moved'
+        if k[0] == OURS and self.stood(unit):
+            return 'its name stood, whatever its race did'
         if id(unit) in self.squaring:
             return 'a staged fight'
         if id(unit) in self.ringed:
@@ -201,6 +228,8 @@ class Rules:
         if unit['route']:
             return 'a captured route'
         if k[0].startswith('race ') and self.named[unit['name']] == 1:
+            return 'one of a kind (no figures of its own)'
+        if k[0] == OURS and self.named[unit['name']] == 1:
             return 'one of a kind (no figures of its own)'
         if self.gives(unit):
             return 'gives or takes a quest'
