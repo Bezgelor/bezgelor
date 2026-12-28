@@ -7712,6 +7712,27 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `Zone.Creatures.checklist_scenery` each drill shares its entrance's position, rotation and
   assigned checklist index. `Zone.VisibilityGates` checks both units for each player. The placement
   is derived from the prerequisites and report 2272. No capture gives the exact position.
+- **What a quest has the player burn** (2026-12-28, GitHub #3959, #1595; reports 4357, 2258). The client's table has the
+  fires as units of their own, which no capture holds, and the unit the player burned went out of their view. Now the
+  fire stands on each unit of the step, on its spot, with its checklist index, and who burned the unit keeps it in view.
+  Pairs: the Dreg Tents 24312 of "Fire and Brimstone" (5609) with 24415 (8); the Cartel Slaver Shacks 17397 to 17399 of
+  "Fiery Vengeance" (4743) with 17672 to 17674 (3); the Resistance Tents 23342 of "Painfully Predictable" (5376) with
+  30054 (3); the plague victims 25264 to 25267 of "Ashes to Ashes" (5754) with 25274 (8).
+  - Which fire belongs to which unit: derived, from the rows' names and gates (the unit's bit in the step for 30054 and
+    25274; the hidden step whose `data` is the shack for 17672 to 17674).
+  - That a fire stands on its unit's spot and turns with it: derived. No table places it.
+  - The gate of 24415: derived. Its row has 8463 (5609 accepted, achieved or completed), under which every tent would burn
+    as the quest is taken. Three recordings of the live servers refute that
+    (https://www.youtube.com/watch?v=YA0Gyn870aI&t=65, https://www.youtube.com/watch?v=Y0FaXmFaKhI&t=147,
+    https://www.youtube.com/watch?v=4UHJH34Y1OU&t=1686): a tent burns from the end of the player's own use, and in the
+    third one tents that the player never touched start to burn as the quest is achieved. 12141 says this (the unit's bit
+    in objective 0, or 5609 achieved or completed); no client table names it, so that it is this fire's gate is our reading.
+  - With the three tents done and the kills still open, only the player's own three burn: from the gate, not seen.
+  - The burned unit stays: reference for 5609 and 4743 (https://www.youtube.com/watch?v=46Jcn6LOS1M&t=7122); derived for
+    5376 and 5754, of which no recording was compared.
+  - The Burning Grim Soldier (17678) of 4743 is not used: none leaves a shack in that recording.
+  Where: `BezgelorWorld.Quest.BurnedUnits`, `Zone.Creatures`, `Zone.VisibilityGates`, `PlayerQuests.kept_when_used?/1`.
+  Status: derived.
 - **A unit whose visibility prerequisite needs a checklist bit clear goes once the bit is set**
   (2026-12-11, #1324): a Creature2 `prerequisiteIdVisibility` that needs checklist bits clear
   (type 94, NotEqual, through plain AND references), its other conditions being quest

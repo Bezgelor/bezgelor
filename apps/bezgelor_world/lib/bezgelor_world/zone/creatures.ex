@@ -349,7 +349,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         defs = BezgelorWorld.PropBindings.apply(defs ++ occupants, world_id)
-        scenery = checklist_scenery(defs, world_id)
+        scenery = checklist_scenery(defs, world_id) ++ fires(defs)
         # A rare or a quest boss the data holds in several places is one unit (Zone.SingleUnits).
         {:ok, SingleUnits.one_each(defs ++ scenery, world_id), designed ++ occupants ++ scenery}
 
@@ -368,8 +368,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp checklist_scenery(defs, 51), do: checklist_scenery(defs, 17_549, 20_414)
   defp checklist_scenery(_defs, _world_id), do: []
 
-  defp checklist_scenery(defs, target_id, scenery_id) do
-    for %{creature_id: ^target_id, quest_checklist_idx: bit} = target <- defs, bit in 0..31 do
+  defp checklist_scenery(defs, target_id, scenery_id),
+    do: stand_on(defs, fn creature_id -> if creature_id == target_id, do: scenery_id end)
+
+  # The fire on each unit a quest has the player burn (`Quest.BurnedUnits`).
+  defp fires(defs), do: stand_on(defs, &BezgelorWorld.Quest.BurnedUnits.fire/1)
+
+  # A unit of `scenery.(creature_id)` on the spot of each unit that has one, with its checklist index.
+  defp stand_on(defs, scenery) do
+    for %{creature_id: target_id, quest_checklist_idx: bit} = target <- defs,
+        bit in 0..31,
+        scenery_id = scenery.(target_id) do
       target
       |> Map.take([:position, :rotation, :quest_checklist_idx])
       # Like every spawn def it names its factions, here none: the unit's own come from its creature row.

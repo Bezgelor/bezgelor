@@ -3077,7 +3077,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # flamethrower. In two recordings of the quest Maxog still lies there after his use and after the hand-in.
   @flamethrower_owners [24_572, 25_031]
   def kept_when_used?(creature_id) when creature_id in @flamethrower_owners, do: true
-  def kept_when_used?(creature_id), do: creature_id in @kept_when_used
+
+  # What the player burned stands there and burns (`Quest.BurnedUnits`): in the recordings of 5609 and 4743 the tent
+  # and the shack stay, after the hand-in too.
+  def kept_when_used?(creature_id),
+    do: creature_id in @kept_when_used or BezgelorWorld.Quest.BurnedUnits.fire(creature_id) != nil
 
   @doc """
   Does the client give the unit of `creature_id` a look of its own once its checklist bit is set:

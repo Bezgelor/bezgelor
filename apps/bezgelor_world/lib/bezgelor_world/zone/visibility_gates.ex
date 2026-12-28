@@ -59,6 +59,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   And what is in the medical refrigerators of the crashed ships (51030, 8025; 51319, 8848): the bit of its refrigerator
   set in the hidden count of the opened ones and its own in the step clear, so nobody takes it from a closed one.
 
+  The fires on what a quest has the player burn (`BezgelorWorld.Quest.BurnedUnits`) are read per unit too, each with the
+  index of the unit it stands on. The Resistance Tents' (30054, 5376) and the plague victims' (25274, 5754) have client
+  gates on that bit. The Dreg Tents' (24415, "Fire and Brimstone" 5609) has 8463, 5609 accepted, achieved or completed,
+  which would light every tent as the quest is taken; in three recordings of the live servers a tent does not burn until
+  the player burns it, and in one of them tents the player never touched start to burn as the quest is achieved
+  (https://www.youtube.com/watch?v=4UHJH34Y1OU&t=1686). Prerequisite 12141, which no client table names, says that: the
+  unit's bit in objective 0 set, or 5609 achieved or completed. That it is this fire's gate is our reading (GitHub
+  #3959). The shacks' fires (17672 to 17674, 4743) need no bit: each gate reads its shack's hidden step.
+
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
   objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
@@ -578,7 +587,17 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Target of "Rocket Surgery", and the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders".
   @whole_gates [39_841, 39_904, 17_867, 21_790, 21_791, 21_827, 54_696, 52_686, 51_030, 51_319]
 
-  defp whole_gate(creature_id) when creature_id in @whole_gates do
+  # Fires on what a quest has the player burn (`Quest.BurnedUnits`), whose client gate reads the burned unit's bit: the
+  # Resistance Tents' (30054, 10684) and the plague victims' (25274, 8521).
+  @fire_gates [30_054, 25_274]
+
+  # The Dreg Tents' fire (24415) is read under 12141, not under its own 8463 (see the moduledoc).
+  @dreg_tent_fire 24_415
+  @dreg_tent_burned 12_141
+
+  defp whole_gate(@dreg_tent_fire), do: @dreg_tent_burned
+
+  defp whole_gate(creature_id) when creature_id in @whole_gates or creature_id in @fire_gates do
     case Store.get_creature_full(creature_id) do
       {:ok, %{prerequisiteIdVisibility: id}} when is_integer(id) and id > 0 -> id
       _ -> nil
