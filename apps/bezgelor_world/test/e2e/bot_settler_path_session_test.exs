@@ -17,6 +17,7 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorProtocol.TcpListener
   alias BezgelorWorld.DayOne.{Bot, SettlerPlan}
+  alias BezgelorWorld.Zone.Instance
 
   @moduletag :database
   @moduletag timeout: 900_000
@@ -51,7 +52,13 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
     saved_realm = Application.fetch_env(:bezgelor_realm, :realm_id)
     Application.put_env(:bezgelor_realm, :realm_id, realm.id)
 
+    # The bot's level is set by a command and read from the database again when it enters the next world, so it has to
+    # be saved there. In the tests' memory store it was lost, and the bot stood in Galeras at level 3.
+    saved_store = Application.fetch_env(:bezgelor_world, :quest_store)
+    Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
+
     on_exit(fn ->
+      restore(:bezgelor_world, :quest_store, saved_store)
       restore(:bezgelor_realm, :realm_id, saved_realm)
       restore(:bezgelor_world, :gm_commands_for_all, saved_gm)
     end)
@@ -115,6 +122,7 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
     {s, _} = Bot.sweep_pump(s, 1_500)
     s = Bot.sweep_teleport(s, world, {x, y, z})
     {s, _} = Bot.sweep_pump(s, 1_500)
+    assert {:ok, %{level: ^level}} = Instance.get_entity({s.world, s.instance}, s.guid)
     s
   end
 
