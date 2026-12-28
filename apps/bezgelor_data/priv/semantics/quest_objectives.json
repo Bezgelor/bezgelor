@@ -1500,6 +1500,16 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@defense_consoles",
+     "ids": [
+      45364,
+      45365
+     ],
+     "issue": "#3949",
+     "reason": "The Matrix Defense Consoles of 7922 and 7997 stay in the view of the player who used them: a recording of the quest shows the used console's screen red, which the client draws by the unit's own gate. A rule that reads the done look from Creature2 `prerequisiteIdPriority00` would remove the list."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "@flamethrower_owners",
      "ids": [24572, 25031],
      "issue": "#2992",
