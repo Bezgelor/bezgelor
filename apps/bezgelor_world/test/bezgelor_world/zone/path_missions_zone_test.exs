@@ -1012,6 +1012,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert_action(zone, {:spawn, 44_541, _, _})
       # (held, but logged as it is started: the burrows open after 10 s, 2 at this scale)
       assert_action(zone, {:timer, {:hatch, 0}, 2_000})
+      assert_action(zone, {:set_flags, {:spawned, {:burrow, 0, _}}, %{no_experience: true}})
       for c <- [killed, left], do: assert(Enum.any?(places, &at?(&1, c.entity.position, 0.1)))
       slay(zone, guid, [killed])
       trigger(zone, "PathHoldout", :on_timer, [{:hatch, 0}, nil])
