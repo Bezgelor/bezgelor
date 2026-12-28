@@ -743,7 +743,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> 38_465 in casts(zone) end, 9_000), "Vicious Barrage in the second boss phase"
     end
 
-    test "a Turret Grenade leaves a Redmoon Chaingun where it lands, which fires Blast at the nearest player; it goes when he leaves for the lasers" do
+    test "a Turret Grenade leaves a Redmoon Chaingun where it lands, which fires Blast at the nearest player and stays when he leaves for the lasers" do
       chaingun = {:creature, [26_236, 26_238], BezgelorWorld.Scripts.Skullcano.Chaingun, nil}
       spec = spec(@mordechai, abilities: ["Turret Grenade"], first: 300, every: 60_000)
       {zone, player, guid} = fight(@mordechai, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, extra: [chaingun]) |> pull()
@@ -752,8 +752,28 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       [turret] = creatures_of(zone, 26_236, {10.0, 0.0, 0.0}, 6.0)
       assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:cast, :self, 39_564, ^player}}, &1)) end, 5_000), "it fires Blast at him"
 
+      # (a 2015 veteran run: the turret still stands 5 s after he left, https://www.youtube.com/watch?v=Q9fNxG9IK1Q 20:48-20:53)
       trigger(zone, script_name(zone, guid), :on_signal, [:phase, "L2"])
-      assert eventually(fn -> Instance.get_creature(zone, turret.entity.guid) == nil end, 4_000), "gone with the laser phase"
+      Process.sleep(3_000)
+      assert Instance.get_creature(zone, turret.entity.guid).entity.health > 0, "it stays when he leaves"
+    end
+
+    test "a big laser beam destroys the turrets it reaches and leaves the others; normal and veteran" do
+      {cx, cy, cz} = @terraformer
+
+      for {boss, chaingun_id, level} <- [{@mordechai, 26_236, 35}, {@mordechai_vet, 26_238, 50}] do
+        spec = spec(boss, abilities: [])
+        {zone, _player, guid} = fight(boss, spec, {cx + 40.0, cy, cz + 40.0}, {cx + 60.0, cy, cz + 60.0}, level: level) |> pull()
+        trigger(zone, script_name(zone, guid), :on_signal, [:phase, "B1"])
+        # the first beam's cross lies along the axes; 11 degrees off them is between two beams
+        for at <- [{cx + 30.0, cy, cz}, {cx + 29.4, cy, cz + 5.8}], do: trigger(zone, script_name(zone, guid), :on_timer, [{:turret, at}, nil])
+        assert eventually(fn -> length(creatures_of(zone, chaingun_id, {cx + 30.0, cy, cz + 3.0}, 8.0)) == 2 end, 3_000)
+        [hit, spared] = creatures_of(zone, chaingun_id, {cx + 30.0, cy, cz + 3.0}, 8.0) |> Enum.sort_by(&elem(&1.entity.position, 2))
+
+        trigger(zone, script_name(zone, guid), :on_signal, [:phase, "L2"])
+        assert eventually(fn -> gone?(zone, hit) end, 8_000), "the beam destroys the turret in its way (#{chaingun_id})"
+        refute gone?(zone, spared), "the one beside it stands (#{chaingun_id})"
+      end
     end
 
     test "a veteran Chaingun shoots Plasma Balls: a ball leaves in a straight line through where the player stood, and a player it reaches sets it off" do
@@ -782,6 +802,39 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert eventually(fn -> Instance.get_creature(zone, ball.entity.guid) == nil end, 3_000), "spent"
     end
 
+    test "veteran: the big beams are Molten Torrent 39391 too; from the first boss phase small beams (63328) turn and keep turning, the other way, through the next laser phase" do
+      spec = spec(@mordechai_vet, abilities: [])
+      boss_at = {elem(@terraformer, 0) + 40.0, elem(@terraformer, 1), elem(@terraformer, 2)}
+      {zone, _player, guid} = fight(@mordechai_vet, spec, boss_at, {elem(@terraformer, 0) + 30.0, elem(@terraformer, 1), elem(@terraformer, 2) + 30.0}, level: 50) |> pull()
+      assert state_of(zone, guid).phase == "L1"
+      assert eventually(fn -> 39_391 in casts_at_spawned(zone) end, 6_000), "the big beam: #{inspect(casts_at_spawned(zone))}"
+      refute 63_328 in casts_at_spawned(zone), "no small beam before the first boss phase"
+
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "B1"])
+      assert eventually(fn -> Enum.count(casts_at_spawned(zone), &(&1 == 63_328)) >= 2 end, 6_000), "small beams in the boss phase"
+      await_spell_start(63_328)
+      small_yaws = fn -> for {_, {:spawn, 56_572, _, %{tag: tag, yaw: yaw}}} <- actions(zone), String.starts_with?(Atom.to_string(tag), "small_beam"), do: yaw end
+      [a, b | _] = small_yaws.()
+      assert b > a, "they turn: #{inspect(small_yaws.())}"
+
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "L2"])
+      big_yaws = fn -> for {_, {:spawn, 56_572, _, %{tag: tag, yaw: yaw}}} <- actions(zone), String.starts_with?(Atom.to_string(tag), "beam_"), do: yaw end
+      before = length(small_yaws.())
+      big_before = length(big_yaws.())
+      assert eventually(fn -> length(small_yaws.()) >= before + 2 and length(big_yaws.()) >= big_before + 2 end, 9_000), "still turning in the second laser phase"
+      [b1, b2] = big_yaws.() |> Enum.take(-2)
+      [y1, y2] = small_yaws.() |> Enum.take(-2)
+      assert (b2 - b1) * (y2 - y1) < 0, "the small beams turn the other way from the big ones: #{inspect({big_yaws.(), small_yaws.()})}"
+    end
+
+    test "normal: no small beams in the boss phase" do
+      spec = spec(@mordechai, abilities: [])
+      {zone, _player, guid} = fight(@mordechai, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
+      trigger(zone, script_name(zone, guid), :on_signal, [:phase, "B1"])
+      Process.sleep(3_000)
+      refute 63_328 in casts_at_spawned(zone)
+    end
+
     test "the overcharge: whoever faces the Terraformer is blinded (944 lost); if he faces it too he is blinded and stands still; if not, 944 is lost as well" do
       capture_events()
       {x, y, z} = @terraformer
@@ -807,6 +860,13 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       trigger(zone, script_name(zone, guid), :on_timer, [:overcharge, nil])
       assert_action(zone, {:apply_aura, ^player, 63_397})
       assert_action(zone, {:signal, :map, "blinded", _})
+    end
+  end
+
+  defp gone?(zone, creature) do
+    case Instance.get_creature(zone, creature.entity.guid) do
+      nil -> true
+      c -> c.entity.health <= 0
     end
   end
 

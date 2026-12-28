@@ -11052,7 +11052,7 @@
         "faction": 691,
         "damage_scale": 0.08
        },
-       "basis": "derived (spell: a 3 m circle, 1 s cast + 1.5 s channel) / reference (Turret Grenade) / guess (cadence); Spell4 39492 \"e324 - Mordechai - Turret Grenade - Auto Attack - Base\"; hazard units on players; where it lands a Redmoon Chaingun (Creature2 26236 / 26238, \"e324 - Mordechai Redmoon - Chaingun\") stands and fires Blast (39564, \"e324 - Mordechai - Turret - Auto-Attack\") until killed or he leaves for the lasers: \"Mordechai throws out a turret to the targeted zone ... the turrets cannot be [interrupted] once they are placed. These turrets' energy orb bullets do damage\" (https://wildstaronline-archive.fandom.com/wiki/Skullcano); the chaingun as that turret, its range, rate and lifetime a guess",
+       "basis": "derived (spell: a 3 m circle, 1 s cast + 1.5 s channel) / reference (Turret Grenade) / guess (cadence); Spell4 39492 \"e324 - Mordechai - Turret Grenade - Auto Attack - Base\"; hazard units on players; where it lands a Redmoon Chaingun (Creature2 26236 / 26238, \"e324 - Mordechai Redmoon - Chaingun\") stands and fires Blast (39564, \"e324 - Mordechai - Turret - Auto-Attack\") until killed or until a big laser beam reaches it (39391 has a damage row for the Chaingun alone; it stays when he leaves, a 2015 veteran run, https://www.youtube.com/watch?v=Q9fNxG9IK1Q, 20:48 to 20:53): \"Mordechai throws out a turret to the targeted zone ... the turrets cannot be [interrupted] once they are placed. These turrets' energy orb bullets do damage\" (https://wildstaronline-archive.fandom.com/wiki/Skullcano); the name over it in that run is Redmoon Chaingun; its range and rate a guess",
        "provenance": "guess"
       },
       {

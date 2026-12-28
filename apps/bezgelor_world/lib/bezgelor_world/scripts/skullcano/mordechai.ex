@@ -7,8 +7,8 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
 
     * **The lasers** (`laser_start` / `laser_stop`, sent by the laser phases'
       `on_enter`): the client has no rotating telegraph, so each beam is a Molten
-      Torrent (Spell4 39391, veteran 63328: a 7 m x 175 m cross, 4 s cast, then the
-      channel) cast by an invisible unit that stands on the Terraformer and faces
+      Torrent (Spell4 39391 on both difficulties: TelegraphDamage 1722, a 7 m x 175 m cross, 4 s cast,
+      then the channel, its proxy 39394 the heavy hit) cast by an invisible unit that stands on the Terraformer and faces
       the next angle; a new one every step (2.0 s, 1.6 s, 1.2 s over the three phases: "faster
       each time"), turning 22.5 degrees each and alternating the direction per phase,
       each gone 5.5 s after it appears. The unit has the boss's damage scale. The lava pit in the
@@ -22,10 +22,22 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
     * **The turrets**: where a Turret Grenade lands (Spell4 39492 -> 39493, "Damage/Summon Proxy") a Redmoon
       Chaingun (Creature2 26236 normal / 26238 veteran, tagged e324, RangedDPS; `Scripts.Skullcano.Chaingun`)
       stays and fires Blast (39564, "e324 - Mordechai - Turret - Auto-Attack") at the nearest player in range;
-      it can be killed and goes when he leaves for the next laser phase ("Mordechai throws out a turret to the
+      it can be killed, stays when he leaves for the lasers (a 2015 veteran run: one is still there 5 s after he
+      left, https://www.youtube.com/watch?v=Q9fNxG9IK1Q, 20:48 to 20:53) and is destroyed by the first big beam
+      that reaches it ("Mordechai throws out a turret to the
       targeted zone. Mordechai's cast can be interrupted, but the turrets cannot be once they are placed. These
       turrets' energy orb bullets do damage", https://wildstaronline-archive.fandom.com/wiki/Skullcano; the
-      chaingun as that turret, its range, rate and lifetime are a guess).
+      name above it in that run says "Redmoon Chaingun"; its range and rate are a guess).
+    * **The small lasers** (veteran): from the first boss phase to the end of the fight the
+      Terraformer also turns thin beams, Molten Torrent tier 2 (Spell4 63328: TelegraphDamage 2193, a
+      2.8 m x 175 m cross, its param01 5.75 against the big beam's 30; its proxy 63367 "Slag" snares and burns
+      for 6 s, texts 553584 / 553604), the same way: a new one every 2 s, turning 22.5 degrees,
+      each gone 5.5 s after it appears. When a laser phase starts they stop for the big beams' 4 s cast, then
+      turn the other way from them ("Small Laser Beams (Veteran): During the Boss Phase, Mordechai will start
+      up Small Laser Beams that rotate around the room ... they will stop spinning when the Large Laser Beams
+      spawn, but as soon as the Large Laser Beams start moving the Small Laser Beams will start moving again
+      in the opposite direction", https://wildstaronline-archive.fandom.com/wiki/Skullcano). The cadence is a
+      guess; jumping over them (the client's height) is not modelled.
     * **The overcharge** (the "Overcharge" ability, a text and 6 s later): whoever faces the
       Terraformer (within 80 degrees of looking at it) is blinded (Seared Eyes 63397, Blind
       and Vulnerability 5 s) and loses challenge 944 "Like Starin' at the Sun"; if Mordechai
@@ -50,8 +62,15 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
   @turret_land_ms 2_500
   @turret_tags 8
   @hostile 691
-  @torrent %{"normal" => 39_391, "veteran" => 63_328}
+  @torrent 39_391
+  @small_torrent 63_328
+  @small_step_ms 2_000
+  @small_pause_ms 4_000
+  @small_tags 8
   @beam_ms 5_500
+  # a big beam is there after its spell's 4 s cast; its cross on the ground (TelegraphDamage 1722)
+  @beam_cast_ms 4_000
+  @beam_cross %{damageShapeEnum: 3, param00: 7.0, param01: 30.0, param02: 175.0}
   @beam_turn :math.pi() / 8
   @pit_radius 6.0
   @warning_ms 6_000
@@ -79,7 +98,7 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
   @impl true
   def on_load(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[], Map.merge(state(ctx), %{laser: nil, beams: 0, overcharge: false, direction: 1, lasers_done: 0})}
+      {[], Map.merge(state(ctx), %{laser: nil, beams: 0, overcharge: false, direction: 1, lasers_done: 0, small: nil, firing: nil})}
     end)
   end
 
@@ -93,12 +112,30 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
     Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Mordechai Redmoon", mechanic: "laser_phase", outcome: "#{s.lasers_done + 1}"})
 
     # he leaves (Evasive Maneuver): no swings while the lasers run (a hold would stop his casts as well), the jump up, then
-    # out of sight
-    {[{:auto_attack, :self, false}, {:timer, :beam, 600}, {:timer, :laser_over, ms}] ++ turrets_off() ++ jump_up(),
-     %{s | laser: %{ends: now(ctx) + ms, step: step, angle: 0.0}, direction: dir, lasers_done: s.lasers_done + 1}}
+    # out of sight; his turrets stay (the big beams destroy them)
+    # (veteran: the small beams wait for the big beams' cast, then turn the other way)
+    {small_actions, small} =
+      case s.small do
+        %{} = small -> {[{:cancel_timer, :small_beam}, {:timer, :small_beam, @small_pause_ms}], %{small | dir: -dir}}
+        nil -> {[], nil}
+      end
+
+    {[{:auto_attack, :self, false}, {:timer, :beam, 600}, {:timer, :laser_over, ms}] ++ jump_up() ++ small_actions,
+     %{s | laser: %{ends: now(ctx) + ms, step: step, angle: 0.0}, direction: dir, lasers_done: s.lasers_done + 1, small: small, firing: s.lasers_done + 1}}
   end
 
-  def on_signal("laser_stop", _data, ctx), do: {[{:auto_attack, :self, args(ctx).auto_attack} | laser_off()] ++ jump_down(ctx), %{state(ctx) | laser: nil}}
+  def on_signal("laser_stop", _data, ctx) do
+    s = state(ctx)
+
+    # veteran: the first boss phase starts the small beams, which run to the end of the fight
+    {small_actions, small} =
+      if veteran?(ctx) and s.small == nil,
+        do: {[{:timer, :small_beam, 600}], %{angle: 0.0, dir: 1, n: 0}},
+        else: {[], s.small}
+
+    {[{:auto_attack, :self, args(ctx).auto_attack} | laser_off()] ++ jump_down(ctx) ++ small_actions, %{s | laser: nil, small: small, firing: nil}}
+  end
+
   def on_signal(name, data, ctx), do: super(name, data, ctx)
 
   @impl true
@@ -111,24 +148,13 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
           :ok
         else
           tag = :"beam_#{s.beams}"
-          level = if Encounter.difficulty(ctx) == "veteran", do: 50, else: 35
-
-          scale =
-            case args(ctx).tuning[Encounter.difficulty(ctx)] do
-              %{damage_scale: x} when is_number(x) -> [{:set_damage_scale, {:spawned, tag}, x}]
-              _ -> []
-            end
 
           actions =
-            [
-              {:spawn, @hazard, center, %{tag: tag, yaw: angle, level: level, faction: @hostile}},
-              {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
-              {:auto_attack, {:spawned, tag}, false}
-            ] ++
-              scale ++
+            beam_unit(ctx, tag, center, angle) ++
               [
-                {:cast, {:spawned, tag}, @torrent[Encounter.difficulty(ctx)], {:spawned, tag}},
+                {:cast, {:spawned, tag}, @torrent, {:spawned, tag}},
                 {:timer, {:beam_gone, tag}, @beam_ms},
+                {:timer, {:beam_on, s.lasers_done, angle}, @beam_cast_ms},
                 {:timer, :beam, step}
               ] ++ pit(ctx, center)
 
@@ -140,7 +166,41 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
     end
   end
 
+  # Veteran: the next small beam (a ring of tags: each lives 5.5 s, a new one every 2 s).
+  def on_timer(:small_beam, _data, ctx) do
+    s = state(ctx)
+
+    case {s.small, terraformer_position()} do
+      {%{angle: angle, dir: dir, n: n} = small, {_, _, _} = center} ->
+        tag = :"small_beam_#{rem(n, @small_tags)}"
+
+        actions =
+          [{:despawn, {:spawned, tag}}] ++
+            beam_unit(ctx, tag, center, angle) ++
+            [{:cast, {:spawned, tag}, @small_torrent, {:spawned, tag}}, {:timer, {:beam_gone, tag}, @beam_ms}, {:timer, :small_beam, @small_step_ms}]
+
+        {actions, %{s | small: %{small | angle: angle + dir * @beam_turn, n: n + 1}}}
+
+      _ ->
+        :ok
+    end
+  end
+
   def on_timer({:beam_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+
+  # A big beam destroys the turrets in its cross: Molten Torrent 39391 has a damage row for the Chaingun alone
+  # (Spell4Effects 159649, prerequisite 13853: Creature2 26236 or 26238), parameter 7 at 2.0; the small beams' 63328
+  # has none. A creature's spell hits its foes only here, and the turret is on his side: the script applies the row.
+  def on_timer({:beam_on, phase, angle}, _data, ctx) do
+    with ^phase <- state(ctx).firing, {_, _, _} = center <- terraformer_position() do
+      cross = Telegraph.new(@beam_cross, center, angle)
+
+      for {_, id} <- @chaingun, c <- Context.creatures(ctx, id), Telegraph.inside?(cross, c.position, 1.0), do: {:kill, c.guid}
+    else
+      _ -> :ok
+    end
+  end
+
   def on_timer(:laser_over, _data, ctx), do: {[{:cancel_timer, :beam}], %{state(ctx) | laser: nil}}
 
   # out of sight while the lasers run: no player sees him or can take him as a target, and he keeps his fight
@@ -244,9 +304,6 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
 
   defp turrets_off, do: for(k <- 0..(@turret_tags - 1), do: {:despawn, {:spawned, :"turret_#{k}"}})
 
-  # The fight's difficulty: the spec's (the veteran creature's block), else the instance's.
-  defp veteran?(ctx), do: (Map.get(args(ctx), :difficulty) || Encounter.difficulty(ctx)) == "veteran"
-
   # Evasive Maneuver (Spell4 39531 / 52855 / 52955, "Jump to Player", "Jump Up to Location", "Jump Down to Location"):
   # "Mordechai leaves the room for the Laser Phase [...] After a time, the beams will fade out and Mordechai will appear
   # again" (https://wildstaronline-archive.fandom.com/wiki/Skullcano). Where he goes is in no table, so he jumps up where
@@ -281,20 +338,42 @@ defmodule BezgelorWorld.Scripts.Skullcano.Mordechai do
 
   defp laser_off, do: [{:cancel_timer, :beam}, {:cancel_timer, :laser_over}] ++ for(k <- 0..40, do: {:despawn, {:spawned, :"beam_#{k}"}})
 
+  defp small_off, do: [{:cancel_timer, :small_beam}] ++ for(k <- 0..(@small_tags - 1), do: {:despawn, {:spawned, :"small_beam_#{k}"}})
+
+  # The fight's difficulty: the spec's (the veteran creature's block), else the instance's.
+  defp veteran?(ctx), do: (Map.get(args(ctx), :difficulty) || Encounter.difficulty(ctx)) == "veteran"
+
+  # An invisible caster on the Terraformer facing `angle`, at the boss's level and damage scale.
+  defp beam_unit(ctx, tag, center, angle) do
+    level = if Encounter.difficulty(ctx) == "veteran", do: 50, else: 35
+
+    scale =
+      case args(ctx).tuning[Encounter.difficulty(ctx)] do
+        %{damage_scale: x} when is_number(x) -> [{:set_damage_scale, {:spawned, tag}, x}]
+        _ -> []
+      end
+
+    [
+      {:spawn, @hazard, center, %{tag: tag, yaw: angle, level: level, faction: @hostile}},
+      {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
+      {:auto_attack, {:spawned, tag}, false}
+    ] ++ scale
+  end
+
   @impl true
   def on_evade(ctx) do
-    Encounter.chain(super(ctx), ctx, fn ctx -> {laser_off() ++ turrets_off() ++ reappear(ctx), reset(state(ctx))} end)
+    Encounter.chain(super(ctx), ctx, fn ctx -> {laser_off() ++ small_off() ++ turrets_off() ++ reappear(ctx), reset(state(ctx))} end)
   end
 
   @impl true
   def on_death(killer, ctx) do
-    Encounter.chain(super(killer, ctx), ctx, fn ctx -> {laser_off() ++ turrets_off() ++ reappear(ctx), reset(state(ctx))} end)
+    Encounter.chain(super(killer, ctx), ctx, fn ctx -> {laser_off() ++ small_off() ++ turrets_off() ++ reappear(ctx), reset(state(ctx))} end)
   end
 
   defp reappear(ctx),
     do: [{:cancel_timer, :vanish}, {:set_flags, :self, %{untargetable: false, vanished: false}}] ++ for(p <- Context.players(ctx), do: {:show_to, p.guid, :self})
 
-  defp reset(s), do: %{s | laser: nil, beams: 0, overcharge: false, direction: 1, lasers_done: 0}
+  defp reset(s), do: %{s | laser: nil, beams: 0, overcharge: false, direction: 1, lasers_done: 0, small: nil, firing: nil}
 end
 
 defmodule BezgelorWorld.Scripts.Skullcano.Chaingun do
