@@ -632,17 +632,26 @@ Within each area the most gameplay-relevant entries come first.
   global cooldown IDs (0x14046a760).
   In ServerSpellGo a row with a duration carries that duration, whatever its
   mode, and a row with flags 0x2 carries -1 (2026-12-27; before, both carried
-  -1, so the buff had no timer). From the client: it times a buff by the longest
+  -1, which the client counts as a buff without a timer). From the client: it times a buff by the longest
   entry (`docs/research/2026-12-06-buff-time.md`), and in a retail log the
   Esper's Empower 57753 is removed 5.001 s after it is applied
-  (WildStar Logs ndkwTW94vGYJ1AzD, fight 20), its rows' 5 s. A timed row that is
+  (WildStar Logs ndkwTW94vGYJ1AzD, fight 20; one application), its rows' 5 s.
+  That is the only log evidence. Rapid Fire's taps and Fusion Probe's marker
+  88570 are spell class 40, and no class 40 spell checked was logged as a buff,
+  so whether these two show an icon at all is not known. A timed row that is
   not kept as a cooldown aura (one that sets a cooldown: surged Rapid Fire's
   reset of group 212 for 8 s) still holds its cast on the caster for its time,
   so the buff is not taken off with the cast's shorter rows (Rapid Fire's Fluff,
   1 s). Derived: the client drops the cast's buff with the removal message, and
   the opening tap of an unsurged Rapid Fire has a SpellForceRemove of the surged
   taps' group 708 (35356's row 227672, 51391 to 51398), which has nothing to
-  remove after 1 s; that retail showed the 8 s was not seen. An instant row beside
+  remove after 1 s; that retail showed the 8 s was not seen. The 8 s are often
+  cut short: surged taps 1, 2 and 4 and the Tier 8 extra tap share stack group
+  2362, which holds one buff. Tap 2 (76835) replaces the first tap's with one of
+  1 s, the last tap (76837) starts 8 s again, and at Tier 8 the extra tap (87106)
+  replaces that with 1 s, while the server's reset of group 212 runs on. The
+  replacing itself is not new. A row that sets a cooldown until removed
+  (Technician's 82687) is not held. An instant row beside
   a buff carries the buff's time, for 0 takes the buff off in the client. The
   client keeps any row whose entry has a time, an instant one too (0x14046b812
   reads the effect object's time, +0xbc), and applies it to matching cooldowns

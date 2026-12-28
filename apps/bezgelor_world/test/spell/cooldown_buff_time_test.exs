@@ -30,6 +30,8 @@ defmodule BezgelorWorld.Spell.CooldownBuffTimeTest do
   @instant_alone 29_214
   # Stealth Mastery (Stalker AMP): one cooldown row, until removed.
   @stealth_mastery 59_417
+  # Technician (Engineer rune set): two rows that set the cooldowns of a spell group, until removed.
+  @technician 82_687
 
   describe "the entries of ServerSpellGo" do
     test "a lasting cooldown row has its own time, and so has the buff" do
@@ -94,6 +96,19 @@ defmodule BezgelorWorld.Spell.CooldownBuffTimeTest do
       held = auras |> Map.values() |> Enum.find(&(&1.effect_id == 227_596))
       assert held.duration == 8_000
       assert Auras.cooldown_mods(auras) == []
+    end
+
+    test "a row that sets a cooldown until removed is not held as a buff" do
+      rows = Store.get_spell4_effects(@technician)
+
+      assert Enum.map(rows, &{&1.effectType, &1.dataBits02, &1.flags, duration(&1)}) == [
+               {73, 3, 2, 0},
+               {73, 3, 2, 0}
+             ]
+
+      {auras, _go} = cast(@technician)
+      assert for({_, aura} <- auras, do: {aura.effect_id, aura.duration}) == []
+      assert times(@technician) == %{217_637 => -1, 217_640 => -1}
     end
   end
 
