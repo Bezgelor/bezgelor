@@ -87,7 +87,13 @@ LOOK_STANDS = frozenset({
     34563, 45435, 47561, 60078, 74814, 75925, 75992,        # one of a kind by name, two of them vendors
     47705, 47709, 48015, 48016, 48018, 46592, 59218, 59220, 67981, 67983,   # vagrants, petitioners, onlookers and hecklers
     27386, 34540, 45246, 47564, 47565, 32008, 51154,        # a courier, a scene's guard, hounds at a side, tenders at their plants, a film's own
-    31033, 51570})                          # a mechanic, a technician
+    31033, 51570,                           # a mechanic, a technician
+    # What the client plays for them while they rest (Creature2.creature2ActionSetId), or we send with them (creature_visual_effects.json):
+    62722, 40629, 59190,                    # kneel at their work, or cast without end
+    62379, 62724, 34541, 51567, 54325, 54332,       # talk
+    40618, 47183,                           # carry a tank, a crate
+    47976, 47979, 47980, 40630, 50875,      # onlookers in a court, a barfly, a soldier at an officer's speech
+    40621, 59263})                          # drills recruits; stood stunned whenever it was seen
 FIGURES = {OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
@@ -119,7 +125,7 @@ COLUMNS = ['localizedTextIdName', 'unitRaceId', 'description', 'creature2ModelIn
 # Emotes that hold a creature where it is: it kneels at work or at someone's side, lies hurt, stunned or lifeless,
 # cowers, weeps, dances, channels a cast, or strikes at something.
 BOUND = {42, 79, 51, 84, 102, 98, 99, 100, 246, 59, 217, 46, 259, 261, 40, 92, 52, 198, 91, 166, 420, 422, 423,
-         47, 48, 68, 149, 224, 236, 249, 287, 41, 44, 197, 206, 222}
+         47, 48, 68, 149, 224, 236, 249, 287, 41, 44, 197, 206, 222, 355}
 # For our choice alone: asleep, or drinking; and the people who work at something in front of them.
 RESTING, WORKING = {36, 82, 242, 254, 114, 381}, {35, 66, 104, 210, 235, 248}
 # Races besides PEOPLE that work with their hands or tools: murgh, moodies, pell, skeech, falkrin, raiders and robots.

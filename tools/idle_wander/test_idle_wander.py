@@ -592,7 +592,7 @@ class Lookers(unittest.TestCase):
             self.assertEqual(choose.lookers(rules, units, [], set()), [])
 
     def test_the_list_picked_by_hand_stands(self):
-        for creature in (52367, 31562, 59261, 74814):
+        for creature in (52367, 31562, 59261, 74814, 62722, 62379, 40618, 47976, 59263):
             units = self.boars(creature=creature)
             rules = self.rules(units)
             self.assertEqual((choose.lookers(rules, units, [], set()), rules.looked(creature)), ([], False))
@@ -619,6 +619,29 @@ class Lookers(unittest.TestCase):
         self.assertEqual(choose.lookers(rules, units, there, set()), [])
         rules.chose = {}
         self.assertEqual(len(choose.lookers(rules, units, there, set())), 1)
+
+    def test_a_part_of_a_kind_walks_and_the_next_is_asked_where_one_has_no_way(self):
+        units = self.boars('Grazing Boar', n=10)
+        rules = self.rules(units)
+        rules.kinds['names']['grazing boar'] = {'home': 0.5, 'units': 9}
+        got = choose.lookers(rules, units, [], set())
+        self.assertEqual((len(got), len(rules.camps)), (5, 1))
+        gone = {around.key(got[0])}
+        rules = self.rules(units)
+        rules.kinds['names']['grazing boar'] = {'home': 0.5, 'units': 9}
+        again = choose.lookers(rules, units, [], gone)
+        self.assertEqual((sum(around.key(u) not in gone for u in again), gone <= {around.key(u) for u in again}), (5, True))
+
+    def test_who_has_a_model_or_walks_already_is_not_asked(self):
+        units = self.boars(n=4)
+        self.assertEqual(choose.lookers(self.rules(units, creature2ModelInfoId=7), units, [], set()), [])
+        got = choose.lookers(self.rules(units), units, units[:2], set())
+        self.assertEqual(got, units[2:])
+
+    def test_the_trades_of_the_looks(self):
+        for name in ('Illium Visitor', 'Thayd Dweller', 'Dominion Worker', 'Lowborn Servant', 'Skywatch Personnel', 'Exile Physician',
+                     'XAS Physicist', 'XAS Excavator', 'XAS Cryptographer', 'XAS Archaeologist'):
+            self.assertTrue(choose.FOLK.search(name), name)
 
     def test_it_walks_as_wide_as_its_look_and_is_in_the_way_as_before(self):
         rules = self.rules(self.boars(), modelScale=0.5)
@@ -1065,6 +1088,25 @@ class Hovering(unittest.TestCase):
                 unittest.mock.patch.object(gen.captured, 'units', lambda *_: []):
             gen.look_at(types.SimpleNamespace(index=''), {1}, [unit(1, 0, 0), unit(2, 9, 0), unit(50812, 20, 0)], rules=rules)
         self.assertEqual(asked, {1: (False, False), 2: (True, False), 50812: (True, True)})
+
+    def test_a_search_leaves_who_walks_its_place_and_asks_for_room_over_the_look(self):
+        asked = {}
+
+        def walks(_scene, _names, _water, this, *args):
+            asked[this['creature']] = args[1:3]
+            return None, 'told'
+        rules = types.SimpleNamespace(table={}, body=lambda _u: 0.5, width=lambda u: 1.5 if u['creature'] == 3 else 0.4, radius=lambda _u: 8.0,
+                                      serves=lambda _u: False, hostile=lambda _u: False, kind=lambda _u: ('kind', 0),
+                                      hovers=lambda _u: False, swims=lambda _u: False)
+        geo = unittest.mock.MagicMock()
+        geo.__enter__.return_value.scene.return_value = (object(), {}, ())
+        there = [2, 0.0, 0.0, 0.0, 'kind', 'name', 8, [100, 0, 0], [[0, 1, []]]]
+        with unittest.mock.patch.multiple(gen, geometry=lambda _index: geo, unit_walks=walks, settle=lambda out, new, *_: (out, new)), \
+                unittest.mock.patch.object(gen.captured, 'units', lambda *_: [unit(1, 0, 0), unit(2, 0, 0), unit(3, 30, 0)]):
+            _, stands = gen.look_at(types.SimpleNamespace(index=''), {1}, [unit(1, 0, 0), unit(3, 30, 0)], rows={1: [there]}, rules=rules)[:2]
+        # The first one's spot belongs to the second, which walks already, though its id is the lower one.
+        self.assertEqual(asked, {3: (1.5, gen.headroom(1.5))})
+        self.assertEqual([r[-1] for r in stands['1'] if r[0] == 1], ['another that walks was captured on its spot'])
 
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
