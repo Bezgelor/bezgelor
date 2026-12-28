@@ -106,7 +106,8 @@ ROLLS = 200
 # at this share of the places it stands at.
 NOTICE_RANGE, USUALLY = 12.0, 0.25
 SOME_CASTER = 0.5  # half the hit radius of a creature that has no model (1), for what a spell does whoever casts it
-MIN_COOLDOWN_MS = 10_000  # CreatureAbilityRotation @min_cooldown_ms
+# CreatureAbilityRotation @min_cooldown_ms, and @long_cooldown_ms: up to BEGINNER_LEVEL, of a group's creature and in an instance.
+MIN_COOLDOWN_MS, LONG_COOLDOWN_MS = 8_000, 10_000
 
 BASIS = ('page: the ability list of the creature\'s archived Jabbithole page. kit: the client names its creature spells '
          'after the body or weapon and the role they are for; a creature gets the spells of such a kit that at least two '
@@ -290,7 +291,7 @@ class Spells(creature_damage.Model):
                 whole += sum(share for at, share in (hits[spell] if spell else swing) if now + at < FIRST_MS)
                 if spell:
                     last = now
-                    ready[spell] = now + max(MIN_COOLDOWN_MS, self.cooldowns.get(spell) or 0) + dice.randint(0, JITTER_MS)
+                    ready[spell] = now + max(LONG_COOLDOWN_MS, self.cooldowns.get(spell) or 0) + dice.randint(0, JITTER_MS)
                 now += max(SWING_MS, self.stand(spell) if spell else 0)
             takes.append(whole)
         return sum(takes) / ROLLS, max(takes)

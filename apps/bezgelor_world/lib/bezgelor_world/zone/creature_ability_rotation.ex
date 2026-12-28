@@ -16,7 +16,9 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
       fire together; one that recordings show the creature begin with
       (`CreatureAbilities.opens/1`) is up first, at 4 s;
     * an ability is not used again for its Spell4 cooldown, and never sooner
-      than 10 s, plus up to 3 s at random (a pack does not cast in step);
+      than 8 s (10 s for a creature up to level 6, one made for a group and one in an
+      instance) or than its creature's record says (`CreatureAbilities.pauses/1`), plus up
+      to 3 s at random (a pack does not cast in step);
     * two abilities of one creature are at least 5 s apart;
     * an ability takes the creature's next swing: it is cast only when a
       swing is due, and the next swing waits for the swing interval or the
@@ -53,7 +55,9 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   # Of a creature that fights its target alone.
   @alone_first_use_min_ms 2_000
   @alone_first_use_max_ms 4_000
-  @min_cooldown_ms 10_000
+  @min_cooldown_ms 8_000
+  # Of a creature up to level 6, one made for a group and one in an instance (`CreatureCombat`).
+  @long_cooldown_ms 10_000
   @cooldown_jitter_ms 3_000
   @gap_ms 5_000
   # An ability of a kit waits this long for each other creature on its target.
@@ -90,6 +94,7 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
       first_use_ms: {@first_use_min_ms, @first_use_max_ms},
       alone_first_use_ms: {@alone_first_use_min_ms, @alone_first_use_max_ms},
       min_cooldown_ms: @min_cooldown_ms,
+      long_cooldown_ms: @long_cooldown_ms,
       cooldown_jitter_ms: @cooldown_jitter_ms,
       gap_ms: @gap_ms,
       pack_wait_ms: @pack_wait_ms,
@@ -103,8 +108,13 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   no warning (`unwarned?/1`). [] when it has none.
   """
   @spec for_creature(term(), [pos_integer()]) :: [ability()]
-  def for_creature(creature_id, swings),
-    do: for(spell <- listed(creature_id, swings), not held?(creature_id, spell), do: ability(spell))
+  def for_creature(creature_id, swings) do
+    pauses = CreatureAbilities.pauses(creature_id)
+
+    for spell <- listed(creature_id, swings), not held?(creature_id, spell) do
+      Map.update!(ability(spell), :cooldown_ms, &max(&1, Map.get(pauses, spell.id, 0)))
+    end
+  end
 
   @doc """
   The Spell4 ids of a Creature2's list held back: for want of a warning (`unwarned?/1`), or
@@ -359,13 +369,13 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   defp beside?({x1, y1, z1}, {x2, y2, z2}),
     do: (x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2 <= @beside ** 2
 
-  @doc "After `ability` is cast at `now`: it comes up again after its cooldown (and the jitter)."
-  @spec used(map(), ability(), integer()) :: map()
-  def used(ready, ability, now) do
-    Map.put(
-      ready,
-      ability.spell4_id,
-      now + ability.cooldown_ms + :rand.uniform(@cooldown_jitter_ms + 1) - 1
-    )
+  @doc """
+  After `ability` is cast at `now`: it comes up again after its cooldown (and the jitter), 10 s at least for a creature
+  that keeps the `long?` one (`CreatureCombat` says which).
+  """
+  @spec used(map(), ability(), integer(), boolean()) :: map()
+  def used(ready, ability, now, long? \\ false) do
+    cooldown = if long?, do: max(ability.cooldown_ms, @long_cooldown_ms), else: ability.cooldown_ms
+    Map.put(ready, ability.spell4_id, now + cooldown + :rand.uniform(@cooldown_jitter_ms + 1) - 1)
   end
 end

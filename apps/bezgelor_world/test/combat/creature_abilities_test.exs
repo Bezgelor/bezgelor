@@ -93,6 +93,79 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
     assert_consistent(ctx.zone)
   end
 
+  test "an ability comes up again after 8 s; 10 s up to level 6, for a group's creature and in an instance", ctx do
+    {player, guid} = fight(ctx)
+    Instance.creature_enter_combat(ctx.zone, guid, player)
+    c = creature(ctx.zone, guid)
+    {x, y, z} = at = c.entity.position
+    c = %{c | ai: BezgelorCore.AI.enter_combat(BezgelorCore.AI.new(at, wander_enabled: false), 10)}
+
+    # The least of many times from a cast to when the ability is up again.
+    wait = fn level, creature_id, world_id ->
+      target = %{
+        position: {x, y, z + 2.0},
+        hit_radius: 1.0,
+        faction: 166,
+        alive?: true,
+        level: level,
+        connection: nil,
+        world_id: world_id,
+        unseen: MapSet.new()
+      }
+
+      waits =
+        for _ <- 1..60 do
+          now = now()
+
+          c =
+            %{c | entity: %{c.entity | level: level, creature_id: creature_id}}
+            |> Map.merge(%{ability_ready: %{@charged_attack => 0}, ability_last_at: nil, next_attack_at: now})
+            |> Map.delete(:casting_until)
+
+          assert {c, [{^guid, %{spell4_id: @charged_attack}}]} = CreatureCombat.tick(c, %{10 => target}, now)
+          c.ability_ready[@charged_attack] - now
+        end
+
+      Enum.min(waits)
+    end
+
+    # Creature2Difficulty: up to 6 a creature for one player, 7 to 12 one for a group.
+    assert {:ok, %{difficulty_id: solo}} = BezgelorData.Store.get(:creatures, @snowstalker)
+    assert solo in 1..6
+    group = Enum.find(BezgelorData.Store.list(:creatures), &(&1.difficulty_id in 7..12)).id
+    # "[BAM] Wildclaw Mauler - Grimvault": a Prime (6) by rank.
+    assert {:ok, %{creature2DifficultyId: 6, description: "[BAM]" <> _}} = BezgelorData.Store.get_creature_full(62_140)
+    # Of rank 6 too, and made for two or more: "Duo Boss" (the Dredger, Gnarls) and "Group Quest Target" (Hillscourge Horror).
+    for id <- [18_630, 19_309, 25_302],
+        do: assert({:ok, %{creature2DifficultyId: 6}} = BezgelorData.Store.get_creature_full(id))
+
+    # Stormtalon's Lair, and an open world.
+    assert BezgelorWorld.Instances.Rules.instanced?(382)
+    refute BezgelorWorld.Instances.Rules.instanced?(22)
+
+    assert wait.(7, @snowstalker, 22) in 8_000..8_999
+    assert wait.(6, @snowstalker, 22) in 10_000..10_999
+    assert wait.(50, group, 22) in 10_000..10_999
+    for id <- [62_140, 18_630, 19_309, 25_302], do: assert(wait.(45, id, 22) in 10_000..10_999, "#{id}")
+    assert wait.(20, @snowstalker, 382) in 10_000..10_999
+
+    # What is not known counts as the longer one: no world, no row of the creature.
+    assert wait.(7, @snowstalker, nil) in 10_000..10_999
+    assert :error = BezgelorData.Store.get_creature_full(999_999_999)
+    assert wait.(7, 999_999_999, 22) in 10_000..10_999
+  end
+
+  test "an ability with a recorded pause waits that long, the creature's others do not" do
+    CreatureAbilities.reload()
+    # Bloodtail's Spirit of Mist deflects nearly every hit for 10 s; the recordings show it about every 27 s.
+    cooldown = for a <- CreatureAbilityRotation.for_creature(51_042, []), into: %{}, do: {a.spell4_id, a.cooldown_ms}
+    assert %{82_282 => 26_653, 44_146 => other} = cooldown
+    assert other < 26_653
+
+    ability = %{spell4_id: 82_282, range: 0.0, stand_ms: 0, cooldown_ms: cooldown[82_282]}
+    for long? <- [false, true], do: assert(CreatureAbilityRotation.used(%{}, ability, 0, long?)[82_282] >= 26_653)
+  end
+
   test "an ability that would hit as its telegraph appears is held back" do
     CreatureAbilities.reload()
     index = CreatureAbilities.index()

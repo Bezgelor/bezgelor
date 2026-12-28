@@ -33,6 +33,9 @@ defmodule BezgelorData.CreatureAbilities do
   A record can name in `opens` the one of its `abilities` that recordings show it cast first in a fight: it comes up
   before the others.
 
+  A record can give in `pauses` the least time in ms from one cast of an ability to its next, by Spell4 id, where
+  recordings show a longer one than the general pace.
+
   A second file, `creature_ability_kits.json` (`tools/ground_truth/creature_ability_kits.py`),
   lists hostile creatures of the open world the first one does not have:
 
@@ -56,6 +59,7 @@ defmodule BezgelorData.CreatureAbilities do
   @key {__MODULE__, :index}
   @unwarned_key {__MODULE__, :unwarned}
   @opens_key {__MODULE__, :opens}
+  @pauses_key {__MODULE__, :pauses}
   @sources %{
     "jabbithole" => :jabbithole,
     "ours" => :ours,
@@ -87,10 +91,14 @@ defmodule BezgelorData.CreatureAbilities do
   @spec opens(term()) :: pos_integer() | nil
   def opens(creature_id), do: Map.get(cached(@opens_key), creature_id)
 
+  @doc "The least time in ms from one cast to the next that a creature's record gives (`pauses`), by Spell4 id."
+  @spec pauses(term()) :: %{pos_integer() => pos_integer()}
+  def pauses(creature_id), do: Map.get(cached(@pauses_key), creature_id, %{})
+
   defp cached(key) do
     with nil <- :persistent_term.get(key, nil) do
       loaded = load()
-      Enum.each([@unwarned_key, @opens_key], &:persistent_term.put(&1, loaded[&1]))
+      Enum.each([@unwarned_key, @opens_key, @pauses_key], &:persistent_term.put(&1, loaded[&1]))
       loaded[key]
     end
   end
@@ -139,6 +147,7 @@ defmodule BezgelorData.CreatureAbilities do
     :persistent_term.erase(@key)
     :persistent_term.erase(@unwarned_key)
     :persistent_term.erase(@opens_key)
+    :persistent_term.erase(@pauses_key)
     :ok
   end
 
@@ -165,7 +174,17 @@ defmodule BezgelorData.CreatureAbilities do
 
     opens = for {id, %{"opens" => spell}} when is_integer(spell) <- creatures, into: %{}, do: {to_id(id), spell}
 
-    %{@key => Map.merge(kits, abilities(creatures)), @unwarned_key => unwarned, @opens_key => opens}
+    pauses =
+      for {id, %{"pauses" => pauses}} when is_map(pauses) <- creatures, into: %{} do
+        {to_id(id), for({spell, ms} <- pauses, is_integer(ms), into: %{}, do: {to_id(spell), ms})}
+      end
+
+    %{
+      @key => Map.merge(kits, abilities(creatures)),
+      @unwarned_key => unwarned,
+      @opens_key => opens,
+      @pauses_key => pauses
+    }
   end
 
   defp read_creatures(path) do

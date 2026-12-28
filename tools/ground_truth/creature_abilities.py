@@ -90,9 +90,13 @@ SEEN_AFTER_MS = 200
 MOST_BY_PAGE = 0.25
 MOST_ORDINARY = (0.25, 0.50)
 PRIME = 6
-MIN_COOLDOWN_MS = 10_000
+MIN_COOLDOWN_MS = 8_000
 MOST_EARLY = 0.5
 EARLY_MS = 250
+# The least time from one cast to the next, in ms, for an ability that the general pace of the world would let come up too
+# soon: {creature: {spell: ms}}. By hand, the median gap in the recordings (#429). Written as `pauses` of the record.
+# Bloodtail's Spirit of Mist deflects nearly every hit for 10 s.
+PAUSES = {51042: {82282: 26_653}}
 # Spells the rule gives that a creature does not get, by hand: {creature: {spell: why}}.
 LEFT_OUT = {61751: {49350: 'six of them attack at once in public event 532; a player with two of them who stands in it '
                            'lasts 15 s in place of 29 s'},
@@ -135,6 +139,8 @@ CREDIT = ('quanticascience: the captured spells, from retail packet captures (pu
           'to Jabbithole and to everyone who contributed to it.')
 CAPTURE_BASIS = ('Seen cast in combat in retail packet captures by quanticascience (#429: at least 5 casts by at least '
                  '2 units); not checked against captures of our own.')
+PAUSE_BASIS = ('`pauses`, in ms: the median gap between two casts of %s in the recording; the world does not cast it again '
+               'sooner.')
 UNWARNED_BASIS = 'The recording shows it cast %s, although something of it lands as the telegraph appears.'
 BY_PAGE_BASIS = ('Its archived page lists %s, of which something lands as the telegraph appears; the recording that shows it '
                  'cast is of another creature (%s, #429): that this one casts it too is derived.')
@@ -509,6 +515,9 @@ def build(jab, ours, designed, spells, effects, pets):
                    'basis': CAPTURE_BASIS}
             if j and set(j) - set(o):
                 rec['jabbithole_only'] = sorted(set(j) - set(o))
+            if pauses := {str(i): ms for i, ms in PAUSES.get(cid, {}).items() if i in o}:
+                rec['pauses'] = pauses
+                rec['basis'] += ' ' + PAUSE_BASIS % ', '.join(pauses)
         else:
             rec = {'abilities': j, 'source': 'jabbithole', 'provenance': 'reference'}
         creatures[str(cid)] = rec

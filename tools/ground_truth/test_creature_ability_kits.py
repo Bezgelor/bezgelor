@@ -161,8 +161,8 @@ class Damage(unittest.TestCase):
     def test_crowd_control_that_outlasts_the_wait_is_out(self):
         def snare(ms, cooldown=0):
             return spell([effect(kind=0x04, durationTime=ms)], [circle(1)], cooldown).bearable(1)
-        self.assertTrue(snare(9_000))
-        self.assertFalse(snare(10_000))
+        self.assertTrue(snare(7_000))
+        self.assertFalse(snare(8_000))
         self.assertTrue(snare(12_000, cooldown=15_000))
 
 
