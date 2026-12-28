@@ -6,10 +6,11 @@ defmodule BezgelorWorld.Zone.HoverWanderTest do
   """
   use ExUnit.Case, async: false
 
+  alias BezgelorCore.Movement
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.CreatureViewers
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{Creatures, CreatureWander}
 
   @moduletag timeout: 300_000
 
@@ -52,6 +53,34 @@ defmodule BezgelorWorld.Zone.HoverWanderTest do
     fly = Enum.find(flies, &(ServerEntityCreate.movement_mode(&1) == @hover))
     assert fly, "no flitterfly is in hover mode"
     assert first_walk(cs, fly) == @moving_hover
+  end
+
+  test "a small animal rests 3 to 8 s and goes at 2.5 m a second; the others keep the long rests and their pace" do
+    {_count, cs} = Creatures.load_spawns(Creatures.new(@everstar_grove))
+    walkers = for c <- Creatures.list(cs), c[:wander], do: c
+    {quick, others} = Enum.split_with(walkers, & &1.wander.quick)
+
+    assert Enum.any?(quick, &(&1.entity.creature_id == @flitterfly))
+    assert Enum.all?(quick, &(&1.ai.wander_speed >= CreatureWander.quick_speed()))
+    assert Enum.any?(others, &(&1.ai.wander_speed < CreatureWander.quick_speed()))
+
+    rests = fn units ->
+      for %{spawn_position: home} = c <- units, turn <- [0.0, 0.999] do
+        due = %{c | wander_at: 1_000_000}
+        rand = fn -> turn end
+        starts = CreatureWander.no_starts()
+
+        {:walk, path, set_out, _starts} =
+          CreatureWander.step(due, true, [home], 100.0, starts, 1_000_000, rand)
+
+        way = Movement.path_duration(path, c.ai.wander_speed)
+        round((set_out.wander_at - 1_000_000 - way) / 1_000)
+      end
+    end
+
+    assert Enum.uniq(rests.(quick)) == [3, 8]
+    assert Enum.uniq(rests.(others)) == [8, 25]
+    assert CreatureWander.quick_pause_ms() == {3_000, 8_000}
   end
 
   # The state the first walk of `c` is sent with, to a player beside its home whom nothing attacks.

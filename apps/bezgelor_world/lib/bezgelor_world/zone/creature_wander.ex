@@ -23,6 +23,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   One at a post (a guard, a soldier: `post` in its entry) paces: its circle is short, it walks no faster than 2 m a
   second, and back at its post it turns to where it was captured looking (`at_post?/1`).
 
+  A small animal (a jabbit, a butterfly, a squirg: `quick` in its entry) scurries: it stands 3 to 8 s and goes at 2.5 m a second,
+  or as fast as its model walks if that is more. The limits on the starts hold for it as for all others.
+
   One that flies (a butterfly: `fly` in its entry) is made in hover mode, for in Walk the client takes a unit down to the
   ground it is above. Its walks lie in the air: one that was captured high up comes down on them.
   """
@@ -34,6 +37,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   # How long it stands between two walks, in ms.
   @pause_min 8_000
   @pause_max 25_000
+  # The same for a small animal, and the least pace of one, in m a second.
+  @quick_pause {3_000, 8_000}
+  @quick_speed 2.5
   # How long it stands after a player turned to it.
   @hold_ms 10_000
   # The most walks that start in one idle tick (a second) within 100 m of one player.
@@ -76,6 +82,12 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @doc "How long a creature stands between two walks, `{least, most}` in ms."
   def pause_ms, do: {@pause_min, @pause_max}
 
+  @doc "How long a small animal stands between two walks, `{least, most}` in ms."
+  def quick_pause_ms, do: @quick_pause
+
+  @doc "The slowest a small animal goes, in metres a second."
+  def quick_speed, do: @quick_speed
+
   @doc "How long a creature a player turned to stands."
   def hold_ms, do: @hold_ms
 
@@ -110,6 +122,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   def spawned(c), do: c
 
   defp pace(ai, %{post: true}), do: %{ai | wander_speed: min(ai.wander_speed, @post_speed)}
+  defp pace(ai, %{quick: true}), do: %{ai | wander_speed: max(ai.wander_speed, @quick_speed)}
   defp pace(ai, _walks), do: ai
 
   defp flight(spawn_def, %{fly: true}), do: Map.put_new(spawn_def, :mode, @mode_hover)
@@ -216,7 +229,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
     cond do
       # Nobody has been near for a while (or ever): not all of them at once.
       at == nil or now - at > @pause_max ->
-        {:wait, %{c | wander_at: now + round(rand.() * @pause_max)}}
+        {:wait, %{c | wander_at: now + round(rand.() * elem(rest(walks), 1))}}
 
       not may? or not free?(c, now) ->
         :stay
@@ -238,8 +251,14 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @spec hold(map(), integer()) :: map()
   def hold(%{wander_at: at} = c, now), do: %{c | wander_at: max(at || now, now + @hold_ms)}
 
-  defp pause(c, from, rand),
-    do: %{c | wander_at: from + @pause_min + round(rand.() * (@pause_max - @pause_min))}
+  defp pause(c, from, rand) do
+    {least, most} = rest(c.wander)
+    %{c | wander_at: from + least + round(rand.() * (most - least))}
+  end
+
+  # How long this one stands between two walks.
+  defp rest(%{quick: true}), do: @quick_pause
+  defp rest(_walks), do: {@pause_min, @pause_max}
 
   defp free?(%{ai: %AI{state: :idle, patrol_enabled: false}} = c, now) do
     Enum.all?([:move, :tag, :spar_partner, :emote_ends_at], &(Map.get(c, &1) == nil)) and

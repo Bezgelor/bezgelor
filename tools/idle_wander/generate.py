@@ -64,7 +64,7 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'Units by world: [creature, home x, y, z, kind, evidence, circle in m, '
            '[x, y, z of each place, cm from home], [[from, to, [x, y, z of each bend, cm from home]]]]; place 0 is home. '
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
-           'and \'ours\' has no evidence, or against it: we chose it. A kind with `post` paces at a post, one with `fly` flies. `kinds`: the share of a kind that was seen at home on archived '
+           'and \'ours\' has no evidence, or against it: we chose it. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
            'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
            'walks (choose.py), and `home` is the median of the kinds that moved.')
 
@@ -380,9 +380,12 @@ def write(path, worlds, kinds):
                     'provenance': 'designed'}
         return figures_of(k)
 
+    def quick(k):
+        return {'quick': True} if choose.QUICK.match(k) else {}
+
     lines = ['{"_comment": %s,' % json.dumps(COMMENT), ' "provenance": "derived",',
              ' "basis": %s,' % json.dumps(kinds['source'] + '; walks from the client\'s collision geometry'), ' "kinds": {']
-    lines.append(',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(kind_entry(k))) for k in sorted(used)))
+    lines.append(',\n'.join('  %s: %s' % (json.dumps(k), json.dumps({**kind_entry(k), **quick(k)})) for k in sorted(used)))
     lines += [' },'] + by_world(worlds) + ['}']
     with open(path, 'w') as f:
         f.write('\n'.join(lines) + '\n')

@@ -4445,8 +4445,7 @@ Within each area the most gameplay-relevant entries come first.
     pack's food and the Lost Rowsdowers, which a scan would not stop. All of the list move that have a way to go, except where **80** walkers are
     within 200 m already. The flitterflies **fly**: up to 6 m from their spot, above ground that is checked as for a walker, with room from the
     ground to over their heads. They were captured 0 to 6.6 m over the ground, half of them under 1.9 m. Their places away from home are **2.5 m** over it at the
-    most (`LOW`), so that a player who runs below one reaches it (3.5 m); at home, about every eighth stop, a high one takes a jump, as before. They go at 2 m a second (their row has no model with a
-    speed) and are created in hover mode (SetMode 2), at rest too, because in Walk mode the client takes a unit down to the ground. A catch counts where the
+    most (`LOW`), so that a player who runs below one reaches it (3.5 m); at home, about every eighth stop, a high one takes a jump, as before. They are created in hover mode (SetMode 2), at rest too, because in Walk mode the client takes a unit down to the ground. A catch counts where the
     flitterfly is at that moment. A flitterfly can also fly up to a player who stands still, which counts as a catch
     like any other (it gives the buff, a step of the achievement and starts the unlocked challenge). Basis: ours; no recording shows how they moved.
   - *Where.* Up to 6 places in a circle of 5 to 12 m, 10 m for the median spread of the places a kind was seen at (ours: the
@@ -4464,6 +4463,8 @@ Within each area the most gameplay-relevant entries come first.
     near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
     another place it goes home with the chance s / (1 - s), at least 0.1, which makes the archive's share s the share of its
     stops that are at home.
+    The small animals above and all jabbits **scurry** (`quick` in the file; `choose.QUICK`): they stand **3 to 8 s** and go at **2.5 m** a second,
+    or at their model's walkLand if that is more (0.7 for a jabbit). Basis: ours; no recording gives their rests or their pace.
   - *Limits (ours).* Only with a player within the activity range (200 units), and a walk starts only while a player is
     within **100 m** of the creature (ours). A walk of a few metres 150 m away is hardly seen, and each one costs a path and
     a packet to everyone who has the creature in view: with 40 players spread over a continent the walks made the zone's
