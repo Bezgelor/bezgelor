@@ -10797,8 +10797,9 @@ first; everything after them is ours and gives way to any recording of the event
     and 8) whose record names its `items`: a thief takes an item within **1.5 m**, a dropped one first, then the nearest
     (the recording's three thieves); he is looked at every **250 ms**; he runs to the record's `exit`, else to where he came
     in; there he is gone with the item, counts as beaten, and the last item loses the holdout: guess, no recording shows an
-    item carried off to the end. With no item free he fights. The Soldier missions of these kinds name neither the items'
-    places nor, for three (1274, 1564, 1577), the items: they keep their kill waves (1274, 1564, 1577, 1727, 1743, 2079, 2318, 2319).
+    item carried off to the end. With no item free he fights. Of the Soldier missions of these
+    kinds 1743 and 2079 have their items ("Suspect Security Scheme" and "Honey Hunters", Paths); the others name neither the items'
+    places nor, for three (1274, 1564, 1577), the items: they keep their kill waves (1274, 1564, 1577, 1727, 2318, 2319).
   - The eastern holdout has no recording. Its times are the western one's; who comes in its four waves, the last with the
     Meatfiend, which the archive saw only there, is ours; a hit's share of a crate's health (**0.023**) and the **2 s** between two are those of
     "Frozen Dinners"; its crates come down at **20 m/s**: guess.
@@ -14340,7 +14341,7 @@ messages; everything below is ours.
   a teleport inside the zone, it is lost); Soldiers within 60 units with
   the mission open join at the start, others by activating the beacon. Each attacker is sent at
   the participant nearest to it who can be attacked.
-  WhackAMole, TowerDefense and a StopTheThieves kind whose items are not known run as kill waves. Defaults
+  TowerDefense, a WhackAMole kind whose burrows and a StopTheThieves kind whose items are not known run as kill waves. Defaults
   10 s first wave and 30 s between waves when the row has 0. A non-timed
   holdout whose last wave has no attacker (7 of 97 holdouts have no creature for any
   wave: 2286 and 2287 "Uplink Interference", whose Satellite Transmitters are things, and five on test maps, three of them
@@ -14354,7 +14355,7 @@ messages; everything below is ours.
     (https://www.youtube.com/watch?v=EGsDwWfeeeU at 0:43 and 1:56, https://www.youtube.com/watch?v=qTVsjDUaci0 at 0:39,
     https://www.youtube.com/watch?v=0FvsGmfaTqQ&t=9066). Where: `wave_index/1` of `scripts/path_holdout.ex`: reference.
   - *The pause after a wave*, from the last death to "Incoming!", differs: 4.5 to 4.75 s in 156 (0:54, 1:03, 1:13 of the first
-    video), 1.75 and 2 s in 1623 (2:31:26 and 2:31:38 of the third), 2.5 to 2.75 s in 1743 (2:43:45). These three have theirs
+    video), 1.75 and 2 s in 1623 (2:31:26 and 2:31:38 of the third), 2.5 to 2.75 s in 1743 (2:43:45), 1.5 to 1.7 s in 1572 (below). These four have theirs
     (`CLEAR_PAUSES` of the generator; reference). The others have 3 s, which lies between them: designed. A quest's
     record has its own as before.
   - *A wave comes in together*, within 3 m, each from another side (156 at 0:59 and 1:08). The client's points are read for
@@ -14375,6 +14376,45 @@ messages; everything below is ours.
     after a loss too, and that the living go: designed.
   Status: guess (which wave has which point, three miners), reference (the recordings), derived (the points), designed (the
   rest).
+- **"Suspect Security Scheme" (1743, Dominion, Auroria; 2026-12-28, #3920)**, from
+  [a recording](https://www.youtube.com/watch?v=0FvsGmfaTqQ&t=9798) (2:43:18 to 2:44:31, one player) read at 2 to 10 frames a second:
+  - With the use of the beacon three crates of Research Data (31462) and, 3 m behind them, three S-22 Prototype Securitybots (31460)
+    stand on the far side of the beacon. Nobody uses the bots, and they do nothing: reference. The crates' places are WorldLocation2
+    24340, 24768 and 24769, two of the bots' are Datacube creature 24437's and the third is as far behind its crate: derived.
+  - A story panel with text 276707 stands for **14 s** from the use on: reference. No table names the text; 280381 has the same words:
+    which of the two it was is a guess.
+  - Waves: two Attackers (31475) and a Raider (31473); three and two; two and two, these within **1 s** of each other: reference.
+    Each comes in at one of five points, 38 to 40 m off (24328, 24330 to 24333), no two at the same one: derived.
+  - The Raiders alone carry crates off (Spell4 35233) and drop them where they die; "Items left" goes to 2/3 11 s after wave 2 came
+    and to 1/3 13.5 s after wave 3, the time there and back, so they leave where they came in: derived.
+  - The dead are gone **6.4 s** after their death (four of them; the usual time is 30 s), and with the victory the beacon goes for the
+    winner: reference. In 156 and 1572 it stays.
+  Status: reference and derived as said, guess (which wave uses which points). Where: `RECORDED`, `ITEMS`, `STANDS`, `PANELS`, `BODIES` and
+  `BEACON_GOES` of `tools/tbl_extractor/path_mission_targets.py`, `Scripts.PathHoldout.Thieves`.
+- **"Honey Hunters" (2079, both factions, Malgrave; 2026-12-28, #3920).** No recording is known. Three Barrels of Honey (36926) stand at
+  WorldLocation2 29072 to 29074; the Sandswarm come in at 29075 to 29077, south, and the Collectors (36937, 42703) carry the
+  barrels (Spell4 40019) to the nearest of 29078 to 29080, north. Jabbithole's users saw barrels at the three places and dropped ones
+  up to 14 m north of them, and Collectors from the south points on (Datacube creatures 14220, 16679): derived. Who comes in which wave
+  is the rule's guess. The Honeyhive (37224), a thing by its row, is not placed: nobody saw where. Status: derived, guess (the waves).
+- **"Burrowed Menace" (1572, Dominion, and 1570, Exile, Farside; 2026-12-28, #3920)**, 1572 from two recordings:
+  [four players](https://www.youtube.com/watch?v=YAu0Cr5ytAA&t=3553) (59:13 to 1:01:34) and
+  [one](https://www.youtube.com/watch?v=6bgm74x4Pac&t=1600) (26:40 to 28:36).
+  - With each wave a flare (44541, for the Exiles 44534) goes up from the beacon, and Squirg Burrows (30053) stand there. Each casts
+    for **10 s**; then it is gone and one Squirg stands in its place. A burrow killed before lets nobody out: the single player kills the
+    last one and has the victory with no boss seen: reference.
+  - Burrows: **2, 3, 3, 3 and 1** for one player, **8** in the first wave of four and at least ten in the second. So the number goes by the
+    players who take part, and the boss (44497) has one burrow however many they are: reference for one and four players, a guess
+    for the numbers between, and for more. There are never more than there are places.
+  - The places: WorldLocation2 22341 to 22355, and ten from 22356 to 22369 for 1570; Jabbithole's users saw a burrow at each of the
+    25 (Datacube creature 13520): reference. Which of them a wave uses is drawn by chance: guess.
+  - Who is inside: the target frame of the recording shows their health, 8.4k (44491, 44508, 44509), 11k (44489), 12k (44488), 15k (44490) and
+    16.7k (44493); the first two waves have the first two kinds, waves 3 and 4 all of them, four kinds in one wave: reference. That each
+    burrow draws its Squirg with the same chance for each kind: guess.
+  - The spell of the 10 s is not named in the client's tables. 44232 has the time, and neither a look nor an effect: guess.
+  - The pause after a wave, **1.6 s** (59:43 of the first; 27:08 and 28:23 of the second): reference.
+  - 1570 has no recording; it is the twin (same units, one tag): derived. The Skug 28949, tagged "M1570/M1571", is left out: not one of the
+    Soldiers' foes by its faction, and the twin has none: guess.
+  Where: `BURROWS` and `RECORDED` of `tools/tbl_extractor/path_mission_targets.py`, `Scripts.PathHoldout.Burrows`.
 - **"Terrible Tremors" (3177, Exile, and 3224, Dominion; 2026-12-28, #3920).** No recording of either is known.
   - Its units are the client's: Rootbrute 53382, Snoglug 53383, Buzzbing 53384, Dracus 53385 and 53386 (difficulty 5, the boss).
     3224's own tag stands on the first two only, but Jabbithole's users saw all of them, and Grimworts, round both beacons

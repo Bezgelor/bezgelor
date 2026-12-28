@@ -56,7 +56,8 @@ defmodule BezgelorWorld.Script.Actions do
       onto terrain), `floor:` (the height of the floor it is spawned
       on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
       would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
-      `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
+      `on_unit_yield`), `corpse_ms:` (how long its body lies there, where that is not the usual time),
+      `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's drops, unless it says `loot: false`),
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it), `credit: false` (its kill counts for nothing: no loot, no experience,

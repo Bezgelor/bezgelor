@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
   The items stand at their places from the start, each a unit that comes in with its own effect (`birth`) and that nobody
   can hurt. A thief does not fight while there is an item for him: he runs to an item (`Holdout.pick_item/3`), takes it as he reaches it (the item's unit
   goes, and he is under the plan's `carry` spell, with which the client draws it over his head), and runs to the plan's
-  `exit`, or to where he came in. Dead, he leaves a new unit of it where he fell. One who gets there is gone with it.
+  `exit` (of several, `exits`, to the nearest), or to where he came in. Dead, he leaves a new unit of it where he fell. One who gets there is gone with it.
   With every item taken or another thief's, he fights like the others. Crowd control stops him, and he goes on after it; a Snare
   slows him.
 
@@ -159,7 +159,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
   end
 
   defp carry(s, theft, thief, items, ctx) do
-    exit = s.plan.items.exit || theft.from
+    exit = way_out(s.plan, theft, thief)
 
     if flat(thief.position, exit) <= @reach,
       do: {[{:despawn, thief.guid} | remove(s, thief.guid, @carried)], :away},
@@ -180,7 +180,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
         go(
           %{theft | item: nil, at: nil},
           thief,
-          plan.items.exit || theft.from,
+          way_out(plan, theft, thief),
           List.delete(items, item),
           ctx
         )
@@ -190,6 +190,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
       go(theft, thief, item.position, items, ctx)
     end
   end
+
+  # (running to the nearest of several, he has it for the nearest all the way)
+  defp way_out(%{items: %{exits: [_ | _] = exits}}, _theft, thief), do: Enum.min_by(exits, &flat(&1, thief.position))
+  defp way_out(%{items: items}, theft, _thief), do: Map.get(items, :exit) || theft.from
 
   defp go_for_one(%{thefts: thefts}, theft, thief, items, ctx) do
     taken = for {other, %{item: item}} <- thefts, other != thief.guid, item != nil, do: item

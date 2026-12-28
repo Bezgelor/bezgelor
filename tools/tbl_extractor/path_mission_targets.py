@@ -108,9 +108,11 @@ SEVERAL = {1286: {26414: 3}}
 TWINS = {3224: [53384, 53385, 53386, 53547]}
 # The pause after a wave is dead, measured on recordings from the last death to "Incoming!" (docs/design/designed-values.md,
 # "Paths"); it differs from mission to mission, and the others have the designed one of BezgelorWorld.Path.Holdout.
-CLEAR_PAUSES = {156: 4500, 1623: 2000, 1743: 2600}
+CLEAR_PAUSES = {156: 4500, 1570: 1600, 1572: 1600, 1623: 2000, 1743: 2600}
 PAUSE_SOURCES = {
     156: "https://www.youtube.com/watch?v=EGsDwWfeeeU at 0:54, 1:03 and 1:13",
+    1570: "the recordings of the twin 1572",
+    1572: "https://www.youtube.com/watch?v=YAu0Cr5ytAA at 59:43 and https://www.youtube.com/watch?v=6bgm74x4Pac at 27:08 and 28:23",
     1623: "https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:31:26 and 2:31:38",
     1743: "https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:43:45",
 }
@@ -119,6 +121,46 @@ PAUSE_SOURCES = {
 GROUNDS = {mission: {"unit": 53547, "mark": 57841, "mark_ms": 6000} for mission in (3177, 3224)}
 # Creature2 archetype 29: an object.
 OBJECT_ARCHETYPE = 29
+# The holdouts a recording shows wave by wave, each wave's creatures and numbers in the order they come (and `late_ms`, how long
+# after the first of them). In "Burrowed Menace" (1572) a wave is `draw` burrows for each player, each with one of the kinds:
+# the client's target frame shows their health, which tells the kinds apart (docs/design/designed-values.md). The twin 1570 has
+# no recording and gets the same.
+SQUIRG_EASY = [44489, 44491, 44508, 44509]
+SQUIRG = [44488, 44489, 44490, 44491, 44493, 44508, 44509]
+BURROWED = [{"spawns": [[c, 1] for c in kinds], "draw": draw} for kinds, draw in
+            ((SQUIRG_EASY, 2), (SQUIRG_EASY, 3), (SQUIRG, 3), (SQUIRG, 3))] + [{"spawns": [[44497, 1]]}]
+RECORDED = {
+    1743: [{"spawns": [[31475, 2], [31473, 1]]}, {"spawns": [[31475, 3], [31473, 2]]},
+           {"spawns": [[31473, 1], [31475, 2], [31473, 1]], "late_ms": [0, 750, 750, 1000]}],
+    1572: BURROWED, 1570: BURROWED,
+}
+# What the thieves of a StopTheThieves holdout carry off: the item, who takes it, the spell he carries it under (Spell4 rows
+# described with the mission), and the client's points (WorldLocation2) of the items, of the attackers' way in and of the way
+# out ([]: the way in).
+ITEMS = {
+    1743: {"item": 31462, "thieves": [31473], "carry": 35233, "at": [24768, 24340, 24769],
+           "in": [24328, 24330, 24331, 24332, 24333], "out": []},
+    2079: {"item": 36926, "thieves": [36937, 42703], "carry": 40019, "at": [29072, 29073, 29074],
+           "in": [29075, 29076, 29077], "out": [29078, 29079, 29080]},
+}
+# The burrows of a WhackAMole holdout: the client's points round the beacon, at each of which Jabbithole's users saw one
+# (Datacube creature 13520), the flare that goes up from the beacon with each wave, and the cast of 10 s before a burrow
+# opens. No spell is described for it: 44232 has the time and neither look nor effect.
+BURROWS = {mission: {"creature_id": 30053, "at": at, "cast": 44232, "hatch_ms": 10000, "flare": flare} for mission, at, flare in (
+    (1572, list(range(22341, 22356)), 44541),
+    (1570, [22356, 22357, 22358, 22359, 22360, 22364, 22365, 22366, 22368, 22369], 44534))}
+# Units that only stand there while it runs: 1743's three securitybots, 3 m behind a crate each, as the recording shows them. Two
+# of the places are Datacube creature 24437's, the third is as far behind the third crate.
+STANDS = {1743: [(31460, [-2179.0, -916.22, -568.0], 24768), (31460, [-2175.3, -916.22, -572.0], 24340),
+                 (31460, [-2171.7, -916.22, -575.2], 24769)]}
+# The story panel for who begins it (no table names the text), how long the dead lie there, and whether the beacon goes with the
+# victory: read from 1743's recording.
+PANELS = {1743: {"text_id": 276707, "ms": 14000}}
+BODIES = {1743: 6400}
+BEACON_GOES = {1743}
+# Tagged units that belong to another mission: 28949 "Derelict Skug - M1570/M1571" is no Squirg, has not the Soldiers' faction,
+# and 1570's twin has none.
+STRANGERS = {1570: [28949]}
 # A mission's tag, also the second of two that share one ("M2337/2339 Junkyard Mauler").
 TAG = re.compile(r"\bM(\d{1,4})\b((?:\s*/\s*M?\d{1,4}\b)*)")
 # Designed (guess): attackers for a holdout no Creature2 row is tagged for. 2513
@@ -178,6 +220,18 @@ def basis_of(mission):
         more.append("The ground: Spell4 57841 and 57840, described with M3177.")
     if mission == 1009:
         more.append("factions: Datacube creature 10802, seen round the beacon.")
+    if mission == 1743:
+        more.append("Waves, bots, panel, bodies and beacon: https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:43:18 to 2:44:31.")
+    if mission in ITEMS:
+        ids = ", ".join(str(i) for key in ("at", "in", "out") for i in ITEMS[mission][key])
+        more.append(f"The items and the ways in and out: WorldLocation2 {ids}; where Jabbithole's users saw items and thieves "
+                    f"(Datacube creatures {'19254, 13516' if mission == 1743 else '14220, 16679'}) tells which are which.")
+    if mission in BURROWS:
+        ids = ", ".join(str(i) for i in BURROWS[mission]["at"])
+        more.append(f"The burrows: WorldLocation2 {ids}, Datacube creature 13520"
+                    + ("; waves, times and numbers: https://www.youtube.com/watch?v=YAu0Cr5ytAA at 59:13 to 1:01:34 (four players) and "
+                       "https://www.youtube.com/watch?v=6bgm74x4Pac at 26:40 to 28:36 (one)." if mission == 1572
+                       else "; no recording: the waves are those of the twin 1572."))
     if mission in CLEAR_PAUSES:
         more.append(f"clear_pause_ms: read from the last death to the next wave's call in {PAUSE_SOURCES[mission]}.")
     return " ".join([HOLDOUT_BASIS] + more)
@@ -321,13 +375,18 @@ def main(db_dir, out_dir):
         w = locations[location]
         return [round(w[f"position{i}"], 2) for i in range(3)]
 
+    def yaw(location):
+        x, y, z, w = (locations[location][f"facing{i}"] for i in range(4))
+        return round(math.degrees(math.atan2(2 * (y * w + x * z), 1 - 2 * (x * x + y * y))), 1)
+
     holdouts, scans = {}, {}
     for mid, m in sorted(missions.items()):
         ty = m["pathMissionTypeEnum"]
         if ty == 0 and m["objectId"] in events:
             e = events[m["objectId"]]
             own = OWN_NPCS.get(m["pathMissionFactionEnum"])
-            units = [c for c in dict.fromkeys(tagged[mid] + lower_tagged[mid] + TWINS.get(mid, [])) if c not in beacons[mid]]
+            units = [c for c in dict.fromkeys(tagged[mid] + lower_tagged[mid] + TWINS.get(mid, []))
+                     if c not in beacons[mid] and c not in STRANGERS.get(mid, [])]
             parts = {c: part(c2[c], own, friends) for c in units}
             # (430's tank is an object by its row, and the supply its players guard)
             parts |= {c: "defend" for c in lower_tagged[mid] if LOWER_TAG_DEFEND.search(c2[c]["description"])}
@@ -349,6 +408,10 @@ def main(db_dir, out_dir):
                     for wi, comp in zip(idx, compose(trash, boss, minis, len(idx), name, c2))]
             places = PLACES.get(mid, {})
             for i, wave in enumerate(plan):
+                if mid in RECORDED:
+                    wave |= RECORDED[mid][i]
+                if mid in ITEMS:
+                    wave["from"] = [place(p) for p in ITEMS[mid]["in"]]
                 if places:
                     wave["at"] = place(places["waves"][i % len(places["waves"])])
             holdouts[mid] = {
@@ -367,13 +430,34 @@ def main(db_dir, out_dir):
             if live:
                 holdouts[mid]["factions"] = live
                 holdouts[mid]["field_provenance"]["factions"] = "reference"
+            provenance = holdouts[mid]["field_provenance"]
+            if mid in RECORDED:
+                provenance["wave_composition"] = "derived" if mid == 1570 else "reference"
+            if mid in ITEMS:
+                i = ITEMS[mid]
+                holdouts[mid]["items"] = {"creature_id": i["item"], "at": [place(p) for p in i["at"]], "yaws": [yaw(p) for p in i["at"]],
+                                          "thieves": i["thieves"], "carry": i["carry"], "exits": [place(p) for p in i["out"]]}
+                provenance |= {"items": "derived", "from": "derived"}
+            if mid in BURROWS:
+                holdouts[mid]["burrows"] = BURROWS[mid] | {"at": [place(p) for p in BURROWS[mid]["at"]]}
+                provenance |= {"burrows": "reference" if mid == 1572 else "derived", "burrow_cast": "guess", "who_is_in_a_burrow": "guess"}
+            if mid in STANDS:
+                holdouts[mid]["stands"] = [{"creature_id": c, "at": at, "yaw": yaw(crate)} for c, at, crate in STANDS[mid]]
+                provenance["stands"] = "reference"
+            for key, table in (("panel", PANELS), ("body_ms", BODIES)):
+                if mid in table:
+                    holdouts[mid][key] = table[mid]
+                    provenance[key] = "reference"
+            if mid in BEACON_GOES:
+                holdouts[mid]["beacon_goes"] = True
+                provenance["beacon_goes"] = "reference"
             if "defend" in places:
                 holdouts[mid]["defend_places"] = [place(p) for p in places["defend"]]
             if places:
                 holdouts[mid]["field_provenance"] |= {"places": "derived", "place_of_each_wave": "guess"}
             if mid in CLEAR_PAUSES:
                 holdouts[mid]["clear_pause_ms"] = CLEAR_PAUSES[mid]
-                holdouts[mid]["field_provenance"]["clear_pause_ms"] = "reference"
+                holdouts[mid]["field_provenance"]["clear_pause_ms"] = "derived" if mid == 1570 else "reference"
             if mid in GROUNDS:
                 holdouts[mid]["grounds"] = GROUNDS[mid]
                 holdouts[mid]["field_provenance"]["grounds"] = "derived"

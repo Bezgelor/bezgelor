@@ -853,6 +853,136 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     end
   end
 
+  describe "holdouts with thieves and with burrows (#3920)" do
+    @scheme_place {-2159.53, -916.22, -556.95}
+    @honey_place {2856.77, -849.38, 3571.02}
+    @silo_place {5512.66, -459.2, -11971.79}
+    @burrow 30_053
+
+    # (0.2: at the file's 0.02 a wave would be over before the test has looked)
+    setup do
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
+    end
+
+    defp begin_holdout(mission, id, place, zone_id, faction \\ 166) do
+      {zone, guid} = start(0, id, zone_id, position: place, faction_id: faction, level: 50)
+      Instance.path_mission(zone, guid, {:start_holdout, mission})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+      {zone, guid}
+    end
+
+    defp there(zone, place, creatures),
+      do: for(c <- Instance.creatures_in_range(zone, place, 120.0), c.entity.creature_id in List.wrap(creatures), do: c)
+
+    defp slay(zone, guid, units), do: for(c <- units, do: Instance.damage_creature(zone, c.entity.guid, guid, 10_000_000))
+
+    defp at?({x, _, z}, {a, _, b}, reach), do: :math.sqrt((x - a) ** 2 + (z - b) ** 2) <= reach
+
+    test "Suspect Security Scheme (1743): crates, bots and a text from the start, gone when it is won" do
+      {zone, guid} = start(0, 9_101_743, 36, position: @scheme_place, faction_id: 166, level: 50)
+      beacon = spawn_beacon(zone, 31_459, @scheme_place, 21)
+      Instance.activate_unit(zone, guid, beacon, :plain)
+      _ = await_packet(:server_story_panel_custom_show, 30_000)
+
+      assert eventually(fn -> length(there(zone, @scheme_place, 31_462)) == 3 end, 5_000)
+      assert length(there(zone, @scheme_place, 31_460)) == 3
+      assert eventually(fn -> length(there(zone, @scheme_place, [31_473, 31_475])) == 3 end, 10_000)
+      # (each from a point of its own, on the far side from the crates)
+      starts = for c <- there(zone, @scheme_place, [31_473, 31_475]), do: c.spawn_position
+      assert length(Enum.uniq(starts)) == 3
+      for start <- starts, do: refute(at?(start, @scheme_place, 35.0))
+
+      {ending, _hit} =
+        fight(zone, guid, @scheme_place, System.monotonic_time(:millisecond) + 60_000, [], MapSet.new(), [31_460, 31_462])
+
+      assert {_event, 9} = ending_reason(ending)
+      assert %{completed: true} = await_mission(1743)
+      assert eventually(fn -> there(zone, @scheme_place, [31_460, 31_462]) == [] end, 2_000)
+      assert script_errors(zone) == []
+    end
+
+    test "1743: a dead Raider leaves the crate where he fell; all three carried off, it is lost and can be begun again" do
+      {zone, guid} = begin_holdout(1743, 9_101_744, @scheme_place, 36)
+      carrier = fn -> Enum.find(there(zone, @scheme_place, 31_473), &(length(there(zone, @scheme_place, 31_462)) < 3 and &1.entity.health > 0)) end
+      assert eventually(fn -> carrier.() != nil end, 25_000)
+      slay(zone, guid, [carrier.()])
+      assert eventually(fn -> length(there(zone, @scheme_place, 31_462)) == 3 end, 3_000)
+
+      # Nobody stops the others (the player only defends himself against the Attackers): they are away with what they carry.
+      assert eventually(
+               fn ->
+                 slay(zone, guid, there(zone, @scheme_place, 31_475))
+                 there(zone, @scheme_place, 31_460) == []
+               end,
+               58_000
+             )
+
+      assert {_event, 2} = ending_reason(await_packet(:server_path_soldier_holdout_end, 5_000))
+      assert eventually(fn -> there(zone, @scheme_place, [31_460, 31_462, 31_473, 31_475]) == [] end, 3_000)
+
+      Instance.path_mission(zone, guid, {:start_holdout, 1743})
+      assert eventually(fn -> length(there(zone, @scheme_place, 31_462)) == 3 end, 5_000)
+      assert script_errors(zone) == []
+    end
+
+    test "Honey Hunters (2079): a Collector takes a barrel past the beacon to the far side and is gone with it" do
+      {zone, _guid} = begin_holdout(2079, 9_102_079, @honey_place, 377, 167)
+      assert eventually(fn -> length(there(zone, @honey_place, 36_926)) == 3 end, 5_000)
+      assert eventually(fn -> length(there(zone, @honey_place, [36_937, 42_703])) >= 2 end, 10_000)
+      for c <- there(zone, @honey_place, [36_937, 42_703]), {_, _, z} = c.spawn_position, do: assert(z < 3550.0)
+
+      assert eventually(
+               fn -> Enum.any?(there(zone, @honey_place, [36_937, 42_703]), fn c -> elem(c.entity.position, 2) > 3595.0 end) end,
+               30_000
+             )
+
+      assert length(there(zone, @honey_place, 36_926)) < 3
+      assert there(zone, @honey_place, 42_729) == []
+      assert script_errors(zone) == []
+    end
+
+    for {mission, place, faction, id} <- [
+          {1572, {5512.66, -459.2, -11971.79}, 166, 9_101_572},
+          {1570, {5642.87, -459.2, -11970.85}, 167, 9_101_570}
+        ] do
+      test "Burrowed Menace (#{mission}): with every burrow killed in time nobody comes out, and it is won without the boss" do
+        place = unquote(Macro.escape(place))
+        {zone, guid} = begin_holdout(unquote(mission), unquote(id), place, 936, unquote(faction))
+        flares = [44_541, 44_534]
+        {ending, hit} = fight(zone, guid, place, System.monotonic_time(:millisecond) + 60_000, [], MapSet.new(), flares)
+        assert {_event, 9} = ending_reason(ending)
+        assert MapSet.to_list(hit) == [{@burrow, 32}]
+        assert %{completed: true} = await_mission(unquote(mission))
+        assert eventually(fn -> there(zone, place, [@burrow | flares]) == [] end, 2_000)
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "1572: a flare goes up, two burrows stand at points of the client's, and a Squirg comes out of the one that is left" do
+      {zone, guid} = begin_holdout(1572, 9_101_573, @silo_place, 936)
+      places = BezgelorData.Paths.holdout(1572).burrows.places
+      assert eventually(fn -> length(there(zone, @silo_place, @burrow)) == 2 end, 10_000)
+      assert [_] = there(zone, @silo_place, 44_541)
+      [killed, left] = there(zone, @silo_place, @burrow)
+      for c <- [killed, left], do: assert(Enum.any?(places, &at?(&1, c.entity.position, 0.1)))
+      slay(zone, guid, [killed])
+
+      squirgs = [44_488, 44_489, 44_490, 44_491, 44_493, 44_508, 44_509]
+      assert eventually(fn -> there(zone, @silo_place, squirgs) != [] end, 5_000)
+      assert [%{spawn_position: out} = squirg] = there(zone, @silo_place, squirgs)
+      assert at?(out, left.entity.position, 0.1)
+      assert there(zone, @silo_place, @burrow) == []
+
+      # (the wave is over with him: three burrows of the next one)
+      slay(zone, guid, [squirg])
+      assert eventually(fn -> length(there(zone, @silo_place, @burrow)) == 3 end, 5_000)
+
+      Instance.path_mission(zone, guid, {:cancel_holdout, 1572})
+      assert eventually(fn -> there(zone, @silo_place, [@burrow, 44_541 | squirgs]) == [] end, 3_000)
+      assert script_errors(zone) == []
+    end
+  end
+
   test "Mercenary Madness (1009): the Exile Warbot comes as an Exile, not as the friend its row makes it (#3920)" do
     place = {-5798.3, -998.95, -68.98}
     {zone, guid} = start(0, 9_101_009, 11, position: place, faction_id: 166, level: 50)

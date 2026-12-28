@@ -30,9 +30,9 @@ defmodule BezgelorWorld.Path.Holdout do
       `maxTimeBetweenWaves`; the others by killing every wave (the next wave
       comes `maxTimeBetweenWaves` after the last, or a pause after a wave is
       cleared (`clear_pause_ms/1`), whichever is sooner), failing when `maxEventTime` runs out. Defend kinds also fail
-      when every defend unit died. WhackAMole and TowerDefense are run as kill
-      waves (their burrows and towers aren't built), and so is a StopTheThieves
-      kind whose items are not known (`thieves?/1`);
+      when every defend unit died. TowerDefense is run as kill
+      waves (its towers aren't built), and so are a WhackAMole kind whose burrows
+      and a StopTheThieves kind whose items are not known (`thieves?/1`);
     * it fails when every participant died or left (#{80} units from the
       holdout's place).
 
@@ -40,7 +40,11 @@ defmodule BezgelorWorld.Path.Holdout do
   item (`pick_item/3`), carries it off and is away with it at his exit; dead, he leaves it where he fell. The window
   counts what is not away. It is lost with the last item (`BezgelorWorld.Scripts.PathHoldout.Thieves`). The recording of
   "Supply Drop" (7443, event 388) shows the thieves, the carrying and the item where one fell, but no item lost: that
-  one who gets away counts as beaten, and that the last item loses it, are ours.
+  one who gets away counts as beaten, and that the last item loses it, are ours. The recording of
+  "Suspect Security Scheme" (1743) has two of three lost, and is won with the last.
+
+  In "Burrowed Menace" (1572, 1570; WhackAMole) the attackers come out of burrows, which can be killed before they open
+  (`BezgelorWorld.Scripts.PathHoldout.Burrows`).
 
   A quest's timed holdout runs its waves as the kill kinds do, the next one `clear_pause_ms` after the last attacker
   dies (or `maxTimeBetweenWaves` after the last wave, whichever is sooner), and once the last has come runs them again
