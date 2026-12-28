@@ -529,6 +529,8 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
     end
 
     test "one of two Soldiers leaves the zone: they get FailLeaveArea, the holdout goes on for the other" do
+      # (the event's 180 s are 3.6 s at this file's scale: a slow machine ran out of them during the wait below)
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
       {zone, guid} = start_fray(9_101_055)
       MemoryStore.reset(9_101_056)
       on_exit(fn -> MemoryStore.reset(9_101_056) end)
