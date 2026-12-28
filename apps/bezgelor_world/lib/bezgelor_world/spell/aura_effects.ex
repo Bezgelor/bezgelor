@@ -375,16 +375,37 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @doc """
   A lasting cooldown reduction is kept only while its aura gates hold.
   SupportEffects still applies the instant change when the aura is gated.
+
+  Any other row with an end (one that sets a cooldown: Rapid Fire's reset of its shared cooldown for 8 s) is held
+  without a `:cooldown_mod`: no cooldown that starts reads it, but it keeps its cast on the holder for its time. The
+  client counts the buff down by its longest row, and lost it with the cast's shorter ones.
   """
   def cooldown_aura(effect, effect_id, t, spell4, caster, modifier) do
     effect = bounded(effect, spell4)
 
-    if handles?(effect) and
+    extra =
+      cond do
+        handles?(effect) -> %{cooldown_mod: modifier}
+        (Map.get(effect, :durationTime) || 0) > 0 -> %{}
+        true -> nil
+      end
+
+    if extra != nil and
          Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), t.unit, caster) and
          caster_persistence_holds?(effect, caster) and
          not BezgelorWorld.Zone.Duels.interferes?(t.unit, caster) do
-      aura(effect, effect_id, spell4, caster, %{cooldown_mod: modifier})
+      aura(effect, effect_id, spell4, caster, extra)
     end
+  end
+
+  @doc """
+  `info`, a ServerSpellGo entry of `effect`, with the TimeRemaining of a lasting row: its duration (`bounded/2`), or
+  -1 when it lasts until removed. An instant row's entry is left without one.
+  """
+  @spec timed(map(), map(), map()) :: map()
+  def timed(info, effect, spell4) do
+    effect = bounded(effect, spell4)
+    if lasting?(effect), do: Map.put(info, :time_remaining, time_of(Map.get(effect, :durationTime))), else: info
   end
 
   @doc """
@@ -1168,9 +1189,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp listed({targets, actions, proxies}, t, index, effect, effect_id, duration_override \\ nil) do
     t = Enum.at(targets, index, t)
     duration = duration_override || Map.get(effect, :durationTime) || 0
-    info = %{entry: effect, effect_unique_id: effect_id, time_remaining: if(duration > 0, do: duration, else: -1)}
+    info = %{entry: effect, effect_unique_id: effect_id, time_remaining: time_of(duration)}
     {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
   end
+
+  defp time_of(duration) when is_integer(duration) and duration > 0, do: duration
+  defp time_of(_duration), do: -1
 
   defp add_action({targets, actions, proxies}, action), do: {targets, actions ++ [action], proxies}
 

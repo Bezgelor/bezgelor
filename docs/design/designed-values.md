@@ -629,7 +629,28 @@ Within each area the most gameplay-relevant entries come first.
   lasting effects on timer creation (0x14046a3d0). Updates to existing timers,
   including after ThresholdClear, carry the final duration.
   The server does not implement the client's separate selector-3 evaluator for
-  global cooldown IDs (0x14046a760). Where:
+  global cooldown IDs (0x14046a760).
+  In ServerSpellGo a row with a duration carries that duration, whatever its
+  mode, and a row with flags 0x2 carries -1 (2026-12-27; before, both carried
+  -1, so the buff had no timer). From the client: it times a buff by the longest
+  entry (`docs/research/2026-12-06-buff-time.md`), and in a retail log the
+  Esper's Empower 57753 is removed 5.001 s after it is applied
+  (WildStar Logs ndkwTW94vGYJ1AzD, fight 20), its rows' 5 s. A timed row that is
+  not kept as a cooldown aura (one that sets a cooldown: surged Rapid Fire's
+  reset of group 212 for 8 s) still holds its cast on the caster for its time,
+  so the buff is not taken off with the cast's shorter rows (Rapid Fire's Fluff,
+  1 s). Derived: the client drops the cast's buff with the removal message, and
+  the opening tap of an unsurged Rapid Fire has a SpellForceRemove of the surged
+  taps' group 708 (35356's row 227672, 51391 to 51398), which has nothing to
+  remove after 1 s; that retail showed the 8 s was not seen. An instant row beside
+  a buff carries the buff's time, for 0 takes the buff off in the client. The
+  client keeps any row whose entry has a time, an instant one too (0x14046b812
+  reads the effect object's time, +0xbc), and applies it to matching cooldowns
+  that start in that time, which the server does not. Ability charges are spared:
+  a recharge starts from the table time and Cooldown Reduction alone (0x1405a6e13,
+  0x1405a7144), so Neutralize's 2 s (231055) come off Punish's running recharge
+  only. Known difference: a second Neutralize within 8 s should take 4 s there in
+  the client (docs/research/2026-12-06-buff-time.md). Where:
   `spell/cooldown_modifier.ex`, `spell/caster.ex` `modify_cooldowns/4`. Status:
   from the client (modes, selectors 0-2), derived (selector 3's columns).
 - **Shared cooldowns** start a separate timer for each Spell4
