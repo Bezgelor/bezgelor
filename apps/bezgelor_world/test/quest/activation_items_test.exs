@@ -387,6 +387,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
              SpellPacketDecode.go(payload).targets
 
     assert Bitwise.band(flags, 0x04) == 0x04
+
     # It burns on (`Quest.BurnedUnits`): in a retail recording each shack stands to the hand-in and after (#1595).
     refute_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 3_000
   end
