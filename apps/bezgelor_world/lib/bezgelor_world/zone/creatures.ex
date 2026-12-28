@@ -516,6 +516,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # 33884 "Exit Teleporter - Ellevar - T2E3 - Q6882 Obj2 - Active Prop", the one Platform among the captures that
   # `objective_teleports.json` names as an exit. Unspawned, the pad would neither light nor move anyone.
   @exit_pads [33_884]
+  # A Platform unit that the client sets down on what is under it, as it does a creature: the captured height of the
+  # interrogation table of "The Truth Comes Out" (25328, quest 3753) is inside the map's own trestle, and a recording
+  # of the quest shows it standing on the trestle's planks, with the prisoner on it.
+  @settled_platforms [25_328]
   # Platform units that stand still, with no path and no map prop of their own: where the capture has it, the Eldan
   # platform in the chamber behind the glass of Exo-Lab 79's Broodlab (33300), which the Terminite Queen of
   # "Terminated!" (5696) stands on in a recording of the quest; and the Dominion Holotable under Varonia Cazalon's
@@ -577,6 +581,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp plain(s) do
     cond do
       crafting_station?(s) -> Map.put(s, :plain, true)
+      Map.get(s, :entity_type) == @platform and s.creature_id in @settled_platforms -> Map.put(s, :plain, true)
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
       placed_platform?(s) -> Map.merge(s, %{plain: true, keep_height: true})
       quest_door?(s) -> Map.put(s, :door_open, true)
@@ -607,7 +612,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp placed_platform?(%{entity_type: @platform, creature_id: id}),
     do:
       id in @open_state_props or id in @exit_pads or id in @standing_platforms or
-        match?({:ok, _}, Store.get_speed_pad(id))
+        id in @settled_platforms or match?({:ok, _}, Store.get_speed_pad(id))
 
   defp placed_platform?(_), do: false
 

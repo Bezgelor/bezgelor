@@ -369,6 +369,12 @@ CORRECTED_PLACES = {
                         "on the step's marker (WorldLocation2 21653), where a recording has the fire after the hand-in: the "
                         "camera of two of its frames, solved from the map's props in view, puts it there and not on one of "
                         "the three huts round it"),
+    # "The Truth Comes Out" (3753; GitHub #1461): Prisoner Rodaeus lies on his interrogation table, a captured Platform
+    # unit (25328, `@settled_platforms` of `Zone.Creatures`), which the client sets down on the map's own trestle.
+    (22, 25337, 3753): ((-2476.168, -925.352, -1845.891),
+                        "on the plate of the interrogation table (25328), 0.974 m over the planks it stands on (-926.326), "
+                        "as two recordings of the quest show him, turned as the marker is; Jabbithole's users saw him at "
+                        "(-2476, -925, -1845)", 1.570796),
     # "Power Struggle" (4826) and "Closing the Circuit" (4825; GitHub #3602): Belle's two scanbots side by side.
     (51, 23448, 4826): ((4837.9, -1071.215, -4219.6), BOTS_SEEN % 7692, 0.6, 'reference'),
     (51, 23449, 4825): ((4835.1, -1071.215, -4218.4), BOTS_SEEN % 7647, -0.15, 'reference'),
@@ -801,8 +807,9 @@ PATROLS = {
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
 # pair drop to the floor while the other stayed at its height. Gizmo's parts (`UNITS_OF_DIRECTION`) would lie at the foot
-# of their rocks.
-KEEP_HEIGHT = {(51, 35249, 5261), (51, 16838, 5500), (1061, 70247, 9958), (1061, 70248, 9958), (1061, 70249, 9958)}
+# of their rocks. Prisoner Rodaeus would lie under his table for a client that is sent him before it (GitHub #1461).
+KEEP_HEIGHT = {(51, 35249, 5261), (51, 16838, 5500), (1061, 70247, 9958), (1061, 70248, 9958), (1061, 70249, 9958),
+               (22, 25337, 3753)}
 # Units of CORRECTED_PLACES bound to a prop of the client's map (`active_prop_id`, the prop's id): the client draws the
 # unit in place of that prop (BezgelorWorld.PropBindings). The correction gives the prop's own place and turn, so the unit
 # is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it).
@@ -966,7 +973,9 @@ MAX_CHECKLIST_UNITS = 32
 # A unit that counts for several of its objective: objective -> how many (`BezgelorWorld.Quest.ObjectiveRules.pieces/1`).
 # "Leave No Man Behind" (4799): each Fence Control Panel opens a pen of four captives and three do the step of ten, as a
 # recording of the retail quest shows; the capture has all six panels.
-COUNTED_PER_UNIT = {6692: 4}
+# "The Truth Comes Out" (3753): the one Prisoner Rodaeus on the interrogation table is used until the count of nine is
+# full (`BezgelorWorld.Scripts.TruthComesOut`), as two recordings of the retail quest show.
+COUNTED_PER_UNIT = {6692: 4, 4822: 9}
 
 
 def spawn_target(o, count):

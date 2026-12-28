@@ -6995,6 +6995,32 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     which it does not fight; both are seen by everybody. The sentry gives no loot and no experience.
   Where: `Scripts.LeaveNoManBehind`, `ObjectiveRules.pieces/1`, `COUNTED_PER_UNIT` of `tools/designed_spawns/generate.py`.
   Status: reference (what the recording and the tables show), guess (the designed values).
+- **The prisoner of The Truth Comes Out** (2026-12-28, #1461): how Prisoner Rodaeus (Creature2 25337) is interrogated in
+  the Hycrest Interrogation Center of Auroria ("The Truth Comes Out", 3753, Dominion) is read off two recordings of the
+  retail quest, both of 2016: [A](https://www.youtube.com/watch?v=qeV2-fD3NKg&t=768) and
+  [B](https://www.youtube.com/watch?v=Z-XjymdF_6k&t=810). Before, nine of him stood round the table, one for each of the
+  step's count; a use counted one and took that one away, and a failed use counted nothing.
+  - From the recordings: one prisoner lies on the interrogation table, and he lies there after every use, with the step
+    done and at the hand-in. The client's metronome, passed, counts three of the nine (six uses: 11 % to 44 %, 77 % and
+    done in A; 0 % to 33 %, 66 % and done in B); failed, it counts one (A at 12:55, 0 % to 11 %). The prisoner's line
+    comes with the use that brings the tally to three (214919), to six (214945) and to nine (507434); the failed use,
+    which brought it to one, had none. Governor Aluviel (25394) says a line at a use, read for six of the seven, not in
+    the same order in A and B. Only 507434 is in the chat as well as over his head.
+  - From the client's tables: his place, WorldLocation2 18851, the only one the step's QuestDirection 434 names, and his
+    facing, which is the row's; the metronome (ClientSideInteraction 225 of Spell4 31121).
+  - From the capture: the table he lies on (Creature2 25328, "Q3753 - Interrogation Table"), a Platform unit without a
+    path, which the zone did not spawn. Its captured height, 0.94 m under the planks of the map's own trestle, is not
+    where the recordings show it, on those planks. It is sent without a kept height (`@settled_platforms` of
+    `Zone.Creatures`), and the client sets it down there.
+  - Derived: his height, -925.352, the planks' (-926.326) and the 0.974 m of the table's model. Jabbithole's users saw
+    him at (-2476, -925, -1845). It is kept: a client that is sent him before the table sets him down under it.
+  - Designed: that the Governor's line is drawn by chance from five (214759 to 214762, 214764): the recordings show
+    214760, 214761 and 214764, and the other two stand beside them in the client's text table; that a closed window
+    counts nothing; that everybody near sees the lines.
+  - Not used: three lines of the prisoner (214929, 214938, 214943) that no recording shows.
+  Where: `Scripts.TruthComesOut`, `Zone.Creatures`, and `COUNTED_PER_UNIT`, `CORRECTED_PLACES` and `KEEP_HEIGHT` of
+  `tools/designed_spawns/generate.py`. Status: reference (what the recordings, the capture and the tables show), derived
+  (his height), guess (the designed values).
 - **Who is freed in An Eight-Legged Heel-Turn** (2026-12-23, #3060): Kit Brinny (56244), who takes "An Eight-Legged
   Heel-Turn" (9188, The Defile) in, stood in no world, so the quest could not be handed in. Corrigan Doon (56098), who
   takes the Dominion's twin 9191 in, stood in the den for everybody, freed or not.
