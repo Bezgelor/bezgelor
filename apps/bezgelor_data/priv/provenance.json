@@ -439,6 +439,11 @@
    "provenance": "reference",
    "basis": "Emotes, weights and gaps per creature reported by a contributor (quanticascience) as counted from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and numbers only."
   },
+  "creature_gestures.json": {
+   "area": "Open world and spawns: Creature ambient emotes",
+   "provenance": "guess",
+   "basis": "Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave) for 665 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json (tools/ambient_gestures/generate.py). Our choice, not a record of what they did on retail: each has the weights and the gap of the recorded people of its name, else of its role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of its race did. Who guards or fights has none. The bounds of the gap (8 to 30 s) and the range (80 m) are ours. Ids and numbers only."
+  },
   "creature_visual_effects.json": {
    "area": "Open world and spawns: Creature visual effects",
    "provenance": "reference",

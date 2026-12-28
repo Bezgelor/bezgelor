@@ -490,7 +490,10 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     wilds: cs
   } do
     %{entity: %{guid: guid}, spawn_position: home} =
-      Enum.find(wanderers(cs), &AmbientEmotes.get(&1.entity.creature_id))
+      Enum.find(wanderers(cs), fn c ->
+        entry = AmbientEmotes.get(c.entity.creature_id)
+        entry && not Map.has_key?(entry, :within)
+      end)
 
     CreatureViewers.add(guid, self())
     on_exit(fn -> CreatureViewers.remove_all(self()) end)

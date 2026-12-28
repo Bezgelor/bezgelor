@@ -51,7 +51,9 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
   # `camps` creatures in clusters of 5 around a centre, with patrollers, wanderers, walkers, scripted units, hazards,
   # sparring pairs and ambient emoters among them; the rest stand.
   defp build(camps, rs) do
-    emote_ids = BezgelorData.AmbientEmotes.all() |> Map.keys() |> Enum.sort() |> Enum.take(6)
+    # three recorded ones and three people with gestures of our choice (`within`)
+    {ours, recorded} = BezgelorData.AmbientEmotes.all() |> Enum.sort() |> Enum.split_with(&match?({_, %{within: _}}, &1))
+    emote_ids = for {id, _} <- Enum.take(recorded, 3) ++ Enum.take(ours, 3), do: id
     hazard_ids = Hazards.all() |> Map.keys() |> Enum.sort()
 
     Enum.reduce(1..camps, {Creatures.new(@world), rs, []}, fn i, {cs, rs, centres} ->
