@@ -75738,7 +75738,7 @@
     -6093.0
    ],
    "rotation": [
-    0.0,
+    3.1416,
     0.0,
     0.0
    ],
@@ -75750,7 +75750,7 @@
    "respawn_time_ms": 0,
    "quest_id": 6181,
    "role": "receiver",
-   "basis": "quest 6181 receiver location (WorldLocation2 21577)",
+   "basis": "quest 6181 receiver location (WorldLocation2 21577); corrected by hand: facing south, as Kirsti's recording shows him (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=246)",
    "provenance": "derived"
   },
   {
@@ -79693,6 +79693,18 @@
    "role": "giver",
    "quest_id": 6005,
    "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (26654) within 5 m of where a rule placed it"
+  },
+  {
+   "creature_id": 27759,
+   "role": "activate",
+   "quest_id": 6181,
+   "reason": "objective 9467 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 27759,
+   "role": "activate",
+   "quest_id": 6518,
+   "reason": "objective 10116 has no map marker in a world the server spawns"
   },
   {
    "creature_id": 28944,

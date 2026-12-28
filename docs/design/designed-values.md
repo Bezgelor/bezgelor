@@ -250,6 +250,12 @@ Within each area the most gameplay-relevant entries come first.
   NF starts a second cast. Where: `spell/caster.ex` `check_not_casting/5`,
   `spell/cast_method.ex` `repress_belongs_to_cast?/1`. Status: designed
   (client check read; window unread).
+- **A second press of a spell with a cooldown of its own is refused while the first has still to execute** (CastResult
+  SpellCooldown). The cooldown starts with the execution, so two presses that reach the zone together were two casts
+  of a spell that no global cooldown holds back (the rocket of 6181, Spell4 32565). Not for a spell with charges or
+  threshold rows, nor for one whose own window is open, nor for a cast the player did not press. Basis: no recording
+  shows two such presses, and what retail's server answered is not known. Where: `spell/caster.ex`
+  `cooldown_to_come?/3`. Status: designed.
 - **A held class ability key is pressed again by the server: first after
   250 ms, then every 100 ms**, until the key's release, the player turning
   a casting option off (below), riding (a mount, a
@@ -28479,6 +28485,40 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     movement or the player's own steering ends the flight on the next island is not known from the tables.
   - **Trigger.** 2.5 m round the rune (a guess): the runes of one island stand 10 to 17 m apart and 5 to 8 m from its middle.
   - In-game check: `/c teleport coordinates 2466.7 -726.3 -3274.6 51`, run along a rune's arrow and over the rune.
+
+## Light the Sky: the chase after Vicious Vlogg (6181 and 6518, 2026-12-28)
+
+Sources, four recordings of the live game: A, MMORPG Life (2014-07-21), https://www.youtube.com/watch?v=1cH0q-cNA1I ; B, smiley
+(uploaded 2021), https://www.youtube.com/watch?v=hQAoL32hfV0&t=853 ; C, Kaos Sverige (2015-02-26),
+https://www.youtube.com/watch?v=utqLhp-9PjI&t=457 ; D, Kirsti (2015-02-22),
+https://www.youtube.com/watch?v=BLIwDKDgPAk&t=96 . Times count from the accept (B 14:37.3, C 7:42.5), read at 2 to 10 frames a second.
+Where: `BezgelorWorld.Scripts.LightTheSky`, `tools/vehicle_routes/generate.py` (`RECORDED_IN_AIR`), `Zone.Mounts` `@vehicle_bars`,
+`tools/spawn_importer/jabbithole_spawns.py` (`WRONG_ROWS`). Test: `test/quest/light_the_sky_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| How the flight begins | with the accept, in the air, no take-off; the ship that gives the quest goes from the player's view | `reference` | B and C: 0.2 to 0.4 s after the accept the player sits in the ship over the field, and the giver is gone |
+| The rider's way | Spline2 7892 at 55 m/s, 83 s | `derived` | The spline is 4,593 m long; in B the ship is over the landing place 82.3 s after it set off, in C after about 82 s |
+| The end | the rider is off 0.5 s after the end of the spline, which is 7.8 m over the ground, and the ship is gone with them; Spigo's call 1.3 s later | `derived` | B: the ship stands over the place from about 82.5 s on, its rider is off it at 84.0, the call comes at 85.3; the half second is what the spline at 55 m/s leaves up to 84.0 |
+| Vlogg's way | Spline2 7893 from its first travelled node, 187 m ahead: 59.5 m/s for 1.4 s, 51.0 to 31.3 s, 59.9 to 33.0 s, 68.0 to 38.6 s, then 51.1, 81.7 s in all | `derived` | The nodes' own times have him at 60 m/s, and at 80 over the open field; an add-on in C writes his distance (187 m at 1.7 s, 157 at 11.7, 172 at 24.7, 151 at 33.7, 208 at 40.7), which those times fit when they are slowed by a sixth: twelve readings within 8 m in the mean. So he is never over 215 m away, the rocket's range |
+| The weapon | ActionBarShortcutSet 259, Spell4 32565, in the vehicle bar | `reference` | All show the one button; the spell's description names the quest |
+| What counts | each rocket that reaches the ship, whatever its damage | `derived` | The spell's first effect is a RavelSignal to the target, a server script's; the per cents of all four rise by one step for each explosion |
+| When it reaches it | the distance at the shot over 90 m/s | `derived` | Spell4Missile 32565 |
+| Vlogg's lines | at the 1st, 3rd, 5th and 6th hit | `reference` | All four |
+| The ship's health | real damage, never under 1 | `reference` | B: 14.2k, 9.2k ... 1 of 18.9k, and hit on after that |
+| The rocket on its way | ServerSpellGo's MissileInfo with the distance over 90 m/s; the ship's health falls as it arrives | `derived` | Both client missiles of 32565 (3933, 3938) have no speed, the spell has; its Damage row has flag 0x1, timed by the missile. In the client no rocket is drawn without a MissileInfo, and with one two leave the wings, as in C at 0:39.7. Only for the bar of a vehicle its rider sits in (`Spell.Missile.vehicle_speed/2`). The ground between the two ships does not stop a rocket, neither at the press nor as it lands: every one homes in on the recordings, and C fires one 2.8 s after the accept, where by the splines and the client's height maps the ground lies between them |
+| Vlogg's ship is tagged for nobody | no ServerUnitAware and no ServerUnitTagOwner at the first hit (`undying: true`, `Zone.Loot`) | designed | Sent at the first hit, they ended the arrow over the ship in the client and held back the windows with Vlogg's lines for 25 s |
+| Its fire | VisualEffect 14006, 14010, 14012 and 14013 on the ship from the 4th hit on, until it is gone | `guess` | It burns from the 4th hit in B and D, the 3rd in C and the 6th in A, with 7k, 1 and 15k health left in C, B and A: no rule fits all four. No table names the effect: these flames and this smoke sit on the points of the ship's model, no spell uses them, and their ids lie beside those of the rocket's crosshair (14238) and the arrow over the ship (14249); chosen by their look beside B and D |
+| Vlogg's take-off before the quest | Spline2 7889 by its nodes' own times, as "On the Run" (6180, 6517) is done | `reference` | C, 5 s before the accept |
+| The wreck | Creature2 28470, standing for the wreck of the client's map (`active_prop_id` 5649294) at (3972.1, -746.57, -6108.08) | `derived` | The blue wreck of B (video 14:14) and D is a prop of the client's map 1421 (`PRP_Ship_SmugglerFighterCrashed`), always there and without smoke. Bound to it, the unit is drawn as that prop and brings the smoke of its Creature2ActionSet 775; unbound it is a second, rust brown ship. Its visibility is the client's Prerequisite 10463 |
+| Vlogg beside the wreck | Emotes row 99 (State_Wounded_Ground_02), held; facing south | `derived` | B and D show him on his hands and knees there, before and during the talk; D's camera looks west, his head to the left. Of the rows that lie, kneel or sit (20, 40, 51, 59, 98 to 102, 138, 184 to 187) only this one looks so on him in the client. No capture has the StandState he is sent with |
+| Who sees Vlogg's ship | its rider alone; two riders have one each | designed | No recording has a second rider. The rider's own ship is seen by everybody |
+| When Vlogg himself is there | from the last hit on until "Bringing Back the Bounty" (6182, 6472) is taken | `derived` | His own gate (Prerequisite 10301), less its condition on the faction |
+| Who sees the giver go | the rider alone; it stays away while the step is done and the quest held | designed | After the flight B and C show two ships where three stood |
+| A flight with fewer than six hits | the end as above, the hits kept; talking to the giver starts another | designed | On no recording. The client has the player's answer to the unfinished quest at that ship (texts 542781 and 543040) |
+| Where taking the quest boards | within 30 m of the ship that gives it | designed | Who gets it from a friend elsewhere boards at the ship |
+| Where Vlogg's take-off is seen from | within 65 m of that ship as 6180 or 6517 is done | designed | Their last step counts within 44 m of its marker, which is 15 m from the ship |
+| A logout on the way | the player wakes where the flight ends, on the ground | designed | As on every quest vehicle's route |
 
 ## What Goes Up...: the leap from Scourwind Peak (7414, 2026-12-26)
 

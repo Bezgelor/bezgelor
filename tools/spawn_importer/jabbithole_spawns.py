@@ -823,6 +823,11 @@ WRONG_ROWS = [
     (2997, 36403, None, None, "\"Daily Rations - Holdout\": the crates the same defences bring"),
     (2997, 36379, None, None, "\"Q7488_SurgeBeacon\": the beacon a player has placed (BezgelorWorld.Scripts.SurgeBeacons); a "
                               "recording shows none on either overlook before the use"),
+    (1421, 27759, None, None, "\"Vicious Vlogg's Ship\" of 6181 and 6518: the archive saw it in flight, along the client's "
+                              "Spline2 7889 and 7893, up to 330 m over the ground; it flies for each player who chases it "
+                              "(BezgelorWorld.Scripts.LightTheSky)"),
+    (1421, 28239, None, (-6200.0, -6050.0), "the ship that gives 6181 and 6518: these eight sightings lie in the air "
+     "along Spline2 7888; recordings (see BezgelorWorld.Scripts.LightTheSky) show one, on the ground at the ninth"),
     (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
                               "markers, where the archive saw them; 53480 is the Thayd sim core's"),
 ]

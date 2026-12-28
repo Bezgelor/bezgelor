@@ -101,6 +101,7 @@ defmodule BezgelorWorld.Zone.Loot do
     l = loot(state)
 
     with false <- Map.has_key?(l.tags, creature_guid),
+         false <- undying?(state, creature_guid),
          true <- EntityId.player?(attacker_guid),
          %{character: %{id: cid}} <- state.player_info[attacker_guid] do
       group_id = Groups.group_id(cid) || 0
@@ -114,6 +115,10 @@ defmodule BezgelorWorld.Zone.Loot do
       _ -> state
     end
   end
+
+  # A unit no hit kills (a script spawned it with `undying: true`) is nobody's to loot. ServerUnitAware would also end the
+  # effects the client plays from its birth on (the arrow over Vicious Vlogg's ship, 6181).
+  defp undying?(state, guid), do: match?(%{spawn_def: %{undying: true}}, Map.get(state.zone_creatures.creatures, guid))
 
   # Sent to whoever sees the creature at its first hit, once, before its tag owner, as retail captures
   # show (ServerUnitAware).

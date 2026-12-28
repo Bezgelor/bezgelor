@@ -64,6 +64,8 @@ defmodule BezgelorWorld.Script.Actions do
       instance, though they are a boss's adds: `BezgelorWorld.Zone.Loot.add_experience/2`), `training_dummy: true` (it is only hit: it never fights back, turns or gives
       anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`),
       `keeps_wounds: true` (it runs home from a fight without being healed there),
+      `undying: true` (it takes hits as any other unit and keeps the last point of its health: the ship of
+      `BezgelorWorld.Scripts.LightTheSky`),
       `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
       end), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
       creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's

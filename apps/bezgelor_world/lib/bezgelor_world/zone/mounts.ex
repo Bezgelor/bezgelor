@@ -102,6 +102,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   # Set 249 holds one button, Spell4 31757 "Q5835 - Plushie Cannon", the `data` of "Use the Protostar
   # B.L.I.M.P. ... to airdrop promotional plushies" (QuestObjective 8930): the blimp 26359's, whose rider
   # is a passenger on its tour (`info.taxi`; "Creative Marketing: the blimp's plushie cannon").
+  # Set 259 holds one button, Spell4 32565 "Rocket Missile - Q6181", that of the starship 27757 on its flight ("Light the
+  # Sky", 6181 and 6518; `BezgelorWorld.Scripts.LightTheSky`). Recordings show the bar.
   # Sets 265 and 271 are the bars of the two projectionbots (`BezgelorWorld.Quest.RemoteProbes`): set 265 holds the
   # spells tagged Q6346 (Clone 32888, Detonate 32900) and set 271 the one tagged Q6440 (33665), each with "Sever
   # Connection" (77161), whose tooltip names the probe; the vehicles 28230 and 29059 carry the same quest tags, and a
@@ -119,7 +121,7 @@ defmodule BezgelorWorld.Zone.Mounts do
   # 43699 "W1627 - Speeder - Rail Gun", which are the weapons the Creature2 rows are named for.
   # Hycrest's Securitybot ("Clearance", public event 429) 48438: sets 440 and 1572 are alike, and the only ones with
   # Spell4 46792 "Security Clearance - PE429 Merciful 4", the scan (which of the two: guess).
-  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 54_444 => 469, 52_717 => 469, 32_249 => 311, 43_809 => 398, 43_810 => 399, 24_340 => 217, 46_129 => 217}
+  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 54_444 => 469, 52_717 => 469, 32_249 => 311, 43_809 => 398, 43_810 => 399, 24_340 => 217, 46_129 => 217, 27_757 => 259}
 
   # Vehicles whose pilot idle creatures leave alone until the ride ends. The Securitybot's own spell does it:
   # "Piloting Security Bot" 49814, an AggroImmune (77) row until removed. The projectionbots have no such spell: a
@@ -153,6 +155,10 @@ defmodule BezgelorWorld.Zone.Mounts do
   # the height a recording shows (docs/design/designed-values.md, "Psi-pository drones (9062, 9121)"). The client counts the
   # pilot's own GravityMultiplier as well as the vehicle's (WildStar64 0x1403a4658).
   @flying_vehicles %{54_444 => 55_659, 52_717 => 55_659}
+
+  # Taxis with a bar whose rider is not seen: the starship of "Light the Sky". The client looks for the points a rocket
+  # leaves from (Spell4ClientMissile) on the unit the packets name.
+  @closed_taxis [27_757]
 
   @type mount :: %{
           guid: non_neg_integer(),
@@ -312,6 +318,16 @@ defmodule BezgelorWorld.Zone.Mounts do
   """
   @spec shown_spells(map() | nil) :: [non_neg_integer()] | nil
   def shown_spells(mount), do: with(spells when is_list(spells) <- vehicle_spells(mount), do: spells -- @moved_to_vehicle)
+
+  @doc """
+  What the client is to play on the ride of a player (its `info`) and not on them: `{the vehicle's guid, spells}`, or nil.
+  A taxi has it too when its rider sits unseen in it (`@closed_taxis`): the rockets of a starship leave from its wings.
+  """
+  @spec shown_as(map() | nil) :: {non_neg_integer(), [non_neg_integer()]} | nil
+  def shown_as(%{taxi: %{guid: guid, creature_id: creature_id} = taxi}) when creature_id in @closed_taxis, do: {guid, bar_spells(taxi)}
+
+  def shown_as(info),
+    do: with(spells when is_list(spells) <- shown_spells(info[:mount]), do: {info.mount.guid, spells})
 
   # The spells of a vehicle whose pilot is not seen, or nil.
   defp vehicle_spells(%{creature_id: creature_id} = mount) when is_map_key(@fighting_vehicles, creature_id),

@@ -3189,6 +3189,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             _ -> &1
           end
         )
+        # `undying`: hit as any other unit, and never killed (`Zone.Creatures`).
+        |> then(&if(opts[:undying], do: Map.put(&1, :undying, true), else: &1))
         # `only_for`: the player the unit is for, shown to no one else (`CreatureView.shown_to?/2`).
         |> then(&if(opts[:only_for], do: Map.put(&1, :only_for, opts[:only_for]), else: &1))
         |> then(&if(overrides == [], do: &1, else: Map.put(&1, :stat_overrides, overrides)))
