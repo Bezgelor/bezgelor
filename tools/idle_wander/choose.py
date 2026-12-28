@@ -28,7 +28,10 @@ PROPS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_w
 SCRIPTS = os.path.join(captured.ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'scripts')
 OPEN_WORLDS = (22, 51, 426, 870, 990, 1061, 1387)     # World.tbl type 0, flags 0, with captured units
 # Places that came later, each asked by itself after all others (`elsewhere`), so that nobody else's walk changes.
+FARSIDE = 1421
+SIGHTED_WORLDS = (FARSIDE,)       # open worlds without a capture (captured.SIGHTED)
 STATION = 3460      # the station a new character may start at: an instance, whose few creatures were captured
+SHUT = frozenset({FARSIDE})       # where a door leads out into a place without air, no walk goes through one (generate.py)
 
 MOVED = 0.35        # a kind of which less than this share was seen at home moved
 STOOD = 0.80        # one of which so much was seen at home stood; between the two the share that moved walks
@@ -204,7 +207,17 @@ LATE_STANDS = frozenset({
     30600, 20996,               # who lies in ambush, a robot that is gone when its fight is over
     17638, 17640, 17642, 17643, 17644, 17659, 17720, 17729, 17747, 17760, 17779, 17780, 17781,      # the bullies who stand about in a town
     *range(23522, 23527),       # the cowards (they cower)
-    53464, 22128})              # two whom the client has do something
+    53464, 22128,               # two whom the client has do something
+    # On Farside. Where nobody was captured there are no emotes to tell who is busy, and a sighting may be of something that only came for a
+    # moment:
+    32538, 28423,               # an asteroid, an invisible unit that announces a battle suit
+    50149, 50803,               # a hologram of Commander Durek, an officer of a dungeon's scene
+    52234, 52554, 63262, 46321,     # what a spell or a creature calls (Fusing Fraz, Flamekin, Picket Automaton, Eldan Probe Construct)
+    32100, 40001, 38713, 14515,     # a quest's follower, two that charge in a holdout, a robot of a holdout's room
+    54730, 54649, 44518,        # one who drills, those who cut up scrap, those who work a flame thrower
+    54639, 54657, 54654,        # a drill sergeant, two in a talk
+    43657, 43631, 43630, 43656, 45222,      # what settlers build brings them, a beach bum
+    44467, 44167, 38250})       # the damaged constructs that play one loop, the sunbathing longtooths, a boulderback (they lie dug in)
 FIGURES = {CLOSE: {'home': OURS_HOME, 'units': 0, 'radius': CLOSE_BY}, NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
            FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
@@ -662,7 +675,7 @@ class Rules:
 
     @staticmethod
     def late(unit):
-        """Is it of a place that came later: placed by hand, or at the starting station?"""
+        """Is it of a place that came later: seen by players only, placed by hand, or at the starting station?"""
         return bool(unit.get('blind') or unit.get('for') or unit.get('counted'))
 
     def may(self, unit, person=False):
@@ -1149,7 +1162,7 @@ def stuck():
 def later(table):
     """(what they are, the units to ask about, everything there) of the places that came later, in their order."""
     there, placed = collections.defaultdict(list), collections.defaultdict(list)
-    for u in captured.units(table, {*OPEN_WORLDS, STATION}):
+    for u in captured.units(table, {*OPEN_WORLDS, *SIGHTED_WORLDS, STATION}):
         there[u['world']].append(u)
     for u in captured.placed(table):
         placed[u['world']].append(u)
@@ -1159,6 +1172,8 @@ def later(table):
         ours = [u for u in placed[world] if not u['type'] and u['for'] == 'kill']
         if ours:
             yield 'of world %d, placed by hand' % world, ours, there[world] + placed[world]
+    for world in SIGHTED_WORLDS:
+        yield 'of world %d, which players\' sightings placed' % world, [u for u in there[world] if not u['type']], there[world]
 
 
 def chosen():
