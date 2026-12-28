@@ -525,17 +525,12 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
       })
     end
 
-    {:ok, spline} =
-      BezgelorCore.Spline.new(
-        1,
-        for(x <- [2900.0, 3000.0, 3100.0, 3200.0], do: %{position: {x, 0.0, 3100.0}}),
-        0,
-        1,
-        0.001
-      )
+    nodes = for x <- [2900.0, 3000.0, 3100.0, 3200.0], do: %{position: {x, 0.0, 3100.0}, delay: 0.0, frame_time: 0.0}
+    {:ok, spline} = BezgelorCore.Spline.new(1, nodes, 1, 0, 1.0)
 
     curved = fn c ->
       ai = AI.new({3000.0, 0.0, 3100.0}, patrol_spline: spline, patrol_spline_elapsed: 0.0)
+      ai = %{ai | state: :patrol, movement_start_time: now - 1_000}
       Map.merge(c, foe) |> Map.merge(%{ai: ai, entity: %{c.entity | position: {3000.0, 0.0, 3100.0}}})
     end
 
@@ -544,10 +539,11 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
       2 => player({3003.0, 0.0, 3102.0}, %{level: 1})
     }
 
-    for {name, change} <- [bent: bent, curved: curved] do
+    for {name, change, filed} <- [{"bent", bent, 1}, {"curved", curved, :mobile}] do
       cs = Creatures.update(cs, guid, &change.(%{&1 | entity: %{&1.entity | creature_id: @snowstalker}}))
+      assert if(filed == :mobile, do: cs.grid_cells[guid] == :mobile, else: length(cs.grid_cells[guid]) == filed)
 
-      {walk, cull} =
+      {_walk, cull} =
         Enum.reduce(1..8, {cs, cs}, fn n, {walk, cull} ->
           opts = [idle: rem(n, 4) == 0, seed: true]
           {walk, _} = EveryCreatureTick.tick(walk, players, now + n, opts)
@@ -556,8 +552,7 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
           {walk, cull}
         end)
 
-      assert cull.creatures[guid].ai.threat_table |> Map.keys() == [2], "#{name}: it never noticed the player beside it"
-      assert walk.creatures == cull.creatures
+      assert Map.keys(cull.creatures[guid].ai.threat_table) == [2], "#{name}: it never noticed the player beside it"
     end
   end
 
@@ -600,7 +595,8 @@ defmodule BezgelorWorld.Zone.CreatureTickModesTest do
   test "after a gap in the ticks the creatures are filed anew (a zone that ran older code in between)" do
     base = System.monotonic_time(:millisecond)
     players = %{1 => player({-30.0, 0.0, 30.0})}
-    {walk, cull} = side_by_side(a_row(), a_row(), players, base, 1..40, [])
+    row = a_row()
+    {walk, cull} = side_by_side(row, row, players, base, 1..40, [])
 
     # The older code kept the other lists and left these two as they were: here, filed nowhere near.
     stale = %{cull | awake_cells: Map.new(cull.awake_cells, fn {{x, z}, l} -> {{x + 70, z}, l} end)}

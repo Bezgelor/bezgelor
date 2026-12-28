@@ -72,7 +72,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   # `awake_cells` files the autonomous ones by the cell they are awake or asleep by (`CreatureActivity`), cell =>
   # %{guid => whether it acts between two idle ticks too (`acts_between?/1`)}, and `awake_cell` is each one's
   # {cell, that}. The tick takes the cells round the players and leaves the others alone. `awake_at` is the clock of
-  # the last tick: after a gap (`ensure_awake/2`) the two are filed anew.
+  # the last tick with players: after a gap (`ensure_awake/3`) the two are filed anew.
   #
   # `wanderers` is the idle creatures that walk about, by the cell of their home, with the time each may walk next
   # (`CreatureWander.file/3`), kept by put/2 and drop/2.
@@ -108,8 +108,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # looks at every autonomous creature.
   @awake_range 200.0
   @awake_cell @awake_range / 2
-  # A zone ticks four times a second. One that has not for this long (ms) may have run code that did not keep
-  # `awake_cells` in the meantime (a version put back by a hot load).
+  # A zone with players uses `awake_cells` four times a second. One that has not for this long (ms) may have run code
+  # that did not keep them in the meantime (a version put back by a hot load).
   @awake_gap_ms 10_000
   # The aggro reach of a creature that is not fighting yet: `CreatureCombat` notices a player at 15 m at most, and
   # the prefilter adds the player's hit radius and 2 m (`aggro_candidates/4`).
@@ -2701,7 +2701,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   """
   @spec tick(t(), map(), integer(), keyword()) :: {t(), [{non_neg_integer(), map()}]}
   def tick(%__MODULE__{} = cs, players, now, opts \\ []) do
-    cs = cs |> ensure_indexes() |> ensure_awake(now)
+    cs = cs |> ensure_indexes() |> ensure_awake(now, map_size(players) > 0)
     ctx = with_near(cs, players |> tick_ctx(opts) |> Map.put(:fighters, fight_counts(cs)))
 
     # Creatures are ticked in ascending guid order (`candidates/2`): a creature's turn can read another's current
@@ -2851,12 +2851,17 @@ defmodule BezgelorWorld.Zone.Creatures do
       else: reindex(%{cs | grid: %{}})
   end
 
-  # `awake_cells` made from the autonomous creatures when the struct has none or its last tick is too long ago.
-  defp ensure_awake(%{awake_cells: cells, awake_cell: filed, awake_at: at} = cs, now)
+  # `awake_cells` made from the autonomous creatures when the struct has none or its last tick with players is too long
+  # ago. A tick without players does not read them and leaves the struct as it is.
+  defp ensure_awake(%{awake_cells: cells, awake_cell: filed} = cs, _now, false)
+       when is_map(cells) and is_map(filed),
+       do: cs
+
+  defp ensure_awake(%{awake_cells: cells, awake_cell: filed, awake_at: at} = cs, now, true)
        when is_map(cells) and is_map(filed) and (at == nil or now - at < @awake_gap_ms),
        do: %{cs | awake_at: now}
 
-  defp ensure_awake(cs, now) do
+  defp ensure_awake(cs, now, _players?) do
     Enum.reduce(
       cs.autonomous,
       %{cs | awake_cells: %{}, awake_cell: %{}, awake_at: now},
