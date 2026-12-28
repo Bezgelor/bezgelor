@@ -186,6 +186,56 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert Enum.all?(aurins, &(&1.display_info in displays))
   end
 
+  # The robots of the lab (Eldan Eradication, 7077 and 7078, TargetGroup 4085) had the same fault: 68 units, two or three to
+  # a corner of the middle room. The recording above names them with their distance: a KE-42 Guardian by itself, KE-19
+  # Watchers in threes, or two about a KE-73 Enhancer, and one robot beside the Augmented of each corner.
+  test "the robots of the Kinetic Enhancement Lab stand as the recording shows them" do
+    {guardian, watcher, enhancer, kel} = {33_986, 50_043, 33_987, 34_159}
+    assert {:ok, zone} = Store.get_creature_spawns(@northern_wastes)
+    below = Enum.filter(zone.creature_spawns, fn %{position: [_x, y, _z]} -> y < -800 end)
+    of = fn id -> Enum.filter(below, &(&1.creature_id == id)) end
+
+    away = fn %{position: [x, _, z]}, %{position: [x2, _, z2]} ->
+      :math.sqrt(:math.pow(x - x2, 2) + :math.pow(z - z2, 2))
+    end
+
+    near = fn units, spot, reach ->
+      Enum.filter(units, &(&1 != spot and away.(&1, spot) < reach))
+    end
+
+    at = fn x, z -> %{position: [x, 0, z]} end
+
+    for g <- of.(guardian) do
+      assert near.(of.(guardian), g, 20.0) == [], "two Guardians at #{inspect(g.position)}"
+    end
+
+    robots = of.(guardian) ++ of.(watcher) ++ of.(enhancer)
+
+    for {x, z} <- [{-28_745, -29_640}, {-28_734, -29_602}, {-28_692, -29_601}, {-28_691, -29_650}] do
+      beside = for r <- near.(robots, at.(x, z), 15.0), do: r.creature_id
+      assert length(beside) == 1, "beside the Augmented of #{inspect({x, z})}: #{inspect(beside)}"
+      assert hd(beside) in [watcher, enhancer]
+    end
+
+    for w <- of.(watcher), o <- near.(robots, w, 2.0) do
+      flunk("#{inspect(w.position)} and #{inspect(o.position)} stand in each other")
+    end
+
+    places =
+      for {x, z} <- [{-28_773, -29_569}, {-28_671, -29_561}, {-28_716, -29_565}] do
+        Enum.frequencies_by(near.(robots, at.(x, z), 12.0), & &1.creature_id)
+      end
+
+    assert places == [%{watcher => 3}, %{watcher => 3}, %{watcher => 2, enhancer => 1}]
+    assert {length(of.(guardian)), length(of.(watcher)), length(of.(enhancer))} == {17, 15, 10}
+
+    # Its room is WorldLocation2 26569 (radius 50 m), and it is one of a kind.
+    assert [%{position: [x, _y, z]}] =
+             Enum.filter(zone.creature_spawns, &(&1.creature_id == kel))
+
+    assert away.(at.(x, z), at.(-28_718, -29_449)) < 50.0
+  end
+
   test "a captured world is still the captured one" do
     # Whitevale (51) is in creature_spawns.json; the Jabbithole file holds no world of its own.
     assert {:ok, zone} = Store.get_creature_spawns(51)

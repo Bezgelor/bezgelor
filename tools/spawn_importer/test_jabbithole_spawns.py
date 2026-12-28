@@ -281,7 +281,7 @@ class SharedPlaces(unittest.TestCase):
 
     def test_only_the_unit_named_for_a_place_stays(self):
         zone = self.zone()
-        self.assertEqual(js.share_places(zone, self.SHARED), [((5, 6), 3)])
+        self.assertEqual(js.share_places(zone, self.SHARED), [((5, 6), 3, 0)])
         self.assertEqual([(s["creature_id"], s["position"][0]) for s in zone["creature_spawns"]],
                          [(5, 0.0), (6, 40.0), (7, 0.0)])
         self.assertEqual(js.share_places(zone, self.SHARED), [])
@@ -289,12 +289,23 @@ class SharedPlaces(unittest.TestCase):
     def test_another_world_is_left_alone(self):
         self.assertEqual(js.share_places(self.zone(world=8), self.SHARED), [])
 
+    def test_a_unit_beside_its_spot_is_put_on_it(self):
+        zone, shared = self.zone(), {(9, (5, 6)): [(5, 0.0, 0.0), (5, 3.0, 1.0, 2.5), (6, 40.0, 0.0)]}
+        self.assertEqual(js.share_places(zone, shared), [((5, 6), 2, 1)])
+        self.assertEqual([(s["creature_id"], s["position"]) for s in zone["creature_spawns"]],
+                         [(5, [0.0, 3.0, 0.0]), (5, [3.0, 2.5, 1.0]), (6, [40.0, 3.0, 0.0]), (7, [0.0, 3.0, 0.0])])
+        self.assertEqual(js.share_places(zone, shared), [])
+
+    def test_a_spot_without_a_unit_near_it_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "5 .*100"):
+            js.share_places(self.zone(), {(9, (5, 6)): [(5, 100.0, 0.0)]})
+
     def test_the_committed_file_has_every_place_and_no_other(self):
         zones = {z["world_id"]: z["creature_spawns"] for z in js.json.loads(js.OUT.read_text())["zone_spawns"]}
         for (world, units), stay in js.SHARED_PLACES.items():
             have = sorted((s["creature_id"], s["position"][0], s["position"][2])
                           for s in zones[world] if s["creature_id"] in units)
-            self.assertEqual(have, sorted(stay), (world, units))
+            self.assertEqual(have, sorted(spot[:3] for spot in stay), (world, units))
 
 
 class Share(unittest.TestCase):
