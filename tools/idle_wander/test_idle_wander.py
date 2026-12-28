@@ -598,6 +598,7 @@ class Lookers(unittest.TestCase):
             self.assertEqual((choose.lookers(rules, units, [], set()), rules.looked(creature)), ([], False))
         # Those who wait for help and those of the small animals' list have their own rule.
         self.assertFalse(choose.LOOK_STANDS & set(choose.CRITTERS))
+        self.assertFalse((choose.STILL | choose.AT_REST) & (choose.USABLE | set(choose.CRITTERS) | choose.BIRDS))
         self.assertFalse(self.rules(self.boars(creature=28977)).looked(28977))
 
     def test_nobody_chosen_before_is_asked_again_and_a_crowd_is_kept_by_evidence_too(self):
@@ -733,6 +734,11 @@ class People(unittest.TestCase):
             setattr(rules, what, {id(u) for u in units})
             self.assertEqual(choose.people(rules, units, [], set()), [], what)
 
+    def test_who_was_read_by_hand_stands(self):
+        for creature, world, x, z, does in ((17058, 1, 0, 0, True), (22076, 1, 0, 0, True), (1, 1061, 2494.6123, -197.4456, True),
+                                            (1, 51, 2494.6123, -197.4456, False), (1, 1061, 2496.6, -197.4, False)):
+            self.assertEqual(choose.Rules.by_hand({'creature': creature, 'world': world, 'position': (x, 5.0, z)}), does, (creature, world, x, z))
+
     def test_who_has_a_name_of_its_own_takes_a_few_steps(self):
         def one(name, **row):
             units = self.folk(name, n=1)
@@ -809,7 +815,7 @@ class People(unittest.TestCase):
         return False
 
     def test_a_camp_s_first_comes_before_another_s_second(self):
-        big, small = self.folk('Thayd Citizen', n=56, apart=1.0), self.folk('Exile Explorer', n=4, creature=2, x=10.5, apart=3.0)
+        big, small = self.folk('Exile Explorer', n=56, apart=1.0), self.folk('Thayd Citizen', n=4, creature=2, x=10.5, apart=3.0)
         got = self.walk(big + small)
         self.assertEqual((len(got), sum(u['creature'] == 2 for u in got)), (choose.PEOPLE_CROWD, 3))
 
@@ -1267,6 +1273,26 @@ class Hovering(unittest.TestCase):
         self.assertEqual(asked, {3: (1.5, gen.headroom(1.5))})
         self.assertEqual([r[-1] for r in stands['1'] if r[0] == 1], ['another that walks was captured on its spot'])
 
+    def test_people_without_a_way_get_the_small_circle_and_no_other_reason_does(self):
+        asked = []
+
+        def walks(_scene, _names, _water, this, circle, *_args):
+            asked.append((this['creature'], circle))
+            if this['creature'] == 3:
+                return None, 'no floor'
+            return (None, gen.NO_WAY) if circle > 4 else (([100, 0, 0], [[0, 1, []]]), None)
+        one = lambda _u: 1.0  # noqa: E731
+        rules = types.SimpleNamespace(table={}, body=one, width=one, radius=lambda _u: 10.0, serves=lambda _u: False, hostile=lambda _u: False,
+                                      kind=lambda _u: ('kind', 0), evidence=lambda _u: 'ours', hovers=lambda _u: False, swims=lambda _u: False)
+        geo = unittest.mock.MagicMock()
+        geo.__enter__.return_value.scene.return_value = (object(), {}, ())
+        units = [{**unit(i, 50 * i, 0), 'race': race} for i, race in ((1, 76), (2, 31), (3, 76), (4, 76))]
+        with unittest.mock.patch.multiple(gen, geometry=lambda _index: geo, unit_walks=walks, settle=lambda out, new, *_: (out, new)), \
+                unittest.mock.patch.object(gen.captured, 'units', lambda *_: []):
+            out, stands = gen.look_at(types.SimpleNamespace(index=''), {1}, units, rules=rules)[:2]
+        self.assertEqual(sorted(asked), [(1, 4.0), (1, 10.0), (2, 10.0), (3, 10.0), (4, 4.0), (4, 10.0)])
+        self.assertEqual((sorted(r[0] for r in out['1']), sorted(r[0] for r in stands['1'])), ([1, 4], [2, 3]))
+
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
             ((0x1000, 0), (0, 0), (0x1200, 0), (0x1000, choose.OBJECT)))}
@@ -1354,6 +1380,10 @@ class Written(unittest.TestCase):
                 self.assertEqual({b for a, b, _ in legs if a == 0}, set(range(1, len(places) // 3 + 1)), creature)
                 self.assertLessEqual(radius, choose.RADII[1])
                 self.assertIn(raised, ([], [1]))
+
+    def test_nobody_read_by_hand_to_stand_walks_whichever_pass_chose_it(self):
+        self.assertEqual([(w, r[:4]) for rows in (self.data['worlds'], self.stands) for w, rs in rows.items() for r in rs
+                          if choose.Rules.by_hand({'world': int(w), 'creature': r[0], 'position': r[1:4]})], [])
 
     def test_no_two_walkers_share_a_place(self):
         for world, rows in self.data['worlds'].items():

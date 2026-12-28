@@ -110,6 +110,27 @@ AT_REST = frozenset({
     17623, 27457, 51111, 22015, 20694,      # shoot, take aim or hold a guard up
     41287, 20005, 40651, 40539,             # talk without end
     34557, 17057, 17058, 17060, 29922})     # kneel, wounded or in tears
+# Read by hand after all passes, and asked last (`Rules.by_hand`): they stand, whichever pass chose them, and nobody else walks for them.
+STILL = frozenset({
+    28023, 45002, 29448,                    # quest givers by their row, though it names no quest; a guard of a sickbay
+    23307, 10845, 10846, 12658, 38606,      # crouch, dance, or strike a pose at rest
+    22076, 49586, 30482, 46284,             # sit; perched birds
+    26326, 26630, 27311, 32901, 30055, 26549, 32858, 33821,  # lie on the ground until somebody comes near
+    24168, 37858,                           # wait below the ground
+    27465, 30374, 31931, 38609, 29540,      # hold a spell or hover at it
+    40161, 51153, 52228,                    # at work on their knees, stunned or caught
+    47936, 47850, 59435,                    # carries a crate, digs in the trash, points at something
+    41288, 40546, 40547, 40617, 54326,      # listens to one who talks without end; before a receptionist, servants, a sales desk
+    58947, 58949, 58955, 58958, 58960,      # two talks of three
+    45584, 45585, 47999, 48000, 29947, 29949, 37359, 37360, 69376, 69377, 30701, 51129})     # in a talk of two
+# The same for one of a kind at its place (world, x, z).
+STAYS = frozenset({
+    (51, 4617.5, -2539.0), (51, 4648.3, -2522.4), (51, 3800.5, -3919.2), (51, 4725.4, -2217.2), (51, 4726.5, -2216.8),
+    (1061, 2494.6, -197.4), (1061, 2342.5, -332.7),                         # in a staged fight
+    (51, 2149.5, 868.2), (51, 4072.1, -3339.1), (51, 4104.6, -3398.0),      # over a captive
+    (51, 5134.1, -1985.8), (51, 5135.7, -1984.2),                           # round a foreman
+    (22, 1222.1, -3128.2), (22, 1273.4, -3126.1), (990, -557.5, -3270.0),   # in a talk of two
+    (51, 5986.2, -2676.5), (426, 4449.6, -5270.1)})                         # before a hurt animal, a database
 # Healthy people a quest or a path uses, read by hand: a click, a talk and a use stop them for 10 s (`Zone.Creatures.hold_wander/3`), as the
 # small animals. Who is wounded, sick, held or enslaved, who tends or digs, whom a script names, and whom only some players see
 # (Clearfield's farmers) stand.
@@ -536,6 +557,12 @@ class Rules:
             return 'no walking speed'
         return None
 
+    @staticmethod
+    def by_hand(unit):
+        """Whether a unit stands whatever the passes say: it rests in a pose, or was read by hand to have a part in a scene."""
+        x, _, z = unit['position']
+        return unit['creature'] in AT_REST or unit['creature'] in STILL or (unit['world'], round(x, 1), round(z, 1)) in STAYS
+
     def may(self, unit, person=False):
         """The kind of our choice a unit that stands may walk as, or None: the evidence and the posts set aside, every other
         reason to stand holds. `person`: also one with a name of its own, and one of the USABLE (`people`)."""
@@ -924,8 +951,10 @@ def chosen():
     folk = people(rules, [u for u in units if u['world'] in OPEN_WORLDS], out, stuck())
     why['people who stood, by our choice'] = len(folk)
     out += folk
-    why['wanders'] = len(out)
-    return rules, out, why
+    walk = [u for u in out if not rules.by_hand(u)]
+    why['who stands by the lists read by hand'] = len(out) - len(walk)
+    why['wanders'] = len(walk)
+    return rules, walk, why
 
 
 if __name__ == '__main__':
