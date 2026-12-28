@@ -79,10 +79,10 @@ defmodule BezgelorWorld.Zone.ThawTest do
   end
 
   test "a cliff ahead turns the run" do
-    # Flat at -800 up to x = 4100, then a wall rising fast west of it.
+    # Flat at -800 east of the animal, a slope rising 2 m a meter west of it.
     write_map(fn cx, _cz, vx, _vz ->
-      x = cx * 32 + vx * 2
-      if x >= 4120, do: -800.0, else: -800.0 + (4120 - x) * 2.0
+      x = 4096 + cx * 32 + vx * 2
+      if x >= 4124, do: -800.0, else: -800.0 + (4124 - x) * 2.0
     end)
 
     from = {4124.0, -799.0, -2550.0}
