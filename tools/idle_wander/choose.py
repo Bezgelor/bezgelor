@@ -103,7 +103,7 @@ RESTING, WORKING = {36, 82, 242, 254, 114, 381}, {35, 66, 104, 210, 235, 248}
 HANDS = {5, 34, 62, 84, 85, 87, 95, 111, 119, 148, 178, 184, 188, 189, 198, 299, *range(204, 213), 275, 276, 277}
 ROOTED = {61}       # stemdragons: plants
 OBJECT = 29         # Creature2ArcheType of objects
-SWIMMER = 0x200     # Creature2.flags
+SWIMMER, HOVERS = 0x200, 0x1000     # Creature2.flags
 # Units that stand whatever their race did: the archive has people of these trades at their posts (90 to 100 %).
 POSTED = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|miners?|lookout|watchman|gunner|'
                     r'marine|officer|captain|commander|sergeant|merchant|vendor|trader|citizen|patron|turret|security\w*)\b', re.I)
@@ -367,6 +367,11 @@ class Rules:
     def speed(self, unit):
         m = self.walk.get(self.table.get(unit['creature'], {}).get('creature2ModelInfoId'))
         return (m or {}).get('walkLand') or 0
+
+    def hovers(self, unit):
+        """Does the server make it in hover mode (`ServerEntityCreate.creature_mode/2`)?"""
+        row = self.table.get(unit['creature']) or {'flags': 0}
+        return bool(row['flags'] & HOVERS) and not row['flags'] & SWIMMER and row['creature2ArcheTypeId'] != OBJECT
 
     def body(self, unit):
         """The radius a walk keeps clear of walls: the model's hit radius at the creature's scale, 0.4 to 1.5 m."""

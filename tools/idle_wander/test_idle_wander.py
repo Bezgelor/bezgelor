@@ -5,6 +5,7 @@
 
 No client files are needed; the test of the written data file is skipped while there is none.
 """
+import importlib.util
 import json
 import math
 import os
@@ -616,6 +617,62 @@ class Round(unittest.TestCase):
         row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [800, 0, 0, 0, 0, 400], [[0, 1, []], [0, 2, []]]]
         rows, stands = gen.settle([row], [], others, self.Sizes)
         self.assertEqual((rows, stands), ([row[:7] + [[0, 0, 400], [[0, 1, []]]]], []))
+
+
+@unittest.skipIf(importlib.util.find_spec('numpy') is None, 'needs numpy, as the geometry does')
+class Hovering(unittest.TestCase):
+    """`Open` over a floor at height 0 with a hill, a wall or a hole."""
+    FLOOR = [((-20, 0, -20), (-20, 0, 20), (20, 0, 20)), ((-20, 0, -20), (20, 0, 20), (20, 0, -20))]
+
+    class Dry:
+        def __init__(self, top=None):
+            self.top = top
+
+        def depth(self, x, y, z):
+            return max(self.top - y, 0) if self.top is not None and x > 2 else 0
+
+    def open(self, y, faces=(), hostile=False, top=None, floor=FLOOR):
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'traversal'))
+        from walk import Scene
+        faces = [*floor, *faces]
+        scene = Scene(faces, [0] * len(faces), (-30, -30, -30), (30, 30, 30))
+        others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
+        return gen.Open(scene, self.Dry(top), (0.0, y, 0.0), 8.0, 0.4, 1.8, 0.0, unit(1, 0, 0), others, hostile)
+
+    def test_it_keeps_its_height_and_one_that_fights_comes_down(self):
+        for hostile, low in ((False, 6.0), (True, gen.LOW)):
+            ways = self.open(6.0, hostile=hostile)
+            path = ways.leg(ways.home, (6.0, 6.0, 0.0))
+            self.assertEqual((path[0][1], round(path[-1][1], 3)), (6.0, low))
+            places, legs = ways.all()
+            self.assertEqual(len(places), gen.POINTS)
+            self.assertTrue(all(abs(p[1] - low) < 0.01 for p in places))
+            self.assertGreater(len(legs), gen.POINTS)
+
+    def test_it_goes_over_a_rock_and_not_through_a_wall(self):
+        rock = [((3, 0.8, -9), (3, 0.8, 9), (4, 0.8, 9)), ((3, 0.8, -9), (4, 0.8, 9), (4, 0.8, -9))]
+        ways = self.open(1.5, rock)
+        path = ways.leg(ways.home, (7.0, 1.5, 0.0))
+        self.assertTrue(all(y >= 0.8 + 1.0 for x, y, _ in path if 3 <= x <= 4))
+        wall = [((3, 0, -9), (3, 9, 9), (3, 0, 9)), ((3, 0, -9), (3, 9, -9), (3, 9, 9))]
+        ways = self.open(1.5, wall)
+        self.assertIsNone(ways.leg(ways.home, (7.0, 1.5, 0.0)))
+        self.assertIsNotNone(ways.leg(ways.home, (-7.0, 1.5, 0.0)))
+
+    def test_water_is_its_floor_and_over_nothing_it_does_not_go(self):
+        lake = [((2, -9, -20), (2, -9, 20), (20, -9, 20)), ((2, -9, -20), (20, -9, 20), (20, -9, -20))]
+        shore = [((-20, 0, -20), (-20, 0, 20), (2, 0, 20)), ((-20, 0, -20), (2, 0, 20), (2, 0, -20))]
+        ways = self.open(1.5, lake, top=-0.5, floor=shore)
+        self.assertAlmostEqual(ways.leg(ways.home, (7.0, 1.5, 0.0))[-1][1], 1.0)
+        ways = self.open(1.5, floor=shore)
+        self.assertIsNone(ways.leg(ways.home, (7.0, 1.5, 0.0)))
+
+    def test_who_hovers(self):
+        table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
+            ((0x1000, 0), (0, 0), (0x1200, 0), (0x1000, choose.OBJECT)))}
+        rules = choose.Rules.__new__(choose.Rules)
+        rules.table = table
+        self.assertEqual([rules.hovers({'creature': i}) for i in range(5)], [True, False, False, False, False])
 
 
 class Kinds(unittest.TestCase):
