@@ -12,6 +12,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import around  # noqa: E402
@@ -777,6 +778,49 @@ class Hovering(unittest.TestCase):
         sides = ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))
         crate = [t for i, j, k, m in sides for t in ((c[i], c[j], c[k]), (c[i], c[k], c[m]))]
         self.assertEqual(self.looked(1.5, crate, hovers=True), 'inside a prop')
+
+    @staticmethod
+    def wall(x, z0=-20, z1=20):
+        """A wall 3 m high along x, from z0 to z1."""
+        return [((x, -0.5, z0), (x, 3, z1), (x, -0.5, z1)), ((x, -0.5, z0), (x, 3, z0), (x, 3, z1))]
+
+    def beside(self, *props, ways=gen.Walks, width=1.5):
+        """The ways of a unit with a body of 1.5 m at 0, 0 among props with the ids 5, 6, ..."""
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'traversal'))
+        from walk import Scene
+        faces, ids = list(self.FLOOR), [0] * len(self.FLOOR)
+        for i, prop in enumerate(props, 5):
+            faces, ids = faces + prop, ids + [i] * len(prop)
+        this = unit(1, 0, 0)
+        return ways(Scene(faces, ids, (-30, -30, -30), (30, 30, 30)), self.Dry(), (0.0, 0.0, 0.0), 8.0, width, 3.0, 0.0, this,
+                    Round.around(Round(), this, walkers=[this]), False)
+
+    def test_one_captured_against_a_wall_gets_away_from_it(self):
+        for kind in (gen.Walks, gen.Open):
+            goes = lambda ways, x, z: ways.leg(ways.home, (x, 0.0, z)) is not None  # noqa: E731
+            # 0.8 m from its middle to the wall at home: away from it, along it, but no nearer to it.
+            ways = self.beside(self.wall(-0.8), ways=kind)
+            self.assertEqual([goes(ways, *p) for p in ((7, 0), (0, 7), (-0.5, 7), (-7, 0))], [True, True, False, False])
+            # Past anything else it needs the room of its whole body, here between two walls 2 m apart, and none at home is as before.
+            gap = self.wall(5, -20, -1) + self.wall(5, 1, 20)
+            self.assertFalse(goes(self.beside(self.wall(-0.8), gap, ways=kind), 7, 0))
+            self.assertFalse(goes(self.beside(gap, ways=kind), 7, 0))
+            self.assertTrue(goes(self.beside(gap, ways=kind, width=0.8), 7, 0))
+            # With the wall through its middle it stays.
+            self.assertFalse(goes(self.beside(self.wall(-0.2), ways=kind), 7, 0))
+
+    def test_a_prop_that_can_lie_two_ways_counts_in_both(self):
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'placement_check'))
+        import numpy as np
+        import geometry
+        with unittest.mock.patch.object(geometry.Geometry, '__init__', lambda _self, _index: None):
+            geo = gen.geometry('')
+        mesh, box = np.array([[(0, 0, 0), (4, 0, 0), (4, 0, 1)]], dtype=float), (np.full(3, -9.0), np.full(3, 9.0))
+        half = math.sqrt(0.5)
+        self.assertEqual(len(geo._mesh(mesh, ((1.0, (0, 0, 0), (0, half, 0, half)),), *box)), 1)
+        both = geo._mesh(mesh, ((1.0, (0, 0, 0), (0, 0.5, 0, 0.5)),), *box)
+        self.assertEqual(len(both), 2)
+        self.assertGreater(np.abs(both[0] - both[1]).max(), 1.0)
 
     def test_the_places_of_one_on_a_prop_are_on_it_and_counted_from_its_own_height(self):
         this = unit(1, 0, 0, y=0.6)

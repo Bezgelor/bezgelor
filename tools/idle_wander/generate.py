@@ -57,6 +57,7 @@ CLIMB = 4.0          # the most a place may lie above or below home
 WADE = 0.3
 OFF_FLOOR = (-0.6, 1.0)      # how far from its floor a unit that stands on it was captured
 LOWERED = 2.0        # over terrain up to so far: the client draws a unit in Walk mode on the terrain it is so much above
+NARROW = 0.4         # one captured touching a wall may keep as near to it on its way, down to this
 FLIGHT = 7.0         # a flyer (choose.FLYER) hangs in the air up to so high over the floor it is checked above
 LOW = 2.5            # and comes down to so much over it on its flights, for a player on the ground to reach it
 ON_PROP = 0.3        # one that walks on a prop was captured so far from its floor at most: the client draws it at the height it is sent at
@@ -123,7 +124,8 @@ def bends(path, most=BEND):
 
 class Walks:
     """The walks round one unit in a scene. `lift`: how high over its floor one that flies is at home (0 for all others). Its places are
-    LOW over the floor, or as high as home if that is less. The way is looked for on the floor, for a body that reaches over its head."""
+    LOW over the floor, or as high as home if that is less. The way is looked for on the floor, for a body that reaches over its head.
+    One captured with its body in a wall or a prop gets away from it: past that one it goes as near as it stands to it at home, no nearer."""
     BEND = BEND
 
     def __init__(self, scene, water, home, radius, width, height, seed, unit, others, hostile, lift=0.0):
@@ -132,11 +134,34 @@ class Walks:
         self.scene, self.water, self.home, self.radius, self.seed = scene, water, home, radius, seed
         self.unit, self.others, self.hostile, self.width = unit, others, hostile, width
         self.body = Body(radius=width, step=STEP, height=height, slope=SLOPE)
+        self.beside(radius)
+
+    def beside(self, radius):
+        """What its body touches at home: `whole` is its body for all the rest (`apart`), `body` one narrow enough for what it touches."""
+        import numpy as np
+        from dataclasses import replace
+        x, _, z = self.home
+        reach, low, high = radius + 2 * self.width + 1, self.scene.low, self.scene.high
+        self.near = np.flatnonzero((low[:, 0] <= x + reach) & (high[:, 0] >= x - reach) & (low[:, 2] <= z + reach) & (high[:, 2] >= z - reach))
+        self.whole, self.apart, touched, at = self.body, None, set(), np.array([self.home], dtype=float)
+        left = self.near
+        while hit := self.scene._obstruction(at, left, self.whole):
+            touched.add(hit[1])
+            left = left[self.scene.ids[left] != hit[1]]
+        if touched:
+            self.apart = left
+            while self.body.radius > NARROW and self.scene._obstruction(at, self.near, self.body):
+                self.body = replace(self.body, radius=max(self.body.radius - 0.1, NARROW))
+
+    def clear(self, path):
+        """Does its whole body get by what it didn't touch at home?"""
+        import numpy as np
+        return self.apart is None or not self.scene._obstruction(np.array(path, dtype=float), self.apart, self.whole)
 
     def leg(self, a, b):
         """The walk from a to b ([x, y, z] on the floor), or None."""
         result, path = self.scene.project([(a[0], a[2]), (b[0], b[2])], start_y=a[1], body=self.body)
-        if result.status != 'clear' or abs(path[-1][1] - self.home[1]) > CLIMB:
+        if result.status != 'clear' or abs(path[-1][1] - self.home[1]) > CLIMB or not self.clear(path):
             return None
         if any(self.water.depth(*p) > WADE for p in (*path[::5], path[-1])):
             return None
@@ -207,15 +232,13 @@ class Open(Walks):
         super().__init__(scene, water, home, radius, width, height, seed, unit, others, hostile)
         from walk import Body
         self.at = {}
-        reach = radius + 2 * width + 1
-        self.near = np.flatnonzero((scene.low[:, 0] <= home[0] + reach) & (scene.high[:, 0] >= home[0] - reach) &
-                                   (scene.low[:, 2] <= home[2] + reach) & (scene.high[:, 2] >= home[2] - reach))
         self.body = Body(radius=width, slope=89.0)
         self.ground = self.below([(home[0], home[2])], home[1] + 0.6 - self.UP)
         self.high = self.ground and home[1] - self.ground[0]
         self.reach = self.ground and self.most(self.over(home))
         # (one that hangs close over the ground glides over what a walker steps over)
         self.body = Body(radius=width, step=STEP if (self.high or 0) < STEP else 0.05, height=height, slope=89.0)
+        self.beside(radius)
 
     def over(self, p):
         """How high a point is over the terrain, or the water on it; None where there is no terrain below it, as in a cave."""
@@ -269,7 +292,7 @@ class Open(Walks):
         if any(abs(q - p) > self.STEEP * far / n + 0.05 for p, q in zip(ys, ys[1:])):
             return None
         path = [[x, y, z] for (x, z), y in zip(line, ys)]
-        if self.scene._obstruction(np.array(path), self.near, self.body):
+        if self.scene._obstruction(np.array(path), self.near, self.body) or not self.clear(path):
             return None
         if not self.others.free(self.home, path, self.width) or self.hostile and not self.others.quiet(self.home, path):
             return None
@@ -415,8 +438,24 @@ def fresh(units, rows, stands):
     return [u for u in units if around.key(u) not in there]
 
 
-def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
+def geometry(index):
+    """The client's collision shapes. The rotation of some props can be read in two ways; both count, for a way clear of both is clear."""
+    import numpy as np
+    from extract_floors import readings
     from geometry import Geometry
+    from world_geometry import UncertainRotation, _crop
+
+    class Both(Geometry):
+        def _mesh(self, mesh, transforms, lower, upper):
+            try:
+                return super()._mesh(mesh, transforms, lower, upper)
+            except UncertainRotation:
+                return _crop(np.concatenate(readings(mesh, transforms)), lower, upper)
+
+    return Both(index)
+
+
+def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
     if units is None:
         rules, units, _ = choose.chosen()
     elif rules is None:
@@ -435,7 +474,7 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
     out = {w: list(old.get(w, ())) for w in worlds}
     stands_new = {w: [] for w in worlds}
     why, bad = collections.Counter(), set()
-    with Geometry(args.index) as geo:
+    with geometry(args.index) as geo:
         waters = {w: Water(geo, w) for w in worlds}
         for n, ((world, bx, bz), group) in enumerate(sorted(boxes.items())):
             ys = [u['position'][1] for u in group]
