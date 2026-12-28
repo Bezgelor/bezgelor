@@ -212,7 +212,9 @@ class ClearPlaces(unittest.TestCase):
 class PluralNames(unittest.TestCase):
     """A unit whose client name carries its plural has no row in the extract (step 9, #3892)."""
     PLURAL = {(9, 600): ((40, 41), [(10.0, -1.0, 10.0), (50.0, -2.0, 10.0)])}
-    TABLES = {"creatures": {600: {"factionId": 310}}, "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
+    CRATES = {(9, 602): ((43,), [(10.0, -1.0, 10.0), (26.0, -2.0, 10.0)])}
+    TABLES = {"creatures": {600: {"factionId": 310}, 602: {"CreationTypeEnum": 8, "factionId": 219}},
+              "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
 
     def zone(self, world=9):
         return {"world_id": world, "object_spawns": [], "creature_spawns": [
@@ -228,10 +230,20 @@ class PluralNames(unittest.TestCase):
             "rotation": [0.0, 0.0, 0.0], "area_id": 0, "display_info": 6, "outfit_info": 0, "faction1": 310,
             "faction2": 310, "respawn_time_ms": js.RESPAWN_MS, "patrol_path_id": None})
 
+    def test_an_object_goes_to_the_objects(self):
+        # As the Stolen Munitions of 7463: the client's table says CreationTypeEnum 8, a collectable.
+        zone = self.zone()
+        self.assertEqual(js.add_plural_names(zone, self.TABLES, self.CRATES), [(602, 2)])
+        self.assertEqual(len(zone["creature_spawns"]), 2)
+        self.assertEqual(zone["object_spawns"], [
+            {"creature_id": 602, "position": [x, y, 10.0], "rotation": [0.0, 0.0, 0.0], "display_info": 6,
+             "entity_type": 8} for x, y in ((10.0, -1.0), (26.0, -2.0))])
+
     def test_a_second_run_changes_nothing(self):
         zone = self.zone()
-        js.add_plural_names(zone, self.TABLES, self.PLURAL)
-        self.assertEqual(js.add_plural_names(zone, self.TABLES, self.PLURAL), [])
+        for plural in (self.PLURAL, self.CRATES):
+            js.add_plural_names(zone, self.TABLES, plural)
+            self.assertEqual(js.add_plural_names(zone, self.TABLES, plural), [])
 
     def test_another_world_is_left_alone(self):
         self.assertEqual(js.add_plural_names(self.zone(world=8), self.TABLES, self.PLURAL), [])
@@ -241,16 +253,18 @@ class PluralNames(unittest.TestCase):
                 {"jh_id": 40, "world_id": 8}, {"jh_id": 40}]
         self.assertEqual(js.still_left_out(rows, self.PLURAL), rows[2:])
 
-    def test_the_places_keep_step_2s_spacing(self):
+    def test_the_places_keep_the_spacing_of_their_kind(self):
+        # Creatures step 2's; objects that stand still may be nearer (step 6), but two sightings of one are one.
+        objects = {(2997, 36211): 2.5}
         for key, (_archive, spots) in js.PLURAL_NAMES.items():
             for i, p in enumerate(spots):
                 for q in spots[:i]:
-                    self.assertGreater(js.d2(p, q), js.SPACING ** 2, (key, p, q))
+                    self.assertGreater(js.d2(p, q), objects.get(key, js.SPACING) ** 2, (key, p, q))
 
     def test_the_committed_file_has_every_place_and_leaves_none_of_them_out(self):
         doc = js.json.loads(js.OUT.read_text())
         self.assertEqual(js.still_left_out(doc["skipped"]), doc["skipped"])
-        zones = {z["world_id"]: z["creature_spawns"] for z in doc["zone_spawns"]}
+        zones = {z["world_id"]: z["creature_spawns"] + z["object_spawns"] for z in doc["zone_spawns"]}
         for (world, unit), (_archive, spots) in js.PLURAL_NAMES.items():
             have = sorted(tuple(s["position"]) for s in zones[world] if s["creature_id"] == unit)
             self.assertEqual(have, sorted(spots), (world, unit))

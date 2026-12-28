@@ -71,7 +71,13 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
           :math.sqrt(:math.pow(x + 21_990.0, 2) + :math.pow(z + 28_320.0, 2)) < 60.0,
           do: {s.creature_id, s.faction1}
 
-    assert Enum.sort(at_landing) == [{36_023, 171}, {62_316, 171}, {62_316, 171}, {62_316, 171}, {62_316, 171}]
+    assert Enum.sort(at_landing) == [
+             {36_023, 171},
+             {62_316, 171},
+             {62_316, 171},
+             {62_316, 171},
+             {62_316, 171}
+           ]
   end
 
   # GitHub #3892: the client writes this unit's name with its plural ("Shard of Aggregor{p:Shards of Aggregor}"), so the
@@ -104,6 +110,42 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
 
       inside = Enum.count(shards, fn s -> Enum.any?(markers, &near?.(s.position, &1)) end)
       assert inside == 16, "#{inside} of 19 stand in the markers of step #{step.id}"
+    end
+  end
+
+  # The same fault: "Stolen Munitions{p:Stolen Munitions}", a collectable (CreationTypeEnum 8), so an object.
+  test "the Stolen Munitions of Guarding the Front stand in both Dreg camps" do
+    assert {:ok, zone} = Store.get_creature_spawns(@crimson_badlands)
+    refute Enum.any?(zone.creature_spawns, &(&1.creature_id == 36_211))
+    crates = Enum.filter(zone.object_spawns, &(&1.creature_id == 36_211))
+    assert Enum.uniq(for c <- crates, do: {c.entity_type, c.display_info}) == [{8, 28_039}]
+
+    # Megatech Station, where the steps of 7463 (Exile) and 7467 (Dominion) have their two markers, and the Megatech
+    # Shield Generator north of it.
+    {station, generator} = Enum.split_with(crates, fn %{position: [_x, _y, z]} -> z < -28_000 end)
+    assert {length(station), length(generator)} == {29, 31}
+
+    for step <- [13_496, 13_504] do
+      {:ok, step} = Store.get(:quest_objectives, step)
+      {:ok, west} = Store.get(:world_locations, step.worldLocationsIdIndicator00)
+      {:ok, east} = Store.get(:world_locations, step.worldLocationsIdIndicator01)
+
+      near? = fn [x, _y, z], at ->
+        :math.sqrt(:math.pow(x - at.position0, 2) + :math.pow(z - at.position2, 2)) <= at.radius
+      end
+
+      inside = Enum.count(station, &(near?.(&1.position, west) or near?.(&1.position, east)))
+      assert inside == 28, "#{inside} of 29 stand in the markers of step #{step.id}"
+    end
+
+    # Where a recording shows one on a platform and not on the ground under it: by Control Panel Beta, by the Radar Dish
+    # Control Panel and on the eastern landing pad.
+    for {x, y, z} <- [
+          {-22_507, -933.8, -28_545},
+          {-22_584, -931.1, -27_418},
+          {-22_630, -945.2, -28_465}
+        ] do
+      assert [_crate] = Enum.filter(crates, &(&1.position == [x * 1.0, y, z * 1.0]))
     end
   end
 
