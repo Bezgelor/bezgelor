@@ -4535,9 +4535,9 @@ Within each area the most gameplay-relevant entries come first.
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is in a prop, it stands: `tools/idle_wander/stands.json` lists the
     3,135 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
-  - *The pace is ours.* It stands 8 to 25 s, walks one leg at its model's walkLand and stands again (665 of them, burrowers and
+  - *The pace is ours.* It stands 5 to 15 s (one at a post 8 to 25 s), walks one leg at its model's walkLand and stands again (665 of them, burrowers and
     the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
-    near for 25 s starts at a random point of 25 s. No recording gives the pauses. How often it is home has a basis: from
+    near for 25 s starts at a random point of its longest pause. No recording gives the pauses. How often it is home has a basis: from
     another place it goes home with the chance s / (1 - s), at least 0.1, which makes the archive's share s the share of its
     stops that are at home.
     The small animals above and all jabbits **scurry** (`quick` in the file; `choose.QUICK`): they stand **3 to 8 s** and go at **2.5 m** a second,
@@ -4547,7 +4547,7 @@ Within each area the most gameplay-relevant entries come first.
     a packet to everyone who has the creature in view: with players spread over a continent the walks made the zone's
     tick clearly slower, and a start near a player leaves about a quarter of the
     walkers. The packet of a walk still goes to all who have the creature in view, and a walk under way finishes its leg
-    wherever the players go. At most 6 walks start in a second within 100 m of one player (a walk is one
+    wherever the players go. At most 11 walks start in a second within 100 m of one player (a walk is one
     ServerEntityCommand), and none within 30 m of another in the same second; the longest waiting goes first.
   - *It stops* for a fight (and resumes from where the fight began), crowd control, an emote, a script, a use and a tag, and
     for 10 s (ours) when a player targets it, talks to it, uses it or casts at it. Spawn and respawn points do not change; one that comes

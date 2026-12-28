@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.CreatureWanderZoneTest do
   @moduledoc """
   Idle creatures walk about (#1291) in a running zone: the Northern Wilds with its captured creatures. The pace
-  (8 to 25 s between walks) is not waited for: the test makes a creature's next walk due.
+  (5 to 15 s between walks) is not waited for: the test makes a creature's next walk due.
   """
   use BezgelorWorld.ScriptCase, async: false
 
