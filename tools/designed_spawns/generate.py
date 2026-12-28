@@ -501,6 +501,12 @@ CORRECTED_PLACES = {
                         "over the pond of the Strange Glade, where a recording of the quest has the five a player finds "
                         "(https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of "
                         "its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)", 'reference'),
+    # "The Gatekeeper" (7760): the Caretaker of the Luminai Hybridization Complex. His marker, WorldLocation2 44995, has no
+    # facing, so he stood with his back to the hall and to whoever comes up to him.
+    (22, 38401, 7760): ((1639.637, -990.434, -3734.866),
+                        "on his marker, which has no facing: he faces the hall, to who comes up it, as a recording of the "
+                        "quest shows (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1841, 30:41 to 30:54, before he is "
+                        "talked to)", math.pi),
     # "The Lifeblood Pool" (6956), objective 12902 "Speak with Alchemist Polovic": the rule stood her (33231, no capture)
     # at the centre of the area marker WorldLocation2 25238, among the rocks at the foot of the Godwood Root (32915). The
     # recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4, 2014) has her in front of it, 2 m

@@ -14470,7 +14470,7 @@
     -3734.866
    ],
    "rotation": [
-    0.0,
+    3.141593,
     0.0,
     0.0
    ],
@@ -14482,7 +14482,7 @@
    "respawn_time_ms": 0,
    "quest_id": 7760,
    "role": "receiver",
-   "basis": "quest 7760 receiver location (WorldLocation2 44995): no receiver of the quest within 50 m of it",
+   "basis": "quest 7760 receiver location (WorldLocation2 44995): no receiver of the quest within 50 m of it; corrected by hand: on his marker, which has no facing: he faces the hall, to who comes up it, as a recording of the quest shows (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1841, 30:41 to 30:54, before he is talked to)",
    "provenance": "derived"
   },
   {
