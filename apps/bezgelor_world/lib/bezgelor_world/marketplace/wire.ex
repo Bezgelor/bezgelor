@@ -5,6 +5,7 @@ defmodule BezgelorWorld.Marketplace.Wire do
   """
 
   alias BezgelorDb.Schema.{MarketAuction, MarketOrder}
+  alias BezgelorProtocol.Packets.World.NetworkItem
 
   @doc """
   A commodity order. `quantity` is what is left to fill unless given; an order
@@ -43,7 +44,7 @@ defmodule BezgelorWorld.Marketplace.Wire do
     }
   end
 
-  @doc "An auction with the seconds left to `now`."
+  @doc "An auction with the seconds left to `now` and its item's circuit and rune slots."
   @spec auction(MarketAuction.t(), DateTime.t()) :: map()
   def auction(%MarketAuction{} = a, now) do
     %{
@@ -57,6 +58,7 @@ defmodule BezgelorWorld.Marketplace.Wire do
       item_id: a.item_id,
       quantity: a.quantity
     }
+    |> Map.merge(NetworkItem.state_fields(a))
   end
 
   @doc "The auction of a request that matched none (the packets still carry one)."

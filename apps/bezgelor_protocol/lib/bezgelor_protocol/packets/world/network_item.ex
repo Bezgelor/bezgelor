@@ -236,8 +236,8 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   end
 
   @doc """
-  The circuit and rune fields of an item stored outside an inventory (a mail attachment, a guild bank item), as
-  `from_db/1` gives them for one in the bags. None for an item without a circuit whose rune slots are not stored:
+  The circuit and rune fields of an item stored outside an inventory (a mail attachment, a guild bank item, an auction),
+  as `from_db/1` gives them for one in the bags. None for an item without a circuit whose rune slots are not stored:
   what they would be depends on the row it gets once it is taken.
   """
   @spec state_fields(map()) :: map()
