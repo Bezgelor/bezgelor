@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
   alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Scripts.PathHoldout
-  alias BezgelorWorld.Zone.{Creatures, Pets, PlayerPaths, ScriptHooks}
+  alias BezgelorWorld.Zone.{Creatures, Pets, PlayerPaths, PlayerQuests, ScriptHooks}
 
   @tick_ms 1_000
   @scanbot_spell 0
@@ -1054,10 +1054,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
   conditions: in range, not scanned before, an open scan mission wants it, no scan running and the
   cooldown over. The bot stays; with none out, nothing happens.
   """
-  def scan_with_scanbot(state, guid) do
+  def scan_with_scanbot(state, guid, effect) do
     case Map.get(hooks(state).scanbots, guid) do
       %{scan: nil} = bot ->
-        if due?(bot.ready_at, now()), do: maybe_start_scan(state, guid, bot, now()), else: state
+        if due?(bot.ready_at, now()),
+          do: maybe_start_scan(state, guid, bot, now(), effect),
+          else: state
 
       _ ->
         state
@@ -1267,8 +1269,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # The scan info unit `creature` carries for an open quest step of the player that has not counted
   # it, or nil (the quest log says what is scanned: a quest taken again scans its units again).
+  # A unit scanned with a bar has no bit: the quest's record of used units says that it was counted.
   defp quest_scan(info, %{entity: %{creature_id: creature_id}} = creature) do
     ScanSteps.unit?(creature_id) &&
+      not (ScanSteps.bar(creature_id) != nil and
+             PlayerQuests.unit_recorded?(info, Creatures.unit_ref(creature, creature_id))) &&
       ScanSteps.open_info(
         Map.get(info, :quests),
         creature_id,
@@ -1289,14 +1294,14 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       cond do
         bot.scan && bot.scan.done_at <= now -> finish_scan(state, guid, bot, now, effect)
-        bot.scan && bot.scan.beam == nil -> maybe_start_beam(state, guid, bot, now)
-        # A scan starts only on the Scan key or button (`scan_with_scanbot/2`, 0x015F), as live.
+        bot.scan && bot.scan.beam == nil -> maybe_start_beam(state, guid, bot, now, effect)
+        # A scan starts only on the Scan key or button (`scan_with_scanbot/3`, 0x015F), as live.
         true -> state
       end
     end)
   end
 
-  defp maybe_start_scan(state, guid, bot, now) do
+  defp maybe_start_scan(state, guid, bot, now, effect) do
     with %{target: target} = info when is_integer(target) <- state.player_info[guid],
          %Entity{position: pos} <- state.entities[guid],
          %{entity: %{creature_id: creature_id, position: tpos}} = creature <-
@@ -1322,7 +1327,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       # and comes back when the scan ends (`end_beam/4`).
       state
       |> Pets.hold_spot(guid, bot.unit, Scientist.scan_spot(tpos, pos))
-      |> maybe_start_beam(guid, bot, now)
+      |> maybe_start_beam(guid, bot, now, effect)
     else
       _ -> state
     end
@@ -1332,7 +1337,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # the scanbot scan visual on it (`Scientist.scan_visual_spell/0`), sent as a cast with no effect
   # (ServerSpellStart) to the players near the bot. `end_beam/4` ends it (ServerSpellGo with the unit
   # as target, then ServerSpellFinish). Nothing of the scan's outcome depends on it.
-  defp maybe_start_beam(state, guid, %{scan: %{beam: nil} = scan} = bot, now) do
+  defp maybe_start_beam(state, guid, %{scan: %{beam: nil} = scan} = bot, now, effect) do
     with %{entity: %{position: bot_pos}} <- Creatures.get(state.zone_creatures, bot.unit, now),
          %{entity: %{position: tpos}} <- Creatures.get(state.zone_creatures, scan.target, now),
          true <- distance(bot_pos, tpos) <= Scientist.scan_reach(bot.profile) do
@@ -1353,13 +1358,35 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       h = hooks(state)
       bot = %{bot | scan: %{scan | beam: {id, bot_pos, tpos}}}
-      put(state, %{h | scanbots: Map.put(h.scanbots, guid, bot)})
+
+      state
+      |> put(%{h | scanbots: Map.put(h.scanbots, guid, bot)})
+      |> open_bar(guid, bot, now, effect)
     else
       _ -> state
     end
   end
 
-  defp maybe_start_beam(state, _guid, _bot, _now), do: state
+  defp maybe_start_beam(state, _guid, _bot, _now, _effect), do: state
+
+  # A unit whose scan is a bar (`ScanSteps.bar/1`): the player casts the unit's own activate spell on it as the beam
+  # starts, and the beam lasts the scan's whole time from then on, so that it does not end before the bar.
+  defp open_bar(state, guid, %{scan: scan} = bot, now, effect) do
+    case ScanSteps.bar(scan.creature) do
+      nil ->
+        state
+
+      spell ->
+        h = hooks(state)
+        bot = %{bot | scan: %{scan | done_at: now + Scientist.scan_ms(bot.profile)}}
+
+        state
+        |> put(%{h | scanbots: Map.put(h.scanbots, guid, bot)})
+        |> effect.(
+          {:player_cast, guid, %{spell4_id: spell, target_id: scan.target, user_initiated: false}}
+        )
+    end
+  end
 
   # End the scan's look and send the bot back to its owner. `done?`: the scan ran to its end (the
   # cast goes off on the unit, its glow plays) rather than stopping (the bot dismissed).
@@ -1814,7 +1841,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         dismiss_scanbot(state, guid)
 
       :scan_with_scanbot ->
-        scan_with_scanbot(state, guid)
+        scan_with_scanbot(state, guid, effect)
 
       {:attempt_experiment, choices} ->
         attempt_experiment(state, guid, choices, effect)

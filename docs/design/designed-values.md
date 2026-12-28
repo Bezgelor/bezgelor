@@ -4542,6 +4542,30 @@ Within each area the most gameplay-relevant entries come first.
   30 m. Its cog and its prompt go as the cast ends. It goes for everybody; the quest's twelve bots come back after the respawn time of their rank
   (ours: no recording waits for one). Where: `Scripts.BotsCantSwim`. Status: reference (line, times, speed),
   derived (the 30 m), designed (that it goes for everybody, the return).
+- **The bays and support constructs of Star-Comm Basin** ("Station Optimization" 9396, the Scientist's daily). No Eldan
+  Maintenance Construct Bay (58829) stood anywhere, and an Eldan Support Construct (58865) stood on eight of their places for
+  good. The bays stand on 19 of the archive's 20 places; the last, (0, 0), is the top of a tower.
+  - The scan: the client offers a Scientist on the quest the scan of a bay (PathScientistCreatureInfo 771), and nobody its use.
+    In a recording of the live game (https://www.youtube.com/watch?v=27IZASXYfq4&t=5150, ten scans) the scanbot flies to the
+    bay, and its beam and the bar of the bay's Spell4 70263 begin together. So the scan of a unit whose scan info asks for a
+    taken quest with a SucceedCSI step on it opens that unit's bar (the client data has this one), and the beam lasts the
+    scanbot's scan time from then on. Where: `Quest.ScanSteps.bar/1`, `Zone.PathHooks`. Status: reference (the bay), derived
+    (the rule).
+  - A missed bar counts the bay as a hit does. Basis: the client's Spell4 70012 "Q9396 - Hacking Specialist CSI Fail" advances
+    the step by one and has the hit's four visuals and its DespawnUnit. No recording shows a miss. Status: derived; that the
+    construct comes then too is designed.
+  - A bay that waits is red, its model's State1. Status: reference.
+  - The bay goes 9.5 s after the scan (the DespawnUnit of its spell), and a new one is there **0.3 s** later
+    (`creature_respawns.json`), red and with the scan icon: in the recording (&t=5361) the new one fades in as the old one is
+    gone, within 0.2 to 0.6 s. As with every unit that comes back, the new one counts again for the same player. Status:
+    reference (the time), derived (that it counts again).
+  - The construct: in the recording it appears about 3 s after the bar has closed, says a line in a bubble, stands there for
+    5.2 s and shoots straight up. Ours comes 2.0 s after the scan has counted (the client shows it 1 s later, when its
+    teleport is through), starts up 6.2 s after that and climbs for 1 s at the runAir of its Creature2ModelInfo, 30 m a
+    second. Where: `Scripts.StationOptimization`; places: `PLURAL_NAMES`, `EMPTY_PLACES` and `WRONG_ROWS` of
+    `tools/spawn_importer/jabbithole_spawns.py`. Status: reference (times, bubble, two of the three lines), derived (places,
+    the climb's speed, the third line, which the client has beside the two), designed (the 1 s of the climb, that everybody
+    near sees the construct, that each line is as likely).
 
 ## Death, corpses, respawn
 

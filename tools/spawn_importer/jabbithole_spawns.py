@@ -116,6 +116,8 @@ units per captured spawn there):
      archive's rows off the `skipped` list. It runs after steps 5 to 8, which are for units the extract does know. Left out:
        * Stolen Munitions (36211) at (-22803, -28502), (-22704, -28487) and (-22620, -28407): a platform or a walkway lies
          6 to 19 m over the ground there and nothing tells on which of the two the crate stood.
+       * Eldan Maintenance Construct Bay (58829) at (0, 0): the top of a tower 10 m over the ground, and the world's
+         origin, so most likely a sighting without a place.
 
   10. Step 2 takes each creature of the archive by itself. Where the live servers put one of several units on a place,
      each of them was seen there and each got a spawn, and an area with several zone names has one creature for each
@@ -851,6 +853,9 @@ WRONG_ROWS = [
                               "recording shows none on either overlook before the use"),
     (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
                               "markers, where the archive saw them; 53480 is the Thayd sim core's"),
+    (2979, 58865, None, None, "the Eldan Support Construct a Scientist's scan of a bay (58829) brings for five seconds "
+                              "(BezgelorWorld.Scripts.StationOptimization): all eight places are bays', and recordings "
+                              "show none on a bay before its scan"),
 ]
 
 
@@ -872,6 +877,7 @@ EMPTY_PLACES = [
      "nobody there before the panel is used, and nothing of what players had set up"),
     (2997, -22165.0, -28302.3, 8.0, {36371}, "the first rock overlook of 7488: the same recording shows only its mound"),
     (2997, -22446.4, -28440.2, 8.0, {36373}, "the second rock overlook of 7488: the same"),
+    (2979, -269.0, -198.0, 3.0, {58829}, "a Settler's Campfire, which a player had set, on a bay of 9396 (step 9)"),
 ]
 
 
@@ -999,6 +1005,15 @@ PLURAL_NAMES = {
     (1658, 34083): ((20461, 26133, 27695), [
         (-28889.0, -847.9, -29542.0), (-28876.0, -847.9, -29626.0), (-28872.0, -847.9, -29586.0),
         (-28570.0, -848.3, -29522.0)]),
+    # Eldan Maintenance Construct Bay, the Scientist's "Station Optimization" (quest 9396), a pad that stands still: each
+    # of the 20 sightings is a place, as in step 6 (53 m and more apart), but for the one the docstring names. The basin
+    # has one floor at each of them.
+    (2979, 58829): ((31430,), [
+        (-405.0, -1080.9, 4.0), (-357.0, -1080.9, -82.0), (-336.0, -1080.9, 61.0), (-317.0, -1080.9, 121.0),
+        (-295.0, -1080.9, -134.0), (-269.0, -1080.9, -198.0), (-239.0, -1091.0, 53.0), (-216.0, -1091.0, -166.0),
+        (-186.0, -1091.0, 13.0), (-173.0, -1091.0, 65.0), (-146.0, -1091.0, 121.0), (-77.0, -1091.0, -222.0),
+        (-23.0, -1080.9, -342.0), (5.0, -1091.0, 77.0), (34.0, -1080.9, -310.0), (34.0, -1091.0, -86.0),
+        (63.0, -1091.0, -17.0), (66.0, -1091.0, 41.0), (186.0, -1080.9, 69.0)]),
 }
 
 
