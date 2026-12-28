@@ -3631,6 +3631,34 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 28470,
+   "entity_type": 10,
+   "position": [
+    3972.1,
+    -746.57,
+    -6108.08
+   ],
+   "rotation": [
+    3.1416,
+    -0.24,
+    0.0
+   ],
+   "area_id": 1476,
+   "display_info": 21391,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "mode": 3,
+   "active_prop_id": 5649294,
+   "quest_id": 6181,
+   "role": "scenery",
+   "basis": "Vicious Vlogg's crashed ship, where \"Light the Sky\" (quest 6181, Dominion 6518) is handed in (B smiley, 4K, https://www.youtube.com/watch?v=hQAoL32hfV0&t=854, 14:14 to 14:20; Kirsti, 2015, https://www.youtube.com/watch?v=BLIwDKDgPAk&t=236). The blue wreck seen there is a prop of the client's map (world 1421, PRP_Ship_SmugglerFighterCrashed, uid 5649294, scale 0.86, tipped by 13.8 degrees). The unit stands for that prop (`active_prop_id`): the client draws the blue wreck itself as the unit, with the smoke of its Creature2ActionSet 775, as recorded; without it the unit's own rust brown ship stands in the blue one (both seen in the client). Shown by its Prerequisite 10463. No capture has it: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
    "creature_id": 44779,
    "entity_type": 10,
    "position": [

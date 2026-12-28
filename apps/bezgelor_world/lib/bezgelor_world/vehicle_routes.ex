@@ -31,6 +31,9 @@ defmodule BezgelorWorld.VehicleRoutes do
   (`BezgelorProtocol.PositionSave.let_off/4`). The vehicle goes on along the spline, to its end at most, and is
   removed `vehicle_route_park_ms` after the rider left it.
 
+  A route with `hover_ms` lets its rider off in the air too, that long after its vehicle has come to the end of the spline
+  and stands there: the starship of "Light the Sky" (6181, `BezgelorWorld.Scripts.LightTheSky`).
+
   A route with `taken_in_air` has no vehicle standing anywhere: a script puts the player in it in the air
   (`{:ride_route, player, creature_id}`, `taken_in_air/2`), at its spline's first travelled node. It sets off with no
   takeoff, keeps the heading of its spline and is gone once its rider is down: the whirl of "What Goes Up..." (7414,
@@ -88,7 +91,8 @@ defmodule BezgelorWorld.VehicleRoutes do
           passenger_spell4_id: route[:passenger_spell4_id],
           kind: :quest_vehicle,
           park_ms: if(route[:taken_in_air] == true, do: 0),
-          set_down_ms: if(route[:taken_in_air] == true, do: @whirl_stands_ms)
+          set_down_ms:
+            if(route[:taken_in_air] == true and route[:hover_ms] == nil, do: @whirl_stands_ms)
         }
       }
     else
@@ -231,6 +235,16 @@ defmodule BezgelorWorld.VehicleRoutes do
       _ ->
         nil
     end
+  end
+
+  # One that stands in the air at its spline's end first (`hover_ms`), and lets its rider off there.
+  defp let_off(%{hover_ms: hover_ms}, [%Spline{} = spline]) do
+    ms = round(spline.cycle_ms)
+
+    %{
+      ms: ms + max(hover_ms - TaxiVehicle.route_set_down_ms(), 0),
+      position: Spline.position_at(spline, ms)
+    }
   end
 
   defp let_off(_route, _hops), do: nil
