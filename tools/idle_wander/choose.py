@@ -384,6 +384,9 @@ class Rules:
         row = self.table.get(unit['creature']) or {'flags': 0}
         return bool(row['flags'] & HOVERS) and not row['flags'] & SWIMMER and row['creature2ArcheTypeId'] != OBJECT
 
+    def swims(self, unit):
+        return bool((self.table.get(unit['creature']) or {'flags': 0})['flags'] & SWIMMER)
+
     def body(self, unit):
         """The radius a walk keeps clear of walls: the model's hit radius at the creature's scale, 0.4 to 1.5 m."""
         row = self.table.get(unit['creature']) or {'creature2ModelInfoId': 0, 'modelScale': 1}
@@ -457,8 +460,6 @@ class Rules:
             return 'an object or a turret'
         if self.held(unit):
             return 'held, kept or hurt'
-        if row['flags'] & SWIMMER:
-            return 'a swimmer'
         if not self.speed(unit):
             return 'no walking speed'
         return None

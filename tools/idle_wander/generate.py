@@ -55,6 +55,9 @@ NEAREST = 2.5        # a place nearer home than this is no walk
 STEP, SLOPE, HEIGHT = 0.5, 40.0, 1.8
 CLIMB = 4.0          # the most a place may lie above or below home
 WADE = 0.3
+DEEPEST = 1.2        # one captured standing in the water wades, no deeper than there and never deeper than this
+AFLOAT = 1.0         # who swims higher than this over the bed keeps its level; nearer to it, its height over the bed
+UNDER = 0.5          # and stays so much below the surface, or as much as at home if that is less
 OFF_FLOOR = (-0.6, 1.0)      # how far from its floor a unit that stands on it was captured
 LOWERED = 2.0        # over terrain up to so far: the client draws a unit in Walk mode on the terrain it is so much above
 SUNK = 0.5           # so far over the terrain may a walk on the ground go: over a curb or a step, for the client draws it on the terrain
@@ -129,9 +132,9 @@ class Walks:
     One captured with its body in a wall or a prop gets away from it: past that one it goes as near as it stands to it at home, no nearer."""
     BEND = BEND
 
-    def __init__(self, scene, water, home, radius, width, height, seed, unit, others, hostile, lift=0.0):
+    def __init__(self, scene, water, home, radius, width, height, seed, unit, others, hostile, lift=0.0, wade=WADE):
         from walk import Body
-        self.lift = lift
+        self.lift, self.wade = lift, wade
         self.scene, self.water, self.home, self.radius, self.seed = scene, water, home, radius, seed
         self.unit, self.others, self.hostile, self.width = unit, others, hostile, width
         self.body = Body(radius=width, step=STEP, height=height, slope=SLOPE)
@@ -164,7 +167,7 @@ class Walks:
         result, path = self.scene.project([(a[0], a[2]), (b[0], b[2])], start_y=a[1], body=self.body)
         if result.status != 'clear' or abs(path[-1][1] - self.home[1]) > CLIMB or not self.clear(path):
             return None
-        if any(self.water.depth(*p) > WADE for p in (*path[::5], path[-1])) or self.sinks(path):
+        if any(self.water.depth(*p) > self.wade for p in (*path[::5], path[-1])) or self.sinks(path):
             return None
         way, home = self.flown(path), (self.home[0], self.home[1] + self.lift, self.home[2])
         if not self.others.free(home, way, self.width) or self.hostile and not self.others.quiet(home, way):
@@ -319,6 +322,45 @@ class Open(Walks):
         return min(self.high, LOW) if self.hostile else self.high
 
 
+class Swim(Open):
+    """The ways of one that swims, in the water: level, clear of the bed, or over the bed at its own height when it is captured near it."""
+
+    def __init__(self, scene, water, home, radius, width, height, seed, unit, others, hostile):
+        super().__init__(scene, water, home, radius, width, height, seed, unit, others, hostile)
+        if self.ground:
+            self.margin = min(self.surface(home[0], self.ground[0], home[2]) - home[1], UNDER)
+
+    def surface(self, x, bed, z):
+        return bed + self.water.depth(x, bed, z)
+
+    def below(self, line, ground):
+        import numpy as np
+        beds = []
+        for column in self.scene._support(np.array(line, dtype=float), self.near, self.body):
+            floors = [h for h, _, _ in column if h <= (beds[-1] if beds else ground) + max(self.UP, getattr(self, 'high', 0) or 0)]
+            if not floors:
+                return None
+            beds.append(max(floors))
+        high = getattr(self, 'high', None)
+        if high is None or high <= AFLOAT:
+            return beds
+        level = self.home[1] - high
+        return None if any(bed > self.home[1] - UNDER for bed in beds) else [level] * len(beds)
+
+    def leg(self, a, b):
+        path = super().leg(a, b)
+        if not path:
+            return None
+        beds = [self.home[1] - self.high - 0.5] * len(path)
+        if any(self.surface(p[0], min(bed, p[1]), p[2]) - p[1] < self.margin - 0.05 for p, bed in zip(path, beds)):
+            return None
+        return path
+
+    @property
+    def low(self):
+        return self.high
+
+
 def floor_at(patch, p):
     from geometry import look
     seen = look(patch, p)
@@ -339,7 +381,7 @@ def headroom(body):
     return max(HEIGHT, 2 * body)
 
 
-def unit_walks(scene, names, water, unit, radius, width, height, others, hostile, flies=False, hovers=False):
+def unit_walks(scene, names, water, unit, radius, width, height, others, hostile, flies=False, hovers=False, swims=False):
     """((places, legs) or (places, legs, 1) or None, why it stands). One that `flies` comes down from its height at home to that of its places (`Walks.flown`).
     One that `hovers` goes through the air (`Open`) when it was captured there, or over a prop or water; the client draws it at the height it
     is sent at, any other one it draws on the terrain."""
@@ -359,22 +401,30 @@ def unit_walks(scene, names, water, unit, radius, width, height, others, hostile
             return None, 'in the water'
         places, legs = ways.all()
         return written((x, y, z), places, legs)
+    depth = water.depth(x, floor, z) if floor is not None else 0.0
+    if swims and depth > WADE and not inside:
+        ways = Swim(scene, water, (x, y, z), radius, width, height, seed, unit, others, hostile)
+        if not ways.ground or not OFF_FLOOR[0] <= ways.high:
+            return None, 'not on the ground'
+        places, legs = ways.all()
+        return written((x, y, z), places, legs, raised=True)
     if floor is None or not OFF_FLOOR[0] <= y - floor <= (FLIGHT if flies else LOWERED if source == 0 else OFF_FLOOR[1]):
         return None, 'not on the ground'
     if inside:
         return None, 'inside a prop'
-    if water.depth(x, floor, z) > WADE:
+    if depth > DEEPEST or flies and depth > WADE:
         return None, 'in the water'
+    wade = max(WADE, depth + 0.05)
     # (the floor of a building is no terrain either)
     if source > 0 or source < 0 and not flies and not under_terrain(scene, near, (x, floor, z), width):
         if flies:
             return None, 'on a prop'
         if abs(y - floor) > ON_PROP:
             return None, 'not on the ground'
-        places, legs = Raised(scene, water, (x, floor, z), radius, width, height, seed, unit, others, hostile).all()
+        places, legs = Raised(scene, water, (x, floor, z), radius, width, height, seed, unit, others, hostile, wade=wade).all()
         return written((x, y, z), places, legs, raised=True)
     lift = max(y - floor, 0.0) if flies else 0.0
-    places, legs = Walks(scene, water, (x, floor, z), radius, width, height + lift, seed, unit, others, hostile, lift).all()
+    places, legs = Walks(scene, water, (x, floor, z), radius, width, height + lift, seed, unit, others, hostile, lift, wade).all()
     return written((x, floor + lift, z), places, legs)
 
 
@@ -512,7 +562,7 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
                         here = None
                 got, reason = (None, 'the map could not be read') if here is None else unit_walks(
                     here, called, waters[world], u, rules.radius(u), rules.width(u), headroom(rules.body(u)), others[world],
-                    rules.hostile(u), rules.kind(u)[0] == choose.FLYER, rules.hovers(u))
+                    rules.hostile(u), rules.kind(u)[0] == choose.FLYER, rules.hovers(u), rules.swims(u))
                 why[reason or 'wanders'] += 1
                 if got:
                     out[world].append([*row, rules.kind(u)[0], rules.evidence(u), rules.radius(u), *got])

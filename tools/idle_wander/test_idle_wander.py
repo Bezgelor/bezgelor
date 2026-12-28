@@ -893,6 +893,49 @@ class Hovering(unittest.TestCase):
         self.assertTrue(places and all(abs(x) <= 300 for x in places[::3]))
         self.assertTrue(set(places[1::3]) <= set(range(-20, -9)), places[1::3])
 
+    def swim(self, y, top, faces=(), floor=FLOOR, radius=8.0):
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'traversal'))
+        from walk import Scene
+
+        class Lake:
+            def depth(self, x, y, z):
+                return max(top(x) - y, 0)
+        faces = [*floor, *faces]
+        scene = Scene(faces, [0] * len(faces), (-30, -30, -30), (30, 30, 30))
+        others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
+        return gen.Swim(scene, Lake(), (0.0, y, 0.0), radius, 0.4, 1.8, 0.0, unit(1, 0, 0), others, True)
+
+    def test_who_swims_stays_in_the_water(self):
+        # Level at 5 m over the bed, 2 m under the surface, and not where the water is too low.
+        ways = self.swim(5.0, lambda x: 7.0 if x < 4 else 5.2)
+        self.assertTrue(all(p[1] == 5.0 for p in ways.leg(ways.home, (-6.0, 5.0, 0.0))))
+        self.assertIsNone(ways.leg(ways.home, (6.0, 5.0, 0.0)))
+        places, legs = ways.all()
+        self.assertTrue(places and legs and all(p[0] < 4 and p[1] == 5.0 for p in places))
+        # Not into a shore that rises to it.
+        shore = [((3, 4.8, -9), (3, 4.8, 9), (9, 4.8, 9)), ((3, 4.8, -9), (9, 4.8, 9), (9, 4.8, -9))]
+        ways = self.swim(5.0, lambda x: 7.0, shore)
+        self.assertIsNone(ways.leg(ways.home, (6.0, 5.0, 0.0)))
+        # Near the bed it follows it.
+        bump = [((-7, 0.8, -9), (-7, 0.8, 9), (-3, 0.8, 9)), ((-7, 0.8, -9), (-3, 0.8, 9), (-3, 0.8, -9))]
+        ways = self.swim(0.2, lambda x: 7.0, bump)
+        self.assertAlmostEqual(ways.leg(ways.home, (-5.0, 0.2, 0.0))[-1][1], 1.0)
+        # At the surface it stays as deep as it was captured.
+        ways = self.swim(6.9, lambda x: 7.0)
+        self.assertEqual(ways.leg(ways.home, (5.0, 6.9, 0.0))[-1][1], 6.9)
+
+    def test_one_that_stands_in_the_water_wades_no_deeper(self):
+        class Shelf:
+            def depth(self, x, y, z):
+                return max((0.6 if x < 3 else 0.9) - y, 0)
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'traversal'))
+        from walk import Scene
+        scene = Scene(list(self.FLOOR), [0, 0], (-30, -30, -30), (30, 30, 30))
+        others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
+        ways = gen.Walks(scene, Shelf(), (0.0, 0.0, 0.0), 8.0, 0.4, 1.8, 0.0, unit(1, 0, 0), others, False, wade=0.65)
+        self.assertIsNotNone(ways.leg(ways.home, (-6.0, 0.0, 0.0)))
+        self.assertIsNone(ways.leg(ways.home, (6.0, 0.0, 0.0)))
+
     def test_who_hovers(self):
         table = {i: {'flags': f, 'creature2ArcheTypeId': a} for i, (f, a) in enumerate(
             ((0x1000, 0), (0, 0), (0x1200, 0), (0x1000, choose.OBJECT)))}
