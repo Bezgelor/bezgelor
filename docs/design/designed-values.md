@@ -4511,6 +4511,8 @@ Within each area the most gameplay-relevant entries come first.
       who works, talks or lies dug in; so do the rares seen in several places (`single_units.json`).
     - Doors count as walls, open or shut (`SHUT`): nobody strolls through an air lock. Low gravity and missing air touch players only.
     Not tried in a client.
+  - *The Crimson Badlands, the Northern Wastes and the Star-Comm Basin* (worlds 2997, 1658 and 2979), which nobody captured either: **693 creatures walk** (Crimson Badlands 326, Northern Wastes 204, Star-Comm Basin 163; 623 animals and monsters, 70 people),
+    chosen as on Farside; 105 more were chosen and have no way to go. The fullest place has 109 walkers in sight. More stand by hand (`LATE_STANDS`): ghosts, a herald, a hologram. Not tried in a client.
   - *In the water.* What can swim (Creature2 flag 0x200) and was captured on land walks there like the others. **Sea
     creatures** whose models have no walk (`FISH`) stand where the map files hold no water, as in the sea of world 1387. Captured in the water it
     swims (`Swim`): more than 1 m over the bed level, at least 0.5 m clear of it; nearer to the bed at its own height over it, along its
