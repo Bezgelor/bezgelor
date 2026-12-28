@@ -4794,6 +4794,11 @@ docs/research/2026-10-14-death-and-flavour.md.
 - `The cooldown is saved per character (characters.wake_here_ready_at) and survives logout and zone
   changes` — #100 ("the cooldown, persisted per character") — `Zone.DeathHooks`,
   `CharacterServices.set_wake_here_ready_at/2` — designed
+- `Wake Here is paid before the player wakes, and nobody else waits for it` — the price (credits or service
+  tokens) and the cooldown are one transaction of the character's writer ("Told once it is stored", under
+  Persistence): the player lies there until it is stored, a second press and the auto-release wait for it, and a
+  payment that cannot be stored takes nothing and opens the dialog again — `Zone.DeathHooks`,
+  test `zone/wake_here_save_test.exs` — designed
 - `Wake Here for service tokens while Wake Here cools down: 10 tokens` — GameFormula 1315 dataint0
   (also what the client shows, monRezServiceTokenCost); offered only during the cooldown, as
   Death.lua shows it and NexusForever allows it — `Death.token_cost/0` — reference
@@ -17003,7 +17008,7 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   writes (`WriteBehind.flush/2`), before it opens its transaction, so it sees
   them and a crash never leaves an item or credits in two places
   (`BezgelorWorld.WriteBehind.NoDuplicateTest`). Status: designed.
-- **Told once it is stored: quest hand-ins.** The zone checks
+- **Told once it is stored: quest hand-ins and Wake Here.** The zone checks
   the request, gives the write to the character's writer as one transaction of its own that waits for the disk
   (`WriteBehind.confirm/4`), and goes on for everyone else. The player is told, and has the reward, when the writer
   answers. Until then what would change their quests, experience, bags or money waits its turn in the zone, in order

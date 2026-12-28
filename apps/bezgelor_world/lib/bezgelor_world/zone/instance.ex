@@ -2005,7 +2005,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # database (Zone.PendingSaves): done when it is over. The rest (moving, fighting) goes on; the quest credit, the
   # experience and the loot it brings wait one by one (`update_quests/3`, `Zone.Loot`).
   @held_casts ~w(quest_accept quest_share_result quest_abandon quest_retry quest_complete quest_track quest_ignore
-                 path path_mission housing spec_request spec_grant remove_entity)a
+                 path path_mission housing spec_request spec_grant remove_entity resurrect)a
 
   @impl true
   def handle_cast(message, %{saving: saving} = state)
@@ -3308,7 +3308,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # Leaving, and a tester's quest command, wait for the player's save (Zone.PendingSaves).
-  @held_calls ~w(leave leave_status leave_for_move leave_visit transfer_out quest_command)a
+  @held_calls ~w(leave leave_status leave_for_move leave_visit transfer_out quest_command death_admin)a
 
   @impl true
   def handle_call(message, from, %{saving: saving} = state)

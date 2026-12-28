@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Zone.PendingSaves do
   @moduledoc """
-  What a player is told only once it is stored, without the zone waiting for the database: a quest hand-in.
+  What a player is told only once it is stored, without the zone waiting for the database: a quest hand-in and the
+  payment of Wake Here.
 
   `start/6` gives the write to the character's writer (`BezgelorDb.WriteBehind.confirm/4`) and goes on with the zone.
   The writer answers with `{:saved, guid, ref, answer}`; `saved/4` then runs `finish`, which changes the player in the
