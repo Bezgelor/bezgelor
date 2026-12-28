@@ -842,6 +842,45 @@ class People(unittest.TestCase):
             self.assertEqual(gen.circles(rules, {'race': race, 'r': r}), circles)
 
 
+class Elsewhere(unittest.TestCase):
+    """The units of a place that came later are chosen after everybody else."""
+    ROW, rules = OurChoice.ROW, OurChoice.rules
+
+    def boars(self, creature, x, n):
+        return [{**unit(creature, x + 2.0 * i, 0), 'name': 'Roaming Boar', 'race': 31, 'late': True} for i in range(n)]
+
+    def test_they_keep_the_crowd_whatever_the_evidence_says_and_nobody_else_s_kind_changes(self):
+        old = [{**unit(1, 0.5 * i, 40), 'name': 'Y', 'race': 31} for i in range(choose.FULL - choose.PEOPLE_CROWD - 3)]
+        new = self.boars(1, 0, 9)
+        rules = self.rules(old)
+        rules.camps, rules.chose = ['before'], {5: choose.POST}
+        got = choose.elsewhere(rules, new, new, old, set())
+        self.assertEqual((len(got), [u for u in got if u in old]), (3, []))
+        self.assertEqual((rules.camps[0], rules.chose[5]), ('before', choose.POST))
+
+    def test_a_rare_seen_in_several_places_and_those_read_by_hand_stand_there(self):
+        for creature, world in ((62104, 1421), (75049, 51)):         # (Cerebros, a soldier)
+            new = [{**u, 'world': world} for u in self.boars(creature, 0, 3)]
+            self.assertEqual(choose.elsewhere(self.rules(new), new, new, [], set()), [])
+            seen = [{k: v for k, v in u.items() if k != 'late'} for u in new]
+            self.assertEqual(len(choose.elsewhere(self.rules(seen), seen, seen, [], set())), 3)
+
+    def test_nobody_walks_in_the_place_of_who_was_read_by_hand(self):
+        camp = [{**u, 'creature': 75049 if i < 4 else 1} for i, u in enumerate(self.boars(1, 0, 8))]
+        with unittest.mock.patch.object(choose, 'added', lambda *_: []), unittest.mock.patch.object(choose, 'critters', lambda *_: []), \
+                unittest.mock.patch.object(choose, 'lookers', lambda *_: []), unittest.mock.patch.object(choose, 'people', lambda *_: []):
+            rules = self.rules(camp)
+            rules.most = lambda _u: (choose.OTHERS, choose.THREE_QUARTERS)
+            got = choose.elsewhere(rules, camp, camp, [], set())
+        self.assertEqual([u['creature'] for u in got], [1, 1])      # three quarters of the eight, of whom four stand by hand
+
+    def test_what_moved_is_said_by_the_captured_ones_alone(self):
+        rules = self.rules([])
+        units = list(rules.units)
+        rules.join(self.boars(1, 0, 3), [])
+        self.assertEqual(rules.units, units)
+
+
 class Round(unittest.TestCase):
     WALKER, STANDS, FAR = unit(1, 0, 0), unit(2, 4, 0), unit(3, 0, 20)
 
