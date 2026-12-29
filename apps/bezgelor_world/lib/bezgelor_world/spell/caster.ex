@@ -9972,7 +9972,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     heals =
       if healed > 0,
-        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: amount - healed, vital: 0}],
+        do: [%{unit_id: caster_unit.guid, amount: healed, overheal: amount - healed, vital: @vital_health}],
         else: []
 
     log =
@@ -9981,10 +9981,10 @@ defmodule BezgelorWorld.Spell.Caster do
           {:transference,
            %{
              mitigated_damage: d.adjusted_damage,
-             raw_damage: d.raw_damage,
              shield: d.shield_absorb_amount,
              absorption: d.absorbed_amount,
              overkill: d.overkill_amount,
+             glance: d.glance_amount,
              target_vulnerable: Map.get(d, :target_vulnerable, false),
              damage_type: d.damage_type,
              heals: heals,
