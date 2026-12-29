@@ -253,6 +253,21 @@ class May(unittest.TestCase):
         self.assertEqual(got, {1})
         self.assertEqual(gen.seldom(('folk, race 70', {'gap_ms': 8000, 'emotes': [[75, 100]]})), ('folk, race 70, armed', {'gap_ms': 45000, 'emotes': [[75, 100]]}))
 
+    def test_who_was_placed_by_us_gestures_when_a_quest_has_players_speak_with_them(self):
+        def placed(creature, role='giver', **more):
+            return {**unit(creature), 'world': 51, 'for': role, 'blind': True, **more}
+
+        def got(*some, seen=(), table=None):
+            return sorted({u['creature'] for u in gen.ours(some, [unit(i) for i in seen], table or {})})
+        self.assertEqual(got(placed(1), placed(2, 'receiver'), placed(3, 'talk')), [1, 2, 3])
+        self.assertEqual(got(placed(1), seen=[1]), [], 'one that was captured too is judged by the captured units')
+        for what, one in (('whom players kill', placed(1, 'kill')), ('whom players use', placed(1, 'activate')),
+                          ('a pose, a height, a walk of its own, or an event', placed(1, None)), ('an object', placed(1, type=10)),
+                          ('in an instance', placed(1, world=1271)), ('nobody', placed(1, race=0)), ('without a name', placed(1, name=''))):
+            self.assertEqual(got(one), [], what)
+        self.assertEqual(got(placed(1), placed(1, 'kill'), placed(2)), [2], 'one unit of another kind keeps the creature out')
+        self.assertEqual(got(placed(1), placed(2), table={1: {'itemIdDisplayItemRight': 149}, 2: {'itemIdDisplayItemRight': 0}}), [2], 'a weapon')
+
     def test_who_is_always_on_a_round_has_no_row(self):
         who = gen.Who(rules({1: row(), 2: row()}))
         out, why = who.may([dict(unit(1), route=True), dict(unit(2), route=True), unit(2)])
@@ -297,7 +312,9 @@ class TheFile(unittest.TestCase):
              # out of her mind, on a round.
              66008, 66009, 66011, 66012, 65078, 23768, 17913, 53933, 30530, 47391, 35546, 35547, 35548, 30574, 37581,
              # At a grave, throwing somebody out, beside the wounded, a commander, before a queen on the ground.
-             44323, 42153, 17681, 53435, 34591}
+             44323, 42153, 17681, 53435, 34591,
+             # Placed by us: a clan's lord, among fighters, twice at one spot, beside a poisoned farmer, nearly frozen, beside a cage, at a prison.
+             10476, 11904, 16814, 17498, 22695, 31234, 40432}
     # At work or in trade, with a tool or a weapon in the hand.
     ARMED = {19584, 13366, 16687}
 
@@ -310,6 +327,16 @@ class TheFile(unittest.TestCase):
         for pool, some in data['creatures'].items():
             if pool.endswith(', armed') or self.ARMED & set(some):
                 self.assertEqual(data['pools'][pool]['gap_ms'], gen.ARMED_GAP, pool)
+
+    def test_who_was_placed_by_us(self):
+        """The six at the landing sites of the starting areas gesture, and nobody we placed for players to kill or to use, or for an event."""
+        with open(gen.OUT) as f:
+            ids = {i for some in json.load(f)['creatures'].values() for i in some}
+        self.assertEqual({71085, 71086, 71088, 71137, 71138, 71139} - ids, set())
+        with open(os.path.join(gen.captured.DATA, 'designed_spawns.json')) as f:
+            placed = [s for s in json.load(f)['spawns'] if s['creature_id'] in ids]
+        self.assertLessEqual({(s['entity_type'], s['role'], 'switch' in s) for s in placed},
+                             {(0, role, False) for role in (*gen.SPOKEN, 'citizen', 'talker')})
 
     def test_what_is_written(self):
         with open(gen.OUT) as f:

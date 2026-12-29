@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
   alias BezgelorCore.AI
   alias BezgelorData.{AmbientEmotes, Store}
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.CreatureViewers
+  alias BezgelorWorld.{CreatureViewers, DesignedSpawns}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   @trader 40_585
@@ -17,6 +17,9 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
   # Fights on its own (as in `CreatureTickModesTest`).
   @snowstalker 11_441
   @home {1000.0, 0.0, 1000.0}
+  # Who gives the paths' first quests at the landing sites of the starting areas: placed by us, not captured.
+  @exiles [71_085, 71_086, 71_088]
+  @dominion [71_137, 71_138, 71_139]
 
   setup do
     {{:ok, guid}, cs} = Creatures.spawn(Creatures.new(1), 1, @home)
@@ -139,6 +142,24 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
 
     assert {16_687, 45_000} in gaps
     assert Enum.filter(gaps, fn {_id, gap} -> gap < 45_000 end) == []
+  end
+
+  test "the people we placed at the landing sites gesture where they stand" do
+    for {world, ids} <- [{426, @exiles}, {990, @exiles}, {870, @dominion}, {1387, @dominion}] do
+      spawns = Enum.filter(DesignedSpawns.for_world(world), &(&1.creature_id in ids))
+      {3, cs} = Creatures.load_spawns(Creatures.new(world), spawns: spawns)
+
+      viewers =
+        for {guid, %{entity: %{creature_id: id, position: {x, y, z}}}} <- cs.creatures do
+          {pid, player} = viewer(guid, 0.0, id)
+          on_exit(fn -> CreatureViewers.remove(guid, pid) end)
+          {pid, %{player | position: {x + 10.0, y, z}}}
+        end
+
+      {_cs, got} = watch(cs, viewers, 120)
+      silent = Enum.reject(ids, &({&1, :server_emote} in got))
+      assert silent == [], "world #{world}: #{inspect(silent)} played nothing"
+    end
   end
 
   test "a player farther than 80 m is sent nothing, also while one near is", %{cs: cs, guid: guid} do

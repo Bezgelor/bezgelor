@@ -19,6 +19,10 @@ some of its units.
 Two who face each other talk, unless their factions are enemies or one of them is on duty. A vignette, a refugee, a line that waits
 for a quest are no reasons to stand still: recorded people of each kind gesture.
 
+The captures lack some people a quest needs, whom we placed ourselves (designed_spawns.json). They gesture by the same rules, and only who gives
+or takes a quest or is there to be spoken with, always stands there, and holds no weapon (`ours`). Nobody knows which way one of them looked,
+so whom they stand beside was read by hand (READ).
+
     python3 -I tools/ambient_gestures/generate.py            # write the file, print a summary
     python3 -I tools/ambient_gestures/generate.py --check    # fail when the file is stale
 
@@ -57,6 +61,7 @@ PLAYS = 20          # and when so many gestures of it were recorded
 KINDS = 10          # a pool needs so many recorded kinds, a name's own needs one
 SEEN = 2            # so many recorded kinds of a race show that its people make a gesture
 ACTS = [c for c in choose.PRESSED if c.startswith('spell4IdActivate')]       # Creature2 columns of what a player does to somebody
+SPOKEN = {'giver', 'receiver', 'talk'}        # designed_spawns.json `role` of the people a quest has players speak with
 GAPS = (8_000, 30_000)      # ms: a gesture's gap stays within these
 STRAY = 0.25        # a creature id is left out when more of its units than this stand at a wrong place
 # Who has no mind to chat, or has something in hand, by the name or the row's description (choose.HELD names the held and the hurt).
@@ -91,6 +96,9 @@ READ = {20264,                      # in her cage (zone/tremor_ridge_cages.ex)
         24305, 23931, 21302,        # the scouts and the miners of enemy camps, a miner in a public event
         12930, 27442, 34446, 55079, 22821,  # a quest or a mission has players kill them
         48891, 13424, 17348, 44693, 40084,  # whose part is unclear: a sword, a watch's instructor, a soldier by his row, a tanker, a road warrior
+        10476, 11904, 16814, 17498, # placed by us: a clan's lord by a row of no use, among fighters, twice at one spot, beside a poisoned farmer,
+        22695, 31234, 40432,        # nearly frozen, beside a cage, at a prison,
+        30313, 40726, 56778, 65943, # the only survivor, on guard over a pod in quarantine, two archivists of enemy sides face to face
         54826, 54827, 54828, 54836, 54837, 54838, 54841, 54842, 54843, 54844, 54853, 54854}     # squirgs run at them (squirg_attack.ex)
 # Who guards, or is a soldier or a fighter, is on duty and stands still, the weapon at hand: by the name (DUTY), by the row's description when the
 # name is no trade's (ON_DUTY), and by the combat class such a description gives (FIGHTS). Whose part is unclear stands too. OFF_DUTY are words
@@ -325,6 +333,17 @@ def armed(table):
             any(stat['stat_id'] == SHEATHED and not stat['value'] for stat in s['stat_overrides'] or [])}
 
 
+def ours(placed, captured_ones, table):
+    """The people of the open worlds whom only we placed (captured.placed), those of a creature who all are of the SPOKEN, with no pose, height
+    or walk of their own and no event that brings them (`for`), and with no weapon: nobody knows whether it was in the hand."""
+    seen, of = {u['creature'] for u in captured_ones}, collections.defaultdict(list)
+    for u in placed:
+        of[u['creature']].append(u)
+    return [u for i, some in sorted(of.items()) if i not in seen and not (table.get(i) or {}).get('itemIdDisplayItemRight') and
+            all(u['for'] in SPOKEN and not u['type'] and u['world'] in choose.OPEN_WORLDS for u in some)
+            for u in some if u['race'] in choose.PEOPLE and u['name']]
+
+
 def effects(table):
     """{creature: [VisualEffect id]}: what we send with it, what the client plays for it by itself (Creature2.creature2ActionSetId), and what is
     attached to it (Creature2.spell4VisualGroupIdAttached)."""
@@ -350,27 +369,29 @@ def shown():
     return {v['ID']: ({v['modelSequenceIdTarget%02d' % k] for k in range(3)} - {0}, v['modelAssetPath'] or '') for v in client('VisualEffect.tbl')}
 
 
-def build(table, units, objects, recorded):
-    """The file's contents and the figures for the summary."""
+def build(table, units, objects, recorded, placed=()):
+    """The file's contents and the figures for the summary. `placed`: as captured.placed has them."""
     rules = choose.Rules(table, units, objects)
     people = [u for u in units if u['race'] in choose.PEOPLE and u['name']]
     kinds = {u['creature']: (u['name'], u['race'], recorded[u['creature']], series(table[u['creature']])) for u in people if u['creature'] in recorded}
     pools = Pools([kinds[i] for i in sorted(kinds)])
     # Only who stands in the open worlds; one that also stands in an instance is judged by those units too.
     outside = {u['creature'] for u in people if u['world'] in choose.OPEN_WORLDS}
-    who, why = Who(rules, posed(effects(table), shown()), units, objects).may([u for u in people if u['creature'] in outside and u['creature'] not in recorded])
+    mine = ours(placed, [*units, *objects], table)
+    who, why = Who(rules, posed(effects(table), shown()), units, objects).may(
+        [u for u in people if u['creature'] in outside and u['creature'] not in recorded] + [u for u in mine if u['creature'] not in recorded])
     out, used, holding = {}, {}, armed(table)
     for creature, u in who.items():
         like = pools.like(u['name'], u['race'], series(table[creature]))
         if like is None:
-            why['nobody like it was recorded gesturing'] += sum(v['creature'] == creature for v in people)
+            why['nobody like it was recorded gesturing'] += sum(v['creature'] == creature for v in people + mine)
             continue
         if creature in holding:
             like = seldom(like)
         out[str(creature)], used[like[0]] = like[0], like[1]
     keys = unnamed(out)
     return {'range_m': RANGE, 'pools': dict(sorted((keys[k], v) for k, v in used.items())),
-            'creatures': {i: keys[k] for i, k in out.items()}}, people, why
+            'creatures': {i: keys[k] for i, k in out.items()}}, people, mine, why
 
 
 def seldom(like):
@@ -399,7 +420,7 @@ def text(data):
 def main():
     table = captured.creatures(choose.COLUMNS + ['creature2ActionSetId', 'spell4VisualGroupIdAttached', 'itemIdDisplayItemRight'])
     recorded = {int(i): e for i, e in captured.load('creature_ambient_emotes.json')['creature_ambient_emotes'].items()}
-    data, people, why = build(table, list(captured.units(table)), captured.units(table, set(choose.OPEN_WORLDS)), recorded)
+    data, people, mine, why = build(table, list(captured.units(table)), captured.units(table, set(choose.OPEN_WORLDS)), recorded, captured.placed(table))
     new = text(data)
     if '--check' in sys.argv[1:]:
         with open(OUT) as f:
@@ -413,6 +434,8 @@ def main():
     print('%d kinds, %d units (without those on a round) in the open worlds of %d people; recorded: %d' % (
         len(data['creatures']), sum(str(u['creature']) in data['creatures'] and not u['route'] for u in outside), len(outside),
         sum(u['creature'] in recorded for u in outside)))
+    print('of these placed by us: %d kinds, %d units' % (len({u['creature'] for u in mine if str(u['creature']) in data['creatures']}),
+                                                         sum(str(u['creature']) in data['creatures'] for u in mine)))
     print('by pool:', count.most_common(12))
     print('without:', why.most_common())
 
