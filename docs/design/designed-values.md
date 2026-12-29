@@ -29096,16 +29096,16 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   one comes back); a step counts only while an item asking for that quest next is
   worn; one completion counts for every worn item asking for that quest; the progress is kept on the item, and the quest is taken again for another item; the server
   completes the quest itself. Offered are quests whose objectives are all kills, and the collecting ones below;
-  activate, enter, dungeon and PvP imbuements, and rewards other than a property or an item special (quality, item level, rune slot), are not
-  done. The client's tooltip never marks an imbuement done: its stat code reads the count from a field that no path
+  the other activate imbuements (one is offered, "The Secret of Kel" below), enter, dungeon and PvP ones, and rewards
+  other than a property or an item special (quality, item level, rune slot), are not done. The client's tooltip never marks an imbuement done: its stat code reads the count from a field that no path
   found in the client fills. Where: `BezgelorWorld.Imbuements`, `Zone.PlayerQuests.imbuements_changed/1`. Status:
   designed.
 
 - **Collecting imbuements** (2026-12-23). A VirtualCollect (32) step of an imbuement is done as any other: a kill
   leaves the item as loot and the pickup counts ("A kill leaves a collecting step's item as loot"), an object counts
   at its use. The item must be worn, and not broken, for the kill, the pickup and the use; the last one finishes the
-  imbuement, and its reward is given at once (for an item special see the next entry). Sixteen are offered
-  (`Imbuements.collecting/0`): 9265, 9276, 9281, 9284, 9285, 9297, 9298, 9300, 9301, 9302, 9303, 9304, 9306, 9351,
+  imbuement, and its reward is given at once (for an item special see the entry after the next). Sixteen are offered
+  (`Imbuements.collecting/0`, which holds 9312 of the next entry too): 9265, 9276, 9281, 9284, 9285, 9297, 9298, 9300, 9301, 9302, 9303, 9304, 9306, 9351,
   9543 and 9544. "Firewalker with Me" (9284) names its Flamewalkers by faction (TargetGroup 8419, faction 1115); such
   a group now counts for every VirtualCollect step a kill serves (also the souls of Arcterra, 10063, 10064 and 10104).
   The nests of "Eager Egg Hunt" (9304) are three objects the client names "Vind Eggs (1)", "(2)" and "(3)", and hold
@@ -29124,6 +29124,15 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   that are not offered; both "Monster Hunting" (9695, 9696), which no item carries. Where: `BezgelorWorld.Imbuements`,
   `Quest.ObjectiveRules.pieces/1`, `Zone.PlayerQuests.virtual_looted/4` and `activated/5`. Status: reference (the
   steps, the units), designed (when the reward is given).
+- **"The Secret of Kel" (9312) is offered: four altars and a chest** (2026-12-28). The imbuement of eight chest pieces for
+  level 19 (40376 to 40383) asks for no kill and collects nothing: use each of the four Kel Voreth Altars (55024) of the
+  Kel Voreth Staging Ground in Auroria, then open the Kel Voreth Inferno Chest (55025). Both steps count as any quest's
+  do; the item must be worn. The altars are captured. The chest is not: it stands on its step's marker (WorldLocation2
+  43985, radius 1 m), where Jabbithole's users saw it too (`designed_scenery.json`; the 300 s until it is back are the
+  altars', a guess). The client lets a player use the five only while the quest is accepted (Creature2 `questAnimStateId`
+  9312), so the challenge of the same altars (1061) could only be failed while the quest was not offered. Where:
+  `Imbuements.collecting/0`. Status: reference (the steps, the altars), derived (the chest's place), designed (when the
+  reward is given).
 - **An imbuement's item special is a passive on the wearer while the item is worn and not broken** (2026-12-23). An
   ItemImbuementReward of type 1 names an ItemSpecial, whose `spell4IdOnEquip` is a passive with a trigger (82314,
   "Rune Special - Shield - DPS - Supercharged"). The zone puts it on the wearer as it does a rune set's bonus spell

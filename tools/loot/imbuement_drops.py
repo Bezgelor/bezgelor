@@ -38,7 +38,7 @@ MAX_BOSSES = 3
 BIND_ON_EQUIP, BIND_ON_PICKUP = 1, 2          # as the archive writes `binds_on`
 KILL_TYPES = {2, 8, 16}                       # QuestObjectiveType, as BezgelorWorld.Imbuements
 # BezgelorWorld.Imbuements.collecting/0: offered though a step collects something.
-COLLECTING = {9265, 9276, 9281, 9284, 9285, 9297, 9298, 9300, 9301, 9302, 9303, 9304, 9306, 9351, 9543, 9544}
+COLLECTING = {9265, 9276, 9281, 9284, 9285, 9297, 9298, 9300, 9301, 9302, 9303, 9304, 9306, 9312, 9351, 9543, 9544}
 BOSS = re.compile(r'\[(rare|wb)\]', re.I)
 COMMENT = ('Where items with an imbuement drop (docs/design/designed-values.md, "Loot"). Written by '
            'tools/loot/imbuement_drops.py from the client tables and Jabbithole\'s archive, read through '
