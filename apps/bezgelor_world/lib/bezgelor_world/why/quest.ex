@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Why.Quest do
   server's own rules and invents none:
 
     * `blockers/2` walks the checks of `BezgelorWorld.Quest.QuestLog.accept/3` in their order
-      (already in the log or done, its live event, faction, race, class, level, the previous quests, quests that
+      (already in the log or done, its live event, not served here, faction, race, class, level, the previous quests,
+      quests that
       exclude each other, the quest's Prerequisite.tbl entry through
       `BezgelorWorld.Why.Prereq`, the size of the quest log) and says in words what fails.
       It then asks the server's own verdict (`QuestLog.meets_prerequisites?/3`): if the server
@@ -32,6 +33,7 @@ defmodule BezgelorWorld.Why.Quest do
     QuestLog,
     Relations,
     TaskHandIn,
+    UncountedSteps,
     UnservedDailies
   }
 
@@ -67,7 +69,9 @@ defmodule BezgelorWorld.Why.Quest do
         if state == [] or match?([%{tag: :wait}], state) do
           found =
             live_event(info) ++
+              not_served(info) ++
               work_order(info) ++
+              uncounted_step(info) ++
               hand_in_missing(quest, info) ++
               identity(info, character) ++
               level_and_previous(log, info, snap) ++
@@ -134,6 +138,13 @@ defmodule BezgelorWorld.Why.Quest do
     end
   end
 
+  # `QuestLog.accept/3` refuses it: a rotating daily or a story quest that has no end here (`Quest.UnservedDailies`).
+  defp not_served(info) do
+    if UnservedDailies.unserved?(info.id) or UnservedDailies.unserved_story?(info.id),
+      do: [reason(nil, "it is not offered yet: it cannot be completed on this server")],
+      else: []
+  end
+
   defp work_order(info) do
     case WorkOrders.refusal(info) do
       nil ->
@@ -155,6 +166,12 @@ defmodule BezgelorWorld.Why.Quest do
           )
         ]
     end
+  end
+
+  defp uncounted_step(info) do
+    if UncountedSteps.offered?(info),
+      do: [],
+      else: [reason(nil, "it is not offered yet: one of its steps cannot be done on this server")]
   end
 
   # One the player failed can be started again (`QuestLog.accept/3`).

@@ -73,7 +73,7 @@ defmodule BezgelorWorld.Scripts.Kraggar do
   @field_tick_ms 500
   @field_radius 4.0
   # Seized Earth's damage row: 2.0 x assault power per tick (Spell4Effects of 83070).
-  @field_power 2.0
+  @field_power {83_070, 2.0}
   # The Rock Toss proxy lands 1.2 s after the cast starts (Spell4 64993's cast time).
   @field_delay_ms 1_300
 

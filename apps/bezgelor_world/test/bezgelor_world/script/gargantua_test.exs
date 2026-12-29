@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.GargantuaTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Script.{HeldHazards, Registry}
   alias BezgelorWorld.Scripts.{Gargantua, Scorchwing, WorldBoss}
 
   @boss 56_829
@@ -31,7 +31,8 @@ defmodule BezgelorWorld.Script.GargantuaTest do
     assert boss.encounter.auto_attack == [82_914, 82_915]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [82_967, 82_950, 82_939, 82_980, 82_916]
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    # 1.0 in its document, lower while it is held
+    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
     assert Enum.all?([boss.encounter | boss.encounter.abilities], &(&1[:provenance] in ["guess", "derived", "reference", nil]))
     assert [{Gargantua, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
 
@@ -251,6 +252,19 @@ defmodule BezgelorWorld.Script.GargantuaTest do
     assert :isolation_gone in timers(zone, guid)
     fire(zone, guid, :isolation_gone)
     assert eventually(fn -> creatures_of(zone, @isolation_barrier, boss.position, 100.0) == [] end, 3_000)
+  end
+
+  test "Forlorn Rage's circle comes 1 s after it goes off and lasts 2 s: the barrier closes 3 s in" do
+    {zone, boss, guid, [p1]} = fight([{0.0, -10.0}])
+    fire(zone, guid, {:ability, index_of(boss, 82_939)})
+    assert_action(zone, {:timer, {:isolate, ^p1}, 3_000}, 3_000)
+
+    assert [{1_000, 2_000}] =
+             for(
+               %{effectType: 26, dataBits00: 82_940} = row <- BezgelorData.Store.get_spell4_effects(82_939),
+               {:ok, circle} = BezgelorData.Store.get(:spells, 82_940),
+               do: {row.delayTime, circle.cast_time}
+             )
   end
 
   test "a wipe: the Vein, the barrier and the bubble go with the reset" do

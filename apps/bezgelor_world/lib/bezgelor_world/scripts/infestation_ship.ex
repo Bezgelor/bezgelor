@@ -389,8 +389,8 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
     {[{:stand_state, {:spawned, :dock_vent}, 3}], %{s | flags: MapSet.delete(s.flags, :dock_vent)}}
   end
 
-  # Contaminated, and lootless from now on: the medicine's killing blow (29487's own Damage row) lands before its spell script
-  # tells this script, so the flag set on :medicine alone came too late and the shiphand dropped credits (Zone.Loot).
+  # Contaminated, and lootless from now on: the medicine's killing blow (29487's own Damage row, 1.5 s after the cast) lands
+  # before its spell script tells this script (1.7 s), so the flag set on :medicine alone came too late and the shiphand dropped credits (Zone.Loot).
   def on_timer(:contaminate, _data, _ctx),
     do: [{:apply_aura, {:creature_id, @contaminated}, @contamination}, {:set_flags, {:creature_id, @contaminated}, %{no_loot: true}}]
   def on_timer(_name, _data, _ctx), do: :ok

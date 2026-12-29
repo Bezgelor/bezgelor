@@ -29,6 +29,33 @@ defmodule BezgelorData.AchievementTypesTest do
     assert %{objectId: 82_015, value: 10} = Enum.find(rows, &(&1.id == 6214))
   end
 
+  test "the housing types: their rows and what they name" do
+    rows = fn type -> for %{achievementTypeId: ^type} = a <- Store.list(:achievements), do: a end
+
+    # Different plugs placed: 1, 4 and 8, and the 2 of the row retail withdrew.
+    assert %{kind: :housing_plugs, style: :reach} = AchievementTypes.info(111)
+    assert rows.(111) |> Enum.map(&{&1.id, &1.value}) |> Enum.sort() == [{4802, 2}, {4996, 1}, {4997, 4}, {4998, 8}]
+    assert Enum.filter(1..7500, &AchievementTypes.retired?/1) == [4802]
+
+    # A house by its size: the plot types the houses on sale are of.
+    assert %{kind: :house_type} = AchievementTypes.info(114)
+    sizes = MapSet.new(BezgelorData.Housing.plugs(), & &1.housingPlotTypeId)
+    assert Enum.sort(Enum.map(rows.(114), & &1.objectId)) == [43, 44]
+    assert Enum.all?(rows.(114), &(&1.objectId in sizes))
+
+    assert %{kind: :housing_visitors, style: :reach} = AchievementTypes.info(112)
+    assert %{kind: :housing_decor_bought, style: :count} = AchievementTypes.info(113)
+    assert %{kind: :housing_neighbour} = AchievementTypes.info(109)
+
+    # The premium FABkits: plugs, each with one item as its kit.
+    assert %{kind: :plug_kit} = AchievementTypes.info(140)
+    [%{id: id}] = rows.(140)
+    plugs = for %{objectId: plug} <- Store.get_achievement_checklists(id), do: plug
+    assert Enum.sort(plugs) == [535, 536, 537, 538]
+    assert Enum.map([74_929, 74_932, 74_933, 74_934], &BezgelorData.Housing.kit_plugs/1) == [[535], [536], [537], [538]]
+    assert BezgelorData.Housing.kit_plugs(4) == []
+  end
+
   test "every other type has a reason" do
     assert {:script, _} = AchievementTypes.status(12)
     assert AchievementTypes.status(7) == :implemented
