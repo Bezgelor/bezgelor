@@ -195,14 +195,11 @@ defmodule BezgelorWorld.Marketplace do
 
       opts = [settings: s, now: now, order_limit: Rules.order_limit(tier, ents), escrow: escrow]
 
-      # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-      BezgelorDb.WriteBehind.flush(ctx.character_id)
-
       # Whatever comes of it, the client's next request reads the book anew: a refusal can mean that an
       # offer it still shows has ended, and a lost answer that the order was placed after all.
       placed =
         try do
-          Marketplace.place_order(params, opts)
+          after_flush(ctx, fn -> Marketplace.place_order(params, opts) end)
         after
           PriceMemory.forget(req.item_id)
         end
@@ -391,10 +388,9 @@ defmodule BezgelorWorld.Marketplace do
 
       escrow = fn -> take_listed_item(ctx.character_id, req.item_guid, escrow_ref) end
 
-      # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-      BezgelorDb.WriteBehind.flush(ctx.character_id)
+      opts = [settings: s, now: now, listing_limit: Rules.listing_limit(tier, ents), escrow: escrow]
 
-      case Marketplace.post_auction(params, settings: s, now: now, listing_limit: Rules.listing_limit(tier, ents), escrow: escrow) do
+      case after_flush(ctx, fn -> Marketplace.post_auction(params, opts) end) do
         {:ok, r} ->
           {inventory_packets, deltas} = Process.delete(escrow_ref) || {[], []}
           after_commit(ctx, r, deltas, :auction)
@@ -464,14 +460,9 @@ defmodule BezgelorWorld.Marketplace do
     with :ok <- check_open(ctx, :auction) do
       {tier, ents} = account(ctx)
 
-      # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-      BezgelorDb.WriteBehind.flush(ctx.character_id)
+      opts = [settings: Rules.settings(), now: now, bid_limit: Rules.bid_limit(tier, ents)]
 
-      case Marketplace.bid(req.auction_id, ctx.character_id, req.amount,
-             settings: Rules.settings(),
-             now: now,
-             bid_limit: Rules.bid_limit(tier, ents)
-           ) do
+      case after_flush(ctx, fn -> Marketplace.bid(req.auction_id, ctx.character_id, req.amount, opts) end) do
         {:ok, r} ->
           after_commit(ctx, r, [], :auction)
 
@@ -629,6 +620,9 @@ defmodule BezgelorWorld.Marketplace do
     tier = Tier.of(ctx.account_id)
     {tier, Entitlements.counts(%{account_id: ctx.account_id, character_id: ctx.character_id})}
   end
+
+  # The player's queued write-behind writes (loot, credits) land first, before the transaction.
+  defp after_flush(ctx, fun), do: BezgelorDb.WriteBehind.after_flush(ctx.character_id, fun)
 
   defp check_open(ctx, kind) do
     group = if kind == :commodity, do: :commodities, else: :auctions

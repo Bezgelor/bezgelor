@@ -774,10 +774,7 @@ defmodule BezgelorWorld.Mail do
 
   # Run in a transaction; a `Repo.rollback(reason)` gives `{:error, reason}`.
   # With the player's context, its queued write-behind writes (loot) land first.
-  defp tx(%{character_id: cid}, fun) do
-    BezgelorDb.WriteBehind.flush(cid)
-    tx(fun)
-  end
+  defp tx(%{character_id: cid}, fun), do: BezgelorDb.WriteBehind.after_flush(cid, fn -> tx(fun) end)
 
   defp tx(fun) do
     Repo.transaction(fun)

@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   (for everyone in the zone) for the instance to send.
   """
 
+  alias BezgelorDb.WriteBehind.Receipts
   alias BezgelorProtocol.PacketWriter
 
   alias BezgelorProtocol.Packets.World.{
@@ -59,6 +60,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   alias BezgelorWorld.Spell.{PlayerProperties, Prerequisite, Unit}
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.QuestRefusal
+  alias BezgelorWorld.Zone.PendingSaves
   alias BezgelorWorld.Zone.Stored
 
   require Logger
@@ -236,13 +238,39 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   The server completes an Achieved `quest_id` with its rewards and no receiver:
   quests nobody takes the turn-in of (the New Player Experience's "Navigating
   Nexus"; `{:quest_finish, player, quest_id}`).
+
+  Here and now: the caller waits for the database. Only a tester's command does; the zone's own go through
+  `finish_beside/2`.
   """
   @spec finish(map(), non_neg_integer()) :: {map(), outbound()}
   def finish(info, quest_id) do
-    ctx = info |> check_ctx(%{}) |> Map.put(:scripted, true)
+    ctx = server_ctx(info)
     result = QuestLog.complete(log(info), quest_id, 0, false, ctx)
-    turn_in(info, quest_id, :finish, result, ctx)
+    # (Before the hand-in: which worn items ask for it.)
+    items = if Imbuements.quest?(quest_id), do: Map.get(Imbuements.wanted(worn(info)), quest_id, []), else: []
+
+    turn_in(info, quest_id, :finish, result, ctx, fn {done, out} ->
+      # The items advance only once the quest is completed (a reward that does not fit
+      # the bags refuses it, and it stays ready).
+      if items != [] and QuestLog.quest_state(log(done), quest_id) == QuestLog.state(:completed) do
+        Enum.each(items, &advance_imbuement(done, &1))
+        {Map.put(done, :imbued, true), out}
+      else
+        {done, out}
+      end
+    end)
   end
+
+  @doc """
+  `finish/2` without waiting for the database: in a zone, which gives the player an empty `:due` list
+  (`Zone.Instance`), the quest is put on it, and the zone hands it in as soon as it is done with this change
+  (`hand_in_by_server/2`). Anywhere else it is `finish/2`.
+  """
+  @spec finish_beside(map(), non_neg_integer()) :: {map(), outbound()}
+  def finish_beside(%{due: due} = info, quest_id), do: {%{info | due: Enum.uniq(due ++ [quest_id])}, []}
+  def finish_beside(info, quest_id), do: finish(info, quest_id)
+
+  defp server_ctx(info), do: info |> check_ctx(%{}) |> Map.put(:scripted, true)
 
   @doc """
   The Achieved quests the client has no way to hand in (`Info.unreceived?/1`: over the datachron, with no
@@ -258,7 +286,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         Info.unreceived?(quest_info),
         reduce: {info, []} do
       {info, out} ->
-        {info, more} = finish(info, quest_id)
+        {info, more} = finish_beside(info, quest_id)
         {info, out ++ more}
     end
   end
@@ -296,16 +324,100 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     turn_in(info, quest_id, :complete, result, ctx)
   end
 
+  @doc """
+  ClientQuestComplete, for a zone that must not wait for the database: `{:now, {info, outbound}}` when nothing has to be
+  stored first (a refusal; a store without a database; write-behind off, where it is stored here and now), else
+  `{:save, work}`. `work` is the hand-in as one write for `BezgelorWorld.Zone.PendingSaves`; its result is
+  `{:ok, {{info, outbound}, announce}}`, and `saved/3` brings that `info` back to the player.
+  """
+  @spec hand_in(map(), non_neg_integer(), non_neg_integer(), boolean(), map()) ::
+          {:now, {map(), outbound()}} | {:save, (-> {:ok, term()})}
+  def hand_in(info, quest_id, reward, communicator, ctx) do
+    result = QuestLog.complete(log(info), quest_id, reward, communicator, check_ctx(info, ctx))
+
+    if ready?(info, result) do
+      # The work is copied to the writer: without the unit's look at the zone's creatures, which holds all of them.
+      ctx = Map.update(ctx, :unit, %{}, &BezgelorWorld.Spell.Unit.storable/1)
+      {:save, fn -> as_one(info, fn -> turn_in(info, quest_id, :complete, result, ctx) end) end}
+    else
+      {:now, turn_in(info, quest_id, :complete, result, ctx)}
+    end
+  end
+
+  @doc "The same for a quest the server hands in (`finish_beside/2`)."
+  @spec hand_in_by_server(map(), non_neg_integer()) ::
+          {:now, {map(), outbound()}} | {:save, (-> {:ok, {{map(), outbound()}, (-> :ok)}})}
+  def hand_in_by_server(info, quest_id) do
+    result = QuestLog.complete(log(info), quest_id, 0, false, server_ctx(info))
+
+    if ready?(info, result),
+      do: {:save, fn -> as_one(info, fn -> finish(info, quest_id) end) end},
+      else: {:now, finish(info, quest_id)}
+  end
+
+  # Something to store, and a writer to store it.
+  defp ready?(info, result), do: match?({:ok, _, _}, result) and beside?(info)
+
+  @doc "Are this player's hand-ins stored by their writer (`BezgelorWorld.Zone.PendingSaves`)?"
+  @spec beside?(map()) :: boolean()
+  def beside?(info), do: PendingSaves.available?(character_id(info)) and transactional?()
+
+  @doc """
+  The player after a stored hand-in: `current` with what the hand-in changed. `saved` was worked out from `before`; what
+  else happened to the player meanwhile stays. The quest log and the experience are the hand-in's alone until it is over
+  (`Zone.PendingSaves`): something that changed them all the same is logged as an error, because it is lost here.
+  """
+  @spec saved(map(), map(), map()) :: map()
+  def saved(current, before, saved) do
+    slipped =
+      [quests: &Map.get(&1, :quests), experience: &Map.take(&1.character, [:level, :total_xp, :rest_bonus_xp])]
+      |> Enum.filter(fn {_what, read} -> read.(current) != read.(before) end)
+      |> Keyword.keys()
+
+    if slipped != [] do
+      Logger.error("[Quest] Character #{character_id(current)}: #{inspect(slipped)} changed while a hand-in was being saved")
+      :telemetry.execute([:bezgelor, :quest, :changed_while_saving], %{count: 1}, %{what: slipped})
+    end
+
+    # (The zone works the properties out itself on a new level: gear can have changed since.)
+    current
+    |> Map.merge(changed(before, Map.drop(saved, [:character, :properties])))
+    |> Map.put(:character, Map.merge(current.character, changed(before.character, saved.character)))
+  end
+
+  defp changed(before, after_), do: Map.filter(after_, fn {k, v} -> Map.fetch(before, k) != {:ok, v} end)
+
+  @doc """
+  A hand-in that could not be stored: nothing was given or taken, and the player is told. `by`: who handed it in, the
+  player, or the server (`hand_in_by_server/2`), which does so again at the next change of the log or the next login.
+  """
+  @spec not_saved(map(), non_neg_integer(), term(), :player | :server) :: {map(), outbound()}
+  def not_saved(info, quest_id, reason, by) do
+    {info, []} = rolled_back(info, quest_id, reason)
+
+    next =
+      case by do
+        :player -> "please hand it in again."
+        :server -> "it will be tried again."
+      end
+
+    text = "The server could not save this quest. Nothing was given and nothing was taken: " <> next
+    {info, [player(ServerChat.system(text))]}
+  end
+
   # The client never checks the bags before it sends ClientQuestComplete (its only check is a
   # tradeskill reward the character already has: WildStar64.exe 0x140557000), so the server refuses
   # a turn-in whose item rewards do not fit: ServerGenericError ItemInventoryFull, which the client
   # shows as "Your inventory is full". Nothing is given or taken and the quest stays Achieved.
-  defp turn_in(info, quest_id, op, {:ok, _log, events} = result, ctx) do
+  # `also`: what else is stored with it, given what the hand-in came to.
+  defp turn_in(info, quest_id, op, result, ctx, also \\ &Function.identity/1)
+
+  defp turn_in(info, quest_id, op, {:ok, _log, events} = result, ctx, also) do
     if rewards_fit?(info, events) do
       Process.put(:quest_turn_in, true)
 
       try do
-        atomically(info, quest_id, fn -> run(info, op, quest_id, result, ctx) end)
+        atomically(info, quest_id, op, fn -> info |> run(op, quest_id, result, ctx) |> also.() end)
       after
         Process.delete(:quest_turn_in)
       end
@@ -315,15 +427,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   # A work order whose items left the bags after it was ready: back to what they hold, and the player is told.
-  defp turn_in(info, quest_id, op, {:error, :work_order_items} = result, ctx) do
+  defp turn_in(info, quest_id, op, {:error, :work_order_items} = result, ctx, _also) do
     recounted = QuestLog.recount_order(log(info), quest_id, &item_count(info, &1))
     {info, out} = run(info, :recount, quest_id, recounted)
     {info, said} = run(info, op, quest_id, result, ctx)
     {info, out ++ said}
   end
 
-  defp turn_in(info, quest_id, op, result, ctx),
-    do: atomically(info, quest_id, fn -> run(info, op, quest_id, result, ctx) end)
+  # Refused: nothing to store, so no transaction (it would wait for the player's queued writes).
+  defp turn_in(info, quest_id, op, result, ctx, _also), do: run(info, op, quest_id, result, ctx)
 
   # The same for an accept: the items it pushes and supplies must fit (QuestLog.add cannot see the
   # bags). Refused, the quest is not taken; accepted anyway, the quest would be missing the item
@@ -457,37 +569,65 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # turn it in again), and a finished turn-in can't be repeated: the rewards are
   # granted exactly once (designed; docs/design/designed-values.md, "Quests").
   # With the in-memory store (tests, no database) there is nothing to roll back.
-  defp atomically(info, quest_id, fun) do
-    impl = Store.impl()
-
-    if Code.ensure_loaded?(impl) and function_exported?(impl, :transactional?, 0) and
-         impl.transactional?() and
-         Process.get(:quest_tx) == nil do
-      Process.put(:quest_tx, true)
-
+  # A zone has it done by the character's writer (`hand_in/5`), which is in the transaction already.
+  defp atomically(info, quest_id, op, fun) do
+    if transactional?() and Process.get(:quest_tx) == nil do
       try do
         # The character's queued writes (quest progress, experience, loot) first:
         # the turn-in's transaction must not wait on them while holding its locks.
-        case BezgelorDb.WriteBehind.transaction(character_id(info), fun) do
-          {:ok, result} ->
-            # Reputation commands wait for the commit (Progress writes on its own).
-            for {character_id, event} <- Enum.reverse(Process.get(:quest_tx_publish, [])),
-                do: BezgelorWorld.Progress.publish(character_id, event)
-
+        case BezgelorDb.WriteBehind.transaction(character_id(info), fn -> as_one(info, fun) end) do
+          {:ok, {:ok, {result, announce}}} ->
+            announce.()
             result
 
           {:error, reason} ->
-            rolled_back(info, quest_id, reason)
+            not_saved(info, quest_id, reason, by(op))
         end
       rescue
-        error -> rolled_back(info, quest_id, Exception.message(error))
-      after
-        Process.delete(:quest_tx)
-        Process.delete(:quest_tx_publish)
+        error -> not_saved(info, quest_id, Exception.message(error), by(op))
       end
     else
       fun.()
     end
+  end
+
+  defp by(:finish), do: :server
+  defp by(_op), do: :player
+
+  defp transactional? do
+    impl = Store.impl()
+    Code.ensure_loaded?(impl) and function_exported?(impl, :transactional?, 0) and impl.transactional?()
+  end
+
+  # Inside the transaction that is open: every write of `fun` belongs to it, and what `fun` announces (the event stream
+  # and with it the achievements, the guild's share of the experience) is kept back for after the commit. The reputation
+  # is the progress tracker's to add up: what it is owed is stored here, and the tracker takes it off when it has added
+  # it, so it is given once whatever ends in between (`Progress.Tracker`).
+  defp as_one(info, fun) do
+    Process.put(:quest_tx, true)
+    id = character_id(info)
+
+    {result, announce} =
+      Bezgelor.Events.hold(fn ->
+        result = fun.()
+
+        case Enum.reverse(Process.get(:quest_owed, [])) do
+          [_ | _] = gains when is_integer(id) ->
+            ref = Ecto.UUID.generate()
+            :ok = Receipts.owe(id, ref, BezgelorWorld.Progress.Owed.entry(gains))
+            BezgelorWorld.Progress.publish(id, {:owed, ref, gains})
+
+          _ ->
+            :ok
+        end
+
+        result
+      end)
+
+    {:ok, {result, announce}}
+  after
+    Process.delete(:quest_tx)
+    Process.delete(:quest_owed)
   end
 
   defp rolled_back(info, quest_id, reason) do
@@ -632,16 +772,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ready
     |> Enum.filter(&Map.has_key?(wanted, &1))
     |> Enum.reduce({info, []}, fn quest_id, {info, out} ->
-      {info, more} = finish(info, quest_id)
-
-      # The items advance only once the quest is completed (a reward that does not fit
-      # the bags refuses it, and it stays ready).
-      if QuestLog.quest_state(log(info), quest_id) == QuestLog.state(:completed) do
-        Enum.each(wanted[quest_id], &advance_imbuement(info, &1))
-        {Map.put(info, :imbued, true), out ++ more}
-      else
-        {info, out ++ more}
-      end
+      {info, more} = finish_beside(info, quest_id)
+      {info, out ++ more}
     end)
   end
 
@@ -804,7 +936,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         QuestLog.quest_state(log(info), quest_id) == QuestLog.state(:achieved),
         reduce: {info, []} do
       {info, out} ->
-        {info, more} = finish(info, quest_id)
+        {info, more} = finish_beside(info, quest_id)
         {info, out ++ more}
     end
   end
@@ -1448,7 +1580,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         satchel? = Enum.any?(wanted, &SupplySatchel.material_id/1)
         read = fn -> {Inventory.load(id), if(satchel?, do: SupplySatchel.load(id), else: %{})} end
 
-        case Stored.read("bags", id, read) do
+        # (In a hand-in the read belongs to its transaction: a failed one ends it, and nothing is stored.)
+        case if(Process.get(:quest_tx), do: {:ok, read.()}, else: Stored.read("bags", id, read)) do
           {:ok, {model, satchel}} ->
             Enum.reduce(wanted, {info, []}, fn item_id, {info, out} ->
               count = Inventory.item_count(model, item_id) + SupplySatchel.count(satchel, item_id)
@@ -2466,7 +2599,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     id = Map.get(info.character, :id)
 
     if is_integer(id) and gained > 0 and reason != @xp_reason_cheat and Map.get(info, :pvp_team) == nil,
-      do: BezgelorWorld.Guild.Manager.earned_experience(id, gained),
+      # (Of a hand-in: once it is stored.)
+      do: Bezgelor.Events.defer(fn -> BezgelorWorld.Guild.Manager.earned_experience(id, gained) end),
       else: :ok
   end
 
@@ -3068,14 +3202,18 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  # A reward command for BezgelorWorld.Progress (reputation).
-  defp publish(info, event) do
-    if Process.get(:quest_tx),
-      do:
-        Process.put(:quest_tx_publish, [
-          {character_id(info), event} | Process.get(:quest_tx_publish, [])
-        ]),
-      else: BezgelorWorld.Progress.publish(character_id(info), event)
+  # A reward command for BezgelorWorld.Progress. The reputation of a hand-in is stored with it as owed (`as_one/2`).
+  defp publish(info, {kind, _, _} = event) when kind == :reputation_owed, do: reputation(info, event)
+  defp publish(info, {:reputation_gain, _, _, :quest} = event), do: reputation(info, event)
+  defp publish(info, event), do: BezgelorWorld.Progress.publish(character_id(info), event)
+
+  defp reputation(info, event) do
+    if Process.get(:quest_tx) do
+      Process.put(:quest_owed, [event | Process.get(:quest_owed, [])])
+      :ok
+    else
+      BezgelorWorld.Progress.publish(character_id(info), event)
+    end
   end
 
   # A stream event (Bezgelor.Events) for this character; Progress.Feed passes

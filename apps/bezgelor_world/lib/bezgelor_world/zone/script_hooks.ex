@@ -2334,7 +2334,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         &effect.(
           &2,
           {:player_quests, &1,
-           fn info -> BezgelorWorld.Zone.PlayerQuests.finish(info, quest_id) end}
+           fn info -> BezgelorWorld.Zone.PlayerQuests.finish_beside(info, quest_id) end}
         )
       )
 

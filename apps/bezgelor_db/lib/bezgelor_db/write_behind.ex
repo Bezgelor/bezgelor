@@ -21,7 +21,7 @@ defmodule BezgelorDb.WriteBehind do
       later job has the same key with no keyless job between them (the later
       one writes the newer value).
     * Every job has a **tag** (`:inventory`, `:currency`, `:character`,
-      `:quests`, `:paths`, `:satchel`). `flush/2` waits until no job with those tags is
+      `:quests`, `:paths`, `:satchel`; `:any`, a confirmed write, is all of them). `flush/2` waits until no job with those tags is
       queued or running for the character. Reads that become a character's
       in-memory state (login, a zone change, the quest log) flush first, and so
       do the synchronous writers that must see every earlier change (trade,
@@ -86,8 +86,20 @@ defmodule BezgelorDb.WriteBehind do
     * Every write-behind transaction commits asynchronously (`SET LOCAL
       synchronous_commit TO OFF`, setting `async_commit`): Postgres reports the
       commit before the WAL reaches the disk. The synchronous paths (trade,
-      mail, auction, vendor, turn-ins, crafting) do not use the writer and keep
-      the full guarantee.
+      mail, auction, vendor, crafting) do not use the writer and keep the full
+      guarantee, and so do confirmed writes (below).
+
+  ## Confirmed writes
+
+  A quest hand-in gives a reward that must come exactly once, so the player is told only after it is stored. It
+  still must not hold the zone up. `confirm/4` queues it like any other job, waits for the disk, and hands the
+  result back (`BezgelorWorld.Zone.PendingSaves` holds that player's other changes meanwhile).
+
+  ## Written once
+
+  A commit can succeed without its answer arriving (the connection is lost in that moment). Every transaction of
+  a writer therefore stores the number of its last job (`BezgelorDb.WriteBehind.Receipts`), and a job is tried again
+  only when that number does not cover it.
 
   ## Failures and crashes
 
@@ -121,8 +133,9 @@ defmodule BezgelorDb.WriteBehind do
       back as it was at an earlier commit.
     * Anything that moves value between characters or out of the game
       (trades, mail, the marketplace, vendors, salvage, crafting, the guild
-      bank and registration fee, plug payments, quest turn-ins) flushes the
-      characters' queues before its transaction and writes synchronously, so
+      bank and registration fee, plug payments) flushes the
+      characters' queues before its transaction and writes synchronously, and a quest
+      turn-in is a confirmed write behind everything queued, so
       a crash can roll a player back but never duplicate an item or credits
       (`BezgelorWorld.WriteBehind.NoDuplicateTest` checks each path).
 
@@ -143,6 +156,7 @@ defmodule BezgelorDb.WriteBehind do
   @registry BezgelorDb.WriteBehind.Registry
   @supervisor BezgelorDb.WriteBehind.Supervisor
   @deferred_clears :bezgelor_write_behind_deferred_clears
+  @flushed :bezgelor_write_behind_flushed
 
   @type tag :: :inventory | :currency | :character | :quests | :paths | :satchel | atom()
 
@@ -234,6 +248,54 @@ defmodule BezgelorDb.WriteBehind do
   end
 
   @doc """
+  Queue `work` as a **confirmed** write: something nobody is told of before it is stored (a quest hand-in, a
+  payment). `work` runs on the character's writer, after everything queued before it, in a transaction of its own
+  that waits for the disk. `{:ok, result}` commits and hands `result` to `deliver`; `{:error, reason}` or a raise
+  rolls back and is tried again like any job.
+
+  `deliver` gets `{:ok, result}` once the write is stored, or `{:error, reason}` after the last attempt (nothing was
+  written then), on the writer. (Twice only when the writer ends while it runs.) A database that cannot be reached is waited for. A try whose commit went
+  through without its answer coming back is not run again (`BezgelorDb.WriteBehind.Receipts`): `deliver` then gets the
+  result of that try.
+
+  The job counts for every tag, so any `flush/2` of the character waits for it. Never waits itself. Only while
+  `enabled?/0`: with write-behind off there is no writer to ask.
+  """
+  @spec confirm(integer(), String.t(), (-> {:ok, term()} | {:error, term()}), ({:ok, term()} | {:error, term()} -> term())) ::
+          :ok
+  def confirm(character_id, what, work, deliver)
+      when is_integer(character_id) and is_function(work, 0) and is_function(deliver, 1) do
+    key = {:confirmed, make_ref()}
+
+    # The result is kept beside the queue, not in the writer: a writer that ends right after the commit leaves it for
+    # the next one, which finds the receipt.
+    fun = fn ->
+      with {:ok, result} <- work.() do
+        Tables.put_overlay(character_id, key, result)
+        :ok
+      end
+    end
+
+    answer = fn written ->
+      deliver.(with :ok <- written, do: Tables.overlay(character_id, key))
+      Tables.drop_overlay(character_id, key)
+    end
+
+    Tables.insert_job(character_id, %{
+      tag: :any,
+      key: nil,
+      what: what,
+      fun: fun,
+      after: answer,
+      confirm: true,
+      queued_at: System.monotonic_time(:millisecond)
+    })
+
+    character_id |> ensure_writer() |> send(:poke)
+    :ok
+  end
+
+  @doc """
   Wait until no job with one of `tags` (`:all` for any) is queued or running for
   `character_id`. Returns at once when there is none (one ETS lookup). From the
   writer itself it returns at once.
@@ -241,7 +303,8 @@ defmodule BezgelorDb.WriteBehind do
   Returns `:ok`, or `{:error, :timeout}` after `timeout` (logged). Called inside
   a database transaction it still waits, but a queued job that needs a row the
   transaction holds cannot finish: flush before opening the transaction
-  (`transaction/3`).
+  (`transaction/3`, `after_flush/2`). Inside a transaction opened that way it
+  returns at once for those characters.
   """
   @spec flush(integer() | nil, :all | [tag()], timeout() | nil) :: :ok | {:error, :timeout}
   def flush(character_id, tags \\ :all, timeout \\ nil)
@@ -249,6 +312,9 @@ defmodule BezgelorDb.WriteBehind do
   def flush(character_id, tags, timeout) when is_integer(character_id) do
     cond do
       writer?() ->
+        :ok
+
+      flushed?(character_id) and in_transaction?() ->
         :ok
 
       not Tables.pending?(character_id, tags) ->
@@ -324,14 +390,46 @@ defmodule BezgelorDb.WriteBehind do
   @spec transaction([integer() | nil] | integer(), (-> term()), keyword()) ::
           {:ok, term()} | {:error, term()}
   def transaction(character_ids, fun, opts \\ []) do
-    character_ids |> List.wrap() |> flush_many()
-    BezgelorDb.Repo.transaction(fun, opts)
+    after_flush(character_ids, fn -> BezgelorDb.Repo.transaction(fun, opts) end)
+  end
+
+  @doc """
+  Flush the characters and run `fun`, which opens the transaction itself (a context function with its own).
+
+  The queues are waited for once, before the transaction. A `flush/3` of the same characters inside it returns at
+  once: what is queued by then may need a row the transaction holds, and neither would end. Such a write lands after
+  the transaction, so the two must not both store whole amounts of the same row: the transaction reads the stored
+  rows under their locks, and a queued write stores its change.
+  """
+  @spec after_flush([integer() | nil] | integer() | nil, (-> result)) :: result when result: term()
+  def after_flush(character_ids, fun) when is_function(fun, 0) do
+    ids = character_ids |> List.wrap() |> Enum.filter(&is_integer/1)
+    flush_many(ids)
+    before = Process.get(@flushed, [])
+    Process.put(@flushed, ids ++ before)
+
+    try do
+      fun.()
+    after
+      Process.put(@flushed, before)
+    end
   end
 
   @doc "Wait for every character's writer (tests, shutdown)."
   @spec flush_all(timeout()) :: :ok
   def flush_all(timeout \\ 30_000) do
     Tables.characters() |> Enum.each(&flush(&1, :all, timeout))
+  end
+
+  @doc "Is a confirmed write (`confirm/4`) of the character still to be written?"
+  @spec confirming?(integer()) :: boolean()
+  def confirming?(character_id), do: Tables.pending?(character_id, [:confirmed])
+
+  @doc "See that queued jobs of the character have a writer (one whose writers were all lost has none until then)."
+  @spec resume(integer()) :: :ok
+  def resume(character_id) do
+    if Tables.count(character_id) > 0, do: character_id |> ensure_writer() |> send(:poke)
+    :ok
   end
 
   @doc "Jobs queued or running for a character (or for all, with nil)."
@@ -472,6 +570,8 @@ defmodule BezgelorDb.WriteBehind do
   def writer?, do: Process.get(:bezgelor_write_behind_writer, false)
 
   defp in_transaction?, do: BezgelorDb.Repo.in_transaction?()
+
+  defp flushed?(character_id), do: character_id in Process.get(@flushed, [])
 
   defp ensure_writer(character_id) do
     case Registry.lookup(@registry, character_id) do

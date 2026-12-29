@@ -84,7 +84,7 @@ defmodule BezgelorWorld.Zone.Loot do
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Guild.Manager, as: Guilds
   alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PendingSaves}
 
   require Logger
 
@@ -732,6 +732,14 @@ defmodule BezgelorWorld.Zone.Loot do
     |> Enum.reduce(state, fn {entry, i}, state ->
       recipient = entry.owned_by || Enum.at(entry.members, rem(i, length(entry.members)))
 
+      hand_over(state, entry, recipient)
+    end)
+  end
+
+  defp hand_over(state, entry, recipient) do
+    if PendingSaves.saving?(state, recipient) do
+      PendingSaves.hold(state, recipient, &hand_over(&1, entry, recipient))
+    else
       case deliver(state, entry, recipient, :direct) do
         {:ok, state} ->
           :telemetry.execute([:bezgelor, :loot, :pickup], %{count: entry.drop.count}, %{
@@ -746,7 +754,7 @@ defmodule BezgelorWorld.Zone.Loot do
         {:error, reason} ->
           refuse(state, recipient, :direct, reason)
       end
-    end)
+    end
   end
 
   @doc """
@@ -1062,7 +1070,21 @@ defmodule BezgelorWorld.Zone.Loot do
   # ---------------------------------------------------------------------------
 
   # Give a drop to `recipient` and remove its pinata.
+  # (A recipient with a save under way gets it right after: `Zone.PendingSaves`. The drop stays until then, `tick_drop/3`.)
   defp grant(state, entry, recipient, how) do
+    if PendingSaves.saving?(state, recipient) do
+      PendingSaves.hold(state, recipient, fn state ->
+        case fetch(state, entry.id) do
+          {:ok, entry} -> grant(state, entry, recipient, how)
+          {:error, reason} -> refuse(state, recipient, how, reason)
+        end
+      end)
+    else
+      give(state, entry, recipient, how)
+    end
+  end
+
+  defp give(state, entry, recipient, how) do
     case deliver(state, entry, recipient, how) do
       {:ok, state} ->
         state = remove_drop(state, entry.id)
@@ -1101,9 +1123,10 @@ defmodule BezgelorWorld.Zone.Loot do
     share = div(amount, length(sharers))
     remainder = amount - share * length(sharers)
 
-    Enum.each(sharers, fn guid ->
-      give_credits(state, guid, if(guid == recipient, do: share + remainder, else: share), entry, how)
-    end)
+    state =
+      Enum.reduce(sharers, state, fn guid, state ->
+        give_credits(state, guid, if(guid == recipient, do: share + remainder, else: share), entry, how)
+      end)
 
     {:ok, state}
   end
@@ -1263,10 +1286,19 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  defp give_credits(_state, _guid, 0, _entry, _how), do: :ok
+  defp give_credits(state, _guid, 0, _entry, _how), do: state
+
+  defp give_credits(state, guid, looted, entry, how) do
+    if PendingSaves.saving?(state, guid) do
+      PendingSaves.hold(state, guid, &give_credits(&1, guid, looted, entry, how))
+    else
+      pay_credits(state, guid, looted, entry, how)
+      state
+    end
+  end
 
   # A guild with taxes on keeps its share back: the player is given, told and logged the rest.
-  defp give_credits(state, guid, looted, entry, how) do
+  defp pay_credits(state, guid, looted, entry, how) do
     with %{character: %{id: cid} = character, connection: conn} <- state.player_info[guid] do
       {tax, guild_id} = Guilds.loot_tax(cid, looted)
       amount = looted - tax
@@ -1501,6 +1533,8 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp tick_drop(state, entry, now) do
     cond do
+      # Someone's pickup may be waiting for a save: it neither expires nor goes to the others under them.
+      map_size(Map.get(state, :saving, %{})) > 0 and Enum.any?(entry.members, &PendingSaves.saving?(state, &1)) -> state
       now >= entry.expires_at -> despawn(state, entry)
       entry.ffa_at && now >= entry.ffa_at -> to_ffa(state, entry)
       true -> state

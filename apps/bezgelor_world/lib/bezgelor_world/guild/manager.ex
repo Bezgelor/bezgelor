@@ -617,9 +617,7 @@ defmodule BezgelorWorld.Guild.Manager do
         }
 
         # The founder's queued write-behind credits land first, before the fee's transaction.
-        BezgelorDb.WriteBehind.flush(cid)
-
-        case Guilds.create(attrs) do
+        case BezgelorDb.WriteBehind.after_flush(cid, fn -> Guilds.create(attrs) end) do
           {:ok, row} ->
             guild = Store.from_row(row)
             chars = Store.load_chars([cid])
