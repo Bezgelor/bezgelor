@@ -15,13 +15,13 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
 
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.{Mail, Repo, WriteBehind}
-  alias BezgelorDb.Schema.{Account, Character, InventoryItem, Realm}
+  alias BezgelorDb.Schema.InventoryItem
   alias BezgelorDb.Tradeskills, as: Satchel
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.{ServerItemAdd, ServerItemStackCountUpdate}
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.Handler.InventoryHandler
-  alias BezgelorWorld.{Inventory, SupplySatchel}
+  alias BezgelorWorld.{Inventory, RealCommits, SupplySatchel}
   alias BezgelorWorld.Social.Presence
   alias BezgelorWorld.SupplySatchel.Moves
 
@@ -38,9 +38,8 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
   @bag_row "SELECT 1 FROM inventory_items WHERE character_id = $1 AND item_id = 81821 FOR UPDATE"
 
   setup do
-    Ecto.Adapters.SQL.Sandbox.mode(Repo, :auto)
-    realms_before = Repo.all(from(r in Realm, select: r.id))
-    %{character: character, account: account} = BezgelorWorld.MailFixtures.player("Looter")
+    :ok = RealCommits.setup([])
+    character = RealCommits.player()
     id = character.id
 
     WriteBehind.open_session(id)
@@ -63,14 +62,9 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
     Presence.sync()
 
     on_exit(fn ->
-      Ecto.Adapters.SQL.Sandbox.mode(Repo, :auto)
       Presence.offline(id)
       Presence.sync()
       WriteBehind.close_session(id)
-      Repo.delete_all(from(c in Character, where: c.id == ^id))
-      Repo.delete_all(from(a in Account, where: a.id == ^account.id))
-      Repo.delete_all(from(r in Realm, where: r.id not in ^realms_before))
-      Ecto.Adapters.SQL.Sandbox.mode(Repo, :manual)
     end)
 
     {:ok, id: id, character: %{id: id, name: character.name}}

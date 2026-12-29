@@ -3,27 +3,32 @@ defmodule BezgelorWorld.RealCommits do
   Tests of what survives a crash or a lost connection need real transactions: the sandbox's never commit, and its one
   connection is shared by every process, so a slow write would hold up everyone's reads too.
 
-  `setup/1` gives the test the pool as it is live. What the test makes is deleted afterwards: the accounts of
-  `player/1` with all their rows, and the triggers of `slow/2` and `refuse/1`.
+  `setup/1` gives the test the pool as it is live. What the test makes is deleted afterwards, also when it fails: the
+  accounts of `player/1` with all their rows, the triggers of `slow/2` and `refuse/1`, and the senders of system mail.
+  A test that leaves a row in any table fails, with the table's name: the tests after it would read that row.
 
   `lost_answers/0` puts a relay between the server and PostgreSQL. After `lose_answer/1` the next COMMIT of a transaction
   that wrote to the named table reaches the database, and the connection is cut before its answer comes back: the
   write is stored, and the server sees a failure.
   """
 
-  alias BezgelorDb.{Characters, Repo, WriteBehind}
+  alias BezgelorDb.{Characters, DataCase, Repo, WriteBehind}
   alias Ecto.Adapters.SQL.Sandbox
 
   import ExUnit.Assertions
   import ExUnit.Callbacks, only: [on_exit: 1]
 
   @word __MODULE__.Word
+  # Made when first needed, and nobody's in particular.
+  @shared ~w(mail_senders realms)
 
   @doc "Real commits for this test, with the quest and progress stores on the database."
   def setup(env \\ [quest_store: BezgelorWorld.Quest.DbStore]) do
     Sandbox.mode(Repo, :auto)
     saved = for {key, _} <- env, do: {key, Application.fetch_env(:bezgelor_world, key)}
     for {key, value} <- env, do: Application.put_env(:bezgelor_world, key, value)
+    before = row_counts()
+    shared = for table <- @shared, do: {table, ids(table)}
     {:ok, made} = Agent.start(fn -> [] end)
     Process.put(__MODULE__, made)
     # These tests end more writers than the supervisor puts up with in five seconds.
@@ -37,14 +42,42 @@ defmodule BezgelorWorld.RealCommits do
         end
       end
 
-      for undo <- Agent.get(made, & &1), do: undo.()
-      Agent.stop(made)
-      restarts(3)
-      Sandbox.mode(Repo, :manual)
+      try do
+        made |> Agent.get(& &1) |> undo_all()
+        for {table, ids} <- shared, do: Repo.query!("DELETE FROM #{table} WHERE id <> ALL($1)", [ids])
+        nothing_left!(before)
+      after
+        Sandbox.mode(Repo, :manual)
+        Agent.stop(made)
+        restarts(3)
+      end
     end)
 
     :ok
   end
+
+  # Every one of them, also when one before it fails.
+  defp undo_all([]), do: :ok
+
+  defp undo_all([undo | rest]) do
+    undo.()
+  after
+    undo_all(rest)
+  end
+
+  defp nothing_left!(before) do
+    left = for {table, count} <- row_counts(), count > Map.get(before, table, 0), do: {table, count - before[table]}
+    if left != [], do: raise("the test left rows in the database: #{inspect(left)}")
+  end
+
+  defp row_counts do
+    %{rows: tables} = Repo.query!("SELECT tablename::text FROM pg_tables WHERE schemaname = 'public'")
+    count = fn [table] -> "SELECT '#{table}'::text, count(*) FROM \"#{table}\"" end
+    %{rows: rows} = tables |> Enum.map_join(" UNION ALL ", count) |> Repo.query!()
+    Map.new(rows, &List.to_tuple/1)
+  end
+
+  defp ids(table), do: Repo.query!("SELECT id FROM #{table}").rows |> List.flatten()
 
   defp restarts(max),
     do: :sys.replace_state(BezgelorDb.WriteBehind.Supervisor, &%{&1 | max_restarts: max})
@@ -53,7 +86,10 @@ defmodule BezgelorWorld.RealCommits do
 
   @doc "An account with one character at `level` with `gold`."
   def player(opts \\ []) do
-    {account, character} = BezgelorDb.DataCase.account_with_character()
+    account = DataCase.create_account("char")
+    undo(fn -> DataCase.delete_account!(account.id) end)
+    character = DataCase.create_character!(account.id)
+    undo(fn -> WriteBehind.Tables.forget(character.id) end)
     level = Keyword.get(opts, :level, 3)
 
     :ok =
@@ -64,13 +100,6 @@ defmodule BezgelorWorld.RealCommits do
       )
 
     if gold = opts[:gold], do: {:ok, _} = Characters.add_currency(character.id, :gold, gold)
-
-    undo(fn ->
-      WriteBehind.Tables.forget(character.id)
-      Repo.query!("DELETE FROM write_receipts WHERE writer_id = $1", [character.id])
-      Repo.query!("DELETE FROM characters WHERE id = $1", [character.id])
-      Repo.query!("DELETE FROM accounts WHERE id = $1", [account.id])
-    end)
 
     Characters.get_character(character.id)
   end
