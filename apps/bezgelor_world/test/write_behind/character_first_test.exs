@@ -33,8 +33,13 @@ defmodule BezgelorWorld.WriteBehind.CharacterFirstTest do
       :telemetry.detach(handler)
     end
 
-    handler |> collected() |> Enum.reject(&(&1 =~ ~r/^(begin|commit|rollback|savepoint|release|set )/i))
+    handler
+    |> collected()
+    |> Enum.reject(&(&1 =~ ~r/^(begin|commit|rollback|savepoint|release|set )/i or receipt_read?(&1)))
   end
+
+  # A writer that has just started asks once, in a statement of its own, what an earlier one has written.
+  defp receipt_read?(query), do: query =~ "write_receipts" and query =~ "RETURNING r.run"
 
   defp collected(handler) do
     receive do
