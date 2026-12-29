@@ -7951,6 +7951,13 @@ defmodule BezgelorWorld.Zone.Instance do
               )
         }
 
+      # ... and so it does when the field its cast laid took nobody, whose Finish comes with the field's end.
+      {:cast_settled, _cast_id}, state ->
+        creatures =
+          Creatures.update(state.zone_creatures, guid, &BezgelorWorld.Zone.CreatureCombat.cast_finished(&1, now()))
+
+        %{state | zone_creatures: creatures}
+
       {:to_all, opcode, data}, state ->
         send_near_creature(state, guid, opcode, data)
         state
@@ -12194,6 +12201,33 @@ defmodule BezgelorWorld.Zone.Instance do
       world_id: state.zone_id,
       # Is a player in mid-air, swimming, or carried by a unit (Spell.Traps.point_ahead/4)?
       footing: &BezgelorWorld.Zone.FallDamage.footing(state, &1),
+      # The players that have creature `unit`, standing there, in view (`introduce_creature/3`), but for those a taxi or
+      # another vehicle carries: the field a creature lays takes in only who walks into it (`Spell.Caster`,
+      # `stand_field/10`).
+      in_view: fn unit, position ->
+        creature = Map.get(state.zone_creatures.creatures, unit, %{})
+
+        for {guid, info} <- state.player_info,
+            info[:taxi] == nil and info[:vehicle] == nil,
+            %Entity{position: at} <- [Map.get(state.entities, guid)],
+            distance(at, position) <= @view_range,
+            BezgelorProtocol.CreatureView.shown_to?(creature, guid),
+            not unseen?(info, unit),
+            into: MapSet.new(),
+            do: guid
+      end,
+      # The casts a unit's auras of a spell come from, those that one from `caster` would take off, and whether they tick.
+      aura_casts: fn guid, spell4_id, caster ->
+        auras =
+          case Map.get(state.player_info, guid) || Map.get(state.zone_creatures.creatures, guid) do
+            %{auras: %{} = auras} -> auras
+            _ -> %{}
+          end
+
+        for {_, %{spell4_id: ^spell4_id} = aura} <- auras,
+            BezgelorWorld.Spell.Auras.one_place?(spell4_id, aura.caster_guid, caster),
+            do: %{cast_id: Map.get(aura, :cast_id), ticks?: is_map(Map.get(aura, :periodic))}
+      end,
       # Every player in the instance (a script's `all_players` cast).
       players: fn ->
         for {guid, info} <- state.player_info,
