@@ -1091,6 +1091,27 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
     end
 
+    # The Fruit Basket (47155, "Guardians of the Grove") was refused: no contents. It gives what the Expert Crafter's
+    # Bag gives (84762: three to five materials of the top step) and a Superb Runecrafting Bag, which opens in turn.
+    test "a Fruit Basket gives three to five materials of the top step and a Superb Runecrafting Bag",
+         %{c: c, cid: cid} do
+      for {roll, materials} <- [{0.0, [{81_857, 3}]}, {0.999, [{81_865, 5}]}] do
+        give(cid, 47_155)
+        before = for {id, _} <- materials, do: total(cid, id)
+
+        assert {:ok, _packets, yield} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, 47_155), rand: seq([roll]))
+
+        assert yield == materials ++ [{83_760, 1}]
+        assert count(cid, 47_155) == 0
+        assert count(cid, 83_760) == 1
+        for {{id, n}, had} <- Enum.zip(materials, before), do: assert(total(cid, id) == had + n)
+
+        assert {:ok, _packets, [{78_101, _} | _]} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, 83_760), rand: seq([roll]))
+      end
+    end
+
     test "a stack of Crafting Material Bags loses one, and full bags and a full satchel keep it", %{c: c, cid: cid} do
       give(cid, 83_634, 3)
       assert {:ok, _packets, [_ | _]} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> 0.0 end)

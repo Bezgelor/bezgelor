@@ -383,8 +383,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # A roll of the challenge bags, and what the bag holds besides
   defp bag_yield(%{challenge: rule} = bag, _cid, rand) do
-    items = ChallengeBags.roll(rule, rand)
+    items = ChallengeBags.roll(rule, rand) ++ bag.items
 
     if Enum.all?(items, fn {id, _} -> match?({:ok, _}, Store.get(:items, id)) end),
       do: {:ok, items, bag},

@@ -23548,6 +23548,12 @@ Nexus Survival Kit, had been salvaged into materials).
   levels (10, 20, 30, 40, 50). It was refused and kept before (report 3964).
   Where: `Crafting.LootBags.level_bag/1` and `for_level/2`, `Crafting.Salvage`.
   Status: designed guess, our choice; retail contents unknown.
+- **The Fruit Basket (47155) gives three to five crafting materials of the top
+  step and a Superb Runecrafting Bag (83760).** A reward to choose in Guardians of
+  the Grove (9200, level 50). The materials roll as the Expert Crafter's Bag
+  (84762, above). Neither the client nor an archived page gives its contents; it was
+  refused and kept before. Where: `Crafting.LootBags` (`@rolled_bags`),
+  `Crafting.Salvage`. Status: guess, the owner's choice; retail contents unknown.
 - **The path Upgrade Kits (49993-50000) give their path's upgrade and a second
   item.** They are the PathReward items of path levels 15 (49993-49996) and 30
   (49997-50000), one per path in PathType order (Soldier, Settler, Scientist,
