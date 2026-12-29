@@ -70,17 +70,15 @@ defmodule BezgelorWorld.ItemLevelTest do
     ])
   end
 
-  # Items of a fixed level that differ from `item_id` in nothing a price or an implicit stat looks at.
-  defp fixed_twins(item_id, level) do
-    {:ok, item} = Store.get(:items, item_id)
-    keys = [:type_id, :category_id, :family_id, :quality_id]
-
-    Enum.filter(
-      Store.list(:items),
-      &(&1.power_level == level and not ScaledItems.scalable?(&1) and
-          Map.take(&1, keys) == Map.take(item, keys))
-    )
+  # The items of these fixed levels, by level and by all that a price or an implicit stat looks at. The table is read
+  # once: a read for each item compared took this test past a minute on a busy machine.
+  defp fixed_twins(levels) do
+    Store.list(:items)
+    |> Enum.filter(&(&1.power_level in levels and not ScaledItems.scalable?(&1)))
+    |> Enum.group_by(&{&1.power_level, twin_key(&1)})
   end
+
+  defp twin_key(item), do: Map.take(item, [:type_id, :category_id, :family_id, :quality_id])
 
   describe "the level stays with the copy" do
     setup do
@@ -451,13 +449,15 @@ defmodule BezgelorWorld.ItemLevelTest do
     end
 
     test "value, sale and repair are those of the game's own items of that level" do
+      twins = fixed_twins([65, 80])
+
       cases =
         for item <- Store.list(:items),
             ScaledItems.scalable?(item),
             item.power_level == 5,
             item.family_id in [1, 2],
             level <- [65, 80],
-            twin <- Enum.take(fixed_twins(item.id, level), 1),
+            twin <- Enum.take(Map.get(twins, {level, twin_key(item)}, []), 1),
             uniq: true,
             do: {item.type_id, level, item.id, twin.id}
 
