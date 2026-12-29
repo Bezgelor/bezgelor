@@ -347,6 +347,68 @@ defmodule BezgelorWorld.E2E.UnreadCharacterSessionTest do
     assert_all_there(port, p)
   end
 
+  # A write of the character that is confirmed when it is made, as a quest hand-in is, and does not end.
+  defp hand_in_open(p) do
+    cid = p.character.id
+    settings = Application.get_env(:bezgelor_db, :write_behind, [])
+    on_exit(fn -> Application.put_env(:bezgelor_db, :write_behind, settings) end)
+    :ok = WriteBehind.enqueue(cid, :unread_character_test, fn -> :ok end)
+    :ok = WriteBehind.flush(cid)
+    [{writer, _}] = Registry.lookup(WriteBehind.registry(), cid)
+    :sys.suspend(writer)
+    :ok = WriteBehind.confirm(cid, "a hand-in", fn -> {:ok, :done} end, fn _ -> :ok end)
+    Application.put_env(:bezgelor_db, :write_behind, Keyword.put(settings, :flush_timeout, 200))
+
+    fn ->
+      Application.put_env(:bezgelor_db, :write_behind, settings)
+      :sys.resume(writer)
+      :ok = WriteBehind.flush(cid)
+    end
+  end
+
+  test "a world change with a hand-in that is still being stored ends before the next world", %{port: port, p: p} do
+    client = GroupRun.enter(port, p)
+    connection = connection(p)
+    down = Process.monitor(connection)
+    stored = hand_in_open(p)
+    to = %{world_id: @elsewhere, position: {-771.0, -904.0, -2269.0}}
+
+    Services.run(p.character.id, fn state ->
+      {:ok, packets, state} = Teleport.teleport_to(state, to)
+      {:ok, packets, state}
+    end)
+
+    assert told_and_closed(client, p)
+    assert_receive {:DOWN, ^down, :process, ^connection, :normal}, 30_000
+    stored.()
+    assert_all_there(port, p)
+  end
+
+  test "a character whose last writes are still waiting is not let in as it was before them", %{port: port, p: p} do
+    client = GroupRun.enter(port, p)
+    leave(client, p)
+    :ok = WriteBehind.flush(p.character.id)
+    stored = hand_in_open(p)
+
+    client =
+      port
+      |> TestClient.connect()
+      |> TestClient.hello_realm(p.account.id, p.session_key, p.email)
+      |> TestClient.send_packet(:client_character_list, <<>>)
+      |> TestClient.expect(:server_character_list)
+      |> elem(0)
+
+    select = PacketWriter.new() |> PacketWriter.write_uint64(p.character.id) |> PacketWriter.to_binary()
+    client = TestClient.send_packet(client, :client_character_select, select)
+    {client, _} = TestClient.expect(client, :server_character_select_fail, 60_000)
+
+    # The same connection can choose again.
+    stored.()
+    client = TestClient.send_packet(client, :client_character_select, select)
+    {client, _} = TestClient.expect(client, :server_player_create, 60_000)
+    TestClient.close(client)
+  end
+
   test "a login that waits for the database comes in with its lasting buffs", %{port: port, p: p} = ctx do
     :ok = CharacterBuffs.put(p.character.id, [%{spell4_id: @licence, stacks: 1, rows: %{@licence_row => 7_200_000}}])
     :ok = WriteBehind.flush(p.character.id)

@@ -74,6 +74,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   alias BezgelorWorld.Zone.{
     Mounts,
+    PendingSaves,
     Pets,
     PlayerAuras,
     PlayerQuests,
@@ -365,6 +366,7 @@ defmodule BezgelorWorld.Zone.Instance do
   """
   @spec enter({non_neg_integer(), instance_id()}, Entity.t(), map(), pid()) :: :ok | {:error, :progress_unread}
   def enter({_, _} = zone, %Entity{type: :player} = entity, character, connection) do
+    await_saved(character)
     call_when_loaded(zone, {:enter, entity, character, connection})
   end
 
@@ -384,6 +386,8 @@ defmodule BezgelorWorld.Zone.Instance do
         map_entry_ref \\ nil,
         spell_state \\ %{}
       ) do
+    await_saved(character)
+
     call_when_loaded(
       zone,
       {:enter, entity, character, connection, cooldowns, map_entry_ref, spell_state}
@@ -393,9 +397,28 @@ defmodule BezgelorWorld.Zone.Instance do
   @doc "`enter/7` from the player's own connection, once the database answers (`Stored.arrive/2`)."
   def arrive(zone, entity, character, connection, cooldowns, map_entry_ref, spell_state) do
     Stored.arrive(fn ->
-      enter(zone, entity, character, connection, cooldowns, map_entry_ref, Stored.fresh(spell_state))
+      try do
+        enter(zone, entity, character, connection, cooldowns, map_entry_ref, Stored.fresh(spell_state))
+      catch
+        # (`await_saved/1`)
+        :exit, {:not_saved, _} -> {:error, :progress_unread}
+      end
     end)
   end
+
+  # The zone reads the player from the database. What is still being written (a hand-in of a visit that ended by a lost
+  # connection) is waited for here, in the connection, not in the zone among everyone else. A hand-in that is still not
+  # stored after that ends the connection: the zone would read the quest as ready, and take it a second time. (A login
+  # is refused until then, `Zone.Admission.take?/3`.)
+  defp await_saved(%{id: id}) when is_integer(id) do
+    with {:error, :timeout} <- BezgelorDb.WriteBehind.flush(id, [:quests]),
+         true <- BezgelorDb.WriteBehind.confirming?(id),
+         do: exit({:not_saved, {__MODULE__, :enter, [id]}})
+
+    :ok
+  end
+
+  defp await_saved(_character), do: :ok
 
   @doc """
   Remove a player that is teleporting: like `leave/2`, and also returns its
@@ -1883,6 +1906,8 @@ defmodule BezgelorWorld.Zone.Instance do
       zone_creatures: Creatures.new(zone_id),
       creature_casters: %{},
       players_in_combat: MapSet.new(),
+      # The players with a write under way that they are told of once it is stored (Zone.PendingSaves).
+      saving: %{},
       # Whether the Endurance step's timer is running (`arm_endurance_tick/1`).
       endurance_tick: false,
       # The units that carry a proc of an ally's passive (Zone.AllyListeners).
@@ -2021,6 +2046,22 @@ defmodule BezgelorWorld.Zone.Instance do
 
     {:noreply, state}
   end
+
+  # What a player asks for while a save of theirs is under way and that needs its outcome, or would wait for it in the
+  # database (Zone.PendingSaves): done when it is over. The rest (moving, fighting) goes on; the quest credit, the
+  # experience and the loot it brings wait one by one (`update_quests/3`, `Zone.Loot`).
+  @held_casts ~w(quest_accept quest_share_result quest_abandon quest_retry quest_complete quest_track quest_ignore
+                 path path_mission housing spec_request spec_grant remove_entity resurrect)a
+
+  @impl true
+  def handle_cast(message, %{saving: saving} = state)
+      when map_size(saving) > 0 and elem(message, 0) in @held_casts and is_map_key(saving, elem(message, 1)),
+      do: {:noreply, hold_cast(state, message)}
+
+  # (A roll or an assignment concerns the others too: `Loot` holds what this player gets of it.)
+  def handle_cast({:loot, guid, request} = message, %{saving: saving} = state)
+      when is_map_key(saving, guid) and (request == :vacuum or elem(request, 0) == :loot_item),
+      do: {:noreply, hold_cast(state, message)}
 
   @impl true
   def handle_cast({:add_entity, entity}, state) do
@@ -2870,18 +2911,13 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:quest_complete, guid, quest_id, reward, communicator}, state) do
-    state =
-      update_quests(state, guid, fn info, entity ->
-        PlayerQuests.complete(
-          info,
-          quest_id,
-          reward,
-          communicator,
-          quest_ctx(state, entity, info)
-        )
-      end)
-
-    {:noreply, step_bars(state, guid)}
+    with %{} = info <- state.player_info[guid],
+         %Entity{} = entity <- state.entities[guid] do
+      answer = PlayerQuests.hand_in(info, quest_id, reward, communicator, quest_ctx(state, entity, info))
+      {:noreply, turned_in(state, guid, quest_id, :player, info, answer)}
+    else
+      _ -> {:noreply, state}
+    end
   end
 
   def handle_cast({:grant_reward, guid, actions}, state),
@@ -3343,6 +3379,14 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # Leaving, and a tester's quest command, wait for the player's save (Zone.PendingSaves).
+  @held_calls ~w(leave leave_status leave_for_move leave_visit transfer_out quest_command death_admin)a
+
+  @impl true
+  def handle_call(message, from, %{saving: saving} = state)
+      when map_size(saving) > 0 and elem(message, 0) in @held_calls and is_map_key(saving, elem(message, 1)),
+      do: {:noreply, hold_call(state, elem(message, 1), message, from)}
+
   # Like :notify_loaded, this cannot reply until :load_spawns returns.
   @impl true
   def handle_call(:await_loaded, _from, state), do: {:reply, :ok, state}
@@ -3445,6 +3489,16 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The character is still here with a save under way (its connection was lost, or this one asks to enter again): that
+  # unit goes first, and it goes when the save is over.
+  def handle_call({:enter, _, %{id: id}, _, _, _, _} = message, from, %{saving: saving} = state)
+      when map_size(saving) > 0 do
+    case Enum.find(saving, fn {guid, _} -> get_in(state.player_info, [guid, :character, Access.key(:id)]) == id end) do
+      {guid, _} -> {:noreply, hold_call(state, guid, message, from)}
+      nil -> handle_call(put_elem(message, 0, :enter_now), from, state)
+    end
+  end
+
   # Answer the login on this PID without displacing its current player.
   def handle_call({:enter, _, %{prepare_login: timer}, _, _, _, _}, _from, state) do
     reply = if Admission.current?(timer), do: :ready, else: {:error, :ability_entry_expired}
@@ -3497,7 +3551,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  def handle_call({:enter, entity, character, connection, _, _, _} = request, from, state) do
+  def handle_call({enter, entity, character, connection, _, _, _} = request, from, state) when enter in [:enter, :enter_now] do
     # The unit the character still has here goes for the new one only when the new one can come in. Else it stays until
     # its own connection ends, and leaves the zone as at any other logout.
     here? = is_map_key(state.player_info, entity.guid) or ReturningPlayer.still_here(state, entity.guid) != nil
@@ -3511,7 +3565,7 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_call(
-        {:replace_player, {:enter, entity, character, connection, cooldowns, map_entry_ref, spell_state}},
+        {:replace_player, {_enter, entity, character, connection, cooldowns, map_entry_ref, spell_state}},
         from,
         state
       ) do
@@ -4936,9 +4990,24 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, state}
   end
 
+  # The writer's answer to a player's save (Zone.PendingSaves).
+  def handle_info({:saved, guid, ref, answer}, state),
+    do: {:noreply, PendingSaves.saved(state, guid, ref, answer)}
+
+  def handle_info({:check_save, guid, ref, character_id}, state),
+    do: {:noreply, PendingSaves.check(state, guid, ref, character_id)}
+
   # A player's connection died without calling leave/2.
-  def handle_info({:DOWN, ref, :process, _pid, _reason}, state) do
+  def handle_info({:DOWN, ref, :process, _pid, _reason} = message, state) do
     case Enum.find(state.player_info, fn {_guid, info} -> info.monitor == ref end) do
+      # The player goes once what they handed in is stored, with what they earned meanwhile.
+      {guid, _info} when is_map_key(state.saving, guid) ->
+        {:noreply,
+         PendingSaves.hold(state, guid, fn state ->
+           {:noreply, state} = handle_info(message, state)
+           state
+         end)}
+
       {guid, _info} ->
         Logger.debug("Player #{guid} connection went down; removing from zone #{state.zone_id}")
         state = ScriptHooks.player_logout(state, guid, &script_effect/2)
@@ -6005,6 +6074,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # GiveItemToPlayer: the items go into the player's bags, with their charges full (an item is
   # created without stored charges: `BezgelorWorld.Inventory`).
+  defp apply_state_action(state, guid, {:give_item, target, _, _} = action) when is_map_key(state.saving, target),
+    do: PendingSaves.hold(state, target, &apply_state_action(&1, guid, action))
+
   defp apply_state_action(state, _guid, {:give_item, target, item_id, count}) do
     with %{character: %{id: cid}} <- state.player_info[target],
          model = BezgelorWorld.Inventory.load(cid),
@@ -12449,12 +12521,20 @@ defmodule BezgelorWorld.Zone.Instance do
   # level (which experience can raise) is kept on the entity too. An activation can
   # start a visual after its progress packet but before quest visibility changes.
   # Whatever finished an imbuement, a kill, a pickup or a use, its bonus applies at once.
-  defp update_quests(state, guid, fun, after_credit \\ nil),
-    do: state |> run_quests(guid, fun, after_credit) |> refresh_imbued(guid)
+  # While a save of the player is under way nothing may change their quests or experience: it waits
+  # (Zone.PendingSaves). `fun` must work from the player it is given, not from one read earlier.
+  defp update_quests(state, guid, fun, after_credit \\ nil) do
+    if PendingSaves.saving?(state, guid),
+      do: PendingSaves.hold(state, guid, &update_quests(&1, guid, fun, after_credit)),
+      else: state |> run_quests(guid, fun, after_credit) |> refresh_imbued(guid)
+  end
 
   defp run_quests(state, guid, fun, after_credit) do
     with %{} = info <- Map.get(state.player_info, guid),
          %Entity{} = entity <- Map.get(state.entities, guid) do
+      beside? = PlayerQuests.beside?(info)
+      info = if beside?, do: Map.put(info, :due, []), else: info
+
       {info, outbound} =
         case Function.info(fun, :arity) do
           {:arity, 1} -> fun.(info)
@@ -12463,6 +12543,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
       old_quests = get_in(state.player_info, [guid, :quests])
       old_path = get_in(state.player_info, [guid, :path])
+
+      # (Some of `fun` give a player they worked out before.)
+      info = if beside?, do: Map.put_new(info, :due, []), else: info
 
       # A quest just Achieved that the client cannot hand in.
       {info, handed} =
@@ -12488,6 +12571,8 @@ defmodule BezgelorWorld.Zone.Instance do
           do: Map.put(info, :chain_seen, chain_inputs(info)),
           else: Map.delete(info, :chain_seen)
 
+      # What the server hands in itself: started below, once this change is done with.
+      {due, info} = Map.pop(info, :due, [])
       level = Map.get(info.character, :level) || entity.level
 
       state = %{
@@ -12521,10 +12606,31 @@ defmodule BezgelorWorld.Zone.Instance do
            do: refresh_gates(state, guid),
            else: state
 
-      if level > (entity.level || level), do: leveled_up(state, guid, entity.level), else: state
+      state = if level > (entity.level || level), do: leveled_up(state, guid, entity.level), else: state
+      Enum.reduce(due, state, &hand_in_by_server(&2, guid, &1))
     else
       _ -> state
     end
+  end
+
+  defp hand_in_by_server(state, guid, quest_id) do
+    if PendingSaves.saving?(state, guid) do
+      PendingSaves.hold(state, guid, &hand_in_by_server(&1, guid, quest_id))
+    else
+      case state.player_info[guid] do
+        %{} = info -> turned_in(state, guid, quest_id, :server, info, PlayerQuests.hand_in_by_server(info, quest_id))
+        _ -> state
+      end
+    end
+  end
+
+  # A hand-in as `PlayerQuests.hand_in/5` answers: done, or to be stored first.
+  defp turned_in(state, guid, _quest_id, _by, _info, {:now, changed}),
+    do: state |> update_quests(guid, fn _info -> changed end) |> step_bars(guid)
+
+  defp turned_in(state, guid, quest_id, by, info, {:save, work}) do
+    finish = &handed_in(&1, guid, quest_id, by, info, &2)
+    PendingSaves.start(state, guid, info.character.id, "hand-in of quest #{quest_id}", work, finish)
   end
 
   # NexusForever Player.Level / XpManager.GrantLevel: properties recalculated
@@ -12779,6 +12885,39 @@ defmodule BezgelorWorld.Zone.Instance do
       Mounts.shown_bar(info[:mount], slot) != nil or Mounts.shown_bar(info[:taxi], slot) != nil
   end
 
+  # The hand-in is stored, or could not be: only now the player has it and is told (Zone.PendingSaves).
+  defp handed_in(state, guid, quest_id, by, before, answer) do
+    state
+    |> update_quests(guid, fn info ->
+      case answer do
+        {:ok, {after_, outbound}} -> {PlayerQuests.saved(info, before, after_), outbound}
+        {:error, reason} -> PlayerQuests.not_saved(info, quest_id, reason, by)
+      end
+    end)
+    |> step_bars(guid)
+  end
+
+  defp hold_cast(state, message) do
+    PendingSaves.hold(state, elem(message, 1), fn state ->
+      {:noreply, state} = handle_cast(message, state)
+      state
+    end)
+  end
+
+  # The caller waits for its answer meanwhile, as it would behind anything else in the zone's queue.
+  defp hold_call(state, guid, message, from) do
+    PendingSaves.hold(state, guid, fn state ->
+      case handle_call(message, from, state) do
+        {:reply, reply, state} ->
+          GenServer.reply(from, reply)
+          state
+
+        {:noreply, state} ->
+          state
+      end
+    end)
+  end
+
   # Quest events that only need the player (see the quest_event casts).
   # Movement is by far the most frequent quest event and almost never changes anything: what a quest
   # change runs (`update_quests/3`) is run only when this step counted something, or when something
@@ -12788,11 +12927,17 @@ defmodule BezgelorWorld.Zone.Instance do
          %Entity{} = entity <- Map.get(state.entities, guid) do
       {moved, outbound} = PlayerQuests.moved(info, state.zone_id, position)
 
-      if settled?(info, moved, entity, outbound) do
-        state = %{state | player_info: Map.put(state.player_info, guid, moved)}
-        nudge_hidden(state, guid)
-      else
-        update_quests(state, guid, fn _info -> {moved, outbound} end)
+      cond do
+        settled?(info, moved, entity, outbound) ->
+          state = %{state | player_info: Map.put(state.player_info, guid, moved)}
+          nudge_hidden(state, guid)
+
+        # Looked at again when the save is over: what was worked out here is of the player before it.
+        PendingSaves.saving?(state, guid) ->
+          PendingSaves.hold(state, guid, &quest_event(&1, guid, {:moved, position}))
+
+        true ->
+          update_quests(state, guid, fn _info -> {moved, outbound} end)
       end
     else
       _ -> state
