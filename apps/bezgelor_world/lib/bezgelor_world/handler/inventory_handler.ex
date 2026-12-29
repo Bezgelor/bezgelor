@@ -161,11 +161,13 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     # Keep new loot out of the queue until the exchange has committed.
     Inventory.with_write_lock(character_id, fn ->
       with :ok <- WriteBehind.flush(character_id, [:inventory, :currency, :paths]) do
-        Repo.transaction(fn ->
-          case Characters.lock_for_write(character_id) do
-            :ok -> save_vendor_plan(character_id, operation)
-            {:error, reason} -> Repo.rollback(reason)
-          end
+        WriteBehind.refuse_locked(fn ->
+          Repo.transaction(fn ->
+            case Characters.lock_for_write(character_id) do
+              :ok -> save_vendor_plan(character_id, operation)
+              {:error, reason} -> Repo.rollback(reason)
+            end
+          end)
         end)
       end
     end)
@@ -219,14 +221,16 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     # the character lock. Do not wait for the writer again inside this repair.
     with :ok <- WriteBehind.flush(character_id),
          {:ok, {packets, currency_changes}} <-
-           Repo.transaction(fn ->
-             {rewards, currency_changes} =
-               Vendor.stage_currency(character_id, deltas, flush_pending: false)
+           WriteBehind.refuse_locked(fn ->
+             Repo.transaction(fn ->
+               {rewards, currency_changes} =
+                 Vendor.stage_currency(character_id, deltas, flush_pending: false)
 
-             case Inventory.commit(model, [flush_pending: false] ++ item_opts(item_reason)) do
-               {:ok, packets} -> {rewards ++ packets, currency_changes}
-               {:error, reason} -> Repo.rollback(reason)
-             end
+               case Inventory.commit(model, [flush_pending: false] ++ item_opts(item_reason)) do
+                 {:ok, packets} -> {rewards ++ packets, currency_changes}
+                 {:error, reason} -> Repo.rollback(reason)
+               end
+             end)
            end) do
       Vendor.publish_currency(character_id, currency_changes, currency_reason)
       {:ok, packets}

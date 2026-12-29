@@ -1211,7 +1211,7 @@ defmodule BezgelorWorld.Inventory do
 
         # `write_changes/2` drops the session cache once the transaction has ended.
         with :ok <- if(flush?, do: WriteBehind.flush(cid, [:inventory]), else: :ok),
-             {:ok, _rows, shifts} <- Db.write_changes(changes),
+             {:ok, _rows, shifts} <- WriteBehind.refuse_locked(fn -> Db.write_changes(changes) end),
              do: {:ok, stored_counts(cid, shifts)}
 
       WriteBehind.session?(cid) ->
