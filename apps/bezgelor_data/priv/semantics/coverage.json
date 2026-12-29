@@ -4998,10 +4998,11 @@
       "errors": [],
       "handled": 645,
       "routes": {
-        "event": 584,
+        "event": 583,
         "loot": 8,
         "purchase": 1,
         "quest_ability": 1,
+        "quest_script": 1,
         "spell_effect": 22,
         "undriven": 29
       },
