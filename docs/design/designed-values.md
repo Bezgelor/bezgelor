@@ -18387,6 +18387,11 @@ stated.
   (post of 2016-03-30, Destination Arcterra). The client marks both items as deprecated (Item2 flag 0x4000). No vendor
   page from after the change was found. Where: `REMOVED_ITEMS` in `tools/vendor_inventory_generator.py`. Status:
   reference (patch notes).
+- **No vendor sells the Bag of Infinite Frustration (42006) or the Corrupted Primal Pattern (47806) for now**
+  (2026-12-29). The archived pages list the first at Tordin Vex (40622) and Merchant Mountebank (59445), the second at the four
+  Elder Gem vendors (55030, 55031, 70007, 70008). Neither has contents yet (Loot bags), so a buyer could not open it. They
+  go back on sale with their contents. A character that has one keeps it. Where: `REMOVED_ITEMS` in
+  `tools/vendor_inventory_generator.py`. Status: designed, the owner's choice.
 - **An owned first Genesis Key becomes the later key of the owner's side** (Exile 83766, Dominion 83765, as quests
   10498 and 10499 give them), once, by a command the server's operator runs (`BezgelorDb.GenesisKeys`,
   `Release.swap_genesis_keys/1`). The patch notes only say the key "will be updated to a new version"; that this meant
