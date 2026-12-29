@@ -10888,8 +10888,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # telegraphs at the landing point: the proxy takes the caster's place and facing as the parent went off.
   # A proxy at or after the ForcedMove (Leap 43051's landing hit 43046 at 700 ms) is placed where the
   # caster then stands, as before.
-  # The client's own move only counts from this far (metres); a smaller one is a caster still standing.
-  @moved_at_least 0.5
+  # The client's own move only counts as the dash from this far ahead (metres). A shorter one, or one to the side or
+  # back, is the player's own running: about 7 m/s, half as much again with the sprint and 30 % with a Swiftness, for
+  # the 140 ms and the up to 250 ms since the client's last report, 5.3 m at most.
+  @walked_at_most 5.5
 
   defp with_pre_move_origin(request, spell4, unit, proxy_delay_ms) when proxy_delay_ms > 0 do
     move_at =
@@ -10908,20 +10910,27 @@ defmodule BezgelorWorld.Spell.Caster do
   defp with_pre_move_origin(request, _spell4, _unit, _proxy_delay_ms), do: request
 
   # The proxy's telegraphs placed where the caster stood and faced when the parent went off. The dash
-  # rectangle (damageShapeEnum 7) is cut to the distance the caster has covered when the client has
-  # already moved it, so a blink that stopped at a wall stuns nothing past the wall; a caster the
-  # client has not moved yet (a slow link) keeps the whole path.
+  # rectangle (damageShapeEnum 7) is cut to the way the caster has gone along it when the client has already
+  # made the dash, so a blink that stopped at a wall stuns nothing past the wall; a caster the client has not
+  # moved yet, or who has only run on (`@walked_at_most`), keeps the whole path. Cut to a step of the run,
+  # Gate stunned nobody when it was pressed on the move (GitHub #1230).
   defp pre_move_telegraphs(spell4, unit, %{position: origin, yaw: origin_yaw}, ground) do
-    traveled = Telegraph.distance(origin, unit.position)
+    dashed = along(origin, origin_yaw, unit.position)
 
     placed =
       unit
       |> Map.merge(%{position: origin, rotation: {origin_yaw, 0.0, 0.0}})
       |> then(&telegraphs(spell4, &1, ground))
 
-    if traveled > @moved_at_least,
-      do: Enum.map(placed, &clamp_to_traveled(&1, traveled)),
+    if dashed > @walked_at_most,
+      do: Enum.map(placed, &clamp_to_traveled(&1, dashed)),
       else: placed
+  end
+
+  # How far `position` lies ahead of `origin` along `yaw`, in the plane (negative: behind).
+  defp along({ox, _, oz} = origin, yaw, {x, _, z}) do
+    {ax, _, az} = Telegraph.point_for_telegraph(origin, yaw + :math.pi() / 2, 1.0)
+    (x - ox) * (ax - ox) + (z - oz) * (az - oz)
   end
 
   defp clamp_to_traveled(%Telegraph{telegraph_damage: %{damageShapeEnum: 7} = td} = t, traveled) do

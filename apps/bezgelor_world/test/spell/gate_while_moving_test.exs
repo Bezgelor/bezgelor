@@ -46,7 +46,8 @@ defmodule BezgelorWorld.Spell.GateWhileMovingTest do
   end
 
   for {walk, side} <- @walks, tier <- @tiers do
-    test "tier index #{tier}, #{walk}: Gate stuns the foes on its path, near and far, and nobody else", ctx do
+    test "tier index #{tier}, #{walk}: Gate stuns the foes on its path, near and far, and nobody else",
+         ctx do
       {start, after_press} = steps(unquote(side))
       guid = enter_player(ctx.zone, 1, class: 7, level: 50, position: start, yaw: @yaw)
       state = connection(ctx.zone, guid, start)
@@ -63,7 +64,16 @@ defmodule BezgelorWorld.Spell.GateWhileMovingTest do
       # The step the client reports while the stun waits for its 140 ms.
       if after_press != @pos, do: client_moves(state, after_press)
 
-      stunned = stunned(ctx, unquote(tier), near: near, middle: middle, far: far, behind: behind, beside: beside, past: past)
+      stunned =
+        stunned(ctx, unquote(tier),
+          near: near,
+          middle: middle,
+          far: far,
+          behind: behind,
+          beside: beside,
+          past: past
+        )
+
       assert stunned == [:near, :middle, :far]
     end
   end
@@ -102,7 +112,12 @@ defmodule BezgelorWorld.Spell.GateWhileMovingTest do
         world_id: world_id,
         instance_id: instance,
         entity_guid: guid,
-        entity: %BezgelorCore.Entity{guid: guid, type: :player, position: position, rotation: {@yaw, 0.0, 0.0}}
+        entity: %BezgelorCore.Entity{
+          guid: guid,
+          type: :player,
+          position: position,
+          rotation: {@yaw, 0.0, 0.0}
+        }
       }
     }
   end
@@ -133,7 +148,8 @@ defmodule BezgelorWorld.Spell.GateWhileMovingTest do
 
   # -- the fight -------------------------------------------------------------------------------------------------------
 
-  defp foe(ctx, position), do: spawn_creature(ctx.world_id, position, level: 50, health: 50_000_000)
+  defp foe(ctx, position),
+    do: spawn_creature(ctx.world_id, position, level: 50, health: 50_000_000)
 
   # Press Gate and return once it has gone off (its ServerSpellGo): its stun waits for 140 ms from there.
   defp press(ctx, guid, tier, target) do
