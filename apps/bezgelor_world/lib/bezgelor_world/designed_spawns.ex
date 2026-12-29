@@ -109,6 +109,9 @@ defmodule BezgelorWorld.DesignedSpawns do
       # None unless the entry gives one: the zone numbers a checklist objective's units
       # (`BezgelorWorld.Quest.ChecklistIndex`); a client reads none as 0.
       quest_checklist_idx: e["quest_checklist_idx"],
+      # None unless the entry gives one: the Prerequisite a player's quests must meet to see this unit
+      # (`BezgelorWorld.Zone.VisibilityGates`).
+      prerequisite_id: e["prerequisite_id"],
       # None unless the entry gives one: the unit's hit radius in place of its model's (`Spell.Unit`).
       hit_radius: e["hit_radius"] && e["hit_radius"] * 1.0,
       position: Enum.map(e["position"], &(&1 * 1.0)),

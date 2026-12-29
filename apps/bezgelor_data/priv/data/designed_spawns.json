@@ -10960,31 +10960,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 33665,
-   "entity_type": 0,
-   "position": [
-    -2335.957,
-    -745.36,
-    -2975.254
-   ],
-   "rotation": [
-    1.745331,
-    0.0,
-    0.0
-   ],
-   "area_id": 404,
-   "display_info": 27260,
-   "faction1": 1059,
-   "faction2": 1059,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 6597,
-   "role": "activate",
-   "basis": "objective 12906 marker WorldLocation2 25955 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 33773,
    "entity_type": 0,
    "position": [
@@ -79577,6 +79552,12 @@
    "role": "activate",
    "quest_id": 6837,
    "reason": "objective 12547 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 33665,
+   "role": "activate",
+   "quest_id": 6597,
+   "reason": "BezgelorWorld.Scripts.RavingRavenok spawns her once the bait lies on the Bait Rock (GitHub #3847)"
   },
   {
    "creature_id": 33720,

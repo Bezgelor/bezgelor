@@ -339,6 +339,10 @@ defmodule BezgelorWorld.Why.Objective do
      false}
   end
 
+  defp counts_text(%{id: 12_906}, _ids) do
+    {"Place the Veggie Bait on the Bait Rock: Goldy comes for it and attacks you. It counts when she gives up the fight.", false}
+  end
+
   # Darkspur Karaoke's song (`BezgelorWorld.Scripts.DarkspurKaraoke`), whose script owns the step.
   defp counts_text(%{id: 13_273}, _ids) do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
