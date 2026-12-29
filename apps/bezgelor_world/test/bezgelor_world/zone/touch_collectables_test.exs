@@ -118,12 +118,12 @@ defmodule BezgelorWorld.Zone.TouchCollectablesTest do
     assert BezgelorWorld.DayOne.Knowledge.usable?(@page)
   end
 
-  test "a collectable with a prompt of its own is pressed, one without is touched, others stay as they were" do
+  test "a reward pane's collectable with a prompt of its own is pressed, one without is touched too, others stay as they were" do
     # The one creature with such a prompt among the panes of every VirtualCollect objective in the client tables.
-    assert MapSet.to_list(ObjectiveRules.press_collectables()) == [@page]
-    # The one without among the Item and Collect challenge panes: Record Time's Data Beacon (33085, issue #982). And the Incongruous
-    # Plushie (53556) of "Incongruous Implications" (9276), whose objective names no unit (`@virtual_named`).
-    assert MapSet.to_list(ObjectiveRules.touch_collectables()) == [33_085, 53_556]
+    # And the Incongruous Plushie (53556) of "Incongruous Implications" (9276), whose objective names no unit (`@virtual_named`).
+    assert MapSet.to_list(ObjectiveRules.press_collectables()) == [@page, 53_556]
+    # The one without among the Item and Collect challenge panes: Record Time's Data Beacon (33085, issue #982).
+    assert MapSet.to_list(ObjectiveRules.touch_collectables()) == [33_085]
 
     # Exile Supply Crate (a collectable with an activate spell), the Grimvoid Shipping Manifest
     # (a challenge collectable) and a race checkpoint of 10115 (a collectable, but no VirtualCollect).
