@@ -16905,6 +16905,20 @@ stated.
   shows the price of the other nine, which we take. Where: `priv/data/designed_vendor_stock.json`, `prices` (each
   with its pages), read where the client's row names no currency (`BezgelorWorld.Vendor.buy_price/1`). The sell
   price is not changed. Status: reference; not seen in a real client.
+- **The Path Hoard-O-Tron 4000 asks for the path level** (2026-12-28, GitHub #3127). The merchant in Thayd (65986) and
+  Illium (66022) sells again what the paths give: clothes, decor, mount flairs, Festival FABkits, and the AMP and ability
+  point unlocks. A good of one path is sold to a character whose level on **that path** is the one that gives the good, and
+  a FABkit to one with the level on any path or with the achievement for having unlocked it. The levels are the client's
+  own (PathReward rows of each PathLevel); those of the eight unlocks are in the update of September 11, 2014. With a good
+  the buyer lacks the level for, the window gets the client's own Prerequisite row ("Requires Soldier Path Rank 19 or
+  higher."), which switches the Buy button off.
+  Ours: (1) the path need not be the active one, where the client's rows ask for the active path. A character who has
+  earned the level would otherwise have to switch paths to shop. So the row goes only to a buyer who lacks the level, and the server
+  asks again at the purchase. (2) The four Front Flairs (40409, 40424, 40430, 40433) ask for nothing. The client's rows
+  33835 to 33838 ask for the finished Southern Grimvault episode of the path. Taking them off sale is one line
+  (`@not_yet_sold`). (3) The FABkits' second way, the achievement, is what the client's rows for them name.
+  (4) The other vendors of the six FABkits, for Renown, ask for no level. Where: `BezgelorWorld.Vendor.PathGoods`. Status:
+  levels reference, the rest a **guess**; not seen in a real client.
 - **Twenty-five trade goods are sold at, or near, the price the archived vendor pages show.** The goods are the
   farming herbs (cat 104), woods (110), Omni-Plasms and Eldan parts (107) that tradeskill schematics use as
   materials. The client gives them no buy price and prices them from their value, which is far below what the

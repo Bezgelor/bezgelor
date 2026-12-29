@@ -24,9 +24,8 @@ defmodule BezgelorWorld.Vendor do
   list is used.
   """
 
-  alias BezgelorData.{Paths, Store}
+  alias BezgelorData.Store
   alias BezgelorDb.Inventory, as: Db
-  alias BezgelorDb.Paths, as: DbPaths
   alias BezgelorDb.Reputations
 
   alias BezgelorProtocol.Packets.World.{
@@ -41,6 +40,7 @@ defmodule BezgelorWorld.Vendor do
   alias BezgelorWorld.{Durability, Inventory, LiveEvents}
   alias BezgelorWorld.Marketplace.Rules
   alias BezgelorWorld.Spell.Prerequisite
+  alias BezgelorWorld.Vendor.PathGoods
 
   require Logger
 
@@ -62,9 +62,6 @@ defmodule BezgelorWorld.Vendor do
   # Bounds one Sell Junk request (the bags hold far fewer items than this).
   @max_junk_per_sale 256
   @session_key {__MODULE__, :session}
-  # Merchants that sell nothing for now, by creature id: the Path Hoard-O-Tron 4000 in Thayd and in Illium
-  # (designed). Their list stays (`stock/1`); the window opens empty, so selling, buyback and repair still work.
-  @closed [65_986, 66_022]
   # How soon after a purchase the client's own repeat of it comes (`repeated?/1`).
   @repeat_ms 100
 
@@ -280,17 +277,21 @@ defmodule BezgelorWorld.Vendor do
   it knows are vendors, so any other creature opens an empty shop (designed):
   nothing to buy, but selling, buyback and repair work at every vendor. `:error`
   for an unknown creature.
+
+  With the buyer's `character_id`, a good of the Path Hoard-O-Tron they may not buy yet names its requirement
+  (`BezgelorWorld.Vendor.PathGoods`): the window shows it and keeps the Buy button off.
   """
-  @spec open(non_neg_integer(), non_neg_integer()) :: {:ok, struct()} | :error
-  def open(creature_id, guid) do
+  @spec open(non_neg_integer(), non_neg_integer(), integer() | nil) :: {:ok, struct()} | :error
+  def open(creature_id, guid, character_id \\ nil) do
     with {:ok, vendor} <- resolve_stock(creature_id) do
       put_session(session() |> Map.put(:vendor, vendor) |> Map.put(:unit, guid))
+      unmet = unmet_path_goods(vendor, character_id)
 
       {:ok,
        %ServerVendorItemsUpdated{
          guid: guid,
          categories: vendor.categories,
-         items: Enum.map(vendor.items, &packet_item/1),
+         items: Enum.map(vendor.items, &(&1 |> packet_item() |> put_unmet(unmet))),
          sell_price_multiplier: vendor.sell_price_multiplier,
          buy_price_multiplier: vendor.buy_price_multiplier
        }}
@@ -325,14 +326,19 @@ defmodule BezgelorWorld.Vendor do
     end
   end
 
-  # An empty shop for a merchant closed for now, else published stock, the table list, or an empty shop for a
-  # creature that is in the tables.
+  # The Path Hoard-O-Tron sells what `PathGoods` says, marked so that the purchase asks for the path level.
   defp resolve_stock(creature_id) do
-    if creature_id in Application.get_env(:bezgelor_world, :closed_vendors, @closed),
-      do: {:ok, shop([])},
-      else: listed_stock(creature_id)
+    with {:ok, vendor} <- listed_stock(creature_id) do
+      if creature_id in PathGoods.merchants() do
+        goods = Enum.filter(vendor.items, &PathGoods.on_sale?(&1.item_id))
+        {:ok, vendor |> Map.put(:items, goods) |> Map.put(:path_goods, true)}
+      else
+        {:ok, vendor}
+      end
+    end
   end
 
+  # Published stock, the table list, or an empty shop for a creature that is in the tables.
   defp listed_stock(creature_id) do
     with :error <- Store.get_entity_vendor(creature_id),
          :error <- stock(creature_id) do
@@ -520,7 +526,7 @@ defmodule BezgelorWorld.Vendor do
          %{} = entry <-
            Enum.find(vendor.items, &(&1.index == vendor_index)) || {:ignore, :no_item},
          {:ok, _item} <- Store.get(:items, entry.item_id),
-         :ok <- check_path_purchase(model.character_id, entry.item_id),
+         :ok <- check_path_good(vendor, model.character_id, entry),
          :ok <- check_prerequisite(model.character_id, entry) do
       {currency, items} = purchase_cost(entry, vendor, qty)
 
@@ -592,16 +598,28 @@ defmodule BezgelorWorld.Vendor do
     :ok
   end
 
-  # The September 11, 2014 update limits these Path Hoard-O-Tron purchases
-  # to players who've reached the reward level. Each range is ordered Soldier,
-  # Settler, Scientist, Explorer, matching the build 16042 item names.
-  defp check_path_purchase(character_id, item_id) when item_id in 49_985..49_988,
-    do: check_path_level(character_id, item_id - 49_985, 15)
+  # The path level a good of the Path Hoard-O-Tron asks for, asked again as it is bought.
+  defp check_path_good(%{path_goods: true}, character_id, %{item_id: item_id}) do
+    if PathGoods.unmet(character_id, [item_id]) == %{},
+      do: :ok,
+      else: {:error, :path_level_too_low}
+  end
 
-  defp check_path_purchase(character_id, item_id) when item_id in 49_989..49_992,
-    do: check_path_level(character_id, item_id - 49_989, 30)
+  defp check_path_good(_vendor, _character_id, _entry), do: :ok
 
-  defp check_path_purchase(_character_id, _item_id), do: :ok
+  # item id => the client's Prerequisite row, of the listed goods this buyer may not buy yet.
+  defp unmet_path_goods(%{path_goods: true, items: items}, character_id) when is_integer(character_id),
+    do: PathGoods.unmet(character_id, Enum.map(items, & &1.item_id))
+
+  defp unmet_path_goods(_vendor, _character_id), do: %{}
+
+  # Only a requirement the buyer lacks is sent: the client's rows ask for the active path, we don't.
+  defp put_unmet(%{item_id: item_id} = item, unmet) do
+    case unmet do
+      %{^item_id => row} -> Map.put(item, :prerequisite_id, row)
+      _ -> item
+    end
+  end
 
   # The standing a reputation vendor's good asks for.
   defp check_prerequisite(character_id, %{prerequisite_id: id}) do
@@ -611,12 +629,6 @@ defmodule BezgelorWorld.Vendor do
   end
 
   defp check_prerequisite(_character_id, _entry), do: :ok
-
-  defp check_path_level(character_id, path, minimum) do
-    if Paths.level_for_xp(path, DbPaths.total_xp(character_id, path)) >= minimum,
-      do: :ok,
-      else: {:error, :path_level_too_low}
-  end
 
   # This vendor's own price (`stock/1`), per quantity
   defp purchase_cost(%{costs: costs}, _vendor, qty) do

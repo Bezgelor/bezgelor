@@ -37,7 +37,7 @@ Of the **33,374** pieces of generated data on this page, **6,789** (20.3%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,010 | 48.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,575 | 31.7% |
 
-Besides the data, 3,563 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 874 of them are guesses or still to be tuned.
+Besides the data, 3,564 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 875 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -159,12 +159,12 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 1,528 | 3,226 | 1,542 | 24.5% | 66 / 348 |
 | [Instances and bosses](#instances-and-bosses) | 2,144 | 10,583 | 6,925 | 35.2% | 54 / 289 |
 | [PvP](#pvp) | 3 | 28 | 31 | 50.0% | 24 / 67 |
-| [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 31 / 237 |
+| [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 32 / 238 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 23 / 121 |
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 150 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,218 |
-| **All** | 6,789 | 16,010 | 10,575 | 31.7% | 874 / 3,563 |
+| **All** | 6,789 | 16,010 | 10,575 | 31.7% | 875 / 3,564 |
 
 ## Combat and classes
 
@@ -8318,14 +8318,14 @@ Vendor types, prices and stock. 1,048 records in 4 files: reference 488, derived
 
 ### Economy and items: chosen in code
 
-237 entries in the [designed-values register](../design/designed-values.md): 31 guess or to tune, 149 designed with a stated basis, 17 deviations from NexusForever, 40 taken from the client.
+238 entries in the [designed-values register](../design/designed-values.md): 32 guess or to tune, 149 designed with a stated basis, 17 deviations from NexusForever, 40 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Account layer, costumes, dyes and pets | 30 | 3 | 20 | 6 | 1 |
 | Bank, durability, repair, bind points and recall | 32 | 1 | 20 | 1 | 10 |
 | Economy | 1 | 0 | 1 | 0 | 0 |
-| Inventory and vendors | 47 | 9 | 18 | 10 | 10 |
+| Inventory and vendors | 48 | 10 | 18 | 10 | 10 |
 | Loot | 35 | 7 | 21 | 0 | 7 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 24 | 3 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 46 | 6 | 32 | 0 | 8 |
@@ -8341,6 +8341,7 @@ The guesses and the values still to tune:
 | Account layer, costumes, dyes and pets | Combat pet catch-up: a combat pet (an Engineer bot) with no target and no held spot that is more than 40 m from its owner, and more than 5 m from its place b... | designed, to tune |
 | Bank, durability, repair, bind points and recall | Price of the n-th bought bank bag slot: 5 gold x n | designed, to tune |
 | Inventory and vendors | Two Winterfest goods are sold at prices of our own | designed (owner's decision, 2026-12-19; guess for the amounts). Using the mount: 85293 casts Spell4 83704, whose... |
+| Inventory and vendors | The Path Hoard-O-Tron 4000 asks for the path level | levels reference, the rest a \*\*guess\*\*; not seen in a real client |
 | Inventory and vendors | Thayd's Winterfest units stand on the terrain, not at their markers' height | derived (the terrain's height), guess that the markers' height is wrong for a unit's feet |
 | Inventory and vendors | Winterfest trial decorations: our own placement of the trees, garlands, snowmen, presents and a snow emitter in both capitals | guess, trial; the owner judges it in the next vm1 look; drop the commit if not wanted |
 | Inventory and vendors | The capitals' plugs: the decoration the client holds outside the city's maps | derived; the Shade's Eve plug of socket 1976 is confirmed by a captured unit. |
