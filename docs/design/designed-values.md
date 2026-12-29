@@ -14556,7 +14556,13 @@ messages; everything below is ours.
   door's targets or activating its surface entrance. Status: designed.
 - **Settler resource nodes:** the "<item> - Common Settler Resource" creature
   at each hub's resource map places, or 6 in a 35-unit ring around each depot
-  when it has none; one item per activation, 2 with a 20% chance (a community
+  when it has none (a project's 30 units from its depot), each moved from its
+  point of the ring to the nearest place a player can walk to and stand on
+  (`settler_resource_places.json`; the rules, all ours, are in the header of
+  `tools/settler_nodes/generate.py`; derived from the client's maps). A depot
+  that file does not have gets the ring on the terrain, however far below the
+  depot that is; terrain more than 12 units above it is taken for a roof, and
+  the node keeps the depot's height (GitHub 3971); one item per activation, 2 with a 20% chance (a community
   tester's retail recording shows a double collect,
   https://youtu.be/nnWrAKr0vxw?t=73; no client table gives the rate), back
   after 60 s; spawned once per zone when a Settler enters an episode with

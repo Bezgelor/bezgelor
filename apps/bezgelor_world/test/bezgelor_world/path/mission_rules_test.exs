@@ -538,7 +538,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Enum.any?(places, fn {_x, y, _z} -> abs(y - -977.0) > 3.0 end)
     end
 
-    test "a ring keeps the depot's height where the terrain is missing or far from it (a depot inside a structure)" do
+    test "a ring keeps the depot's height where the terrain is missing or far above it (a depot inside a structure)" do
       hub = PathData.row(:settler_hub, 128)
       depot = {0.0, -1326.0, 0.0}
 
