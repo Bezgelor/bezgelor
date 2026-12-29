@@ -211,7 +211,8 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
     # Buy the licence (ClientEntityInteract Vendor, ClientVendorPurchase).
     {:ok, %{items: stock}} = BezgelorData.Store.get_vendor_inventory_for_creature(@windsmith_id)
     index = Enum.find_index(stock, &(&1.item_id == @licence)) + 1
-    client = interact(client, windsmith(), 0x31)
+    # The entry sends the bags' items too: only an item that arrives from here on is the licence.
+    client = client |> TestClient.clear() |> interact(windsmith(), 0x31)
     {client, _} = TestClient.expect(client, :server_vendor_items_updated)
     client = purchase(client, index, 1)
     {client, _} = TestClient.expect(client, :server_item_add)
