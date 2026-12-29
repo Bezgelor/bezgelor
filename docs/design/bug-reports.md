@@ -233,7 +233,7 @@ area, issue, client subcategory, quest, target creature, ability, description, w
 the context, `status`, `bead_id`, `bead_status`, `reply_note`, `notified_status`, timestamps; for
 the retest queue `fixed_at`, `fix_commit` (from the bead) and `player_verdict`, `player_note`,
 `verdict_at`, `verdict_synced_at` (the player's check of a fix); `withdrawn_at` and `withdrawn_from` (migration
-`20261228210000_add_withdrawal_to_bug_reports.exs`; when the player withdrew it, and its status before); `realm_id`, the server instance it
+`20261229071100_add_withdrawal_to_bug_reports.exs`; when the player withdrew it, and its status before); `realm_id`, the server instance it
 was filed on ([Server instances](instances.md)), which the bead, the reply mail and the retest queue
 use. `tracker_issues` holds the beads
 marked `known-issue` or `retest` (below).
