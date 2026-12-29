@@ -136,8 +136,8 @@ defmodule BezgelorWorld.Zone.PlayerResources do
   # Kinetic Energy drains, in combat or out of it: 1,500 ms after the last gain, every
   # 250 ms, 40 while it is at 800 or more and 30 below, never more than is left, times
   # UnitProperty2 117 (SpellMechanicEnergyRegenOrDecayMultiplier, the Energy Decay AMPs).
-  # Spending does not restart the clock. Read from retail combat logs
-  # (docs/research/2026-12-29-kinetic-energy-decay.md).
+  # Read from retail combat logs (docs/research/2026-12-29-kinetic-energy-decay.md).
+  # A loss does not restart the clock: our choice, the logs do not settle it.
   # Not under Overdrive (42908; 76495 in the Levian Bay adventure): "Kinetic Energy does
   # not decay during Overdrive" (its tooltip). The clock runs on, so the drain goes on with
   # the next step when Overdrive ends.
