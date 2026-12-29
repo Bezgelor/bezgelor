@@ -4837,6 +4837,9 @@ Within each area the most gameplay-relevant entries come first.
   - an evade or a respawn starts the timers again ("All cooldowns on NPC's
     should now be properly being cleared on evasion", PN-09/29/2015); a player
     joining a fight does not.
+    The evade clears the spells' own cooldowns with them, for scripted creatures
+    and bosses too (`Spell.Caster.evaded/1`, 2026-12-23): before, a creature pulled
+    again soon after an evade stood for an ability its cooldown refused.
 
   Basis: retail creatures cast telegraphed abilities between their swings
   ("Everytime the creature is going to cast an impactful ability, a red decal
