@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Quest.BugBombTest do
   alias BezgelorData.Store
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Spell.Prerequisite
+  alias BezgelorWorld.Zone.Creatures
 
   @bug_bomb 61_266
   @honey_pod 54_765
@@ -155,5 +156,15 @@ defmodule BezgelorWorld.Quest.BugBombTest do
              )
 
     assert {:ok, %{objectId: 158}} = Store.get_path_mission(3249)
+  end
+
+  test "the Dreadwatcher stands as soon as the world is loaded: the hour runs only from his death" do
+    spawns =
+      for %{creature_id: 55_019} = spawn <- BezgelorWorld.DesignedSpawns.for_world(1061),
+          do: spawn
+
+    {1, creatures} = Creatures.load_spawns(Creatures.new(1061), spawns: spawns)
+    assert [%{entity: %{creature_id: 55_019, health: health}}] = Map.values(creatures.creatures)
+    assert health > 0
   end
 end
