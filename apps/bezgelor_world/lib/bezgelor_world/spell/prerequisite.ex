@@ -482,6 +482,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 22151 (any unit but 42682, the Repairbot): the Defense rows 133445 and 133446 of the Repairbot's Shield Boost
   #     (55919), for the allies round the bot and not the bot. Unchecked, the rows landed on no one (#2911). Else only
   #     the shield rows of its channel (35658, 55872, 55873, 55876 to 55881) and of 77251 name it.
+  #   * 30332 (38851, the Augmented Gronyx): one more damage row of the Eldan Test Lab's Blink Strike 45831, Wave of Light
+  #     45857 and Dash Damage 45872, by the user's level and power, beside the shares of health for the holoturrets.
+  #     Unchecked, every target took it as well. No other row names it.
   #   * Five creatures' attacks that carry one more damage row for one to three kinds of creature (#2595). Unchecked, a
   #     player took that row on top of the one meant for players:
   #       23680 (53457, the Strain Mauler's Regurgitated Spawn): Gorge 57676, 50 times the target's health.
@@ -524,7 +527,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     38_311,
     14_046,
     17_795,
-    17_796
+    17_796,
+    30_332
   ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.

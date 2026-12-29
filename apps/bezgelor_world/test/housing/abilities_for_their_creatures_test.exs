@@ -53,7 +53,18 @@ defmodule BezgelorWorld.Housing.AbilitiesForTheirCreaturesTest do
       assert eventually(fn -> lost(zone, target) > 0 end, 5_000)
       # (every row of the cast lands)
       Process.sleep(500)
-      assert_in_delta lost(zone, target) / @health, unquote(share), 0.02
+      # (a roll of 95 to 102 % of the amount: `Spell.DamageCalculator`)
+      taken = lost(zone, target) / @health / unquote(share)
+      assert taken > 0.949 and taken < 1.021, "#{taken} of the share"
+    end
+  end
+
+  # (the Augmented Gronyx has a row of its own in the lab's three: no share of health)
+  for spell <- [45_831, 45_872, 45_857] do
+    test "#{spell} hurts the Augmented Gronyx" do
+      {zone, guid, target} = in_front(38_851)
+      CombatCase.cast(zone, guid, {:spell4, unquote(spell)}, target)
+      assert eventually(fn -> lost(zone, target) > 0 end, 5_000)
     end
   end
 
