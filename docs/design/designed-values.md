@@ -2119,12 +2119,13 @@ Within each area the most gameplay-relevant entries come first.
   spell can't be started under; it does not say which states stop it once it runs.
   In the same logs, by states that landed alone on a creature without armor: the
   Interrupt stopped 146 casts under row 1, which does not name it (only rows 10 and
-  14 do), and under rows 0 and 2, which name nothing, the Stun stopped 44, the
-  Interrupt 21, the Knockdown 17, the Pull 14 and the Subdue 8. Players' casts
+  14 do), and under rows 0 and 2, which name nothing, the Stun stopped 43, the
+  Interrupt 21, the Knockdown 16, the Pull 14 and the Subdue 8. Players' casts
   under row 2 were stopped by a Stun, Knockdown, Disable, Knockback and Subdue too.
-  Open: the Disorient. No row names it, and it landed alone 54 times (11 on
-  creatures, 43 on players) without an interrupt, but how many of them were casting
-  is not known; it still stops every cast. For the Silence, Sleep, Polymorph and
+  Open: the Disorient. No row names it, and it landed alone 43 times on players
+  and 11 on their pets without an interrupt, but how many of them were casting is
+  not known. On creatures it never landed alone: all 32 came with a
+  PositionSwitch (Spatial Shift). It still stops every cast. For the Silence, Sleep, Polymorph and
   Fear the logs show nothing; a Hold landed alone 13 times on players without an
   interrupt, too few to tell. Status: designed.
 - **Each cast of a stacking interrupt armor spell adds its points.** Stack

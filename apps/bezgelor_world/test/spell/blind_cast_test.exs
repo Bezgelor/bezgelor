@@ -17,11 +17,15 @@ defmodule BezgelorWorld.Spell.BlindCastTest do
   @pos {1000.0, 10.0, 1000.0}
   @blind 15
   @stun 0
+  @vulnerability 9
   # Dagun's Gnashing Teeth (row 1, a channel of 3.6 s) and Skash's Moldwood Essence Siphon (row 14, 10 s).
   @gnashing_teeth 34_564
   @siphon 63_491
   # Mind Over Body (Esper, row 1, 1250 ms).
   @mind_over_body 32_820
+  # Kondovich's whirlwind and his Moment of Opportunity.
+  @whirlwind 87_230
+  @kondovich_moo 88_376
   # Engineer - Obstruct Vision, the Blind of the logs.
   @obstruct_vision 51_613
 
@@ -150,6 +154,51 @@ defmodule BezgelorWorld.Spell.BlindCastTest do
 
   defp hit(:land, ctx, by, target, cc), do: land(ctx, by, target, cc)
   defp hit(:land_instant, ctx, by, target, cc), do: land_instant(ctx, by, target, cc)
+
+  # Kondovich's Security Sweep runs as an aura (87230), with no cast under way between its ticks; his own Moment of
+  # Opportunity (88376) takes it off, and any interrupt earns it (`Zone.CombatHooks.aura_interrupted/3`).
+  test "a Blind leaves a creature the ability it runs as an aura, and a Stun ends it", ctx do
+    player = enter_player(ctx.zone, 984, class: 3, level: 50, position: @pos, health: 50_000)
+    foe = foe(ctx)
+
+    :ok =
+      Instance.update_creature(ctx.zone, foe, fn c ->
+        flags = Map.put(Map.get(c, :script_flags) || %{}, :moo_spell, @kondovich_moo)
+        Map.put(c, :script_flags, flags)
+      end)
+
+    :sys.replace_state(via(ctx.zone), &put_in(&1.creature_casters[foe], Caster.new()))
+
+    whirlwind = %{
+      effect_unique_id: System.unique_integer([:positive]),
+      effect_id: 0,
+      spell4_id: @whirlwind,
+      type: 26,
+      caster_guid: foe,
+      duration: 60_000,
+      persistence: []
+    }
+
+    send(
+      via(ctx.zone),
+      {:creature_spell_impact, foe, foe, [{:apply_aura, foe, whirlwind}], nil}
+    )
+
+    assert whirls?(ctx, foe), "the whirlwind did not start"
+
+    # (a Moment of Opportunity executes a moment after the interrupt)
+    land(ctx, player, foe, @blind)
+    Process.sleep(500)
+    assert whirls?(ctx, foe), "the Blind ended the whirlwind"
+    refute @vulnerability in states(ctx, foe), "the Blind earned a Moment of Opportunity"
+
+    land(ctx, player, foe, @stun)
+    eventually(fn -> not whirls?(ctx, foe) end, 2_000, "the Stun did not end the whirlwind")
+    eventually(fn -> @vulnerability in states(ctx, foe) end, 2_000, "no Moment of Opportunity")
+  end
+
+  defp whirls?(ctx, foe),
+    do: Enum.any?(Map.values(creature(ctx.zone, foe).auras), &(&1.spell4_id == @whirlwind))
 
   test "a Blind leaves a player its cast, and a Stun stops it", ctx do
     player = enter_player(ctx.zone, 983, class: 3, level: 50, position: @pos, health: 50_000)
