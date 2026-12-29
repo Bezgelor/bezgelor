@@ -467,8 +467,8 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       gid = guild([a, b])
       group([a, b])
 
-      # 1% of the span of level 49 (2,498,080), ten times, for each of the two; 10 experience are 1 influence.
-      assert influence_for(ctx, gid, a, 23_809, 50, %{}) in 49_961..49_962
+      # 6,078 ten times, for each of the two; 10 experience are 1 influence.
+      assert influence_for(ctx, gid, a, 23_809, 50, %{}) == 12_156
     end
 
     test "two level 50s stop at the day's 200,000 like anyone", ctx do
