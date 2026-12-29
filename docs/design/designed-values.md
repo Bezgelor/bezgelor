@@ -4865,7 +4865,7 @@ Within each area the most gameplay-relevant entries come first.
   gone before its first System Upgrade (83006), and Freeze Breath (47146) is off the yeti's list (below). The other
   four change:
   - Gnashing Jaws (44804: Seaspine Dagun 25977, Mystpaw Thrasher 27878) and Maul (47143: Yeti Snowstalker 51126, Yeti
-    Frostclaw 11948 and 12844): their knockdown (1.5 s a time) landed on the player with nothing to step out of. Their
+    Frostclaw 11948 and 12844, and the Trench Yetis 42335 and 47121 of a housing challenge): their knockdown (1.5 s a time) landed on the player with nothing to step out of. Their
     rows are for telegraph targets only (0x4), so they now land on nobody: the creature plays its animation.
   - Bolster Shields (55186: Palehusk Scrapper 35993, Grimvoid Probe 57232) and Prey Damage Taken Increase (38225: 32882,
     33385): the player was given the creature's shield and its avoid chance, or its mark. They land on the creature.
@@ -4895,8 +4895,6 @@ Within each area the most gameplay-relevant entries come first.
   Not concerned: the spells aimed this way that do damage (73 on the lists, 71 of them cast, most of them attacks of
   dungeon and raid bosses; 39633 and 43788 are held back for want of a warning). They go to the creature's target as
   before, or they would hit nobody.
-
-## Hazards
 
 - **A captured creature also casts abilities of its page.** A recording holds what a creature was seen casting at least five
   times, not all it can do: the Northern Wilds yeti 51126 was recorded with four short animations and nothing to step out of,
