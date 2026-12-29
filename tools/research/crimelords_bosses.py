@@ -9,8 +9,8 @@ from crimelords_common import ab, ph, nv, N, V, health, tuning, hazard, signal_m
 from crimelords_kits import kit_abilities, spell_meta  # noqa: E402
 
 LBL = 'derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat)'
-TUNE_BASIS = ('health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client\'s '
-              'level x Group tier damage kills a level-appropriate group within seconds), veteran untuned')
+TUNE_BASIS = ('health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula '
+              'unscaled (the dungeons\' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230)')
 
 
 def _hp(slug_n, slug_v=None):
@@ -86,7 +86,7 @@ def onghr():
 
 
 def barugh():
-    wave = {'spawn': 23839, 'count': nv(3, 4), 'radius': 7.0, 'tag': 'troopers', 'attack': True, 'level': nv(40, 50), 'faction': 656}
+    wave = {'spawn': 23839, 'count': nv(3, 4), 'radius': 7.0, 'tag': 'troopers', 'attack': True, 'level': nv(40, 50), 'faction': 656, 'experience': nv(9, 12)}
     phases = [ph(1, 100, 'derived', 'Opening'),
               ph(2, 75, 'guess', 'First trooper wave ("waves of troopers", [WOA]); the thresholds are ours', on_enter=[{'yell': 'Cap\'n Barugh: "To arms, ye scurvy dogs!"'}, wave]),
               ph(3, 50, 'guess', 'Second wave', on_enter=[wave]),
@@ -196,7 +196,7 @@ def haggar():
 # -- the Redmoon rescue ---------------------------------------------------------------------------------------------------------
 
 def skarn():
-    hound = {'spawn': 68153, 'count': 1, 'radius': 6.0, 'tag': 'hound', 'attack': True, 'level': 40, 'faction': 1168}
+    hound = {'spawn': 68153, 'count': 1, 'radius': 6.0, 'tag': 'hound', 'attack': True, 'level': 40, 'faction': 1168, 'experience': 2}
     abilities = [ab('Sicced', 77223, 0, 0, 'self', 'derived (Spell4 77223) / reference (K-9 Attack Hound, Creature2 68153, Group Minion) / guess (hound at 70 and 35%)', 'Bad Cop - Sicced', phases=[99])][:0]
     phases = [ph(1, 100, 'derived', 'Opening'),
               ph(2, 70, 'guess', 'Sicc the hound (the K-9 Attack Hound is part of the fight, Creature2 68153)', on_enter=[hound]),

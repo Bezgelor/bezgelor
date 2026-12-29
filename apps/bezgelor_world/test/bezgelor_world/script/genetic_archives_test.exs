@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
 
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Context, Encounter, Registry}
   alias BezgelorWorld.Scripts.GeneticArchives, as: Raid
   alias BezgelorWorld.Scripts.GeneticArchives.{DreadphageOhmna, ExperimentX89, Kuralak, PhageMaw, PhagebornConvergence, PhagetechPrototypes}
 
@@ -373,6 +373,62 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
         assert {:ok, :damaged, _} = damage(zone, boss, off_tank, 1)
         assert Instance.get_creature(zone, boss).ai.target_guid == leader
       end
+    end
+
+    test "Experiment X-89: the player his Shockwave was aimed at leaves during its bar: the platform on its line breaks" do
+      zone = raid_zone()
+      {ax, ay, az} = @x89_at
+      tank = join(zone, {ax + 6.0, ay, az})
+      # (the next in his threat stands on another side of him)
+      other = join(zone, {ax, ay, az + 12.0}, 7_702)
+      x89 = unit(zone, @x89, @x89_at)
+      hold_timers(zone, script_id(zone, ExperimentX89, x89))
+      {:ok, :damaged, _} = damage(zone, x89, tank, 1_000)
+      {:ok, :damaged, _} = damage(zone, x89, other, 10)
+      assert eventually(fn -> sstate(zone, ExperimentX89, x89).phase == 1 end, 2_000)
+      floor = sstate(zone, ExperimentX89, x89).hexes
+
+      abilities = Enum.find(doc()["encounters"], &(&1["id"] == "experiment_x89"))["script"]["encounter"]["abilities"]
+      shockwave = Enum.find_index(abilities, &(&1["spell4_id"] == 47_271))
+      fire(zone, ExperimentX89, x89, :on_timer, [{:ability, shockwave}, nil])
+      assert eventually(fn -> 47_271 in casts(zone) end, 5_000), "no Shockwave"
+      Instance.leave(zone, tank)
+
+      assert eventually(fn -> Instance.get_creature(zone, x89).ai.target_guid == other end, 1_000), "he does not turn on the other"
+      assert sstate(zone, ExperimentX89, x89).lost == 0, "the bar still runs"
+      assert eventually(fn -> sstate(zone, ExperimentX89, x89).lost == 1 end, 5_000), "no platform broke"
+
+      assert [id] = Map.keys(floor) -- Map.keys(sstate(zone, ExperimentX89, x89).hexes)
+      {hx, hz} = floor[id]
+      assert hx - ax > 50.0 and abs(hz - az) < 25.0, "the platform #{inspect({hx - ax, hz - az})} from him broke"
+      drain_packets()
+    end
+
+    test "Experiment X-89: the platform is on the line he faces, wherever his target stands by then" do
+      zone = raid_zone()
+      {ax, ay, az} = @x89_at
+      tank = join(zone, {ax + 10.0, ay, az})
+      x89 = unit(zone, @x89, @x89_at)
+      script = script_id(zone, ExperimentX89, x89)
+      hold_timers(zone, script)
+      {:ok, :damaged, _} = damage(zone, x89, tank, 1_000)
+      assert eventually(fn -> Instance.get_creature(zone, x89).ai.target_guid == tank end, 2_000)
+
+      state = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+      floor = sstate(zone, ExperimentX89, x89)
+      ahead = {ax, ay, az + 10.0}
+      yaw = BezgelorCore.Telegraph.angle_to(@x89_at, ahead)
+      state = put_in(state.zone_creatures.creatures[x89].entity.rotation, {yaw, 0.0, 0.0})
+      state = put_in(state.zone_creatures.creatures[x89].entity.position, @x89_at)
+      gone = %{state | player_info: Map.delete(state.player_info, tank), entities: Map.delete(state.entities, tank)}
+
+      for state <- [state, gone] do
+        ctx = Context.new(state, script, x89, floor, nil, %{}, System.monotonic_time(:millisecond))
+        assert {_, %{lost: 1, hexes: left}} = ExperimentX89.on_spell_hit(47_271, [], ctx)
+        assert Map.keys(floor.hexes) -- Map.keys(left) == [List.last(ExperimentX89.shockwave_line(floor.hexes, @x89_at, ahead))]
+      end
+
+      drain_packets()
     end
 
     test "Kuralak: she vanishes behind an outer pillar (interrupt armor 1); an interrupt brings her back; 70 % is phase 2" do

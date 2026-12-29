@@ -64,6 +64,25 @@ defmodule BezgelorDb.TwoFactorTest do
     assert reload(a).totp_failed_attempts == 0
   end
 
+  test "guesses made at once are held to the same five", %{account: a, secret: s} do
+    right = Totp.code(s, @now)
+    wrong = for n <- 0..60, code = String.pad_leading("#{n}", 6, "0"), code != right, do: code
+
+    answers =
+      wrong
+      |> Enum.take(40)
+      |> Task.async_stream(&TwoFactor.verify(a, &1, now: @now), max_concurrency: 40)
+      |> Enum.map(fn {:ok, answer} -> answer end)
+
+    # Four wrong ones; the fifth locks, and the others are refused unread.
+    assert Enum.frequencies(answers) == %{
+             {:error, :invalid_code} => TwoFactor.max_failures() - 1,
+             {:error, :locked} => 40 - TwoFactor.max_failures() + 1
+           }
+
+    assert TwoFactor.verify(a, right, now: @now) == {:error, :locked}
+  end
+
   test "a success resets the failure count", %{account: a, secret: s} do
     assert {:error, :invalid_code} = TwoFactor.verify(a, "000000", now: @now)
     assert {:error, :invalid_code} = TwoFactor.verify(a, "000000", now: @now)

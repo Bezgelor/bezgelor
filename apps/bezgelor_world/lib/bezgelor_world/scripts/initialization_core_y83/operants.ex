@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83.Operants do
   require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Scripts.BossKit
   alias BezgelorWorld.Scripts.InitializationCoreY83.Fight
 
   @controller 50_979
@@ -191,9 +192,9 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83.Operants do
   def on_cast_completed(@digitize, _hit, ctx) do
     s = state(ctx)
 
-    with %{position: from, target: guid} when is_integer(guid) <- Context.owner(ctx),
-         %{position: at} <- Context.unit(ctx, guid),
-         beam when beam != nil <- Fight.telegraph(@beam_row, from, Fight.yaw_to(from, at)),
+    # (the beam is where its telegraph is drawn: the way it faces, held for the cast; its target may be another by now)
+    with %{position: from} = operant <- Context.owner(ctx),
+         beam when beam != nil <- Fight.telegraph(@beam_row, from, BossKit.yaw(operant)),
          own = own_link(ctx, from),
          true <- Fight.inside?(beam, own.position),
          links = [own] do

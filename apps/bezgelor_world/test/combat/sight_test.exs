@@ -88,6 +88,23 @@ defmodule BezgelorWorld.Combat.SightTest do
       assert Sight.clear?(@world, {80.0, -80.0, 50.0}, {120.0, -80.0, 50.0})
     end
 
+    test "a line of any length is answered within a small heap" do
+      write_map("Eastern", 64, 64, &ridge/2)
+      test = self()
+
+      for far <- [1.0e6, 1.0e9, 3.4e38] do
+        {_pid, ref} =
+          :erlang.spawn_opt(
+            fn -> send(test, {far, Sight.clear?(@world, {10.0, -100.0, 50.0}, {far, 0.0, 0.0})}) end,
+            [:monitor, max_heap_size: %{size: 1_000_000, kill: true, error_logger: false}]
+          )
+
+        assert_receive {:DOWN, ^ref, :process, _, reason}, 20_000
+        assert {far, reason} == {far, :normal}
+        assert_received {^far, answer} when is_boolean(answer)
+      end
+    end
+
     test "a unit under the terrain (a cave), no terrain, no world: taken as clear" do
       write_map("Eastern", 64, 64, &ridge/2)
       assert Sight.clear?(@world, {80.0, -110.0, 50.0}, {120.0, -100.0, 50.0})

@@ -561,6 +561,20 @@
         "basis": "The platform the player sees is that of 53190 (display 26897, PRP_Quest_JumpPad_002.m3, 3.16 m to each side by its header bounds) at modelScale 1.0."
       }
     },
+    {
+      "creature_id": 25225,
+      "spell4_id": 31082,
+      "kind": "trampoline",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 25225 'Primal Air Vortex - Deradune - Tract 2 - dmarsh' and Spell4 31082 'Deradune Tract 2 Trampoline Spell - dmarsh': the same zone, tract and author tag in their internal names, and Spell4 36164 'Deradune Tract 2 Trampoline Spell - Base - CLD', the only other one of Deradune, does nothing but cast 31082 every 500 ms (row 74547). Kind 11 arc 40 m, doubled by the spell's GravityMultiplier 0.5 to 80 m. The vortices stand on the ledges of the Bloodtalon Perch, 10 to 60 m under one another. No table links the two.",
+      "trigger": {
+        "radius": 5.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "Spell4 78888, the later copy of 31082 with the same rows, has the telegraph 14708: a circle of radius 5 m (param00). 31082 has none."
+      }
+    },
     {"creature_id": 68923, "spell4_id": 78054, "kind": "shop_speed_pad", "script_opened": true, "on_foot": true, "trigger": {"radius": 0.7, "center_height": 0.0, "provenance": "derived", "basis": "Spell4 80273 (the pad's Speed Boost Aura) has telegraphs 15180 and 15181, circles of radius 0.2 m (param00). The player's hit radius is 0.5 m, so 0.2 + 0.5 = 0.7 m: a touch. Centred on the spawn point on the ground."}, "provenance": "derived", "basis": "Creature2 68923 (Shop/Drop speed pad). Its aura Spell4 80273 sits on the pad (effect 212413, type 17, target flag 1 = the caster; effect 212414, type 81 RavelSignal, target flag 4 = everybody in the telegraph). A shopper who touches the 0.7 m trigger sets off the signal, and the rider gets Spell4 78054 (type 11, property 100, 1.5 for 5 s) cast on itself, as the other on-foot pads do. Derived from those rows; the closed-station gating is the Shop's."},
     {
       "creature_id": 34260,

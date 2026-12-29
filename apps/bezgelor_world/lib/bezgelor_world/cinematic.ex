@@ -26,6 +26,15 @@ defmodule BezgelorWorld.Cinematic do
   0x40000000, as NF's `GlobalCinematicManager` (the client tells cinematic
   actors from world units by that range).
 
+  **No scene hides a creature of the world by its unit id** (a test goes through every scene). Our creatures' ids lie in the range the
+  client keeps for cinematic actors, so its handler of ServerCinematicActorVisibility (WildStar64.exe 0x1405cf640) writes
+  the mark on the unit itself (+0x214), and only another such frame takes it off (or the unit being created anew). A
+  viewer who skips the scene never gets the later frame, and the creature stays unseen: Drusera in the Genesis Chamber
+  (#2706). A creature that has to be out of the picture is the script's to hide, for that player:
+  `{:hide_from, player, unit}`, and `{:show_to, player, unit}` in `on_cinematic_end/3`, which hears of a skip too
+  (`hide_units`, unit 0, does not take the creatures out of every scene's picture).
+  (A player hidden by its id is marked with the running scene, 0x1405cf7dc, and is seen again when it is over.)
+
   NF deviation: an actor's own keyframes (`Actor.AddVisibility`) are sent after
   its initial packets; NF collects them and never sends them.
   """
@@ -408,7 +417,11 @@ defmodule BezgelorWorld.Cinematic do
   defp player_actor_packets(c, viewer) do
     own = if c.player_actor, do: actor_packets(c.player_actor), else: []
 
-    hide = if c.hide_units, do: [%World.ServerCinematicActorVisibility{delay: 0, unit_id: 0, hide: true}], else: []
+    hide =
+      if c.hide_units,
+        do: [%World.ServerCinematicActorVisibility{delay: 0, unit_id: 0, hide: true}],
+        else: []
+
     common = [%World.ServerCinematicStart{delay: 0, show: true, animate: false} | hide]
 
     tail =

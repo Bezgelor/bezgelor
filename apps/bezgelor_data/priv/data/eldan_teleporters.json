@@ -100,12 +100,12 @@
    }
   },
   {
-   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned open (Zone.Creatures @portal_doors). The way in: the trigger is the portal, 4 units round the prop's centre, at the height of the door's marker 24552 (the default pad radius; the trigger is a guess), and a player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits), 5 units from the Drain Exit pad, the way out, inside its trigger.",
+   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table joins the door or the pad to a destination (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned shut and opens for who has something to do inside (BezgelorWorld.Scripts.WaterTempleDoor, GitHub #3715). The way in: the trigger is 5 units round a point 4 units behind the door, at the height of its marker 24552, so that its edge lies in the opening over the opening's width (a guess): in the recordings the screen fades once the player is in the opening. It carries nobody through the shut door, and without the effects of the Eldan pads (`plain`), which the recordings do not show here. A player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits), 5 units from the Drain Exit pad, as in two recordings of the live game (youtube sS__6KsjlCk at 0:57.5, jI__2rhHVUw at 2:23:05).",
    "from": {
     "position": [
-     -2648.986,
+     -2648.259,
      -858.142,
-     -3146.133
+     -3142.863
     ],
     "rotation": [
      -2.8531,
@@ -123,7 +123,8 @@
     6785,
     6794
    ],
-   "radius": 4.0,
+   "plain": true,
+   "radius": 5.0,
    "reverse": "water-temple:out",
    "rule": "designed",
    "to": {
@@ -148,7 +149,7 @@
    "to_marker": 24295
   },
   {
-   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned open (Zone.Creatures @portal_doors). The way out: the trigger is the Drain Exit pad (31719, captured at -2526.502, -861.012, -2947.482), 11.25 units round it, the pad display's hitRadius (26221: 15.0) times the unit's modelScale (0.75), the rule of the temple's other pads (the trigger is a guess); the exit marker 24295, where the way in lands, is 5 units from it. A player arrives on the door's marker 24552, in the portal's trigger, which an arrival does not fire.",
+   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table joins the door or the pad to a destination (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned shut and opens for who has something to do inside (BezgelorWorld.Scripts.WaterTempleDoor, GitHub #3715). The way out: the trigger is the bright disc in the middle of the Drain Exit pad (31719, captured at -2526.502, -861.012, -2947.482), 2 units round it: in a recording of the live game (youtube jI__2rhHVUw at 2:32:03) the player walks over the pad and is carried off the disc. They arrive in the lake in front of the shut door, looking away from it, at the height of the lake bed (the same recording at 2:32:06): on WorldLocation2 24566, which the step 11479 of 6785 names, 15 units before the door (reference: the Teleport effect of the client's Spell4 35515, \"Activate Teleport - Ellevar - T1E1 - Q6794\", names it).",
    "from": {
     "position": [
      -2526.502,
@@ -171,29 +172,29 @@
     6785,
     6794
    ],
-   "radius": 11.25,
+   "radius": 2.0,
    "reverse": "water-temple:in",
    "rule": "designed",
    "to": {
     "arrival": [
-     -2649.159,
-     -858.142,
-     -3147.411
+     -2652.124,
+     -864.565,
+     -3160.977
     ],
     "position": [
-     -2648.986,
+     -2648.259,
      -858.142,
-     -3146.133
+     -3142.863
     ],
     "rotation": [
-     0.2114,
+     0.2038,
      0.0,
      0.0
     ],
     "world_id": 22,
     "zone_id": 77
    },
-   "to_marker": 24552
+   "to_marker": 24566
   },
   {
    "basis": "QuestDirection 30 lists a door (WorldLocation2 24941, zone 1772 Exo-Lab A37) after the entries of Exo-Lab A37 - Main Augmentation Area; WorldZone 1352 exits at WorldLocation2 20223 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. A player arrives on its map marker.",
@@ -2748,7 +2749,8 @@
    }
   },
   {
-   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A player arrives on its map marker.",
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A recording of the live game shows both ways, each a cut without a loading picture (youtube sS__6KsjlCk, 3:06 and 3:45). A player arrives on its map marker.",
+   "cut": true,
    "from": {
     "position": [
      -2387.875,
@@ -2766,7 +2768,7 @@
    "from_marker": 24444,
    "id": "cr31897-wl24444-wl24445:in",
    "name": "Boon of Hydris: across",
-   "provenance": "guess",
+   "provenance": "reference",
    "quests": [
     6794
    ],
@@ -2795,7 +2797,8 @@
    "to_marker": 24445
   },
   {
-   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A player arrives on its map marker.",
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A recording of the live game shows both ways, each a cut without a loading picture (youtube sS__6KsjlCk, 3:06 and 3:45). A player arrives on its map marker.",
+   "cut": true,
    "from": {
     "position": [
      -2495.157,
@@ -2813,7 +2816,7 @@
    "from_marker": 24445,
    "id": "cr31897-wl24444-wl24445:out",
    "name": "Boon of Hydris: back",
-   "provenance": "guess",
+   "provenance": "reference",
    "quests": [
     6794
    ],
@@ -3915,6 +3918,56 @@
    "to_marker": 19143
   },
   {
+   "band": 90.0,
+   "basis": "Under the bridge and the platform of the Genesis Chamber is a pit with water in it (the client's map: the platform's underside at -771.5, the pit from about -790 down), with no way out of it: players drowned there and woke at the lab's entrance, the whole lab away (reports 3246 and 3249). No recording shows a fall. A player who falls below the platform is carried to the chamber's own pad.",
+   "from": {
+    "position": [
+     0.0,
+     -880.0,
+     130.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 2173,
+    "zone_id": 2633
+   },
+   "from_marker": null,
+   "id": "exo-lab-prime-genesis-chamber:pit",
+   "name": "Exo-Lab Prime: out of the pit under the Genesis Chamber",
+   "one_way": "The bottom of a fall: nothing leads down into it.",
+   "provenance": "guess",
+   "quests": [
+    8869,
+    8870
+   ],
+   "radius": 300.0,
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -0.354,
+     -749.763,
+     -3.995
+    ],
+    "position": [
+     -0.102,
+     -753.001,
+     -3.447
+    ],
+    "rotation": [
+     -2.9947,
+     0.0,
+     0.0
+    ],
+    "world_id": 2173,
+    "zone_id": 2633
+   },
+   "to_marker": 38984
+  },
+  {
    "basis": "The lab-side teleporter Creature2 48309 has no activate spell. The Genesis Chamber entry objective 1755 points to WorldLocation2 38959 (QuestDirection 629), beside pod prop 4304 of the lab layout. The far side is the Genesis Chamber exit marker 38984, beside pod prop 15 of the chamber layout. Walk in using the ordinary Eldan pad rule.",
    "from": {
     "position": [
@@ -4244,13 +4297,13 @@
    "to_marker": 20223
   },
   {
-   "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it; no spawn of world 2173 is captured. Its position is our choice: WorldLocation2 51206 (world 2173, WorldZone 2598, the instance zone the portals arrive in, 5.9 m from the spot where report 2130 stood). The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51). The retail exit is not verified.",
+   "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it. The client's map draws one Eldan teleporter pod at the entrance, under WorldLocation2 38712 (the exit location of WorldZone 2593, on the pod's top), and a recording shows the player arrive standing on it (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=184s). The way out on the same pod is taken from the pads in this file that work both ways; no recording shows a player leave by it. The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51).",
    "exit": "instance",
    "from": {
     "position": [
-     -0.103,
-     -149.63,
-     -294.338
+     0.0,
+     -147.97,
+     -304.185
     ],
     "rotation": [
      0.0,
@@ -4260,7 +4313,7 @@
     "world_id": 2173,
     "zone_id": 2598
    },
-   "from_marker": 51206,
+   "from_marker": 38712,
    "id": "exo-lab-prime:exit",
    "name": "Exo-Lab Prime: out of the Drusera instance (saved return)",
    "one_way": "An exit out of the Drusera instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry); no pad leads back in.",

@@ -9,7 +9,10 @@ when a window opens), so each vendor's record comes from the best source there i
      Supply Officer Mazzu, in `entity_vendors.json`; its record is `derived`;
   2. archived Jabbithole vendor pages (2014-2017, game versions Drop 4 to live), which Jabbithole's contributors
      collected from the retail game, with thanks. A vendor with a page gets exactly that list, provenance
-     `reference`, each item with the price the page showed (`retail_price_copper`);
+     `reference`, each item with the price the page showed (`retail_price_copper`). A good of
+     `PAGE_PRICED` carries the page's price in another currency as `retail_costs`
+     (`[{"currency": 2, "amount": 500}]`, CurrencyType ids): the client's own row names none, and the server
+     sells it for that (`BezgelorWorld.Vendor`);
   3. Jabbithole's database (its users' copy, "data reloaded"), which holds the same lists for the vendors
      with no archived page: `tools/ground_truth/jabbithole_dump_vendors.py` matches its vendors to ours by
      name and world, and a vendor it matches gets that list, provenance `reference`, prices in credits as
@@ -32,8 +35,9 @@ The `reference` records are rebuilt from the harvested page facts (tools/ground_
 for the database's records (`ground_truth/jabbithole_database_vendors.json`, not committed either).
 
 Item prices come from the client: `client_price` is the item's own Item2 price (Item2VendorPrice) where the
-client names a currency for it; every other price is computed by the server from the item's value
-(BezgelorWorld.Vendor.buy_price/1, GameFormula 1078), so no price is copied into this file.
+client names a currency for it, so no client price is copied into this file; then the vendor's `retail_costs`;
+every other price is computed by the server from the item's value (BezgelorWorld.Vendor.buy_price/1,
+GameFormula 1078).
 
 The item's value is computed here too, for the guessed lists only, with the same GameFormula 1078 curve
 in single precision that `BezgelorWorld.Vendor.calculated_amount/1` uses; ``--selftest`` checks the two
@@ -477,12 +481,29 @@ def entity_vendor_basis(vendor_name, count):
             'retail server table, not an archived page.' % (vendor_name, count))
 
 
+# The goods sold for the price their vendor's page shows in another currency (`retail_costs`): the dye crates, Duffel
+# Bag of Distinguished Dyes, Case of Coordinated Colors, Trunk of Tarnished Tints and Pouch of Pristine Pigments.
+# Their client rows (Item2VendorPrice) name no currency; the rows of their later copies (73717-73722) do.
+PAGE_PRICED = frozenset({37097, 37106, 37107, 37108})
+
+# The raid armor vendors whose archived pages show each piece costing one imprint: Merchant Joka (Thayd) and
+# Merchant Zaraak (Illium).
+IMPRINT_VENDORS = (70002, 70004)
+
+# The imprint items of the raid armor: one block of six for each raid and armor weight (Genetic Archives item level
+# 100: 60399-60416; Datascape 120: 60417-60434).
+IMPRINTS = range(60399, 60435)
+
+# Imprint item id -> Glory (CurrencyType 7), for imprints these vendors also sell; empty: no imprint is on the shelf.
+IMPRINT_GLORY = {}
+
+
 def retail_record(fact_rec, items_by_id):
     """The items of a vendor with an archived page, in the order the page lists them (an item listed twice once),
     and the facts about them. Items our Item2 table does not have are dropped and counted."""
     stock = fact_rec['stock']
     items, seen, unknown = [], set(), 0
-    for item_id, price in stock['value']:
+    for item_id, price, *costs in stock['value']:
         if item_id in seen:
             continue
         seen.add(item_id)
@@ -492,23 +513,69 @@ def retail_record(fact_rec, items_by_id):
         entry = {'item_id': item_id, 'quantity': -1, 'price_multiplier': 1.0}
         if price is not None:
             entry['retail_price_copper'] = price
+        if costs and item_id in PAGE_PRICED:
+            # One key order, whether the page was read now or comes from the committed file.
+            entry['retail_costs'] = [{key: cost[key] for key in ('currency', 'item', 'amount') if key in cost}
+                                     for cost in costs[0]]
         items.append(entry)
     return items, unknown
 
 
-# Items no vendor sells: item id -> why (our choice, or a retail change later than the archived pages). The pages list
-# them, so the `reference` records are cut here, after they are built, and each record that lost one says so in its
-# basis. A character that already has such an item keeps it (nothing here touches a character).
+# Items no vendor sells: item id -> why (our choice, or a retail change later than the archived pages). A page or a
+# guessed list holds them, so the records are cut here, after they are built, and each record that lost one says so in
+# its basis. A character that already has such an item keeps it (nothing here touches a character).
 GENESIS_KEY = ('Genesis Key %d is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests '
                'give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). '
                'The page is older than that change; no vendor page from after it was found.')
 REMOVED_ITEMS = {
+    13954: 'Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.',
     19183: 'Hoverboard (Flux) 19183 is not sold: the client names no price for it, so the server priced it at '
            'about 20s 98c, the same mount as Hoverboard (Flux) 49468 (both activate spell 53790, which the '
            'client sells for 10g). Our choice (issue #1432); the archived pages list both at 23g 21s 36c.',
     42222: GENESIS_KEY % 42222,
     42223: GENESIS_KEY % 42223,
 }
+
+
+# Which place in its block of six an imprint of each armor slot takes: chest, legs, head, shoulder, feet, hands -> head,
+# shoulder, chest, legs, hands, feet.
+_IMPRINT_PLACE_BY_SLOT = [2, 3, 0, 1, 5, 4]
+
+
+def imprint_for(item):
+    """The imprint item a raid armor piece costs, from its Item2 row, or None when the row is not such a piece."""
+    raid = {120: 18, 100: 0}.get(item.get('power_level'))
+    category = item.get('category_id')
+    if raid is None or category not in (1, 2, 3):
+        return None
+    slot = item.get('type_id', 0) - (1, 8, 15)[category - 1]
+    if slot not in range(6):
+        return None
+    return 60399 + raid + 6 * (category - 1) + _IMPRINT_PLACE_BY_SLOT[slot]
+
+
+def price_in_imprints(record, items_by_id):
+    """Set the imprint price of the raid armor pieces of `IMPRINT_VENDORS`, once in the basis; other records pass."""
+    if record.get('creature_id') not in IMPRINT_VENDORS:
+        return record
+    note = ('Each piece costs one imprint of its slot, armor weight and raid, as the page shows. '
+            'The page also lists the 36 imprints; they are left off here (designed).')
+    if note not in record.get('basis', ''):
+        record['basis'] = '%s %s' % (record['basis'], note)
+    items = []
+    for entry in record.get('items', []):
+        item_id = entry['item_id']
+        if item_id in IMPRINTS:
+            if item_id in IMPRINT_GLORY:
+                entry['retail_costs'] = [{'currency': 7, 'amount': IMPRINT_GLORY[item_id]}]
+                items.append(entry)
+            continue
+        imprint = imprint_for(items_by_id.get(item_id, {}))
+        if imprint is not None:
+            entry['retail_costs'] = [{'item': imprint, 'amount': 1}]
+        items.append(entry)
+    record['items'] = items
+    return record
 
 
 def apply_removals(record):
@@ -703,7 +770,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
         elif vendor['creature_id'] in archived:
             record['provenance'] = 'reference'
             record['basis'], record['items'] = archived[vendor['creature_id']]
-            stock.append(apply_removals(record))
+            stock.append(price_in_imprints(apply_removals(record), items_by_id))
             continue
         elif vendor['creature_id'] in database:
             recorded = database[vendor['creature_id']]

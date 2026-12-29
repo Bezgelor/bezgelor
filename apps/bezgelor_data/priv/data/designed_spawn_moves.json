@@ -46,18 +46,6 @@
    "basis": "designed: like the first ship's controls, the capture stands these 6.3 m above the ground inside a Dominion ship (an Icestalker Cruiser) the capture never saw, beyond the 5 m activation reach. On 2026-11-30 the owner stood at Camp Icefury on vm1 with the first controls already lowered and found a control panel floating a few metres above his head, not clickable (retest sheet item 5d), which can only be this one. Lowered onto the ground at the client terrain's height under it (-701.125), same x and z."
   },
   {
-   "world_id": 51,
-   "creature_id": 34038,
-   "from": [
-    2175.351,
-    -921.6198,
-    -1993.167
-   ],
-   "label": "Caravan Kurg - Hijunga Village (quest 7006 On to Sylvan Glade), the capture's unit that cannot be ridden (retired: the Taxi 34531 stands in its place)",
-   "basis": "designed: the capture's Caravan Kurg (34038, no UnitVehicle) and the client's ridable one (34531, a Taxi with questAnimStateId 7006) share name, model and display; two Kurgs in one spot, one of them inert, is the report's \"not interactable\" (production report 1009). The inert one is taken out; the Taxi stands at its position and facing (designed_scenery.json). A designed removal, not retail evidence.",
-   "retire": true
-  },
-  {
    "world_id": 22,
    "creature_id": 30355,
    "from": [
@@ -468,6 +456,156 @@
    "label": "Vigilant Petitioner - Fort Vigilance, Wilderrun (quest 6340 Trial of Strength), captured during a trial (retired: the trial brings it)",
    "basis": "derived: Creature2 40266 (\"Vigilant Petitioner - Wilderrun - Dominion Camp 1 - Q6340\") stands in the arena of \"Trial of Strength\" (quest 6340) only while the trial runs: Recording of the retail quest, FlamingGnats, WildStar Dominion Playthrough 35 (2018), https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300 (38:20 to 40:38) shows the arena before, during and after it. The capture was taken in the middle of a trial. The trial's run brings the unit (designed_quest_holdouts.json), so the captured one is taken out.",
    "retire": true
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36985,
+   "from": [
+    -22140.0,
+    -991.5,
+    -28025.0
+   ],
+   "to": [
+    -22140.934,
+    -991.0,
+    -28025.637
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "label": "Rations Flare, western drop zone (quests 7442 and 7443, Supply Drop)",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest's step marks the flare's place, WorldLocation2 29269."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36412,
+   "from": [
+    -22004.0,
+    -994.5,
+    -27951.0
+   ],
+   "to": [
+    -22003.797,
+    -994.001,
+    -27950.812
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "label": "Rations Flare, eastern drop zone (quests 7442 and 7443, Supply Drop)",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest's step marks the flare's place, WorldLocation2 28650."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56730,
+   "from": [
+    -22132.0,
+    -991.5,
+    -28021.0
+   ],
+   "retire": true,
+   "label": "Bloodstone Laborer (quest 7443, Supply Drop), western drop zone",
+   "basis": "derived: the archive keys a unit by its name, and the quest's two laborers share one; the other, 56732, whose lines two recordings show there, stands at the western pile (designed_scenery.json)."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56730,
+   "from": [
+    -21994.0,
+    -993.5,
+    -27950.0
+   ],
+   "to": [
+    -21995.48,
+    -993.59,
+    -27950.15
+   ],
+   "rotation": [
+    3.1416,
+    0.0,
+    0.0
+   ],
+   "label": "Bloodstone Laborer (quest 7443, Supply Drop), eastern drop zone",
+   "basis": "designed: beside the pile of rations at the step's marker, WorldLocation2 43942, 1.5 m from the sighting, turned to it, as the recordings show the one in the west."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56728,
+   "from": [
+    -22132.0,
+    -991.5,
+    -28021.0
+   ],
+   "retire": true,
+   "label": "Crimson Laborer (quest 7442, Supply Drop), western drop zone",
+   "basis": "derived: the archive keys a unit by its name, and the quest's two laborers share one; the other, 56729 (a guess), stands at the western pile (designed_scenery.json)."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56728,
+   "from": [
+    -21994.0,
+    -993.5,
+    -27950.0
+   ],
+   "to": [
+    -21995.48,
+    -993.59,
+    -27950.15
+   ],
+   "rotation": [
+    3.1416,
+    0.0,
+    0.0
+   ],
+   "label": "Crimson Laborer (quest 7442, Supply Drop), eastern drop zone",
+   "basis": "designed: beside the pile of rations at the step's marker, WorldLocation2 43942, 1.5 m from the sighting, turned to it, as the recordings show the one in the west."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36498,
+   "from": [
+    -22028.0,
+    -992.5,
+    -28152.0
+   ],
+   "to": [
+    -22029.016,
+    -992.537,
+    -28152.594
+   ],
+   "rotation": [
+    -2.3054,
+    0.0,
+    0.0
+   ],
+   "label": "Katya Brekarin, giver of 7443 (Supply Drop) and 7447",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest names where she takes it in, WorldLocation2 28686, 1.2 m from the sighting; she is turned as that row is."
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36494,
+   "from": [
+    -21870.0,
+    -990.5,
+    -27854.0
+   ],
+   "to": [
+    -21870.578,
+    -990.468,
+    -27854.783
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "label": "Gaetus Cricus, giver of 7442 (Supply Drop) and 7446",
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest names where he takes it in, WorldLocation2 28685, 1 m from the sighting; he is turned as that row is."
   },
   {
    "world_id": 2997,

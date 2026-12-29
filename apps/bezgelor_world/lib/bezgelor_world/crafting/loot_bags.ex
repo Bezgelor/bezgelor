@@ -70,6 +70,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
   gives one of the six Proto-Bows (85102 to 85107). What was seen is in the recordings (6 and 4 openings); the
   weights, the hats of other armour classes and levels and the equal chance of the six bows are our choice
   (`docs/design/designed-values.md`, "Winterfest bags").
+
+  Listed: the eight class weapon chests (`@weapon_chests`). Each gives the one costume weapon of its set for the
+  opener's class, as its tooltip says (one weapon of the set for your class). The tooltip of 74920 says Augmentor,
+  the client's other name for the Techno-Phage weapons (achievement 6856). The tooltip of 74927 says Mercenary; its
+  set is taken from the chest's name and the item ids beside it.
   """
 
   alias BezgelorCore.ChallengeBags
@@ -119,21 +124,38 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @go_juice 14_892
   # ALL the weights of these bags are this one table (a later find is a data change only).
   # The Winterfest run rewards and the Proto-Bow Collection: {weight, alternatives}. An alternative is
-  # {item, count}; one chosen with equal chance when a group holds several. :hat is the opener's hat.
+  # {item, count}; one chosen with equal chance when a group holds several. :hat is the opener's hat;
+  # {:class_weapon, ids} is the costume weapon of the opener's class among ids.
   @promo_pack 85_133
   @bonus_bag 85_134
   @proto_bow_collection 85_108
   @proto_bows [85_102, 85_103, 85_104, 85_105, 85_106, 85_107]
-  @pick_bags %{
-    @promo_pack => [
-      {4, [{85_108, 2}]},
-      {1, [{85_114, 5}]},
-      {1, [{50_448, 1}]},
-      {1, [{50_436, 1}]}
-    ],
-    @bonus_bag => [{3, :hat}, {1, [{84_811, 1}]}],
-    @proto_bow_collection => [{1, Enum.map(@proto_bows, &{&1, 1})}]
+  # Chests that give the one costume weapon of the opener's class: chest => its six weapons (Item2Type 192)
+  @weapon_chests %{
+    74_763 => 74_757..74_762,
+    74_899 => 74_893..74_898,
+    74_906 => 74_900..74_905,
+    74_913 => 74_907..74_912,
+    74_920 => 74_914..74_919,
+    74_927 => 74_921..74_926,
+    85_030 => 85_024..85_029,
+    89_031 => 74_907..74_912
   }
+  @pick_bags Map.merge(
+               %{
+                 @promo_pack => [
+                   {4, [{85_108, 2}]},
+                   {1, [{85_114, 5}]},
+                   {1, [{50_448, 1}]},
+                   {1, [{50_436, 1}]}
+                 ],
+                 @bonus_bag => [{3, :hat}, {1, [{84_811, 1}]}],
+                 @proto_bow_collection => [{1, Enum.map(@proto_bows, &{&1, 1})}]
+               },
+               Map.new(@weapon_chests, fn {chest, weapons} ->
+                 {chest, [{1, {:class_weapon, weapons}}]}
+               end)
+             )
   # The Winterfest hats: the first item of each level step (required level, Superb 50 down to plain 10); in a
   # step the items are Carouser's Cap, Carouser's Hat, Reveler's Cap, Reveler's Cover, Reveler's Hat,
   # Merrymaker's Cap, Merrymaker's Cover. Cap is the assault hat and Cover the support hat (seen); heavy armour
@@ -194,7 +216,9 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @type level_bag ::
           :plump_purse | :survival_kit | :runecrafting_bag | :material_bag | {:bit_of_money, pos_integer()}
   @type contents :: %{
-          optional(:pick) => [{pos_integer(), :hat | [{pos_integer(), pos_integer()}]}],
+          optional(:pick) => [
+            {pos_integer(), :hat | {:class_weapon, Range.t()} | [{pos_integer(), pos_integer()}]}
+          ],
           optional(:challenge) => ChallengeBags.rule(),
           optional(:omnibits) => non_neg_integer(),
           optional(:by_level) => level_bag(),
@@ -208,7 +232,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
           credits: non_neg_integer(),
           tokens: non_neg_integer(),
           currencies: [{pos_integer(), pos_integer()}],
-          dye: nil | :any | {:named, [pos_integer()]} | {:cost, float()}
+          dye: nil | {:item, pos_integer()} | {:named, [pos_integer()]} | {:cost, float()}
         }
 
   @doc "Is this Item2Type a loot bag type (a bag, a dye bag or a decor chest)?"
@@ -360,10 +384,12 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   @doc """
   Roll one result of a `pick` bag for a character (`%{class, level}`): a group by weight, then one of its
-  alternatives with equal chance. Returns `[{item_id, count}]`. `rand` returns a float in [0, 1).
+  alternatives with equal chance. `:hat` is the opener's Winterfest hat; `{:class_weapon, ids}` is the costume
+  weapon of the opener's class among `ids`; `[]` when the class has none. Returns `[{item_id, count}]`.
+  `rand` returns a float in [0, 1).
   """
   @spec roll_pick(
-          [{pos_integer(), :hat | [{pos_integer(), pos_integer()}]}],
+          [{pos_integer(), :hat | {:class_weapon, Range.t()} | [{pos_integer(), pos_integer()}]}],
           %{class: integer() | nil, level: integer()},
           (-> float())
         ) ::
@@ -378,10 +404,30 @@ defmodule BezgelorWorld.Crafting.LootBags do
       end)
 
     alternatives =
-      if alternatives == :hat, do: Enum.map(hats(class, level), &{&1, 1}), else: alternatives
+      case alternatives do
+        :hat -> Enum.map(hats(class, level), &{&1, 1})
+        {:class_weapon, ids} -> for id <- ids, usable_by_class?(id, class), do: {id, 1}
+        list -> list
+      end
 
-    [Enum.at(alternatives, min(trunc(rand.() * length(alternatives)), length(alternatives) - 1))]
+    case alternatives do
+      [] -> []
+      _ -> [Enum.at(alternatives, min(trunc(rand.() * length(alternatives)), length(alternatives) - 1))]
+    end
   end
+
+  # A costume weapon's Item2 classRequired is the mask of its class (bit class - 1); 0 is every class.
+  defp usable_by_class?(item_id, class) when is_integer(class) and class > 0 do
+    case Store.get(:items, item_id) do
+      {:ok, %{class_required: mask}} when is_integer(mask) ->
+        mask == 0 or Bitwise.band(mask, Bitwise.bsl(1, class - 1)) != 0
+
+      _ ->
+        false
+    end
+  end
+
+  defp usable_by_class?(_item_id, _class), do: false
 
   @doc """
   Is this item decor that the Winterfest Promotional Pack gave (its own decor, the Festive Emblem and the
@@ -398,7 +444,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   @doc "The weights of a pick bag's table, `[{weight, alternatives}]` (for the checks of the documentation)."
   @spec pick_table(non_neg_integer()) :: [
-          {pos_integer(), :hat | [{pos_integer(), pos_integer()}]}
+          {pos_integer(), :hat | {:class_weapon, Range.t()} | [{pos_integer(), pos_integer()}]}
         ]
   def pick_table(bag_id), do: Map.fetch!(@pick_bags, bag_id)
 
@@ -589,11 +635,13 @@ defmodule BezgelorWorld.Crafting.LootBags do
       collection: Black Beetle, Lava, Chrome, or Sunset.") gives one of those dyes. The names are the
       client's DyeColorRamp names, so the choice is data-backed; one that names a dye the ramp table does
       not have is not read, and the box stays shut.
-    * Any other dye bag (Item2Type 450 Dye Loot Bag, or a name such as "Common Dye Bag" or "Dye Pack")
-      rolls over every learnable dye. How often a rare one comes is not in the client: designed, weighted by
-      the dye's price multiplier (the owner's call).
+    * Any other dye bag (Item2Type 450 Dye Loot Bag, or a name such as "Common Dye Bag" or "Dye Pack") puts
+      a tradeable dye item into the bags ("Contains a tradeable dye, with a good chance of a rare dye.", the
+      Duffel Bag of Distinguished Dyes), one of `Unlocks.crate_dyes/1`: the dyes of a lower quality than the
+      crate's. The player learns it by using it, or passes it on. How often a rare one comes is not in the
+      client: designed, weighted by the dye's price multiplier (the owner's call).
 
-  Returns the contents (`dye: {:named, ramp_ids}` or `dye: :any`) or nil.
+  Returns the contents (`dye: {:named, ramp_ids}` or `dye: {:item, crate_quality}`) or nil.
   """
   @spec dye_bag(non_neg_integer()) :: contents() | nil
   def dye_bag(item_id) do
@@ -609,7 +657,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
           end
 
         type == 450 or name =~ ~r/\bdye\s?(bag|crate|pack)\b/i ->
-          dye_contents(:any)
+          dye_contents({:item, item.quality_id})
 
         true ->
           nil

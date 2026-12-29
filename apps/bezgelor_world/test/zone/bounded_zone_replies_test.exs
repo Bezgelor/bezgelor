@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
   alias BezgelorData.Store
   alias BezgelorDb.Characters
   alias BezgelorProtocol.{CreatureView, Customization, PacketReader, StarterCharacters}
-  alias BezgelorProtocol.Packets.World.ServerEntityVisualUpdate
+  alias BezgelorProtocol.Packets.World.{ServerEntityVisualUpdate, ServerSpellStart}
   alias BezgelorWorld.CreatureManager
   alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor, Pets}
 
@@ -56,8 +56,20 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     on_exit(fn -> if started, do: InstanceSupervisor.stop_instance(@world, 1) end)
 
     all = Instance.creatures_in_range(@zone, {0.0, 0.0, 0.0}, 100_000.0, true)
-    heaviest = Enum.max_by(all, &:erts_debug.flat_size/1)
-    {:ok, all: all, heaviest: heaviest}
+    # (A unit on a route of the client's table may be a ship that never stands still: those are looked at apart.)
+    {routed, others} = Enum.split_with(all, & &1.ai.patrol_spline)
+    walker = others |> Enum.filter(&(length(&1.ai.patrol_waypoints) > 1)) |> Enum.max_by(&:erts_debug.flat_size/1)
+    # The world's longest patrols are routes of the client's table now, so the heaviest that is left walks its own round
+    # over and over: as many waypoints as the longest had.
+    guid = walker.entity.guid
+    rounds = ceil(1_500 / length(walker.ai.patrol_waypoints))
+
+    :ok =
+      Instance.update_creature(@zone, guid, fn c ->
+        %{c | ai: %{c.ai | patrol_waypoints: c.ai.patrol_waypoints |> List.duplicate(rounds) |> Enum.concat()}}
+      end)
+
+    {:ok, all: all, heaviest: Instance.get_creature(@zone, guid), routed: routed}
   end
 
   setup do
@@ -126,6 +138,25 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
       assert_bounded(creatures)
     end
 
+    test "a unit on a route of the client's table comes without the route's points", ctx do
+      assert Enum.any?(ctx.routed, &(:erts_debug.flat_size(&1) > 10 * @max_creature_words)),
+             "world 22 should have a ship on a long route"
+
+      assert_bounded(Enum.map(ctx.routed, &Creatures.view_state/1))
+
+      for unit <- ctx.routed do
+        under_way = %{unit | ai: BezgelorCore.AI.under_way(unit.ai, System.monotonic_time(:millisecond) - 5_000)}
+
+        {slim, full} =
+          same_millisecond(fn ->
+            {CreatureView.packets_for(Creatures.view_state(under_way)), CreatureView.packets_for(under_way)}
+          end)
+
+        assert slim == full
+        assert Enum.any?(slim, &match?({:server_entity_command, _}, &1))
+      end
+    end
+
     test "the packets of a creature's view state are the packets of the creature", ctx do
       creature = ctx.heaviest
       {x, y, z} = creature.entity.position
@@ -151,6 +182,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
         Map.put(creature, :mimic, %{race: 1, sex: 0, item_visuals: [], bones: []}),
         %{creature | ai: %{creature.ai | state: :dead}},
         Map.put(creature, :tag, {EntityId.player(1), 0}),
+        Map.put(creature, :held_casts, [{:server_spell_start, %ServerSpellStart{caster_id: 1}}]),
         # A unit that rides a platform (the Caretaker on the drop ship) and one a script holds in a pose.
         Map.put(creature, :spawn_def, Map.put(creature.spawn_def || %{}, :riding, riding)),
         Map.put(creature, :held_stand, {7, 157})
@@ -158,7 +190,11 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
 
       # (each of the last two is told differently, so a field the view state leaves out shows below)
       for told <- Enum.take(variants, -2) do
-        {more, plain} = same_millisecond(fn -> {CreatureView.packets_for(told), CreatureView.packets_for(creature)} end)
+        {more, plain} =
+          same_millisecond(fn ->
+            {CreatureView.packets_for(told), CreatureView.packets_for(creature)}
+          end)
+
         assert more != plain
       end
 
@@ -287,6 +323,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     # a death record, threat, effects on its entity): none of it is read by the packets of its view (#2551).
     defp played(creature) do
       caster = %{creature | auras: Enum.to_list(1..50), scripts: %{ctx: Enum.to_list(1..2_000)}}
+
       deep =
         Enum.reduce(1..8, caster, fn _, acc ->
           %{creature | auras: [%{caster: acc, id: 1}], pvp: acc}

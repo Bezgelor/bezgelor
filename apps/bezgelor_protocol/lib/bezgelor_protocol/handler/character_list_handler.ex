@@ -96,19 +96,22 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
   """
   @spec account_entitlements(integer(), boolean()) :: %{non_neg_integer() => non_neg_integer()}
   def account_entitlements(account_id, has_signature) do
-    granted =
-      %{
-        # BaseCharacterSlots: the client adds this to the base 2.
-        @slot_entitlement => character_slots(has_signature) - @base_slots,
-        # EconomyParticipation (15): the commodity exchange, auction house and CREDD refuse a
-        # guest account without it (Lua `MarketplaceCommodity`); every account here is a full one.
-        15 => 1
-      }
-      |> Map.merge(combination_entitlements(has_signature))
-
     account_id
     |> BezgelorDb.Entitlements.list_account()
-    |> Map.merge(granted, fn _id, stored, tier -> max(stored, tier) end)
+    |> Map.merge(tier_entitlements(has_signature), fn _id, stored, tier -> max(stored, tier) end)
+  end
+
+  @doc "What the tier alone gives an account, without a stored count."
+  @spec tier_entitlements(boolean()) :: %{non_neg_integer() => non_neg_integer()}
+  def tier_entitlements(has_signature) do
+    %{
+      # BaseCharacterSlots: the client adds this to the base 2.
+      @slot_entitlement => character_slots(has_signature) - @base_slots,
+      # EconomyParticipation (15): the commodity exchange, auction house and CREDD refuse a
+      # guest account without it (Lua `MarketplaceCommodity`); every account here is a full one.
+      15 => 1
+    }
+    |> Map.merge(combination_entitlements(has_signature))
   end
 
   @doc """
@@ -220,7 +223,7 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
         |> Enum.map(fn char -> {char.id, get_gear_visuals(char.id, char.class)} end)
         |> Map.new()
 
-      characters = Enum.map(characters, &with_costume_gear_mask/1)
+      costume_by_character = Map.new(characters, &{&1.id, Appearance.worn_costume(&1.id)})
 
       # The creation rows the client may offer (its IsCharacterCreationStartAllowed
       # checks this set): every enabled CharacterCreation row (CreationStart).
@@ -228,7 +231,7 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
 
       character_list =
         characters
-        |> ServerCharacterList.from_characters(remaining_slots, %{gear: gear_by_character})
+        |> ServerCharacterList.from_characters(remaining_slots, %{gear: gear_by_character, costumes: costume_by_character})
         |> Map.put(:enabled_character_creation_ids, enabled_ids)
 
       log_sent(account_id, account_tier, total_slots, length(characters), account_entitlements, enabled_ids)
@@ -315,22 +318,20 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     |> apply_worn_costume(character_id)
   end
 
-  # The worn costume lies over the gear (BezgelorProtocol.Appearance).
+  # The worn costume lies over the gear (BezgelorProtocol.Appearance). In this message the client
+  # takes a dye as it is, without the colour set behind it, so a partly dyed piece is filled in here.
   defp apply_worn_costume(visuals, character_id) do
     visuals
     |> Enum.map(&{&1.slot, &1.display_id, &1.colour_set_id, &1.dye_data})
     |> Appearance.apply_costume(Appearance.worn_costume(character_id))
     |> Enum.map(fn {slot, display_id, colour_set_id, dye_data} ->
-      %ItemVisual{slot: slot, display_id: display_id, colour_set_id: colour_set_id, dye_data: dye_data}
+      %ItemVisual{
+        slot: slot,
+        display_id: display_id,
+        colour_set_id: colour_set_id,
+        dye_data: Appearance.fill_dye(dye_data, colour_set_id)
+      }
     end)
-  end
-
-  # NexusForever lists the costume's visibility mask as the gear mask.
-  defp with_costume_gear_mask(character) do
-    case Appearance.worn_costume(character.id) do
-      %{visibility_mask: mask} -> %{character | gear_mask: mask}
-      nil -> character
-    end
   end
 
   defp plain_gear_visuals(character_id, class_id) do
@@ -340,9 +341,14 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     # Visible equipped items, keyed by the item's ItemSlot
     gear_from_inventory =
       equipped_items
-      |> BezgelorProtocol.EquippedSlot.visuals()
-      |> Enum.map(fn {slot, display_id} ->
-        %ItemVisual{slot: slot, display_id: display_id, colour_set_id: 0, dye_data: 0}
+      |> BezgelorProtocol.EquippedSlot.coloured_visuals()
+      |> Enum.map(fn {slot, display_id, colour_set_id, dye_data} ->
+        %ItemVisual{
+          slot: slot,
+          display_id: display_id,
+          colour_set_id: colour_set_id,
+          dye_data: dye_data
+        }
       end)
 
     # If we have gear with display_ids, use that; otherwise fall back to class defaults

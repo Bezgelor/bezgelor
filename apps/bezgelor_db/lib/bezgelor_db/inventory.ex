@@ -981,6 +981,72 @@ defmodule BezgelorDb.Inventory do
     end
   end
 
+  @doc """
+  Add `amount` of renown to a character, optionally cutting it at the open world daily limit for `day`.
+
+  Returns `{:ok, paid, total}`: what was paid and the new renown total. With `day` nil the whole amount is
+  paid and the day's columns stay as they are. With a `Date` the count of that day is kept, and
+  `BezgelorCore.GroupRenown.within_day/2` says what is paid and the new count; both columns are written with
+  the renown in the same update. A payment of 0 writes nothing. It does not flush the writer: it is called
+  from the character's writer (`BezgelorDb.WriteBehind`). In the writer it takes only the wallet lock, as
+  `queue_gain/4` does (`WriteBehind.Writer.lock_group/1`): a foreground write can hold the character row
+  before taking the wallet, and the writer must not carry that lock into a job that waits on it. A missing
+  character is then `{:error, :character_not_found}` from the wallet's own insert, never a raise.
+  """
+  @spec add_renown(integer(), non_neg_integer(), Date.t() | nil) ::
+          {:ok, non_neg_integer(), non_neg_integer()} | {:error, term()}
+  def add_renown(character_id, amount, day \\ nil)
+
+  def add_renown(character_id, amount, day)
+      when is_integer(character_id) and is_integer(amount) and amount >= 0 do
+    result =
+      Repo.transaction(fn ->
+        # In the writer, take the wallet lock only, as queue_gain/4 does
+        # (`WriteBehind.Writer.lock_group/1`): a foreground write can hold the character
+        # row before taking the wallet.
+        lock = if WriteBehind.writer?(), do: :ok, else: Characters.lock_for_write(character_id)
+
+        with :ok <- lock,
+             {:ok, currency} <- lock_currency(character_id) do
+          add_renown_to(currency, amount, day)
+        end
+      end)
+
+    case result do
+      {:ok, {:ok, paid, total}} -> {:ok, paid, total}
+      {:ok, {:error, reason}} -> {:error, reason}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp add_renown_to(currency, amount, nil) do
+    total = (currency.renown || 0) + amount
+
+    if amount == 0 do
+      {:ok, 0, currency.renown || 0}
+    else
+      with {:ok, updated} <- Repo.update(Ecto.Changeset.change(currency, renown: total)),
+           do: {:ok, amount, updated.renown}
+    end
+  end
+
+  defp add_renown_to(currency, amount, %Date{} = day) do
+    today = if currency.renown_day == day, do: currency.renown_day_count || 0, else: 0
+    {paid, count} = BezgelorCore.GroupRenown.within_day(today, amount)
+
+    if paid == 0 do
+      {:ok, 0, currency.renown || 0}
+    else
+      total = (currency.renown || 0) + paid
+
+      changeset =
+        Ecto.Changeset.change(currency, renown: total, renown_day: day, renown_day_count: count)
+
+      with {:ok, updated} <- Repo.update(changeset),
+           do: {:ok, paid, updated.renown}
+    end
+  end
+
   defp modify_wallet(character_id, currency_type, amount) do
     with {:ok, currency} <- lock_currency(character_id),
          {:ok, changeset} <- CharacterCurrency.modify_changeset(currency, currency_type, amount) do

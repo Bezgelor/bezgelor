@@ -20,7 +20,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 DATA = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
 FACTS = os.path.join(DATA, 'ground_truth')
 CACHE = os.path.expanduser(os.environ.get('GT_CACHE') or os.path.join(DATA_HOME, 're', 'ground-truth-cache'))
-UA = 'BezgelorGroundTruth/1.0 (research harvester for the Bezgelor WildStar emulator; https://github.com/jrimmer/bezgelor)'
+UA = 'BezgelorGroundTruth/1.0 (research harvester for the Bezgelor WildStar emulator; https://github.com/Bezgelor/bezgelor)'
 WAYBACK = 'https://web.archive.org'
 
 

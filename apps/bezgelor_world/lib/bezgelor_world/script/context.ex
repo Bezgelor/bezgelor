@@ -13,12 +13,13 @@ defmodule BezgelorWorld.Script.Context do
     * `owner/1` - the owner creature as an entity view (see `creature/2`)
     * `players/1`, `player/2`, `players_in_range/3`, `random_player/2`
     * `creature/2`, `creatures/2` (the living of a Creature2 id), `bodies/2` (its dead), `creatures_in_range/3`
+    * `route_event_in/3` - when a creature next passes a marked node of its spline
     * `quest_state/3` - a player's QuestState for a quest (nil if not in its log)
     * `quest_log/2` - a player's quest log (`BezgelorWorld.Quest.QuestLog`), nil if none
     * `challenge/3` - a player's running challenge (`%{count, tier, ends_at}`), nil if it does not run
     * `spawn_data/1` - the `script_data` the owner was spawned with
     * `spawned/2` - unit ids this script spawned with a tag
-    * `threat/1` - the owner's threat list, highest first
+    * `threat/1` - the owner's threat list, highest first (`threat/2`: any creature's)
     * `kept/2`, `residence_relation/2`, `residence_owner?/2` - what a residence keeps for a script, and what a player is there
     * `zone/1` - `{world_id, instance_id}`
     * `instance/1` - for an instanced map (F4, `BezgelorWorld.Instances`): its
@@ -32,8 +33,11 @@ defmodule BezgelorWorld.Script.Context do
   `health_pct`, `alive?`, and for creatures `in_combat?`, `target`.
   """
 
-  alias BezgelorCore.Entity
+  alias BezgelorCore.{AI, Entity, Spline}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, DuelHooks, Duels}
+
+  # InventoryLocation 1
+  @bags 1
 
   defstruct [:zone, :world_id, :key, :owner, :state, :args, :now, :z, spawned: %{}]
 
@@ -132,6 +136,38 @@ unit the player already used (a taken flag) checks this before acting on the pla
     |> Enum.any?(fn {_, aura} -> Map.get(aura, :spell4_id) == spell4_id end)
   end
 
+  @doc """
+  How many of Item2 `item_id` player `guid` has in the bags; `:unknown` when they cannot be read. (An atom is greater than
+  any number: compare with `== 0` or `!= 0`.)
+  """
+  @spec item_count(t(), non_neg_integer(), non_neg_integer()) :: non_neg_integer() | :unknown
+  def item_count(%__MODULE__{z: z}, guid, item_id) do
+    with_bags(z, guid, :unknown, &BezgelorWorld.Inventory.item_count(&1, item_id))
+  end
+
+  @doc "Has player `guid` a free slot in the bags?"
+  def bag_space?(%__MODULE__{z: z}, guid),
+    do: with_bags(z, guid, false, &(BezgelorWorld.Inventory.first_free(&1, @bags) != nil))
+
+  defp with_bags(z, guid, unread, fun) do
+    case get_in(z.player_info, [guid, :character]) do
+      %{id: id} when is_integer(id) -> id |> BezgelorWorld.Inventory.load() |> fun.()
+      _ -> unread
+    end
+  rescue
+    _ -> unread
+  catch
+    :exit, _ -> unread
+  end
+
+  @doc "When (`now/1`'s clock) player `guid` last began a cast of their own, not one a proc, a proxy or a script made; nil for none."
+  def own_cast_at(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{caster: %{pressed_at: at}} -> at
+      _ -> nil
+    end
+  end
+
   @doc "Is the window of the castMethod 5 spell `spell4_id` open for player `guid`, waiting for the answer?"
   def interaction_open?(%__MODULE__{z: z}, guid, spell4_id) do
     case z.player_info[guid] do
@@ -219,6 +255,39 @@ unit the player already used (a taken flag) checks this before acting on the pla
         distance(e.position, position) <= range,
         do: player_view(e, info)
   end
+
+  # No creature notices a player from farther away (m).
+  @notice_reach 40.0
+
+  @doc """
+  The player the owner notices, by the rules every creature starts a fight by (`CreatureCombat.notice_target/3`:
+  level, stealth, faction, sight), or nil. For a unit that does not fight itself. A player who is dead or
+  flown by a taxi is not noticed.
+  """
+  def noticed(%__MODULE__{owner: owner, z: z, now: now}) when is_integer(owner) do
+    with %{entity: %{position: position}} = creature <-
+           Creatures.get(z.zone_creatures, owner, now) do
+      near =
+        for {guid, info} <- z.player_info,
+            %Entity{} = e <- [z.entities[guid]],
+            player_alive?(e, info),
+            Map.get(info, :taxi) == nil,
+            distance(e.position, position) <= @notice_reach,
+            into: %{},
+            do: {guid, info}
+
+      if near == %{},
+        do: nil,
+        else:
+          CreatureCombat.notice_target(
+            creature,
+            BezgelorWorld.Zone.Instance.combat_players(%{z | player_info: near}),
+            position
+          )
+    end
+  end
+
+  def noticed(_ctx), do: nil
 
   # A player's view's `alive?`: some health and no ghost.
   defp player_alive?(%Entity{} = e, info),
@@ -360,8 +429,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
   end
 
   @doc """
-  Has the player's use of creature unit `unit_guid` counted for a quest, in the unit's present life
-  (`BezgelorWorld.Zone.PlayerQuests.unit_recorded?/2`)? As for `path_unit_counted?/4`, an `on_activate` hook of kind
+  Does `BezgelorWorld.Zone.PlayerQuests.unit_recorded?/2` hold for the player and creature unit
+  `unit_guid`? As for `path_unit_counted?/4`, an `on_activate` hook of kind
   `:activate` sees its own use.
   """
   def quest_unit_counted?(%__MODULE__{z: z, now: now}, guid, unit_guid) do
@@ -400,11 +469,43 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The pace a creature runs at now, less the strongest Snare on it (m/s), or nil."
+  def running_pace(%__MODULE__{z: z, now: now}, guid) do
+    with %{} = c <- z.zone_creatures.creatures[guid], do: CreatureCombat.running_pace(c, now)
+  end
+
   @doc "Does a creature stand for a cast of its own now (not over, nor stopped by an interrupt)?"
   def casting?(%__MODULE__{z: z, now: now}, guid) do
     case z.zone_creatures.creatures[guid] do
       %{casting_until: until} when is_integer(until) -> until > now
       _ -> false
+    end
+  end
+
+  @doc "Has the player's client the creature (it was sent to it, and not taken away since)?"
+  @spec sees?(t(), integer(), integer()) :: boolean()
+  def sees?(%__MODULE__{z: z}, player, unit) do
+    case z.player_info[player] do
+      %{connection: connection} -> connection in BezgelorWorld.CreatureViewers.viewers(unit)
+      _ -> false
+    end
+  end
+
+  @doc """
+  Milliseconds until a creature that goes round a spline of the client's table (`patrol_path_id`) next passes the node
+  with that `eventId` (Spline2Node: a mark retail's server scripts heard), or nil: it is not under way, goes round no
+  such spline, or the spline has no such node.
+  """
+  @spec route_event_in(t(), integer(), pos_integer()) :: non_neg_integer() | nil
+  def route_event_in(%__MODULE__{z: z, now: now}, guid, event_id) do
+    with %{ai: %AI{patrol_spline: %Spline{} = spline} = ai} <- z.zone_creatures.creatures[guid],
+         {elapsed, _t} <- AI.spline_progress(ai, now),
+         {:ok, %{nodes: nodes}} <- BezgelorData.Store.get_spline(spline.spline_id),
+         index when is_integer(index) <-
+           nodes |> Enum.slice(1..-2//1) |> Enum.find_index(&(&1.event_id == event_id)) do
+      Spline.next_pass_ms(spline, index, elapsed)
+    else
+      _ -> nil
     end
   end
 
@@ -443,18 +544,23 @@ unit the player already used (a taken flag) checks this before acting on the pla
   def creatures_in_range(%__MODULE__{z: z, now: now}, position, range),
     do: z.zone_creatures |> Creatures.in_range(position, range, false, now) |> Enum.map(&creature_view/1)
 
+  @doc "How long (ms) a use of creature unit `guid` holds for the player who used it (`Zone.Creatures.life_ms/1`)."
+  def use_ms(%__MODULE__{z: z}, guid), do: Creatures.life_ms(z.zone_creatures.creatures[guid] || %{})
+
   @doc "Unit ids this script spawned with `tag` (still alive or not yet despawned)."
   def spawned(%__MODULE__{spawned: spawned}, tag), do: Map.get(spawned, tag, [])
 
   @doc "The owner creature's threat list as `[{guid, threat}]`, highest first."
-  def threat(%__MODULE__{z: z, owner: guid}) when is_integer(guid) do
+  def threat(%__MODULE__{owner: guid} = ctx) when is_integer(guid), do: threat(ctx, guid)
+  def threat(_ctx), do: []
+
+  @doc "The threat list of creature `guid`, as `threat/1` gives the owner's."
+  def threat(%__MODULE__{z: z}, guid) do
     case z.zone_creatures.creatures[guid] do
       %{ai: %{threat_table: threat}} -> threat |> Enum.sort_by(fn {_, t} -> -t end)
       _ -> []
     end
   end
-
-  def threat(_ctx), do: []
 
   @doc """
   The owner creature's threat list without the pets on it (a Tier 8 Geist, `Zone.Creatures.take_threat/5`): the
@@ -532,6 +638,9 @@ unit the player already used (a taken flag) checks this before acting on the pla
       socket_id: Map.get(Map.get(c, :spawn_def) || %{}, :socket_id),
       # (the player whose pet it is; nil for all others)
       pet_owner: get_in(Map.get(c, :spawn_def) || %{}, [:pet, :owner]),
+      # (the unit whose script brought it in, and until when it is busy with a cast, monotonic ms)
+      add_of: Map.get(Map.get(c, :spawn_def) || %{}, :add_of),
+      casting_until: Map.get(c, :casting_until),
       spawn_position: Map.get(c, :spawn_position),
       # (the facing it was spawned with: yaw, pitch, roll)
       spawn_rotation: Creatures.spawn_rotation((Map.get(c, :spawn_def) || %{})[:rotation])
