@@ -24,10 +24,11 @@ in apps/bezgelor_data/priv/data/vendor_stock.json (the records with provenance
 "reference", each naming its page as archived by the Internet Archive). The
 abilities it recorded for each creature are, as Creature2 and Spell4 ids, in
 apps/bezgelor_data/priv/data/creature_abilities.json (the records with source
-"jabbithole": the creatures with no captured spells). With thanks to Jabbithole
+"jabbithole": the creatures with no captured spells) and creature_ability_kits.json
+(source "page"). With thanks to Jabbithole
 and everyone who contributed to it.
 
-The other records of that file (source "ours" or "both") are spells that
+The other records of creature_abilities.json (source "ours" or "both") are spells that
 quanticascience, a contributor, saw creatures cast in retail packet captures.
 
 Datacube (https://datacube.nexus), a WildStar database that also presents the

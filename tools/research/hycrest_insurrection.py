@@ -58,7 +58,7 @@ ERA = 'Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; th
 HEALTH = ('max health is the corrected creature formula (BaseHealth\' + 14 x Stamina\') and equals the archived Jabbithole figure (%d): no tuning')
 D4 = 'https://web.archive.org/web/20150316193131/https://forums.wildstar-online.com/forums/index.php?/topic/121661-game-update-03-feb-2015-the-protogames-initiative/'
 
-DAMAGE_SCALE = 0.08   # the same finding as GitHub #169 for the dungeons' bosses (Group Prime / Superior at the group's level)
+DAMAGE_SCALE = 1.0    # the retail formula unscaled (the dungeons' former 0.08 was a bot-simulator stopgap, GitHub #169)
 
 doc0 = json.load(open(DOC_PATH))
 ANCH = {a['world_location_id']: a['position'] for a in doc0['anchors']}
@@ -1037,7 +1037,7 @@ def enc_common(auto, abilities, phases, leash=90.0, stationary=False, tuning_sca
     if armor is not None:
         e['interrupt_armor'] = armor
     if enrage:
-        e['enrage'] = {'after_ms': 480000, 'actions': [{'damage_scale': 0.24}]}
+        e['enrage'] = {'after_ms': 480000, 'actions': [{'damage_scale': 3.0}]}
     if extra:
         e['extra'] = extra
     return e
@@ -1068,7 +1068,7 @@ def arsenax(eid, creature, flee):
     return encounter(eid, 'Arsenax Severus' + (' (Breach of Protocol)' if flee else ' (Priority Target)'), creature,
                      'Arsenax Severus, Prime, 58,900 health (reference, %sarsenax-severus-33; %s). %s' % (JH, ERA, 'Ambush variant "T3 Ambush": he leaves at half his health' if flee else 'End boss "End Boss - Hycrest Adventure"'),
                      boss_script(None, 'derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage)',
-                                 'Health: ' + HEALTH % 58900 + '. ' + SEV + '. (%s). Damage scale %s as the other dungeons (GitHub #169). Soft enrage after eight minutes (guess: no source gives one)' % (ML, DAMAGE_SCALE),
+                                 'Health: ' + HEALTH % 58900 + '. ' + SEV + '. (%s). Damage scale %s, the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169). Soft enrage after eight minutes (guess: no source gives one)' % (ML, DAMAGE_SCALE),
                                  enc_common([65950, 65951], abilities, phases, on_death=on_death, on_reset=[{'despawn': 'mines'}])),
                      sources=[JH + 'arsenax-severus-33', ML, GS])
 
@@ -1087,7 +1087,7 @@ def rhadman():
     ]
     phases = [ph(1, 100, 'reference', 'one phase: ranged shots and the seals (%s)' % ML)]
     return encounter('rhadman', 'Major Rhadman', 48613, 'Major Rhadman, Prime, 108,900 health (reference, %smajor-rhadman-33; %s). "A pretty fast boss that moves among players; the citizens you incite help you"' % (JH, ERA),
-                     boss_script(None, 'derived (spells, seals) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 108900 + '. ' + RHAD + '. Damage scale %s (GitHub #169). Soft enrage after eight minutes (guess)' % DAMAGE_SCALE,
+                     boss_script(None, 'derived (spells, seals) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 108900 + '. ' + RHAD + '. Damage scale %s, the retail formula unscaled (GitHub #169). Soft enrage after eight minutes (guess)' % DAMAGE_SCALE,
                                  enc_common([65794, 65795], abilities, phases, on_death=[signal('rhadman_down')])), sources=[JH + 'major-rhadman-33', ML])
 
 
@@ -1105,7 +1105,7 @@ def feraakh():
     ]
     phases = [ph(1, 100, 'reference', 'one phase: claws and the blinding AoE (%s)' % ML)]
     return encounter('feraakh', 'Lieutenant Feraakh', 48617, 'Lieutenant Feraakh, Superior, 61,020 health (reference, %slieutenant-feraakh-33; %s). "Can be easily defeated"' % (JH, ERA),
-                     boss_script(None, 'derived (spells) / reference (health, abilities, the blind) / guess (cadence)', 'Health: ' + HEALTH % 61020 + '. ' + FER + '. Damage scale %s (GitHub #169)' % DAMAGE_SCALE,
+                     boss_script(None, 'derived (spells) / reference (health, abilities, the blind) / guess (cadence)', 'Health: ' + HEALTH % 61020 + '. ' + FER + '. Damage scale %s, the retail formula unscaled (GitHub #169)' % DAMAGE_SCALE,
                                  enc_common([65715, 65716], abilities, phases, on_death=[signal('feraakh_down')], enrage=False)), sources=[JH + 'lieutenant-feraakh-33', ML])
 
 
@@ -1121,7 +1121,7 @@ def groo():
     ]
     phases = [ph(1, 100, 'reference', 'one phase: strong damage output and circle telegraphs (%s)' % ML)]
     return encounter('groo', '"Twitchy" Groo', 23503, 'Twitchy Groo, Superior, 60,383 health (reference, %stwitchy-groo-33; %s)' % (JH, ERA),
-                     boss_script(None, 'derived (spells) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 60383 + '. ' + GRO + '. Damage scale %s (GitHub #169)' % DAMAGE_SCALE,
+                     boss_script(None, 'derived (spells) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 60383 + '. ' + GRO + '. Damage scale %s, the retail formula unscaled (GitHub #169)' % DAMAGE_SCALE,
                                  enc_common([65717], abilities, phases, on_death=[signal('groo_down')], enrage=False)), sources=[JH + 'twitchy-groo-33', ML])
 
 
@@ -1139,7 +1139,7 @@ def twilo():
     ]
     phases = [ph(1, 100, 'reference', 'one phase: shots, bombs and the mines (%s)' % ML)]
     return encounter('twilo_pim', 'Twilo Pim', 48778, 'Twilo Pim, Superior, 60,383 health (reference, %stwilo-pim-33; %s). "A 61k boss that likes to drop landmines"' % (JH, ERA),
-                     boss_script(None, 'derived (spells) / reference (health, abilities, mines) / guess (cadence)', 'Health: ' + HEALTH % 60383 + '. ' + TWI + '. Damage scale %s (GitHub #169)' % DAMAGE_SCALE,
+                     boss_script(None, 'derived (spells) / reference (health, abilities, mines) / guess (cadence)', 'Health: ' + HEALTH % 60383 + '. ' + TWI + '. Damage scale %s, the retail formula unscaled (GitHub #169)' % DAMAGE_SCALE,
                                  enc_common([65717], abilities, phases, on_death=[signal('twilo_down'), {'despawn': 'mines'}], on_reset=[{'despawn': 'mines'}], enrage=False)), sources=[JH + 'twilo-pim-33', ML])
 
 
@@ -1153,7 +1153,7 @@ def fia():
     ]
     phases = [ph(1, 100, 'reference', 'one phase: a tank with a point-blank shout')]
     return encounter('field_intelligence_agent', 'Field Intelligence Agent', 18445, 'Field Intelligence Agent, Superior, 28,076 health (reference, %sfield-intelligence-agent-33; %s)' % (JH, ERA),
-                     boss_script(None, 'derived (spells) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 28076 + '. ' + FIA + '. Damage scale %s (GitHub #169)' % DAMAGE_SCALE,
+                     boss_script(None, 'derived (spells) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 28076 + '. ' + FIA + '. Damage scale %s, the retail formula unscaled (GitHub #169)' % DAMAGE_SCALE,
                                  enc_common([65950, 65951], abilities, phases, on_death=[signal('fia_down')], enrage=False, leash=70.0)), sources=[JH + 'field-intelligence-agent-33'])
 
 
@@ -1172,7 +1172,7 @@ def mk2():
     ]
     phases = [ph(1, 100, 'reference', 'telegraphs all over the field, nobody with it and no second phase (%s, 12:35 to 14:30; %s)' % (RETAIL432, GS))]
     return encounter('suppressionbot_mk_ii', 'Suppressionbot Mk. II', 50758, 'Suppressionbot Mk. II, Superior, 63,569 health, the third wave of the holdout (reference, %ssuppressionbot-mk-ii-33; %s). "The hardest": telegraphs all over' % (JH, ERA),
-                     boss_script(None, 'derived (spells) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 63569 + '. ' + MK2 + '. Damage scale %s (GitHub #169). Soft enrage after eight minutes (guess)' % DAMAGE_SCALE,
+                     boss_script(None, 'derived (spells) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 63569 + '. ' + MK2 + '. Damage scale %s, the retail formula unscaled (GitHub #169). Soft enrage after eight minutes (guess)' % DAMAGE_SCALE,
                                  enc_common([65779, 65780], abilities, phases, on_death=[signal('mkii_down')], leash=100.0)),
                      sources=[JH + 'suppressionbot-mk-ii-33', RETAIL432, GS, ML])
 

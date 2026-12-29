@@ -1,11 +1,13 @@
 defmodule BezgelorWorld.Loot.DecorFinds do
   @moduledoc """
-  Rolls the housing decor of `BezgelorData.DecorSources`: from a kill, the end of an adventure, a dungeon, a raid
-  or an expedition, a challenge and a battleground or arena. Pure (`rand` is a 0-arity function giving [0, 1)).
+  Rolls the housing decor and the FABkits of `BezgelorData.DecorSources`: from a kill, the end of an adventure, a
+  dungeon, a raid or an expedition, a challenge and a battleground or arena. Pure (`rand` is a 0-arity function
+  giving [0, 1)).
 
   **A kill** gives decor in the proportion it was recorded in: `ratio` pieces of decor for each piece of gear. The
   chance is that ratio times the gear a kill of the creature's loot tier gives on average here, so the realm's gear
-  multiplier moves both. Every creature has the open world's list; a boss has its own besides.
+  multiplier moves both. Every creature has the open world's list; a boss has its own besides. The FABkits of a home's
+  plugs are recorded the same way and rolled after the decor, each list with a ratio of its own.
 
   `decor` in `Loot.Config` (`scale/0`) scales the chance of all of them; at 0 none gives decor. Content, challenges and
   matches do not follow the gear multiplier, as the gear that content pays does not. An expedition's supplies are its
@@ -17,12 +19,13 @@ defmodule BezgelorWorld.Loot.DecorFinds do
   **A challenge** gives one of the items recorded for it, each as likely. A housing plug's challenge with no recorded
   items gives one of those recorded for a home plot's chest.
 
-  **A match** gives one with a chance of our own.
+  **A match** gives one with a chance of our own, and a FABkit with the same chance times the FABkits recorded for each
+  decor of its bags.
 
   **An expedition** gives the Expedition Supplies of its medal: Basic for none and bronze, Improved for silver,
   Premier for gold. Only the group finder's expeditions do: a housing expedition has a reward bag of its own.
 
-  docs/design/designed-values.md, "Housing decor sources".
+  docs/design/designed-values.md, "Housing decor sources" and "Housing plug and remodel sources".
   """
 
   alias BezgelorData.{DecorSources, Store}
@@ -41,20 +44,22 @@ defmodule BezgelorWorld.Loot.DecorFinds do
   def scale(config), do: Map.get(config, :decor, 1.0)
 
   @doc """
-  The decor of a kill, as the roller's drops: `tier` is the loot tier's rates, `multiplier` the realm's for gear and
-  `scale` that of decor alone.
+  The decor and the FABkits of a kill, as the roller's drops: `tier` is the loot tier's rates, `multiplier` the
+  realm's for gear and `scale` that of these alone.
   """
   @spec kill(Profile.t(), map(), number(), number(), (-> float())) :: [map()]
   def kill(%Profile{} = profile, tier, multiplier, scale, rand) do
     gear = scale * expected_gear(tier, multiplier)
 
-    for %{ratio: ratio, items: items} <- [
-          DecorSources.world(),
-          DecorSources.boss(profile.creature_id)
+    for {source, %{ratio: ratio, items: items}} <- [
+          decor: DecorSources.world(),
+          decor: DecorSources.boss(profile.creature_id),
+          fabkit: DecorSources.kit_world(),
+          fabkit: DecorSources.kit_creature(profile.creature_id)
         ],
         item_id = one(items, ratio * gear, rand),
         item_id != nil,
-        do: %{kind: :item, item_id: item_id, count: 1, quality: quality(item_id), source: :decor}
+        do: %{kind: :item, item_id: item_id, count: 1, quality: quality(item_id), source: source}
   end
 
   @doc "The pieces of gear a kill of a loot tier gives on average, at a realm's multiplier (0: none)."
@@ -105,10 +110,9 @@ defmodule BezgelorWorld.Loot.DecorFinds do
   @doc "The reward actions of a finished battleground or arena match."
   @spec match((-> float()), number()) :: [tuple()]
   def match(rand \\ &:rand.uniform/0, scale \\ scale()) do
-    case DecorSources.matches() do
-      nil -> []
-      %{chance: chance, items: items} -> items |> one(chance * scale, rand) |> action()
-    end
+    for %{chance: chance, items: items} <- [DecorSources.matches(), DecorSources.kit_matches()],
+        reward <- items |> one(chance * scale, rand) |> action(),
+        do: reward
   end
 
   defp plug?(id), do: match?(%{plug: plug} when is_integer(plug), Challenge.info(id))

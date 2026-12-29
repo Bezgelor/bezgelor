@@ -163,7 +163,12 @@ defmodule BezgelorWorld.Shiphand.DataTest do
 
         for {event, %{"on_success" => next}} <- block["events"] || %{} do
           assert String.to_integer(event) in events
-          assert next["start"] in events
+
+          # (Rage Logic's 213 names the move alone: Scripts.RageLogicSpeeders starts 214 itself, once the group is through the hatch)
+          if {world, event} == {1627, "213"},
+            do: assert(next == %{"teleport" => 24_756}),
+            else: assert(next["start"] in events)
+
           assert {:ok, _} = BezgelorData.get_world_location(next["teleport"])
         end
 

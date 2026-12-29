@@ -8,7 +8,7 @@ the original game behaved and code are all welcome.
 
 * **In the game:** type `/c bug` in chat and answer the questions, or use the client's own "Report a Bug"
   window. The report reaches the developers with some context about your character and what you were doing.
-* **On GitHub:** open an [issue](https://github.com/jrimmer/bezgelor/issues) with what you did, what you
+* **On GitHub:** open an [issue](https://github.com/Bezgelor/bezgelor/issues) with what you did, what you
   expected and what happened. Say which character, zone or quest if you can.
 * **On Discord:** the community talks there; the current invite is on the website's Community page.
 
@@ -116,7 +116,7 @@ description where it comes from:
 
 ## How a release works
 
-Each release has a public **milestone** (for example [1.2.2](https://github.com/jrimmer/bezgelor/milestones)) that
+Each release has a public **milestone** (for example [1.2.2](https://github.com/Bezgelor/bezgelor/milestones)) that
 lists every pull request and issue planned for it, with a count of what is open and closed.
 
 1. **Planning.** A pull request or issue that is accepted for the release gets its milestone. Anyone can follow

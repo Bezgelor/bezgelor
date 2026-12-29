@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts
-  alias BezgelorWorld.Zone.{Mounts, RunOver, VehicleSeats}
+  alias BezgelorWorld.Zone.{Creatures, Mounts, RunOver, VehicleSeats}
 
   @moduletag timeout: 300_000
 
@@ -145,7 +145,11 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     walk(zone, guid, {x + 4.0, y, z})
   end
 
-  defp entity_now(zone, %{guid: unit}), do: state(zone).zone_creatures.creatures[unit].entity
+  # Where it is now: the zone stores where a walk ends, and a zombie that walks is on its way there.
+  defp entity_now(zone, %{guid: unit}) do
+    now = System.monotonic_time(:millisecond)
+    Creatures.get(state(zone).zone_creatures, unit, now).entity
+  end
 
   defp dead?(zone, %{guid: unit}),
     do: BezgelorCore.AI.dead?(state(zone).zone_creatures.creatures[unit].ai)
@@ -217,7 +221,7 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
       run_over(zone, guid, zombie)
       assert eventually(fn -> dead?(zone, zombie) end, 2_000)
       [1, count] = steps(id, quest)
-      killed = Enum.count(zombies_of(zone, quest), &dead?(zone, &1))
+      killed = killed(zone, quest)
       assert count == killed
 
       # (other zombies may strike the bike too; the exact cost: "each zombie costs the bike the same")
@@ -227,9 +231,13 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     end
   end
 
-  defp zombies_of(zone, quest),
-    do:
-      for(id <- @zombies, c <- creatures_of(zone, id, @sides[quest].marker, 200.0), do: c.entity)
+  # The dead zombies within 200 m of the marker, as the zone answers for them. Asked for the whole zone (`dead?/2`), once for
+  # each of the sixty, it took 10 to 16 s, and the rider stood among the living ones all the while.
+  defp killed(zone, quest) do
+    @zombies
+    |> Enum.flat_map(&creatures_of(zone, &1, @sides[quest].marker, 200.0))
+    |> Enum.count(&BezgelorCore.AI.dead?(&1.ai))
+  end
 
   test "each zombie costs the bike the same: a tenth of its health, rounded down" do
     alias BezgelorWorld.Spell.DamageCalculator
@@ -269,10 +277,10 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     [first, second, third] = alone(zone, 3)
     # (apart from each other: one step touches one of them)
     edit(zone, fn state ->
-      for {zombie, dx} <- [{second, 40.0}, {third, 80.0}], reduce: state do
-        state ->
-          {x, y, z} = first.position
-          put_in(state.zone_creatures.creatures[zombie.guid].entity.position, {x + dx, y, z})
+      {x, y, z} = first.position
+
+      for {zombie, dx} <- [{first, 0.0}, {second, 40.0}, {third, 80.0}], reduce: state do
+        state -> stand(state, zombie, {x + dx, y, z})
       end
     end)
 
@@ -311,7 +319,7 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
 
     edit(zone, fn state ->
       state = put_in(state.player_info[guid].mount.health, 7)
-      put_in(state.zone_creatures.creatures[second.guid].entity.position, {x + 1.0, y, z})
+      state |> stand(first, {x, y, z}) |> stand(second, {x + 1.0, y, z})
     end)
 
     own = entity(zone, guid).health
@@ -341,7 +349,7 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     board(zone, guid, 5535)
     [zombie] = alone(zone, 1)
     {x, y, z} = at = entity(zone, guid).position
-    edit(zone, &put_in(&1.zone_creatures.creatures[zombie.guid].entity.position, {x + 4.0, y, z}))
+    edit(zone, &stand(&1, zombie, {x + 4.0, y, z}))
     collect_packets(300)
 
     Instance.cast_spell(zone, guid, %{
@@ -391,6 +399,39 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     keep
   end
 
+  # The zone with `zombie` standing at `position`. One that walks would go on along its way from there, and the zone asks
+  # those on its list of walkers for their next walk: `Creatures.reindex/1` takes it off that list.
+  defp stand(state, %{guid: guid}, position) do
+    creatures =
+      Map.update!(state.zone_creatures.creatures, guid, fn creature ->
+        %{
+          Map.drop(creature, [:wander, :wander_at, :move])
+          | ai: BezgelorCore.AI.new(position, wander_enabled: false),
+            spawn_position: position,
+            entity: %{creature.entity | position: position}
+        }
+      end)
+
+    %{
+      state
+      | zone_creatures:
+          Creatures.reindex(%{state.zone_creatures | creatures: creatures, grid: %{}})
+    }
+  end
+
+  # The creatures that the zone will ask for a walk.
+  defp walkers(zone),
+    do:
+      for({_cell, units} <- state(zone).zone_creatures.wanderers, {guid, _at} <- units, do: guid)
+
+  test "a zombie placed by hand is no walker any more" do
+    zone = zone()
+    walkers = walkers(zone)
+    assert zombie = Enum.find(zombies(zone, 5535), &(&1.guid in walkers))
+    edit(zone, &stand(&1, zombie, zombie.position))
+    refute zombie.guid in walkers(zone)
+  end
+
   defp edit(zone, fun),
     do:
       :sys.replace_state(GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1))), fun)
@@ -431,8 +472,8 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     run_over(zone, guid, zombie)
     refute dead?(zone, zombie)
 
-    state = state(zone)
-    {x, y, z} = zombie.position
+    {x, y, z} = entity_now(zone, zombie).position
+    state = zone |> state() |> stand(zombie, {x, y, z})
     none = fn state, action -> flunk("touched: #{inspect(action)} #{map_size(state)}") end
     ride = put_in(state.player_info[guid].mount, %{creature_id: 24_340, guid: 1})
     # 2.2 m of the bike and at most 1.1 m of the zombie
@@ -569,7 +610,7 @@ defmodule BezgelorWorld.Quest.RoadKillTest do
     assert eventually(fn -> challenge(zone, guid) != nil end, 2_000)
 
     counted? = fn ->
-      challenge(zone, guid).count == Enum.count(zombies_of(zone, 5535), &dead?(zone, &1)) + 1
+      challenge(zone, guid).count == killed(zone, 5535) + 1
     end
 
     assert eventually(counted?, 2_000)

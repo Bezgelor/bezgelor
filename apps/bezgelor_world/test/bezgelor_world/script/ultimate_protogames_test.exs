@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Script.UltimateProtogamesTest.Spawner
   alias BezgelorWorld.Scripts.UltimateProtogames, as: Dungeon
   alias BezgelorWorld.Scripts.UltimateProtogames.{Boss, Bubbles, Fuse, HutHut, SlimyFeast}
@@ -138,17 +138,19 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert {:ok, _} = BezgelorData.Store.get_creature_full(ink["squirglings"])
     end
 
-    test "tuning: the archived Jabbithole health (level 50, Group) and a 0.08 damage scale (the same finding as #169)" do
+    test "tuning: the archived Jabbithole health (level 50, Group) and the retail damage scale (#169), lower while the place is held" do
+      scale = HeldHazards.place(2980, "normal")
+
       for {id, health} <- [
             {@bev, 2_538_856}, {@slimy, 2_500_014}, {@hut, 2_400_000}, {@master, 1_302_657}, {@warden, 830_314},
             {@mondo, 1_369_030}, {@bubbles, 1_430_014}, {@incinerator, 1_000_000}, {@ruffles, 3_420_014}, {@marauder, 62_700}
           ] do
-        assert %{"normal" => %{health: ^health, damage_scale: 0.08}} = spec_for(id).tuning, "creature #{id}"
+        assert %{"normal" => %{health: ^health, damage_scale: ^scale}} = spec_for(id).tuning, "creature #{id}"
       end
 
       for tank <- [62_542, 62_543, 62_546], do: assert(%{"normal" => %{health: 1_563_977}} = spec_for(tank).tuning)
 
-      for a <- spec_for(@bev).abilities, a.hazard, do: assert(a.hazard.damage_scale == 0.08)
+      for a <- spec_for(@bev).abilities, a.hazard, do: assert(a.hazard.damage_scale == scale)
 
       # every boss has an enrage (soft)
       for id <- @bosses do
@@ -438,7 +440,8 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       spec = spec(@bev, abilities: [])
       {zone, _player, guid} = fight(@bev, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
       trigger(zone, script_name(zone, guid), :on_timer, [:enrage, nil])
-      assert_action(zone, {:set_damage_scale, :self, 0.24})
+      enraged = 3.0 * HeldHazards.place(2980, "normal")
+      assert_action(zone, {:set_damage_scale, :self, ^enraged})
       trigger(zone, script_name(zone, guid), :on_evade, [])
       assert state_of(zone, guid).armored == nil and armor_of(zone, guid) == -1
     end

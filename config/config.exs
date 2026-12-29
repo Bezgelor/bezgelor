@@ -141,10 +141,6 @@ config :bezgelor_world,
     use: System.get_env("CREATURE_INDEX", "off") == "on",
     check_every: String.to_integer(System.get_env("CREATURE_INDEX_CHECK_EVERY", "0"))
   ],
-  # The creature tick (Zone.Creatures.tick/4). on looks only at the creatures that can act this tick: the fighters,
-  # the autonomous ones and those within aggro reach of a player. off (the default in 1.2.1) walks every creature, as
-  # 1.2.0 did. The culled tick is dormant until its equality test is green (see the commit that set this). Read when the server starts (a restart applies a change): CREATURE_TICK_CULL=off is the rollback.
-  creature_tick_cull: System.get_env("CREATURE_TICK_CULL", "off") == "on",
   # Each open world's spawn definitions are built once per node and kept in :persistent_term
   # (BezgelorWorld.Zone.SpawnDefs), shared by its zones, so the zones' garbage collections don't copy them.
   # Only the tests turn it off (config/test.exs).

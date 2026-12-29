@@ -99,7 +99,7 @@ defmodule BezgelorWorld.Script.CrimelordsTest do
       for s <- doc()["spawns"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(first_id(s["creature_id"])), "spawn #{s["id"]}")
     end
 
-    test "tuning: the health of the archived pages (reference), a 0.08 damage scale on normal; the bosses' ability lists are the pages'" do
+    test "tuning: the health of the archived pages (reference), the retail damage scale 1.0; the bosses' ability lists are the pages'" do
       health = %{
         "goonbot" => {202_720, 398_260}, "onghr" => {339_080, 507_260}, "barugh" => {257_920, 422_760}, "overbot" => {471_010, 1_013_314},
         "haggar" => {217_000, 430_500}, "skarn" => {252_462, 544_869}, "kozrek" => {208_500, 423_000}, "ma_thrasher" => {433_800, 433_800},
@@ -113,7 +113,7 @@ defmodule BezgelorWorld.Script.CrimelordsTest do
       for {id, {n, v}} <- health do
         t = script_of(by_id[id])["tuning"]
         assert t["normal"]["health"] == n and t["veteran"]["health"] == v, "#{id}"
-        assert t["normal"]["damage_scale"] == 0.08
+        assert t["normal"]["damage_scale"] == 1.0
       end
 
       # Tragg has no veteran page: a guess, said so

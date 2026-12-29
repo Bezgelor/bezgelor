@@ -39,7 +39,8 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards}
+  alias BezgelorWorld.Scripts.Expedition
 
   @divide 57_345
   @spawnling 53_325
@@ -73,7 +74,9 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
   # The invisible unit that lands 57129, as the boss's Burrowing Assault does (Creature2 56572).
   @invisible 56_572
   @hazard_faction 691
-  @level 21
+  # (the boss's own level on normal, one above the instance's creatures; a veteran run's is the instance's)
+  @normal_level 21
+  @world 1232
   @landing_linger_ms 3_500
 
   @doc """
@@ -99,6 +102,13 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
     case seen do
       %{position: at} when at != p -> BezgelorCore.Telegraph.angle_to(p, at)
       _ -> yaw / 1
+    end
+  end
+
+  defp level(ctx) do
+    case Expedition.difficulty(ctx) do
+      :veteran -> Expedition.creature_level(@world, ctx)
+      :normal -> @normal_level
     end
   end
 
@@ -175,7 +185,7 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
     case {s.burrowed, Context.owner(ctx)} do
       {true, %{position: p, rotation: {yaw, _, _}}} ->
         at = Enum.at(spawnling_places(p, yaw), k)
-        [{:spawn, @spawnling, at, %{tag: :spawnlings, level: @level, aggro: true, experience: length(@spawnling_offsets)}}]
+        [{:spawn, @spawnling, at, %{tag: :spawnlings, level: level(ctx), aggro: true, experience: length(@spawnling_offsets)}}]
 
       _ ->
         :ok
@@ -214,7 +224,13 @@ defmodule BezgelorWorld.Scripts.InfestationCyclopean do
       %{position: {_, y, _}, alive?: true} ->
         [
           {:turn, :self, 2 * :math.pi() * Enum.at(@spins, k - 1), Enum.at(@spin_ms, k - 1)},
-          {:spawn, @invisible, {x, y, z}, %{tag: tag, count: 1, level: @level, faction: @hazard_faction}},
+          {:spawn, @invisible, {x, y, z},
+           %{
+             tag: tag,
+             count: 1,
+             level: HeldHazards.level(@slime_landing, @normal_level, level(ctx)),
+             faction: @hazard_faction
+           }},
           {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
           {:auto_attack, {:spawned, tag}, false},
           {:cast, {:spawned, tag}, @slime_landing, {:spawned, tag}},

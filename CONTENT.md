@@ -271,6 +271,7 @@ All data stored in `apps/bezgelor_data/priv/data/`:
 ### Generated
 - `vendor_stock.json` - Vendor item mappings: the retail list of every vendor with an archived Jabbithole page or a list in Jabbithole's database, in its users' copy (provenance `reference`), a list chosen by vendor type for the rest (`guess`); `tools/vendor_inventory_generator.py`
 - `creature_abilities.json` - The spells unscripted creatures cast besides their auto-attack, by Creature2 id (ids only): spells seen cast in retail packet captures by quanticascience, and for creatures with no capture the ability lists of archived Jabbithole creature pages, each record with its `source`; `tools/ground_truth/creature_abilities.py`
+- `creature_ability_kits.json` - The same for hostile open-world creatures that file does not list (ids only): the spells the client names after their body or weapon and role, which others of their kind are known to cast (provenance `derived`), and a few more archived Jabbithole lists (`reference`); `tools/ground_truth/creature_ability_kits.py`
 
 ### Imported (NexusForever.WorldDatabase)
 - `creature_spawns.json` - World spawn positions

@@ -128,7 +128,26 @@ defmodule BezgelorData.AchievementTypes do
     # A spell cast N times: objectId = Spell4 id. All five rows of the type name a spell: "Water Dancer" (6214) the
     # Geyser Gully's leap 82015, and 5294 to 5297 "[SK] e321 Tugga Eat Meat", 36024: Tugga's Flesh of the Fallen in
     # Skullcano (texts 565152 to 565218), not an ordinary meal.
-    26 => %{kind: :spell_cast, style: :count, zero: :skip, alt: :equal}
+    26 => %{kind: :spell_cast, style: :count, zero: :skip, alt: :equal},
+    # Housing (docs/design/designed-values.md, "Housing achievements"). A neighbour set (text 537611)
+    109 => %{kind: :housing_neighbour, style: :count, zero: :any, alt: :equal},
+    # Plugs placed (texts 544381, 544384, 544387): how many different ones the owner has placed, over time (the last row
+    # asks for 8, a residence has 7 plots; the row this type began with, 4802, asks for unique ones)
+    111 => %{kind: :housing_plugs, style: :reach, zero: :any, alt: :equal},
+    # Players in the house at the same time (text 527234)
+    112 => %{kind: :housing_visitors, style: :reach, zero: :any, alt: :equal},
+    # Decor purchased for one's own house (text 544432)
+    113 => %{kind: :housing_decor_bought, style: :count, zero: :any, alt: :equal},
+    # A cozy and a spacious house (texts 527256, 543771): objectId = the house's HousingPlotType (43, 44)
+    114 => %{kind: :house_type, style: :count, zero: :skip, alt: :equal},
+    # The premium FABkits collected (text 730632): checklist rows hold HousingPlugItem ids; a row is set when the plug's
+    # kit (the item of its HousingContributionInfo) enters the inventory
+    140 => %{kind: :plug_kit, style: :checklist, zero: :skip, alt: :equal}
+  }
+
+  # Rows of an implemented type that retail had withdrawn before launch, which nothing advances.
+  @retired %{
+    4802 => "Home Sweet Home: no longer valid, since 4996 to 4998 cover plug placements (patch notes of 2014-03-12)"
   }
 
   # Why each other type cannot advance yet. Counts are in the research doc.
@@ -152,7 +171,7 @@ defmodule BezgelorData.AchievementTypes do
     88 => {:pvp, "control point kills"},
     94 => {:pvp, "personal arena rating"},
     96 => {:pvp, "battleground match statistics"},
-    97 => {:pvp, "duels fought (duels are not on main yet)"},
+    97 => {:pvp, "duels fought (`duel.finished` does not feed the counter yet)"},
     98 => {:pvp, "duels won"},
     102 => {:pvp, "team arena rating"},
     # Instances, public events, challenges
@@ -160,7 +179,7 @@ defmodule BezgelorData.AchievementTypes do
     116 => {:instances, "realm firsts (dungeon and raid kills)"},
     143 => {:instances, "boss kills in later content"},
     157 => {:instances, "unlock tiers"},
-    # Guild, circles, friends, housing
+    # Guild, circles, friends
     3 => {:guild, "guild quest completions (guild achievements are a separate tree)"},
     67 => {:guild, "guild reputations"},
     72 => {:guild, "guild challenges"},
@@ -169,11 +188,6 @@ defmodule BezgelorData.AchievementTypes do
     103 => {:guild, "guild class levels"},
     105 => {:guild, "guild critical hits"},
     108 => {:social, "added a friend (friends are not on main yet)"},
-    109 => {:housing, "set a neighbour"},
-    111 => {:housing, "placed plugs"},
-    112 => {:housing, "visitors"},
-    113 => {:housing, "decor purchases"},
-    114 => {:housing, "house types"},
     # Zone map, contracts, reward tracks, misc
     73 => {:misc, "access to a raid"},
     83 => {:misc, "settler structures"},
@@ -182,7 +196,6 @@ defmodule BezgelorData.AchievementTypes do
     130 => {:contracts, "contracts by level"},
     131 => {:contracts, "contracts by kind"},
     133 => {:contracts, "contracts"},
-    140 => {:items, "premium fabkits owned"},
     141 => {:items, "costume sets owned"},
     152 => {:misc, "primal essences collected"},
     156 => {:misc, "primal matrix spending"}
@@ -223,6 +236,10 @@ defmodule BezgelorData.AchievementTypes do
   @doc "Is the type implemented?"
   @spec implemented?(integer()) :: boolean()
   def implemented?(type_id), do: Map.has_key?(@implemented, type_id)
+
+  @doc "Was the achievement withdrawn (`@retired`)? Nothing advances it, though its type is implemented."
+  @spec retired?(integer()) :: boolean()
+  def retired?(achievement_id), do: Map.has_key?(@retired, achievement_id)
 
   @doc "`:implemented` or `{category, why}` for a type; `:unknown` for one the data has not shown."
   @spec status(integer()) :: :implemented | {atom(), String.t()} | :unknown

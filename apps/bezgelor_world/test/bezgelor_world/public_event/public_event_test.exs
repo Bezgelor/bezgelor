@@ -98,6 +98,23 @@ defmodule BezgelorWorld.PublicEventTest do
       assert mine.reward_tier == 3
     end
 
+    test "a script names who is rewarded: a member it leaves out gets nothing, one who has left all the same",
+         %{event: e} do
+      {e, _} = PublicEvent.join(e, @player, 2_000)
+      {e, _} = PublicEvent.join(e, @other, 2_000)
+      {e, _} = PublicEvent.leave(e, @player.guid, :left_area)
+      {e, []} = PublicEvent.reward_only(e, %{1 => @player.guid})
+      e = %{e | thresholds: [0, 50, 100]}
+      {won, out} = PublicEvent.finish(e, :success, 3_000)
+
+      assert for({:reward, _, _, _, _} = r <- out, do: r) == [{:reward, @player.guid, 1, 1, 0}]
+      assert [%{reward_tier: 0}] = packets(out, World.ServerPublicEventEnd)
+      assert PublicEvent.summary(won, 3_000).medals == %{1 => 1, 2 => 0}
+
+      {_lost, out} = PublicEvent.finish(e, :failure, 3_000)
+      assert for({:reward, _, _, _, _} = r <- out, do: r) == []
+    end
+
     test "a member who leaves gets ServerPublicEventLeave (LeftArea) and no End", %{event: e} do
       {e, _} = PublicEvent.join(e, @player, 2_000)
       {e, out} = PublicEvent.leave(e, @player.guid, :left_area)
