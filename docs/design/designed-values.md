@@ -29129,10 +29129,13 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   Kel Voreth Staging Ground in Auroria, then open the Kel Voreth Inferno Chest (55025). Both steps count as any quest's
   do; the item must be worn. The altars are captured. The chest is not: it stands on its step's marker (WorldLocation2
   43985, radius 1 m), where Jabbithole's users saw it too (`designed_scenery.json`; the 300 s until it is back are the
-  altars', a guess). The client lets a player use the five only while the quest is accepted (Creature2 `questAnimStateId`
-  9312), so the challenge of the same altars (1061) could only be failed while the quest was not offered. Where:
-  `Imbuements.collecting/0`. Status: reference (the steps, the altars), derived (the chest's place), designed (when the
-  reward is given).
+  altars', a guess). The eight pieces, all for Dominion characters, join the gear pool of their level like the other
+  items with an imbuement ("Loot"): Jabbithole's archived creature pages name 5 to 21 creatures for each, 84 % of
+  the 734 recorded drops in Stormtalon's Lair and most others in the Ruins of Kel Voreth, and all eight bind on pickup
+  (`tools/loot/imbuement_drops.py --facts`). The client lets a player use the five only while the quest is accepted
+  (Creature2 `questAnimStateId` 9312), so the challenge of the same altars (1061) could only be failed while the quest
+  was not offered. Where: `Imbuements.collecting/0`, `loot/imbuements.json`. Status: reference (the steps, the altars, who drops the pieces),
+  derived (the chest's place, the pool), designed (when the reward is given).
 - **An imbuement's item special is a passive on the wearer while the item is worn and not broken** (2026-12-23). An
   ItemImbuementReward of type 1 names an ItemSpecial, whose `spell4IdOnEquip` is a passive with a trigger (82314,
   "Rune Special - Shield - DPS - Supercharged"). The zone puts it on the wearer as it does a rune set's bonus spell
