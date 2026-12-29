@@ -198,7 +198,8 @@ defmodule BezgelorWorld.Shiphand.DataTest do
   test "each door that opens on the way stands shut on its prop, says when it opens, and has a map script that opens it" do
     for {world, slug, _, events, module} <- @missions, block = doc(world)["shiphand"], doors = block["doors"] do
       objective_ids = for e <- events, o <- BezgelorData.PublicEvents.template(e).objectives, do: o.id
-      shut = for %{"active_prop_id" => prop} = s <- doc(world)["spawns"], s["open"] != true, do: prop
+      # (a door unit, entity type 4: the Airlock Hatch of Deep Space Exploration stands on a door as well, but players use it)
+      shut = for %{"active_prop_id" => prop, "entity_type" => 4} = s <- doc(world)["spawns"], s["open"] != true, do: prop
       assert Enum.sort(shut) == Enum.sort(Enum.map(doors, & &1["prop"])), "#{slug}: the shut doors and the doors that open"
 
       for door <- doors do

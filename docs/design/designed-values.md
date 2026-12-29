@@ -26978,6 +26978,16 @@ how the steps are ordered where the tables do not say, every wave size and caden
   far as Access Control, veteran every door).
 - **Deep Space Exploration: the ship is shown in three positions (right side up, on end, upside down) and the Steel Serpent; the group is teleported between the four places as the steps begin
   (39183, 39172, 39178, 39512).** Basis: derived (the anchors and the creature descriptions "Vertical Ship", "Upsidedown Ship", the transition spells), guess (the order and the teleports). Status: guess.
+- **Deep Space Exploration's nine doors on the way, each a door unit bound to its prop by ActivePropId. Opening by themselves for a player within 10 m, looked at four times a second, and shutting when
+  nobody is there: on the ship right side up the airlock's to the Starlab (3371749), the Starhelm Command Deck's (3371755) and, at the end, both of the Cryo-Cabin's (3368941, 3368943). The upside-down
+  airlock's (3371763) opens within 13 m, since its prop hangs 8 m above the floor there, and Captain Rotfin's on the Steel Serpent (3717601) within 12 m. Open from the start: on the ship on end the
+  Starhelm Command Deck's (3371756) and the Starlab's to the Cryo-Cabin (3371759), and the upside-down Engine Room's (prop 11230 of the ship's layout, placed as 3032788). The Airlock Hatch of objective
+  2000 stands on the ship's own shut door between the Starlab and the airlock (3371758).** Issue 3748: report 4094 stood in the airlock 3 m before the shut door 3371749. Basis: derived (the props of
+  Map/ShiphandDeepSpaceDisappearance and its layouts; the units, the mission's own rows 49125 "Shiphand Hull Door" and 50037 "Ikthian Barrier - Door"; 12 m, the radius of WorldLocation2 39522 on
+  Rotfin's door), reference (which door does which, and that the hatch is the door: recordings of 2014-05-20, p81teNkaTyc, and 2016-06-12, diqMhhqKxmM, and on veteran 2015-05-24, jivxnj7UcLQ, and
+  2016-06-12, 2UgIv7TrNeM), designed (10 m, as in Space Madness), guess (that Rotfin's door would open before the step to infiltrate his quarters, 1999, and that the three open doors were open before
+  the recordings show them). Where: `deep-space-exploration.json` (`active_prop_id`, `open`, `shiphand.doors`), `Scripts.Shiphand.Doors`, `tools/research/expedition_door_props.py`,
+  `shiphand_deep_space.py`. Status: designed, seen in the client (veteran every door and the hatch, normal all but the two open ones of the ship on end).
 - **The Gauntlet: a run is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event's three rounds (the Goon Squad, Slice and Dice, the Shock King), then the
   Safe Zone; both factions' trios stand in Faction Friction; "Brick" Braggor is an announcer on normal and not built as the veteran final boss.** Basis: derived (the objectives and creatures; the
   retail run chose among more arenas and fights), reference (the 2014-07-31 notes: players are teleported to the start of the gauntlet). Status: guess.
