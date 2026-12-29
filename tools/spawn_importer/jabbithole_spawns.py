@@ -112,6 +112,13 @@ units per captured spawn there):
   9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
      of a floor is that floor's. Run it after a new import.
 
+  10. Units an ability or a player makes for a while and the archive typed as plain creatures are left out too
+      (`transient`): the Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a
+      leading "(ct)", "Settler Template - Improvement"), or it is one of `TRANSIENT_UNITS`. The server makes each when
+      the ability is cast, the campfire lit or the station built. The check: of the 78,027 captured spawns of the other
+      worlds 12 have such a description. A unit a quest step counts stays. It
+      runs before step 5: these units have no sightings to give away.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -177,6 +184,28 @@ EVENT_UNITS = frozenset({
     32083, 32085, 32086, 32087, 32088, 73406,          # Relic Security Probes
     69320,                                             # Omni-Plasm Laboratory Teleporter
 })
+
+# Units an ability or a player makes for a while (step 10): how the Creature2 descriptions call them.
+TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)|^Settler Template - Improvement\b")
+# The same, where the description has no such mark.
+TRANSIENT_UNITS = {
+    33916: "the anchor of a Tether (GameFormula 646)",
+    58782: "the anchor of a Storm Tether",
+    51942: "the anchor of a Loftite Tether",
+    16341: "the base unit of a field a spell lays",
+    69390: "the field of a spell (71975)",
+    40025: "a mine an ability lays",
+    39703: "a mine an ability lays",
+    46321: "a construct an ability calls",
+    60245: "a swarm an ability calls",
+    51021: "the tornado of a boss's ability",
+    51075: "an Engineer's bot",
+    33854: "an Esper's lantern",
+    28142: "a Settler's campfire",
+    59334: "a Soldier's supply drop",
+    12014: "a Scientist's scanbot",
+    70317: "a player's toy",
+}
 
 # Creature2 creation types as the captures carry them as entity types (tools/designed_spawns/generate.py).
 CAPTURED_ENTITY_TYPE = {20: 32, 18: 19}
@@ -921,6 +950,35 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
     return done
 
 
+def counted(tables):
+    """The Creature2 ids the steps of any quest count."""
+    return frozenset(c for o in tables["objectives"].values()
+                     for c in step_units(o, tables["creatures"], tables["groups"]))
+
+
+def transient(creature_id, row):
+    """Why a unit is one an ability or a player makes for a while, or None."""
+    if creature_id in TRANSIENT_UNITS:
+        return "made for a while: " + TRANSIENT_UNITS[creature_id]
+    if TRANSIENT.search(row.get("description") or ""):
+        return "made for a while by an ability or a Settler (description)"
+    return None
+
+
+def leave_out_transients(zone, tables):
+    """Step 10 on `zone` (changed in place). Returns the left-out entries, one for each unit."""
+    keep, reasons = counted(tables), {}
+    for s in zone["creature_spawns"] + zone["object_spawns"]:
+        c = s["creature_id"]
+        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}))
+        if reason:
+            reasons[c] = reason
+    for kind in ("creature_spawns", "object_spawns"):
+        zone[kind] = [s for s in zone[kind] if s["creature_id"] not in reasons]
+    return [tag({"name": tables["name"](c), "creature_id": c, "reason": reasons[c]}, zone["world_id"])
+            for c in sorted(reasons)]
+
+
 def client_tables():
     """The client tables step 5 reads, from BEZGELOR_DATA_DIR or the default place."""
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "bezgelor"
@@ -991,7 +1049,8 @@ def finish(zone, tables):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 8, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true",
+                    help="only step 10 and steps 5 to 8, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
@@ -1001,6 +1060,7 @@ def main():
         out = Path(args.out)
         doc, tables = json.loads(out.read_text()), client_tables()
         for zone in doc["zone_spawns"]:
+            doc["skipped"] += leave_out_transients(zone, tables)
             finish(zone, tables)
         out.write_text(json.dumps(doc, indent=1) + "\n")
         return
@@ -1013,7 +1073,9 @@ def main():
         resolved = more.get("resolved", [])
         extract.setdefault("farside_quest_creatures", more.get("farside_quest_creatures", []))
     zone, skipped = build(extract, resolved, args.world, args.zone_name)
-    finish(zone, client_tables())
+    tables = client_tables()
+    skipped += leave_out_transients(zone, tables)
+    finish(zone, tables)
     out = Path(args.out)
     zones, skipped = merge(json.loads(out.read_text()) if out.exists() else None, zone, skipped)
     doc = {

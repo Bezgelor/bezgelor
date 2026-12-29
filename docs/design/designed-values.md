@@ -12253,6 +12253,15 @@ ground below them, 24 m round -22782 -28485: a recording ([Kaos Sverige,
 players had set up (campfires, a lantern, a supply drop); the electrified puddle stays. On the quest's two overlooks, 8 m
 round their mounds, nothing else stands either (2:58 and 3:26). All derived; the radii are by eye. The Surge Beacons
 (36379) stand nowhere until they are placed (#3592).
+
+Units made for a while (2026-12-20, #2683): the archive lists what an ability or a player made as plain creatures, and
+1,442 of them (53 units; 890 on Farside, 196 in the Northern Wastes, 112 in Star-Comm Basin, 244 in the Crimson
+Badlands) stood as permanent spawns: tether anchors, mines, vortexes, the base units of fields, Settler campfires and
+stations, supply drops. They are left out (same tool, step 10; provenance derived): by the Creature2 description
+("[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)", "Settler Template - Improvement"), or by a list of 16 units whose
+description has no such mark (our reading of the description; the list gives each reason). 12 of the 78,027 captured
+spawns of the other worlds have such a description. Settler guards, vendors, taxis and broken banners stay: the tables do
+not say whether they stood there before a Settler built anything.
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
