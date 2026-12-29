@@ -149,6 +149,39 @@ defmodule BezgelorWorld.Spell.StalkerPounceTest do
   end
 
   describe "controls" do
+    test "the leap skips a neutral bystander, a harvest node and a creature excluded by 29445" do
+      neutral = %{creature(1, ahead(3.0)) | faction: 0}
+      node = %{creature(2, ahead(4.0)) | entity_type: 5}
+      excluded = Map.put(creature(3, ahead(5.0)), :creature_id, 23_207)
+      foe = creature(4, ahead(12.0))
+      unit = player(5)
+      timed = run(%{spell4_base_id: @pounce}, unit, [neutral, node, excluded, foe])
+      assert [{_, to}] = moves(timed, unit.guid)
+      assert flat(to, foe.position) <= 1.51
+    end
+
+    test "both landings snare only foes within 5 m, including a primary that stayed in reach" do
+      close = creature(1, ahead(4.0))
+      far = creature(2, ahead(12.0))
+      neutral = %{creature(3, ahead(2.0)) | faction: 0}
+      node = %{creature(4, ahead(3.0)) | entity_type: 5}
+
+      for {spell, target} <- [{42_683, 0}, {80_204, far.guid}, {80_204, close.guid}] do
+        request = %{spell4_id: spell, target_id: target, user_initiated: false}
+        timed = run(request, player(5), [close, far, neutral, node])
+        snares = for {_, {:apply_aura, guid, %{spell4_id: ^spell}}} <- timed, do: guid
+        assert snares == [close.guid]
+      end
+    end
+
+    test "the primary takes no place among the four other foes" do
+      foes = for i <- 1..5, do: creature(i, ahead(i * 0.9))
+      request = %{spell4_id: 80_204, target_id: hd(foes).guid, user_initiated: false}
+      timed = run(request, player(5), foes)
+      snares = for {_, {:apply_aura, guid, %{spell4_id: 80_204}}} <- timed, do: guid
+      assert Enum.sort(snares) == Enum.map(foes, & &1.guid)
+    end
+
     test "Pounce with a foe in reach leaps to the foe, never also forward" do
       foe = creature(1, ahead(10.0))
       unit = player(5)

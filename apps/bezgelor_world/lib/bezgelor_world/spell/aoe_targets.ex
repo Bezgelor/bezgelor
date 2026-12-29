@@ -299,9 +299,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # taken. Checked only when every condition has a rule here (`Prerequisite.handled?/1`), so a prerequisite
   # with no rule keeps the units it took before. Super-Invulnotron's Pillar - Damage 77139 hurt his own
   # Energized Generator (Protogames Academy playtest, 2026-12-09: 5,880).
-  # Read for a creature's cast only, once per selection: 55 class spells name one too (Stalker Pounce and Nano
-  # Field, Spellslinger Affinity, Esper Mirage's heal), and a player's areas keep taking the units they took before
-  # until that is tested on its own (review of 2026-12-12).
+  # Player exceptions: casings and Pounce (29445 excludes eight target groups from the leap).
+  defp required_prerequisite(%{base_spell_id: 26_865} = spell4, _caster), do: handled_prerequisite(spell4)
+
   # The exception is Magnum's void casing, whose prerequisite says who may catch it: a unit that carries the
   # marker a Magnum shot puts on its shooter (`DesignedLinks.casing/1`). It does not ask whose shot it was, so
   # another Spellslinger with a marker of their own may catch this casing; an ally without one may not.

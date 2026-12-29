@@ -6601,6 +6601,8 @@ defmodule BezgelorWorld.Spell.Caster do
     telegraphed = Enum.map(telegraphed, fn {_t, _guid, target} -> target end)
     in_hit_areas = MapSet.new(telegraphed, & &1.unit.guid)
 
+    {primary, telegraphed} = pounce_targets(cast.spell4, unit, primary, telegraphed)
+
     # An area spell takes at most its AoE target count of the units in its hit areas (Mending
     # Probes: "yourself and 4 allies"), the ones it is for, by its selection rule (Spell.AoeTargets).
     taken =
@@ -6748,6 +6750,38 @@ defmodule BezgelorWorld.Spell.Caster do
          else: caster_target
 
     {[caster_target | primary] ++ telegraphed, missed}
+  end
+
+  # Pounce: the leap takes one foe; both landing spells share hidden circle 5691
+  # (25 m), but their constraints and tooltip 385821 agree on 5 m. The targeted
+  # landing has four places in addition to its primary, which can have moved.
+  defp pounce_targets(%{base_spell_id: base} = spell, %{type: :player} = caster, primary, area)
+       when base in [26_865, 26_872, 55_762] do
+    range = Store.spell4_aoe_target_constraints(spell.id)[:maxRange] || 0
+
+    eligible = fn %{unit: target} ->
+      Telegraph.distance(caster.position, target.position) <= range and
+        can_damage?(target, caster) and pounce_foe?(target, caster)
+    end
+
+    if base == 55_762 do
+      primary = Enum.filter(primary, eligible)
+      others = Enum.reject(area, fn t -> Enum.any?(primary, &(&1.unit.guid == t.unit.guid)) end)
+      {primary, Enum.filter(others, eligible)}
+    else
+      {primary, Enum.filter(area, eligible)}
+    end
+  end
+
+  defp pounce_targets(_spell, _caster, primary, area), do: {primary, area}
+
+  # A neutral bystander can be attackable without being a foe. PvP, duels and
+  # their pets already passed the combat checks above.
+  defp pounce_foe?(%{entity_type: 5}, _caster), do: false
+
+  defp pounce_foe?(target, caster) do
+    Faction.player_side?(target) or Map.get(target, :fighting?, false) or
+      Faction.client_disposition(caster[:faction] || 166, target[:faction] || 166, caster[:reputation] || %{}) == :hostile
   end
 
   # A hostile primary target between a player and a creature, either way, is hit only within

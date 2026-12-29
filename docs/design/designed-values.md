@@ -3542,6 +3542,14 @@ Within each area the most gameplay-relevant entries come first.
   progress text). Where: `challenge.ex` `pane_counts?/1`, `general_use?/2`, `spell_target`. Status:
   designed. The pane units of 674, 742 and 138 have no captured spawns, so only 708 is reachable
   in the captured data today.
+- **Pounce takes foes within its targeting range** (#2532). All nine tiers of the leap
+  (26865) take one foe within 25 m, excluding prerequisite 29445's groups. Both landings
+  (26872 and 55762) check 5 m from the Stalker, including the original target. The latter
+  takes four other foes beside that target. Basis: tooltip 385821 and Spell4AoeTargetConstraints
+  404, 260 and 641; the hidden circle 5691 alone would reach 25 m. Status: derived.
+  Measuring centre to centre, omitting harvest nodes and treating attackable neutral creatures
+  as foes only while fighting are designed rules for Pounce. PvP and duel checks still apply.
+  Where: `spell/caster.ex` `pounce_targets/4`, `spell/aoe_targets.ex` `required_prerequisite/2`.
 - **Pounce with no foe in reach leaps forward** (2026-12-08, player
   reports 596, 599, 1143, 1428; issue 1001 expects the leap). Pounce (Spell4Base 26865) takes the nearest foe within 25 m
   (Spell4AoeTarget 42676: constraints 404) and its only Proxy row casts "Pounce - Blink to Target"
