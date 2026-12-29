@@ -858,12 +858,13 @@ defmodule BezgelorWorld.Zone.PathHooks do
     case Settler.project(row) do
       %{resources: resources, depot: depot} ->
         case Map.get(depots, depot, []) do
-          [{x, y, z} | _] ->
+          [at | _] ->
+            height = &BezgelorData.Terrain.height_at(state.zone_id, &1, &2)
+
             places =
-              for {i, creature, _spell, _max} <- resources, k <- 0..5 do
-                angle = 2 * :math.pi() * (k + i * 0.5) / 6
-                {creature, {i, {x + 30 * :math.cos(angle), y, z + 30 * :math.sin(angle)}}}
-              end
+              for {i, creature, _spell, _max} <- resources,
+                  place <- Settler.project_places(depot, at, i, height),
+                  do: {creature, {i, place}}
 
             Enum.reduce(places, state, fn {creature, {i, place}}, state ->
               case spawn(state, creature, place, effect) do
