@@ -52,6 +52,8 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.GodMode.init()
     # The day's wishes at the housing Wishing Wells (Housing.Wishes).
     BezgelorWorld.Housing.Wishes.init()
+    # The commodity exchange's short price memory (Marketplace.PriceMemory).
+    BezgelorWorld.Marketplace.PriceMemory.init()
 
     # Realm-wide processes; each zone instance owns its own players and creatures.
     base_children = [

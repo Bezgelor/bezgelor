@@ -73,6 +73,7 @@ defmodule BezgelorWorld.Zone.Loot do
   }
 
   alias BezgelorWorld.Group.Manager, as: Groups
+  alias BezgelorWorld.Guild.Manager, as: Guilds
   alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
@@ -213,12 +214,17 @@ defmodule BezgelorWorld.Zone.Loot do
     case Map.get(state.zone_creatures.creatures, guid) do
       %{script_flags: %{^flag => true}} -> true
       %{spawn_def: %{^flag => true}} -> true
-      %{} = c -> CreatureCombat.training_dummy?(c)
+      %{} = c -> CreatureCombat.training_dummy?(c) or run_over?(c)
       nil -> false
     end
   end
 
-  defp forget(state, guid) do
+  # (nor does one a hoverbike of Road Kill ran over)
+  defp run_over?(creature), do: BezgelorWorld.Zone.RunOver.run_over?(creature, System.monotonic_time(:millisecond))
+
+  @doc "A creature died and drops nothing: its tag goes."
+  @spec forget(map(), non_neg_integer()) :: map()
+  def forget(state, guid) do
     l = loot(state)
     state = put_loot(state, %{l | tags: Map.delete(l.tags, guid)})
     %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :tag))}
@@ -1212,14 +1218,19 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp give_credits(_state, _guid, 0, _entry, _how), do: :ok
 
-  defp give_credits(state, guid, amount, entry, how) do
+  # A guild with taxes on keeps its share back: the player is given, told and logged the rest.
+  defp give_credits(state, guid, looted, entry, how) do
     with %{character: %{id: cid} = character, connection: conn} <- state.player_info[guid] do
+      {tax, guild_id} = Guilds.loot_tax(cid, looted)
+      amount = looted - tax
+
       # The new total is told now; the credits are written behind (bez-7pn).
       case BezgelorDb.Inventory.add_currency_behind(cid, :gold, amount) do
         {:ok, gold} ->
           BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, gold, :loot)
           send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
           send_packet(conn, ServerCombatReward.currency(@currency_credits, gold))
+          collect_tax(guild_id, tax)
           record_credits(state, character, amount, entry, how)
 
         # Queued, but the total could not be read: the loot line without a new total.
@@ -1230,6 +1241,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
           BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, nil, :loot)
           send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
+          collect_tax(guild_id, tax)
           record_credits(state, character, amount, entry, how)
 
         error ->
@@ -1239,6 +1251,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
     :ok
   end
+
+  defp collect_tax(_guild_id, 0), do: :ok
+  defp collect_tax(guild_id, tax), do: Guilds.collect_tax(guild_id, tax)
 
   defp record_credits(state, character, amount, entry, how) do
     DropLog.record(%{

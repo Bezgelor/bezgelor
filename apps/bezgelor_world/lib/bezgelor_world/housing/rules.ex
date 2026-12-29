@@ -628,6 +628,16 @@ defmodule BezgelorWorld.Housing.Rules do
   end
 
   @doc """
+  May a player with `facts` choose remodel option `id` of `kind` for a residence that owns `owned`: it is bought
+  already, or its row's `prerequisiteIdUnlock` is met (`remodel/3`)?
+  """
+  @spec open?([non_neg_integer()], atom(), non_neg_integer(), map() | nil) :: boolean()
+  def open?(owned, kind, id, facts) do
+    row = remodel_row(kind, id)
+    row != nil and (owned?(owned, kind, id) or unlock_met?(row, facts))
+  end
+
+  @doc """
   The remodel options residence `r` has bought: `:unlocked_wallpapers`
   (HousingWallpaperInfo ids: exterior walls, sky, music, ground, interior wallpaper) or
   `:unlocked_decor` (HousingDecorInfo ids: roof, entryway, door).

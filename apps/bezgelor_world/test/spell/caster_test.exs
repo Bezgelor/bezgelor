@@ -70,6 +70,23 @@ defmodule BezgelorWorld.Spell.CasterTest do
     ]
   end
 
+  test "a cast the player starts notes when; a proc's or a script's, and a refused one, do not" do
+    kick = %{spell4_base_id: @kick}
+    assert Caster.new().pressed_at == nil
+
+    {caster, _} = Caster.cast(Caster.new(), Map.put(kick, :user_initiated, false), @unit, 1_000)
+    assert caster.pressed_at == nil
+
+    {caster, actions} = Caster.cast(Caster.new(), kick, @unit, 2_000)
+    assert caster.pressed_at == 2_000
+
+    # (its cooldown runs for 20 s once it has gone off)
+    [cast_id] = for {:schedule, _delay, id} <- actions, do: id
+    {caster, _} = Caster.execute(caster, cast_id, @unit, 2_000)
+    {caster, _} = Caster.cast(caster, kick, @unit, 5_000)
+    assert caster.pressed_at == 2_000
+  end
+
   test "running a cast notes its spell for the zone's slow-message log" do
     {caster, [_, {:schedule, _delay, cast_id}]} =
       Caster.cast(Caster.new(), %{spell4_base_id: @kick}, @unit, 1_000)
@@ -884,6 +901,54 @@ defmodule BezgelorWorld.Spell.CasterTest do
 
       {_, actions} = Caster.execute(caster, id, @player, 1_500, @act_world)
       assert {:unit_activated, @player.guid, 77} in actions
+    end
+
+    # Spell4 45693 "Burn Corpse" of "Extra Crispy" (5531): phases at 0, 1 and 3000 ms, the Activate row in the last. The unit
+    # counted as the cast began (GitHub #2992). The rest are the other units' spells of that shape, with the time of the row.
+    @late_activations %{
+      45_693 => 3_000,
+      40_541 => 2_000,
+      39_706 => 5_000,
+      35_336 => 2_000,
+      31_568 => 3_000,
+      54_657 => 9_000,
+      40_768 => 6_000,
+      74_602 => 4_000,
+      48_405 => 3_000,
+      45_063 => 10_000,
+      45_064 => 10_000,
+      78_386 => 5_000
+    }
+
+    # When (ms after the cast) the executions of `spell4_id` credit unit 77.
+    defp credited_at(spell4_id) do
+      {caster, actions} = Caster.cast(Caster.new(), activation(spell4_id), @player, 0)
+      {:schedule, first, id} = List.last(actions)
+
+      Stream.unfold({caster, first}, fn
+        nil ->
+          nil
+
+        {caster, at} ->
+          {caster, actions} = Caster.execute(caster, id, @player, at, @act_world)
+          next = Enum.find_value(actions, &with({:schedule, ms, ^id} <- &1, do: {caster, at + ms}, else: (_ -> nil)))
+          {{at, Enum.count(actions, fn a -> match?({:unit_activated, _, 77}, a) end)}, next}
+      end)
+      |> Enum.flat_map(fn {at, n} -> List.duplicate(at, n) end)
+    end
+
+    test "a multiphase activate spell credits the unit once, in the phase of its Activate row" do
+      for {spell4_id, at} <- @late_activations, do: assert({spell4_id, credited_at(spell4_id)} == {spell4_id, [at]})
+    end
+
+    test "a multiphase activate cast broken off before its Activate row credits nothing" do
+      {caster, id} = run(45_693)
+      {caster, actions} = Caster.execute(caster, id, @player, 0, @act_world)
+      refute Enum.any?(actions, &match?({:unit_activated, _, _}, &1))
+
+      {caster, actions} = Caster.moved(caster, nil, {1_500, {1.0, 2.0, 3.0}, {6.0, 2.0, 3.0}})
+      assert Enum.any?(actions, &match?({:to_caster, :server_spell_interrupted1, _}, &1))
+      assert {_, []} = Caster.execute(caster, id, @player, 3_000, @act_world)
     end
 
     test "a re-press of the unit replaces the cast in flight, so it credits once" do

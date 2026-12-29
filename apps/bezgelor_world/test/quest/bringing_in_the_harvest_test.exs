@@ -81,7 +81,7 @@ defmodule BezgelorWorld.Quest.BringingInTheHarvestTest do
       Instance.activate_unit(zone, guid, destabilizer.entity.guid, :cast, 7)
       # The 3 s activation goes through: the player gets the low gravity (Spell4 24580's two unit
       # property modifiers, 129 and 130).
-      packets = collect_packets(4_000)
+      packets = collect_packets_for(6_000)
       assert Bot.activation_of(packets, guid, 7, @destabilization) == :done
       assert Enum.count(packets, &match?({:server_entity_properties_update, _}, &1)) >= 2
 

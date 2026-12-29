@@ -24,8 +24,8 @@ WINDOWS = os.name == "nt"
 TARGET = ("windows" if WINDOWS else "linux") + "-x86_64"
 BINARY = "bezgelor-local" + (".exe" if WINDOWS else "")
 BASE = {
-    "windows-x86_64": "8e87f4ad1c15a2864c9790e9d986fc7b00f8250c778f501b4332344912ea6919",
-    "linux-x86_64": "d69e0246971729fcc8174c89d2ecb1f72c9e13ffc1b1024d0e634a2c70136012",
+    "windows-x86_64": "e853265bc22e26ff0c10e9ccec4b5edf05bd3e4641367ab508750726f905dfac",
+    "linux-x86_64": "6c1c5248ffc0b79375b05903ad1d38ded32e56b69c5038fcf04b4ac192c0b516",
 }[TARGET]
 PASSWORD = secrets.token_hex(8)
 EMAIL = "smoke@example.org"
@@ -59,10 +59,10 @@ CHECK = """
     player = Accounts.get_by_email("smoke@example.org")
     [%{name: "TestHero", id: id}] = BezgelorDb.Characters.list_characters(player.id)
     %{item_id: 12345, quantity: 7, slot: 3} = BezgelorDb.Inventory.get_item_at(id, :bag, 0, 3)
-    %{rows: [[MIGRATED]]} = Repo.query!("SELECT count(*) FROM schema_migrations WHERE version=20261225120000")
+    %{rows: [[MIGRATED]]} = Repo.query!("SELECT count(*) FROM schema_migrations WHERE version=20261227180000")
 """
 LISTS = """
-    true = Enum.any?(BezgelorData.DecorSources.vendors(), &(&1.creature_id == 26949))
+    true = Enum.any?(BezgelorData.DecorSources.vendors(), &(&1.creature_id == 56122))
     [53027] = BezgelorData.Paths.scan_targets(3156)
 """
 
@@ -161,7 +161,7 @@ def boot(exe, current, label):
     finally:
         entry.write_bytes(original)
     print("PASS", label, "TestHero entered world, 7 items in slot 3,",
-          "migration 20261225120000, vendor 26949, mission 3156" if current else "original schema")
+          "migration 20261227180000, vendor 56122, mission 3156" if current else "original schema")
 
 
 def prepare(exe, previous, success):
@@ -184,29 +184,29 @@ def main(root, candidate):
     subprocess.run([curl, "--proto", "=https", "-fsS", "--retry", "3", "-o", source,
                     f"https://dred.bezgelor.com/runtimes/bezgelor/{TARGET}/{BASE}"], check=True)
     assert hashlib.sha256(source.read_bytes()).hexdigest() == BASE
-    old = install(previous, source, "0.2.0")
+    old = install(previous, source, "1.2.11")
     fresh(old)
-    boot(old, False, "0.2.0")
+    boot(old, False, "1.2.11")
     print(TARGET, "candidate SHA-256", hashlib.sha256(candidate.read_bytes()).hexdigest())
     # A second world with an incompatible database fails AFTER the first migration.
     incompatible = previous / "disposable/db"
     incompatible.mkdir(parents=True)
     (incompatible / "PG_VERSION").write_text("15")
-    prepare(install(root / "failed", candidate, "1.2.11"), previous, False)
-    boot(old, False, "0.2.0 after rejected upgrade")
+    prepare(install(root / "failed", candidate, "1.2.12"), previous, False)
+    boot(old, False, "1.2.11 after rejected upgrade")
     shutil.rmtree(previous / "disposable")
     stale = previous / "personal/data/.cache/obsolete.etf"
     stale.parent.mkdir(exist_ok=True)
     stale.write_bytes(b"old data")
     os.utime(stale, (2000000000, 2000000000))
-    upgraded = install(root / "upgraded", candidate, "1.2.11")
+    upgraded = install(root / "upgraded", candidate, "1.2.12")
     prepare(upgraded, previous, True)
     assert stale.read_bytes() == b"old data"
     assert not (root / "upgraded/personal/data/.cache/obsolete.etf").exists()
-    boot(upgraded, True, "upgraded 1.2.11")
-    clean = install(root / "fresh", candidate, "1.2.11")
+    boot(upgraded, True, "upgraded 1.2.12")
+    clean = install(root / "fresh", candidate, "1.2.12")
     fresh(clean)
-    boot(clean, True, "fresh 1.2.11")
+    boot(clean, True, "fresh 1.2.12")
 
 
 if __name__ == "__main__":

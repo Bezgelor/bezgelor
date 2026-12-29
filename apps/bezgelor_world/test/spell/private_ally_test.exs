@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Spell.PrivateAllyTest do
   alias BezgelorProtocol.CreatureView
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Quest.FlankTanks
-  alias BezgelorWorld.Spell.{AoeTargets, Caster}
+  alias BezgelorWorld.Spell.{AoeTargets, Caster, SupportEffects}
   alias BezgelorWorld.Zone.{Instance, Pets}
 
   @pos {1_000.0, 10.0, 1_000.0}
@@ -98,5 +98,40 @@ defmodule BezgelorWorld.Spell.PrivateAllyTest do
       assert bot in guids
       if caster == owner, do: assert(tank in guids), else: refute(tank in guids)
     end
+
+    # The rule of the heals itself, which both searches above ask only after their own.
+    assert SupportEffects.healable?(world.unit.(tank), world.unit.(owner))
+    refute SupportEffects.healable?(world.unit.(tank), world.unit.(other))
+  end
+
+  test "an area for foes takes a private foe for his player alone" do
+    {zone, world} = start_zone()
+    owner = enter_player(zone, 55_301, class: 2, level: 50, position: @pos)
+    other = enter_player(zone, 55_302, class: 2, level: 50, position: @pos)
+    foe = spawn_creature(world, ahead(@pos, 0.0, 1.0), level: 50, health: 10_000_000)
+    :ok = Instance.update_creature(zone, foe, &put_in(&1, [:spawn_def, :only_for], owner))
+
+    search = Instance.spell_world(zone_state(zone))
+    {:ok, spell} = BezgelorData.Store.get(:spells, 70_543)
+    cast = %{ground_position: @pos, spell4: spell}
+
+    # (what the rule of the search leaves, whomever the spell would then choose)
+    taken = fn caster ->
+      search =
+        Map.update!(search, :units_near_where, fn near ->
+          fn at, r, keep? ->
+            found = near.(at, r, keep?)
+            send(self(), {:found, Enum.map(found, & &1.guid)})
+            found
+          end
+        end)
+
+      AoeTargets.select(cast, search.unit.(caster), search, &Caster.damageable?/2)
+      assert_receive {:found, guids}
+      guids
+    end
+
+    assert foe in taken.(owner)
+    refute foe in taken.(other)
   end
 end

@@ -4,8 +4,8 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   shows as the pips on a unit frame) that each block one interrupting crowd
   control. Pure rules; the zone keeps the values.
 
-    * A unit's armor is its **base** armor (a creature's spawn stat 21, the
-      value NexusForever's world database captured for 2,730 spawns; 0 for
+    * A unit's armor is its **base** armor (a creature's spawn stat 21: captured,
+      or from the client tables, `Zone.Creatures.with_table_armor/3`; 0 for
       players) plus what its ModifyInterruptArmor auras give
       (`BezgelorWorld.Spell.Auras.interrupt_armor/1`; Phantasmal Armor's
       "Interrupt Armor - 5 Seconds" gives 1).
@@ -47,6 +47,11 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   @doc "A unit's current interrupt armor (`:interrupt_armor` on its spell unit)."
   @spec value(map()) :: non_neg_integer()
   def value(unit), do: max(Map.get(unit, :interrupt_armor, 0) || 0, 0)
+
+  @doc "A unit's armor: its `base` plus what its auras give; infinite armor (-1) stays infinite."
+  @spec with_auras(integer(), map()) :: integer()
+  def with_auras(base, _auras) when base < 0, do: base
+  def with_auras(base, auras), do: base + BezgelorWorld.Spell.Auras.interrupt_armor(auras)
 
   @doc """
   Does the unit's armor block an interrupting CC? With points left, or with

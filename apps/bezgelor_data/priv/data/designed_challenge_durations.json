@@ -1898,11 +1898,25 @@
    "basis": "Retail recording: https://www.youtube.com/watch?v=TelxURzP04k&t=18. Timer at the start: 2:45 on the first frame that shows it (0/3), 2:44 a second later."
   },
   {
+   "id": 1127,
+   "name": "Poaching Pumera",
+   "duration_ms": 360000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=tnZoecPCL4U&t=596. Timer on the first frame that can be read, two seconds after the start: 5:58."
+  },
+  {
+   "id": 1128,
+   "name": "Coastal Killers",
+   "duration_ms": 330000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1035. Timer at the start, with the first kill already counted: 5:30 (5:29 a second later)."
+  },
+  {
    "id": 1130,
    "name": "Moving Mountains",
    "duration_ms": 360000,
    "provenance": "reference",
-   "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=3261. Timer at the start: 6:00; 6:00 on two frames at 53% (kills started it and counted), 5:58 at 3262.5; no HUD at 3261."
+   "basis": "Retail recording: https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2183. Timer at the start, with the first kill already counted: 6:00. The same time in: https://www.youtube.com/watch?v=P-fFi40lxeY&t=3261."
   },
   {
    "id": 1132,

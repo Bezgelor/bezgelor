@@ -41,7 +41,7 @@ defmodule BezgelorDb.Schema.CharacterTest do
     test "invalid with name too long" do
       attrs = %{
         account_id: 1,
-        name: String.duplicate("a", 25),
+        name: String.duplicate("a", 30),
         sex: 0,
         race: 1,
         class: 1,
@@ -52,7 +52,7 @@ defmodule BezgelorDb.Schema.CharacterTest do
 
       changeset = Character.changeset(%Character{}, attrs)
       refute changeset.valid?
-      assert "should be at most 24 character(s)" in errors_on(changeset).name
+      assert "should be at most 29 character(s)" in errors_on(changeset).name
     end
   end
 

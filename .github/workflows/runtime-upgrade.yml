@@ -1,14 +1,9 @@
 name: Runtime upgrade
 on:
-  push:
-    branches: [packaging/dred-1.2.11]
-    paths:
-      - '.github/workflows/runtime-upgrade.yml'
-      - 'deploy/windows/runtime_upgrade.py'
+  workflow_call:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   upgrade:
@@ -28,8 +23,6 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          github-token: ${{ github.token }}
-          run-id: 52085609382
           name: ${{ matrix.target }}
           path: candidate
       - name: Test Linux as an ordinary user

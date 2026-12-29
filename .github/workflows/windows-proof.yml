@@ -1,10 +1,7 @@
 name: Windows native proof
 on:
   push:
-    branches: [packaging/dred-1.2.11]
-    paths-ignore:
-      - '.github/workflows/runtime-upgrade.yml'
-      - 'deploy/windows/runtime_upgrade.py'
+    branches: [packaging/dred-1.2.12]
 
 permissions:
   contents: read
@@ -112,7 +109,7 @@ jobs:
     env:
       MIX_ENV: prod
       ERL_FLAGS: "+S 4:4"
-      BEZGELOR_SERVER_VERSION: '1.2.11'
+      BEZGELOR_SERVER_VERSION: '1.2.12'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -153,3 +150,7 @@ jobs:
           if-no-files-found: error
           retention-days: 5
           compression-level: 0
+
+  upgrade:
+    needs: [package, linux]
+    uses: ./.github/workflows/runtime-upgrade.yml

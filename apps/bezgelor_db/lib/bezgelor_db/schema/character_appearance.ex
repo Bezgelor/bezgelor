@@ -102,7 +102,7 @@ defmodule BezgelorDb.Schema.CharacterAppearance do
     # Bone customization sliders
     field :bones, {:array, :float}, default: []
 
-    # Raw customization label/value pairs (sent back to client in character list)
+    # Raw customization label/value pairs (what the look is made of)
     field :labels, {:array, :integer}, default: []
     field :values, {:array, :integer}, default: []
 

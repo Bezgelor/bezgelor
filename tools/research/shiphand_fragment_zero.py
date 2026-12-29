@@ -237,7 +237,7 @@ b.definition = definition(
            'early_kills': [4423, 4449, 4450, 4417, 4444]})
 
 # -- the encounters ---------------------------------------------------------------------------------------------------------
-# scale=1.0: retail damage on normal, not the dungeons' 0.08 (a bot-simulator stopgap, GitHub #169); the other shiphands keep 0.08.
+# scale=1.0: retail damage on normal, like the other shiphands (the dungeons' former 0.08 was a bot-simulator stopgap, GitHub #169).
 b.encounters = [
     K.boss('alpha', 'Prototype Alpha', 4423, ids(67526), 'prototype-alpha-278', 'prototype-alpha-278-veteran', level=6, scale=1.0,
            notes='One of the three Xenobyte prototypes of the Incubation Complex; any order (objectives 4423, 4449, 4450 are active together).'),

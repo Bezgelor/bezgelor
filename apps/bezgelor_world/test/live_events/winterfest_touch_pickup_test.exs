@@ -151,6 +151,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTouchPickupTest do
     Instance.activate_unit(zone, one, first.entity.guid, :plain)
     Instance.activate_unit(zone, two, first.entity.guid, :plain)
     Instance.activate_unit(zone, two, first.entity.guid, :cast)
+    # (the client's "Collect", which counts for a Singed Page: `ObjectiveRules.press_collectable?/1`)
+    Instance.loot(zone, one, {:loot_item, first.entity.guid})
     _ = Instance.info(zone)
 
     assert objective(zone, @plushies).count == 0, "a press counted"

@@ -252,6 +252,15 @@ def upgrade(root, previous):
         copy_stopped_world(source, world, upgrading=True)
         if (world / "disposable").exists() != (name == "disposable"):
             raise ValueError("Wrong world")
+        # 1.2.12 needs new dye, item and spell fields. Refresh the staged
+        # copy from the same client that populated this world, before migration.
+        data = world / "data"
+        if (data / "manifest.json").is_file() and not (data / "ItemColorSet.json").is_file():
+            folder = Path((world / "client.txt").read_text(encoding="utf8"))
+            client.check(folder)
+            client.extract(folder, world)
+            if not (data / "ItemColorSet.json").is_file():
+                raise ValueError("Incomplete item colour extraction")
         env = environment(world)
         with database(world, env, False):
             release("setup", env.copy())

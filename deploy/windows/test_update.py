@@ -53,19 +53,28 @@ class UpgradeTest(unittest.TestCase):
                 (source / "db/PG_VERSION").write_text("16")
                 (source / "data/.cache").mkdir(parents=True)
                 (source / "data/.cache/stale.etf").write_text("old")
-                (source / "data/manifest.json").write_text("keep")
+                (source / "data/manifest.json").write_text("old")
+                (source / "client.txt").write_text(str(previous / "Client64"))
             (previous / "disposable/disposable").touch()
+
+            def extract(folder, world):
+                self.assertEqual(folder, previous / "Client64")
+                self.assertEqual(world.parent, dest)
+                (world / "data/manifest.json").write_text("updated")
+                (world / "data/ItemColorSet.json").write_text("{}")
 
             def check(world):
                 self.assertFalse((world / "data/.cache").exists(), "stale cache copied")
-                self.assertEqual((world / "data/manifest.json").read_text(), "keep")
+                self.assertEqual((world / "data/manifest.json").read_text(), "updated")
                 return {}
 
-            with patch.object(worker, "environment", check), patch.object(worker, "database"), \
+            with patch.object(worker.client, "check"), patch.object(worker.client, "extract", extract), \
+                    patch.object(worker, "environment", check), patch.object(worker, "database"), \
                     patch.object(worker, "release") as release:
                 worker.upgrade(dest, previous)
                 self.assertEqual(release.call_count, 4)
             for name in ("personal", "disposable"):
+                self.assertEqual((previous / name / "data/manifest.json").read_text(), "old")
                 self.assertEqual((previous / name / "data/.cache/stale.etf").read_text(), "old")
 
     def test_copy_requires_stopped_compatible_database(self):
