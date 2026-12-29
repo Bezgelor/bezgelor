@@ -1251,10 +1251,10 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     state = log_in(state, character)
     guid = EntityId.player(character.id)
     now = System.monotonic_time(:millisecond)
-    active_resets = %{212 => now + 8_000}
+    active_resets = %{{212, 76_834} => now + 8_000}
 
     :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
-      put_in(zone.player_info[guid].caster.shared_cooldown_resets, Map.put(active_resets, 271, now - 1))
+      put_in(zone.player_info[guid].caster.shared_cooldown_resets, Map.put(active_resets, {271, 88_570}, now - 1))
     end)
 
     assert {:ok, _, state} =

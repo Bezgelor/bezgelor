@@ -832,24 +832,21 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       end
     end
 
-    test "the last surged shot's reset still covers a completed normal chain" do
+    test "a normal chain after a surged one starts its cooldown: its first tap takes the surged reset off" do
       unit = player(7, %{9 => 100.0})
       surged_taps = [{0, @surged_rapid_fire}, {1_000, 76_860}, {2_500, 76_877}]
       {caster, unit} = rapid_fire_chain(Caster.new(), unit, [47_439], surged_taps)
 
-      # The opening reset expires at 8 s, but the last surged shot refreshes
-      # it through 10.5 s. The normal chain closes between those times.
+      # The last surged shot holds cooldown 212 at zero through 10.5 s, and the normal chain closes before
+      # that. Its first tap (row 227674) removes spell group 708, the surged taps: both timers start (#3995).
       normal_taps = [{6_500, 51_392}, {7_500, 51_401}, {8_500, 51_420}]
       {normal, normal_unit} = rapid_fire_chain(caster, unit, [], normal_taps)
-      for auras <- [[], [47_439]] do
-        {_, actions} = Caster.cast(normal, @rapid_fire, %{normal_unit | auras: auras}, 9_250)
-        assert Enum.any?(actions, &match?({:schedule, _, _}, &1))
-      end
+      assert normal.cooldowns[51_392] == 13_500
+      assert normal.shared_cooldowns[@rapid_fire_group] == {51_392, 13_500}
+      {_, actions} = Caster.cast(normal, @rapid_fire, %{normal_unit | auras: []}, 9_750)
+      refute Enum.any?(actions, &match?({:schedule, _, _}, &1))
 
-      refute Map.has_key?(normal.cooldowns, 51_392)
-      refute Map.has_key?(normal.shared_cooldowns, @rapid_fire_group)
-
-      # At the last shot's exact expiry, a normal chain starts both timers.
+      # So does one that closes at the reset's end.
       late_taps = [{8_500, 51_392}, {9_500, 51_401}, {10_500, 51_420}]
       {late, _} = rapid_fire_chain(caster, unit, [], late_taps)
       assert late.cooldowns[51_392] == 15_500

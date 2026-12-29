@@ -651,7 +651,12 @@ Within each area the most gameplay-relevant entries come first.
   duration, not the accumulated result. Mode 1 uses the accumulated result.
   Both multiply in single precision. The server uses active self-applied
   auras for matching personal and shared cooldown starts. Finite shared-group
-  resets to zero keep a separate deadline so they can outlast a tap window.
+  resets to zero keep a separate deadline so they can outlast a tap window,
+  and end early only when a SpellForceRemove on the caster names their spell.
+  Surged Rapid Fire holds cooldown 212 at zero for 8 s (rows 227596 and
+  227598); the normal ability's first tap removes spell group 708 (rows
+  227672-227679 and 227628), which only the surged taps have, so a normal
+  chain always starts its 5 s, also right after a surged one (#3995).
   The server keeps mode 0 factors
   from 0 to 1 and negative mode 2 values as auras. This designed limit
   excludes set-to durations such as Technician that could extend a timer.
@@ -741,6 +746,20 @@ Within each area the most gameplay-relevant entries come first.
   only the packet models. Where: `spell/caster.ex`, see
   `docs/research/2026-10-10-spell-thresholds.md`. Status: designed, awaiting
   client check.
+- **A tap chain keeps its version when Spell Surge changes** (2026-12-29,
+  #3995): Rapid Fire and True Shot go on with the taps of the version, normal
+  or surged, that their first tap had. Only the first surged tap costs Spell
+  Power. Until then a switch opened a second chain beside the first. Basis:
+  dungeon fights from WildStar Logs, where the log names all Rapid Fire damage
+  alike, so a surged first tap is read from the drop in Spell Power, and Spell
+  Surge from its buff's events. With Surge switched on after one or two normal
+  taps, the next tap cost no Spell Power 16 times of 17. After a surged first
+  tap, runs of taps that cost none peak at 4 taps (247) and 8 (92: a surged and
+  a normal chain of Tier 8), and 9 occurs twice: one normal chain can follow a
+  surged one at once, then the cooldown holds. 147 of the 174 surged chains
+  that followed a run of 4 came within 4 s: the surged version has no cooldown.
+  True Shot was not looked up in the logs. Where: `spell/caster.ex`
+  `other_version_chain/4`. Status: derived.
 - **ChargeRelease:** the current stage fires when the release arrives, with no
   wait (2026-12-12). A 200 ms wait, called off by a press inside it, guarded
   against press/release pairs about 100 ms apart while a key was held; the

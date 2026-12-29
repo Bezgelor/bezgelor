@@ -416,7 +416,8 @@ defmodule BezgelorWorld.Spell.Caster do
           global_cooldowns: %{channel() => integer()},
           cooldowns: %{non_neg_integer() => integer()},
           shared_cooldowns: %{pos_integer() => {pos_integer(), integer()}},
-          shared_cooldown_resets: %{pos_integer() => integer()},
+          # {shared cooldown, the Spell4 that holds it at zero} => until
+          shared_cooldown_resets: %{{pos_integer(), pos_integer()} => integer()},
           pending: %{pos_integer() => map()},
           queued: %{channel() => request()},
           thresholds: %{non_neg_integer() => map()},
@@ -1318,7 +1319,7 @@ defmodule BezgelorWorld.Spell.Caster do
     do: {:ok, spell4, request, nil}
 
   defp threshold_step(caster, spell4, request, now) do
-    case Map.get(caster.thresholds, spell4.id) do
+    case Map.get(caster.thresholds, spell4.id) || other_version_chain(caster, spell4, request, now) do
       %{kind: :charge} ->
         {:ignore, spell4.id}
 
@@ -1330,8 +1331,8 @@ defmodule BezgelorWorld.Spell.Caster do
             tap =
               Map.merge(request, %{
                 spell4_id: next.id,
-                parent_spell4_id: spell4.id,
-                root_spell4_id: spell4.id
+                parent_spell4_id: open.spell4.id,
+                root_spell4_id: open.spell4.id
               })
 
             {:ok, next, tap, {:advance, open}}
@@ -1352,6 +1353,22 @@ defmodule BezgelorWorld.Spell.Caster do
         end
     end
   end
+
+  # A tap chain keeps the version its first tap had, normal or surged, when Spell Surge changes under it
+  # (GitHub #3995), as a held charge does (`check_held_charge/4`): the open window of the pressed ability's
+  # other version. A second chain opened beside the first let the first end without its cooldown.
+  defp other_version_chain(caster, spell4, %{spell4_base_id: _} = request, now) do
+    other = Map.get(request, :pressed_spell4_id) || mechanic_alternate_id(spell4)
+
+    with true <- user_initiated?(request),
+         %{kind: :tap, expires_at: expires_at} = open when expires_at > now <- Map.get(caster.thresholds, other) do
+      open
+    else
+      _ -> nil
+    end
+  end
+
+  defp other_version_chain(_caster, _spell4, _request, _now), do: nil
 
   defp thresholds(%{threshold_time: time} = spell4) when is_integer(time) and time > 0,
     do: Store.get_spell4_thresholds(spell4.id)
@@ -1658,7 +1675,7 @@ defmodule BezgelorWorld.Spell.Caster do
         do: Store.get_spell4_cooldown_ids(spell4.id),
         else: []
 
-    reset? = Enum.any?(groups, &active?(caster.shared_cooldown_resets[&1], now))
+    reset? = Enum.any?(caster.shared_cooldown_resets, fn {{group, _}, until} -> group in groups and active?(until, now) end)
     modifiers = if reset?, do: [], else: CooldownModifier.active_for(unit, spell4.id, now)
     personal = CooldownModifier.starting_time(cooldown, modifiers)
 
@@ -3061,6 +3078,8 @@ defmodule BezgelorWorld.Spell.Caster do
             _ -> false
           end)
 
+        caster = drop_removed_resets(caster, unit.guid, effect_actions)
+
         carried = Map.get(cast, :restore_cooldown_auras, %{})
         {caster, before_restore, cooldown_changes} =
           modify_cooldowns(caster, cooldown_mods, carried, now)
@@ -3068,7 +3087,7 @@ defmodule BezgelorWorld.Spell.Caster do
         caster =
           if cooldown_mods == [],
             do: caster,
-            else: remember_shared_cooldown_resets(caster, unit.guid, targets, now)
+            else: remember_shared_cooldown_resets(caster, unit.guid, spell4.id, targets, now)
 
         # ActivateSpellCooldown effects start one of the caster's abilities' cooldowns.
         {activated, effect_actions} = Enum.split_with(effect_actions, &match?({:activate_cooldown, _}, &1))
@@ -4106,10 +4125,29 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
-  # Finite ModifySpellCooldown resets to zero belong to the caster, not the
-  # tap window. Keep the longest surviving reset when their lifetimes overlap.
-  defp remember_shared_cooldown_resets(caster, guid, targets, now) do
-    active = Map.filter(caster.shared_cooldown_resets, fn {_group, until} -> until > now end)
+  # A SpellForceRemove on the caster ends the resets of the spells it names, as it ends their auras:
+  # Rapid Fire's normal first tap (rows 227672-227679) takes the surged taps off, so the chain it opens
+  # starts its cooldown (GitHub #3995).
+  defp drop_removed_resets(%{shared_cooldown_resets: resets} = caster, _guid, _actions) when resets == %{}, do: caster
+
+  defp drop_removed_resets(caster, guid, actions) do
+    resets =
+      for {:remove_auras, ^guid, {kind, _} = selector, _reason, _opts} when kind in [:spell_group, :spell4, :spell4_base] <-
+            actions,
+          reduce: caster.shared_cooldown_resets do
+        resets ->
+          named? = BezgelorWorld.Spell.Auras.selector(selector)
+          Map.reject(resets, fn {{_group, spell4_id}, _until} -> named?.(%{spell4_id: spell4_id}) end)
+      end
+
+    %{caster | shared_cooldown_resets: resets}
+  end
+
+  # Finite ModifySpellCooldown resets to zero belong to the caster, not the tap window: they last their
+  # own time, or until a spell takes theirs off (`drop_removed_resets/3`). Keep the longest surviving
+  # reset when their lifetimes overlap.
+  defp remember_shared_cooldown_resets(caster, guid, spell4_id, targets, now) do
+    active = Map.filter(caster.shared_cooldown_resets, fn {_key, until} -> until > now end)
 
     resets =
       for %{unit: %{guid: ^guid}, effects: effects} <- targets,
@@ -4118,7 +4156,7 @@ defmodule BezgelorWorld.Spell.Caster do
           reduce: active do
         resets ->
           until = now + duration
-          Map.update(resets, group, until, &max(&1, until))
+          Map.update(resets, {group, spell4_id}, until, &max(&1, until))
       end
 
     %{caster | shared_cooldown_resets: resets}
