@@ -10878,6 +10878,9 @@ defmodule BezgelorWorld.Zone.Instance do
         )
       )
       |> Pets.dismiss_all(guid)
+      # What reads Kinetic Energy (Augmented Blade's cutoff) checks again on the first resource step after the
+      # revival: the dead cast nothing.
+      |> change_player_resources(guid, &PlayerResources.empty_kinetic(&1, guid))
 
     send_packet_to_players(state, %ServerEntityDeathState{
       unit_id: guid,
@@ -11715,8 +11718,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The dead do not drain; the resource step arms it again after the revival.
-  defp kinetic_step(state, guid, %{ghost: nil} = info, now) do
+  defp kinetic_step(state, guid, info, now) do
     {info, outbound} = PlayerResources.drain_kinetic(info, guid, now)
     deliver(state, guid, outbound)
     state = put_in(state.player_info[guid], info)
@@ -11724,8 +11726,6 @@ defmodule BezgelorWorld.Zone.Instance do
     state = if outbound == [], do: state, else: check_builder_watchers(state, guid, info)
     arm_kinetic_step(state, guid, now)
   end
-
-  defp kinetic_step(state, _guid, _info, _now), do: state
 
   # Focus, Suit Power, Spell Power and Dash refill, Volatility and Psi Points drain out of
   # combat (every @resource_ticks ticks, 500 ms). Endurance (`regenerate_endurance/1`) and Kinetic

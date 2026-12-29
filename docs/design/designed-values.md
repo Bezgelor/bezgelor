@@ -6304,16 +6304,19 @@ table or NF data has drop rates) and **to tune**.
   `initial/2`, `regen/6`, `actuator_max/2`. Status: designed, to tune.
 - **Kinetic Energy drains in and out of combat** (a community contribution; 2026-12-29, GitHub #4163, #3180):
   1.5 s after the Warrior's last gain, 40 every 250 ms while at 800 or more and 30 below, times
-  UnitProperty2 117. A gain at the maximum starts the 1.5 s again, spending does not, and a builder that is
+  UnitProperty2 117. A gain at the maximum starts the 1.5 s again, and a builder that is
   deflected still gives its energy. Under Overdrive nothing drains, and when it ends the drain goes on with its
   next step. Each step is its own stat update, on a timer of the zone that only a Warrior with Kinetic Energy
   has. Basis: retail combat logs, which give a Warrior's Kinetic Energy with every event
   ([research note](../research/2026-12-29-kinetic-energy-decay.md)); that it decays, and not during Overdrive,
   is also the client's text. A player's report confirms the 1.5 s, the restart by every gain and 30 every 0.25 s; the
   player does not know whether it was faster at 800 or more, so the 40 there rests on the logs alone.
-  Ours: the dead do not drain, and the time they were dead is taken off on revival. Where:
-  `zone/player_resources.ex` `drain_kinetic/3`, `zone/instance.ex` `kinetic_step/4`. Status: reference (the
-  death rule: designed).
+  Death empties it (the logs again: 0 in every reading later than 70 ms after a death); a hold that keeps the
+  player alive (DelayDeath) does not. Ours: it is still 0 after a revival quicker than the 9.25 s that 1000 takes to
+  drain (inferred: the logs show no such revival with energy at the death that would not have drained by then), and
+  a loss that is not the drain, such as Augmented Blade's, does not start the 1.5 s again and adds to the drain (the
+  logs do not settle it). Where: `zone/player_resources.ex` `drain_kinetic/3`, `empty_kinetic/2`,
+  `zone/instance.ex` `kinetic_step/4`, `player_died/3`. Status: reference (the two rules named as ours: designed).
 - **Resource decay out of combat:** Volatility (Engineer) and Psi Points
   (Esper) drain at 10% of their maximum per second
   once the player has been out of combat (and without gaining any) for 3 s.

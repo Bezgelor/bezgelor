@@ -25,13 +25,31 @@ defmodule BezgelorWorld.Zone.KineticEnergyDrainZoneTest do
     {:ok, zone: zone, world_id: world_id}
   end
 
-  defp warrior(ctx, id, opts \\ []),
-    do:
+  defp warrior(ctx, id, opts \\ []) do
+    guid =
       enter_player(
         ctx.zone,
         id,
         [class: @warrior, level: 50, position: @pos, health: 1_000_000] ++ opts
       )
+
+    settle(ctx)
+    guid
+  end
+
+  # A new zone's first ticks can take seconds on a busy machine, and a step is late when the zone is: wait until it
+  # answers at once for half a second.
+  defp settle(ctx, calm \\ 0, tries \\ 300)
+  defp settle(_ctx, 5, _tries), do: :ok
+  defp settle(_ctx, _calm, 0), do: flunk("the zone never settled")
+
+  defp settle(ctx, calm, tries) do
+    asked = now()
+    zone_state(ctx.zone)
+    calm = if now() - asked < 60, do: calm + 1, else: 0
+    Process.sleep(100)
+    settle(ctx, calm, tries - 1)
+  end
 
   defp now, do: System.monotonic_time(:millisecond)
   defp info(ctx, player), do: zone_state(ctx.zone).player_info[player]
@@ -115,13 +133,23 @@ defmodule BezgelorWorld.Zone.KineticEnergyDrainZoneTest do
 
     :ok = Instance.update_creature(ctx.zone, creature, &Map.put(&1, :auto_attack, false))
     Instance.set_target(ctx.zone, player, creature)
-    flush_sent()
-    change(ctx, player, 1_000)
-    assert [{_, 1000.0}] = values(2, 1)
-    first = info(ctx, player).kinetic_gain_at
 
-    Process.sleep(700)
+    # Once before the clock matters: the first cast of a spell is the slow one. Then its follow-up hits are over.
     cast(ctx.zone, player, @relentless_strikes, creature, 1)
+    eventually(fn -> (info(ctx, player).vitals[@kinetic] || 0) > 0 end, 30_000)
+    Process.sleep(1_500)
+    settle(ctx)
+
+    change(ctx, player, 1_000)
+
+    first =
+      eventually(fn ->
+        info(ctx, player).vitals[@kinetic] == 1_000.0 and info(ctx, player).kinetic_gain_at
+      end)
+
+    flush_sent()
+    Process.sleep(50)
+    cast(ctx.zone, player, @relentless_strikes, creature, 2)
 
     gain_at =
       eventually(
@@ -177,19 +205,33 @@ defmodule BezgelorWorld.Zone.KineticEnergyDrainZoneTest do
     refute is_map_key(info(ctx, player), :kinetic_step)
   end
 
-  test "the dead do not drain; the steps they missed come at once on revival", ctx do
+  test "death empties it, the client is told, and the step that was armed does nothing", ctx do
     player = warrior(ctx, 5)
     change(ctx, player, 1_000)
     eventually(fn -> is_map_key(info(ctx, player), :kinetic_step) end)
-    assert {:ok, :killed} = Instance.death_admin(ctx.zone, player, :kill)
-    assert info(ctx, player).vitals[@kinetic] == 1_000.0
-    Process.sleep(2_600)
-    assert info(ctx, player).ghost
-    assert info(ctx, player).vitals[@kinetic] == 1_000.0
-
     flush_sent()
+    assert {:ok, :killed} = Instance.death_admin(ctx.zone, player, :kill)
+    assert [{_, +0.0}] = values(5, 1, 500)
+    refute is_map_key(info(ctx, player), :kinetic_step)
+
+    # Past the time the armed step was due, and through the revival.
+    Process.sleep(1_800)
     Instance.resurrect(ctx.zone, player, 1)
-    [{_, energy}] = values(5, 1)
-    assert energy <= 840.0
+    eventually(fn -> info(ctx, player).ghost == nil end)
+    assert info(ctx, player).vitals[@kinetic] == 0.0
+
+    # A gain after it drains as any other.
+    change(ctx, player, 100)
+    assert [{_, 100.0}] = values(5, 1)
+    assert_steps(values(5, 2), info(ctx, player).kinetic_gain_at, [70.0, 40.0])
+  end
+
+  test "death leaves another class's resource as it was", ctx do
+    esper = enter_player(ctx.zone, 6, class: @esper, level: 50, position: @pos)
+    change(ctx, esper, 5)
+    eventually(fn -> info(ctx, esper).vitals[@kinetic] == 5.0 end)
+    assert {:ok, :killed} = Instance.death_admin(ctx.zone, esper, :kill)
+    assert info(ctx, esper).ghost
+    assert info(ctx, esper).vitals[@kinetic] == 5.0
   end
 end

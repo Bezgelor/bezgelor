@@ -195,6 +195,21 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     modify_vital(info, guid, @builder, left - current, nil, properties)
   end
 
+  @doc """
+  A Warrior died: its Kinetic Energy is gone and its next drain step is off (the armed `:kinetic_step` message finds
+  no mark and does nothing). Retail logs: docs/research/2026-12-29-kinetic-energy-decay.md.
+  """
+  @spec empty_kinetic(map(), non_neg_integer()) :: {map(), outbound()}
+  def empty_kinetic(info, guid) do
+    if player_class(info) == @warrior do
+      info
+      |> Map.drop([:kinetic_step, :kinetic_gain_at, :kinetic_drain_at])
+      |> modify_vital(guid, @builder, -Map.get(info.vitals, @builder, 0.0), @warrior)
+    else
+      {info, []}
+    end
+  end
+
   defp decay_prevented?(info),
     do: info |> Map.get(:auras, %{}) |> Map.values() |> Enum.any?(&(Map.get(&1, :spell4_id) in @no_decay_auras))
 

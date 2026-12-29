@@ -67,6 +67,16 @@ defmodule BezgelorWorld.Spell.AugmentedBladeCutoffTest do
     eventually(fn -> @blade_on not in spells(zone, player) end, 2_000)
   end
 
+  test "a Warrior who dies with it on wakes without energy, and it turns itself off" do
+    {zone, player} = warrior_with_rage()
+    assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+    assert zone_state(zone).player_info[player].vitals[@kinetic_energy] == 0
+    Instance.resurrect(zone, player, 1)
+    eventually(fn -> zone_state(zone).player_info[player].ghost == nil end)
+    eventually(fn -> @blade_on not in spells(zone, player) end, 2_000)
+    eventually(fn -> count(zone, player) == 0 end, 5_000)
+  end
+
   test "Overdrive allows zero energy and the cutoff still runs when Overdrive expires at zero" do
     {zone, player} = warrior_with_rage()
     starting_count = count(zone, player)
