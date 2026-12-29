@@ -831,6 +831,21 @@ OTHER_WAY = {
 }
 # "Use the De-Toothing Beam on the Larallen Slanks" (The Tooth that Bites Last 6583): the text names the tool.
 NAMED_TOOL = {10479}
+# One spell by hand whose rule of the seventh kind only just misses it (the ninth rule): "Finding Frozen Fuzzies"
+# (5367, QuestObjective 7854) Spell4 29633 "Whitevale - 2 - Q5367 - Chua Thawing Laser" (4 s, 10 m): the only
+# spell tagged with the quest, its rule fails only because of the caster's look (effect 112). The unit is used
+# up (Creature2 flags bit 0 is set on all four, so no `spends_unit: false`). The reason is in the hand entry below.
+BY_HAND = {
+    7854: {
+        'quest_id': 5367,
+        'objective_id': 7854,
+        'spell4_id': 29633,
+        'provenance': 'derived',
+        'basis': 'Spell4 29633 is tagged Q5367, has a player tooltip, is granted by no table and sends RavelSignals and gives the caster a look (effect 112), which is why the rule does not take it; its cast group holds the creatures of ActivateEntity objective 7854, all with Creature2 flags bit 0 and two of them (22764, 22765) also with the click spell 28305; taken in by hand',
+        'radius': 10.0,
+        'radius_basis': 'Spell4 29633 targetMaxRange',
+    },
+}
 # A quest tag anywhere in a description, in either case: "dominion water spout - q7081 - hcon" (the eleventh rule).
 QUEST_TAG_ANY_CASE = re.compile(QUEST_TAG_ANY.pattern, re.IGNORECASE)
 
@@ -1137,6 +1152,8 @@ def build(db):
                                                    groups, creatures, with_activate,
                                                    conditions)
                      if a['objective_id'] not in linked)
+    linked = {a['objective_id'] for a in abilities}
+    abilities.extend(v for k, v in sorted(BY_HAND.items()) if k not in linked)
     for a in abilities:
         if wants_dead_target(spells[a['spell4_id']], conditions):
             a['dead_target'] = True

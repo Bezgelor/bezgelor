@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.KingPlushTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Script.{HeldHazards, Registry}
   alias BezgelorWorld.Scripts.{KingPlush, WorldBoss}
 
   @boss 71_731
@@ -30,7 +30,8 @@ defmodule BezgelorWorld.Script.KingPlushTest do
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [82_467, 82_456, 82_568, 82_499]
     assert [%{spell4_id: 82_456, hazard: %{creature: @hazard, linger_ms: 3_000}, burst: %{count: 3, every_ms: 5_000}}] = Enum.filter(boss.encounter.abilities, & &1.hazard)
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    # 1.0 in its document, lower while it is held
+    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
     assert [{KingPlush, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
     assert Enum.any?(Registry.lookup(:map, 51), &match?({WorldBoss, %{slug: @slug}}, &1))
     assert BezgelorData.Instances.world_bosses() |> Enum.find(&(&1["slug"] == @slug)) |> get_in(["encounters", Access.at(0), "adds"]) == []
@@ -109,11 +110,10 @@ defmodule BezgelorWorld.Script.KingPlushTest do
 
   defp index_of(boss, spell), do: Enum.find_index(boss.encounter.abilities, &(&1.spell4_id == spell))
 
-  test "summon, arrival at his anchor at level 50 with the delayed-proxy opt-in, the kill completes event 847" do
+  test "summon, arrival at his anchor at level 50, the kill completes event 847" do
     {zone, _boss, guid, [p1]} = fight([{6.0, 0.0}])
     assert %{847 => %{status: :active}} = public_events(zone)
     assert Instance.get_creature(zone, guid).entity.level == 50
-    assert Instance.get_creature(zone, guid).script_flags.delay_proxies
     states = Map.new(public_events(zone)[847].objective_states, &{&1.id, &1.status})
     assert states[4991] == :active
     assert states[5029] in [:active, :succeeded]

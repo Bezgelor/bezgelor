@@ -7,7 +7,7 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
   """
   use ExUnit.Case
 
-  alias BezgelorData.Store
+  alias BezgelorData.{IdleWander, Store}
 
   @farside 1421
   @star_comm_basin 2979
@@ -179,6 +179,11 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert rooms == %{west: 11, middle: 4, east: 5}
     assert Enum.frequencies_by(lab, & &1.creature_id) == %{a => 7, b => 4, aurin => 4, c => 5}
 
+    # Those in the corners of the middle room keep their place in the recording (8:58 to 13:26): none has a walk.
+    for %{creature_id: id, position: [x, y, z]} <- lab, x > -28_800 and x < -28_640 do
+      assert IdleWander.get(@northern_wastes, id, {x, y, z}) == nil, "#{id} walks from #{x}, #{z}"
+    end
+
     aurins = Enum.filter(lab, &(&1.creature_id == aurin))
     assert Enum.uniq(for s <- aurins, do: {s.faction1, s.faction2}) == [{1067, 1067}]
     {:ok, looks} = Store.get(:creature_display_groups, 28_305)
@@ -228,6 +233,15 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
 
     assert places == [%{watcher => 3}, %{watcher => 3}, %{watcher => 2, enhancer => 1}]
     assert {length(of.(guardian)), length(of.(watcher)), length(of.(enhancer))} == {17, 15, 10}
+
+    # All in the middle room keep their place in the recording but two Guardians: nobody else has a walk.
+    middle = for %{position: [x, _y, _z]} = r <- robots, x > -28_800 and x < -28_640, do: r
+    assert length(middle) == 8 + 4 + 9
+
+    for %{creature_id: id, position: [x, y, z]} <- middle,
+        {round(x), round(z)} not in [{-28_747, -29_576}, {-28_675, -29_590}] do
+      assert IdleWander.get(@northern_wastes, id, {x, y, z}) == nil, "#{id} walks from #{x}, #{z}"
+    end
 
     # Its room is WorldLocation2 26569 (radius 50 m), and it is one of a kind.
     assert [%{position: [x, _y, z]}] =

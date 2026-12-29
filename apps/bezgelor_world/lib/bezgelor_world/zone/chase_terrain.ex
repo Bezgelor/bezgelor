@@ -1,9 +1,9 @@
 defmodule BezgelorWorld.Zone.ChaseTerrain do
   @moduledoc """
   The points of a chase leg over rising ground (`BezgelorWorld.Zone.CreatureCombat`). A leg is a
-  straight line, which runs inside a hill between its ends; with `config :bezgelor_world,
-  :creature_chase_terrain, true` (env CREATURE_CHASE_TERRAIN, default off) the line is sampled
-  against the terrain (`BezgelorData.Terrain`) and lifted onto it where the ground is higher.
+  straight line, which runs inside a hill between its ends, so the line is sampled against the
+  terrain (`BezgelorData.Terrain`) and lifted onto it where the ground is higher. On a map with no
+  terrain file it stays straight.
 
   The terrain knows no caves, bridges or buildings, so the line is only changed where it plainly
   describes the ground the units are on: the creature stands on it, and so does its target (a
@@ -35,10 +35,6 @@ defmodule BezgelorWorld.Zone.ChaseTerrain do
   @doc "The most points `path/4` answers: the two ends and those between."
   @spec max_points() :: pos_integer()
   def max_points, do: @max_inner + 2
-
-  @doc "Is terrain following on?"
-  @spec on?() :: boolean()
-  def on?, do: Application.get_env(:bezgelor_world, :creature_chase_terrain, false) == true
 
   @doc """
   The points of the leg from `from` to `to` in world `world_id`, chasing a unit at `target`:

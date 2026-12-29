@@ -49,6 +49,9 @@ defmodule BezgelorWorld.TestClient do
   `record: path` writes the session to `path` as JSON lines (`BezgelorWorld.WireRecording`,
   replayed by `BezgelorWorld.WireReplay`), with `scenario:` as the header's description.
   Nothing is recorded without it.
+
+  `oracle: false` checks no packet with the client oracle, the ServerHello neither: on a busy machine
+  its answer can take longer than the server waits for a client to log in (15 s).
   """
   @spec connect(non_neg_integer(), keyword()) :: t()
   def connect(port, opts \\ []) do
@@ -63,7 +66,7 @@ defmodule BezgelorWorld.TestClient do
     client = %__MODULE__{
       socket: socket,
       crypt: PacketCrypt.new(PacketCrypt.key_from_auth_build()),
-      oracle?: ClientOracle.available?(),
+      oracle?: Keyword.get(opts, :oracle, true) and ClientOracle.available?(),
       recorder: recorder
     }
 

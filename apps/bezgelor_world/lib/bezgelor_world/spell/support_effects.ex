@@ -40,6 +40,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       the group; Mordechai's Treasure Hunter; the vending machines' drinks). The other two
       (72378, 74652) carry data whose meaning is not known, and do nothing. Designed
       (docs/design/designed-values.md, "CooldownReset").
+    * ActivateSpellCooldown (146) on the caster: `{:activate_cooldown, base}` for the caster to start the
+      cooldown of its ability `base`. One row has the type, 231973 of "Fusion Probe - Remove Fluff" (88590):
+      dataBits00 0 and dataBits01 63410, the selector (Spell4Base) and the ability that the first press's
+      ModifySpellCooldown row 231891 names as it cuts that cooldown to 1 s for the second press. dataBits02 (1)
+      is not read. Derived from the name and those two rows (docs/design/designed-values.md, Fusion Probe).
     * Fluff (17): nothing, but listed in ServerSpellGo like NexusForever's
       empty Fluff handler (the client plays its visuals).
     * RavelSignal (81): nothing, listed in ServerSpellGo for the client. The client has a
@@ -100,6 +105,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_absorption 0x1D
   @effect_modify_spell_cooldown 0x49
   @effect_cooldown_reset 0x6C
+  @effect_activate_spell_cooldown 0x92
   # (a ModifySpellCooldown selector no row uses: it matches every cooldown, `CooldownModifier.matches?/3`)
   @every_cooldown -1
   @effect_proxy_random_exclusive 0x60
@@ -125,6 +131,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       @effect_absorption,
       @effect_modify_spell_cooldown,
       @effect_cooldown_reset,
+      @effect_activate_spell_cooldown,
       @effect_proxy_random_exclusive,
       @effect_heal_shields,
       @effect_modify_ability_charges,
@@ -511,6 +518,22 @@ defmodule BezgelorWorld.Spell.SupportEffects do
         end
 
       {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ changes, proxies}
+    else
+      acc
+    end
+  end
+
+  # ActivateSpellCooldown: the cooldown of the caster's ability dataBits01 starts (selector 0, a Spell4Base, as
+  # `CooldownModifier`'s). A row with another selector or on another unit is not read: there is none.
+  def apply(@effect_activate_spell_cooldown, effect, effect_id, t, index, _spell4, caster_unit, _opts, acc) do
+    base = Map.get(effect, :dataBits01) || 0
+
+    if t.unit.guid == caster_unit.guid and (Map.get(effect, :dataBits00) || 0) == 0 and base > 0 do
+      {targets, actions, proxies} = acc
+      info = %{entry: effect, effect_unique_id: effect_id}
+
+      {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ [{:activate_cooldown, base}],
+       proxies}
     else
       acc
     end
@@ -928,8 +951,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @doc "Check periodic shield and absorb eligibility without adding player resources to creatures."
   @spec resource_healable?(map(), map()) :: boolean()
   def resource_healable?(target, caster) do
-    # Creatures have no absorb pool or restorable shield. Preserve existing
-    # creature-cast encounter auras, which do not grant creature resources.
+    # Creatures have no absorb pool, and a player's periodic shield heal is not
+    # given to one. Preserve existing creature-cast encounter auras.
     (Map.get(caster, :type) != :player or Map.get(target, :type) == :player) and
       healable?(target, caster)
   end
