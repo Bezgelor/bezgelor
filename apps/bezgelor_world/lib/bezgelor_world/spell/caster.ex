@@ -3013,6 +3013,18 @@ defmodule BezgelorWorld.Spell.Caster do
             caster
           end
 
+        # Pulse Blast and Mortar Strike visit their overlapping areas strongest first.
+        # Count a selected foe even on a deflect. The remaining slots and targets
+        # travel with this cast only, as for Projected Spirit below.
+        caster =
+          if not last? and Map.get(unit, :type) == :player and
+               Map.get(spell4, :base_spell_id) in [22_522, 25_653] do
+            hit = for %{flags: @target_telegraph, unit: %{guid: id}} <- targets, do: id
+            update_in(caster.pending[cast_id], &Map.update(&1, :reached, hit, fn before -> before ++ hit end))
+          else
+            caster
+          end
+
         # A line that takes each unit once keeps whom it has cast its spell at (`@once_per_cast_lines`).
         caster =
           if once_per_cast_line?(spell4) and not last? do
@@ -6599,6 +6611,15 @@ defmodule BezgelorWorld.Spell.Caster do
         else: Enum.uniq_by(telegraphed, fn {_t, guid, _target} -> guid end)
 
     telegraphed = Enum.map(telegraphed, fn {_t, _guid, target} -> target end)
+    # Mortar Strike takes its primary in the centre, separately from the four
+    # area slots. Its Tier 8 outer-ring proxy also names the primary role.
+    {primary, telegraphed} =
+      if Map.get(cast.spell4, :base_spell_id) == 25_653 and Map.get(unit, :type) == :player do
+        {if(phase == 0, do: primary, else: []), Enum.reject(telegraphed, &(&1.unit.guid == cast.target_id))}
+      else
+        {primary, telegraphed}
+      end
+
     in_hit_areas = MapSet.new(telegraphed, & &1.unit.guid)
 
     # An area spell takes at most its AoE target count of the units in its hit areas (Mending

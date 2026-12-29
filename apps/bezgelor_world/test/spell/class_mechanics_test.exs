@@ -266,7 +266,7 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
     # proxies its damage spell, itself multiphase (phases 0-3, damage in 1-3).
     @pulse_blast 26468
 
-    test "Pulse Blast: ServerSpellGo phases 0 and 1, ServerSpellFinish, damage in the damage spell's phases 1-3" do
+    test "Pulse Blast: all phases go, but a foe in all three lanes takes only the centre hit" do
       target = creature(1, ahead(5.0))
 
       {_c, _unit, timed} =
@@ -279,15 +279,24 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       # the single execution, -1, of the Volatility spell).
       assert Enum.reject(go_phases(timed), &(&1 == -1)) == [0, 1, 0, 1, 2, 3]
       assert count(timed, :server_spell_finish) == 2
-      # Three damage rows (79090, 79092, 79093), one per phase 1-3, each hitting
-      # the target once per telegraph it stands in (NexusForever selects a unit
-      # once per telegraph): the same count in every phase, smaller each time.
-      damage = for {t, {:damage, _, amount, _}} <- timed, do: {t, amount}
-      per_phase = damage |> Enum.group_by(&elem(&1, 0), &elem(&1, 1)) |> Enum.sort() |> Enum.map(&elem(&1, 1))
-      assert length(per_phase) == 3
-      assert per_phase |> Enum.map(&length/1) |> Enum.uniq() |> length() == 1
-      [first, second, third] = Enum.map(per_phase, &hd/1)
-      assert first > second and second > third
+      # All three lanes contain this foe. Only the strongest row (79090) hits it.
+      assert [amount] = for {_, {:damage, _, amount, _}} <- timed, do: amount
+      assert amount > 0
+    end
+
+    test "Mortar Strike takes each foe once, including one across the two rings" do
+      primary = creature(1, ahead(5.0))
+      boundary = creature(2, ahead(8.0))
+      outer = creature(3, ahead(10.0))
+      request = %{spell4_id: 41_457, target_id: primary.guid, user_initiated: false}
+
+      {_, _, timed} =
+        run(Caster.new(), request, player(2, %{}), 0, world([primary, boundary, outer]))
+
+      hits = for {_, {:damage, guid, amount, _}} <- timed, do: {guid, amount}
+      assert [{first, centre}, {second, centre}, {third, rim}] = Enum.sort(hits)
+      assert [first, second, third] == [primary.guid, boundary.guid, outer.guid]
+      assert centre > rim and rim > 0
     end
 
     test "Pulse Blast builds 15 Volatility in combat (Spell.DesignedLinks: 42148, InCombat)" do

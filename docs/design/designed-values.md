@@ -30910,3 +30910,12 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+### Engineer: overlapping Pulse Blast and Mortar Strike areas
+
+Derived from texts 376222 and 363819 and the areas in phase order (213/217/218 and 2865/2867):
+use the first, strongest area that takes a foe, with one target budget across phases. Mortar Strike's
+primary is separate. In retail fights, grouping positive direct damage by fight, source, spell, target
+and instance over 100 ms, excluding ticks and Multi-Hits, all 1,143 Pulse Blast groups were singles.
+So were all 2,952 Mortar Strike groups with a target instance or over 500,000 maximum health. Smaller
+foes without instance ids are ambiguous. The logs do not label lanes or establish the target budget.
