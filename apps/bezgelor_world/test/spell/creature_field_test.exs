@@ -176,8 +176,67 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
     Process.sleep(2_500)
     assert health(ctx, player) == left_with
 
+    # (it lies where its circle was shown)
     move(ctx.zone, player, at(6.0))
     eventually(fn -> ticks?(ctx, player, @swarm) end, 1_000)
+  end
+
+  test "a field whose target has left its circle takes nothing of them, and its creature turns again", ctx do
+    player = enter(ctx, 23_052, 2.0)
+    held = System.monotonic_time(:millisecond) + 60_000
+    :ok = Instance.update_creature(ctx.zone, ctx.foe, &Map.put(&1, :facing_release_at, held))
+
+    lays(ctx, @bile, player, %{own_ability: true, target_position: at(15.0)})
+    eventually(fn -> lies?(ctx) end)
+    eventually(fn -> Map.get(creature(ctx.zone, ctx.foe), :facing_release_at) != held end, 1_000)
+    Process.sleep(1_300)
+    refute ticks?(ctx, player, @bile)
+    assert health(ctx, player) == @health
+  end
+
+  test "two fields of one spell hurt once, and who leaves the later one is still in the earlier one", ctx do
+    player = enter(ctx, 23_053, 2.0)
+    other = enter(ctx, 23_054, 6.0)
+    casts = fn -> for a <- ticks(ctx, player, @bile), do: a.cast_id end
+
+    lays(ctx, @bile, player)
+    eventually(fn -> casts.() != [] end)
+    [first] = casts.()
+
+    # (4 m circles round 2 m and 6 m: the player stands in both)
+    lays(ctx, @bile, other)
+    eventually(fn -> match?([cast] when cast != first, casts.()) end, 2_000)
+    [second] = casts.()
+
+    # They do not take the player from each other.
+    seen =
+      for _ <- 1..12 do
+        Process.sleep(100)
+        casts.()
+      end
+
+    assert Enum.uniq(seen) == [[second]]
+
+    move(ctx.zone, player, at(-1.5))
+    eventually(fn -> casts.() == [first] end, 1_500, "it stood in the earlier field for nothing")
+    move(ctx.zone, player, at(-20.0))
+    eventually(fn -> casts.() == [] end, 1_000)
+  end
+
+  test "nobody walks into the field of a creature that is hidden from them", ctx do
+    first = enter(ctx, 23_055, 2.0)
+    blind = enter(ctx, 23_056, 20.0)
+
+    :sys.replace_state(
+      zone_pid(ctx.zone),
+      &put_in(&1.player_info[blind][:hidden_units], MapSet.new([ctx.foe]))
+    )
+
+    lays(ctx, @bile, first)
+    eventually(fn -> ticks?(ctx, first, @bile) end)
+    move(ctx.zone, blind, at(2.0))
+    Process.sleep(700)
+    refute ticks?(ctx, blind, @bile)
   end
 
   test "nobody walks into a field their client was not sent, or from a taxi's seat", ctx do

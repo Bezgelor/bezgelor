@@ -563,8 +563,9 @@ defmodule BezgelorWorld.Spell.Caster do
   units (`BezgelorWorld.Spell.Unit` maps) and `unit.(guid)` one unit or nil.
   `units_near_where.(position, radius, keep?)`, when given, is `units_near` filtered by
   `keep?`, which reads only a unit's `guid`, `position`, `hit_radius`, `field_unit?` and, by
-  `Unit.shown_to_caster?/2`, `spawn_def`. `in_view.(position)` names the players on their own feet that have a creature
-  standing there in view, a `MapSet` of guids.
+  `Unit.shown_to_caster?/2`, `spawn_def`. `in_view.(guid, position)` names the players on their own feet that have that
+  creature, standing there, in view, a `MapSet` of guids. `aura_casts.(guid, spell4_id)` lists the casts the unit's auras of
+  a spell come from.
   `random` (C# `Random.Next` semantics) and `effect_id` let tests fix the
   damage rolls and effect ids.
   """
@@ -573,7 +574,8 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:units_near_where) => (tuple(), float(), (map() -> boolean()) -> [map()]),
           optional(:nearest_where) => (tuple(), float(), (map() -> boolean()) -> map() | nil),
           optional(:unit) => (non_neg_integer() -> map() | nil),
-          optional(:in_view) => (tuple() -> MapSet.t(non_neg_integer())),
+          optional(:in_view) => (non_neg_integer(), tuple() -> MapSet.t(non_neg_integer())),
+          optional(:aura_casts) => (non_neg_integer(), non_neg_integer() -> [non_neg_integer() | nil]),
           optional(:footing) => (non_neg_integer() -> :ground | :air | :carried | :swimming),
           optional(:random) => (integer(), integer() -> integer()),
           optional(:effect_id) => (-> non_neg_integer())
@@ -1919,16 +1921,23 @@ defmodule BezgelorWorld.Spell.Caster do
   defp ground_harm?(%{own_ability: true, spell4: spell4}), do: GroundField.field?(spell4)
   defp ground_harm?(_cast), do: false
 
-  # Everyone the press took is looked at, also its target who stood outside (a row with targetFlags 0x6 takes both). The
-  # client shows the field to who had its creature in view when it was laid, and as long as they do.
+  # Whoever it took is looked at, but for a target who had left its circle (`outside?/2`). The client shows the field to who
+  # had its creature in view when it was laid, and as long as they do.
   defp harmful_field(field, targets, unit, world) do
-    inside = for t <- targets, t.unit.guid != unit.guid, not FieldUnit.field_unit?(t.unit), uniq: true, do: t.unit.guid
+    inside =
+      for t <- targets,
+          t.unit.guid != unit.guid,
+          not FieldUnit.field_unit?(t.unit),
+          not Map.get(t, :outside, false),
+          uniq: true,
+          do: t.unit.guid
+
     Map.merge(field, %{inside: inside, shown: in_view(world, unit)})
   end
 
   defp in_view(world, unit) do
     case Map.get(world, :in_view) do
-      in_view when is_function(in_view, 1) -> in_view.(unit.position)
+      in_view when is_function(in_view, 2) -> in_view.(unit.guid, unit.position)
       _ -> :all
     end
   end
@@ -1969,6 +1978,39 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp takes_in?(_field, _guid, _unit, _world), do: true
 
+  # Two fields of one spell share one aura on a unit: the later one's takes the earlier one's off (`Auras`), so nobody takes
+  # both. Who still stands in this field once the other's is gone is taken in again; not who lost the aura in another way
+  # (a cleanse).
+  defp taken_back(%{shown: _, cast: cast, inside: inside} = field, cast_id, world) do
+    held =
+      case Map.get(world, :aura_casts) do
+        casts when is_function(casts, 2) -> Map.new(inside, &{&1, casts.(&1, cast.spell4.id)})
+        _ -> %{}
+      end
+
+    back = for guid <- Map.get(field, :yielded, []), held[guid] == [], do: guid
+    yielded = for {guid, [_ | _] = casts} <- held, cast_id not in casts, do: guid
+    field |> Map.put(:yielded, yielded) |> Map.put(:inside, inside -- back)
+  end
+
+  defp taken_back(field, _cast_id, _world), do: field
+
+  # When a field looks again, nil for never. A creature's field looks once more just before its end, so that who has left
+  # it is spared the last tick, and no more when nobody is in it and nobody can come.
+  @last_look_ms 20
+
+  defp next_look(%{shown: shown, inside: inside, until: until}, unit, now) do
+    wait = min(@field_check_ms, until - now - @last_look_ms)
+    nobody? = inside == [] and (Map.get(unit, :alive?) == false or (shown != :all and MapSet.size(shown) == 0))
+    if wait > 0 and not nobody?, do: wait
+  end
+
+  defp next_look(field, _unit, now), do: if(now + @field_check_ms < field.until, do: @field_check_ms)
+
+  # Of a look only who stands in the field counts, so a creature's field is not asked for the unit it was cast at.
+  defp looking(%{shown: _, cast: cast, inside: inside}), do: Map.merge(cast, %{spared: inside, target_id: 0})
+  defp looking(%{cast: cast, inside: inside}), do: Map.put(cast, :spared, inside)
+
   # A new Locus of Power (40 s, a cooldown of 5 s below tier 4) ends the one its Esper laid before: each has a
   # SpellForceRemoveChanneled row that names their base (231500 to 231502), and a field that stands is not among the
   # pending casts that row stops. Its unit goes with it.
@@ -1992,8 +2034,8 @@ defmodule BezgelorWorld.Spell.Caster do
   defp in_field?(%{flags: flags, unit: unit}),
     do: Bitwise.band(flags, @target_telegraph) != 0 and not FieldUnit.field_unit?(unit)
 
-  defp check_field(caster, cast_id, %{cast: cast, inside: inside} = field, unit, now, world) do
-    field = field_now(field, unit, world)
+  defp check_field(caster, cast_id, %{cast: cast} = field, unit, now, world) do
+    %{inside: inside} = field = field |> field_now(unit, world) |> taken_back(cast_id, world)
     {stayed, left} = Enum.split_with(inside, &still_in_field?(&1, field, unit, world))
 
     # Who is inside keeps their place among the spell's AoE target count.
@@ -2004,7 +2046,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
         telegraphs ->
           {targets, _missed} =
-            select_targets(Map.put(cast, :spared, inside), unit, telegraphs, world, field.params.phase)
+            select_targets(looking(field), unit, telegraphs, world, field.params.phase)
 
           targets
       end
@@ -2021,14 +2063,16 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, on} = enter_field(caster, cast_id, lasting, entered, unit, now, world)
     came = Enum.map(entered, & &1.unit.guid)
 
+    field = %{field | inside: stayed ++ came}
+
     caster =
       update_in(caster.finishing[cast_id], fn entry ->
         entry
-        |> Map.put(:standing, %{field | inside: stayed ++ came})
+        |> Map.put(:standing, field)
         |> Map.update(:aura_targets, came, &Enum.uniq(&1 ++ came))
       end)
 
-    again = if now + @field_check_ms < field.until, do: [{:schedule, @field_check_ms, cast_id}], else: []
+    again = for wait <- [next_look(field, unit, now)], wait != nil, do: {:schedule, wait, cast_id}
     {caster, off ++ on ++ again}
   end
 
@@ -3287,6 +3331,7 @@ defmodule BezgelorWorld.Spell.Caster do
               # The field a creature's ability lays with a Proxy row is of that ability (`stand_field/10`).
               |> Map.merge(if(Map.get(cast, :own_ability, false), do: %{own_ability: true}, else: %{}))
               |> with_target_position(unit, world)
+              |> where_warned(cast)
               |> with_ground_position(cast, unit)
               |> at_flown_probe(cast, now + delay)
               |> with_drawn_telegraphs(cast, unit)
@@ -6549,6 +6594,13 @@ defmodule BezgelorWorld.Spell.Caster do
         primary
       end
 
+    # (A field that a creature's ability lays has a row for its primary target alone as well, the look of the field: a target
+    # who has left the circle is kept for that one, `outside?/2`.)
+    primary =
+      if hit_areas != [] and ground_harm?(cast),
+        do: Enum.map(primary, &Map.put(&1, :outside, not MapSet.member?(in_hit_areas, &1.unit.guid))),
+        else: primary
+
     # The unit that circle is round is inside it: it is hit by the rows aimed at the telegraph too.
     primary =
       if circle != nil and not chain?,
@@ -7168,7 +7220,7 @@ defmodule BezgelorWorld.Spell.Caster do
     case for(
            {t, i} <- Enum.with_index(targets),
            Bitwise.band(t.flags, flags) != 0,
-           immune?(t.unit, type, caster_unit) or spell_immune?(t.unit, spell4, caster_unit),
+           outside?(t, flags) or immune?(t.unit, type, caster_unit) or spell_immune?(t.unit, spell4, caster_unit),
            do: i
          ) do
       [] ->
@@ -7180,7 +7232,13 @@ defmodule BezgelorWorld.Spell.Caster do
 
         logs =
           if type in @damage_types,
-            do: for(i <- immune, do: immune_log(caster_unit, Enum.at(targets, i).unit, spell4)),
+            do:
+              for(
+                i <- immune,
+                t = Enum.at(targets, i),
+                not outside?(t, flags),
+                do: immune_log(caster_unit, t.unit, spell4)
+              ),
             else: []
 
         {after_targets, actions, proxies} =
@@ -7201,6 +7259,10 @@ defmodule BezgelorWorld.Spell.Caster do
         {restored, actions, proxies}
     end
   end
+
+  # The target of a creature's field who had left its circle: no row the telegraph takes part in is for them.
+  defp outside?(target, flags),
+    do: Map.get(target, :outside, false) and Bitwise.band(flags, @target_telegraph) != 0
 
   # Immune to the effect type: an aura of SpellEffectImmunity on the unit (`:effect_immunities`,
   # Spell.Unit), against effects from anyone but the unit itself (designed: a boss's
@@ -10919,6 +10981,26 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp with_target_position(request, _unit, _world), do: request
+
+  # The field a creature's ability lays with a Proxy row lies where that ability drew its warning, not where its target has
+  # run to since: Angry Swarm (56074) shows its circle for 2 s and the swarm (56075) has a row of its own, which
+  # `keep_drawn/2` does not know.
+  defp where_warned(
+         %{own_ability: true, target_id: id, target_position: {_, _, _}} = request,
+         %{target_id: id, target_position: {_, _, _} = warned, telegraphs: [_ | _] = telegraphs}
+       ) do
+    drawn? = &(at_target?(&1.telegraph_damage) and not TelegraphRows.hidden?(&1.telegraph_damage))
+
+    with true <- Enum.any?(telegraphs, drawn?),
+         {:ok, spell4} <- Store.get(:spells, request.spell4_id),
+         true <- GroundField.field?(spell4) do
+      Map.put(request, :target_position, warned)
+    else
+      _ -> request
+    end
+  end
+
+  defp where_warned(request, _cast), do: request
 
   # A ground cast's proxy at its caster or at no unit lands at the same point (its own
   # target-placed telegraphs are drawn and hit there); one at a unit is aimed at that unit.

@@ -3194,10 +3194,14 @@ Within each area the most gameplay-relevant entries come first.
   hurts who stands in it for some seconds (Bilge Bile 54731, Ancient Spores 60894, Angry Swarm 56075: Aura spells with a
   duration and a row that ticks on the units in their telegraphs). Its ticks were given once, to who stood in it as it
   landed: they went on wherever that player ran, and who walked in later took nothing. Now such a field looks who is in
-  it every 250 ms, as Defense Grid's does. Who has left it is rid of its ticks at the next look, also the target it was
-  cast at who had left before it landed; who comes in takes them for the time left, the first tick one tickTime after
-  coming in, and coming back is coming in again. Who stands in it from its start to its end takes what they took before,
-  no more and no less. It takes in only players whose client was sent the cast and only while and where the client draws
+  it every 250 ms, as Defense Grid's does, and once more 20 ms before its end. Who has left it is rid of its ticks at the
+  next look; who comes in takes them for the time left, the first tick one tickTime after coming in, and coming back is
+  coming in again. What such a tick casts on them with a time of its own (Angry Swarm's 56442, 5 s) runs that time out,
+  also outside. Who stands in it from its start to its end takes what they took before, no more and no less. A field laid by
+  a cast that showed a circle lies in that circle, not where its target has run to since (Angry Swarm: 2 s), and a target
+  who has left it by then takes nothing. Two fields of one spell on one unit hurt once, the later one, as before; who steps
+  out of the later one and still stands in the earlier one takes that one's ticks again. It takes in only players whose
+  client was sent the cast and only while and where the client draws
   it (telegraphDamageFlags 0x40, telegraphTimeStartMs, telegraphTimeEndMs), nobody on a taxi or in a vehicle, and nobody
   new once its creature is dead or has given up the fight. A field whose rows lie at the caster without a flag that fixes
   them (0x1000, 0x4000) goes with the creature, as the client draws it (Contamination Cloud 57396, Inner Fire 75793, Shock
