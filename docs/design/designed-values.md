@@ -12830,6 +12830,18 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   (a check every 3 s). The next use starts the event afresh (`on_public_event_finish`). "Eliminate the Purifiers" (6883, count 1
   of TargetGroup 10963, both Purifiers) is done by Mark II's kill only (`ObjectiveRules` `@last_kill_only`): Mark I's
   ended it before Mark II came (client test). Status: designed.
+- **The Deceased Plague Victims of "Ashes to Ashes" lie down** (2026-12-22, GitHub #1319, reports 282, 1557, 2418, 3391, 3478, 4433).
+  The eight captured victims of Hycrest Cemetery (Creature2 25264 to 25267, quest 5754) stood and breathed. They are now
+  created in StandState 9, for which the client plays State_Dead (ModelSequence 1213, `0x14046e720` case 9; the human male and
+  female models have it, and the client's own Dead Scientist 19565 holds the same sequence). **This is our choice:**
+  neither the client's data nor the capture says how they lay. Most corpses have uiFlags 0x100, with which the client draws a
+  unit dead from its creation; these four rows (uiFlags 0xAF) do not, and they name no pose of their own
+  (`modelSequenceIdAnimationPriority00`). The capture's StandState is no evidence either way: it is 0 in all 19,040 rows
+  that have one. Their name and the quest's text ("Burn Dead Plague Victims") say they are dead. How: an entry of
+  `designed_spawn_moves.json` may carry a `stand_state`, which replaces the capture's (`DesignedSpawns.apply_moves/3`).
+  Not covered: other captured creatures that are called dead have neither the flag, a pose, nor an action set that lays them
+  down (Creature2Action, "State_Dead"), among them the Aurin Corpses 28234 and 50757; nobody has reported one standing.
+  Status: designed, client check pending.
 - **The Fuses of Redmoon's Ruin stand where Jabbithole's users saw them** (2026-12-14, GitHub #2077, report 2651).
   "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard" (5577, objective 8222, 6 of the 10 Fuses 24284 and
   24389-24397, no capture) had them on rings 3 to 12 m round the centres of its four markers (WorldLocation2
