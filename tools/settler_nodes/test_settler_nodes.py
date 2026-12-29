@@ -31,10 +31,11 @@ def roof(x0, x1, y):
 
 
 def land(*parts):
-    """The floors of quads round the depot at (0, y, 0): (faces, whether they are terrain)."""
+    """The floors of quads round the depot at (0, y, 0): (faces, whether they are terrain, or their kind)."""
     faces = [f for quads, _ in parts for f in quads]
-    ids = [0 if own else 1 for quads, own in parts for _ in quads]
-    return gen.Land(np.asarray(faces, float), np.asarray(ids), -gen.HALF, -gen.HALF)
+    kind = {True: gen.TERRAIN, False: gen.PROP}
+    kinds = [kind[own] if isinstance(own, bool) else own for quads, own in parts for _ in quads]
+    return gen.Land(np.asarray(faces, float), np.asarray(kinds), -gen.HALF, -gen.HALF)
 
 
 def rings(ground, y, slots, units=(), points=(), dry=None):
@@ -89,6 +90,20 @@ class Rings(unittest.TestCase):
         self.assertTrue(all(x < 20 for x, _, _ in found), found)
         found = rings(land(self.GROUND, (roof(-50, 50, 5.0), False)), 0.0, {0: 35.0})['0']
         self.assertEqual([y for _, y, _ in found], [0.0] * 6)
+
+    def test_none_on_a_walkway_beside_it_or_on_a_prop_where_ground_is_near(self):
+        walkway = (quad(30, 40, -5, 5, 0.2), gen.PASSAGE)
+        x, y, z = rings(land(self.GROUND, walkway), 0.0, {0: 35.0})['0'][0]
+        self.assertEqual(y, 0.0)
+        self.assertTrue(x <= 28 or x >= 42 or abs(z) >= 7, (x, z))
+        slab = (quad(33.5, 36.5, -1.5, 1.5, 0.3), False)
+        self.assertEqual(rings(land(self.GROUND, slab), 0.0, {0: 35.0})['0'][0][1], 0.0)
+        # on nothing but a walkway they stand on it
+        self.assertEqual(len(rings(land((quad(-50, 50, -50, 50, 0.0), gen.PASSAGE)), 0.0, {0: 35.0})['0']), 6)
+
+    def test_what_a_face_belongs_to(self):
+        names = {1: 'Art/Prop/PRP_Stairs_Wood_000.m3', 2: 'art/stairs/PRP_Rock_000.m3', 3: 'PRP_Fort_Rampart_000.m3'}
+        self.assertEqual(gen.kinds(np.array([0, 1, 2, 3]), names).tolist(), [0, 2, 1, 1])
 
 
 class TheFile(unittest.TestCase):
