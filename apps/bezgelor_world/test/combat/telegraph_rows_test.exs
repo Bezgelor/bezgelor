@@ -41,7 +41,10 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
   # and the CombatLogDamage entries (a tick).
   defp damage_entries(packets) do
     SpellPacketDecode.go_hits(packets) ++
-      for {:server_combat_log, data} <- packets, entry = damage_entry(data), entry != nil, do: entry
+      for {:server_combat_log, data} <- packets,
+          entry = damage_entry(data),
+          entry != nil,
+          do: entry
   end
 
   defp damage_entry(data, entry_type \\ 3) do
@@ -320,17 +323,20 @@ defmodule BezgelorWorld.Combat.TelegraphRowsTest do
   test "Tremor (its line is its Proxy's lane) hits a creature on the line only with the eruption",
        ctx do
     # Tremor (36227) only proxies: the line (36637, hidden row 1015) proxies the eruption (38998)
-    # onto every unit it holds, and the eruption's two Damage rows (the client data has two) hit once
-    # each. The line lane drops out of Tremor's own hit areas (bez-4bpk) without changing that.
+    # onto every unit it holds. Of the eruption's two Damage rows one hits: their caster prerequisites
+    # are the same condition, not equal (36676) and equal (36677). The line lane drops out of Tremor's
+    # own hit areas (bez-4bpk) without changing that.
     {player, creature} = place(ctx, 1, 1)
     hits = hits(ctx, 1, player, creature, {:spell4, @tremor})
 
-    damage_rows =
-      38_998 |> Store.get_spell4_effects() |> Enum.count(&(&1.effectType == 8))
+    conditions =
+      for %{effectType: 8, prerequisiteIdCasterApply: id} <- Store.get_spell4_effects(38_998) do
+        {:ok, p} = Store.get_prerequisite(id)
+        {p.prerequisiteTypeId0, p.objectId0, p.value0, p.prerequisiteComparisonId0}
+      end
 
-    assert damage_rows == 2
-    assert length(hits) == damage_rows
-    assert Enum.all?(hits, &(elem(&1, 2) == 38_998))
+    assert [{type, object, value, 2}, {type, object, value, 1}] = conditions
+    assert [{_, _, 38_998, _}] = hits
   end
 
   test "Bolt Caster (three drawn lanes, one hidden lane per phase) hits once per phase whose hidden lane holds the creature",

@@ -70,6 +70,23 @@ defmodule BezgelorWorld.Spell.CasterTest do
     ]
   end
 
+  test "a cast the player starts notes when; a proc's or a script's, and a refused one, do not" do
+    kick = %{spell4_base_id: @kick}
+    assert Caster.new().pressed_at == nil
+
+    {caster, _} = Caster.cast(Caster.new(), Map.put(kick, :user_initiated, false), @unit, 1_000)
+    assert caster.pressed_at == nil
+
+    {caster, actions} = Caster.cast(Caster.new(), kick, @unit, 2_000)
+    assert caster.pressed_at == 2_000
+
+    # (its cooldown runs for 20 s once it has gone off)
+    [cast_id] = for {:schedule, _delay, id} <- actions, do: id
+    {caster, _} = Caster.execute(caster, cast_id, @unit, 2_000)
+    {caster, _} = Caster.cast(caster, kick, @unit, 5_000)
+    assert caster.pressed_at == 2_000
+  end
+
   test "running a cast notes its spell for the zone's slow-message log" do
     {caster, [_, {:schedule, _delay, cast_id}]} =
       Caster.cast(Caster.new(), %{spell4_base_id: @kick}, @unit, 1_000)

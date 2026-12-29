@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
   alias BezgelorData.Store
   alias BezgelorDb.Characters
   alias BezgelorProtocol.{CreatureView, Customization, PacketReader, StarterCharacters}
-  alias BezgelorProtocol.Packets.World.ServerEntityVisualUpdate
+  alias BezgelorProtocol.Packets.World.{ServerEntityVisualUpdate, ServerSpellStart}
   alias BezgelorWorld.CreatureManager
   alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor, Pets}
 
@@ -182,6 +182,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
         Map.put(creature, :mimic, %{race: 1, sex: 0, item_visuals: [], bones: []}),
         %{creature | ai: %{creature.ai | state: :dead}},
         Map.put(creature, :tag, {EntityId.player(1), 0}),
+        Map.put(creature, :held_casts, [{:server_spell_start, %ServerSpellStart{caster_id: 1}}]),
         # A unit that rides a platform (the Caretaker on the drop ship) and one a script holds in a pose.
         Map.put(creature, :spawn_def, Map.put(creature.spawn_def || %{}, :riding, riding)),
         Map.put(creature, :held_stand, {7, 157})
@@ -189,7 +190,11 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
 
       # (each of the last two is told differently, so a field the view state leaves out shows below)
       for told <- Enum.take(variants, -2) do
-        {more, plain} = same_millisecond(fn -> {CreatureView.packets_for(told), CreatureView.packets_for(creature)} end)
+        {more, plain} =
+          same_millisecond(fn ->
+            {CreatureView.packets_for(told), CreatureView.packets_for(creature)}
+          end)
+
         assert more != plain
       end
 
@@ -318,6 +323,7 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     # a death record, threat, effects on its entity): none of it is read by the packets of its view (#2551).
     defp played(creature) do
       caster = %{creature | auras: Enum.to_list(1..50), scripts: %{ctx: Enum.to_list(1..2_000)}}
+
       deep =
         Enum.reduce(1..8, caster, fn _, acc ->
           %{creature | auras: [%{caster: acc, id: 1}], pvp: acc}

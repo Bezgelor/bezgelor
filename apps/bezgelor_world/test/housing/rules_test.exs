@@ -408,12 +408,17 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "a plug that is unlocked asks for its achievement; what the server cannot decide does not refuse" do
-      # The Haunted House (its unlock item's achievement), the Osun House (its prerequisite's tooltip says so).
-      for {id, achievement} <- [{524, 6894}, {543, 6752}] do
-        plug = Data.plug(id)
-        assert {:error, 32} = Rules.plug_allowed?(plug, player(50, 166))
-        assert :ok = Rules.plug_allowed?(plug, player(50, 166, [achievement]))
-      end
+      # The Haunted House: its unlock item's achievement.
+      haunted = Data.plug(524)
+      assert {:error, 32} = Rules.plug_allowed?(haunted, player(50, 166))
+      assert :ok = Rules.plug_allowed?(haunted, player(50, 166, [6894]))
+
+      # The Osun House, the last reward of the sixth tier of the Cosmic Rewards: its achievement and that tier's points.
+      osun = Data.plug(543)
+      points = &Map.merge(&1, %{type: :player, cosmic_points: &2})
+      assert {:error, 32} = Rules.plug_allowed?(osun, points.(player(50, 166), 300_000))
+      assert {:error, 32} = Rules.plug_allowed?(osun, points.(player(50, 166, [6752]), 299_999))
+      assert :ok = Rules.plug_allowed?(osun, points.(player(50, 166, [6752]), 300_000))
 
       # A warplot plug asks for a rating of the warparty, which the server does not keep.
       assert :ok = Rules.plug_allowed?(Data.plug(450), player(50, 166))

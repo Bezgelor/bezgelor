@@ -398,6 +398,19 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
       # An absorb's part of the Multi-Hit heals too.
       assert %{multi_damage: 0, multi_heal: %{amount: ^more}} =
                drain(multi, unquote(spell4), absorbing(foe, 1_000_000))
+
+      # So does a creature's shield's part, which takes its share of the Multi-Hit as of the hit.
+      shielded =
+        Map.merge(foe, %{
+          shield: 5_000,
+          max_shield: 5_000,
+          properties: Map.put(foe.properties, @shield_mitigation_max, 0.25)
+        })
+
+      hit = drain(multi, unquote(spell4), shielded)
+      assert hit.multi_damage == extra - trunc(extra * 0.25)
+      assert %{amount: ^more, overheal: 0} = hit.multi_heal
+      assert hit.healed == own + more
     end
   end
 
