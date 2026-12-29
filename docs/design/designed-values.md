@@ -9222,6 +9222,27 @@ first; everything after them is ours and gives way to any recording of the event
   again after a fight nobody won, each turned as at first; a talk that a death or a fight breaks off starts again from its
   first line; a turn takes 0.5 s; whether both are back is looked at every
   second), derived (the 16 m, from the marker's radius).
+- **The Black Hoods (5070): an ordinary patron is no agent, and a talk with an agent counts at its end** (2026-12-29,
+  GitHub #2466). "Find the Black Hood agents disguised as Bar Patrons" (7452, 0/2) names TargetGroup 7600: four ordinary
+  patrons and the two agents, so any two of the six did it, and a player who had not asked Zero stood before a quest
+  with no step in the tracker (his hidden talk step 7465 is not optional). The hidden 7207 (TalkToTargetGroup, 0/500)
+  names TargetGroup 2205, the four ordinary patrons alone; the 15 patrons in the bar carry the checklist numbers 1 to
+  15, so it marks who was asked, and it is never full. From a recording of the retail game
+  (<https://www.youtube.com/watch?v=pMD7xT6GlF4&t=1502>, March 2015, read at 10 frames a second): the player says the
+  code phrase as they ask, to patrons and agents alike; an ordinary patron answers 2.0 s later and the tracker stays at
+  0%; the same line comes from patrons of four looks, and one look says different ones, so it is drawn each time. A
+  patron who was asked loses his marker and stays where he is (25:09 to 25:12). The two agents are the only level 23
+  patrons: asked at 25:05.1 and 25:13.4, they move the tracker at 25:14.3 and 25:22.9 (9.2 and 9.5 s later), and Lazilo
+  answers after 4.4 s. A script does 7452 and the agents' own steps 8848 and 7465, both at 9.3 s, so 7452 is full when
+  both are found; 7207 stays with the general rules. A save with Zero still to find counts, as it is loaded, only the
+  agents found. "Meet Agent Lazilo" (7460) is open again in it, as the agents are in the bar only until that step is
+  done (Prerequisite 8901, their `prerequisiteIdVisibility`). Where: `scripts/black_hoods.ex`, `quest/quest_log.ex`
+  (`new/1`), `zone/player_quests.ex` (`kept_when_used?/1`). Status: reference (the phrase, both delays, the count, the
+  patrons' answers, that they stay), derived (which of the five answers are the patrons' and which line is whose, from
+  the texts and their ids; one of the five and Zero's line are not in the recording), designed (each of the five as
+  likely as the others; a second press on a unit that has not finished its talk does nothing, nor does one on a patron
+  who was asked, as on any used unit that stays; a talk ends when the player leaves the zone or drops the quest, not
+  when they die; the mended saves).
 - **Unknown10 with `data` 0 reads its own TargetGroup, and a kill counts as
   well as an activation.** Basis: "Caretaker Showdown" (6972) "Destroy the
   Power Core" is type 10 with data 0 and TargetGroup 4021 = Power Core 33721,

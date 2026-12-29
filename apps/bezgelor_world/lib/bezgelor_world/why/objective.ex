@@ -356,6 +356,12 @@ defmodule BezgelorWorld.Why.Objective do
        "Sylvan Glade starts.", false}
   end
 
+  # The agents among the patrons (`BezgelorWorld.Scripts.BlackHoods`), whose script owns the step.
+  defp counts_text(%{id: 7452}, _ids) do
+    {"Talk to the bar patrons in the Last Man Standing: two of them are the agents. Each agent counts a few seconds after " <>
+       "his answer to the code phrase. The other patrons do not count.", false}
+  end
+
   # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
   defp counts_text(%{id: id}, _ids) when id in [14_378, 14_544],
     do:

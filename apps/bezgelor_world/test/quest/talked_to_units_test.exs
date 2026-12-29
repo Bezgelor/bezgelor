@@ -56,8 +56,8 @@ defmodule BezgelorWorld.Quest.TalkedToUnitsTest do
     end
   end
 
-  test "three other steps with such units still count a talk" do
-    for {step, unit} <- [{8_872, 26_210}, {10_291, 30_547}, {7_452, 20_531}] do
+  test "two other steps with such units still count a talk" do
+    for {step, unit} <- [{8_872, 26_210}, {10_291, 30_547}] do
       refute counts?(step, :kill, unit), "the death of #{unit} counted for #{step}"
       assert counts?(step, :interact, unit), "the talk to #{unit} did not count for #{step}"
     end

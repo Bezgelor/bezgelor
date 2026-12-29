@@ -4946,8 +4946,8 @@
       "errors": [],
       "handled": 341,
       "routes": {
-        "event": 335,
-        "quest_script": 4,
+        "event": 333,
+        "quest_script": 6,
         "spell_effect": 1,
         "undriven": 1
       },
