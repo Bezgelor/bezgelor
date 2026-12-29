@@ -23,11 +23,11 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
     ServerAuctionPostResult,
     ServerCommodityOrderResult,
     ServerMailResult,
-    ServerMailTakeAttachment,
-    ServerTradeskillSigilResult
+    ServerMailTakeAttachment
   }
 
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
+  alias BezgelorProtocol.Packets.World.Tradeskills.ServerTradeskillSigilResult
 
   @moduletag :capture_log
 
