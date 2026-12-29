@@ -30910,3 +30910,10 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+### Esper: Bolster's healing numbers
+
+Derived: while the caster is present, report a single cast's periodic Bolster health heal with
+ServerSpellEffectResultAnnounce, as for delayed direct heals. It supplies the primary log entry too.
+Keep the explicit log if the cast is unavailable. No change to the amounts in rows 80077 and
+123108–123122 (even ids), or to absorb and shield conversion.

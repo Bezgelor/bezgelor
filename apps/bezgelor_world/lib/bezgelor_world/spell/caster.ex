@@ -10260,7 +10260,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   def periodic_tick(%{periodic: %{kind: :heal} = p} = aura, victim, opts) do
     if victim.alive? and victim.health > 0 and Transfusion.heals?(p.effect, opts[:caster_unit]) do
-      {_info, actions} =
+      {info, actions} =
         SupportEffects.heal_target(
           p.effect,
           aura.effect_unique_id,
@@ -10270,7 +10270,19 @@ defmodule BezgelorWorld.Spell.Caster do
           [periodic: true] ++ opts
         )
 
-      actions
+      # Bolster's single cast stays on the target for its ticks. As for a delayed
+      # direct heal, the result draws the number and supplies the primary log.
+      # Leave shield conversion and any additional logs in their original order.
+      case actions do
+        [{:to_all, :server_combat_log, _} | rest]
+        when p.spell4.base_spell_id == 19_031 and aura.single_cast and aura.cast_id > 0 ->
+          if opts[:caster_present],
+            do: [announce_effect_result(aura.cast_id, p.effect.id, victim.guid, info.damage) | rest],
+            else: actions
+
+        _ ->
+          actions
+      end
     else
       []
     end

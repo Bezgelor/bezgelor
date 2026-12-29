@@ -11,6 +11,33 @@ defmodule BezgelorWorld.Spell.BolsterCastGateTest do
   @tier_four 52_138
   @request %{spell4_base_id: 19_031, tier: 9, client_cast_id: 1, target_id: 0x2000_0002}
 
+  test "each Bolster tier announces its tooltip heal once on a tick while the caster is present" do
+    caster = player(1, {0.0, 0.0, 0.0})
+    caster = %{caster | properties: %{36 => 5_000.0}, max_health: 50_000}
+    power = BezgelorWorld.Spell.DamageCalculator.support_power(caster)
+    coefficients = [0.1977, 0.209, 0.2203, 0.2316, 0.2429, 0.2542, 0.2655, 0.2768, 0.2881]
+
+    for {id, coefficient} <- Enum.zip([32_821 | Enum.to_list(52_135..52_142)], coefficients) do
+      {:ok, spell} = BezgelorData.get_spell(id)
+      row = Enum.find(Store.get_spell4_effects(id), &(&1.effectType == 10))
+      assert %{tickTime: 1_000, durationTime: 8_000} = row
+      targets = [%{unit: caster, flags: 3, effects: []}]
+      {_, [{:apply_aura, 1, aura}], _} = Caster.run_effect(row, spell, caster, {targets, [], []})
+      aura = Map.merge(aura, %{cast_id: 42, single_cast: true})
+      opts = [random: fn _, _ -> 100 end, crit: false]
+      actions = Caster.periodic_tick(aura, caster, [caster_present: true] ++ opts)
+      expected = trunc(round(power * coefficient) + 10.54 * caster.level)
+      assert {:heal, 1, expected} in actions
+      assert [{:to_all, :server_spell_effect_result_announce, packet}] =
+               Enum.filter(actions, &match?({:to_all, _, _}, &1))
+
+      result = BezgelorWorld.Test.SpellPacketDecode.effect_result_announce(packet)
+      assert result.spell4_effect_id == row.id
+      assert %{server_unique_id: 42, target_id: 1, results: [%{adjusted_damage: ^expected}]} = result
+      assert [{:to_all, :server_combat_log, _} | _] = Caster.periodic_tick(aura, caster, opts)
+    end
+  end
+
   test "Tier 8 Bolster admits two applications per caster, not one cast with two effects" do
     assert %{prerequisiteIdTargetCast: 43_878} = Store.get_spell4_casting(@bolster)
 
