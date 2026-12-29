@@ -7235,8 +7235,9 @@ first; everything after them is ours and gives way to any recording of the event
   accept the same way). A player who holds more already keeps them. Where: `quest/periodic_limit.ex`.
 
 - **Weekly quests reset on Wednesday at 10:00 UTC** (Tuesday before). Basis: reference (NexusForever 4e99e69e moved its
-  own from Tuesday to Wednesday; the raids' weekly reset, "Wednesday 2am PST", is the same moment). A weekly quest
-  finished before this change keeps the reset it was stored with. Where: `quest/quest_log.ex` `@weekly_reset_day`.
+  own from Tuesday to Wednesday; the raids' weekly reset, "Wednesday 2am PST", is the same moment). A weekly
+  quest's reset is worked out from the time it was finished, so one finished before this change opens on Wednesday
+  too. Where: `quest/quest_log.ex` `@weekly_reset_day`.
 
 - **71 of the 127 rotating daily quests are not handed out** (`Quest.UnservedDailies`), because the server cannot
   see them through: 23 had a step it did not count (a battleground, a veteran adventure, two Prime expeditions;
@@ -9573,8 +9574,8 @@ first; everything after them is ours and gives way to any recording of the event
     the text on how to throw shows for 5 s; a throw without a target takes the nearest ravenok within 30 m that nobody leads; two that arrive together
     count 0.3 s apart; they also go to their places within 15 m of WorldLocation2 25807, wherever the client puts the zone's edge;
     a ravenok that follows and is more than 80 m from its player is let go, and so are all of who logs out, leaves the world or the quest. Dying does
-    not by itself. One let go or returned is back on the shore after its respawn time,
-    wild as before.
+    not by itself. One let go or returned is back on the shore after its respawn time, wild as before: 60 s in place of
+    the 5 minutes of the captured spawns (chosen: one player leads five of the shore's 16 at a time).
   - The slow's row is a Snare until removed on the primary target of a spell for yourself or an ally: such a row (37625 and 38060)
     lands on the player who casts it (`Spell.AuraEffects`), where crowd control otherwise needs a hostile target. Of the nine timed
     ones only the Webbed Wood's two (45479 and 46021) do.
