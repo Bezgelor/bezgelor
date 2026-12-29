@@ -7,7 +7,8 @@ defmodule BezgelorDb.AccountItems do
 
   Taking and claiming delete the row first (one atomic statement), so two
   concurrent requests can't both succeed; the caller grants what the row says
-  and re-adds it if the grant fails.
+  in the same transaction, so a grant that fails keeps the row
+  (`BezgelorWorld.Account.Items.take/2`).
 
   `deliver_currency/3` is the same kind of one-transaction step for the rows the
   client never shows: it locks the row, checks it is the account's and the one the plan
