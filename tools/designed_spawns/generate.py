@@ -367,7 +367,24 @@ CAMP_FACING = "facing as its receiver location (WorldLocation2 %d) does"
 MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
 BOTS_SEEN = ("where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/%d, whole metres); where in "
              "that metre and how it is turned: matched in the client against a recording of the quest (#3602)")
+WALKWAY = ('on the walkway its marker is on, between the Lugwrench Security 41512: the walkway is 4 m wide, and '
+           'the ring put it 9.8 m over the ground beside it')
 CORRECTED_PLACES = {
+    # Units that stood in the air in the client's own map. The heights are the floor under them there
+    # (tools/placement_check), each checked to be free to stand on.
+    (51, 41516, 8167, (3206.1, 3090.5)): ((3218.094, -968.578, 3086.0), WALKWAY),
+    (51, 41516, 8167, (3230.1, 3090.5)): ((3218.094, -968.578, 3095.0), WALKWAY),
+    (51, 41814, 8168): ((3273.64, -927.632, 3114.148), 'on the floor under the marker, which is 2.8 m over it'),
+    (51, 23523, 5359): ((2264.325, -995.059, -322.152),
+                        'on the floor of the house it stands in, 0.73 m over the terrain, on which its five companions stand'),
+    (51, 24363, 5576): ((3561.93, -938.05, -395.56),
+                        'on the ledge 1 m from the marker, beside the captured Young Migisi 24177; the marker is 2.4 m '
+                        'over the ground'),
+    (990, 36240, 7539): ((-514.22, -905.34, -3312.32),
+                         'on the platform Queen Myala stands on, 1 m from the marker, which is past its edge and 2.7 m '
+                         'over the ground (#2274)'),
+    (1061, 52555, 9052): ((2371.14, -1081.162, -5052.447),
+                          'on the floor under the marker, which is 2 m over it; turned as the marker is', 0.538339),
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
     # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
     (1061, 39135, 7964): ((1975.69, -1014.469, -552.666), CAMP_FACING % 32754, 1.145569),
@@ -1442,6 +1459,13 @@ TERRAIN_MARKERS = {
     # -604.5 to -585.5 (creature_spawns_jabbithole.json): a unit placed by it would stand about 92 m under the camp.
     21155: "Picking Up the Pieces (6155): the marker's centre is about 92 m under the Ravenous Ravine camp, where every "
            "unit players saw inside its area stands (Jabbithole sightings)",
+    # Units in the air in the client's own map (every floor, wall and prop, tools/placement_check): nothing but the
+    # terrain is under them, and each stands free there.
+    12980: "The Darkspur town bullies of Gallow (4705): the marker is over the terrain and its 14 units, on the ring, "
+           "stood 2.2 to 3.2 m in the air",
+    16340: "The Sunderstone Cowards (5359): four of the marker's six units stood 2.8 to 4.4 m in the air",
+    19458: "Rusthoof Corpse (5914): the marker is 4.2 m over the terrain, where the players of reports 755 and 1696 "
+           "stood (#1290)",
 }
 
 # Creatures of the Combat Training Room (an instanced map, #103): placed by its

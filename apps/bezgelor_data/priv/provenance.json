@@ -612,7 +612,7 @@
   "designed_spawn_moves.json": {
    "area": "Open world and spawns: Quest spawns",
    "provenance": "guess",
-   "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; docs/design/designed-values.md."
+   "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks) or in the air: each move names where a reporting player stood, or the terrain or floor under the unit in the client's map; docs/design/designed-values.md."
   },
   "designed_holotable.json": {
    "area": "Server and tooling: Holotable",

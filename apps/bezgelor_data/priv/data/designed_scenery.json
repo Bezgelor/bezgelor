@@ -1829,7 +1829,7 @@
    "entity_type": 10,
    "position": [
     -471.4591,
-    -903.8382,
+    -910.409,
     -3359.4692
    ],
    "rotation": [
@@ -1845,7 +1845,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -1979,7 +1979,7 @@
    "entity_type": 10,
    "position": [
     -498.1419,
-    -906.341,
+    -907.511,
     -3315.8249
    ],
    "rotation": [
@@ -1995,7 +1995,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2004,7 +2004,7 @@
    "entity_type": 10,
    "position": [
     -564.4246,
-    -905.752,
+    -906.747,
     -3272.8077
    ],
    "rotation": [
@@ -2020,7 +2020,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2029,7 +2029,7 @@
    "entity_type": 10,
    "position": [
     -517.0348,
-    -908.2774,
+    -910.828,
     -3280.6141
    ],
    "rotation": [
@@ -2045,7 +2045,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2104,7 +2104,7 @@
    "entity_type": 0,
    "position": [
     -524.6719,
-    -907.99,
+    -908.674,
     -3295.8659
    ],
    "rotation": [
@@ -2121,7 +2121,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Fleeing Everstar Settler (Creature2 46754, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Fleeing Everstar Settler (Creature2 46754, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2156,7 +2156,7 @@
    "entity_type": 0,
    "position": [
     -520.3993,
-    -905.3,
+    -908.155,
     -3310.6257
    ],
    "rotation": [
@@ -2173,7 +2173,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Fleeing Everstar Settler (Creature2 46755, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Fleeing Everstar Settler (Creature2 46755, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2286,7 +2286,7 @@
    "entity_type": 0,
    "position": [
     -512.4249,
-    -905.3,
+    -907.699,
     -3313.0437
    ],
    "rotation": [
@@ -2303,7 +2303,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Fleeing Everstar Settler (Creature2 46757, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Fleeing Everstar Settler (Creature2 46757, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2338,7 +2338,7 @@
    "entity_type": 0,
    "position": [
     -533.6121,
-    -907.99,
+    -908.619,
     -3292.1223
    ],
    "rotation": [
@@ -2355,7 +2355,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Weeping Everstar Settler (Creature2 46056), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Weeping Everstar Settler (Creature2 46056), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2443,7 +2443,7 @@
    "entity_type": 10,
    "position": [
     -522.1902,
-    -905.3,
+    -908.253,
     -3309.7543
    ],
    "rotation": [
@@ -2461,7 +2461,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46017, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46017, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2497,7 +2497,7 @@
    "entity_type": 10,
    "position": [
     -533.2036,
-    -907.99,
+    -908.508,
     -3292.6676
    ],
    "rotation": [
@@ -2515,7 +2515,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46019, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46019, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2524,7 +2524,7 @@
    "entity_type": 0,
    "position": [
     -506.6025,
-    -905.3,
+    -907.375,
     -3317.4461
    ],
    "rotation": [
@@ -2542,7 +2542,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46020, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46020, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2551,7 +2551,7 @@
    "entity_type": 0,
    "position": [
     -521.086,
-    -907.99,
+    -908.86,
     -3296.0676
    ],
    "rotation": [
@@ -2569,7 +2569,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 51365, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 51365, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2605,7 +2605,7 @@
    "entity_type": 10,
    "position": [
     -532.4174,
-    -907.99,
+    -909.323,
     -3286.756
    ],
    "rotation": [
@@ -2623,7 +2623,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46022, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46022, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2707,7 +2707,7 @@
    "entity_type": 10,
    "position": [
     -508.0,
-    -905.3,
+    -908.625,
     -3306.5
    ],
    "rotation": [
@@ -2724,7 +2724,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2759,7 +2759,7 @@
    "entity_type": 10,
    "position": [
     -523.0,
-    -907.99,
+    -910.188,
     -3289.5
    ],
    "rotation": [
@@ -2776,7 +2776,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
