@@ -22,6 +22,11 @@ the question it asks (`asked_by`), the Spell4 with a ClientSideInteraction windo
 step; both of one level. 34531 (9) is the only one: the Kurg Caravan Dealer 35625 (9) asks 56766. Two copies of it in
 Wilderrun, 50196 and 50197 (38, "Settler Taxi Imp"), kept its questAnimStateId.
 
+A Taxi of MARKED_FOR_STEP belongs to the objective whose reward pane (`targetGroupIdRewardPane`, the units the
+client marks for the step) holds it: the Infiltration Chopper 20221 of "High Level Infiltration" (5108), whose step
+7319 says "the infiltration chopper" with no link and no `data`. (47728 is marked so too, for 11579; no recording of
+that ride has been compared, so it gets no route.)
+
 A Taxi with a passenger seat that has no spawn and no activate spell is a vehicle the quest's script
 seats its rider in: it is boarded from its twin, a unit with a spawn and an activate spell that has the
 same name, Creature2ModelInfo, Creature2DisplayGroup and level and that a quest objective names (itself,
@@ -56,10 +61,11 @@ within STANDING of it sideways (and at most DROP below): then at that unit's hei
 
 A ride that ends in the air: an end with no such unit, more than DROP over the terrain. The rider is let off at
 the spline's last numbered node (Spline2Node `eventId`, `let_off_event`) and falls to the terrain below it
-(`destination`), while the vehicle flies on. Of all the ridden splines only the two of Ish'amel's Leaky Blimp
+(`destination`), while the vehicle flies on. The two of Ish'amel's Leaky Blimp
 (75500, 75504) end so, 25 m up; each has one numbered node, the last but one of its travelled nodes, 27 and 21 m
 over the terrain. That
-the rider was let go there is read from this, not seen: such a route is a guess.
+the rider was let go there is read from this, not seen: such a route is a guess, unless a
+recording shows it (LET_OFF_SEEN).
 
 A timed path: a linear Spline2 (splineType 0) with a field of view on its nodes and a `frameTime` on each. The
 world's own ships fly such paths in the captures (8301 and 20280 in world 22, 20341 and 20342 in world 51, all at
@@ -76,6 +82,10 @@ are not its nodes' distances. `passenger_spell4_id` is the Spell4 that has the v
 Scourwind Peak" (13779): 20031 starts 23 m under the marker and ends beside the receiver, 25.6 s, as a recording of the
 ride shows it (docs/design/designed-values.md, "What Goes Up...: the leap from Scourwind Peak").
 
+A vehicle a scene seats its rider in (AFTER_SCENE), also `taken_in_air`: a Taxi with no spawn that the unit it is
+boarded from can't be matched to by the rules above, on a spline that starts where the scene has left off.
+`hover_ms`: how long it stands in the air at the spline's end before it lets its rider off over `destination`.
+
 Rule `designed` (guess), for a vehicle with no such spline: a straight line from the vehicle to its
 quest's receiver location in the same world, else the first marker of a later objective of the
 quest, else of a following quest. Points every STEP, each CRUISE above the highest terrain within
@@ -84,11 +94,12 @@ heights smoothed so the climb and the descent are gentle; the taxi flight (Bezge
 TaxiFlight) climbs straight up from the vehicle to the first point and comes straight down from
 the last onto the destination, as a taxi does. With no terrain file for the world, no route.
 
-The speed (`speed`, derived) is the vehicle's own, from its model (Creature2ModelInfo): `runLand` for a
+The speed (`speed`) is one measured on a recording (MEASURED), else the vehicle's own, from its model
+(Creature2ModelInfo; derived): `runLand` for a
 route on the ground (`ground`: its travelled nodes stand a median of at most GROUND above the terrain,
 where the terrain file knows the ground: a city's streets, bridges and tunnels are not in it), `runAir`
 for one in the air. A spline route keeps its nodes' heights: the ground ones were laid on the ground.
-With no terrain file for the world, or no model, no `speed`: the server flies it at the taxi speed
+With none measured, and no terrain file for the world or no model, no `speed`: the server flies it at the taxi speed
 (BezgelorWorld.Taxi.flight_speed/0). MEASURED holds what a recording of the ride shows instead: the speed, that the
 vehicle is made at the start of the route and leaves at once (`from_start`), and that it is gone as it arrives, its
 rider dropping from `seat_height` metres. See docs/design/designed-values.md ("Quest vehicles fly a route")
@@ -135,6 +146,22 @@ CRUISE = 20.0            # ... this far above the highest terrain within CLEARAN
 CLEARANCE = 20.0
 SMOOTH = 5               # ... heights: the highest of 2*SMOOTH+1 neighbours, then their average
 GROUND = 3.0             # a route whose nodes stand a median of at most this above the terrain is on the ground
+# Taxis whose let-off a recording shows -> the sentence for the basis.
+LET_OFF_SEEN = {
+    20221: 'A recording has the rider let out there (https://www.youtube.com/watch?v=cEjp957jYxA&t=726s).',
+}
+# Taxis whose step names them by its reward pane alone, each checked against a recording (see the docstring).
+MARKED_FOR_STEP = {20221}
+# Taxi -> (objective, Spline2, hover_ms, the ground under the spline's end, why).
+# "Escape from Junction Snowshadow" (5112): the Infiltration Chopper on the roof is used as 52811 ("Extraction Chopper
+# Activate"), a cinematic flies it over the base, and the player goes on in 20367 ("Extraction Chopper", UnitVehicle 292).
+AFTER_SCENE = {
+    20367: (7357, 17636, 2000, (4536.13, -946.9, -610.92),
+            "Spline2 17636, which nothing else uses, is the way of 5503 (from the roof to Thermock Hold) from the place over "
+            "the base where the scene ends: a recording has the ride begin there, hover over the pads of Thermock Hold for "
+            "2 s and let its rider drop (https://www.youtube.com/watch?v=s81vlgryVcE&t=120s, 2:00 to 2:52). The ground under "
+            "the spline's end is the floor of the client's geometry"),
+}
 # Spline2 -> its nodes' eventId -> the LocalizedText ids said there, in order.
 LINES = {
     # Jakke's: taxi, mailbox, ships, Eldan dig, XAS HQ, guilds, business, crafting.
@@ -162,6 +189,10 @@ MEASURED = {
             ' A recording of the retail ride (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:49.2 to 1:52.2) has it made at '
             'the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider '
             'dropping to the ground; `seat_height` is read from the fall and is a guess.'),
+    20221: ({'speed': 35.7},
+            " At 35.7 u/s, measured: the minimap of a recording runs 1.19 times as fast as ours does at the model's 30 "
+            "(https://www.youtube.com/watch?v=cEjp957jYxA&t=679s, 11:19.7 to 12:06.2)."),
+    20367: ({'speed': 28.3}, "at 28.3 u/s, measured on that recording: 49.2 s to where it hovers"),
 }
 TALK_TO = 3                  # QuestObjectiveType: talk to creature `data`
 CSI = 5                      # Spell4Base castMethod: a window the client answers
@@ -332,6 +363,9 @@ class Tables:
             index = c.get('questAnimObjectiveIndex') or 0
             if index < len(objectives):
                 found.append((c['questAnimStateId'], objectives[index]))
+        if not found and cid in MARKED_FOR_STEP:
+            found = [(qid, oid) for qid in sorted(self.quests) for oid in self.quest_objectives(qid)
+                     if cid in self.target_groups.get(self.objectives[oid].get('targetGroupIdRewardPane') or 0, set())]
         return found
 
 
@@ -480,6 +514,29 @@ def taken_in_air(t, spawned, boarded):
                                      ' in %.1f s by its nodes\' own times' % seconds if seconds else '')
                                   + (' Its rider has Spell4 %d, which has the same tags.' % spell if spell else '')),
                     })
+    return out
+
+
+def after_scene(t):
+    """The routes of the vehicles a scene seats its rider in (AFTER_SCENE)."""
+    out = []
+    for cid, (oid, sid, hover_ms, ground, why) in sorted(AFTER_SCENE.items()):
+        world = t.splines[sid]['worldId']
+        points = [pos(n) for n in travelled(t.nodes[sid])]
+        measured, seen_so = MEASURED[cid]
+        out.append({
+            'creature_id': cid, 'world_id': world, 'quest_id': next(q for q in sorted(t.quests) if oid in t.quest_objectives(q)),
+            'objective_id': oid,
+            'at': [r(v) for v in points[0]],
+            'taken_in_air': True,
+            'hover_ms': hover_ms,
+            'spline_ids': [sid],
+            'destination': [r(v) for v in ground],
+            'destination_yaw': r(last_heading(points), 4),
+            **measured, 'ground': False,
+            'provenance': 'reference',
+            'basis': 'No spawn: seated by its scene. %s; %.0f m of travel %s.' % (why, length(points), seen_so),
+        })
     return out
 
 
@@ -655,7 +712,8 @@ def build(d, terrain_dir, report=False):
                 'destination': [r(v) for v in dest],
                 'destination_yaw': r(heading(c['points'][-2], c['points'][-1]), 4),
                 **speed,
-                'provenance': 'guess' if off or 'seat_height' in measured else 'derived',
+                'provenance': 'reference' if off and cid in LET_OFF_SEEN else
+                              'guess' if off or 'seat_height' in measured else 'derived',
                 'basis': ('%sSpline2 %d, which nothing else uses, starts %.1f m from the vehicle and ends %.1f m from %s '
                           '(WorldLocation2 %d%s), %.0f m of travel; the rider %s (rule `spline`).%s%s'
                           % ('Boarded by using %d, its twin (same name, model and display), whose spawn it takes. '
@@ -669,7 +727,8 @@ def build(d, terrain_dir, report=False):
                              if off else 'gets off at its end' + (
                                  ', %.1f m down on the ground the units beside it stand on' % drop
                                  if drop > 0.05 else ''),
-                             speed_basis + (LET_OFF_BASIS if off else ''),
+                             speed_basis + (' ' + LET_OFF_SEEN[cid] if off and cid in LET_OFF_SEEN else
+                                            LET_OFF_BASIS if off else ''),
                              seen_so + (' Also matching: %s.' % others if others else ''))),
             })
             if c['spline_id'] in LINES:
@@ -697,6 +756,7 @@ def build(d, terrain_dir, report=False):
         })
         routes.append(record)
     routes += taken_in_air(t, spawned, {cid for cid, _world in boarded_from})
+    routes += after_scene(t)
     routes.sort(key=lambda route: (route['creature_id'], route['world_id']))
     return {
         '_comment': ('The route each quest vehicle flies with its rider (BezgelorWorld.VehicleRoutes): generated by '
@@ -705,7 +765,8 @@ def build(d, terrain_dir, report=False):
                      'instead; `destination`: where the rider is set down, facing `destination_yaw`; '
                      '`let_off_event`: the spline\'s numbered node where the rider is let off in the air, over `destination`; `at`: the '
                      'vehicle the route starts from; `taken_in_air`: no such vehicle stands anywhere, a script puts the '
-                     'player in it there, in the air; `passenger_spell4_id`: the spell the rider has on the way; `speed`: the vehicle model\'s own (runLand on the `ground`, '
+                     'player in it there, in the air; `hover_ms`: how long it stands in the air at its spline\'s end before it lets the '
+                     'rider off over `destination`; `passenger_spell4_id`: the spell the rider has on the way; `speed`: one measured on a recording, else the vehicle model\'s own (runLand on the `ground`, '
                      'runAir in the air), else the taxi speed; `lines`: the LocalizedText ids the vehicle says at the '
                      'spline\'s numbered nodes (Spline2Node eventId). Flown with the taxi\'s takeoff and landing '
                      '(docs/design/designed-values.md, "Quest vehicles fly a route").'),

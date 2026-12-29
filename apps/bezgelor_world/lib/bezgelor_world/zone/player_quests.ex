@@ -3101,6 +3101,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @flamethrower_owners [24_572, 25_031]
   def kept_when_used?(creature_id) when creature_id in @flamethrower_owners, do: true
 
+  # The Info Column of "Escape from Junction Snowshadow" (5112): in two recordings of the quest it stays as it is once the code
+  # has been entered. The chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene.
+  def kept_when_used?(creature_id) when creature_id in [20_626, 52_811], do: true
+
   # And a unit whose own activate condition reads the step its use has done (`ObjectiveRules.steps_shut_by_use/1`: the Soul
   # Sprouts of "The Cries of the Forest", 5118): the client stops offering it, and in the recording of the quest the plant
   # still stands there without its glow.

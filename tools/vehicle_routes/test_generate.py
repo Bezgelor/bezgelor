@@ -135,9 +135,17 @@ class RealData(unittest.TestCase):
             self.assertEqual(r['provenance'], 'derived')
 
     def test_one_vehicle_takes_its_rider_in_the_air(self):
-        taken = [r for r in self.routes.values() if r.get('taken_in_air')]
+        taken = [r for r in self.routes.values() if r.get('taken_in_air') and 'hover_ms' not in r]
         self.assertEqual([(r['creature_id'], r['spline_ids'], r['speed'], r['objective_id'], r['passenger_spell4_id'])
                           for r in taken], [(58809, [20031], gen.OWN_TIMES, 13779, 69791)])
+
+    def test_the_choppers_of_junction_snowshadow(self):
+        # In: boarded on the pad, named by the step's reward pane alone. Out: seated by the scene, no unit of its own.
+        chopper_in, chopper_out = self.routes[20221], self.routes[20367]
+        self.assertEqual((chopper_in['spline_ids'], chopper_in['objective_id'], chopper_in.get('taken_in_air')),
+                         ([5468], 7319, None))
+        self.assertEqual((chopper_out['spline_ids'], chopper_out['objective_id'], chopper_out['hover_ms'], chopper_out['speed']),
+                         ([17636], 7357, 2000, 28.3))
 
     def test_the_two_blimps_fly_to_a_camp_whose_marker_is_75_m_wide(self):
         self.assertEqual([self.routes[c]['spline_ids'] for c in (75500, 75504)], [[22896], [22897]])
@@ -146,7 +154,7 @@ class RealData(unittest.TestCase):
     def test_the_blimps_riders_are_let_off_in_the_air_a_guess(self):
         routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
         self.assertEqual({c: (r['let_off_event'], r['provenance']) for c, r in routes.items() if 'let_off_event' in r},
-                         {75500: (1, 'guess'), 75504: (1, 'guess')})
+                         {20221: (2, 'reference'), 75500: (1, 'guess'), 75504: (1, 'guess')})
         self.assertEqual(routes[20169]['provenance'], 'derived')
         self.assertEqual([c for c, r in routes.items() if gen.LET_OFF_BASIS in r['basis']], [75500, 75504])
 

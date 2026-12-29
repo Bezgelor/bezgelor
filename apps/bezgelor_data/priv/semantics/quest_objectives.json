@@ -1547,6 +1547,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "in [20_626, 52_811]",
+     "ids": [20626, 52811],
+     "issue": "#3835",
+     "reason": "The Info Column of Escape from Junction Snowshadow (5112) stays in view once used in two recordings of the quest; the chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "in [20_478, 20_479, 20_480, 20_481]",
      "ids": [20478, 20479, 20480, 20481],
      "issue": "#2465",
