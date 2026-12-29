@@ -375,7 +375,8 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="draft-banner")
       assert html =~ "Draft, pending legal review"
-      assert text =~ "Draft of December 26, 2026."
+      # the day of the page's last change, set by the release that carries it
+      assert text =~ ~r/Draft of [A-Z][a-z]+ \d{1,2}, 20\d\d\./
 
       # what bezgelor.com keeps of the chat: 30 days in the game, and an archive with no end date
       assert text =~ "chat lines 30 days in the game. A copy of each day's lines, whispers included, also goes to an archive"
@@ -409,6 +410,12 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
 
       assert text =~ "salted hashes, bug reports, ideas, memories, sanctions and the audit log: no fixed limit."
       assert text =~ "staff-only events, chat, bug reports, ideas, memories and logs, so ask us for the rest"
+    end
+
+    test "the older bug reports that may hold email addresses keep their own date", %{conn: conn} do
+      {_html, text} = page_text(conn, "/privacy")
+      assert text =~ "some reports filed before December 26, 2026 may still hold email addresses in their log lines."
+      refute text =~ "before this date"
     end
 
     test "the privacy policy says that a withdrawn bug report is kept", %{conn: conn} do
