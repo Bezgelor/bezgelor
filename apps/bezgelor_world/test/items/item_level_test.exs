@@ -10,6 +10,7 @@ defmodule BezgelorWorld.ItemLevelTest do
   import BezgelorWorld.MailFixtures, only: [player: 1, ctx: 1]
 
   alias BezgelorData.{ScaledItems, Store}
+  alias BezgelorDb.Authorization
   alias BezgelorDb.Inventory, as: Stored
   alias BezgelorDb.Mail, as: MailDb
   alias BezgelorProtocol.PacketReader
@@ -557,6 +558,48 @@ defmodule BezgelorWorld.ItemLevelTest do
       assert run(state, "item add #{@claws} 1 80 5 9") =~ "Usage: /c item add"
       assert find(p, @claws) == nil
       assert find(p, @fixed) == nil
+    end
+
+    # The command alone gives the item as it is; its level and quality need the permission to grant items as well.
+    test "only a role that may grant items chooses the level or the quality", %{p: p} do
+      Application.put_env(:bezgelor_world, :gm_commands_for_all, false)
+      ExUnit.CaptureIO.capture_io(fn -> BezgelorDb.Authorization.Sync.run() end)
+
+      # A role that may give items to a character, and no more.
+      {:ok, helper} = Authorization.create_role(%{name: "Item Helper"})
+      key = Authorization.get_permission_by_key("characters.modify_items")
+      {:ok, _} = Authorization.set_role_permissions(helper, [key.id])
+
+      # {role, may add an item, may choose its level and quality}
+      roles = [
+        {"Tester", true, false},
+        {"Item Helper", true, false},
+        {"Game Master", false, false},
+        {"Senior GM", true, true},
+        {"Admin", true, true}
+      ]
+
+      for {role, add?, level?} <- roles do
+        q = player("Role")
+        {:ok, _} = Authorization.assign_role(q.account, Authorization.get_role_by_name(role))
+        state = %{session_data: %{account_id: q.account.id, character_id: q.character.id}}
+
+        for level <- ["65", "80 5"] do
+          text = run(state, "item add #{@claws} 1 #{level}")
+          assert String.starts_with?(text, "Added item") == level?, "#{role}: #{text}"
+          if add? and not level?, do: assert(text =~ "economy.grant_items", "#{role}: #{text}")
+        end
+
+        assert find(q, @claws) != nil == level?, role
+        # The item as it is.
+        text = run(state, "item add #{@scalpels}")
+        assert String.starts_with?(text, "Added item") == add?, "#{role}: #{text}"
+        if add?, do: assert(own(find(q, @scalpels)) == none(), role)
+      end
+
+      # A session without an account: nothing.
+      run(%{session_data: %{character_id: p.character.id}}, "item add #{@claws} 1 65")
+      assert find(p, @claws) == nil
     end
 
     test "without a level works as before", %{p: p, state: state} do

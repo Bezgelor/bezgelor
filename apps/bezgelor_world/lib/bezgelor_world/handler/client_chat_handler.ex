@@ -828,13 +828,15 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
 
   # The highest level of an item that `item add` gives a level (the best items of the table have it).
   @highest_level 140
+  # The permission to give an item a level or a quality, beside that of the command.
+  @level_key "economy.grant_items"
 
   defp item(["add", id | rest], state) do
     with [] <- Enum.drop(rest, 3),
          {item_id, ""} <- Integer.parse(id),
          {count, ""} <- Integer.parse(List.first(rest) || "1"),
          true <- count > 0,
-         {:ok, attrs} <- own_level(item_id, Enum.at(rest, 1), Enum.at(rest, 2)),
+         {:ok, attrs} <- own_level(item_id, Enum.at(rest, 1), Enum.at(rest, 2), state),
          character_id when is_integer(character_id) <- state.session_data[:character_id],
          model = BezgelorWorld.Inventory.load(character_id),
          {:ok, model} <-
@@ -850,6 +852,9 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
 
       {:error, :not_scalable} ->
         reply(state, "Item #{id} has a fixed level: leave the level out.")
+
+      {:error, :level_not_allowed} ->
+        reply(state, "Choosing an item's level or quality needs the permission #{@level_key}.")
 
       {:error, :invalid_level} ->
         reply(state, "The level must be a number from 1 to #{@highest_level}.")
@@ -942,16 +947,18 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
 
   # A level, and a quality above the item's, for the copy itself, for the items that have no level of their own
   # (`BezgelorData.ScaledItems`). At most the level of the best items of the table (Item2 powerLevel).
-  defp own_level(_item_id, nil, nil), do: {:ok, %{}}
+  defp own_level(_item_id, nil, nil, _state), do: {:ok, %{}}
 
-  defp own_level(item_id, level, quality) do
-    with {:level, {level, ""}} <- {:level, Integer.parse(level)},
+  defp own_level(item_id, level, quality, state) do
+    with {:allowed, true} <- {:allowed, gm_switch?() or has_permission?(state.session_data[:account_id], @level_key)},
+         {:level, {level, ""}} <- {:level, Integer.parse(level)},
          {:quality, {quality, ""}} <-
            {:quality, if(quality, do: Integer.parse(quality), else: {nil, ""})} do
       if level <= @highest_level,
         do: BezgelorData.ScaledItems.at_level(item_id, level, quality),
         else: {:error, :invalid_level}
     else
+      {:allowed, _} -> {:error, :level_not_allowed}
       {:level, _} -> {:error, :invalid_level}
       {:quality, _} -> {:error, :invalid_quality}
     end
