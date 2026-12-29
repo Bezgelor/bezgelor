@@ -750,15 +750,18 @@ Within each area the most gameplay-relevant entries come first.
   #3995): Rapid Fire and True Shot go on with the taps of the version, normal
   or surged, that their first tap had. Only the first surged tap costs Spell
   Power. Until then a switch opened a second chain beside the first. Basis:
-  dungeon fights from WildStar Logs, where the log names all Rapid Fire damage
-  alike, so a surged first tap is read from the drop in Spell Power, and Spell
+  101 dungeon fights from WildStar Logs (113 characters, duplicate uploads
+  removed), where the log names all Rapid Fire damage alike, so a surged first
+  tap is read from a drop in Spell Power of 8 or more just before it, and Spell
   Surge from its buff's events. With Surge switched on after one or two normal
-  taps, the next tap cost no Spell Power 16 times of 17. After a surged first
-  tap, runs of taps that cost none peak at 4 taps (247) and 8 (92: a surged and
-  a normal chain of Tier 8), and 9 occurs twice: one normal chain can follow a
-  surged one at once, then the cooldown holds. 147 of the 174 surged chains
-  that followed a run of 4 came within 4 s: the surged version has no cooldown.
-  True Shot was not looked up in the logs. Where: `spell/caster.ex`
+  taps, the next tap cost no Spell Power 21 times of 24. Runs of taps from a
+  surged first tap peak at 4 taps (334) and 8 (77: a surged and a normal chain
+  of Tier 8), and 3 are longer: one normal chain can follow a surged one at
+  once, then the cooldown holds. The next surged chain came within 4 s after
+  184 of 249 runs of 4: the surged version has no cooldown. True Shot: 34
+  chains in which Surge went off at the first tap paid once; the logs have no
+  case of Surge switched on during a chain, so that half is by analogy with
+  Rapid Fire. Where: `spell/caster.ex`
   `other_version_chain/4`. Status: derived.
 - **ChargeRelease:** the current stage fires when the release arrives, with no
   wait (2026-12-12). A 200 ms wait, called off by a press inside it, guarded
