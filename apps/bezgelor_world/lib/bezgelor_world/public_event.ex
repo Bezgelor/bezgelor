@@ -90,6 +90,8 @@ defmodule BezgelorWorld.PublicEvent do
             members: %{},
             participants: %{},
             run_paid: false,
+            # has a member killed anything, or done a part of it? (`touched?/1`)
+            fought: false,
             # who is rewarded, %{character_id => unit id}, when a script names them (`reward_only/2`)
             rewarded: nil,
             units: %{},
@@ -507,6 +509,13 @@ defmodule BezgelorWorld.PublicEvent do
 
   def took_part?(%__MODULE__{} = e, guid), do: member?(e, guid)
 
+  @doc "Did anybody do anything in the event: a kill while they were in it, or a contribution to it?"
+  @spec touched?(t()) :: boolean()
+  def touched?(%__MODULE__{} = e),
+    do:
+      e.fought or
+        Enum.any?(e.participants, fn {_cid, p} -> Map.get(p.stats, :contributions, 0) > 0 end)
+
   defp did_something?(%__MODULE__{definition: %{takes_part: :by_deed}}, p),
     do: Map.get(p, :deed, false) or Map.get(p.stats, :contributions, 0) > 0
 
@@ -735,7 +744,7 @@ defmodule BezgelorWorld.PublicEvent do
         called_by
       ) do
     {unit, units} = Map.pop(e.units, unit_guid)
-    e = %{e | units: units}
+    e = %{e | units: units, fought: e.fought or is_map_key(e.members, killer)}
 
     e =
       if unit,

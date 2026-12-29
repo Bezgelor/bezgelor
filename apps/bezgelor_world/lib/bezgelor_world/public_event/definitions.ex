@@ -154,6 +154,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       reward comes from the group finder, `Pvp.Rewards`).
     * `cooldown_ms` - before a proximity or zone event can start again
       (default #{60_000}).
+    * `untouched_cooldown_ms` - the same after a run in which nobody killed anything or contributed
+      (`PublicEvent.touched?/1`): somebody who only passed by keeps the event from nobody for long. Without it,
+      `cooldown_ms`.
     * `idle_reset_ms` - an event nobody is in ends quietly after this
       (default #{180_000}; an instance's event #{3_600_000}, so that it never ends before the
       empty instance unloads, `BezgelorWorld.Instances.Rules.empty_unload_ms/0`).
@@ -308,6 +311,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
         end),
       run: parse_run(e["run"]),
       cooldown_ms: e["cooldown_ms"] || 60_000,
+      untouched_cooldown_ms: e["untouched_cooldown_ms"],
       idle_reset_ms: e["idle_reset_ms"] || idle_reset_ms(e["scope"])
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)

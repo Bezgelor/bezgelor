@@ -1399,6 +1399,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     state
   end
 
+  # How long the event rests now. One that a passer-by only woke rests for its `untouched_cooldown_ms`, where it has one.
+  defp rest_ms(%PublicEvent{definition: d} = event) do
+    rest = Map.get(d, :cooldown_ms, 60_000)
+    untouched = Map.get(d, :untouched_cooldown_ms)
+    if untouched != nil and not PublicEvent.touched?(event), do: untouched, else: rest
+  end
+
   # The event ended: its record goes to the history (off the zone process),
   # the cooldown starts, and the summary is kept for scripts and the portal.
   defp finished(state, id, transitions) do
@@ -1425,7 +1432,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     record_run(state, event, meta, result, now)
     state = forget_run_units(state, event)
-    cooldown = Map.get(event.definition, :cooldown_ms, 60_000)
+    cooldown = rest_ms(event)
     # (a finished event holds no units: its own are despawned or were never the event's)
     summary =
       event

@@ -382,7 +382,8 @@
       "start": {"kind": "proximity"},
       "anchor": [2638.8, -900.2, -3565.6],
       "radius": 100,
-      "cooldown_ms": 300000,
+      "cooldown_ms": 1800000,
+      "untouched_cooldown_ms": 300000,
       "objective_spawns": {
         "4533": [{"creature_id": 68282, "count": 12, "radius": 14.0, "aggro": false, "offset": [0.0, 0.0, 0.0]}]
       },
@@ -397,7 +398,8 @@
       "start": {"kind": "proximity"},
       "anchor": [1917.0, -900.8, -3213.1],
       "radius": 100,
-      "cooldown_ms": 300000,
+      "cooldown_ms": 1800000,
+      "untouched_cooldown_ms": 300000,
       "omit": [4536, 4538],
       "objective_spawns": {
         "4565": [{"creature_id": 68395, "count": 3, "radius": 14.0, "aggro": true, "offset": [0.0, 0.0, 0.0]}],
