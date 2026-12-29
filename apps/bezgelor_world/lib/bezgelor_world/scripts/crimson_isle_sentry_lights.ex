@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Scripts.CrimsonIsleSentryLights do
        (LocalizedText 221695 and 221696, one for each number);
     2. the mortar fires at the light: Spell4 31318, a phase of 6 s and then a shell at 100 m/s, some 7.5 s in all;
     3. where it lands it casts 63495: who is within 6 m is hurt and knocked down for 2.5 s, and who is alive as they get up
-       has "Incoming!" (achievement 3484, `Mortar`). Who has left the circle is spared;
+       has "Incoming!" (achievement 3484, `Mortar`). Who has left the circle is spared, and so is an Exile in it;
     4. half a second later the light is gone (the DespawnUnit row of 31318) and comes back, white, after the respawn time of
        its rank.
 
@@ -72,7 +72,13 @@ defmodule BezgelorWorld.Scripts.CrimsonIsleSentryLights do
     with %{alive?: true} = light <- Context.owner(ctx),
          {gun, _text} = @lights[light.creature_id],
          %{} = mortar <- mortar(ctx, light, gun) do
-      [{:cast, mortar.guid, @blast, light.guid}, {:timer, :gone, @gone_ms}]
+      # The shell is meant for the Dominion: the mortar's faction may strike every player.
+      spared =
+        for %{faction: faction, guid: guid} <- Context.players_in_range(ctx, light.position, 2 * @reach),
+            faction != @dominion,
+            do: guid
+
+      [{:cast, mortar.guid, @blast, light.guid, spared: spared}, {:timer, :gone, @gone_ms}]
     else
       # The mortar fell before its shell did, or the light is gone already.
       _ -> {[{:keep_stand_state, :self, @white}], %{spotted?: false}}

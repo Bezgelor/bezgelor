@@ -131,6 +131,23 @@ defmodule BezgelorWorld.Scripts.CrimsonIsleSentryLightsTest do
     refute cast?(zone, @shot)
   end
 
+  test "an Exile beside the one who is caught is spared", %{zone: zone} do
+    light = light(zone, 25_118)
+    caught = player(zone, viewer(zone, light), position(zone, light))
+    beside = player(zone, connection(), position(zone, light), @exile)
+    assert stand_state_sent?(light, @red, 2_000), "the light did not turn red"
+    {whole, exile} = {health(zone, caught), health(zone, beside)}
+
+    fall(zone, light)
+    assert eventually(fn -> health(zone, caught) < whole end, 2_000), "the shell hurt nobody"
+    Process.sleep(300)
+    assert health(zone, beside) == exile, "the shell hurt an Exile"
+
+    # One "Incoming!", for the one it was meant for.
+    assert_receive {:progress, {:scripted_grant, @incoming}}, 3_000
+    refute_receive {:progress, {:scripted_grant, @incoming}}, 500
+  end
+
   test "the light comes back white, and goes its way", %{zone: zone} do
     light = light(zone, 25_118)
     conn = viewer(zone, light)
