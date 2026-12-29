@@ -6302,12 +6302,18 @@ table or NF data has drop rates) and **to tune**.
   or 0), not an id table; the other classes still start at 0 and do
   not regenerate. Where: `spell/vital.ex` `@actuator`, `@actuator_regen_ms`,
   `initial/2`, `regen/6`, `actuator_max/2`. Status: designed, to tune.
-- **Kinetic Energy drains in and out of combat** (a community contribution):
-  1.5 s after the Warrior's last gain, 40 every 250 ms while at 800 or more and
-  30 below, times UnitProperty2 117, and not at all under Overdrive. That it
-  decays, and that Overdrive stops it, is the client's text; the delay, period
-  and step have no source we can check. The zone applies it once a second.
-  Where: `zone/player_resources.ex` `kinetic_drain/2`. Status: guess.
+- **Kinetic Energy drains in and out of combat** (a community contribution; 2026-12-29, GitHub #4163, #3180):
+  1.5 s after the Warrior's last gain, 40 every 250 ms while at 800 or more and 30 below, times
+  UnitProperty2 117. A gain at the maximum starts the 1.5 s again, spending does not, and a builder that is
+  deflected still gives its energy. Under Overdrive nothing drains, and when it ends the drain goes on with its
+  next step. Each step is its own stat update, on a timer of the zone that only a Warrior with Kinetic Energy
+  has. Basis: retail combat logs, which give a Warrior's Kinetic Energy with every event
+  ([research note](../research/2026-12-29-kinetic-energy-decay.md)); that it decays, and not during Overdrive,
+  is also the client's text. A player's report confirms the 1.5 s, the restart by every gain and 30 every 0.25 s; the
+  player does not know whether it was faster at 800 or more, so the 40 there rests on the logs alone.
+  Ours: the dead do not drain, and the time they were dead is taken off on revival. Where:
+  `zone/player_resources.ex` `drain_kinetic/3`, `zone/instance.ex` `kinetic_step/4`. Status: reference (the
+  death rule: designed).
 - **Resource decay out of combat:** Volatility (Engineer) and Psi Points
   (Esper) drain at 10% of their maximum per second
   once the player has been out of combat (and without gaining any) for 3 s.

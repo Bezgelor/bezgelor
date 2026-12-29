@@ -469,71 +469,103 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     end
   end
 
+  # Retail combat logs: docs/research/2026-12-29-kinetic-energy-decay.md.
   describe "Kinetic Energy drain" do
-    # The last gain `ago` ms back; `regen` runs on the zone's clock.
-    defp warrior(energy, ago, extra \\ %{}) do
-      at = System.monotonic_time(:millisecond) - ago
-      info(1, Map.merge(%{vitals: %{6 => energy}, kinetic_gain_at: at}, extra))
+    @kinetic 6
+
+    # The last gain at 0 on the drain's clock.
+    defp warrior(energy, extra \\ %{}), do: info(1, Map.merge(%{vitals: %{@kinetic => energy}, kinetic_gain_at: 0}, extra))
+
+    # Every step as the zone runs them, each at the time it is due, up to `until`: `[{time, energy, packets}]`.
+    defp steps(info, until, taken \\ []) do
+      case PlayerResources.kinetic_due(info, 0) do
+        {info, due} when is_integer(due) and due <= until ->
+          {info, out} = PlayerResources.drain_kinetic(info, @guid, due)
+          steps(info, until, [{due, info.vitals[@kinetic], length(out)} | taken])
+
+        {info, _due} ->
+          {info, Enum.reverse(taken)}
+      end
     end
 
-    defp after_regen(info, in_combat?) do
-      {info, _} = PlayerResources.regen(info, @guid, in_combat?, 1_000)
-      info.vitals[6]
+    test "from 1.5 s after the last gain, one step every 250 ms, each sent: 40 from 800 up, 30 below, down to 0" do
+      {empty, taken} = steps(warrior(1_000.0), 60_000)
+
+      energies =
+        [960.0, 920.0, 880.0, 840.0, 800.0, 760.0] ++ Enum.map(730..10//-30, &(&1 / 1)) ++ [0.0]
+
+      assert taken == for({energy, n} <- Enum.with_index(energies), do: {1_500 + 250 * n, energy, 1})
+      assert empty.vitals[@kinetic] == 0.0
+      assert {_, nil} = PlayerResources.kinetic_due(empty, 60_000)
     end
 
-    test "in combat and out of it, from 1.5 s after the last gain: 30 a tick below 800, 40 from 800" do
-      assert after_regen(warrior(500.0, 1_000), true) == 500.0
-      assert after_regen(warrior(500.0, 1_500), true) == 470.0
-      assert after_regen(warrior(900.0, 1_500), false) == 860.0
+    test "nothing drains before a step is due, and a late step takes the missed ones with it" do
+      info = warrior(500.0)
+      assert {^info, []} = PlayerResources.drain_kinetic(info, @guid, 1_499)
+      {info, [_]} = PlayerResources.drain_kinetic(info, @guid, 2_010)
+      assert info.vitals[@kinetic] == 410.0
+      assert {_, 2_250} = PlayerResources.kinetic_due(info, 2_010)
     end
 
-    test "only an actual Kinetic Energy gain restarts the drain clock" do
-      {info, _} = PlayerResources.enter(info(), @guid)
-      cap = info.properties[10]
+    test "every gain restarts the clock, one at the maximum too; nothing else does" do
+      cap = warrior(0.0).properties[10]
+      info = warrior(cap, %{kinetic_drain_at: 1_500})
       dash = Vital.dash()
-      {info, _} = PlayerResources.modify_vital(info, @guid, 6, cap, nil)
-      assert info.vitals[6] == cap
+      info = put_in(info.vitals[dash], 0.0)
 
-      # Backdate the real gain so an accidental refresh cannot share its timestamp.
-      gain_at = info.kinetic_gain_at - 1_500
-      due = gain_at + 1_500
-      info = %{info | kinetic_gain_at: gain_at}
-      assert {^info, []} = PlayerResources.modify_vital(info, @guid, 6, 1, nil)
+      before = System.monotonic_time(:millisecond)
 
-      {info, _} = PlayerResources.modify_vital(info, @guid, dash, -100, nil)
-      {refilled, _} = PlayerResources.modify_vital(info, @guid, dash, 50, nil)
-      assert refilled.vitals[dash] > info.vitals[dash]
-      assert refilled.kinetic_gain_at == gain_at
+      # At the maximum: no packet, a new wait. Vital 4 (Kinetic Cell) is the Warrior's name for the same resource.
+      for vital <- [@kinetic, 4] do
+        {gained, out} = PlayerResources.modify_vital(info, @guid, vital, 150, 1)
+        assert out == []
+        assert gained.vitals[@kinetic] == cap
+        assert gained.kinetic_gain_at >= before, "a gain at the maximum did not restart the clock"
+        refute Map.has_key?(gained, :kinetic_drain_at)
+        assert {_, due} = PlayerResources.kinetic_due(gained, before)
+        assert due == gained.kinetic_gain_at + 1_500
+      end
 
-      {fighting, _} = PlayerResources.regen(refilled, @guid, true, 1_000, due)
-      assert fighting.vitals[6] == cap - 40
-      assert fighting.kinetic_drain_at == due
-
-      # A recent combat exit does not postpone the same first drain.
-      exited = Map.put(refilled, :left_combat_at, due - 1)
-      {exited, _} = PlayerResources.regen(exited, @guid, false, 1_000, due)
-      assert exited.vitals[6] == fighting.vitals[6]
-      assert exited.kinetic_gain_at == gain_at
-
-      # A partly clamped refill still increases the balance and starts a new grace period.
-      {rebuilt, _} = PlayerResources.modify_vital(fighting, @guid, 6, 50, nil)
-      assert rebuilt.vitals[6] == cap
-      assert rebuilt.kinetic_gain_at >= due
-      refute Map.has_key?(rebuilt, :kinetic_drain_at)
-
-      due_again = rebuilt.kinetic_gain_at + 1_500
-      {waiting, _} = PlayerResources.regen(rebuilt, @guid, true, 1_000, due_again - 1)
-      assert waiting.vitals[6] == cap
-      {drained, _} = PlayerResources.regen(waiting, @guid, true, 1_000, due_again)
-      assert drained.vitals[6] == cap - 40
+      # A cost, a gain of nothing, another resource's gain, a lowered maximum, regeneration.
+      for changed <- [
+            elem(PlayerResources.modify_vital(info, @guid, @kinetic, -250, 1), 0),
+            elem(PlayerResources.modify_vital(info, @guid, @kinetic, 0, 1), 0),
+            elem(PlayerResources.modify_vital(info, @guid, dash, 50, 1), 0),
+            elem(PlayerResources.clamp(put_in(info.properties[10], 500.0), @guid), 0),
+            elem(PlayerResources.regen(info, @guid, false, 500), 0)
+          ] do
+        assert changed.kinetic_gain_at == 0
+        assert changed.kinetic_drain_at == 1_500
+      end
     end
 
-    test "not under Overdrive (42908), and the Energy Decay AMPs' property 117 scales it" do
-      overdrive = %{auras: %{1 => aura(42_908, 1)}}
-      assert after_regen(warrior(500.0, 5_000, overdrive), true) == 500.0
+    test "spending leaves the next step where it was" do
+      {info, [{1_500, 960.0, 1}]} = steps(warrior(1_000.0), 1_500)
+      {info, _} = PlayerResources.modify_vital(info, @guid, @kinetic, -250, 1)
+      assert {_, [{1_750, 680.0, 1}, {2_000, 650.0, 1}]} = steps(info, 2_000)
+    end
 
-      slowed = warrior(500.0, 1_500)
-      assert after_regen(%{slowed | properties: Map.put(slowed.properties, 117, 0.5)}, true) == 485.0
+    test "regeneration does not drain it, and only a Warrior has a step due" do
+      info = warrior(500.0)
+
+      for combat? <- [true, false] do
+        {regenerated, _} = PlayerResources.regen(info, @guid, combat?, 500, 9_000)
+        assert regenerated.vitals[@kinetic] == 500.0
+      end
+
+      assert {_, nil} = PlayerResources.kinetic_due(info(3, %{vitals: %{@kinetic => 5.0}}), 0)
+    end
+
+    test "not under Overdrive (42908), and on with the next step when it ends" do
+      {held, taken} = steps(warrior(500.0, %{auras: %{1 => aura(42_908, 1)}}), 9_600)
+      assert Enum.all?(taken, &match?({_, 500.0, 0}, &1))
+      assert {_, [{9_750, 470.0, 1}]} = steps(%{held | auras: %{}}, 9_750)
+    end
+
+    test "the Energy Decay AMPs' property 117 scales the step" do
+      slowed = warrior(840.0)
+      slowed = %{slowed | properties: Map.put(slowed.properties, 117, 0.8)}
+      assert {_, [{1_500, 808.0, 1}, {1_750, 776.0, 1}, {2_000, 752.0, 1}]} = steps(slowed, 2_000)
     end
   end
 end

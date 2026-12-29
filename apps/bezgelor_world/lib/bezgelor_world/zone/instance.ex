@@ -4759,6 +4759,19 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A Warrior's Kinetic Energy takes its next drain step (`arm_kinetic_step/3`). A gain since it was
+  # armed moves the step back: nothing drains, and it is armed again for the new time.
+  def handle_info({:kinetic_step, guid, due}, state) do
+    case state.player_info[guid] do
+      %{kinetic_step: ^due} = info ->
+        info = Map.delete(info, :kinetic_step)
+        {:noreply, state |> put_in([Access.key(:player_info), guid], info) |> kinetic_step(guid, info, now())}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
   # A creature's cast time elapsed.
   def handle_info({:creature_spell_execute, guid, cast_id}, state) do
     now = now()
@@ -11689,8 +11702,34 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
   end
 
-  # Focus, Suit Power, Spell Power and Dash refill, builder resources drain out of
-  # combat (every @resource_ticks ticks, 500 ms). Endurance has its own step (`regenerate_endurance/1`).
+  # Arm a Warrior's next Kinetic Energy step (`{:kinetic_step, guid, due}`), when it has some and none is armed.
+  # Looked at with the other resources every 500 ms, well within the 1.5 s before a first step, and after
+  # every step. One timer for each Warrior with Kinetic Energy, none for anyone else.
+  defp arm_kinetic_step(state, guid, now) do
+    with %{ghost: nil} = info when not is_map_key(info, :kinetic_step) <- state.player_info[guid],
+         {info, due} when is_integer(due) <- PlayerResources.kinetic_due(info, now) do
+      Process.send_after(self(), {:kinetic_step, guid, due}, due, abs: true)
+      put_in(state.player_info[guid], Map.put(info, :kinetic_step, due))
+    else
+      _ -> state
+    end
+  end
+
+  # The dead do not drain; the resource step arms it again after the revival.
+  defp kinetic_step(state, guid, %{ghost: nil} = info, now) do
+    {info, outbound} = PlayerResources.drain_kinetic(info, guid, now)
+    deliver(state, guid, outbound)
+    state = put_in(state.player_info[guid], info)
+    # The drain can cross a cutoff (Augmented Blade's 250).
+    state = if outbound == [], do: state, else: check_builder_watchers(state, guid, info)
+    arm_kinetic_step(state, guid, now)
+  end
+
+  defp kinetic_step(state, _guid, _info, _now), do: state
+
+  # Focus, Suit Power, Spell Power and Dash refill, Volatility and Psi Points drain out of
+  # combat (every @resource_ticks ticks, 500 ms). Endurance (`regenerate_endurance/1`) and Kinetic
+  # Energy (`kinetic_step/4`) have their own steps.
   defp regenerate_resources(state) do
     now = now()
 
@@ -11713,9 +11752,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
         deliver(state, guid, outbound)
         state = put_in(state.player_info[guid], info)
-        # Passive drain can cross the cutoff. Recheck even without a delta
-        # when Overdrive has just ended at zero energy.
+        # Recheck even without a delta: Overdrive may just have ended at zero energy.
         state
+        |> arm_kinetic_step(guid, now)
         |> check_builder_watchers(guid, info)
         |> focus_procs(guid, focus_before, Vital.value(info, Vital.focus()), recheck: true)
       end
