@@ -13175,7 +13175,9 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   - Captured: 26 units (`designed_spawn_moves.json`), and one calf captured twice in one place is taken out. They keep
     their x and z, but for a Spineridge Agent (38079) in Grimvault: it hung at a slanting wall of light that the
     client treats as a solid and the tool does not read, and stands on the floor 1.8 m from it. Why the capture has
-    them in the air is not known.
+    them in the air is not known. They walk about as others of their kind do (14 of the 26, by the rules for idle
+    creatures, `tools/idle_wander`). A unit that this file moves for a quest makes all of its creature stand; an entry marked
+    `one_unit`, as these are, says nothing of the creature, only where that unit stands.
   - Left: units that hang on purpose (Protostar Employees 26138 under their abductor ships, Dominion Soldiers 47687
     and 47688 in abduction beams, a rider on a swing), and units with a surface less than 1.5 m over them (a Wounded
     Soldier 31807, Unafflicted Prisoners 30826 and 30827, Squirg Ripfangs 45799): they are sunk into a floor, not in

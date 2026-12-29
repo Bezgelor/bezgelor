@@ -383,7 +383,8 @@ class Rules:
         self.vendors = ints(captured.load('npc_vendors.json'), 'creature_id', set())
         self.sold_at = {(v['world_id'], *(round(p, 1) for p in v['position']))
                         for v in captured.load('entity_vendors.json')['entity_vendors']}
-        self.moved = ints(captured.load('designed_spawn_moves.json'), 'creature_id', set())
+        # Who was put where a player can use it stands, with all of its creature; who only hung in the air stays what it was (`captured.lowered`).
+        self.moved = ints([m for m in captured.load('designed_spawn_moves.json')['moves'] if not m.get('one_unit')], 'creature_id', set())
         self.plays = {int(i): e['emotes'] for i, e in
                       captured.load('creature_ambient_emotes.json')['creature_ambient_emotes'].items()}
         self.lifeless = self._lifeless()

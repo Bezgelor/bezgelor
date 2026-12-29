@@ -11,7 +11,7 @@ defmodule BezgelorWorld.CapturedUnitsOnGroundTest do
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorData.{Terrain, Water}
+  alias BezgelorData.{IdleWander, Terrain, Water}
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Zone.Creatures
 
@@ -92,6 +92,25 @@ defmodule BezgelorWorld.CapturedUnitsOnGroundTest do
           do: {creature, place, heights, floor}
 
     assert off == [], "not on the floor (creature, {x, z}, heights, floor): #{inspect(off)}"
+  end
+
+  # A unit in the air had no walk. One on the ground is chosen as others of its kind are (`tools/idle_wander`).
+  test "those of them who walk about do so from where they stand now" do
+    places =
+      for({world, creature, place} <- @lowered, do: {world, creature, place}) ++
+        for {world, creature, place, _floor} <- @on_floors, do: {world, creature, place}
+
+    walks =
+      for {world, creature, {x, z} = place} <- places,
+          {{^creature, wx, wy, wz}, _walk} <- Map.get(IdleWander.all(), world, %{}),
+          abs(wx - x) < 0.01 and abs(wz - z) < 0.01,
+          do: {creature, place, wy, heights_of(world, creature, place)}
+
+    assert length(walks) >= 10, "who walks: #{inspect(walks)}"
+    off = Enum.reject(walks, fn {_, _, y, heights} -> y in heights end)
+
+    assert off == [],
+           "a walk nobody finds (creature, {x, z}, its height, the unit's): #{inspect(off)}"
   end
 
   test "the Strawgrazer Calf captured twice in one place is there once, the lower one" do
