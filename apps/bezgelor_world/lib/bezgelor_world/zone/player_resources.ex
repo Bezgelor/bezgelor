@@ -595,13 +595,20 @@ defmodule BezgelorWorld.Zone.PlayerResources do
 
   @doc "Stat 20 (Shield) for a unit, to everyone."
   def shield_stat(guid, value) do
+    {opcode, data} = shield_packet(guid, value)
+    {:to_all, opcode, data}
+  end
+
+  @doc "The packet of a unit's Stat 20 (Shield)."
+  @spec shield_packet(non_neg_integer(), non_neg_integer()) :: {atom(), binary()}
+  def shield_packet(guid, value) do
     {:ok, writer} =
       BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger.write(
         %BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger{unit_id: guid, stat: @stat_shield, value: value},
         PacketWriter.new()
       )
 
-    {:to_all, :server_entity_stat_update_integer, PacketWriter.to_binary(writer)}
+    {:server_entity_stat_update_integer, PacketWriter.to_binary(writer)}
   end
 
   # Stats Resource0 (Endurance) and Dash: only the player's own sprint meter

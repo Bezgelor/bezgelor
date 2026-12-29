@@ -189,6 +189,8 @@ defmodule BezgelorWorld.Path.Holdout do
   end
 
   @abreast_m 2.5
+  # (a doorway is some 2.5 m wide)
+  @doorway_m 1.0
 
   @doc """
   A wave's attackers with those from one point side by side there, #{@abreast_m} m apart, across their way to the
@@ -212,6 +214,14 @@ defmodule BezgelorWorld.Path.Holdout do
 
     placed
   end
+
+  @doc """
+  Where attacker number `i` of the `count` that come in together passes the doorway `door`: side by side, #{@doorway_m} m
+  apart, across their way (from `at`).
+  """
+  @spec in_doorway({number(), number(), number()}, {number(), number(), number()}, non_neg_integer(), pos_integer()) ::
+          {number(), number(), number()}
+  def in_doorway({_, _, _} = door, {x, _, z}, i, count), do: beside(door, ((count - 1) / 2 - i) * @doorway_m, x, z)
 
   defp beside(point, side, cx, cz) do
     {x, z} = {elem(point, 0), elem(point, tuple_size(point) - 1)}

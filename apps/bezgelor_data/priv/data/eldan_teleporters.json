@@ -2749,7 +2749,8 @@
    }
   },
   {
-   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A player arrives on its map marker.",
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A recording of the live game shows both ways, each a cut without a loading picture (youtube sS__6KsjlCk, 3:06 and 3:45). A player arrives on its map marker.",
+   "cut": true,
    "from": {
     "position": [
      -2387.875,
@@ -2767,7 +2768,7 @@
    "from_marker": 24444,
    "id": "cr31897-wl24444-wl24445:in",
    "name": "Boon of Hydris: across",
-   "provenance": "guess",
+   "provenance": "reference",
    "quests": [
     6794
    ],
@@ -2796,7 +2797,8 @@
    "to_marker": 24445
   },
   {
-   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A player arrives on its map marker.",
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A recording of the live game shows both ways, each a cut without a loading picture (youtube sS__6KsjlCk, 3:06 and 3:45). A player arrives on its map marker.",
+   "cut": true,
    "from": {
     "position": [
      -2495.157,
@@ -2814,7 +2816,7 @@
    "from_marker": 24445,
    "id": "cr31897-wl24444-wl24445:out",
    "name": "Boon of Hydris: back",
-   "provenance": "guess",
+   "provenance": "reference",
    "quests": [
     6794
    ],

@@ -738,6 +738,11 @@ PLACED_ELSEWHERE = {(51, 18409, 4899), (22, 31857, 6794)}
 # Jabbithole's users saw it 90 times (https://datacube.nexus/#/creatures/8477), never outside. The mission's marker is the lab's
 # door on the surface; the one the rule stood there killed Rusty and Bolt, 13 m away, with its area spells (#3602).
 PLACED_ELSEWHERE |= {(51, 23850, 0)}
+# Avra Darkos offers "Breaking and Entering" (5078) and takes it in over the datachron (CommunicatorMessages 2009 and 2010 deliver
+# it, Quest2 flag 0x8). The giver 19935 stood in Thermock Hold and the receiver 20767 in the informant's house: three recordings
+# show nobody there (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=900s, https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=551s,
+# https://www.youtube.com/watch?v=pMD7xT6GlF4&t=2192s), and Jabbithole's users never saw her in the town (GitHub #3743).
+PLACED_ELSEWHERE |= {(51, 19935, 5078), (51, 20767, 5078)}
 # Perfect Blemishes (9002) and its Exile twin Components for Life (8994): what comes out of a used Terrain Tremor. The
 # "Grimwort - Base" 52631 is an invisible unit, the ground it grows from (BezgelorWorld.Scripts.TerrainTremors).
 SCRIPTED_UNITS |= {(1061, creature, quest) for creature in (52631, 52647, 53452) for quest in (8994, 9002)}
@@ -1303,6 +1308,32 @@ FACTION_GATES = (18, 19)
 # Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
 # and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
 SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
+# Citizens of Thayd of our own design, no captured or client data place them: a few who stroll (role `citizen`, tools/idle_wander makes their
+# walks) and pairs and threes who stand in a talk (role `talker`), at places where the people of Shade's Eve stood all year. Printed by
+# citizens.py: role, place, creature, x, y, z, yaw, and a look of that creature as captured in Thayd (display, outfit, level).
+CITIZENS_WORLD = 51
+CITIZENS = [
+    ('talker', "Fortune's Ground", 19770, 3925.36, -842.875, -1794.92, 0.8394, 27523, 8330, 14),
+    ('talker', "Fortune's Ground", 47978, 3924.8, -842.875, -1796.65, 2.9312, 31418, 9751, 16),
+    ('talker', "Fortune's Ground", 47977, 3923.58, -842.875, -1795.29, -1.252, 33534, 9855, 35),
+    ('talker', "Fortune's Ground", 48013, 3865.73, -842.875, -1853.05, -1.9665, 27196, 9020, 10),
+    ('talker', "Fortune's Ground", 47978, 3867.31, -842.875, -1852.39, 1.1751, 30154, 9757, 28),
+    ('citizen', "Fortune's Ground", 47978, 3940.26, -842.875, -1714.02, -1.8076, 33539, 9184, 12),
+    ('citizen', "Fortune's Ground", 19772, 3939.22, -842.761, -1748.18, 0.0424, 25755, 8332, 14),
+    ('citizen', "Fortune's Ground", 47981, 3883.34, -842.875, -1845.1, -1.0496, 25987, 9020, 15),
+    ('citizen', "Fortune's Ground", 47980, 3867.38, -842.875, -1860.34, -1.2496, 30996, 7829, 25),
+    ('citizen', "Fortune's Ground", 47982, 3831.72, -842.26, -1724.16, 0.9804, 29840, 9737, 25),
+    ('citizen', "Fortune's Ground", 47983, 4014.34, -826.421, -1717.62, -0.7296, 33535, 9845, 16),
+    ('talker', 'the Transmat square and the east auction', 47975, 4232.97, -814.875, -2440.35, -2.7677, 26198, 9001, 16),
+    ('talker', 'the Transmat square and the east auction', 19770, 4233.59, -814.875, -2438.77, 0.3739, 26095, 8330, 14),
+    ('talker', 'the Transmat square and the east auction', 47978, 4361.83, -788.125, -2291.8, 1.3343, 33539, 9184, 12),
+    ('talker', 'the Transmat square and the east auction', 47977, 4360.17, -788.125, -2292.2, -1.8073, 30697, 9184, 48),
+    ('citizen', 'the Transmat square and the east auction', 48013, 4236.56, -804.423, -2284.68, 1.0654, 31465, 9020, 10),
+    ('citizen', 'the Transmat square and the east auction', 47979, 4199.88, -814.773, -2402.48, -0.0136, 29239, 9494, 45),
+    ('citizen', 'the Transmat square and the east auction', 47978, 4331.94, -788.125, -2289.78, 1.0084, 30154, 9757, 28),
+    ('citizen', 'the Transmat square and the east auction', 19772, 4228.42, -803.5, -2336.26, -2.3226, 31262, 8332, 14),
+    ('citizen', 'the Transmat square and the east auction', 47980, 4302.26, -803.434, -2329.06, 2.1834, 30996, 9482, 15),
+]
 # How near a WorldLocation2 row a unit stands on it (`face_as_markers`); the tool puts a unit exactly there.
 ON_MARKER = 0.15
 RESPAWN_MS = 60_000              # kill targets and objects to use
@@ -4194,6 +4225,14 @@ def main():
             for key in PLACED_ELSEWHERE_AT)
 
     out = [e for e in out if not placed_elsewhere(e)]
+    # A unit guessed round a giver who is not placed after all says so.
+    standing = {(e['world_id'], e['creature_id']) for e in out}
+    for e in out:
+        named = re.search(r'around the quest giver (\d+): guess$', e['basis'])
+        unit = named and (e['world_id'], int(named.group(1)))
+        if unit and unit not in standing and any(unit == key[:2] for key in PLACED_ELSEWHERE):
+            e['basis'] = e['basis'].replace('around the quest giver', 'around the place the rules give the quest giver').replace(
+                ': guess', ', who is not placed: guess')
     correct_places()
 
     def leave_to_scripts():
@@ -4422,6 +4461,19 @@ def main():
                      'objective %d: on map prop %d, %s inside the area of WorldLocation2 %d; that it counts is our choice, '
                      'not retail data: guess' % (oid, prop, what, m['ID']), RESPAWN_MS, repeat=True):
                 out[-1]['hit_radius'] = radius
+
+    # Our own citizens come last: no rule finds them standing.
+    streets = [(s['position'], s['area_id']) for z in world_zone_spawns() if z['world_id'] == CITIZENS_WORLD
+               for s in z['creature_spawns'] if s.get('area_id')]
+    for role, where, cid, x, y, z, yaw, display, outfit, level in CITIZENS:
+        area = min(streets, key=lambda a: math.dist(a[0], (x, y, z)))[1]
+        what = 'strolls' if role == 'citizen' else 'stands in a talk'
+        if not place(CITIZENS_WORLD, cid, (x, y, z), area, 0, role,
+                     'a citizen who %s, at %s: our own design, not retail\'s, no capture or table has anybody there '
+                     '(tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess' % (what, where),
+                     0, repeat=True):
+            sys.exit('CITIZENS: creature %d at %s stands on another unit' % (cid, (x, y, z)))
+        out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True, display_info=display, outfit_info=outfit, level=level)
 
     # The relic displays (#1544). A "Relic Quest End" unit (Creature2, "... - Relic Quest End Qnnnn - ...") is the object a
     # relic stands as in the museum once its quest is handed in. It is shown by its own quest gate

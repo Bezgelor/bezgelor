@@ -32,7 +32,7 @@ defmodule BezgelorWorld.LiveEvents.CalendarTest do
     time
   end
 
-  defp winterfest, do: Cal.rules()
+  defp winterfest, do: for(%{event: "winterfest"} = rule <- Cal.rules(), do: rule)
 
   test "the shipped calendar opens Winterfest from 16 December to 1 January, Pacific time, every year" do
     assert [%{event: "winterfest", yearly: true}] = winterfest()
@@ -48,6 +48,26 @@ defmodule BezgelorWorld.LiveEvents.CalendarTest do
           {"2027-12-20T00:00:00Z", ["winterfest"]}
         ] do
       assert Cal.on(winterfest(), at(moment)) == on, moment
+    end
+  end
+
+  test "the shipped calendar opens Shade's Eve from 19 October to 2 November, Pacific time, every year" do
+    assert Cal.rules() |> Enum.map(& &1.event) |> Enum.uniq() |> Enum.sort() == ["shades_eve", "winterfest"]
+
+    # The clocks change on 1 November 2026, and on 7 November 2027: there the last night is an hour longer.
+    for {moment, on} <- [
+          {"2026-10-19T06:59:59Z", []},
+          {"2026-10-19T07:00:00Z", ["shades_eve"]},
+          {"2026-11-01T12:00:00Z", ["shades_eve"]},
+          {"2026-11-03T07:59:59Z", ["shades_eve"]},
+          {"2026-11-03T08:00:00Z", []},
+          {"2026-12-20T00:00:00Z", ["winterfest"]},
+          {"2027-07-01T00:00:00Z", []},
+          {"2027-10-19T07:00:00Z", ["shades_eve"]},
+          {"2027-11-03T07:59:59Z", ["shades_eve"]},
+          {"2027-11-03T08:00:00Z", []}
+        ] do
+      assert Cal.on(Cal.rules(), at(moment)) == on, moment
     end
   end
 

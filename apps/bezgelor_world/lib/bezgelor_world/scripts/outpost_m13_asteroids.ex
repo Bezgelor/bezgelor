@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
   use BezgelorWorld.Script, map: 1319
 
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Expedition
 
   @event 108
   # "Go to the asteroid surface": the Exit Panel was used.
@@ -30,7 +31,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
 
   @hazard 30_936
   @strike 34_578
-  @level 14
+  @world 1319
   # (the hive's faction: hostile to both factions, so the strike takes the group)
   @faction 245
 
@@ -97,7 +98,8 @@ defmodule BezgelorWorld.Scripts.OutpostM13Asteroids do
 
           {[
              {:despawn, {:spawned, tag}},
-             {:spawn, @hazard, at, %{tag: tag, level: @level, faction: @faction}},
+             {:spawn, @hazard, at,
+              %{tag: tag, level: Expedition.creature_level(@world, ctx), faction: @faction}},
              {:timer, {:fall, tag}, @cast_after_ms},
              {:timer, {:clear, tag}, @clear_after_ms}
            ] ++ next, %{s | next: s.next + 1}}
