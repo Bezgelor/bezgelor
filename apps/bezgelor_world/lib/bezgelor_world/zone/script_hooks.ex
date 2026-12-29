@@ -3166,6 +3166,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               :keep_height,
               :floor,
               :aggro_height,
+              :floor_plan,
+              :leash,
               :scale,
               :script_data,
               :far_view,

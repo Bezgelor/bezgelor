@@ -1,0 +1,193 @@
+defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
+  @moduledoc """
+  A Lumbering Parasite of Infestation's Cargo Bay that fights a player on another deck takes the stairs, down and home
+  again: hit from the bay's floor, the one on the walkway came straight down through the walkway and hung over the bay
+  (a player's recording, and the client).
+
+  The floors are the client's collision, read with tools/terrain/extract_floors.py; the numbers stand here so that the
+  test needs no client files.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+  import BezgelorWorld.ShiphandHelpers
+
+  alias BezgelorCore.AI
+  alias BezgelorWorld.Scripts.{Infestation, InfestationMedicine, InfestationShip}
+  alias BezgelorWorld.Zone.CreatureCombat
+
+  @parasite 22_669
+  @player 10
+  @walkway -497.25
+  @landing -510.25
+  @bay -512.9
+  # It is a big one: beside its target it still stands some 8 m from it, centre to centre.
+  @beside 9.0
+
+  # The floors under a point: the walkway's deck round its opening over the bay, two flights of stairs (half a metre down
+  # for each metre west), the landing at their foot and the ramp from there down to the bay.
+  defp floors({x, _, z}) do
+    flight? = (z >= 106 and z <= 121) or (z >= 157 and z <= 172)
+
+    cond do
+      x <= -113 -> [@landing]
+      flight? and x <= -87 -> [@walkway - 0.5 * (-87 - x)]
+      flight? or x >= -76 -> [@walkway, @bay]
+      x >= -102 -> [@bay]
+      x >= -112 -> [-510.12 - (x + 112) * 0.276]
+      true -> [-510.2]
+    end
+  end
+
+  defp off_floor({_, y, _} = at), do: at |> floors() |> Enum.map(&abs(&1 - y)) |> Enum.min()
+
+  # The parasites as the script puts them there: the walkway's, the one on the stairs, the bay's.
+  defp parasites do
+    zone =
+      start_zone(
+        scripts: [
+          {:map, :all, Infestation, nil},
+          {:map, :all, InfestationShip, nil},
+          {:public_event, [95], Infestation.Event, nil},
+          {:spell, [29_487], InfestationMedicine, nil}
+        ]
+      )
+
+    enter_sturdy(zone, connection(), position: wl(49_654), id: 7_731)
+    trigger(zone, "InfestationShip", :on_timer, [:parasites, nil])
+    assert eventually(fn -> count_of(zone, @parasite) == 6 end, 3_000)
+    trigger(zone, "InfestationShip", :on_timer, [:parasites_walk, nil])
+
+    for at <- [{-65.16, -497.23, 113.12}, {-106.51, -507.24, 116.61}, {-84.36, -512.91, 139.16}] do
+      [c] = creatures_of(zone, @parasite, at, 3.0)
+      # (what its encounter sets at every reset, so from its second fight on)
+      Map.put(c, :leash_range, 40.0)
+    end
+  end
+
+  defp player(position),
+    do: %{
+      position: position,
+      hit_radius: 1.0,
+      faction: 166,
+      alive?: true,
+      level: 50,
+      connection: nil,
+      unseen: MapSet.new(),
+      world_id: 1232
+    }
+
+  # A creature hit at `from` by a player who stands at `at`, for `seconds`; every 50 ms where it is.
+  defp fight(c, from, at, seconds) do
+    c = %{c | ai: AI.new(from, wander_enabled: false), entity: %{c.entity | position: from}}
+    c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat(from)
+    run(c, fn _ -> %{@player => player(at)} end, 1_000_000, seconds)
+  end
+
+  defp run(c, players, start, seconds) do
+    Enum.map_reduce(0..(seconds * 20), c, fn n, c ->
+      now = start + n * 50
+      c = if rem(n, 5) == 0, do: c |> CreatureCombat.tick(players.(n), now) |> elem(0), else: c
+      {CreatureCombat.current_position(c, now), c}
+    end)
+  end
+
+  defp assert_on_the_floor(positions, what) do
+    {off, at} = positions |> Enum.map(&{off_floor(&1), &1}) |> Enum.max()
+    assert off <= 0.6, "#{what}: #{Float.round(off, 1)} m off every floor at #{inspect(at)}"
+  end
+
+  defp away({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+
+  test "hit from the bay's floor, the walkway's parasite comes down the stairs to the player" do
+    [walkway | _] = parasites()
+
+    for from <- [
+          {-65.3, -497.23, 115.0},
+          {-66.8, -497.22, 140.0},
+          {-67.8, -497.2, 154.5},
+          {-68.5, -497.2, 165.3}
+        ],
+        at <- [{-82.0, -512.9, 140.5}, {-95.0, -512.8, 127.0}] do
+      {positions, c} = fight(walkway, from, at, 25)
+      assert_on_the_floor(positions, "from #{inspect(from)} to #{inspect(at)}")
+
+      assert away(List.last(positions), at) < @beside,
+             "it stands #{inspect(List.last(positions))}, the player at #{inspect(at)}"
+
+      assert c.ai.state == :combat
+    end
+  end
+
+  test "it goes home the same way when the player has gone" do
+    [walkway | _] = parasites()
+    {from, at} = {{-67.8, -497.2, 154.5}, {-82.0, -512.9, 140.5}}
+    {_, c} = fight(walkway, from, at, 25)
+    assert away(CreatureCombat.current_position(c, 1_025_000), at) < @beside
+
+    {positions, c} = run(c, fn _ -> %{} end, 1_100_000, 25)
+    assert_on_the_floor(positions, "going home")
+    assert away(List.last(positions), from) < 0.1
+    assert c.ai.state == :idle
+  end
+
+  test "the parasites on the stairs and in the bay take the stairs up to a player on the walkway" do
+    [_, stairs, bay] = parasites()
+    at = {-70.0, -497.25, 140.0}
+
+    for {c, from} <- [{stairs, {-106.51, -507.0, 116.61}}, {bay, {-84.36, -512.91, 139.16}}] do
+      {positions, _} = fight(c, from, at, 25)
+      assert_on_the_floor(positions, "from #{inspect(from)}")
+
+      assert away(List.last(positions), at) < @beside,
+             "it stands #{inspect(List.last(positions))}"
+    end
+  end
+
+  test "a player who is on the other flight of stairs is reached over the floors, not over the opening between them" do
+    [walkway | _] = parasites()
+    from = {-67.8, -497.2, 154.5}
+
+    c = %{
+      walkway
+      | ai: AI.new(from, wander_enabled: false),
+        entity: %{walkway.entity | position: from}
+    }
+
+    c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat(from)
+    # (at the south flight's middle for ten seconds, then at the north one's)
+    at = fn n -> if n < 200, do: {-100.0, -503.75, 164.5}, else: {-94.0, -500.75, 116.0} end
+
+    {positions, _} = run(c, fn n -> %{@player => player(at.(n))} end, 1_000_000, 35)
+    assert_on_the_floor(positions, "from flight to flight")
+    assert away(Enum.at(positions, 199), at.(0)) < @beside
+    assert away(List.last(positions), at.(700)) < @beside
+  end
+
+  test "the way to a player who stands still is planned once" do
+    [walkway | _] = parasites()
+    {from, at} = {{-67.8, -497.2, 154.5}, {-82.0, -512.9, 140.5}}
+
+    c = %{
+      walkway
+      | ai: AI.new(from, wander_enabled: false),
+        entity: %{walkway.entity | position: from}
+    }
+
+    c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat(from)
+
+    {moves, _} =
+      Enum.map_reduce(0..40, c, fn n, c ->
+        {c, _} = CreatureCombat.tick(c, %{@player => player(at)}, 1_000_000 + n * 250)
+        {Map.get(c, :move), c}
+      end)
+
+    assert [%{points: [_, _, _ | _]}] = moves |> Enum.reject(&is_nil/1) |> Enum.uniq()
+  end
+
+  test "a player on its own deck is chased in the straight line" do
+    [walkway | _] = parasites()
+    {positions, c} = fight(walkway, {-66.8, -497.2, 160.0}, {-66.0, -497.2, 125.0}, 10)
+    assert Enum.all?(positions, fn {x, _, _} -> x > -67.0 end)
+    refute Map.has_key?(Map.get(c, :move) || %{}, :points)
+  end
+end

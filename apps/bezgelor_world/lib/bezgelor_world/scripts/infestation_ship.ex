@@ -100,6 +100,33 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
     {:patrol, {-7.62, -500.00, 84.35, 89.15}, {9.47, -500.01, 83.53}}
   ]
 
+  # The Cargo Bay's (the first three) run over its floors, not through the walkway: from the dock and the walkway round the
+  # opening to two flights of stairs, down those to the landing in the west, and by the ramp to the bay's floor under the
+  # walkway. The heights and edges are the client's own floors (tools/terrain/extract_floors.py), each stretch walked past
+  # its walls, rails and props with tools/traversal/world_trace.py: a prop lies across the north flight but for its south
+  # edge, and a crate stands at the landing's edge south of the ramp.
+  @bay_parasites [0, 1, 2]
+  @bay_floors [
+    # the dock, the walkway, the heads of the north and the south flight
+    {{-55.0, -20.0}, {124.0, 152.0}, -497.25},
+    {{-72.0, -55.0}, {107.0, 171.0}, -497.25},
+    {{-87.0, -72.0}, {108.0, 117.5}, -497.25},
+    {{-87.0, -72.0}, {160.0, 169.0}, -497.25},
+    # the north flight, past the prop, and the south flight; the floor at their feet
+    {{-100.0, -87.0}, {112.0, 118.5}, {:x, -503.75, -497.25}},
+    {{-113.0, -100.0}, {118.0, 118.8}, {:x, -510.25, -503.75}},
+    {{-113.0, -87.0}, {160.0, 169.0}, {:x, -510.25, -497.25}},
+    {{-115.5, -113.0}, {118.0, 118.8}, -510.25},
+    {{-115.5, -113.0}, {160.0, 169.0}, -510.25},
+    # the landing, the head of the ramp, the ramp, the bay
+    {{-135.0, -115.5}, {100.0, 178.0}, -510.25},
+    {{-115.5, -112.0}, {127.0, 146.0}, -510.12},
+    {{-112.0, -102.0}, {127.0, 146.0}, {:x, -510.12, -512.88}},
+    {{-102.0, -52.0}, {124.0, 156.0}, -512.88}
+  ]
+  # The landing is up to 55 m from the walkway's ends, past the 40 m at which a creature gives up (designed).
+  @bay_leash 60.0
+
   @medbay_door {-34.13, -522.84, 86.57}
   @behind_medbay_door {-34.19, -522.65, 82.23}
 
@@ -368,8 +395,10 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       for {parasite, i} <- Enum.with_index(@parasites) do
         {x, y, z, yaw} = elem(parasite, 1)
 
+        bay = if i in @bay_parasites, do: %{floor_plan: @bay_floors, leash: @bay_leash}, else: %{}
+
         {:spawn, creature(ctx, 22_669, 69_018), {x, y, z},
-         %{tag: :"parasite_#{i}", level: level(ctx), faction: 218, yaw: yaw * :math.pi() / 180, aggro_height: @deck_height}}
+         Map.merge(bay, %{tag: :"parasite_#{i}", level: level(ctx), faction: 218, yaw: yaw * :math.pi() / 180, aggro_height: @deck_height})}
       end
 
     spawns ++ [{:timer, :parasites_walk, 500}, {:say, {:creature_id, @bardlet}, {:line, @bardlet_last}}, {:timer, :bardlet_dies, 1_500}]

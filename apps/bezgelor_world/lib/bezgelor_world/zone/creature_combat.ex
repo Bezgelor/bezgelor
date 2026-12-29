@@ -77,7 +77,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   return the casts for the zone to run as `{creature_guid, request}`.
   """
 
-  alias BezgelorCore.AI
+  alias BezgelorCore.{AI, FloorPlan}
   alias BezgelorData.{CreatureAbilities, Store}
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
   alias BezgelorData.Tradeskills
@@ -1021,7 +1021,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       threat == %{} ->
         {start_evade(c, position, now), [cancel_casts(c)]}
 
-      distance(position, leash) > (Map.get(c, :leash_range) || @leash_range) ->
+      distance(position, leash) > leash_range(c) ->
         {start_evade(c, position, now), [cancel_casts(c)]}
 
       true ->
@@ -1631,6 +1631,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     threshold = if moving?(velocity), do: @repath_moving, else: @repath_distance
     stop_distance = max(stop_distance, 0.5)
+    # Near enough and still told to chase, it is not level with its target (`level?/3`): on stairs it goes on to it.
+    near? = distance(position, aim) <= stop_distance
+    stop_distance = if near? and floor_plan(c) != nil, do: @los_close_in, else: stop_distance
     leveller? = profile.flyer? and profile.range <= @melee_range
 
     # A snared creature runs at its snared pace (`run_speed/3`), on the chase and the keep-pace alike.
@@ -1638,10 +1641,38 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     cond do
       # A flyer comes down beside its target, wherever that is from it.
-      leveller? -> run(c, position, level_toward(aim, position, stop_distance), threshold, speed, now)
-      distance(position, aim) <= stop_distance -> hold(c, position)
-      true -> run(c, position, toward(aim, position, stop_distance), threshold, speed, now, over(target, profile))
+      leveller? ->
+        run(c, position, level_toward(aim, position, stop_distance), threshold, speed, now)
+
+      way = way_round(c, position, aim, stop_distance) ->
+        run(c, position, List.last(way), threshold, speed, now, {:points, way})
+
+      distance(position, aim) <= stop_distance ->
+        hold(c, position)
+
+      true ->
+        run(c, position, toward(aim, position, stop_distance), threshold, speed, now, over(target, profile))
     end
+  end
+
+  # The points of the way over the floors to a target on another deck, ending `short` of it, for a creature with a
+  # `floor_plan`; nil, the straight line, for every other one.
+  defp way_round(c, from, to, short \\ 0.0) do
+    with [_ | _] = plan <- floor_plan(c),
+         [_ | _] = path <- FloorPlan.path(plan, from, to),
+         [_, _ | _] = points <- FloorPlan.short_of(path, short),
+         do: points,
+         else: (_ -> nil)
+  end
+
+  # The floors of its place, for a spawn whose script gave them (`floor_plan:`), else nil.
+  defp floor_plan(c), do: Map.get(Map.get(c, :spawn_def) || %{}, :floor_plan)
+
+  # How far from where its fight began it follows: its spawn's own (`leash:`), else its encounter's, which sets it again at
+  # every reset, else the default.
+  defp leash_range(c) do
+    own = Map.get(Map.get(c, :spawn_def) || %{}, :leash)
+    own || Map.get(c, :leash_range) || @leash_range
   end
 
   # Keep the leg it is on when that still ends near enough to `destination`, else a new one.
@@ -1666,7 +1697,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp off(%{to: to}, destination), do: distance(to, destination)
 
   # What a chase leg may follow the ground by (Zone.ChaseTerrain): the world and where the target
-  # is. Nil, the straight line, for a flyer or a target with no world.
+  # is. Nil, the straight line, for a flyer or a target with no world. (`{:points, points}`: the way itself, `way_round/4`.)
   defp over(%{position: at} = target, profile) do
     world_id = Map.get(target, :world_id)
 
@@ -2124,10 +2155,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp start_evade(c, position, now) do
     c = c |> end_fight() |> Map.update!(:ai, &AI.start_evade/1)
     home = Map.get(c, :leash_position) || c.spawn_position
+    way = way_round(c, position, home)
 
     if distance(position, home) < 0.5,
       do: arrive(c, home),
-      else: move(c, position, home, base_run_speed(c, profile(c)), now)
+      else: move(c, position, home, base_run_speed(c, profile(c)), now, way && {:points, way})
   end
 
   @doc """
@@ -2554,6 +2586,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp leg(c, from, to, speed, now, over \\ nil) do
     path =
       case over do
+        {:points, points} -> points
         {world_id, target} -> ChaseTerrain.path(world_id, from, to, target)
         nil -> [from, to]
       end
@@ -2569,7 +2602,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     finish = List.last(path)
     duration = trunc(path_length(path) / speed * 1000)
     move = %{from: from, to: finish, started_at: now, arrives_at: now + duration}
-    # A lifted leg keeps its points (`current_position/2`) and the end asked for (`off/2`).
+    # A lifted leg, and a way round, keep their points (`current_position/2`) and the end asked for (`off/2`).
     move = if path == [from, to], do: move, else: Map.merge(move, %{points: path, aim: to})
 
     c
