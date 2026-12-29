@@ -2685,7 +2685,10 @@ defmodule BezgelorWorld.Zone.Creatures do
       do:
         broadcast_entity_commands(
           creature_state.entity.guid,
-          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(creature_state))
+          CreatureMovement.stop_commands(
+            position,
+            ServerEntityCreate.idle_mode(creature_state, position)
+          )
         )
 
     %{
@@ -3437,7 +3440,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp stand_where_it_is(%{ai: ai, entity: entity} = creature_state, now) do
     if is_integer(ai.movement_start_time) and ai.state in [:patrol, :wandering] do
       position = CreatureCombat.current_position(creature_state, now)
-      mode = ServerEntityCreate.walk_mode(creature_state)
+      mode = ServerEntityCreate.idle_mode(creature_state, position)
       broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position, mode))
 
       # A patrol stays a patrol with no leg under way (its next leg starts from here, to the waypoint it was

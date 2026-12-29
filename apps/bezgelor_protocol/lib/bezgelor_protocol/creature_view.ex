@@ -635,11 +635,12 @@ defmodule BezgelorProtocol.CreatureView do
 
       # Only send if we have a valid path
       if length(adjusted_path) >= 2 do
-        # Same commands as CreatureManager.broadcast_creature_movement
+        # Same commands as CreatureManager.broadcast_creature_movement, and the mode the others were told as it set out: that
+        # of the way's first point, not of where it is by now.
         mode =
           if ai.state == :wandering,
-            do: ServerEntityCreate.walk_mode(creature_state),
-            else: ServerEntityCreate.movement_mode(creature_state)
+            do: ServerEntityCreate.idle_mode(creature_state, hd(path)),
+            else: ServerEntityCreate.route_mode(creature_state)
 
         data =
           CreatureMovement.encode(

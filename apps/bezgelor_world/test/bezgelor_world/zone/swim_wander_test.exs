@@ -239,6 +239,46 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
       assert ServerEntityCreate.from_creature(calm).mode == nil
     end
 
+    test "on its way home from the land it is on foot: to who comes by, attacked, and stunned", %{
+      cs: cs,
+      guid: guid,
+      home: home,
+      inland: inland
+    } do
+      now = 1_000_000
+
+      # Its way begins ashore. It is told the mode of a way as it sets out, for all of it.
+      cs =
+        Creatures.update(cs, guid, fn c ->
+          %{
+            c
+            | ai: AI.start_wander(c.ai, [inland, home], 30_000, now),
+              entity: %{c.entity | position: inland}
+          }
+        end)
+
+      there = cs.creatures[guid]
+      assert ServerEntityCreate.from_creature(there).mode == nil
+
+      assert [{^guid, {@walk, state}}] =
+               for(
+                 {:server_entity_command, data} <- CreatureView.packets_for(there),
+                 do: heads(data)
+               )
+
+      assert state in [@moving, @moving_on_ground]
+
+      fights = Creatures.enter_combat(cs, guid, @player, now + @step_ms)
+      assert told(guid) == [{@walk, :default}]
+      assert ServerEntityCreate.from_creature(fights.creatures[guid]).mode == nil
+
+      cs = Creatures.apply_aura(cs, guid, stun(guid, now), now)
+      {cs, _now} = until(cs, now, guid, home, &(&1.ai.state == :idle))
+      assert told(guid) == [{@walk, :default}]
+      assert AI.distance(cs.creatures[guid].entity.position, inland) < 2.0
+      assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == nil
+    end
+
     test "dead at the edge it lies as the water there has it", %{
       cs: cs,
       guid: guid,
@@ -362,6 +402,22 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
         ],
         {_, inland, false} <- [Enum.at(up, 11)],
         do: {r, wet |> List.last() |> elem(1), dry, inland}
+  end
+
+  defp stun(guid, now) do
+    %{
+      effect_unique_id: 1,
+      effect_id: 1,
+      spell4_id: 58_591,
+      type: 17,
+      cc_state: 0,
+      caster_guid: @player,
+      target_guid: guid,
+      cast_id: 1,
+      duration: 10_000,
+      applied_at: now,
+      expires_at: now + 10_000
+    }
   end
 
   defp kill(cs, guid) do
