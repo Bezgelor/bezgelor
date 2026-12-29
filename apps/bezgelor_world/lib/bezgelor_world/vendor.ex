@@ -679,7 +679,7 @@ defmodule BezgelorWorld.Vendor do
   a damaged item fetches less by its repair cost.
 
   A runecrafting bag is refused with the client's "Item cannot be sold" and stays in the bags ("Runecrafting
-  Bags can no longer be sold to vendors", the update of 21 October 2015).
+  Bags can no longer be sold to vendors", the update of 21 October 2015). The client gives them no sale price.
   """
   def sell(model, location, quantity) do
     with %{} = vendor <- session().vendor || {:ignore, :no_vendor},

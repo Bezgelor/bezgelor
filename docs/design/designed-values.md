@@ -21831,7 +21831,8 @@ Nexus Survival Kit, had been salvaged into materials).
   vendors" and "Runecrafting Bags can no longer be sold to vendors". Agent Tetch, and the holograms of both at a
   residence, sell the same: the archived pages give the two one list. What a bag holds stays our guess (above). The
   bags for the higher levels and the Glory vendors' bags are not sold: no source names a price. A sale is refused with
-  the client's "Item cannot be sold" (GenericError 0x17); the client's window still shows its own price. Where:
+  the client's "Item cannot be sold" (GenericError 0x17). The client offers none itself: it gives an item without bit
+  0x20 in the flags of its family, category, or type no sale price (WildStar64 0x14040d333). Where:
   `priv/data/designed_vendor_stock.json`, `vendor.ex` `sell/3`. Status: stock and prices reference at Sergeant
   Syrrus, derived at the others.
 - **The Daily Rewards vouchers pay the amounts of a player wiki of the live
