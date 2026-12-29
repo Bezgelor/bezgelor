@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Runecrafting do
   are not modelled). One atomic order per message, the character row locked.
   """
 
-  alias BezgelorData.{Runes, Store}
+  alias BezgelorData.{Runes, ScaledItems, Store}
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
   alias BezgelorDb.Tradeskills, as: Db
@@ -82,11 +82,13 @@ defmodule BezgelorWorld.Runecrafting do
 
   @doc """
   An item's rune state: `%{slots: [type], installed: [rune item or 0], max: n}`.
-  Engraved items keep it (`runes`); others have their default slots.
+  Engraved items keep it (`runes`); others have their default slots. The quality
+  (how many slots) and the level (the costs) are the copy's own when it has them
+  (`BezgelorData.ScaledItems`).
   """
   @spec state(map(), map() | nil) :: map()
-  def state(%{id: db_id, item_id: item_id} = _item, stored_runes) do
-    row = item_row(item_id)
+  def state(%{id: db_id, item_id: item_id} = item, stored_runes) do
+    row = item_id |> item_row() |> ScaledItems.row(ScaledItems.saved(item))
 
     {slots, installed} =
       case stored_runes do
@@ -346,7 +348,11 @@ defmodule BezgelorWorld.Runecrafting do
         model = Inventory.load(cid)
 
         with {:ok, item} <- find(model, guid),
-             st = state(%{id: item.id, item_id: item.item_id}, item.stored.runes),
+             st =
+               state(
+                 Map.merge(ScaledItems.carry(item.stored), %{id: item.id, item_id: item.item_id}),
+                 item.stored.runes
+               ),
              :ok <- if(st.max > 0, do: :ok, else: {:error, :invalid_item}),
              {:ok, model, cost, info} <- fun.(model, item, st),
              {:ok, currency_packets} <- pay(cid, cost),

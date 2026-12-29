@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Durability do
   from the sell price (`Item:GetSellPrice`, `0x14041bcc0`), floored at 0.
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{ScaledItems, Store}
 
   @family_armor 1
   @family_weapon 2
@@ -134,13 +134,14 @@ defmodule BezgelorWorld.Durability do
   @doc """
   The most durability points an item has (the client's
   `Item:GetMaxDurability`): its power level plus GameFormula 559 `dataint01`
-  (20) for Armor and Weapon items, 0 for any other.
+  (20) for Armor and Weapon items, 0 for any other. `saved` is the copy's own
+  level (`BezgelorData.ScaledItems.saved/1`), which then counts instead.
   """
-  @spec max_points(non_neg_integer()) :: non_neg_integer()
-  def max_points(item_id) do
+  @spec max_points(non_neg_integer(), ScaledItems.saved() | nil) :: non_neg_integer()
+  def max_points(item_id, saved \\ nil) do
     with true <- durable?(item_id),
          {:ok, item} <- Store.get(:items, item_id) do
-      (Map.get(item, :power_level) || 0) + base_points()
+      (item |> ScaledItems.row(saved) |> Map.get(:power_level) || 0) + base_points()
     else
       _ -> 0
     end
@@ -169,24 +170,26 @@ defmodule BezgelorWorld.Durability do
   @doc """
   The cost in copper of repairing an item with this durability percent (the
   client's `Item:GetRepairCost`). 0 for items without durability or at 100%.
+  `saved`: see `max_points/2`.
   """
-  @spec repair_cost(non_neg_integer(), number()) :: non_neg_integer()
-  def repair_cost(item_id, percent) do
+  @spec repair_cost(non_neg_integer(), number(), ScaledItems.saved() | nil) :: non_neg_integer()
+  def repair_cost(item_id, percent, saved \\ nil) do
     percent = clamp(percent)
-    max = max_points(item_id)
+    max = max_points(item_id, saved)
     current = client_points(max, fraction(percent))
 
     if max == 0 or current >= max do
       0
     else
       missing = f32(f32(max - current) / f32(max))
-      client_cost(repair_share(), missing, value(item_id))
+      client_cost(repair_share(), missing, value(item_id, saved))
     end
   end
 
   @doc "`repair_cost/2` of a stored item."
   @spec repair_cost(map()) :: non_neg_integer()
-  def repair_cost(%{item_id: item_id} = item), do: repair_cost(item_id, percent(item))
+  def repair_cost(%{item_id: item_id} = item),
+    do: repair_cost(item_id, percent(item), ScaledItems.saved(item))
 
   @doc "What repairing all `items` costs (the client's `GameLib.GetRepairAllCost`)."
   @spec repair_all_cost([map()]) :: non_neg_integer()
@@ -207,18 +210,25 @@ defmodule BezgelorWorld.Durability do
   per unit: `trunc(amount * multiplier)` minus the repair cost, not below 0
   (the client's `Item:GetSellPrice`).
   """
-  @spec sell_price(non_neg_integer(), non_neg_integer(), float(), number()) :: non_neg_integer()
-  def sell_price(item_id, amount, multiplier, percent) do
-    max(trunc(f32(f32(amount) * f32(multiplier))) - repair_cost(item_id, percent), 0)
+  @spec sell_price(
+          non_neg_integer(),
+          non_neg_integer(),
+          float(),
+          number(),
+          ScaledItems.saved() | nil
+        ) ::
+          non_neg_integer()
+  def sell_price(item_id, amount, multiplier, percent, saved \\ nil) do
+    max(trunc(f32(f32(amount) * f32(multiplier))) - repair_cost(item_id, percent, saved), 0)
   end
 
   @doc """
   The value in copper the repair cost scales with: the item's calculated amount
   (GameFormula 1078, `BezgelorWorld.Vendor.calculated_amount/1`).
   """
-  @spec value(non_neg_integer()) :: non_neg_integer()
-  def value(item_id) do
-    case BezgelorWorld.Vendor.item_value(item_id) do
+  @spec value(non_neg_integer(), ScaledItems.saved() | nil) :: non_neg_integer()
+  def value(item_id, saved \\ nil) do
+    case BezgelorWorld.Vendor.item_value(item_id, saved) do
       value when is_integer(value) and value > 0 -> value
       _ -> 0
     end
