@@ -10836,6 +10836,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   cocoon does (its own activate spell 48903 names quest 3668; no objective names TargetGroup 1112). The three
   guessed cocoons of the designed spawns stay. Where: `Scripts.ColdburrowPrisoners`, `quest/objective_rules.ex`
   `@designed_credit_units`. Status: designed, not yet checked in the client.
+- **Scientist Lusk in the pot** (2026-12-29, quest 3668 "Indigenous Intelligence", objective 4744 "Find Scientist Lusk",
+  GitHub #1341). Lusk (12484) stood on his marker (WorldLocation2 8857), 0.9 m off the middle of the Skeech Pot (18686)
+  and in its wall, so the client set him on top of it. Three recordings of the retail quest
+  ([2018](https://www.youtube.com/watch?v=GVFRAFZiURI&t=1110), 18:30 to 18:43;
+  [2016](https://www.youtube.com/watch?v=2aACq9Zg0KE&t=500), 8:20 to 8:25;
+  [2014](https://www.youtube.com/watch?v=SJpYBvc5Npw&t=445), 7:25 to 7:51) show him in the soup, head and shoulders
+  above it. **Read from them:** his place, height and turn, by laying our client's picture beside two of the recordings
+  from the same side (to about 0.1 m and 10 degrees); his line as he is found (LocalizedText 422426); that he starts to
+  go under 5.0 s after it, his head is under at 5.7 s and his name is gone at 7.0 s, 1.2 to 1.4 m lower (the 2018
+  recording, five frames a second; the other two leave him before that); that the pot is empty for a player who has found
+  him (the 2014 recording at 17:54, [another of 2014](https://www.youtube.com/watch?v=kAkm4K3cchQ&t=339),
+  [a third](https://www.youtube.com/watch?v=zs27YRhbnjg&t=215)). The quest's own summary (LocalizedText 113698) says the
+  player was "too late to save" him. **Our choice:** 1.3 m in 2 s at an even pace; he goes for the player who found him
+  alone and stays for everybody else, and he is back for that player when they drop the quest. Where:
+  `Scripts.ScientistLusk`, `tools/designed_spawns/generate.py` (`CORRECTED_PLACES`). Status: the place, the line and the
+  times from the recordings, the rest designed; checked in the client.
 - **Coldburrow Cavern's datacube** (2026-12-11, a community tester). "DATACUBE: Decelerated Gestation" (Creature2 22286,
   Datacube 52) had no captured spawn. A map script spawns it at Datacube 52's WorldLocation2 47901 (derived: the
   zone's captured datacubes stand on theirs); its facing (0) is our choice. Where: `Scripts.ColdburrowDatacube`.
