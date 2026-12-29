@@ -486,6 +486,17 @@ def entity_vendor_basis(vendor_name, count):
 # Their client rows (Item2VendorPrice) name no currency; the rows of their later copies (73717-73722) do.
 PAGE_PRICED = frozenset({37097, 37106, 37107, 37108})
 
+# The raid armor vendors whose archived pages show each piece costing one imprint: Merchant Joka (Thayd) and
+# Merchant Zaraak (Illium).
+IMPRINT_VENDORS = (70002, 70004)
+
+# The imprint items of the raid armor: one block of six for each raid and armor weight (Genetic Archives item level
+# 100: 60399-60416; Datascape 120: 60417-60434).
+IMPRINTS = range(60399, 60435)
+
+# Imprint item id -> Glory (CurrencyType 7), for imprints these vendors also sell; empty: no imprint is on the shelf.
+IMPRINT_GLORY = {}
+
 
 def retail_record(fact_rec, items_by_id):
     """The items of a vendor with an archived page, in the order the page lists them (an item listed twice once),
@@ -524,6 +535,47 @@ REMOVED_ITEMS = {
     42222: GENESIS_KEY % 42222,
     42223: GENESIS_KEY % 42223,
 }
+
+
+# Which place in its block of six an imprint of each armor slot takes: chest, legs, head, shoulder, feet, hands -> head,
+# shoulder, chest, legs, hands, feet.
+_IMPRINT_PLACE_BY_SLOT = [2, 3, 0, 1, 5, 4]
+
+
+def imprint_for(item):
+    """The imprint item a raid armor piece costs, from its Item2 row, or None when the row is not such a piece."""
+    raid = {120: 18, 100: 0}.get(item.get('power_level'))
+    category = item.get('category_id')
+    if raid is None or category not in (1, 2, 3):
+        return None
+    slot = item.get('type_id', 0) - (1, 8, 15)[category - 1]
+    if slot not in range(6):
+        return None
+    return 60399 + raid + 6 * (category - 1) + _IMPRINT_PLACE_BY_SLOT[slot]
+
+
+def price_in_imprints(record, items_by_id):
+    """Set the imprint price of the raid armor pieces of `IMPRINT_VENDORS`, once in the basis; other records pass."""
+    if record.get('creature_id') not in IMPRINT_VENDORS:
+        return record
+    note = ('Each piece costs one imprint of its slot, armor weight and raid, as the page shows. '
+            'The page also lists the 36 imprints; they are left off here (designed).')
+    if note not in record.get('basis', ''):
+        record['basis'] = '%s %s' % (record['basis'], note)
+    items = []
+    for entry in record.get('items', []):
+        item_id = entry['item_id']
+        if item_id in IMPRINTS:
+            if item_id in IMPRINT_GLORY:
+                entry['retail_costs'] = [{'currency': 7, 'amount': IMPRINT_GLORY[item_id]}]
+                items.append(entry)
+            continue
+        imprint = imprint_for(items_by_id.get(item_id, {}))
+        if imprint is not None:
+            entry['retail_costs'] = [{'item': imprint, 'amount': 1}]
+        items.append(entry)
+    record['items'] = items
+    return record
 
 
 def apply_removals(record):
@@ -718,7 +770,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
         elif vendor['creature_id'] in archived:
             record['provenance'] = 'reference'
             record['basis'], record['items'] = archived[vendor['creature_id']]
-            stock.append(apply_removals(record))
+            stock.append(price_in_imprints(apply_removals(record), items_by_id))
             continue
         elif vendor['creature_id'] in database:
             recorded = database[vendor['creature_id']]

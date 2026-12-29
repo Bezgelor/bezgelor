@@ -109,6 +109,12 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
           scripts: scripts
         )
 
+      # The three the tests round up stay where they were captured: they walk about by themselves (#1291).
+      later = System.monotonic_time(:millisecond) + 600_000
+
+      for at <- [@rowsdower_a, @rowsdower_b, @rowsdower_c],
+          do: Instance.update_creature(zone, rowsdower(zone, at), &Map.put(&1, :wander_at, later))
+
       {:ok, id: id, zone: zone}
     end
 

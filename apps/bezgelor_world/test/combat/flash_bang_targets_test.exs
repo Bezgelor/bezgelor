@@ -66,10 +66,25 @@ defmodule BezgelorWorld.Combat.FlashBangTargetsTest do
   end
 
   defp shown_hits(id, player, spell4_id) do
-    collect(2_000, id)
+    2_000 |> collect(id) |> by_unit(player, spell4_id)
+  end
+
+  defp by_unit(packets, player, spell4_id) do
+    packets
     |> SpellPacketDecode.go_hits({player, spell4_id})
     |> Enum.filter(fn {caster, _, _, _} -> caster == player end)
     |> Enum.group_by(&elem(&1, 1), fn {_, _, spell, amount} -> {spell, amount} end)
+  end
+
+  # What the Multi-Hit of the hit of `amount` on `foe` added: one player's hit in twenty has one.
+  defp multi_hit(packets, foe, amount) do
+    Enum.sum(
+      for {:server_spell_go, bin} <- packets,
+          %{unit_id: ^foe, effects: effects} <- SpellPacketDecode.go(bin).targets,
+          %{damage: %{adjusted: ^amount}, additional: additional} <- effects,
+          %{adjusted: extra} <- additional,
+          do: extra
+    )
   end
 
   defp armor(ctx, foe), do: Map.get(creature(ctx.zone, foe), :interrupt_armor)
@@ -102,8 +117,10 @@ defmodule BezgelorWorld.Combat.FlashBangTargetsTest do
     eventually(fn -> lost(ctx, foe) > 0 end)
     lost = lost(ctx, foe)
 
-    assert %{^foe => [{@blast, amount}]} = shown_hits(1, player, @flash_bang)
-    assert lost == amount
+    packets = collect(2_000, 1)
+
+    assert %{^foe => [{@blast, amount}]} = by_unit(packets, player, @flash_bang)
+    assert lost == amount + multi_hit(packets, foe, amount)
     assert armor(ctx, foe) == @armor - 1
   end
 

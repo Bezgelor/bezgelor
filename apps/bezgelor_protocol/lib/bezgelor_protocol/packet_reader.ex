@@ -37,6 +37,10 @@ defmodule BezgelorProtocol.PacketReader do
     }
   end
 
+  @doc "How many bits have been read."
+  @spec position(t()) :: non_neg_integer()
+  def position(%__MODULE__{byte_pos: byte_pos, bit_pos: bit_pos}), do: byte_pos * 8 + bit_pos
+
   @doc "Read a single byte."
   @spec read_byte(t()) :: {:ok, non_neg_integer(), t()} | {:error, :eof}
   def read_byte(%__MODULE__{} = reader) do
