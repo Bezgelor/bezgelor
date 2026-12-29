@@ -2309,6 +2309,16 @@
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@uncovering_units",
      "ids": [
+      17881,
+      59001
+     ],
+     "issue": "#322",
+     "reason": "For 17881 (Aqua Hysteria 9374) the use of an Ikthian Vent 59001, a member of the TargetGroup 8937, does not count: it throws its opener past the Aquaplasm Sample 59003, the group's other member, which does when it is taken. Seen in a retail recording's tracker at ten openings (docs/design/designed-values.md, Ikthian Vents)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@uncovering_units",
+     "ids": [
       13216,
       34794
      ],

@@ -54,6 +54,12 @@ defmodule BezgelorWorld.Spell.Summons do
   12683-12685), each dig a Dig Spot (33216, 33224, 33225). That it runs, straight, at the
   creature's run speed, is **designed** (docs/design/designed-values.md, "Spells: auras and
   effects"); the data gives no path or speed, and retail moved it from a server script.
+
+  ## Over its spot
+
+  The Aquaplasm Sample (59003) of an Ikthian Vent ("Aqua Hysteria" 9374, Spell4 69530) hangs in the air over the vent
+  (`@overhead`), where the same spell throws the player past it. The row says nothing of a height; the archive's sightings
+  of the sample do (docs/design/designed-values.md, "Ikthian Vents").
   """
 
   alias BezgelorCore.Telegraph
@@ -66,11 +72,15 @@ defmodule BezgelorWorld.Spell.Summons do
   # capitals, "Scientist - Portal to Illium" (53899, activate 58846 "Portal CSI Teleport - Illium") and "Scientist -
   # Portal to Thayd" (53902, 58851): the capital ability puts those. Designed (docs/design/designed-values.md).
   @usable_portals %{68_264 => 53_899, 68_259 => 53_902}
+  # How far over the row's spot a creature hangs (m). The Aquaplasm Sample: the Jabbithole archive saw 18, each over a
+  # vent, 22.5 to 24 m up.
+  @overhead %{59_003 => 23.0}
   # A row with no durationTime: designed (none in the data says how long).
   @undated_ms 300_000
 
   @type t :: %{
           optional(:goal_creature_id) => pos_integer() | nil,
+          optional(:keep_height) => boolean(),
           creature_id: pos_integer(),
           source_spell4_id: non_neg_integer(),
           count: pos_integer(),
@@ -135,11 +145,16 @@ defmodule BezgelorWorld.Spell.Summons do
     {near, far} =
       Enum.min_max([Map.get(effect, :dataBits03) || 0, Map.get(effect, :dataBits04) || 0])
 
+    creature_id = Map.get(@usable_portals, Map.get(effect, :dataBits00), Map.get(effect, :dataBits00))
+    overhead = Map.get(@overhead, creature_id)
+    {x, y, z} = spot(effect, at.position, target_position, yaw(caster), spell4)
+
     %{
-      creature_id: Map.get(@usable_portals, Map.get(effect, :dataBits00), Map.get(effect, :dataBits00)),
+      creature_id: creature_id,
       source_spell4_id: Map.get(spell4, :id, 0),
       count: max(Map.get(effect, :dataBits02) || 1, 1),
-      position: spot(effect, at.position, target_position, yaw(caster), spell4),
+      position: {x, y + (overhead || 0), z},
+      keep_height: overhead != nil,
       yaw: yaw(caster),
       angle: (Map.get(effect, :dataBits05) || 0) / 1,
       min_distance: near / 1,

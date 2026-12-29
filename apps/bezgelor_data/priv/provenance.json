@@ -427,7 +427,7 @@
   "creature_visual_effects.json": {
    "area": "Open world and spawns: Creature visual effects",
    "provenance": "reference",
-   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay). Ids only."
+   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay) and the Aquaplasm Sample's burst (59003, 34393), which its action set plays as it dies. Ids only."
   },
   "burrowed_harvest_nodes.json": {
    "area": "Open world and spawns: Burrowed harvest nodes",

@@ -4615,7 +4615,9 @@ Within each area the most gameplay-relevant entries come first.
   `creature_visual_effects.json` is sent its effects right after its create. Corpses get none, and only effects
   with no duration in `VisualEffect` are listed (a timed one would play again each time the creature came into
   view). Despawn effects (model `Invisible_Despawn.m3`, VisualEffect 21486 and 25795) are left out too: they hide
-  the creature a few seconds after its create, so a capture taken as it despawned made it invisible. The server keeps no record of them. Basis: ids reported by a contributor from retail captures, not
+  the creature a few seconds after its create, so a capture taken as it despawned made it invisible. So
+  is the burst of the Aquaplasm Sample (59003, VisualEffect 34393), which its action set plays as it dies. The server keeps
+  no record of them. Basis: ids reported by a contributor from retail captures, not
   published or checked. Where: `CreatureView.packets_for/1`. Status: reference (on the contributor's account), not
   tried in a client.
 - **Creature look before a fight** (ServerSpellVisualEffectRemoveList): a creature named in `creature_pre_fight_look.json`
@@ -26826,6 +26828,41 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     This fallback is a server decision.
     Status: derived.
   - **Trigger.** 3.1 m, the platform model's half width. Status: derived.
+
+## Ikthian Vents
+
+- **What comes out of an Ikthian Vent** (2026-12-29; Aqua Hysteria 9374, Star-Comm Basin, both factions). A recording of the
+  live game shows ten openings of the vents (59001) one after another (https://www.youtube.com/watch?v=27IZASXYfq4&t=5080,
+  2015-10-11). Times are read from its frames, to 0.25 s, from the end of the vent's cast. Where:
+  `BezgelorWorld.Scripts.AquaHysteria`.
+  - **The shares.** A Lopp Treasure Hunter 3, nothing 1, an Enraged Water Elemental 2, three Enraged Purewater Monstrosities 4,
+    of 10: the recording's own count. Ten openings say little of the true shares. "This vent was at capacity!" (text
+    560876) was not among them, and nothing says when it shows; it is not used. Status: designed, after the recording.
+  - **The Aquaplasm Sample** (59003) is put by the vent's spell (69530), which names no height. It hangs 23 m over the vent: the
+    Jabbithole archive saw 18, each over a vent, 22.5 to 24 m up. Status: reference. The spell throws its opener 28 m up, and
+    they take the sample in the flight: it bursts 1.3 to 1.5 s after the cast in the recording. They stand up to 5 m
+    from the vent when they open it, so the sample is reached within 5 m on the ground and 2 m of its height
+    (`Zone.PassThrough`). Status: designed (the 5 m and the 2 m). It is gone 1 s after its burst: the recording shows
+    its ball for 0.9 s more. Status: reference.
+  - **The step counts the sample**, not the opening: the vent and the sample are the two members of its target group (8937), and
+    in the recording the step moves as the sample bursts, not as the cast ends. Status: reference.
+  - **In use.** The opened vent answers nobody for 30 s, the time its geyser (59007) stands by the spell's row. The recording
+    shows the used vent without its prompt, and not when it comes back. Status: designed.
+  - **The foes** come out at once, 3 m from the vent (the recording shows them close round it), and attack 3.2 s after the
+    opening, as the opener is down again (3.0 s in the client; the recording's fights begin 2.9 to 3.7 s after the cast).
+    Those nobody fights go after 60 s. Status: reference (their number, their text boxes, that they wait), designed (the
+    3 m and the 60 s).
+  - **The Lopp** is thrown 1 s after the opening, by the ForcedMove row of its spell "Lopp Geyser Knockup" (69801): 2 to 5 m, 25 m
+    high, in 5 s. In the recording it goes through the top of the geyser 2.5 s after the cast and is over it at 3.0 s,
+    which fits a throw at 1 s. It speaks and leaves its loot at 7.2 s. Status: derived (the flight), reference (the line and its
+    time). It waits 3 m under the vent until it is thrown. Status: designed.
+  - **Its loot** is one Cold Pasta (81916) and 80 to 100 copper: the recording's three left 94, 81 and 97 copper and a Cold Pasta
+    each. Status: designed, after the recording. It lies there for the opener alone. Status: designed.
+  - **It runs off** 9.5 s after the opening, up to the player and 12 m past them at 7 m/s, and is gone 3 s later. The recording
+    shows it run up to the player and past them; the distance, the pace and the end are ours. Status: designed.
+  - **What no longer stands there.** The import of the archive's sightings had 29 Enraged Water Elementals, 18 samples and 6 geysers
+    as spawns of the basin. They are what openings had brought (`WRONG_ROWS` of
+    `tools/spawn_importer/jabbithole_spawns.py`). Status: reference (the recording shows none before an opening).
 
 ## Terrain Tremors
 

@@ -231,6 +231,8 @@ defmodule BezgelorWorld.Script.Actions do
       (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
+    * `{:leave_loot, player, who, drops}` - `who` leaves loot where it stands, for the player alone, to be picked up as a
+      kill's is: `drops` is a list of `{:item, item_id, count}` and `{:credits, copper}`
     * `{:give_credits, player, amount}` - credits (copper), as a public event's reward pays them
     * `{:mail, player, opts}` - a system mail to the player's character, with the options of
       `BezgelorWorld.Mail.send_system/2` (`sender: {:creature, id}`, `subject_text_id:`,
@@ -388,7 +390,8 @@ defmodule BezgelorWorld.Script.Actions do
       loading screen on the way (a far push, where the surroundings have to load);
       `flight: %{ms: ms, height: metres}` flies the player there along an arc first
       (a launcher's throw), for everybody to see; its landing does no fall damage
-      unless the flight says `fall_damage: true`
+      unless the flight says `fall_damage: true`. A creature is only moved with a `flight:` (a spell's ForcedMove row
+      on it, which the client leaves to the server); `ground: true` lands it on the terrain there
     * `{:launch_platform, who}` - send a parked platform (`"platform": {"parked": true, "spline": id}` in the
       instance's spawns, `Zone.Platforms`) off along its spline; `who` may be `{:creature_id, id}`
     * `{:teleport, who, {:on_platform, platform, world_location_id}}` - a WorldLocation2 on a parked platform's deck,
@@ -413,7 +416,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door ride_route advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push bring_in
-            set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale
+            set_max_health set_damage_scale talking_head use_unit spent give_item leave_loot give_credits mail stand_state keep_stand_state keep_scale
             award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
   @doc "Every action verb."

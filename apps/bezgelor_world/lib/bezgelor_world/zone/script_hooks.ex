@@ -2255,6 +2255,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # `{:leave_loot, player, unit, drops}`: loot at the unit for the player alone (`Zone.Loot.left/4`; what a Lopp Treasure
+  # Hunter leaves: `BezgelorWorld.Scripts.AquaHysteria`).
+  defp apply_action(state, key, {:leave_loot, player, who, drops}, effect) when is_list(drops) do
+    for guid <- units(state, key, player), unit <- units(state, key, who), reduce: state do
+      state -> effect.(state, {:leave_loot, guid, unit, drops})
+    end
+  end
+
   # `{:give_item, player, item_id, count}`: into the player's bags, as a GiveItemToPlayer effect would
   # (the dig of a proximity hazard: `BezgelorWorld.Scripts.ProximityDig`).
   defp apply_action(state, key, {:give_item, player, item_id, count}, effect),
@@ -2814,9 +2822,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:push, who, position, opts}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
-      if Map.has_key?(state.player_info, guid),
-        do: effect.(state, {:carry, guid, position, opts}),
-        else: state
+      cond do
+        Map.has_key?(state.player_info, guid) ->
+          effect.(state, {:carry, guid, position, opts})
+
+        flight = opts[:flight] ->
+          to = if opts[:ground], do: stand_on_ground(state, position), else: position
+          update_creatures(state, [guid], &CreatureCombat.script_flight(&1, to, flight, now()))
+
+        true ->
+          state
+      end
     end)
   end
 

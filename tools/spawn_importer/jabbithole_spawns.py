@@ -820,6 +820,11 @@ WRONG_ROWS = [
     (2997, 36403, None, None, "\"Daily Rations - Holdout\": the crates the same defences bring"),
     (2997, 36379, None, None, "\"Q7488_SurgeBeacon\": the beacon a player has placed (BezgelorWorld.Scripts.SurgeBeacons); a "
                               "recording shows none on either overlook before the use"),
+    (2979, 59013, None, None, "\"Enraged Elemental - Q9374\": what a player's opening of an Ikthian Vent lets out "
+                              "(BezgelorWorld.Scripts.AquaHysteria); a recording shows none standing round the vents"),
+    (2979, 59003, None, None, "the Aquaplasm Sample, which the vent's spell (69530) puts over it for 6 s: all 18 were seen "
+                              "over vents, 22.5 to 24 m up"),
+    (2979, 59007, None, None, "the Ikthian Geyser, which the same spell puts on the vent for 30 s"),
     (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
                               "markers, where the archive saw them; 53480 is the Thayd sim core's"),
 ]

@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Quest.AquaHysteriaTest do
 
   import BezgelorWorld.ShiphandHelpers, only: [move: 3]
 
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, ServerMessages}
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.{MemoryStore, ObjectiveRules, Relations}
   alias BezgelorWorld.Scripts.AquaHysteria
@@ -146,6 +146,10 @@ defmodule BezgelorWorld.Quest.AquaHysteriaTest do
       assert_receive {:sent, :server_communicator_message, call, _}, 1_000
       assert {:ok, @call, _} = PacketReader.read_bits(PacketReader.new(call), 15)
 
+      # (Whatever came out must not kill the opener meanwhile.)
+      Process.sleep(1_500)
+      assert eventually(fn -> left_alone(ctx.zone, vent) end, 1_000)
+
       # Pressed again it throws nobody and brings no second sample.
       assert eventually(fn -> near(ctx.zone, @sample) == [] end, 8_000)
       open(ctx.zone, guid, vent)
@@ -185,7 +189,13 @@ defmodule BezgelorWorld.Quest.AquaHysteriaTest do
         assert Enum.map(out, & &1.entity.creature_id) == List.duplicate(creature, count)
         assert Enum.all?(out, &(&1.entity.level == 50))
 
-        assert eventually(fn -> Enum.all?(foes(ctx.zone), &(&1.ai.state == :combat)) end, 3_000),
+        # Their opener is in the air for three seconds: who follows them there climbs after them.
+        Process.sleep(2_700)
+
+        refute Enum.any?(foes(ctx.zone), &(&1.ai.state == :combat)),
+               "#{outcome}: a fight in the air"
+
+        assert eventually(fn -> Enum.all?(foes(ctx.zone), &(&1.ai.state == :combat)) end, 2_000),
                "#{outcome}: no fight"
 
         # They stay as long as somebody fights them, and go after it.
@@ -193,11 +203,8 @@ defmodule BezgelorWorld.Quest.AquaHysteriaTest do
         :ok = trigger(ctx.zone, "AquaHysteria", :on_timer, timer)
         assert length(foes(ctx.zone)) == count
 
-        for foe <- foes(ctx.zone),
-            do: Instance.update_creature(ctx.zone, foe.entity.guid, &idle/1)
-
-        :ok = trigger(ctx.zone, "AquaHysteria", :on_timer, timer)
-        assert foes(ctx.zone) == [], "#{outcome}: nobody fights them, and they stay"
+        assert eventually(fn -> left_alone(ctx.zone, vent) end, 1_000),
+               "#{outcome}: nobody fights them, and they stay"
       end
 
       assert script_errors(ctx.zone) == []
@@ -213,7 +220,17 @@ defmodule BezgelorWorld.Quest.AquaHysteriaTest do
       assert eventually(fn -> match?([_], lopps(ctx.zone)) end, 2_000), "no Lopp"
       [%{entity: %{guid: lopp}}] = lopps(ctx.zone)
       CreatureViewers.add(lopp, Process.get(:client))
-      assert_action(ctx.zone, {:cast, _, @knockup, :self})
+      assert_action(ctx.zone, {:cast, _, @knockup, _})
+
+      # Up through the geyser and down beside the vent, by the spell's own row: 2 to 5 m, 25 m high, 5 s.
+      flown = flight(lopp)
+      {x, y, z} = vent.entity.position
+      {lx, ly, lz} = List.last(flown)
+      assert length(flown) == 51, "a place every 100 ms for 5 s"
+      assert_in_delta flown |> Enum.map(&elem(&1, 1)) |> Enum.max(), y + 25.0, 3.0
+      assert :math.sqrt((lx - x) ** 2 + (lz - z) ** 2) >= 1.9
+      assert :math.sqrt((lx - x) ** 2 + (lz - z) ** 2) <= 5.1
+      assert abs(ly - y) < 3.0, "it lands at #{ly}, the vent is at #{y}"
 
       assert_receive {:sent, :server_story_text_unit,
                       <<line::little-32, _::32, 0, ^lopp::little-32, _::bits>>, _},
@@ -300,7 +317,24 @@ defmodule BezgelorWorld.Quest.AquaHysteriaTest do
 
   defp foes(zone), do: near(zone, @elemental) ++ near(zone, @monstrosity)
   defp lopps(zone), do: Enum.flat_map(@lopps, &near(zone, &1))
-  defp idle(c), do: %{c | ai: BezgelorCore.AI.new(c.entity.position, wander_enabled: false)}
+
+  # The time of who came out of `vent` is up with nobody fighting them: are they gone?
+  defp left_alone(zone, vent) do
+    idle = &%{&1 | ai: BezgelorCore.AI.new(&1.entity.position, wander_enabled: false)}
+    for foe <- foes(zone), do: Instance.update_creature(zone, foe.entity.guid, idle)
+    :ok = trigger(zone, "AquaHysteria", :on_timer, [{:foes, vent.entity.guid}, nil])
+    foes(zone) == []
+  end
+
+  # The places a unit's client is given for its next flight.
+  defp flight(unit) do
+    assert_receive {:sent, :server_entity_command, <<^unit::little-32, _::bits>> = data, _}, 3_000
+
+    case ServerMessages.decode(:server_entity_command, data) do
+      %{commands: [{:position_keys, places} | _]} -> places
+      _ -> flight(unit)
+    end
+  end
 
   # The first `{unit, VisualEffect}` of a ServerSpellVisualListAdd.
   defp visual({:server_spell_visual_list_add, data}) do

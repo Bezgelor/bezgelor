@@ -569,6 +569,32 @@ defmodule BezgelorWorld.Zone.Loot do
     put_loot(state, %{loot(state) | drops: drops})
   end
 
+  @doc """
+  A script has `unit` leave `drops` for player `guid` alone, a pinata each (`{:leave_loot, ...}`,
+  `BezgelorWorld.Script.Actions`): items, `{:item, Item2 id, count}`, and copper, `{:credits, amount}`.
+  """
+  @spec left(map(), non_neg_integer(), Entity.t(), [{:item, pos_integer(), pos_integer()} | {:credits, pos_integer()}]) :: map()
+  def left(state, guid, %Entity{} = unit, drops) do
+    drops =
+      for drop <- drops do
+        case drop do
+          {:item, id, count} -> %{kind: :item, item_id: id, count: count, quality: item_quality(id), source: :script}
+          {:credits, amount} -> %{kind: :cash, item_id: @currency_credits, count: amount, quality: 0, source: :script}
+        end
+      end
+
+    party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
+    profile = %{tier: :script, creature_id: unit.creature_id, name: unit.name, level: unit.level}
+    place_drops(state, party, drops, unit, Config.get(), profile)
+  end
+
+  defp item_quality(item_id) do
+    case BezgelorData.get_item(item_id) do
+      {:ok, item} -> Map.get(item, :quality_id) || 0
+      _ -> 0
+    end
+  end
+
   # Can the player get to a bag that lies at `place`? At the corpse: from the group's loot range, on about its level.
   # At the player's own height above or below the corpse (`resting_place/4`): only from where they stand, since the way
   # to it may lead to another height.
