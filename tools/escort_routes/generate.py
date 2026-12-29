@@ -256,7 +256,8 @@ class Tables(vr.Tables):
 
 
 def vehicle_records():
-    return vr.read_json(VEHICLE_ROUTES)['vehicle_routes']
+    # (the ride back after a path mission belongs to no quest)
+    return [r for r in vr.read_json(VEHICLE_ROUTES)['vehicle_routes'] if 'quest_id' in r]
 
 
 def ride_of(t, rides, objectives, i, o, qid):

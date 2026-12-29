@@ -249,9 +249,9 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
     test "a power map is a gap, worded with the numbers of its row" do
       assert {:error, :power_map} = ExplorerPlan.power_map_plan(mission(1097))
       text = ExplorerPlan.describe_gap(1097, :power_map)
-      assert text =~ "server gap"
+      assert text =~ "bot gap"
       assert text =~ "collect 5"
-      assert text =~ "ServerPathExplorerPowerMapStarted"
+      assert ExplorerPlan.describe_gap(2269, :power_map) =~ "server gap"
     end
   end
 

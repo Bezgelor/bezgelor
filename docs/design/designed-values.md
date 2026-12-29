@@ -15420,8 +15420,8 @@ messages; everything below is ours.
   done). The scan's range, time and cooldown are those of "Scanning".
   Where: `quest/scan_steps.ex`, `zone/path_hooks.ex`. Status: derived from the client
   tables; the scan not yet checked in a client.
-- **Power maps:** one ClientPathExplorerPowerMapProgress = one orb (no server
-  check of the orb). **Doors:** complete on activating or killing one of the
+- **Power maps:** the TRACKING missions, see "Tracking missions" below.
+  **Doors:** complete on activating or killing one of the
   door's targets or activating its surface entrance. Status: designed.
 - **Settler resource nodes:** the "<item> - Common Settler Resource" creature
   at each hub's resource map places, or 6 in a 35-unit ring around each depot
@@ -16711,6 +16711,34 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   is kept inside. Provenance derived (the markers and units are the client's and the capture's; no table names
   the trip). Where: `objective_teleports.json` (hand-written entries), `ObjectiveTeleports.exit_unit/2`. Status:
   designed.
+- **Tracking missions (PathMission type 18, GitHub #3842 and #3870, 2026-12-28).** The Explorer's TRACKING missions
+  (`path_tracking.json`, `Path.Tracking`, `Scripts.PathTracking`; the evidence is in
+  [explorer-cartography-and-power-maps.md](explorer-cartography-and-power-maps.md)). From the client: the place, the way
+  (a Spline2 with its pauses and its nodes' events), the clouds' spells, how far behind the player may
+  fall, how many clouds are needed, how long the traveler waits, and which units stand at the start and at the end in
+  which state of the mission. Measured in recordings: the speeds of 1332, 1690, 1856 and 1977 (7 m/s), 1097 (9), 1317 (10) and 3145 (14), and the time from Start until it sets off: 3.9 s in 3145, 2.7 s in five runs of others (2.4 to 3.1). The
+  mission is done within 7 m of the waiting traveler on the map, its height not counted, looked at once a second: the
+  client's window counts the height, and 1856 was done at 15 m there (14.6 m of them height) while 1097 still waited at
+  8 m (2.9 m of them height), which puts it between 6.5 and 7.5 m (1690 was done as its unit's label had just shown 8 m). **Guess:** the speeds of
+  the missions of which no recording is known: 7 m/s for 1508, 1600 and 1613, whose clouds do not speed the player
+  up, 9 m/s for 1168, 1173, 1963, 2099 and 3163, whose clouds do, and for 1124, the twin of 1097 (too slow makes a mission
+  easier, too fast could make it impossible); which cloud or spell goes with which node event in 1332, 1508 and 1977;
+  that both events of 1168 leave the same cloud, with the later of its two spells (74851); the pace of the units that circle at the start and the end of 1690 and at the end of 3163 (3 m/s), which of
+  the two of 3163 is whose, and in 3145 which servant of Lord Horacos says the second 489252,
+  and Trivvi's facing, answer (489595) and its 3 s. Start is offered within the
+  radius of the mission's place plus 4 m (seen at 3 m from a place of radius 1); a cloud is touched within 6 m, as the
+  residue of quest 5684, and is gone then. A bystander says its line of a
+  run when it stands within 45 m of the node, and not again within 10 s, whoever runs past (3145). The Lopp says its last words 1 s
+  before the mission can be done. **Designed:** a way whose nodes' times differ from its length by more than a
+  fifth (6906 of 1124) is timed by its length; the scanbots
+  at the end of 3163 come back 60 s after they are killed, as other placed units of their kind do (`designed_scenery.json`); each
+  player has a traveler and clouds of their own; a run fails when the player is farther behind than the mission's
+  distance (the client shows no grace), dies, or is not there with enough clouds when the wait is over; it can be
+  started again at once, and is not kept over a logout. 1097's call (text 568443) comes with Start; after 1317 the
+  butterfly takes the player back (`vehicle_routes.json`, 26513: 20 m/s) 1 s after the mission is done (1.2 s in the
+  recording) and stands 1 s with them at the end, as the whirl of 7414 does. Where: `path_tracking.json`,
+  `Path.Tracking`, `Scripts.PathTracking`, `VehicleRoutes` (`@whirl_stands_ms`), `tools/vehicle_routes/generate.py`
+  (`MISSION_RIDES`). Status: designed.
 - **Anomaly chases (5684, GitHub #977, 2026-12-23).** "Follow the Spatial Anomaly and Try to Catch It" (8476): the
   anomaly appears over the pile as the quest is accepted, waits **1.5 s**, flies the client's Spline2 6898 at **9
   m/s** without waiting for anybody, and is gone **1 s** after its end. At the nodes the spline marks with event 2 or

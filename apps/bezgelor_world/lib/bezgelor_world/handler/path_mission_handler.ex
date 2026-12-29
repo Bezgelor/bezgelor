@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Handler.PathMissionHandler do
   `BezgelorWorld.Zone.PathHooks.client/4`):
 
     * ClientPathExplorerProgressReport (0x00F3) -> `{:progress_report, mission, node}`
-    * ClientPathExplorerPowerMapProgress (0x00F9) -> `{:power_map_progress, mission}`
+    * ClientPathExplorerPowerMapProgress (0x00F9) -> `{:start_tracking, power_map}`
     * ClientCastPathExplorerSearching (0x0099) -> `{:search, clue_id}`
     * ClientPathScientistRequestScanbot (0x0180) -> `{:request_scanbot, profile}`
     * ClientPathScientistDismissScanbot (0x00F0) -> `:dismiss_scanbot`
@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Handler.PathMissionHandler do
         {ProgressReport, W.ClientPathExplorerProgressReport,
          quote(do: fn p -> {:progress_report, p.path_mission_id, p.explorer_node_index} end)},
         {PowerMapProgress, W.ClientPathExplorerPowerMapProgress,
-         quote(do: fn p -> {:power_map_progress, p.path_mission_id} end)},
+         quote(do: fn p -> {:start_tracking, p.path_explorer_power_map_id} end)},
         {Searching, W.ClientCastPathExplorerSearching,
          quote(do: fn p -> {:search, p.path_explorer_scavenger_clue_id} end)},
         {RequestScanbot, W.ClientPathScientistRequestScanbot,

@@ -432,6 +432,27 @@ unit the player already used (a taken flag) checks this before acting on the pla
   @doc "A player's quest log (`BezgelorWorld.Quest.QuestLog`), or nil."
   def quest_log(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :quests])
 
+  @doc "Is a player of path `path` (PathEnum) in the zone?"
+  @spec on_path?(t(), 0..3) :: boolean()
+  def on_path?(%__MODULE__{z: z}, path),
+    do: Enum.any?(z.player_info, fn {_guid, info} -> active_path(info) == path end)
+
+  defp active_path(%{path: %{active: path}}) when is_integer(path), do: path
+  defp active_path(info), do: Map.get(Map.get(info, :character) || %{}, :active_path)
+
+  @doc "The ids of the path missions of `types` the player has open (`BezgelorWorld.Zone.PlayerPaths.open_missions/2`)."
+  @spec open_path_missions(t(), integer(), [non_neg_integer()]) :: [pos_integer()]
+  def open_path_missions(%__MODULE__{z: z}, guid, types) do
+    case z.player_info[guid] do
+      nil ->
+        []
+
+      info ->
+        for {row, _progress} <- BezgelorWorld.Zone.PlayerPaths.open_missions(info, types),
+            do: row.id
+    end
+  end
+
   @doc """
   Has the player's use of creature unit `unit_guid` counted for path mission `mission_id`, in the unit's present life
   (`BezgelorWorld.Zone.PlayerPaths.unit_counted?/3`)? An `on_activate` hook of kind `:activate` or `:plain` runs after
@@ -532,6 +553,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
   def creatures(%__MODULE__{z: z, now: now}, creature_id) do
     for c <- Creatures.list(z.zone_creatures),
         c.entity.creature_id == creature_id,
+        c.ai.state != :dead,
+        not Map.get(c, :despawned, false),
+        do: creature_view(put_in(c.entity.position, CreatureCombat.current_position(c, now)))
+  end
+
+  @doc "Live creatures of a Creature2 id as `creatures/2` gives them, found by the id without a walk over the zone."
+  def living(%__MODULE__{z: z, now: now}, creature_id) do
+    units = Map.get(Creatures.units_by_creature(z.zone_creatures), creature_id, %{})
+
+    for guid <- units |> Map.keys() |> Enum.sort(),
+        c = z.zone_creatures.creatures[guid],
         c.ai.state != :dead,
         not Map.get(c, :despawned, false),
         do: creature_view(put_in(c.entity.position, CreatureCombat.current_position(c, now)))

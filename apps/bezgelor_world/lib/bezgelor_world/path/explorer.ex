@@ -11,8 +11,8 @@ defmodule BezgelorWorld.Path.Explorer do
   action there. A scavenger hunt (PathExplorerScavengerHunt) is a list of
   clues (PathExplorerScavengerClue: CreatureDrop 0, ActivateCreature 1, Dig 2,
   with a creature / target group or a minimap place and an active radius);
-  bit = clue index. A power map (PathExplorerPowerMap) collects
-  collectQuantity orbs. A door (PathExplorerDoor) is an entrance creature
+  bit = clue index. A power map (PathExplorerPowerMap, the TRACKING missions) is
+  `BezgelorWorld.Path.Tracking`. A door (PathExplorerDoor) is an entrance creature
   to activate and targets inside.
 
   Designed (docs/design/designed-values.md, "Paths"):
@@ -30,7 +30,6 @@ defmodule BezgelorWorld.Path.Explorer do
       ActivateCreature clue is solved by activating one of its units, a
       CreatureDrop clue by killing one, a Dig clue by searching within its
       radius (at least #{20}) of its place;
-    * a power map counts each ClientPathExplorerPowerMapProgress;
     * a door completes when one of its targets is activated or killed, or its
       surface entrance is activated.
   """

@@ -17611,6 +17611,379 @@
    "provenance": "derived"
   },
   {
+   "world_id": 51,
+   "creature_id": 26513,
+   "entity_type": 10,
+   "position": [
+    2658.757,
+    -1074.131,
+    763.1024
+   ],
+   "rotation": [
+    -0.486284,
+    0.0,
+    0.0
+   ],
+   "area_id": 1336,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Fluttersprite at the place of PathMission 1317: a captured unit of the world's object spawns (entity type 9, a Taxi, which the zone does not create from there), seen standing in two recordings before the mission starts (https://www.youtube.com/watch?v=ywHQNHC3WYc, 0:30; https://www.youtube.com/watch?v=gE9OZbj79aU, 0:35). Created as a plain unit (10): a Taxi without a route from here would offer a seat and fly nowhere.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 52734,
+   "entity_type": 0,
+   "position": [
+    -2522.906,
+    -788.9,
+    -3548.905
+   ],
+   "rotation": [
+    1.971526,
+    0.0,
+    0.0
+   ],
+   "area_id": 327,
+   "display_info": 24450,
+   "outfit_info": 9036,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Trivvi, who answers Merchant Grace (31333) in PathMission 3145: the copy named after the mission in Creature2, without a visibility prerequisite; the other Trivvi (31336) is marked as deprecated there and stands nowhere. In a recording of June 2014 (https://www.youtube.com/watch?v=9M-feFrsYTY, 7:58) Trivvi stands between Grace and the single weapon crate beside the well. Derived: the place, read from the picture against the crate, Grace and the box, within some half a metre. Jabbithole's archive has a Trivvi, a consumables vendor, at (-2522, -3548) in whole metres (https://datacube.nexus/#/creatures/1628), where it has Merchant Grace too; vendor_stock.json gives 52734 that vendor's goods, as a guess. Guess: the facing, taken from Grace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 52537,
+   "entity_type": 10,
+   "position": [
+    -2612.3032,
+    -792.9891,
+    -3773.5608
+   ],
+   "rotation": [
+    1.64452,
+    0.0,
+    0.0
+   ],
+   "area_id": 330,
+   "display_info": 28127,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Shiny Fevered Lopp of PathMission 3145 before a run, its \"Pre-Mission Inactive Visual\" in Creature2. Shown to an Explorer while the mission is open and not running (its visibility prerequisite). At the mission's place; the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 52605,
+   "entity_type": 10,
+   "position": [
+    -2606.8569,
+    -792.7653,
+    -3772.8391
+   ],
+   "rotation": [
+    2.000158,
+    0.0,
+    0.0
+   ],
+   "area_id": 330,
+   "display_info": 21613,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Lopp of PathMission 3145 once the mission is done, its \"Post-Mission Inactive Visual 01\" in Creature2. Shown to an Explorer (its visibility prerequisite). At the last point of the mission's Spline2 16774; the facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 41065,
+   "entity_type": 10,
+   "position": [
+    -1863.4689,
+    -909.4971,
+    -1143.3895
+   ],
+   "rotation": [
+    2.447816,
+    0.0,
+    0.0
+   ],
+   "area_id": 43,
+   "display_info": 23881,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The traveler of PathMission 1508 before a run, its \"Inactive Visual\" in Creature2. Shown to an Explorer until the mission is done, except during a run (its visibility prerequisite). At the mission's place, where the captured ones of 1963, 2099 and 3163 stand at theirs; the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 49420,
+   "entity_type": 10,
+   "position": [
+    1840.9027,
+    -771.8134,
+    -2644.7212
+   ],
+   "rotation": [
+    0.3497,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 24320,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The traveler of PathMission 1613 before a run, its \"Inactive Visual\" in Creature2. Shown while the mission is open and not running (its visibility prerequisite). At the mission's place, where the captured ones of 1963, 2099 and 3163 stand at theirs; the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 46973,
+   "entity_type": 0,
+   "position": [
+    -2498.0271,
+    -825.33,
+    -3215.0457
+   ],
+   "rotation": [
+    2.482134,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 22941,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 14196,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "The fish of PathMission 1690 before a run, its \"Inactive Visual\" in Creature2, seen swimming at the start before Start is pressed (https://www.youtube.com/watch?v=9M-feFrsYTY, 4:15 to 4:18). Shown while the mission is open and not running (its visibility prerequisite). Spline2 14196 is a closed way of 30 m round the mission's place that nothing else uses. Guess: the pace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47023,
+   "entity_type": 0,
+   "position": [
+    -2796.2922,
+    -904.2301,
+    -3284.6318
+   ],
+   "rotation": [
+    -2.217346,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 22941,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 14197,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "One of the two fish at the end of PathMission 1690 (\"Post Mission Visual\" in Creature2), seen there in a recording (https://www.youtube.com/watch?v=9M-feFrsYTY, 5:52 to 5:59). Shown during a run and once the mission is done (its visibility prerequisite). Spline2 14197 is a closed way round the end of the mission's own (9033) that nothing else uses. Guess: the pace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47023,
+   "entity_type": 0,
+   "position": [
+    -2801.7188,
+    -904.8926,
+    -3290.3762
+   ],
+   "rotation": [
+    -1.286421,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 22941,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 14198,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "One of the two fish at the end of PathMission 1690 (\"Post Mission Visual\" in Creature2), seen there in a recording (https://www.youtube.com/watch?v=9M-feFrsYTY, 5:52 to 5:59). Shown during a run and once the mission is done (its visibility prerequisite). Spline2 14198 is a closed way round the end of the mission's own (9033) that nothing else uses. Guess: the pace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47010,
+   "entity_type": 10,
+   "position": [
+    -2795.2808,
+    -902.8532,
+    -3288.0173
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 24322,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The blue light at the end of PathMission 1690, seen in a recording (https://www.youtube.com/watch?v=9M-feFrsYTY, 5:46 to 5:59). Shown during a run and once the mission is done (its visibility prerequisite). At the end of the mission's way (Spline2 9033).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 42900,
+   "entity_type": 10,
+   "position": [
+    1907.3374,
+    -942.6791,
+    4085.8455
+   ],
+   "rotation": [
+    -2.789935,
+    0.0,
+    0.0
+   ],
+   "area_id": 431,
+   "display_info": 27619,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Treasure Lopp of PathMission 1963 at the end of its way, its \"Inactive Visual at End\" in Creature2. Shown to an Explorer once the mission is done (its visibility prerequisite). At the last point of the mission's Spline2 10669; the facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 43605,
+   "entity_type": 10,
+   "position": [
+    2796.8169,
+    -826.0702,
+    3096.5354
+   ],
+   "rotation": [
+    2.967935,
+    0.0,
+    0.0
+   ],
+   "area_id": 1942,
+   "display_info": 27619,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Treasure Lopp of PathMission 2099 at the end of its way, its \"Inactive Visual at End\" in Creature2. Shown to an Explorer once the mission is done (its visibility prerequisite). At the last point of the mission's Spline2 11111; the facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56306,
+   "entity_type": 0,
+   "position": [
+    3669.9863,
+    -925.3925,
+    -6528.8384
+   ],
+   "rotation": [
+    0.134894,
+    0.0,
+    0.0
+   ],
+   "area_id": 2952,
+   "display_info": 24451,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 18987,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "XOR, the scanbot of PathMission 3163 once the mission is done, for the Dominion (its visibility prerequisite in Creature2). Spline2 18987 and 18988 are closed ways of 22 and 28 m round the end of the mission's own (18949) that nothing else uses. Guess: which of the two is whose, and the pace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56375,
+   "entity_type": 0,
+   "position": [
+    3671.2305,
+    -923.8341,
+    -6524.6704
+   ],
+   "rotation": [
+    -1.292819,
+    0.0,
+    0.0
+   ],
+   "area_id": 2952,
+   "display_info": 24451,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 18988,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "NAND, the scanbot of PathMission 3163 once the mission is done, for the Exile (its visibility prerequisite in Creature2). Spline2 18987 and 18988 are closed ways of 22 and 28 m round the end of the mission's own (18949) that nothing else uses. Guess: which of the two is whose, and the pace.",
+   "provenance": "guess"
+  },
+  {
    "world_id": 1061,
    "creature_id": 42366,
    "entity_type": 10,

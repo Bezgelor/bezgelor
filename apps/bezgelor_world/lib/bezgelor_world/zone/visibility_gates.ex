@@ -81,7 +81,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   set. So is the gate of a Scientist's scan target, which can also ask that the active path is the
   Scientist (52), that the unit's own bit in a scan mission is clear (107) or that such a mission is
   not complete (67): the Hoogle Statues of 3184 (2966) are for Scientists only, and each Sparking Wire
-  of 3156 (23245) is gone once scanned. Gates on the state of any other mission (54, 67, 155) or on
+  of 3156 (23245) is gone once scanned. So are the gates of the units of an Explorer's TRACKING missions (type 18),
+  which read the mission's state (155) and at most the path (52) and the faction (250): the traveler that stands at the start (60217 of 1097)
+  goes during a run, one that stands at the end (42900 of 1963) is there once the mission is done.
+  Gates on the state of any other mission (54, 67, 155) or on
   the unit's own bit in it (107) stay unapplied, and so do those of a unit that is no target of the
   scan mission they read (the merchants of Wigwalli Village, 8411): most hide a unit whose copy for
   the next state the zone does not have. So do gates on another path (52).
@@ -1080,8 +1083,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @equal 1
 
   @doc """
-  The units of `zone_creatures` whose client gate reads only bits of path missions or is one of a
-  Scientist's scan targets (see the moduledoc), `%{unit_id => {prerequisite, checklist index}}`. The
+  The units of `zone_creatures` whose client gate reads only bits of path missions, is that of a power map's unit, or is
+  that of a Scientist's scan target (the moduledoc says what each may read), `%{unit_id => {prerequisite, checklist index}}`. The
   zone indexes them when it loads.
   """
   @spec path_index(map()) :: %{
@@ -1093,7 +1096,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           id != nil,
           {:ok, row} <- [Store.get_creature_full(id)],
           gate = Map.get(row, :prerequisiteIdVisibility, 0),
-          is_integer(gate) and gate > 0 and path_only?(gate, id, @max_depth),
+          is_integer(gate) and gate > 0,
+          path_only?(gate, id, @max_depth) or power_map_gate?(gate),
           into: %{},
           do: {id, gate}
 
@@ -1107,7 +1111,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   @doc """
   The units of `gates` (`path_index/1`) a player does not see; `view` is what the player's path holds
-  (`BezgelorWorld.Zone.PlayerPaths.unit_view/1`) and, as `:path`, the active path.
+  (`BezgelorWorld.Zone.PlayerPaths.unit_view/1`), the active path as `:path` and the player's faction as `:base_faction`.
   """
   @spec path_hidden(map(), map()) :: MapSet.t()
   def path_hidden(gates, view) do
@@ -1127,6 +1131,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # PathEnum Scientist, and PathMission.pathMissionTypeEnum of the scan missions.
   @scientist_path 2
   @scan_missions [2, 14, 20, 23]
+  # PrerequisiteType PathMissionState, and the mission type whose units it shows here.
+  @mission_state 155
+  @base_faction 250
+  @power_map 18
 
   defp path_only?(_id, _creature_id, 0), do: false
 
@@ -1149,6 +1157,38 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
         false
     end
   end
+
+  # Does the gate read the state of a power map (PathMissionState, 155) and at most the active path and the
+  # player's faction beside it?
+  defp power_map_gate?(id) do
+    conditions = flat_conditions(id, @max_depth)
+
+    Enum.any?(conditions, &match?({@mission_state, _, _, _}, &1)) and
+      Enum.all?(conditions, fn
+        {@mission_state, _comparison, mission, _state} -> power_map?(mission)
+        {@path, _comparison, _object, _path} -> true
+        {@base_faction, _comparison, _object, _faction} -> true
+        _ -> false
+      end)
+  end
+
+  defp flat_conditions(_id, 0), do: [:too_deep]
+
+  defp flat_conditions(id, depth) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.flat_map(conditions(entry), fn
+          {@nested, _comparison, nested, _value} -> flat_conditions(nested, depth - 1)
+          condition -> [condition]
+        end)
+
+      _ ->
+        [:unknown]
+    end
+  end
+
+  defp power_map?(mission_id),
+    do: match?(%{pathMissionTypeEnum: @power_map}, Paths.mission(mission_id))
 
   # Is `creature_id` a target of scan mission `mission_id`?
   defp scans?(mission_id, creature_id) do

@@ -239,9 +239,8 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
   # -- power maps (18) -------------------------------------------------------------------------------
 
   @doc """
-  A power map mission has no plan: the client runs the minigame (orbs placed by the client from the
-  PathExplorerPowerMap row, announced by ServerPathExplorerPowerMapStarted / Waiting), and the server only counts
-  each ClientPathExplorerPowerMapProgress without any orb, place or Started message of its own. `{:error, :power_map}`.
+  A power map (TRACKING) mission has no plan: the bot does not follow a traveler
+  (`BezgelorWorld.Path.Tracking`). `{:error, :power_map}`.
   """
   @spec power_map_plan(map()) :: {:error, reason()}
   def power_map_plan(_row), do: {:error, :power_map}
@@ -301,7 +300,16 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
     row = PathData.mission(id)
     map = PathData.row(:power_map, row.objectId) || %{}
 
-    "path mission #{id} (power map): server gap, the orbs are not modelled (PathExplorerPowerMap #{row.objectId}: collect #{Map.get(map, :collectQuantity, "?")}, threshold #{Map.get(map, :distanceThreshold, "?")}, no orb places or creatures in the data, and the server never sends ServerPathExplorerPowerMapStarted); the server counts each ClientPathExplorerPowerMapProgress unchecked, which a bot could only fake"
+    collect = Map.get(map, :collectQuantity, "?")
+    threshold = Map.get(map, :distanceThreshold, "?")
+
+    case BezgelorWorld.Path.Tracking.plan(id) do
+      {:ok, _plan} ->
+        "path mission #{id} (power map): bot gap, it does not follow a traveler (collect #{collect}, threshold #{threshold})"
+
+      :error ->
+        "path mission #{id} (power map): server gap, no row in path_tracking.json (collect #{collect}, threshold #{threshold})"
+    end
   end
 
   def describe_gap(id, {:clue_no_site, index}),

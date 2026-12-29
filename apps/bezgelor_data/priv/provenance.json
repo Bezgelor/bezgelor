@@ -320,6 +320,12 @@
     "escort_routes"
    ]
   },
+  "path_tracking.json": {
+   "area": "Quests and paths: Tracking missions",
+   "sections": [
+    "path_tracking"
+   ]
+  },
   "anomaly_chases.json": {
    "area": "Quests: Anomaly chases",
    "sections": [

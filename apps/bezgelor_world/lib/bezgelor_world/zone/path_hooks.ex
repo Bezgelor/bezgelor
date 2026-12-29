@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
     * Scientist: the scanbot (a passive pet) and target scans
       (`BezgelorWorld.Path.Scientist`), datacubes, experimentation.
     * Explorer: nodes reached (client report and movement), cartography (the
-      zone map revealed), scavenger hunts, power maps, doors (`BezgelorWorld.Path.Explorer`).
+      zone map revealed), scavenger hunts, the start of a TRACKING mission, doors (`BezgelorWorld.Path.Explorer`).
     * Settler: resource nodes, depots and improvements with their buffs,
       projects, civil service and public safety (`BezgelorWorld.Path.Settler`).
 
@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
   alias BezgelorWorld.Quest.ScanSteps
-  alias BezgelorWorld.Scripts.PathHoldout
+  alias BezgelorWorld.Scripts.{PathHoldout, PathTracking}
   alias BezgelorWorld.Zone.{Creatures, Pets, PlayerPaths, PlayerQuests, ScriptHooks}
 
   @tick_ms 1_000
@@ -200,6 +200,14 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   defp forget_nodes(state, guid),
     do: put(state, %{hooks(state) | nodes: Map.delete(hooks(state).nodes, guid)})
+
+  @doc "A player took another path: who becomes an Explorer can start a TRACKING mission here."
+  def path_changed(state, _guid, same, same, _effect), do: state
+
+  def path_changed(state, guid, _old_path, _new_path, effect) do
+    key = {:map, PathTracking, {:path_tracking, state.zone_id}}
+    ScriptHooks.signal(state, key, {:path_tracking, :path_changed}, guid, effect)
+  end
 
   @doc "A player's quest log changed: public safety (Sheriff) quests completed."
   def quests_changed(state, guid, old_log, new_log, effect) do
@@ -1676,18 +1684,14 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  @doc "ClientPathExplorerPowerMapProgress: one orb of a power map."
-  def power_map_progress(state, guid, mission, effect) do
-    with %{} = info <- state.player_info[guid],
-         true <-
-           Enum.any?(PlayerPaths.open_missions(info, [Explorer.power_map_type()]), fn {r, _} ->
-             r.id == mission
-           end) do
-      send_to(info, %W.ServerPathMissionAdvanced{path_mission_id: mission})
-      effect.(state, {:path_mission, guid, mission, {:add, 1}})
-    else
-      _ -> state
-    end
+  @doc """
+  ClientPathExplorerPowerMapProgress: the player pressed Start (or the path action key) at the start of a TRACKING
+  mission. The run is the map's script (`BezgelorWorld.Scripts.PathTracking`), which checks the press. Only that
+  script is told: a client can send this in any world, and many map scripts take no such signal.
+  """
+  def start_tracking(state, guid, power_map, effect) do
+    key = {:map, PathTracking, {:path_tracking, state.zone_id}}
+    ScriptHooks.signal(state, key, {:path_tracking, :start}, {guid, power_map}, effect)
   end
 
   # Scavenger hunts: the start creature, then clue units (activate or kill).
@@ -1824,7 +1828,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   @doc """
   A path mission request from the player's client or a GM command
   (`BezgelorWorld.Zone.Instance.path_mission/3`): `{:progress_report, mission,
-  index}`, `{:power_map_progress, mission}`, `{:search, clue_id}`,
+  index}`, `{:start_tracking, power_map}`, `{:search, clue_id}`,
   `{:request_scanbot, profile}`, `:dismiss_scanbot`, `:scan_with_scanbot`, `{:attempt_experiment, choices}`,
   `{:build_tier, group, tier}`, `{:start_holdout, mission}`, `{:cancel_holdout, mission}`.
   """
@@ -1833,8 +1837,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       {:progress_report, mission, index} ->
         progress_report(state, guid, mission, index, effect)
 
-      {:power_map_progress, mission} ->
-        power_map_progress(state, guid, mission, effect)
+      {:start_tracking, power_map} ->
+        start_tracking(state, guid, power_map, effect)
 
       {:search, clue_id} ->
         search(state, guid, clue_id, effect)

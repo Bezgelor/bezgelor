@@ -20,7 +20,7 @@ Every designed value is in `docs/design/designed-values.md` ("Path missions").
 | Explorer | Vista/Surveillance (15), Area / Staking Claim (3) | Reach the node (PathExplorerNode place): client report (ClientPathExplorerProgressReport) checked against the place, or walking there | tables + client layout; radius slack: designed |
 | Explorer | Cartography (16) | Client report, or entering 75% of the zone's subzones | client computes its own percent; fallback designed |
 | Explorer | Scavenger hunt (13) | Activate the start creature: clues sent (units / dig place); activate, kill or dig to solve | tables + messages; flow designed |
-| Explorer | Power map (18) | Each ClientPathExplorerPowerMapProgress counts; ServerPathMissionAdvanced | client messages; designed |
+| Explorer | Power map (18) | Follow a unit to the end of its way; [design note](../design/explorer-cartography-and-power-maps.md) | client messages and tables, recordings |
 | Explorer | Door (12) | Activate or kill a door target, or activate its surface entrance | tables; designed |
 | Settler | Hub / Expansion (19) | Gather resources from Settler resource nodes, build at a depot: costs taken, buff station, +contribution | tables (costs, durations, contribution); nodes and buffs: designed |
 | Settler | Infrastructure / Project (21) | Collect project resources (carry spell), turn in at the builder | tables; designed |

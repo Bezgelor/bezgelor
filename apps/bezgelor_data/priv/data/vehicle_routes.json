@@ -149,6 +149,29 @@
    "basis": "Spline2 7341, which nothing else uses, starts 2.9 m from the vehicle and ends 4.7 m from a marker of objective 8930 (WorldLocation2 19666), 2788 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 375 runAir 30 u/s (in the air: its nodes stand a median of 44.1 m above the terrain)."
   },
   {
+   "creature_id": 26513,
+   "world_id": 51,
+   "at": [
+    2510.17,
+    -1065.121,
+    1061.385
+   ],
+   "taken_in_air": true,
+   "spline_ids": [
+    7408
+   ],
+   "destination": [
+    2661.239,
+    -1074.51,
+    764.062
+   ],
+   "destination_yaw": -2.3861,
+   "speed": 20.0,
+   "ground": false,
+   "provenance": "reference",
+   "basis": "Its description names the Explorer mission of Whitevale tract 4 (PathMission 1317, \"Flight of the Fluttersprite\"). Spline2 7408 begins where the mission's own way (7400) ends and ends at the mission's place. A recording of the retail mission (https://www.youtube.com/watch?v=ywHQNHC3WYc, 1:42.5 to 2:36) shows the ride: 1072 m in some 53.5 s."
+  },
+  {
    "creature_id": 27086,
    "world_id": 22,
    "quest_id": 3900,
