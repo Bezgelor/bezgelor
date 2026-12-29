@@ -29,10 +29,12 @@ defmodule BezgelorWorld.Account.Items do
        the client shows as "inventory is full"; the AccountOperationResult enum
        has no bag-full value, so its GenericFail reads as a generic problem);
        nothing changes;
-    5. the row is deleted (so a double click grants once), the grants are
-       applied, and the client gets the removal, the bag, entitlement and
-       currency updates, then ServerAccountOperationResult(TakeItem, Ok) (the
-       window waits for the bag update before it refreshes).
+    5. the row is deleted (so a double click grants once) and the grants are
+       applied in one database transaction, and the client gets the removal, the
+       bag, entitlement and currency updates, then
+       ServerAccountOperationResult(TakeItem, Ok) (the window waits for the bag
+       update before it refreshes). A grant that can't be saved undoes the
+       removal: the row stays, for another try, and the answer is GenericFail.
 
   Every function takes a context `%{account_id, character_id, character}` and
   returns `{packets, effects}`: the structs to send in order, and what the
@@ -43,6 +45,7 @@ defmodule BezgelorWorld.Account.Items do
 
   alias BezgelorData.Store
   alias BezgelorDb.AccountItems, as: Db
+  alias BezgelorDb.{Characters, Repo, WriteBehind}
   alias BezgelorProtocol.AbilityPackets
   alias BezgelorProtocol.Packets.World.PendingAccountItem
   alias BezgelorWorld.Spell.Unit
@@ -59,7 +62,7 @@ defmodule BezgelorWorld.Account.Items do
   }
 
   alias BezgelorWorld.Account.{Currencies, Entitlements, Unlocks}
-  alias BezgelorWorld.{Bank, Inventory}
+  alias BezgelorWorld.{Bank, EconomyEvents, Inventory}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Storefront
 
@@ -150,9 +153,8 @@ defmodule BezgelorWorld.Account.Items do
     with {:ok, row} <- row(ctx, user_inventory_id),
          {:ok, entry} <- entry(row),
          :ok <- prerequisite(ctx, entry),
-         {:ok, plan} <- plan(ctx, entry),
-         %{} <- Db.take(ctx.account_id, row.id) do
-      grants = apply_plan(ctx, entry, plan)
+         {:ok, grants} <- hand_over(ctx, row, entry) do
+      EconomyEvents.items(ctx[:character_id], grants.gained, :account_item)
 
       Logger.info("[AccountItem] account item #{row.account_item_id} taken",
         character_id: ctx[:character_id]
@@ -178,12 +180,50 @@ defmodule BezgelorWorld.Account.Items do
         )
 
         {[result(@op_take_item, code_value(code))], []}
-
-      nil ->
-        # deleted between the check and the take
-        {[result(@op_take_item, @invalid_account_item)], []}
     end
   end
+
+  # The row goes and what it gives arrives, or neither: a grant that fails puts the row back.
+  defp hand_over(ctx, row, entry) do
+    in_turn(ctx, entry, fn ->
+      with {:ok, plan} <- plan(ctx, entry),
+           %{} <- Db.take(ctx.account_id, row.id),
+           {:ok, grants} <- apply_plan(ctx, entry, plan) do
+        grants
+      else
+        # deleted between the check and the take
+        nil -> Repo.rollback(:invalid_account_item)
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  rescue
+    error ->
+      Logger.error(
+        "[AccountItem] could not save the take of #{row.id}: #{Exception.message(error)}",
+        character_id: ctx[:character_id]
+      )
+
+      {:error, :generic_fail}
+  end
+
+  # An item goes into the bags, which the zone fills too: like a vendor's exchange, it waits for the
+  # loot that is queued and keeps new loot out until it has committed. The queued writes come before
+  # the transaction, as they need the character's row.
+  defp in_turn(%{character_id: character_id}, %{item2Id: item_id}, save)
+       when is_integer(character_id) and item_id != 0 do
+    Inventory.with_write_lock(character_id, fn ->
+      with :ok <- WriteBehind.flush(character_id, [:inventory]) do
+        Repo.transaction(fn ->
+          case Characters.lock_for_write(character_id) do
+            :ok -> save.()
+            {:error, reason} -> Repo.rollback(reason)
+          end
+        end)
+      end
+    end)
+  end
+
+  defp in_turn(_ctx, _entry, save), do: Repo.transaction(save)
 
   @doc """
   Claim a pending item (`ClientPendingAccountItemClaim`). It works at the character list (no
@@ -422,62 +462,57 @@ defmodule BezgelorWorld.Account.Items do
 
   # -- grants ------------------------------------------------------------------------
 
+  # Runs in `hand_over/3`'s transaction: the first grant that fails ends it.
   defp apply_plan(ctx, entry, plan) do
-    empty = %{packets: [], items_changed?: false}
+    empty = %{packets: [], items_changed?: false, gained: []}
 
-    empty
-    |> grant_item(plan.bags)
-    |> grant_entitlement(ctx, entry)
-    |> grant_currency(ctx, entry)
-    |> grant_unlock(ctx, entry)
-  end
-
-  defp grant_item(acc, nil), do: acc
-
-  defp grant_item(acc, model) do
-    case Inventory.commit(model) do
-      {:ok, packets} ->
-        %{acc | packets: acc.packets ++ packets, items_changed?: true}
-
-      {:error, reason} ->
-        Logger.error("[AccountItem] could not save the item grant: #{inspect(reason)}")
-        acc
+    with {:ok, acc} <- grant_item(empty, plan.bags),
+         {:ok, acc} <- grant_entitlement(acc, ctx, entry),
+         {:ok, acc} <- grant_currency(acc, ctx, entry) do
+      {:ok, grant_unlock(acc, ctx, entry)}
     end
   end
 
-  defp grant_entitlement(acc, _ctx, %{entitlementId: 0}), do: acc
+  defp grant_item(acc, nil), do: {:ok, acc}
+
+  defp grant_item(acc, model) do
+    # The gain goes on the event stream once the transaction has committed (`take/2`).
+    with {:ok, packets} <- Inventory.commit(model, emit: false, flush_pending: false) do
+      {:ok,
+       %{
+         acc
+         | packets: acc.packets ++ packets,
+           items_changed?: true,
+           gained: Inventory.item_deltas(model)
+       }}
+    end
+  end
+
+  defp grant_entitlement(acc, _ctx, %{entitlementId: 0}), do: {:ok, acc}
 
   defp grant_entitlement(acc, ctx, %{entitlementId: id, entitlementCount: count} = entry) do
     opts = [scope: Entitlements.item_scope(entry), to: ctx[:character_id]]
 
-    case Entitlements.add(ctx, id, count, opts) do
-      {:ok, _count, packets} -> %{acc | packets: acc.packets ++ packets}
-      {:error, reason} -> log_failed("entitlement #{id}", reason, acc)
-    end
+    with {:ok, _count, packets} <- Entitlements.add(ctx, id, count, opts),
+         do: {:ok, %{acc | packets: acc.packets ++ packets}}
   end
 
-  defp grant_currency(acc, _ctx, %{accountCurrencyEnum: 0}), do: acc
+  defp grant_currency(acc, _ctx, %{accountCurrencyEnum: 0}), do: {:ok, acc}
 
   defp grant_currency(acc, ctx, %{accountCurrencyEnum: currency, accountCurrencyAmount: amount})
        when amount > 0 do
-    case Currencies.grant(ctx.account_id, currency, amount, "account_item") do
-      {:ok, _balance, packets} -> %{acc | packets: acc.packets ++ packets}
-      {:error, reason} -> log_failed("currency #{currency}", reason, acc)
-    end
+    with {:ok, _balance, packets} <-
+           Currencies.grant(ctx.account_id, currency, amount, "account_item"),
+         do: {:ok, %{acc | packets: acc.packets ++ packets}}
   end
 
-  defp grant_currency(acc, _ctx, _entry), do: acc
+  defp grant_currency(acc, _ctx, _entry), do: {:ok, acc}
 
   defp grant_unlock(acc, _ctx, %{genericUnlockSetId: 0}), do: acc
 
   defp grant_unlock(acc, ctx, %{genericUnlockSetId: set}) do
     {_status, packets} = Unlocks.unlock_set(ctx.account_id, set)
     %{acc | packets: acc.packets ++ packets}
-  end
-
-  defp log_failed(what, reason, acc) do
-    Logger.error("[AccountItem] could not grant #{what}: #{inspect(reason)}")
-    acc
   end
 
   # -- wire --------------------------------------------------------------------------
@@ -514,7 +549,8 @@ defmodule BezgelorWorld.Account.Items do
   defp code_value(:invalid_account_item), do: @invalid_account_item
   defp code_value(:prereq), do: @prereq
   defp code_value(:max_entitlement_count), do: @max_entitlement_count
-  defp code_value(:generic_fail), do: @generic_fail
+  # The plan's :generic_fail, or whatever kept a grant from being saved.
+  defp code_value(_reason), do: @generic_fail
 
   defp known({:ok, entry}), do: {:ok, entry}
   defp known(:error), do: {:error, :unknown_item}
