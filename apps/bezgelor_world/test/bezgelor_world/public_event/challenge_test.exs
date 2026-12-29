@@ -5,6 +5,7 @@ defmodule BezgelorWorld.ChallengeTest do
   alias BezgelorProtocol.Packets.World.{ServerChallengeResult, ServerChallengeUpdate}
   alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorWorld.Challenge
+  alias BezgelorWorld.Zone.PlayerChallenges
 
   # 77 "Grinding Up Gronyx": Combat, TargetGroup 2248, tiers 3/6/8, area 786 (Algoroc 13).
   @gronyx 77
@@ -13,6 +14,10 @@ defmodule BezgelorWorld.ChallengeTest do
   @spiders 1044
   # 47 "Supply Run": General, time-tiered (0xC): goal 1 (tier 0 = 0 -> 1), silver 90 s left, gold 120 s left.
   @supply_run 47
+  # 415 "Careful Descent": General, one tier.
+  @careful_descent 415
+  # 410 "Flitterfly Chaser" (Everstar Grove): General, one tier of 6.
+  @flitterflies 410
 
   defp results(out),
     do:
@@ -26,6 +31,27 @@ defmodule BezgelorWorld.ChallengeTest do
 
   defp unlocked(id) do
     {s, _} = Challenge.unlock(%Challenge{}, id, 0)
+    s
+  end
+
+  # What the client's copy of a challenge says when each result arrives: the banner is drawn then.
+  # `[{result, activated, tier}]`.
+  defp copy_at_results(out) do
+    {seen, _} =
+      Enum.reduce(for({:send, p} <- out, do: p), {[], %{activated: true, current_tier: nil}}, fn
+        %ServerChallengeUpdate{challenges: [c]}, {seen, _} ->
+          {seen, c}
+
+        %ServerChallengeResult{result: r}, {seen, c} ->
+          {[{r, c.activated, c.current_tier} | seen], c}
+      end)
+
+    Enum.reverse(seen)
+  end
+
+  defp gronyx_with(kills) do
+    {s, _} = Challenge.activate(unlocked(@gronyx), @gronyx, 0, %{zones: [786]})
+    {s, _} = Challenge.progress(s, @gronyx, kills, 10)
     s
   end
 
@@ -106,10 +132,10 @@ defmodule BezgelorWorld.ChallengeTest do
     assert {8, 2} in results(out)
     assert {:reward, @gronyx, 3, true} in out
     refute Challenge.active?(s, @gronyx)
-    # An update with the run's final tier goes before Completed (the pop-up reads the tier then),
-    # the cooldown state after it. That last update keeps the completed tier: the HUD's Complete
-    # button reads the tier from the client's copy of the challenge, which it overwrites (player
-    # report 1126: 0 points).
+
+    # The run's final count, then the cooldown state, both before Completed. The cooldown state keeps
+    # the completed tier: the HUD's Complete button reads the tier from the client's copy of the
+    # challenge, which it overwrites (player report 1126: 0 points).
     assert [
              %{activated: true, current_tier: 3},
              %{
@@ -161,6 +187,115 @@ defmodule BezgelorWorld.ChallengeTest do
     {s, _} = Challenge.tick(s, 3_000, %{zones: [13]})
     {_s, out} = Challenge.tick(s, 13_000, %{zones: [13]})
     assert {5, 0} in results(out)
+  end
+
+  test "the banner closes: the client knows that the run is over when its result arrives (#1403)" do
+    # ChallengeDisplay starts the 15 s timer of the banner on the result, and only when no challenge is
+    # activated; a later update without Activated does not make it look again.
+    {_s, out} = Challenge.progress(gronyx_with(7), @gronyx, 1, 20)
+    assert copy_at_results(out) == [{:completed, false, 3}]
+
+    # A challenge of one tier: the points of the banner are bronze's (Flitterfly Chaser).
+    assert %{tiers: [6]} = Challenge.info(@flitterflies)
+    {s, _} = Challenge.activate(unlocked(@flitterflies), @flitterflies, 0, %{force: true})
+    {_s, out} = Challenge.progress(s, @flitterflies, 6, 20)
+    assert copy_at_results(out) == [{:completed, false, 1}]
+
+    {_s, out} = Challenge.tick(gronyx_with(0), 300_000, %{})
+    assert copy_at_results(out) == [{:timer_expired, false, 0}]
+    {_s, out} = Challenge.tick(gronyx_with(6), 300_000, %{})
+    assert copy_at_results(out) == [{:timer_expired, false, 2}, {:completed, false, 2}]
+
+    {s, _} = Challenge.tick(gronyx_with(0), 1_000, %{zones: [13]})
+    {_s, out} = Challenge.tick(s, 11_000, %{zones: [13]})
+    assert copy_at_results(out) == [{:left_area, false, 0}]
+
+    # The "out of bounds" line goes: it is hidden only by an activated challenge that is in its area.
+    assert [%{activated: true, left_area: false, time_area_fail_dt: 0}, %{activated: false}] =
+             updates(out)
+
+    # Careful Descent: a harmful landing.
+    {s, _} = Challenge.activate(unlocked(@careful_descent), @careful_descent, 0, %{force: true})
+    {_s, out} = Challenge.fall_damaged(s, 20)
+    assert copy_at_results(out) == [{:generic_fail, false, 0}]
+  end
+
+  test "an abandoned challenge has no banner: the client learns that it is over after the result" do
+    # (The other way round it would draw "Failed" with a Retry button.)
+    {_s, out} = Challenge.abandon(gronyx_with(4), @gronyx, 20)
+    assert copy_at_results(out) == [{:abandon, true, nil}]
+    assert [%{activated: false}] = updates(out)
+  end
+
+  test "the star of a time-tiered challenge is drawn from the time that was left, then the cooldown stands" do
+    left = 100_000
+    {s, _} = Challenge.activate(unlocked(@supply_run), @supply_run, 0, %{force: true})
+    {_s, out} = Challenge.progress(s, @supply_run, 1, Challenge.duration_ms(@supply_run) - left)
+
+    assert copy_at_results(out) == [{:completed, false, 2}]
+
+    assert [
+             %{activated: true},
+             %{time_cooldown_dt: ^left},
+             %{time_cooldown_dt: 1_800_000, current_tier: 2}
+           ] =
+             updates(out)
+  end
+
+  test "leaving the area with a medal completes the challenge with it, once" do
+    {s, _} = Challenge.tick(gronyx_with(4), 1_000, %{zones: [13]})
+    {s, out} = Challenge.tick(s, 11_000, %{zones: [13]})
+
+    assert copy_at_results(out) == [{:left_area, false, 1}, {:completed, false, 1}]
+    assert [{:reward, @gronyx, 1, false}] = for({:reward, _, _, _} = r <- out, do: r)
+    assert %{completion_count: 1, failure_count: 0, last_tier: 1} = s.records[@gronyx]
+
+    # What a finish by the timer gives, no more: the same reward, record and cooldown.
+    {timed, timed_out} = Challenge.tick(gronyx_with(4), 300_000, %{})
+    assert [{:reward, @gronyx, 1, false}] = for({:reward, _, _, _} = r <- timed_out, do: r)
+    assert s.records[@gronyx].reward_points == timed.records[@gronyx].reward_points
+    assert s.records[@gronyx].cooldown_until == 11_000 + 1_800_000
+    assert timed.records[@gronyx].cooldown_until == 300_000 + 1_800_000
+
+    # Nothing is left to pay, and the cooldown refuses a new start.
+    assert {^s, []} = Challenge.tick(s, 12_000, %{zones: [13]})
+    {s, out} = Challenge.activate(s, @gronyx, 13_000, %{zones: [786]})
+    assert results(out) == [{11, 0}]
+    refute Challenge.active?(s, @gronyx)
+  end
+
+  test "leaving the area without a medal fails, and it may be started again at once" do
+    {s, _} = Challenge.tick(gronyx_with(2), 1_000, %{zones: [13]})
+    {s, out} = Challenge.tick(s, 11_000, %{zones: [13]})
+    refute Enum.any?(out, &match?({:reward, _, _, _}, &1))
+    assert %{completion_count: 0, failure_count: 1} = s.records[@gronyx]
+    assert %{on_cooldown: false, current_tier: 0} = Challenge.entry(s, @gronyx, 11_000)
+    {s, _} = Challenge.activate(s, @gronyx, 12_000, %{zones: [786]})
+    assert Challenge.active?(s, @gronyx)
+  end
+
+  test "a player who leaves the zone ends a run with a medal quietly: nothing sent, nothing kept" do
+    # (Another world, waking at the Holo-Crypt, a logout.)
+    player = %{challenges: gronyx_with(4), character_id: nil, zones: [786], connection: self()}
+    state = %{zone_id: 786, player_challenges: %{1 => player, 2 => player}}
+
+    state = PlayerChallenges.removed(state, 1)
+    assert PlayerChallenges.get(state, 1) == nil
+    assert Challenge.active?(PlayerChallenges.get(state, 2).challenges, @gronyx)
+    refute_received _
+  end
+
+  test "a teleport leaves the medal of a challenge that cools down" do
+    {s, _} = Challenge.progress(gronyx_with(6), @gronyx, 2, 1_000)
+
+    assert %{challenges: [%{activated: false, on_cooldown: true, current_tier: 3} = c]} =
+             Challenge.login_packet(s, 60_000)
+
+    assert %{current_count: 0, goal_count: 3} = c
+
+    # Ready again: nothing reached yet.
+    assert %{challenges: [%{on_cooldown: false, current_tier: 0, last_reward_tier: 3}]} =
+             Challenge.login_packet(s, 1_801_001)
   end
 
   test "refusals: not at the start location, outside the area, another of the type replaces" do
@@ -260,7 +395,8 @@ defmodule BezgelorWorld.ChallengeTest do
     assert [packet] = packets(out)
     assert written_progress(packet) == {50, 1}
 
-    # The completion: the update before Completed carries the tier the pop-up's points come from.
+    # The completion: the full count, then the state Completed is drawn from, with the tier its points
+    # come from.
     {_s, out} =
       Enum.reduce(1..3, {s, []}, fn _, {s, _} ->
         Challenge.event(s, kill, 3_000, %{zones: [info.restriction_zone]})
@@ -269,11 +405,13 @@ defmodule BezgelorWorld.ChallengeTest do
     sends = for {:send, p} <- out, do: p
 
     assert [
-             %ServerChallengeUpdate{} = before,
-             %ServerChallengeResult{result: :completed, data: 0} | _
+             %ServerChallengeUpdate{} = full,
+             %ServerChallengeUpdate{} = over,
+             %ServerChallengeResult{result: :completed, data: 0}
            ] = sends
 
-    assert written_progress(before) == {100, 1}
+    assert written_progress(full) == {100, 1}
+    assert written_progress(over) == {0, 1}
   end
 
   # 328 "Pilfering Pearls": Collect, reward pane TargetGroup 6418 = the Seaspine Mollusk (26462), a

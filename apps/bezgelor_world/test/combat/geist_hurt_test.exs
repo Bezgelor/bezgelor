@@ -278,7 +278,13 @@ defmodule BezgelorWorld.Combat.GeistHurtTest do
       refute Caster.damageable?(victim, medic)
       acc = {[%{flags: row.targetFlags, unit: victim, effects: []}], [], []}
       {_, actions, _} = Caster.run_effect(row, medicine, medic, acc, world)
-      for {:damage, ^guid, amount, _} <- actions, do: amount
+
+      # The row is due 1.5 s after the cast: its hit travels as a landing.
+      Enum.flat_map(actions, fn
+        {:impact, _ms, ^guid, landed, _blocked} -> for {:damage, ^guid, amount, _} <- landed, do: amount
+        {:damage, ^guid, amount, _} -> [amount]
+        _ -> []
+      end)
     end
 
     assert [_] = hits.(patient)

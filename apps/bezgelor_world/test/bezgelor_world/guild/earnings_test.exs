@@ -459,6 +459,18 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       end
     end
 
+    # Crimelords of Whitevale: Overbot, whose own XpMultiplier is 10, his rank's 25. The guild counts his own
+    # (KillExperience.for_guild/3), though a player below the cap is paid by his rank there (for_kill/4).
+    @tag world: 1323
+    test "two level 50s' kill in an adventure counts by the creature's own XpMultiplier", ctx do
+      [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n, @capped)
+      gid = guild([a, b])
+      group([a, b])
+
+      # 1% of the span of level 49 (2,498,080), ten times, for each of the two; 10 experience are 1 influence.
+      assert influence_for(ctx, gid, a, 23_809, 50, %{}) in 49_961..49_962
+    end
+
     test "two level 50s stop at the day's 200,000 like anyone", ctx do
       [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n, @capped)
       today = Rules.influence_day(DateTime.utc_now())

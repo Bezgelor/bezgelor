@@ -32,6 +32,36 @@ defmodule BezgelorWorld.CreaturePropertiesCacheTest do
     end
   end
 
+  # Shield, armor, interrupt armor with its recharge, experience, the shield's rules.
+  @own [41, 42, 44, 45, 46, 131, 175, 176, 177, 178]
+  @ultimate_symbiote 56_185
+
+  @tag timeout: 300_000
+  test "a creature with values of its own and one of the same rows without any never share a kept map" do
+    own = for %{id: id, properties: list} <- Store.list(:creature_overrides), Enum.any?(list, &(hd(&1) in @own)), do: id
+    with_row = MapSet.new(Store.list(:creature_overrides), & &1.id)
+    rows = &{&1[:archetype_id], &1[:difficulty_id], &1[:tier_id]}
+    plain = for c <- Store.list(:creatures), c.id not in with_row, into: %{}, do: {rows.(c), c.id}
+
+    pairs =
+      for id <- own, {:ok, c} <- [Store.get(:creatures, id)], twin = plain[rows.(c)], do: {id, twin}
+
+    assert length(pairs) > 500
+    # It keeps its rows' armor; no other creature has its rows.
+    pairs = [{@ultimate_symbiote, @ultimate_symbiote} | pairs]
+
+    # Whichever of the two is asked for first.
+    for order <- [& &1, &Enum.reverse/1] do
+      Derived.loading()
+      Derived.loaded()
+
+      for {id, twin} <- pairs, asked <- order.([id, twin]) do
+        kept = CreatureProperties.properties(asked, 50)
+        for p <- @own, do: assert(kept[p] === CreatureProperties.property(asked, 50, p), "creature #{asked}, property #{p}")
+      end
+    end
+  end
+
   test "a data load drops the kept properties" do
     [%{id: id} = row | _] = Store.list(:creature_overrides)
     before = CreatureProperties.properties(id, 30)

@@ -7,6 +7,14 @@ defmodule BezgelorWorld.KillExperienceTest do
   @snowstalker 11441
   # Yeti Frostclaw: a Grunt (XpMultiplier 0.5).
   @frostclaw 11948
+  # Two level 6 creatures of the Dominion camp at Camp Icefury: a Superior with an XpMultiplier of its
+  # own (0.4, Creature2OverrideProperties) and a Challenger without one.
+  @ultrabot 12_526
+  @swordsman 11_951
+  # Target Practice: a Challenger whose own XpMultiplier is 0.
+  @target_practice 50_868
+  # B-819 "Brawler" (Fragment Zero): archetype 27, whose XpMultiplier is 0, with 0.04 of its own.
+  @brawler 67_516
 
   test "a same-level Challenger: retail's base for the creature's level (sniffs)" do
     assert KillExperience.for_kill(@snowstalker, 3, 3) == 45
@@ -14,7 +22,9 @@ defmodule BezgelorWorld.KillExperienceTest do
     assert KillExperience.level_span(15) == 30_290
     assert KillExperience.for_kill(@snowstalker, 15, 15) == 278
     assert KillExperience.for_kill(@snowstalker, 40, 40) == 3839
-    assert KillExperience.base(50) == 6078 and KillExperience.base(51) == 0
+    assert KillExperience.base(50) == 6078
+    # above the sniffs' last level: as at 50
+    assert KillExperience.base(60) == 6078 and KillExperience.base(0) == 0
   end
 
   test "the creature's rank scales it by its XpMultiplier (a Grunt is half a Challenger)" do
@@ -22,6 +32,37 @@ defmodule BezgelorWorld.KillExperienceTest do
 
     assert KillExperience.for_kill(@frostclaw, 15, 15) * 2 <=
              KillExperience.for_kill(@snowstalker, 15, 15) + 1
+  end
+
+  test "a creature's own XpMultiplier replaces its rank's (retail: Dominion Ultrabot 48, Swordsman 120)" do
+    # The recording pays 48 and 120 to a level 8 player, 0.4 : 1.0
+    # (https://www.youtube.com/watch?v=oHHbHPAMOIE&t=1035); a Superior's 1.75 would be 210.
+    # It pays twice the plain award (docs/research/2026-12-22-creature-xp-overrides.md).
+    assert KillExperience.for_kill(@swordsman, 6, 8) * 2 == 120
+    assert KillExperience.for_kill(@ultrabot, 6, 8) * 2 == 48
+  end
+
+  test "an own XpMultiplier of 0 gives nothing, one above 0 gives XP where the archetype has none" do
+    assert KillExperience.for_kill(@target_practice, 10, 10) == 0
+    # 461 x 0.04
+    assert KillExperience.for_kill(@brawler, 20, 20) == 18
+  end
+
+  test "in an adventure a creature's own XpMultiplier does not count, elsewhere it does" do
+    # Arsenax Severus of the Hycrest Insurrection (17.5 of his own, his rank's 25), Overbot of the Crimelords of
+    # Whitevale (10 of 25).
+    for {creature, level, world, own, rank} <- [{17_928, 15, 1149, 17.5, 25.0}, {23_809, 40, 1323, 10.0, 25.0}] do
+      base = KillExperience.base(level)
+      assert KillExperience.for_kill(creature, level, level, world) == trunc(base * rank)
+      # The open world (Olyssia), a dungeon (Stormtalon's Lair), and where the world is not known.
+      for other <- [22, 382, nil], do: assert(KillExperience.for_kill(creature, level, level, other) == trunc(base * own))
+    end
+
+    # The guild of a player at the level cap counts its own value everywhere.
+    assert KillExperience.for_guild(23_809, 50, 50) == KillExperience.base(50) * 10
+
+    # A creature without one is worth the same in both.
+    assert KillExperience.for_kill(@snowstalker, 15, 15, 1149) == KillExperience.for_kill(@snowstalker, 15, 15)
   end
 
   test "there is no kill XP at the level cap (the bar is Elder Points)" do
@@ -85,5 +126,12 @@ defmodule BezgelorWorld.KillExperienceTest do
   test "creatures without data are worth nothing" do
     assert KillExperience.for_kill(nil, 3, 3) == 0
     assert KillExperience.for_kill(999_999_999, 3, 3) == 0
+  end
+
+  test "gives?/4 at the level cap uses level 49's span" do
+    assert KillExperience.gives?(@snowstalker, 50, 50, nil)
+    refute KillExperience.gives?(@snowstalker, 46, 50, nil)
+    assert KillExperience.gives?(@snowstalker, 47, 50, nil)
+    refute KillExperience.gives?(999_999_999, 50, 50, nil)
   end
 end

@@ -29,6 +29,10 @@ this repository), a JSON with `creatures` (the archive's creatures rows by id, `
 
     python3 -I tools/research/kel_voreth_jabbithole.py EXTRACT.json
 
+The places settled on the client's own floors (`settled_places`) need no extract:
+
+    python3 -I tools/research/kel_voreth_jabbithole.py --settle
+
 Python 3.8+ standard library only.
 """
 import json
@@ -344,9 +348,18 @@ def bone_cages(by_name):
     }
 
 
+def write(doc):
+    with open(DOC_PATH, 'w') as f:
+        json.dump(canonicalise(doc), f, indent=1, ensure_ascii=False)
+        f.write('\n')
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    if sys.argv[1] == '--settle':
+        write(settled_places(json.load(open(DOC_PATH))))
+        return
     extract = json.load(open(sys.argv[1]))
     by_name = sightings(extract)
     doc = json.load(open(DOC_PATH))
@@ -372,7 +385,7 @@ def main():
     for e in doc['encounters']:
         if e['id'] == 'grond':
             e['bone_cages'] = bone_cages(by_name)
-    json.dump(canonicalise(doc), open(DOC_PATH, 'w'), indent=1, ensure_ascii=False)
+    write(settled_places(doc))
     print('patched ruins-of-kel-voreth.json: %d spawns, %d bone cages'
           % (len(doc['spawns']), len(doc['encounters'][0].get('bone_cages', {}).get('positions', []))))
 
@@ -549,6 +562,73 @@ def tester_objects(doc):
             name, TESTER, ': the monitors stand up on their platforms' if monitor else '',
             '; the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there' if monitor else '')
     return doc
+
+# The archive cuts x and z toward zero as well (the six forges show it: each stands on its frame, a map prop whose exact
+# place is known, and each sighting is that place cut), so a sighting means a cell of one metre. These units stood on the
+# cell's corner, and there inside a prop, under the ground (tools/placement_check, the client's own collision meshes) or
+# on a prop without being sent at their own height.
+# They stand at the middle of their cell, on the floor there:
+# id -> (the sighting's x and z, the place, sent at its own height, why there).
+# A unit on a prop is sent at its own height: the client lowers any other by up to 2 m toward the terrain, which lies
+# under the prop, and so into it (docs/research/2026-10-09-client-error-logs.md).
+SETTLED = {
+    'kv-journal-exanite': ((-21, 1029), [-21.5, -737.02, 1029.5], True,
+                           'on top of the walkway; the terrain lies 9.1 m under it'),
+    'kv-blood-pit-announcer': ((298, 225), [298.5, -881.12, 225.5], True,
+                               'on top of the wall round the Blood Pit; the terrain lies 0.5 m under it'),
+    'kv-journal-explorer': ((508, 829), [508.5, -871.14, 829.5], True,
+                            'on top of the crate; the terrain lies 1.4 m under it'),
+    'kv-obj-data-4': ((721, 667), [721.5, -859.58, 667.0], True,
+                      'on top of the Eldan tower; the terrain lies 2.9 m under it, and the middle of the cell lies in the '
+                      "tower's upper part, so it stands on the cell's edge, half a metre off"),
+    'kv-obj-supplies-18': ((112, 868), [112.5, -757.38, 868.5], False,
+                           'on the terrain, 2.1 m over the sighting, which lies under the ground with no floor near it'),
+    'kv-obj-supplies-23': ((140, 968), [140.5, -772.12, 968.5], False,
+                           'on the terrain, 2.4 m over the sighting, which lies under the ground with no floor near it'),
+    'kv-obj-supplies-19': ((-35, 910), [-35.5, -738.5, 910.5], True,
+                           'on top of the prop there; the terrain lies 3.0 m under it'),
+    'kv-obj-data-7': ((713, 777), [713.5, -859.58, 777.5], True,
+                      'on top of the Eldan tower; the terrain lies 6.8 m under it'),
+    'kv-obj-data-8': ((713, 782), [713.5, -859.58, 782.5], True,
+                      'on top of the Eldan tower; the terrain lies 19.1 m under it'),
+    'kv-datacube-games': ((128, 152), [128.5, -880.95, 152.5], True,
+                          'on top of the prop there; the terrain lies 17.2 m under it'),
+    'kv-datacube-knowledge': ((615, 976), [615.5, -881.03, 976.5], True,
+                              'on top of the prop there; the terrain lies 1.8 m under it'),
+    'kv-datacube-advancement': ((-33, 1009), [-33.5, -732.91, 1009.5], True,
+                                'on top of the prop there; the terrain lies 4.2 m under it'),
+}
+
+# The map prop a unit is set into (its frame or its mount), for tools/placement_check; the server does not read it.
+# The forges stand at the origin of theirs, PRP_Vent_Osun_HeatVent_000; the monitor's is prp_eldan_transistor_001.
+IN_PROP = {
+    'kv-obj-forge-1': 1629502, 'kv-obj-forge-2': 1628669, 'kv-obj-forge-3': 1632362, 'kv-obj-forge-4': 1632481,
+    'kv-obj-forge-5': 1632364, 'kv-obj-forge-6': 1632482, 'kv-obj-monitor-2': 1338598,
+}
+
+
+def settled_places(doc):
+    by_id = {s['id']: s for s in doc['spawns']}
+    for sid, ((x, z), place, own_height, why) in SETTLED.items():
+        s = by_id[sid]
+        if (int(s['position'][0]), int(s['position'][2])) != (x, z):
+            sys.exit('%s is not at its sighting %s, %s any more: %s' % (sid, x, z, s['position']))
+        was = s['height']['was'] if 'height' in s else s['position'][1]
+        s['position'] = list(place)
+        if own_height:
+            s['keep_height'] = True
+        s['height'] = {'was': was, 'provenance': 'derived',
+                       'basis': 'The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the '
+                                "client's collision meshes in it: %s." % why}
+    for sid, prop in IN_PROP.items():
+        by_id[sid]['in_prop'] = prop
+    for s in doc['spawns']:
+        if s.get('name') == 'Eldan Phase Monitor':
+            s['height'] = {'was': round(s['position'][1] - MONITOR_UP, 2), 'provenance': 'derived',
+                           'basis': "The height of the tester's /loc, taken on the platform's floor, and %.0f m more, as "
+                                    'the tester saw in game how much higher the monitor stands.' % MONITOR_UP}
+    return doc
+
 
 if __name__ == '__main__':
     main()

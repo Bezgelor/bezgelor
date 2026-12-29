@@ -2102,7 +2102,7 @@
    "basis": "Creature2 48703 Captain Rotfin; archived page captain-rotfin-144",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20210124/http://www.jabbithole.com/npcs/captain-rotfin-144 (health 47096, 35 Superior, last seen in Drop 5, snapshot 20210124); http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/captain-rotfin-144-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20200114). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20210124/http://www.jabbithole.com/npcs/captain-rotfin-144 (health 47096, 35 Superior, last seen in Drop 5, snapshot 20210124); http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/captain-rotfin-144-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20200114). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -2129,7 +2129,7 @@
      "tuning": {
       "normal": {
        "health": 47096,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 89883
@@ -2152,7 +2152,7 @@
    "basis": "Creature2 48704 Riptide the Stone Serpent; archived page riptide-the-stone-serpent-143",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20210121/http://www.jabbithole.com/npcs/riptide-the-stone-serpent-143 (health 47096, 35 Superior, last seen in Drop 5, snapshot 20210121); http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/riptide-the-stone-serpent-143-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20160409). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20210121/http://www.jabbithole.com/npcs/riptide-the-stone-serpent-143 (health 47096, 35 Superior, last seen in Drop 5, snapshot 20210121); http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/riptide-the-stone-serpent-143-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20160409). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -2189,7 +2189,7 @@
         "linger_ms": 6300,
         "faction": 691,
         "level": 35,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 71919 \"Water Spout\" ([TELEGRAPH](ct) Ikthian Triton Guard 2H Hammer (Base - DPS) - Water Sp): cast 0.0 s, cooldown 5 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of riptide-the-stone-serpent-143 (reference); the order and the timing are ours (guess)"
@@ -2206,7 +2206,7 @@
      "tuning": {
       "normal": {
        "health": 47096,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 89883
@@ -2226,7 +2226,7 @@
    "basis": "Creature2 49404 Irontide the Venom Snake; archived page irontide-the-venom-snake-144",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/irontide-the-venom-snake-144 (health 47096, 35 Superior, last seen in Drop 5, snapshot 20200114); http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/irontide-the-venom-snake-144-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20200114). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/irontide-the-venom-snake-144 (health 47096, 35 Superior, last seen in Drop 5, snapshot 20200114); http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/irontide-the-venom-snake-144-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20200114). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -2263,7 +2263,7 @@
      "tuning": {
       "normal": {
        "health": 47096,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 89883
@@ -2283,7 +2283,7 @@
    "basis": "Creature2 49406 Biolancer Goliath; archived page biolancer-goliath-144",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/biolancer-goliath-144 (health 17623-35412, 50 Superior, last seen in Drop 5, snapshot 20200114); http://web.archive.org/web/20220815/http://www.jabbithole.com/npcs/biolancer-goliath-144-veteran (health 35412, 50 Superior, last seen in Drop 5, snapshot 20220815). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/biolancer-goliath-144 (health 17623-35412, 50 Superior, last seen in Drop 5, snapshot 20200114); http://web.archive.org/web/20220815/http://www.jabbithole.com/npcs/biolancer-goliath-144-veteran (health 35412, 50 Superior, last seen in Drop 5, snapshot 20220815). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -2320,7 +2320,7 @@
         "linger_ms": 6300,
         "faction": 691,
         "level": 34,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 71919 \"Water Spout\" ([TELEGRAPH](ct) Ikthian Triton Guard 2H Hammer (Base - DPS) - Water Sp): cast 0.0 s, cooldown 5 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of biolancer-goliath-144 (reference); the order and the timing are ours (guess)"
@@ -2337,7 +2337,7 @@
      "tuning": {
       "normal": {
        "health": 17623,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 35412
@@ -2796,7 +2796,7 @@
         "linger_ms": 2300,
         "faction": 691,
         "level": 34,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 41827 \"Skuttling Barrage\" ([TELEGRAPH] Warbot (Ikthian Crusher) - Skuttling Barrage - AE Proxy - ): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of steelfin-typhoon-144 (reference); the order and the timing are ours (guess)"

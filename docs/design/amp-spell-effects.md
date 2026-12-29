@@ -11,7 +11,7 @@ spell (781). An AMP in the active set has its augment spell on the player as a l
 | Kind (effect type) | AMPs | What it changes | Before | After |
 |---|---|---|---|---|
 | UnitPropertyModifier (11), Assault and Support Rating, crit, avoid, armour pierce, `DamageDealtMultiplier` Physical, Tech, Magic (141 to 143), crit severity, shield, health, ... | most of the 441 rows | the caster's numbers, which every spell's damage reads | applied (`Spell.PropertyModifiers`, read by `Spell.DamageCalculator`) | unchanged |
-| UnitPropertyModifier 136 `CooldownReductionModifier` | 18 (-0.05 per rank on a 1.0 default) | the cooldown of the caster's spells | **not read** | **applied**: the spell's own cooldown times the property |
+| UnitPropertyModifier 136 `CooldownReductionModifier` | 18 (-0.05 per rank on a 1.0 default) | the cooldown of the caster's spells tagged Assault, Support or Utility | **not read** | **applied**: the spell's own cooldown times the property |
 | UnitPropertyModifier 135 `FocusCostModifier` | 9 (-0.02 per rank) | what spells cost in Focus | **not read** | **applied**: Focus costs times the property |
 | UnitPropertyModifier 162 `HealingMultiplierOutgoing` | 2 (x1.01) | what a Heal restores, by the healer | **not read** | **applied** |
 | UnitPropertyModifier 163 `HealingMultiplierIncoming` | 4 (+0.02, +0.1) | what a Heal restores, to the healed unit | **not read** | **applied** |
@@ -33,10 +33,11 @@ say what it is. The client shows 135 as a percentage in its Character window (`C
 
 ## What now happens
 
-* **Cooldown (136).** When a cast starts a spell's own cooldown, the table's `Spell4.cooldown` is multiplied by the caster's
-  property 136 and rounded. Three ranks (AMPs 95, 96, 97) leave 0.85: Warrior Atomic Surge's 20 s becomes 17 s, and
+* **Cooldown (136).** When a cast starts the own cooldown of a spell tagged 1, 2 or 7 (Assault, Support, Utility), the
+  table's `Spell4.cooldown` is multiplied by the caster's property 136 and rounded. Other spells (gadgets, potions, innates,
+  path abilities) keep the table's time, as in the client (0x1404823c0). Three ranks (AMPs 95, 96, 97) leave 0.85: Warrior Atomic Surge's 20 s becomes 17 s, and
   `ServerSpellCooldownStart` carries 17000. A result of 0 starts no cooldown. An ability charge's recharge is
-  scaled too, each time one starts, with a floor of 1 s: the client multiplies its recharge bar by the same property
+  scaled too, whatever the spell's tags, each time one starts, with a floor of 1 s: the client multiplies its recharge bar by the same property
   (WildStar64.exe 0x1405a6e32 and 0x1405a7160), so Punish's 15 s becomes 12.75 s at 0.85. The global cooldown and
   `ModifySpellCooldown` effects are not scaled. A charge-release spell (Charged Shot) whose window is closed by
   the clock rather than a release keeps the table's cooldown (the close has no caster unit to read the property from).

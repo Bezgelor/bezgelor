@@ -1,12 +1,14 @@
 defmodule BezgelorData.DecorSources do
   @moduledoc """
-  Where the housing decor comes from that no other list hands out: `decor_finds.json` (what creatures, content,
-  challenges, matches and bags give) and `decor_vendors.json` (what vendors sell), both written by
-  `tools/housing/decor_plan.py`. `tools/housing/decor_sources.py` counts the sources of every decor.
+  Where the housing decor, the FABkits of a home's plugs and the items that unlock a plug or a remodel option come
+  from that no other list hands out: `decor_finds.json` (what creatures, content, challenges, matches and bags give)
+  and `decor_vendors.json` (what vendors sell), both written by `tools/housing/decor_plan.py`.
+  `tools/housing/decor_sources.py` counts the sources of every decor, `tools/housing/plug_sources.py` those of every
+  plug and remodel option.
 
   A creature's or an end chest's `ratio` is its recorded decor for each recorded piece of gear, so it follows the
   gear the server gives (`BezgelorWorld.Loot.DecorFinds`). Each list carries its own `provenance` and `basis`;
-  docs/design/designed-values.md, "Housing decor sources".
+  docs/design/designed-values.md, "Housing decor sources" and "Housing plug and remodel sources".
 
   Both files are read once (`:persistent_term`); without them nothing is added.
   """
@@ -45,6 +47,18 @@ defmodule BezgelorData.DecorSources do
   @spec matches() :: %{items: [{pos_integer(), pos_integer()}], chance: float()} | nil
   def matches, do: finds().matches
 
+  @doc "The FABkits any creature may drop, in a list of their own beside the decor's."
+  @spec kit_world() :: decor_list() | nil
+  def kit_world, do: finds().kit_world
+
+  @doc "The FABkits of the creatures that had one of their own (Forgemaster Trogun), or nil."
+  @spec kit_creature(non_neg_integer()) :: decor_list() | nil
+  def kit_creature(creature_id), do: finds().kit_creatures[creature_id]
+
+  @doc "The FABkits of the battleground and arena reward bags, as `matches/0`."
+  @spec kit_matches() :: %{items: [{pos_integer(), pos_integer()}], chance: float()} | nil
+  def kit_matches, do: finds().kit_matches
+
   @doc "A bag with recorded contents, in the shape of `BezgelorData.Store.decor_chest/1`, or nil."
   @spec chest(non_neg_integer()) :: map() | nil
   def chest(item_id), do: finds().chests[item_id]
@@ -74,7 +88,7 @@ defmodule BezgelorData.DecorSources do
   end
 
   @doc """
-  The stock records with these vendors' decor added at the end. A good may carry a `:group` (the LocalizedText id
+  The stock records with these vendors' goods added at the end. A good may carry a `:group` (the LocalizedText id
   of its heading in the vendor window), a `:prerequisite_id` (the reputation it asks for) and an `:event` (the live
   event it is sold in). An item a vendor sells already is not added again.
   """
@@ -158,6 +172,8 @@ defmodule BezgelorData.DecorSources do
 
   defp read_finds(data) do
     list = &%{items: pairs(&1.items), ratio: &1.ratio}
+    matches = &%{items: pairs(&1.items), chance: &1.chance}
+    kits = data[:kits] || %{}
 
     %{
       world: data[:world] && list.(data.world),
@@ -167,7 +183,10 @@ defmodule BezgelorData.DecorSources do
       challenges:
         Map.new(data[:challenges] || [], &{&1.challenge_id, Map.take(&1, [:tier, :items])}),
       home: get_in(data, [:home_challenges, :items]) || [],
-      matches: data[:matches] && %{items: pairs(data.matches.items), chance: data.matches.chance},
+      matches: data[:matches] && matches.(data.matches),
+      kit_world: kits[:world] && list.(kits.world),
+      kit_creatures: for(c <- kits[:creatures] || [], id <- c.creature_ids, into: %{}, do: {id, list.(c)}),
+      kit_matches: kits[:matches] && matches.(kits.matches),
       chests:
         Map.new(
           data[:chests] || [],
