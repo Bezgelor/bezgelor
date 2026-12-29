@@ -2791,7 +2791,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         case CreatureWander.step(
                c,
-               may_emote?(c, now),
+               may_roam?(c, now),
                CreatureWander.near_home(near, c),
                range,
                starts,
@@ -3207,7 +3207,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # A creature out of combat plays its ambient emotes (BezgelorData.AmbientEmotes, scheduled by
   # BezgelorCore.AmbientEmotes) to whoever sees it. Not a scripted unit without the
-  # `ambient_emotes` flag, a busy unit, one under crowd control, or a quest scene's (its pose is the scene).
+  # `ambient_emotes` flag, a busy unit, one under crowd control, or a quest scene's that holds a pose (`posed?/2`).
   # A gesture of our choice (an entry with `within`) is for the players that near, and only while the creature stands.
   defp ambient_emote(cs, guid, players, now) do
     cs |> end_emote(guid, now) |> play_ambient_emote(guid, players, now)
@@ -3243,7 +3243,7 @@ defmodule BezgelorWorld.Zone.Creatures do
          # Not due yet: `AmbientEmotes.step/3` waits and keeps the time, whoever may emote.
          false <- emote_not_due?(c, now),
          %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id),
-         true <- may_emote?(c, now),
+         true <- may_emote?(c, now) and not posed?(entry, c),
          # One that walks about emotes when it stands: an emote sets its stand state, and it would slide along.
          false <- state == :wandering and Map.has_key?(c, :wander),
          true <- not Map.has_key?(entry, :within) or stands?(c, now) do
@@ -3298,7 +3298,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
   defp rest(cs, guid, now) do
     with %{rest: _} = c <- Map.get(cs.creatures, guid),
-         {action, c} <- CreatureRest.step(c, now, may_emote?(c, now)) do
+         {action, c} <- CreatureRest.step(c, now, may_roam?(c, now)) do
       c =
         case action do
           {:walk, path} ->
@@ -3331,8 +3331,19 @@ defmodule BezgelorWorld.Zone.Creatures do
   def may_emote?(c, now) do
     match?(%{ambient_emotes: true}, Map.get(c, :script_flags, %{ambient_emotes: true})) and
       Map.get(c, :busy) != true and not Sparring.in_bout?(c) and
-      not CreatureCombat.incapacitated?(c, now) and not CreatureCombat.scene_creature?(c)
+      not CreatureCombat.incapacitated?(c, now)
   end
+
+  # Who may walk about or lie down and get up: who may emote, but nobody of a quest scene, which has a place for each.
+  defp may_roam?(c, now), do: may_emote?(c, now) and not CreatureCombat.scene_creature?(c)
+
+  # Is it one of a quest scene (only some players see it) that was recorded in a pose, not at a gesture: standing (Emotes 50),
+  # a gun or a fist at the ready (39, 43), cowering (92), hurt on the ground or on its feet (98, 101), a prisoner on the knees (102)? An
+  # emote of ours ends after 3 s, and the captive would stand up, or the gun go down, each time.
+  @poses [39, 43, 50, 92, 98, 101, 102]
+
+  defp posed?(%{emotes: emotes}, c),
+    do: Enum.any?(emotes, fn {emote, _} -> emote in @poses end) and CreatureCombat.scene_creature?(c)
 
   # Silent: no chat line for the emote.
   defp play_emote(guid, emote_id, watchers) do
