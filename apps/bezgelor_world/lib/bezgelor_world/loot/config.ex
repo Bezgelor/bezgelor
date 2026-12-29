@@ -140,6 +140,8 @@ defmodule BezgelorWorld.Loot.Config do
     # A family meat (named after the creature) instead of a generic tier.
     family_meat_chance: 0.5,
     tiers: @tiers,
+    # Personal loot: what a kill gives each player for themselves, `%{creature_id => [item_id]}`. Nothing has any yet.
+    personal: %{},
     # Pinatas
     pinata_lifetime_ms: 180_000,
     pinata_scatter: 1.5,
