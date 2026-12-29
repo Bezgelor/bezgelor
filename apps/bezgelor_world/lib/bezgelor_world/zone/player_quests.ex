@@ -3082,6 +3082,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # panels stay lit at their pens and the cage stays, open (its Creature2 animation priorities read the step).
   def kept_when_used?(creature_id) when creature_id in [22_429, 17_917], do: true
 
+  # The ordinary patrons of "The Black Hoods" (5070): in the recording of the quest one who was asked loses his marker and
+  # stays where he is.
+  def kept_when_used?(creature_id) when creature_id in [20_527, 20_554, 20_555, 21_517], do: true
+
   # Corporal Maxog of "No Man Left For Dead" (5530) and Lieutenant Jareus, his Dominion twin (5717): the dead owners of the
   # flamethrower. In two recordings of the quest Maxog still lies there after his use and after the hand-in.
   @flamethrower_owners [24_572, 25_031]

@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
-  alias BezgelorWorld.Scripts.{NotOnMyWatch, OnToSylvanGlade}
+  alias BezgelorWorld.Scripts.{BlackHoods, NotOnMyWatch, OnToSylvanGlade}
 
   alias BezgelorWorld.Quest.{
     Communicator,
@@ -159,6 +159,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> Enum.take(count)
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
           |> reopen_checklist_followers(quest.state, info.objectives)
+          |> reopen_black_hoods(id, quest.state)
           |> reopen_rescue(id, quest.state)
           |> TempleCircuit.mend(id, quest.state)
           |> reopen_kurg(id, quest.state)
@@ -282,6 +283,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # (`BezgelorWorld.Scripts.OnToSylvanGlade`).
   defp reopen_kurg(progress, id, @accepted), do: OnToSylvanGlade.owed_ride(id, progress)
   defp reopen_kurg(progress, _id, _state), do: progress
+
+  # Older saves of The Black Hoods: ordinary patrons counted as the agents (`BezgelorWorld.Scripts.BlackHoods`).
+  defp reopen_black_hoods(progress, id, @accepted), do: BlackHoods.mend(id, progress)
+  defp reopen_black_hoods(progress, _id, _state), do: progress
 
   @doc "A quest's state, or nil."
   @spec quest_state(t(), non_neg_integer()) :: non_neg_integer() | nil

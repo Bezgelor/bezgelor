@@ -35,7 +35,9 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
   # A step that is done only after a later one, and that later one: "The Sunken Temple" (6794) powers its generator when
   # the circuit is whole (`BezgelorWorld.Quest.TempleCircuit`). A log with the generator done and the circuit open is one
   # from before the circuit was counted, which the server mends as it reads it.
-  @done_after %{11_491 => 11_509}
+  # So is a log of "The Black Hoods" (5070) with both agents found (7452) and the talk with Agent Zero (7465) open
+  # (`BezgelorWorld.Scripts.BlackHoods.mend/2`).
+  @done_after %{11_491 => 11_509, 7_452 => 7_465}
 
   defp init_flags(log) do
     [%{flags: flags}] = QuestLog.init_packet(log).active
