@@ -9261,7 +9261,7 @@ first; everything after them is ours and gives way to any recording of the event
 
   These steps keep their kills, because the tool cannot be had for certain or is not for a living unit: Burn the
   Brides 7411 and objective 12664 of 6966 (the tool is for a corpse), 9287 and 9840 (they scan the dead), 7668 and
-  8058 (Big Mama only does damage), 6514, 6534, 9648 and 9649 (their Cryoflash works
+  8058 (Big Mama only does damage; its button is on the step's line since GitHub #4060), 6514, 6534, 9648 and 9649 (their Cryoflash works
   in zone 871 only, where the step has no marker), 6947 (its serum is marked post-launch and the text says to kill),
   9178, 9184, 5993 and 5924's 8932 (the text names no tool), 5393, 9758 and 9759 (the button is on another unit's
   bar), 4670, 5390, 5489, 5535, 6161, 6170, 6493, 6502 and 7184 (a vehicle, turret or gun, done by killing), 9267,

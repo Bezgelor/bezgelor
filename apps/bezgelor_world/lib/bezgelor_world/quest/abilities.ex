@@ -127,6 +127,13 @@ defmodule BezgelorWorld.Quest.Abilities do
   @covert_a_tron 28_343
   @revealing %{7306 => @covert_a_tron}
 
+  # "Use "Big Mama" to attack creatures in the wilderness" (I Shall Call Her..., Exile 7668, Dominion 8058, Southern
+  # Grimvault; GitHub #4060): the blaster the player builds in the steps before is Spell4 41085 / 41925.
+  # No table grants it (QuestObjective 14232 names 41085 in `data`, 14583 names nothing). It takes half and a tenth of the maximum
+  # health of the step's creatures (TargetGroup 12709) within 20 m, a tenth of others', and three tenths of its user's.
+  # The kill does the step, with the blaster or without it.
+  @blasters %{14_232 => 41_085, 14_583 => 41_925}
+
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
   # {spell, its steps}.
@@ -459,7 +466,9 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp objective_spell(%{id: 8388}), do: 30_849
   # (Gates of Fire 7664, 8054: a recording has Call in Flank Tank beside both steps after the ride. Its cast does neither.)
   defp objective_spell(%{id: id}),
-    do: Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
+    do:
+      Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || Map.get(@blasters, id) ||
+        ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()

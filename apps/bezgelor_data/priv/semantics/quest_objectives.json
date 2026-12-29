@@ -947,6 +947,18 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@blasters",
+     "ids": [
+      14232,
+      14583,
+      41085,
+      41925
+     ],
+     "issue": "#4060",
+     "reason": "I Shall Call Her... (7668, 8058): the last step asks for the \"Big Mama\" Blaster, Spell4 41085 and 41925, granted by no table. 14232 names 41085 in `data` and is not done by its cast alone; 14583 names no spell. The kill does the step, so no rule links the two."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@quest_line_devices",
      "ids": [
       5074,
