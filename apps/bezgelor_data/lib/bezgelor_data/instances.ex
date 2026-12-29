@@ -268,6 +268,30 @@ defmodule BezgelorData.Instances do
         do: {creature_id, id}
   end
 
+  @doc """
+  Every creature an expedition's waves send at the players, normal and veteran rows both: the `creatures` of the
+  `shiphand` block's `waves`, and those of its `holdouts` (each wave of `waves`, or of every one of the `variants`).
+  Not the friend an `escort` walks, nor the eggs of `death_spawns`: they are in the same block and nobody's foes.
+  """
+  @spec wave_attackers() :: MapSet.t(pos_integer())
+  def wave_attackers do
+    for %{"shiphand" => shiphand} <- all(),
+        creature <- pack_creatures(shiphand["waves"]) ++ holdout_creatures(shiphand["holdouts"]),
+        id <- creature_ids(creature),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp pack_creatures(waves), do: Enum.flat_map(waves || [], &(&1["creatures"] || []))
+
+  defp holdout_creatures(holdouts) do
+    for h <- holdouts || [],
+        waves <- h["variants"] || [h["waves"] || []],
+        wave <- waves,
+        %{"creature" => creature} <- wave,
+        do: creature
+  end
+
   # A spawn that names no entity type of its own is a CollectableUnit (EntityType 8) when its
   # Creature2 is one (CreationTypeEnum 8), and otherwise left to the zone (NonPlayer). The
   # client gives such a creature the Collect activation (WildStar64.exe 0x140479560: Creature2

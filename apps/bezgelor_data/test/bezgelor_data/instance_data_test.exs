@@ -43,6 +43,17 @@ defmodule BezgelorData.InstancesTest do
     assert Instances.encounter_creatures(stl)[33_405] == "blade_wind"
   end
 
+  test "wave_attackers: the units of the expeditions' waves and holdouts, both rows; not the escort's friend or the eggs" do
+    attackers = Instances.wave_attackers()
+
+    # Space Madness: the lab's last wave (normal, veteran) and a theme's boss in the sixth wave of the air scrubbers.
+    # Fragment Zero: a Skeech of the hordes. Infestation: a unit of the attack on the medbay.
+    for id <- [46_483, 69_204, 46_889, 67_516, 69_629, 36_506, 69_870], do: assert(id in attackers, "#{id} is missing")
+
+    # Captain Hugo (his escort), the Xenobite Eggs that hatch, Space Madness's Panicked Workers (its spawns).
+    for id <- [68_860, 69_695, 69_132, 69_133, 46_062, 46_063], do: refute(id in attackers, "#{id} is no attacker")
+  end
+
   # The owner on vm1: "in STL the first two NPCs are floating 4 m off the ground". The lair has no
   # terrain under any spawn (its map is a structure, so the client cannot lower a unit onto ground and
   # draws it at the sent height). Both intro units stood at their WorldLocation2 markers' heights

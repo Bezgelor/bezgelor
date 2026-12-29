@@ -4243,7 +4243,11 @@ Within each area the most gameplay-relevant entries come first.
   objective (KillTargetGroup, KillClusterTargetGroup), is a unit of the event that our definition of it credits for a
   kill of such units (2026-12-24: the Overbot 23809 and 52097 of Crimelords of Whitevale, which is spawned as 219; he
   could be fought on normal only because a kill cluster of "Portside of Starboard" has his id for a number), or that a
-  Soldier holdout or a quest's sends (its waves and bosses). Friendly To All (219) is such a faction too (its
+  Soldier holdout or a quest's sends (its waves and bosses), or that a wave of an expedition sends (2026-12-29: the
+  units of `waves` and `holdouts` in the instance documents' `shiphand` blocks, normal and veteran rows,
+  `Instances.wave_attackers/0`. Of the 86 such units only the boss of the last wave of Space Madness's lab was at peace,
+  Exact Change 3.0, 46483, and on veteran 3.1, 69204: both rows are of faction 219, no hit took health from it, and
+  objective 1662 stayed at 3 of 4). Friendly To All (219) is such a faction too (its
   own rows are Beloved towards 165, the players' parent), so of its 4,119
   spawned creature ids only those kill targets can be fought (2026-10-22,
   report 26: a Medic's Discharge at a yeti hit the Crash Survivor 11172 beside

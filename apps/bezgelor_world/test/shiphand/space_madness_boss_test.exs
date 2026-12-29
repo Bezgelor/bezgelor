@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Shiphand.SpaceMadnessBossTest do
   @moduledoc """
-  Space Madness: Exact Change 3.0 (Creature2 46483, veteran 69204), the last of the lab's four waves (objective 1662), is
-  Friendly To All (219) in the client's rows. A player's own strike must hurt it: no strike did, the wave stayed alive and the
-  mission could not go past the lab. The expedition's crew, of the same faction, still cannot be hurt.
+  Space Madness: Exact Change 3.0 (Creature2 46483; on veteran 3.1, 69204), the last of the lab's four waves (objective
+  1662), is Friendly To All (219) in the client's rows. A player's own strike must hurt it: no strike did, the wave stayed
+  alive and the mission could not go past the lab. The expedition's crew, of the same faction, still cannot be hurt.
   """
   use BezgelorWorld.ScriptCase, async: false
   import BezgelorWorld.ShiphandHelpers
