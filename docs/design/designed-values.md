@@ -5370,13 +5370,16 @@ Within each area the most gameplay-relevant entries come first.
 - **Creature ambient emotes:** a creature listed in `creature_ambient_emotes.json` that is idle, patrolling or
   wandering with a player near plays one of its emotes (by weight, silent) every `gap_ms`, 75-125 % of it. The first
   comes at a random point of the first gap, and a time overdue by more than a gap is drawn again. Not a scripted unit
-  without the `ambient_emotes` flag, a busy unit, one under incapacitating crowd control, or a quest scene's. Idle ticks are once a second, so short gaps
+  without the `ambient_emotes` flag, a busy unit, or one under incapacitating crowd control. Whom only some players see (Creature2
+  `prerequisiteIdVisibility`) emotes for those who are sent the unit, unless the recording has them in a pose (Emotes 39, 43, 50, 92, 98, 101,
+  102: at the ready, with a gun or without, standing, cowering, hurt, kneeling as a prisoner): an emote of ours ends after 3 s, and a captive would stand up each time.
+  15 of the 26 such kinds keep still by that. Idle ticks are once a second, so short gaps
   run a little long. Basis: ids, weights and gaps reported by a contributor from retail captures, not published or
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/4`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
-- **Gestures of people nobody recorded:** 848 kinds of people of the open worlds without an entry in
-  `creature_ambient_emotes.json` (1,256 of the 7,381 units without one that are on no round, and 27 we placed ourselves) play the gestures in
+- **Gestures of people nobody recorded:** 890 kinds of people of the open worlds without an entry in
+  `creature_ambient_emotes.json` (1,311 of the 7,381 units without one that are on no round, and 27 we placed ourselves) play the gestures in
   `creature_gestures.json`, on the schedule above. Only what a person makes standing: talk, laugh, nod, shake of the head,
   shrug, point and wave. The weights and the gap are those of the recorded people of the same name who gesture, else of the
   same role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of the
@@ -5391,7 +5394,8 @@ Within each area the most gameplay-relevant entries come first.
   `weapon_out?/1`), and not after a recorded emote: those of who holds something come every 11 s or so, and it stays away then,
   as before. Left out: who guards, is a soldier or fights, by its name or its row (`on_duty`: they stand on duty, the weapon at
   hand; whose part is unclear stands too), who is dead, hurt, held, asleep, mad, drunk or busy by its name or row, on parade,
-  part of a staged fight or a quest's scene, a boss or a group's, named by a script, read by hand as out of place (on trial, at
+  part of a staged fight, held in a pose by a quest's state (`prerequisiteIdAnimState`,
+  `questAnimStateId`), a boss or a group's, named by a script, read by hand as out of place (on trial, at
   a grave, in a cage, beside the wounded, at a meal), used by players, held in a pose, given something to hold or veiled by its
   row or by an effect (`creature_visual_effects.json`, what the client plays by itself, Creature2.creature2ActionSetId, and
   what is attached, spell4VisualGroupIdAttached), or whose name was recorded at work, sitting, cowering or shouting. Three
@@ -5400,9 +5404,11 @@ Within each area the most gameplay-relevant entries come first.
   34277 and 36628 raise a cup with it (Emotes 381, Default_Emote_Drink_Loop), which the recorded ones do most. Of the people we placed
   ourselves (`designed_spawns.json`) 21 kinds (27 units) gesture by the same rules, among them the givers of the paths' first quests in the
   four starting areas: those of a role `giver`, `receiver` or `talk`, everywhere they stand, with no pose, height, walk or event of their
-  own and no weapon in their row (`ours`). Which way one of them should look is not known, so whom they stand beside was read by
+  own, no weapon in their row, and no condition on who sees them (`ours`). Which way one of them should look is not known, so whom they stand beside was read by
   hand; eleven are left out by that. Quest
-  givers and vendors gesture too: of the 46 and 20 recorded kinds of them 28 and 9 do. No reasons to stand still (2026-12-28), for
+  givers and vendors gesture too: of the 46 and 20 recorded kinds of them 28 and 9 do. So do 42 kinds (55 units) whom only some
+  players see, as eight recorded kinds of such people talk; only who is sent the unit is sent the gesture. No reasons to stand still
+  (2026-12-28), for
   recorded kinds of each gesture: a vignette (14 of 18 do), a refugee or a vagrant (all 14), a line that waits for a quest (19 of
   33), and facing a person who only has a quest, wares or a line to say (45 of 51). Two of
   different factions who face each other talk, unless the factions are enemies (Faction2Relationship) or one of them is on duty; that
