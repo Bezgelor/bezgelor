@@ -1512,6 +1512,23 @@ Within each area the most gameplay-relevant entries come first.
   cooldown spent; the game leans towards the fight, so no refusal and no
   stop-start. Where: `stationary_cast_grace_ms` and `stationary_cast_drift_m`
   (config, `spell/caster.ex` `moved/3`). Status: designed, to tune.
+- **A unit use in water is not cancelled by movement while the player is carried:**
+  a single Stationary cast that is the use of a unit (`activate_unit` in the pending cast is an id;
+  an ability, an item, a mount or a channel never follows this rule, in or out of a fight)
+  is kept through movement when all four hold: (1) the zone knows the player as swimming
+  (`info[:swim]`, `Zone.Breath.mode/4`) in water: the map has the point under water
+  (`BezgelorData.Water.depth/2`), or knows no water there and the unit is one that stands in water
+  which is a prop (`@in_prop_water`, today the panel alone); (2) the last StateFlags
+  the client sent (`info[:move_state]`, from SetState) are known and have no Move bit (0x02,
+  NexusForever StateFlags.Move); (3) the player stays within the use range of that unit: 3D
+  distance <= `Zone.ReachLog.reach(:activate, creature_id) + Zone.ReachLog.slack()` (5 m + 1 m
+  for the Control Panel of the Wreck of the Novus, Creature2 35175, spell 38995); (4) the unit
+  still exists.
+  Else everything is as today. Basis: designed (the panel stands under water and its 2 s
+  Stationary bar died from the drift of a swimmer). Where: `zone/carried.ex` and
+  `spell/caster.ex` `grace_moved`. The flags of a swimming client are not recorded yet
+  (`protocol/falling.ex` says the same: swimming was not recorded; the client's default states
+  0x280 and 0x480 have no 0x04) and have to be seen in a client. Status: designed.
 - **Movement ends its power over a cast when the cast bar ends:** a single Stationary
   cast with a cast time is cancelled by movement only until `cast_time` ms after it started;
   the wait that follows for its effect rows' delayTime is not a cast bar. The Livingroot Menders

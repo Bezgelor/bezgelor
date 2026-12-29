@@ -1697,7 +1697,16 @@ defmodule BezgelorProtocol.Connection do
         # A world change that was loading, with what it carries (cooldowns, buffs): not for the next character.
         :pending_teleport,
         :carried_cooldowns,
-        :in_world
+        :in_world,
+        :move_state,
+        :own_move_state,
+        :zone_move_state,
+        # What the character rode or stood on.
+        :mount_guid,
+        :control_guid,
+        :platform,
+        :platform_gone,
+        :riding
       ])
     )
   end

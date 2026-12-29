@@ -97,6 +97,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.ReachLog
   alias BezgelorWorld.Zone.AirCircles
   alias BezgelorWorld.Zone.RunOver
+  alias BezgelorWorld.Zone.Carried
   alias BezgelorWorld.Zone.SpeedPads
   alias BezgelorWorld.Zone.Summons
   alias BezgelorWorld.Zone.Traps
@@ -829,6 +830,22 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def player_mode(instance, guid, mode) when is_pid(instance) do
     GenServer.cast(instance, {:player_mode, guid, mode})
+  end
+
+  @doc """
+  The last StateFlags the client sent for player `guid` (`ClientEntityCommand.state/1`, SetState:
+  0x02 is Move in NexusForever's StateFlags). Kept in the player's info as `:move_state`, judged
+  against movement on a unit use in water (`Zone.Carried`); it goes when the player leaves the
+  zone, and a new zone starts without it. Non-blocking.
+  """
+  @spec player_state(pid() | {non_neg_integer(), instance_id()}, non_neg_integer(), integer()) ::
+          :ok
+  def player_state({zone_id, instance_id}, guid, flags) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:player_state, guid, flags})
+  end
+
+  def player_state(instance, guid, flags) when is_pid(instance) do
+    GenServer.cast(instance, {:player_state, guid, flags})
   end
 
   @doc """
@@ -2634,7 +2651,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 info -> info
               end)
               |> update_caster(guid, fn caster ->
-                motion = {System.monotonic_time(:millisecond), step_from, step_to}
+                motion = movement_motion(state, guid, step_from, step_to)
                 Caster.moved(caster, guid, motion)
               end)
               |> quest_event(guid, {:moved, position})
@@ -2672,6 +2689,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:player_mode, guid, mode}, state),
     do: {:noreply, BezgelorWorld.Zone.Breath.mode(state, guid, mode)}
+
+  def handle_cast({:player_state, guid, flags}, state),
+    do: {:noreply, update_player_info(state, guid, &Map.put(&1, :move_state, flags))}
 
   def handle_cast({:player_turned, guid, facing}, state) do
     ghost = get_in(state.player_info, [guid, :ghost])
@@ -5487,6 +5507,31 @@ defmodule BezgelorWorld.Zone.Instance do
       | player_info:
           Map.put(state.player_info, guid, Map.put(info, :held_cast, %{token: token, keys: keys}))
     }
+
+  # The motion `Caster.moved/3` is given on this movement packet. A player with a pending use of
+  # a unit gets the carried-by-water check (`Zone.Carried`) and what the log says of it; every
+  # other player (and every movement packet) keeps the plain tuple.
+  defp movement_motion(state, guid, from, to) do
+    now = System.monotonic_time(:millisecond)
+    info = Map.get(state.player_info, guid, %{})
+
+    if pending_unit_use?(info) do
+      depth = Map.get(Map.get(state, :zone_data) || %{}, :water_depth, &BezgelorData.Water.depth/2)
+      carried = &Carried.carried?(state, guid, &1, depth)
+      context = %{swimming: Map.has_key?(info, :swim), flags: Map.get(info, :move_state)}
+      {now, from, to, carried, context}
+    else
+      {now, from, to}
+    end
+  end
+
+  defp pending_unit_use?(%{caster: %{pending: pending}}) when is_map(pending) do
+    Enum.any?(pending, fn {_id, cast} ->
+      match?(%{activate_unit: unit_id} when is_integer(unit_id) and unit_id > 0, cast)
+    end)
+  end
+
+  defp pending_unit_use?(_info), do: false
 
   defp riding_or_dead?(info),
     do:
