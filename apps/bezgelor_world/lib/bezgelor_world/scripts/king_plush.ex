@@ -12,9 +12,8 @@ defmodule BezgelorWorld.Scripts.KingPlush do
     * **Windbreak** (82568) is a 16 s cast whose Proxy starts the Blocking row (82453) at once: a 60 m, 300 degree
       cone of damage every 0.5 s for 15 s (the 60 degrees behind him are out of it), and, 15 s after the start,
       Moment of Opportunity (82488: Vulnerable for 7 s, 50% more damage taken) which proxies A Foul Wind Blows
-      (82475: a cone *behind* him, a damage-over-time and a disorient). The tables give the proxies a delay of 15 s;
-      the spell pipeline ignores the delay of a Proxy unless the creature opts in (`delay_proxies` in its script
-      flags, set here), so the whole chain is the pipeline's and runs on the tables' timeline.
+      (82475: a cone *behind* him, a damage-over-time and a disorient). The tables give the proxies a delay of 15 s,
+      which the spell pipeline waits, so the whole chain is the pipeline's and runs on the tables' timeline.
     * **Whirlwind Uppercut** (82467: the tank buster), **Foul Weather** (82456: a lightning strike under a player,
       three five seconds apart, from a hazard unit) and the autos are the pipeline's too.
     * **King Crusher** (82499): a 14 s cast; when the bar runs out (`on_cast_completed`) the Ground Slam hits
@@ -42,7 +41,7 @@ defmodule BezgelorWorld.Scripts.KingPlush do
   @impl true
   def on_load(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[{:set_flags, :self, %{delay_proxies: true}}], Map.merge(state(ctx), %{windbreaks: 0, crushes: 0})}
+      {[], Map.merge(state(ctx), %{windbreaks: 0, crushes: 0})}
     end)
   end
 

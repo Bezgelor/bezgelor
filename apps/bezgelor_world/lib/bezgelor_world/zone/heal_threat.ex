@@ -24,6 +24,10 @@ defmodule BezgelorWorld.Zone.HealThreat do
     * ThreatTransfer auras on the healer (`Auras.threat_transfers/1`) send
       their share to their casters first, as for damage (`split/3`).
 
+  A heal or shield on somebody else marks the healer as having taken part in
+  the kill of each creature that lists the healed unit (`CreatureCombat.helped/2`),
+  without making them a combat participant. One on oneself does not.
+
   `action/5` is pure and called by the spell effects; `apply/4` changes the
   zone's creatures and is a one-line hook from `Zone.Instance`.
   """
@@ -31,7 +35,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
   require Logger
 
   alias BezgelorWorld.Spell.Auras
-  alias BezgelorWorld.Zone.{Creatures, EventHooks}
+  alias BezgelorWorld.Zone.{ActivityHooks, CreatureCombat, Creatures, EventHooks}
 
   @property_threat_multiplier 132
 
@@ -92,30 +96,42 @@ defmodule BezgelorWorld.Zone.HealThreat do
   """
   @spec distribute(Creatures.t(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
           {Creatures.t(), [{non_neg_integer(), non_neg_integer() | nil}], non_neg_integer()}
-  def distribute(%Creatures{} = cs, healer, target, threat) when threat > 0 do
-    holders =
-      for {guid, _} <- cs.active || cs.creatures,
-          %{ai: %{state: :combat, threat_table: table}} <- [Map.get(cs.creatures, guid)],
-          Map.has_key?(table, target),
-          do: guid
-
-    case holders do
-      [] ->
-        {cs, [], 0}
-
-      _ ->
-        # At least 1 each, so a small heal still registers.
-        share = max(div(threat, length(holders)), 1)
-
-        Enum.reduce(holders, {cs, [], 0}, fn guid, {cs, added, total} ->
-          {new?, cs} = add_share(cs, guid, healer, share)
-          added = if new?, do: [{guid, creature_id(cs, guid)} | added], else: added
-          {cs, added, total + share}
-        end)
-    end
-  end
+  def distribute(%Creatures{} = cs, healer, target, threat) when threat > 0,
+    do: share_out(cs, holders(cs, target), healer, threat)
 
   def distribute(cs, _healer, _target, _threat), do: {cs, [], 0}
+
+  defp share_out(cs, holders, _healer, threat) when holders == [] or threat <= 0, do: {cs, [], 0}
+
+  defp share_out(cs, holders, healer, threat) do
+    # At least 1 each, so a small heal still registers.
+    share = max(div(threat, length(holders)), 1)
+
+    Enum.reduce(holders, {cs, [], 0}, fn guid, {cs, added, total} ->
+      {new?, cs} = add_share(cs, guid, healer, share)
+      added = if new?, do: [{guid, creature_id(cs, guid)} | added], else: added
+      {cs, added, total + share}
+    end)
+  end
+
+  # The creatures in combat that have `target` on their threat list.
+  defp holders(cs, target) do
+    for {guid, _} <- cs.active || cs.creatures,
+        %{ai: %{state: :combat, threat_table: table}} <- [Map.get(cs.creatures, guid)],
+        Map.has_key?(table, target),
+        do: guid
+  end
+
+  # Healing oneself is no part in the fight: one who only drew a creature's attention could do that.
+  defp mark_helped(cs, _holders, healer, healer), do: cs
+
+  defp mark_helped(cs, holders, healer, _target) do
+    Enum.reduce(holders, cs, fn guid, cs ->
+      if CreatureCombat.took_part?(cs.creatures[guid], healer),
+        do: cs,
+        else: Creatures.update(cs, guid, &CreatureCombat.helped(&1, healer))
+    end)
+  end
 
   defp add_share(cs, guid, healer, share) do
     present? = Map.has_key?(cs.creatures[guid].ai.threat_table, healer)
@@ -124,7 +140,7 @@ defmodule BezgelorWorld.Zone.HealThreat do
     cs =
       Creatures.update(cs, guid, fn c ->
         ai = %{c.ai | threat_table: Map.update(c.ai.threat_table, healer, share, &(&1 + share))}
-        BezgelorWorld.Zone.CreatureCombat.touch(%{c | ai: ai}, healer, System.monotonic_time(:millisecond))
+        CreatureCombat.touch(%{c | ai: ai}, healer, System.monotonic_time(:millisecond))
       end)
 
     {not present?, cs}
@@ -142,11 +158,18 @@ defmodule BezgelorWorld.Zone.HealThreat do
   def apply(state, healer, target, threat) do
     case Map.fetch(state.player_info, healer) do
       {:ok, info} ->
+        holders = holders(state.zone_creatures, target)
+
+        state = %{
+          state
+          | zone_creatures: mark_helped(state.zone_creatures, holders, healer, target)
+        }
+
         {own, given} = split(Auras.threat_transfers(Map.get(info, :auras) || %{}), healer, threat)
         given = Enum.filter(given, fn {to, _} -> Map.has_key?(state.player_info, to) end)
 
         Enum.reduce([{healer, round(own)} | given], state, fn {unit, amount}, state ->
-          apply_share(state, unit, target, amount)
+          apply_share(state, holders, unit, target, amount)
         end)
 
       :error ->
@@ -154,14 +177,14 @@ defmodule BezgelorWorld.Zone.HealThreat do
     end
   end
 
-  defp apply_share(state, unit, target, threat) do
-    {cs, added, total} = distribute(state.zone_creatures, unit, target, threat)
+  defp apply_share(state, holders, unit, target, threat) do
+    {cs, added, total} = share_out(state.zone_creatures, holders, unit, threat)
 
     if total > 0 do
       state = %{state | zone_creatures: cs}
       Logger.debug("[Threat] heal on #{target}: #{total} threat for #{unit}, #{length(added)} new lists")
       EventHooks.heal_threat(state, unit, target, total, Enum.map(added, &elem(&1, 1)))
-      state
+      ActivityHooks.healed(state, unit, target)
     else
       state
     end

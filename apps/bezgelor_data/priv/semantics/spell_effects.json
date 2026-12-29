@@ -370,7 +370,10 @@
       "special_cases": [
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@delay_is_first_tick",
          "ids": [60755], "issue": "#2911",
-         "reason": "Attrition's counter 60755 (delayTime and tickTime 60 s) lands with its cast, so its delay is the wait for its first tick: the tooltip gives the buff after 60 s of combat, and the AMP starts the counter only while it is not on (Prerequisite 31395)."}
+         "reason": "Attrition's counter 60755 (delayTime and tickTime 60 s) lands with its cast, so its delay is the wait for its first tick: the tooltip gives the buff after 60 s of combat, and the AMP starts the counter only while it is not on (Prerequisite 31395)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@lands_with_the_first",
+         "ids": [75924, 46801, 46802, 86857, 52952, 39998], "issue": "#1783",
+         "reason": "Area spells whose Damage row has a delayTime 1.25 to 3.5 s after the spell's first row keep landing with it. The server chooses an area row's targets when the spell goes off, so a target that has walked out would be hit: the first four hit during or after a throw the server does not make, the last two are Soldier tools."}
       ]
     },
     "threatMultiplier": {
@@ -2038,6 +2041,15 @@
           "reason": "Portable Black Hole's Large Pull is a kind 9 row, and kind 9 brings a unit to the caster. Text 767162 says the hole pulls, and the hole is at the foe the pull is cast at. No column read so far tells a pull to the cast's primary target from one to the caster; a rule that does would replace the list"
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@fields_at_target",
+          "ids": [
+            63072
+          ],
+          "issue": "#2911",
+          "reason": "Portable Black Hole's hole (88034 and its tiers) damages the foes in it each second for its 6 s (text 767162), and its own pull brings foes in after its rows chose their targets; it looks for who is inside while it stands. Other Aura spells placed at their target are not shown to be fields that stay there"
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
           "match": "@fetching_spells",
           "ids": [
@@ -3099,6 +3111,9 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@round_caster_spells",
          "ids": [40599, 76742, 82381, 77139, 76329], "issue": "#837",
          "reason": "Blade-Wind's Shock 40599 (Static Field 40598's proxy on him, no Spell4Telegraph row, AoE constraints 360 degrees, 50 m, 5 targets), Protogames Academy's Reset Cooldowns 76329 (proxied on the boss by each Shield and Destroy of the first room, AoE constraints 517: 360 degrees, 200 m, 5 targets), Wrathbone's Ground and Pound 76742 / 82381 (a channel on himself, up to 5 targets in 200 m) and Super-Invulnotron's Pillar - Damage 77139 (up to 20 in 200 m) take their telegraph-flag targets round the casting creature. The same rule for every creature self-cast with no telegraph and no point (6,780 Spell4 rows, 629 in our creature data) is held back to 1.1.6 for a survey (PR 837 split); widening the list or a table rule would remove the entry."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@pulse_round_player_spells",
+         "ids": [35859], "issue": "#359",
+         "reason": "The pulse of the Rage Logic speeders' shield, 35859 (35858 proxies it on the rider; no Spell4Telegraph row, AoE constraints 263: 90 degrees ahead, 8 m, 10 targets), takes its telegraph-flag targets round the rider. It hit nobody without it. A rule for every player self-cast with no telegraph and no point would remove the entry."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex", "match": "@melee_proxy_roots",
          "ids": [15997, 37482], "issue": "#618",
          "reason": "All nine build 16042 Smackdown ranks with melee base 37482 proxy their main hit through school-zero base 15997. Only this verified root-child pair inherits Melee Damage."},
@@ -4530,7 +4545,7 @@
          "reason": "Proc trigger 27 (a spell landed) is read on a hit for the three AMPs whose tooltip says \"landing a hit\" or \"landing a Finisher\"; the item specials and rune sets stay off."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@counted_hit_amps",
          "ids": [57424, 57777], "issue": "#1203",
-         "reason": "Unstable Volatility counts hits and Duelist rolls on each. A cast's primary target that stands in its area takes a row for both twice; the two landings are one hit to them."},
+         "reason": "Unstable Volatility counts hits and Duelist rolls on each. A cast's primary target that stands in its area takes a row for each role; the two landings are one hit to them."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@heal_landed_amps",
          "ids": [41593, 57073, 58910, 58946, 58965, 60677], "issue": "#2590",
          "reason": "Proc trigger 27 is read on a direct heal or shield heal for the AMPs whose rows name heals only."},
@@ -4573,6 +4588,12 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@self_proxy_bases",
          "ids": [28614, 22861, 179953, 70663, 21812], "issue": "#2588",
          "reason": "Personal Defense Unit, Restrictor (Tier 8 row 179953 casting 70663) and Projected Spirit (21812, #2911) have caster-aimed proxies whose children aim at the primary target; for these bases the caster is passed on as that target."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@proxied_fields_at_caster",
+         "ids": [63010], "issue": "#2911",
+         "reason": "Locus of Power's field (87948, 88378, 88379), which the pressed 63009 proxies at the Esper, lies where they stand (text 766988); other proxied Aura spells with a positional unit are not shown to be placed fields."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/aoe_targets.ex", "match": "@caster_areas",
+         "ids": [63010, 63239], "issue": "#2911",
+         "reason": "Locus of Power's field and its tier 8 collapse are for the casting Esper alone (texts 766988 and 768389; mechanics 69 and 29 count the caster); other areas keep their mechanic's disposition."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@once_per_cast_lines",
          "ids": [22180], "issue": "#2911",
          "reason": "Projected Spirit's line heal (36696 and its tiers) stays where the dash began, and one cast takes the Esper and each ally once, at most its 5 allies in all (text 292646, \"restoring ... health to yourself and\" its AoE target count of allies); no other live player spell has a Multiphase line on its caster cast with a dash."},
@@ -7051,6 +7072,16 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@field_channels",
+          "ids": [
+            32710,
+            20559
+          ],
+          "issue": "#238",
+          "reason": "Barrage's channel (32710) is cast at the invisible unit its hit (20559, the same tier) names in creature2IdPositionalAoe, placed where the target stands, so the area stays there; only the tooltip (465895) names the two spells together, no client row links the channel to the hit"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@bot_commands",
           "ids": [
             34051,
@@ -7172,6 +7203,27 @@
           "ids": [77769, 203516],
           "issue": "#2911",
           "reason": "Transfusion's area spell has no telegraph and an AoE angle of 0, and its one place is for \"a party member within 15m who has less than 80% health\" (tooltip 534308): it is the circle round the Medic, and the row's target prerequisite and the group are asked before the place is given."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [29287],
+          "issue": "#303",
+          "reason": "Living Fireball's hit (Siege of Tempest Refuge) never waits for its Proxy row's delayTime of 3 s: it has no telegraph of its own and hits the marked player wherever they stand. Not needed if the hit is shown to miss who has left the drawn circle."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [75610],
+          "issue": "#303",
+          "reason": "Laveka's Absorb Healing End Bomb (Redmoon Terror) never waits for its Proxy row's delayTime of 10 s: the text of its debuff 75608 (749242) says it comes only if the debuff is not removed in that time, and the server has no healing absorption (effect type 144) to remove it by. Not needed once it has."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [48608],
+          "issue": "#303",
+          "reason": "The Operants' Chest Burst (Initialization Core Y-83) never waits for its Proxy row's delayTime of 40 s: the encounter's script times the burst at 40 s itself and calls it off for a player who was cleansed. Not needed once the script leaves the burst to the spell."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -19107,9 +19159,16 @@
     },
     "146": {
       "name": "ActivateSpellCooldown",
-      "meaning": "Named ActivateSpellCooldown by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
-      "hypotheses": [],
+      "meaning": "Starts the cooldown of the caster's ability dataBits01 (a Spell4Base), as a press of it does.",
+      "status": "hypothesis",
+      "hypotheses": [
+        {
+          "statement": "The row starts the named ability's cooldown: the enum name, and its one row (231973 of 88590 \"Fusion Probe - Remove Fluff\"), which names Fusion Probe (63410) as the first press's ModifySpellCooldown row 231891 does (dataBits00 0, dataBits01 63410) when it cuts that cooldown to 1 s for the second press. Without it a probe that detonates by itself leaves the ability with no cooldown, against its tooltip.",
+          "confidence": "medium",
+          "evidence": [],
+          "counter_evidence": []
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -19128,12 +19187,15 @@
           "note": "1 rows in 1 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects (ActivateSpellCooldown)"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/fusion_probe_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 1 spells.",
+      "next_experiment": "Find the client code that reads the type (the effect factory 0x140718120, case 0x92), or a retail capture of its spell 88590; read dataBits02 (1).",
       "columns": {
         "dataBits01": {
           "name": "dataBits01",
