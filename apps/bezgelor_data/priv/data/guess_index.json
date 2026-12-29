@@ -2693,7 +2693,6 @@
   "18458": {"guesses":[{"what":"drops"}]},
   "18471": {"guesses":[{"what":"drops"}]},
   "18472": {"guesses":[{"what":"drops"}]},
-  "18477": {"quest_spawn":true,"guesses":[],"placed":[1,1],"name":{"text_id":163269}},
   "18501": {"guesses":[{"what":"drops"}]},
   "18504": {"guesses":[{"what":"drops"}]},
   "18509": {"instance":"hycrest-insurrection","guesses":[{"what":"the fight as a whole","basis":"Cadences are guesses; casts, telegraphs and cooldowns are the spells' own (derived); the ability list is archived Jabbithole (reference)"},{"what":{"text_id":501609},"basis":"derived (spell) / reference (the ability is on the archived page) / guess (cadence)."},{"what":{"text_id":346171},"basis":"derived (spell) / reference (the ability is on the archived page) / guess (cadence)."},{"what":{"text_id":129506},"basis":"derived (spell) / reference (the ability is on the archived page) / guess (cadence)."}],"name":{"text_id":163686}},

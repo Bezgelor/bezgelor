@@ -116,10 +116,11 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
 
   # Every earlier objective done (a sequential one waits for them), this one at zero: set it
   # to its maximum as any progress path does, then read the update and a fresh init. The steps that
-  # stand for this one (The Emissary's three agents) stay at zero too: one of them done, so is this one. A step that is
-  # done only after a later one (`@done_after`) stays at zero while that one is open, and is done with it.
+  # stand for this one (The Emissary's three agents) stay at zero too: one of them done, so is this one. So does the step
+  # whose act does this hidden one (the converter of If It Ain't Broke, Break It). A step that is done only after a later
+  # one (`@done_after`) stays at zero while that one is open, and is done with it.
   defp check(info, o, i) do
-    alternatives = ObjectiveRules.alternatives(o.id)
+    alternatives = [ObjectiveRules.done_with(o.id) | ObjectiveRules.alternatives(o.id)]
 
     earlier = info.objectives |> Enum.take(i) |> Enum.reject(&(@done_after[&1.id] == o.id))
     done = MapSet.new(Enum.flat_map(earlier, &[&1.id, @done_after[&1.id]]))

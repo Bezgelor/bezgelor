@@ -28170,7 +28170,22 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   any of the three (`ObjectiveRules`, designed credit units). Not changed: a kill of the Windyburrow wildlife still
   counts for 7140 through the general reading of a `data` that is a TargetGroup. Where: `speed_pads.json`,
   `SpeedPads`, `ObjectiveRules`; test `bezgelor_world/test/quest/power_converter_jump_test.exs`. Status: derived (the
-  units, the spell, the radius), designed (the crossing), not checked in a client.
+  units, the spell, the radius), designed (the crossing). In a client the crossing gives the boost's icon and ends the
+  step (2026-12-28); the height of the jump was not measured.
+- **An Eldan Power Converter does the hidden step of the Primal Air Draft too** (If It Ain't Broke, Break It 4908;
+  2026-12-28, #2409). The quest has two hidden steps without a marker: 6913, whose unit is the Primal Air Draft
+  (Creature2 18477, "Q4908 Boost Cloud"), and 6914, which names no unit and follows the others
+  (`Quest.Info.undriven?/1`). The Draft stood 6 m beside Belle Walker (a guess) and nothing counted it, so the quest
+  could not be handed in. In a recording of the live game (closed beta, https://www.youtube.com/watch?v=PUws8iJ3Smk) the
+  name "Primal Air Draft" comes up in the moment the player moves into a converter (5:23, 7:38, 8:16, 8:52) and at no
+  other time; the first time the boost and the end of 7140 come with it, and the last anomaly makes the quest ready to
+  hand in (9:15). So 6913 is done with 7140, and a Draft stands in each of the three captured converters. The name stays
+  up for between 2 and 51 s while the player moves on, so the recording does not settle whether the unit stood in the converter or
+  came with the boost. A saved quest is read the same way: with the converter used and every anomaly dispersed it is ready
+  to hand in when the player logs in. Where: `ObjectiveRules.done_with/1`, `QuestLog.new/1`, `STATIONS` of
+  `tools/designed_spawns/generate.py`; test `bezgelor_world/test/quest/primal_air_draft_test.exs`. Status: reference (the
+  Draft comes up with the converter; the last anomaly ends the steps), derived (its place), designed (6913 counts with
+  7140, the saved quest). Checked in the client from the converter to the hand-in, and with a saved quest.
 - **A swarm of Fireflies is collected by jumping through it** (Nature's Nightlight 6680, Celestion; 2026-12-22, report
   1275, #1451). QuestObjective 10491, "Collect Fireflies by jumping through them" (count 6), names no unit: no `data`,
   no TargetGroup, three markers of 80 to 160 m. It was read as a place, so the first movement inside a marker filled the

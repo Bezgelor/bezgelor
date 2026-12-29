@@ -1347,6 +1347,14 @@ STATIONS = {
     52475: (1061, 52465, {2872: 8993, 2869: 8993, 2873: 9003},
             'on the captured unit %d of 52475, the undrawn "Jabbit - Q8993 - Grimvault" of the quest\'s stations (index %d)'),
 }
+# "If It Ain't Broke, Break It" (4908; GitHub #2409): the Primal Air Draft 18477 ("Q4908 Boost Cloud") of its hidden step
+# 6913 stands in the Eldan Power Converters, which are drawn: in a recording of the live game its name comes up each time
+# the player moves into one and at no other time (https://www.youtube.com/watch?v=PUws8iJ3Smk, 5:23, 7:38, 8:16 and 8:52).
+# The three captured converters all stand in the Skywind Ruins.
+STATIONS |= {converter: (51, 18477, {940: 4908},
+                         'in the Eldan Power Converter, the captured unit %d (index %d): in a recording of the live game its '
+                         'name comes up as the player moves into one (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323)')
+             for converter in (23739, 23741, 23742)}
 SEEN_REACH = 300.0               # a place of jabbithole_quest_places.json counts this near a marker of its quest
 OFF_GROUND = 0.3                 # a unit of it this far over the terrain is sent at its own height
 SEEN_BESIDE = 1.2                # units of two quests seen in one square metre stand this far apart
