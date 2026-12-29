@@ -7834,6 +7834,26 @@ first; everything after them is ours and gives way to any recording of the event
     dagun along with them, which everybody sees.
   Where: `Scripts.ReleaseTheHounds`, `zone/pets.ex` `companion/4`, `zone/instance.ex` `hide_spent_unit/4`. Status:
   reference (what the recording shows), derived (which dagun comes out), guess (the designed values).
+- **The Freebot Miners of Calming the Storm** (2026-12-29, #1399): how the miners (Creature2 59261) of "Rescue cycloned
+  Freebot Miners" (7771, QuestObjective 18073, Wilderrun, both factions) are freed is read off [a recording of the retail
+  quest](https://www.youtube.com/watch?v=8EfoXXA_Xxg&t=58) (2015, one player, at a tenth of a second; three releases, at
+  0:58.6, 1:20.4 and 1:33.1). Before, the client offered nothing on a miner, and a miner's kill did the step.
+  - From the recording: he is freed by the player's coming near, with no key, cast or kill, while the elemental beside
+    him lives. His cyclone goes, the step counts, he flies up and off and lands 0.9 s later; at 1.0 s he says "Thanks Stranger!"
+    (565378) or "Restabilization complete, thanks friend!" (565512) in the chat; he stands until 6.85 s, runs back past the
+    place he was held and is out of sight at 8.7 to 8.9 s. The Medic's area attack lies over him and does nothing to him.
+    With the step done the player stands beside a fourth for 5 s, and he stays in his cyclone.
+  - From the client's tables: the throw is Spell4 69663, "Q7771 - Restabilization - Rand Knock Back", a ForcedMove of its
+    caster over 5 to 8 m in 1 s, up an arc of 5 m; the zone moves him by those numbers, as it carries out no row of that
+    kind for a creature. The line 565505 ("Rebooting gyroscopic stabilizers... There. Much better!") stands beside the two
+    that are heard, and he says one of the three at random.
+  - Designed: the reach, 5 m (in the recording the player is some 3 to 4 m away as he comes free); which way he is thrown (any
+    whose ground lies within 3 m of his own height and lets him run back); the run, 16 m at 8 m/s; his return 30 s after he has gone
+    (`creature_respawns.json`; in the recording one place is empty 21 s after a release, another taken again after 46 s); that he
+    is one miner for everybody, and whoever with the step open comes within reach of him before he runs off counts him too.
+    How retail counted him for a group is not known. Whoever stays within reach is looked at again every half second, so a
+    player who takes the quest beside him, or waits where he comes back, frees him without a step.
+  Where: `Scripts.CalmingTheStorm`. Status: reference (what the recording and the tables show), guess (the designed values).
 - **The captives of Leave No Man Behind** (2026-12-26, #3035): what hacking a Fence Control Panel (Creature2 22429) and
   opening Kendra Fellrock's cage (17917) in the Noxbane Prison Camp of Galeras do ("Leave No Man Behind", 4799) is read
   off [a recording of the retail quest](https://www.youtube.com/watch?v=YF28O2IInvY&t=6459) (captured 2016 to 2018, at a
