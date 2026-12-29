@@ -77,7 +77,9 @@ defmodule BezgelorWorld.Spell.Auras do
   # recording of 8062 the target loses health as it is hit, then every 500 ms. No column of the row says so: its flag
   # 0x1 (wait for the missile) is not read for a row that ticks (`Spell.HitTiming`), and Fatal Wounds' row does not
   # have it.
-  @tick_on_landing [40_935, 69_369, 69_510]
+  # Spectral Form's Psi Generation (178429): resource snapshots show gains both just after
+  # the absorb lands and at the end of the fifth second (see designed-values).
+  @tick_on_landing [40_935, 69_369, 69_510, 70_369]
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,

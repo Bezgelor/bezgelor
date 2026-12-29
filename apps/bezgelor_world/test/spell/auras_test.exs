@@ -217,6 +217,30 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert auras[2].next_tick_at == 1_200
     end
 
+    test "Spectral Form gives a point on landing and every second through expiry" do
+      {:ok, spell} = Store.get(:spells, 70_369)
+      [row] = Store.get_spell4_effects(spell.id)
+      caster = %{guid: @me, type: :player, class: 3, level: 50, alive?: true, properties: %{}}
+      entry = %{unit: caster, flags: 1, effects: []}
+
+      assert {_, [{:apply_aura, @me, aura}], []} =
+               Caster.run_effect(row, spell, caster, {[entry], [], []}, %{effect_id: fn -> 1 end})
+
+      {auras, _} = add(%{}, aura, 500)
+      assert auras[1].expires_at == 5_500
+
+      auras =
+        Enum.reduce(0..5, auras, fn second, auras ->
+          now = 500 + second * 1_000
+          assert {_, []} = Auras.advance_ticks(auras, now - 1)
+          assert {next, [tick]} = Auras.advance_ticks(auras, now)
+          assert [{:proxy_tick, @me, %{spell4_id: 32_822}}] = Caster.periodic_tick(tick, caster)
+          next
+        end)
+
+      assert {_, []} = Auras.advance_ticks(auras, 6_500)
+    end
+
     test "other periodic auras still tick one tickTime after they land" do
       periodic = %{kind: :proxy, tick_ms: 1_000}
       {auras, _} = add(%{}, aura(@test_dot, id: 1, duration: 8_000, extra: %{periodic: periodic}), 500)

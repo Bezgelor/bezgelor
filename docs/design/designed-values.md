@@ -1571,6 +1571,16 @@ Within each area the most gameplay-relevant entries come first.
   spell in group 707 (77959, an adventure copy) has delayTime 1000. Where: `spell/auras.ex`
   `@per_caster_groups`, `@tick_on_landing`. Status: retail logs (only group 707 and spell 40935; the other
   type-1 groups and periodic auras are unchanged).
+- **Spectral Form's Psi Generation ticks on landing and through expiry** (2026-12-29). Help text 689591
+  says the gain is immediate. Spell 58586 casts 70369; its only row (178429) proxies 32822 every second
+  for five seconds with no delay. In 948 distinct WildStar Logs fights (matched by the first 50 friendly
+  events), 445 of 547 eligible applications showed exactly one more point 50–250 ms after the absorb.
+  Comparing the last snapshot 50–250 ms before each second with the first 50–250 ms after it, the counts
+  at seconds 1–5 were 186/285, 191/290, 194/296, 201/309 and 193/268, against 37/229 at 4.5 s.
+  Use only starting values below five and exclude Spectral Form's own events after the initial absorb.
+  Other abilities can change the same resource. Zero delay alone is insufficient: Murder (87366) first
+  dealt damage a median 991 ms after application (1,208 observations, 1,000 ms interval). Where:
+  `spell/auras.ex` `@tick_on_landing`. Status: derived from retail snapshots, six ticks including both ends.
 - **Expired stack candidates can still have a final tick due.** Exclude
   them from stacking and slot competition. If the next tick was scheduled
   at or before the deadline, keep that row for the zone's
