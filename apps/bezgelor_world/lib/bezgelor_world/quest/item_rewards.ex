@@ -140,7 +140,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
             do: &BezgelorDb.Repo.transaction/1,
             else: &BezgelorDb.WriteBehind.transaction(character_id, &1)
 
-        {:ok, packets} =
+        taken =
           transaction.(fn ->
             BezgelorDb.Tradeskills.lock_character!(character_id)
             satchel = SupplySatchel.load(character_id)
@@ -156,7 +156,11 @@ defmodule BezgelorWorld.Quest.ItemRewards do
             end
           end)
 
-        packets
+        case taken do
+          {:ok, packets} -> packets
+          # Undoes a turn-in (`handle/4`).
+          {:error, reason} -> raise "item #{item_id} x#{count} not taken from the satchel: #{inspect(reason)}"
+        end
     end
   end
 

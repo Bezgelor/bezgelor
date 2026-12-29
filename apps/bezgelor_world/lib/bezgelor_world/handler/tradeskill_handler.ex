@@ -34,9 +34,11 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
 
   import BezgelorWorld.Handler.TradeskillHandler.Macros
 
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
   alias BezgelorWorld.Crafting.{LootBags, QuestMaterials, Salvage}
+  alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.SupplySatchel.Moves
 
   require Logger
@@ -162,6 +164,11 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     {:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}
   end
 
+  # The client's Salvage icon is grey for the login decor (seen in game). A request that comes all the same
+  # is told in the chat, as the client has no error for it.
+  def loot_bag_result({:error, :multi_claim}, _ctx, _message),
+    do: {:ok, [ServerChat.system("Items from a Multi-Claim account item can't be salvaged.")]}
+
   def loot_bag_result({:error, _} = error, _ctx, _message), do: error
 
   # The Promotional Pack's own decor goes straight to the crate ("sent to your Crate", as seen in the recording);
@@ -253,6 +260,9 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     text = "Opening this item isn't enabled on this server. It's still in your inventory."
     reply({:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}, state)
   end
+
+  # A craft's start, a salvage or a satchel move.
+  defp reply({:error, :timeout}, state), do: reply({:ok, [InventoryHandler.still_saving()]}, state)
 
   defp reply({:error, _reason}, state), do: {:ok, state}
 end

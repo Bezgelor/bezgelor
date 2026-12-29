@@ -6267,7 +6267,9 @@ table or NF data has drop rates) and **to tune**.
   Status: designed (guess).
 - **Bags full: the item comes by system mail** ("Loot: your bags were full",
   sender "Loot", default 30-day expiry), sent synchronously from the zone.
-  Where: `Zone.Loot` `overflow/4`. Status: designed.
+  Where: `Zone.Loot` `overflow/4`. Status: designed. The same mail brings loot
+  that was given while there was room and finds no place when it is written
+  (`Mail.send_loot/3`).
 - **Loot items merge into existing stacks** (`Inventory.create`) and send
   ServerItemAdd / ServerItemStackCountUpdate. Status: designed.
 - **Recent drops log:** the last 500 hand-outs in memory (ETS), not persisted.
@@ -9759,7 +9761,27 @@ first; everything after them is ours and gives way to any recording of the event
   as the thawed animal leaves only that player's view. The other four animals are those of Finding Frozen Fuzzies
   5367 (objective 7854): its Chua Thawing Laser 29633 has the same shape but also gives the caster a look (effect
   112), so it is linked by hand (`BY_HAND`). The two animals quest 5056 asks for with a click (objectives 7222 and
-  7223: 19950 and 19968) thaw, run, and go after 2 s in the same way. Status: derived link, client check pending.
+  7223: 19950 and 19968) thaw, run, and go after 2 s in the same way. What else an animal thawed by the Aurin Frost Melter
+  can do is the next entry. Status: derived link, client check pending.
+- **What the Aurin Frost Melter does (#1236): "Thawing Out the Wildlife" (5061, step 7231, Whitevale, Exile).** An animal thawed by
+  Spell4 28356 (19950, 19968, 19969, 19970) dies, attacks or runs. Source: a recording with seven thaws
+  ([Kirsti, 2014](https://www.youtube.com/watch?v=t2PDOLE3u0E&t=1130), 19:02 to 29:11). No recording shows the outcomes of a click (5056) or of
+  the laser (5367): those animals run, as above.
+  Where: `Scripts.FrostMelter`, `Zone.Thaw`, test/quest/thawing_out_the_wildlife_test.exs.
+  - `A panel of 5 s says what comes` — LocalizedText 175184 to 175186, as the cast ends — reference. That the panel is ServerStoryPanelCustomShow of the
+    Default type — derived: no StoryPanel row has the texts
+  - `It dies, attacks or runs, one in three each` — three, two and two of the seven — derived from these few. That a Jabbit can attack or run too — designed: the
+    only one recorded died
+  - `One that dies gives no experience and no loot; one killed in a fight gives both` — the experience bar and the chat of the recording — reference
+  - `It dies for the player who thawed it alone` — as it runs for them alone; no recording shows a second player — designed. `Its body stays 30 s`, as any other's; it lies
+    there for at least 3 s in all three — designed
+  - `It turns hostile 0.7 s after the thaw` — read at 3 frames a second, twice — reference. By faction 218, as other foes a script turns — designed
+  - `One that attacks is out of its ice for everybody, and in view again of who had thawed it before` — the fight is the zone's, and a foe the player does not
+    see would attack them — designed
+  - `A foe nobody fights any more goes within 5 s` — or it would stand there hostile and without its ice; it is back in its ice after the respawn time of its rank — designed
+  - `Another player's cast that was under way as the animal turned counts for them too, and starts nothing anew` — designed
+  - The run is the one above. The two recorded ones stand for about 1 s, run at about 7 m/s and are gone 4.2 s after the thaw: ours sets off at once and is gone after
+    2 s — known difference
 
 - **What the chat says at a hand-in** (2026-12-23). Recordings of the retail servers have "Quest Completed", the experience,
   then the money (for example "You receive 74 Silver, 84 Copper"): seven hand-ins of one player
@@ -18381,6 +18403,8 @@ stated.
   `amount x multiplier x quantity` for every currency and ignored damage.
   Where: `vendor.ex` `sale_currency/3`, `durability.ex` `sell_price/4`.
   Status: client rule (NF deviation).
+- **No vendor buys an item that can be claimed again from a Multi-Claim account item.** See
+  "Vendors and salvage give nothing" under Daily login. Status: designed, our own choice.
 - **Buyback list lives with the connection**, 30 minutes (as NF), checked when
   used, not on a tick; a full inventory on buyback sends ItemInventoryFull
   (NF: ServerGenericError). Where: `vendor.ex` `@buyback_lifetime_ms`. Status:
@@ -19415,7 +19439,10 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   and the guild registration fee. Each first waits for the character's queued
   writes (`WriteBehind.flush/2`), before it opens its transaction, so it sees
   them and a crash never leaves an item or credits in two places
-  (`BezgelorWorld.WriteBehind.NoDuplicateTest`). Status: designed.
+  (`BezgelorWorld.WriteBehind.NoDuplicateTest`). Writes that are not made
+  within `flush_timeout` (15 s) refuse it: the player gets an answer, nothing
+  is taken or given, and a trade stays open to try again
+  (`BezgelorWorld.WriteBehind.WritesNotMadeTest`). Status: designed.
 - **Told once it is stored: quest hand-ins and Wake Here.** The zone checks
   the request, gives the write to the character's writer as one transaction of its own that waits for the disk
   (`WriteBehind.confirm/4`), and goes on for everyone else. The player is told, and has the reward, when the writer
@@ -22724,6 +22751,12 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   their slot has room; crafting takes from the satchel first, then the bags.
   Basis: retail behaviour (the satchel fills from gathering). Where:
   `Zone.Loot.to_satchel/4`, `Crafting.Materials.plan/4`. Status: designed.
+- **A satchel slot that two gains filled at once keeps what is above its limit**
+  (loot written while a move into the satchel is under way). All of it can be
+  taken, and nothing more goes in until there is room. A stack in the bags is
+  filled to its limit instead, and the rest is a new stack. Where:
+  `SupplySatchel.save/4`, `BezgelorDb.Inventory.write_changes/2`. Status:
+  designed.
 - **A grid (coordinate) craft takes its materials and catalyst when it
   starts (Start Craft), not when it completes.** The completion adds the item,
   charges the additives and takes nothing more. Abandoning a started craft loses
@@ -24781,7 +24814,10 @@ as choices; only what we picked is here.
   Where: `Account.Items.evaluable?/2`. Status: designed, to revisit when those
   prerequisite types are decoded.
 - **A full bag refuses an account item with GenericFail and keeps it**; NF has
-  no account items. Where: `Account.Items`. Status: designed.
+  no account items. Where: `Account.Items`. Status: designed. When the bags fill
+  up only while it is being taken, the item comes by mail (sender "Account
+  Items"); so does a decor item that could not be put in the crate (sender
+  "Housing", `Housing.add_item_to_crate_packets/2`).
 - **Gifting and returning account items are refused** (NoGifting, CannotReturn).
   Status: designed gap.
 - **Unlocking a costume item costs 75 copper per `powerLevel`** (client formula
@@ -25118,6 +25154,57 @@ rules**; everything below is ours.
   gives nothing and every day stays waiting (GenericFail), also our choice. Where:
   `Rewards.DailyLogin.claim/1`.
   Status: designed on client evidence; retail behaviour not confirmed by a capture.
+- **A Multi-Claim account item (AccountItem flags bit 1) stays in the account inventory when a
+  character takes it, with no limit on uses, and is never bound to one character; the copy a character
+  takes is bound to that character, and does not stack with free ones.** Basis: client
+  texts 615280 ("unlimited number of uses for your account ... bind a Multi-Claim item to all of your
+  characters") and 758584 (the copy in the account inventory "can be used by your alternate
+  characters"). What refuses a second one is the item's own prerequisite: 246 (not held) and the
+  "not learned yet" types. Where: `Account.Items.take/2`. Status: client evidence, no capture.
+- **For a Multi-Claim account item the Ok goes to the client before the item.** After an Ok to a take the
+  client's Account Inventory waits for the next bag update to draw its list again
+  (`OnAccountOperationResults` in the client's AccountInventory.lua), and only then shows the lock on what
+  the character can't take. With the item first, no bag update followed and the lock showed only when the
+  window was opened again. Any other item keeps the order removal, item, Ok. Where: `Account.Items` (`taken/3`).
+  Status: client evidence, seen in a real client on December 28, 2026.
+- **An account gets the Multi-Claim account items it lost before they stayed back, once.** Our own repair,
+  nothing retail did. It runs at the account's character list, the first time only: a migration would run
+  while the version that deletes the items still serves players, and going over all accounts at the start
+  would hold the server up. The mark (`multi_claim_give_backs`) and the items are saved in one transaction.
+  An account gets one unbound row of each Multi-Claim item that its records name and that is neither in its
+  account inventory nor among its pending items: the login days up to `claimed_through`, the store's
+  completed purchases (a gift for its receiver) and the claimed Cosmic Rewards. Not known, and not given back:
+  an item from a decor chest or from staff, and what was claimed before staff set the login days anew. Not
+  known, and given back: an item staff removed on purpose. Where: `Account.GiveBack`,
+  `BezgelorDb.MultiClaimGiveBacks`. Status: designed.
+- **The same Multi-Claim row taken twice within 1,000 ms on one connection is a double click; the
+  second is AlreadyClaimed.** It matters only for the rows whose prerequisite does not say "not held".
+  The number is ours. Where: `Account.Items` (`@double_click_ms`). Status: designed.
+- **Vendors and salvage give nothing for an item that can be claimed again from a Multi-Claim account
+  item.** This is our own choice, not retail's: no source says what retail did. The account item stays
+  when it is taken, so its item could be sold or salvaged, taken again and sold or salvaged for ever. An
+  item is refused in three cases:
+  - **the server hands its account item out**: the store, the daily login, the reward tracks or a chest.
+    Refused for everyone, as an item is only its id and does not say how it was got. 32 of the 97
+    Multi-Claim items with a price;
+  - **a player can pass it on** (Item2 bindFlags without bind on pickup), so a friend, whose account has no
+    row, could sell it. Refused for everyone, except junk (Item2Category 94), which creatures drop. 18 of the
+    others. Three vendors sell one of them, Ground Mount Side Flair: Dreg, which can't be sold back;
+  - **the seller's account still holds its account item**, whichever character sells. This is the only
+    reason for 47 of the 97: 45 bind on pickup, so they can't be passed on, and 2 are junk. The store sold
+    those 47, and the 18 above that can be passed on, until v1.1.3 brought retail's catalog, and staff can
+    give any. An account without the row
+    sells and buys back such an item as any other (Hoverboard (Flux) 19183, see Inventory and vendors).
+  A vendor refuses with the client's own "Item cannot be sold" (GenericError Vendor_IWontBuyThat) and the
+  item stays; it is not bought for 0, because the client works out and shows a price of its own. Sell Junk
+  leaves a refused item in the bags. Salvage refuses the materials roll and says so in the chat (the
+  client's own icon is grey for the login rewards' Welder, so only a request the client does not offer
+  gets there). A bag with contents still opens: the Fringer and Techno-Phage Weapon Chests give a costume
+  weapon each time, which no vendor buys and nothing salvages. Buyback is unchanged: one sold before the
+  rule costs what was paid. What the server hands out is read from the store's file and the client's
+  tables once per load of the game data; the database is asked only about an item of the last kind that has
+  a price or would give materials. Where: `Account.Items.claimable_again?/2`, `Vendor.sell/4`, `Crafting.Salvage`.
+  Status: designed.
 - **The lockbox key status is always Disabled (5).** Status: designed.
 - **`ServerDailyLoginUpdate` field order**: total, streak, rewards available,
   (milestone days, 0), milliseconds to the next UTC midnight. The streak and the

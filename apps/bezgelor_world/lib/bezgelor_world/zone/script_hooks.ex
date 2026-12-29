@@ -2251,6 +2251,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:spent, player, who}, effect),
     do: per_viewer(state, key, player, who, :unit_spent, effect)
 
+  defp apply_action(state, key, {:spent, player, who, :dies}, effect),
+    do: per_viewer(state, key, player, who, :unit_spent_dies, effect)
+
+  defp apply_action(state, key, {:thaw, who}, effect),
+    do: Enum.reduce(units(state, key, who), state, fn guid, state -> effect.(state, {:thaw_unit, guid}) end)
+
   defp apply_action(state, key, {:hide_from, player, who}, effect),
     do: per_viewer(state, key, player, who, :hide_unit, effect)
 

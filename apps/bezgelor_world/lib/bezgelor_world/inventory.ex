@@ -245,9 +245,7 @@ defmodule BezgelorWorld.Inventory do
   def exchange(character_id, fun) do
     # Once before the turn: the zone, when it has loot to give, waits as long as the turn takes.
     with :ok <- WriteBehind.flush(character_id) do
-      with_write_lock(character_id, fn ->
-        with :ok <- WriteBehind.flush(character_id), do: BezgelorDb.Repo.transaction(fun)
-      end)
+      with_write_lock(character_id, fn -> WriteBehind.transaction(character_id, fun) end)
     end
   end
 
@@ -373,7 +371,15 @@ defmodule BezgelorWorld.Inventory do
 
   defp slots_needed(item, _location, _incoming), do: item.info.max_stack
 
-  defp stack_merge?(item, dst), do: dst.info.stackable? and item.item_id == dst.item_id
+  @doc """
+  May `item` be put on the stack `dst`? A bound stack and a free one stay apart: put together, all of
+  it would be one or the other.
+  """
+  @spec stack_merge?(map(), map()) :: boolean()
+  def stack_merge?(item, dst),
+    do: dst.info.stackable? and item.item_id == dst.item_id and bound?(item) == bound?(dst)
+
+  defp bound?(item), do: match?(%{stored: %{bound: true}}, item)
 
   # -- NexusForever Inventory.ItemMove ------------------------------------------
 
@@ -710,7 +716,8 @@ defmodule BezgelorWorld.Inventory do
   `location:` (an InventoryLocation, the Inventory by default) puts the item
   elsewhere, e.g. the PlayerBank for a grant by an admin. `attrs:` (a map of
   stored item state: `circuit`, `runes`, ...) goes with each new stack, for
-  crafted gear.
+  crafted gear. With `bound: true` as its only state the item tops up the stacks that
+  are bound, and without any state those that are not.
   """
   @spec create(t(), non_neg_integer(), pos_integer(), atom(), keyword()) ::
           {:ok, t()} | {:error, atom()}
@@ -720,12 +727,14 @@ defmodule BezgelorWorld.Inventory do
     info = item_info(item_id)
     max = if info.stackable?, do: info.max_stack, else: 1
 
+    bound? = Map.get(attrs, :bound, false)
+
     partial =
-      if info.stackable? and attrs == %{} do
+      if info.stackable? and Map.delete(attrs, :bound) == %{} do
         model.bags[location].items
         |> Enum.sort_by(fn {index, _} -> index end)
         |> Enum.map(fn {_, item} -> item end)
-        |> Enum.filter(&(&1.item_id == item_id and &1.quantity < max))
+        |> Enum.filter(&(&1.item_id == item_id and &1.quantity < max and bound?(&1) == bound?))
       else
         []
       end
@@ -1126,6 +1135,14 @@ defmodule BezgelorWorld.Inventory do
   write is done here, after the queued ones, and `{:error, reason}` means
   nothing changed. A caller that flushed before taking its own row lock
   can pass `flush_pending: false` to avoid waiting on a writer behind it.
+  A stack count is written as this commit's change to it, so loot planned from
+  the same count is neither lost nor doubled (`Db.write_changes/2`). A stack
+  that ends at another count than planned gets a packet with the stored one,
+  after the others here, or from the writer when the write was queued. What was
+  planned for a stack that is gone or a place that is taken gets the first free
+  place, and the client is told that too. With no place free, a queued write
+  sends it by mail, as loot for full bags; a write made here is refused with
+  `:item_inventory_full`.
   Confirmed transactions can pass `check_stack_changes: true` to reject
   mismatches on existing stacks they resize or remove.
 
@@ -1139,7 +1156,7 @@ defmodule BezgelorWorld.Inventory do
   def commit(%__MODULE__{} = model, opts \\ []) do
     with {:ok, ids} <- reserve_ids(model),
          changes = check_stack_changes(changes(model, ids), opts),
-         :ok <- persist(model, changes, ids, opts) do
+         {:ok, corrections} <- persist(model, changes, ids, opts) do
       rows = new_rows(changes)
 
       packets =
@@ -1164,7 +1181,7 @@ defmodule BezgelorWorld.Inventory do
         )
       end
 
-      {:ok, packets}
+      {:ok, packets ++ corrections}
     end
   end
 
@@ -1183,7 +1200,8 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
-  defp persist(_model, [], _ids, _opts), do: :ok
+  # `{:ok, packets}` with the counts that ended differently than planned (none yet when queued).
+  defp persist(_model, [], _ids, _opts), do: {:ok, []}
 
   defp persist(%{character_id: cid} = model, changes, ids, opts) do
     cond do
@@ -1193,17 +1211,15 @@ defmodule BezgelorWorld.Inventory do
           do: WriteBehind.flush(cid, [:inventory])
 
         # `apply_changes/1` drops the session cache once the transaction has ended.
-        case Db.apply_changes(changes) do
-          {:ok, _rows} -> :ok
-          {:error, reason} -> {:error, reason}
-        end
+        with {:ok, _rows, shifts} <- Db.write_changes(changes),
+             do: {:ok, stored_counts(cid, shifts)}
 
       WriteBehind.session?(cid) ->
         # The cache holds what the client is told now; the job leaves it alone when it commits
         # (`session: :keep`), and a job that is dropped (the database never got it) forgets it.
         WriteBehind.session_put(cid, :inventory, model.cache_version, settled(model, ids))
 
-        WriteBehind.enqueue(cid, :inventory, fn -> Db.apply_changes(changes, session: :keep) end,
+        WriteBehind.enqueue(cid, :inventory, fn -> write_queued(cid, changes, session: :keep) end,
           what: "inventory (#{length(changes)} changes)",
           after: fn
             :ok -> :ok
@@ -1211,14 +1227,62 @@ defmodule BezgelorWorld.Inventory do
           end
         )
 
+        {:ok, []}
+
       true ->
         token = WriteBehind.put_overlay(cid, :inventory, settled(model, ids))
 
-        WriteBehind.enqueue(cid, :inventory, fn -> Db.apply_changes(changes) end,
+        WriteBehind.enqueue(cid, :inventory, fn -> write_queued(cid, changes, []) end,
           what: "inventory (#{length(changes)} changes)",
           after: fn _ -> WriteBehind.clear_overlay(cid, :inventory, token) end
         )
+
+        {:ok, []}
     end
+  end
+
+  # On the character's writer: the packets are with the client already.
+  defp write_queued(cid, changes, opts) do
+    opts = Keyword.put(opts, :no_room, &mail_rest(cid, &1))
+
+    with {:ok, _rows, [_ | _] = shifts} <- Db.write_changes(changes, opts) do
+      BezgelorDb.Repo.after_transaction(fn ->
+        Enum.each(stored_counts(cid, shifts), &BezgelorWorld.Social.send_to(cid, &1))
+      end)
+    end
+  end
+
+  # The bags filled up before the write. The mail is part of the write's transaction; without it
+  # nothing is written, and the writer tries again.
+  defp mail_rest(cid, %{item_id: item_id} = attrs) do
+    count = Map.get(attrs, :quantity, 1)
+
+    case BezgelorWorld.Mail.send_loot(cid, item_id, count) do
+      {:ok, _mail} ->
+        Logger.info("[Loot] no place left for item #{item_id} x#{count}: sent by mail", character_id: cid)
+
+      {:error, reason} ->
+        BezgelorDb.Repo.rollback({:mail, reason})
+    end
+  end
+
+  # Another process changed these stacks as well, so they ended at another count than the
+  # packets say (`planned`, 0 when they deleted it): packets with the stored one. `:moved` is a new
+  # item in another place than the packets say.
+  defp stored_counts(cid, shifts) do
+    Enum.flat_map(shifts, fn {guid, planned} ->
+      case Db.get_item(cid, guid) do
+        item when planned == :moved ->
+          [%ServerItemDelete{guid: guid, reason: :no_reason}] ++
+            if(item, do: [ServerItemAdd.from_db(item, :no_reason)], else: [])
+
+        %{quantity: ^planned} -> []
+        nil when planned == 0 -> []
+        nil -> [%ServerItemDelete{guid: guid, reason: :no_reason}]
+        item when planned == 0 -> [ServerItemAdd.from_db(item, :no_reason)]
+        item -> [%ServerItemStackCountUpdate{guid: guid, stack_count: item.quantity}]
+      end
+    end)
   end
 
   defp write_behind?(cid, opts) do

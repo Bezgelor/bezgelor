@@ -1,7 +1,7 @@
 defmodule BezgelorDb.WriteBehindLockOrderTest do
   use ExUnit.Case, async: false
 
-  import BezgelorDb.DataCase, only: [create_account: 1, create_character!: 2]
+  import BezgelorDb.DataCase, only: [create_account: 1, create_character!: 2, delete_account!: 1]
 
   alias BezgelorDb.{Characters, Inventory, Paths, Repo, WriteBehind}
   alias BezgelorDb.Schema.InventoryItem
@@ -21,7 +21,7 @@ defmodule BezgelorDb.WriteBehindLockOrderTest do
         do: Application.put_env(:bezgelor_db, :write_behind, previous),
         else: Application.delete_env(:bezgelor_db, :write_behind)
 
-      Sandbox.unboxed_run(Repo, fn -> Repo.delete!(account) end)
+      Sandbox.unboxed_run(Repo, fn -> delete_account!(account.id) end)
     end)
 
     Application.put_env(:bezgelor_db, :write_behind, batch_max_ms: 2 * @wait)
