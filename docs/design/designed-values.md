@@ -13164,6 +13164,24 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   show, those rules say who walks.
   Status: reference (the middle room's places, how many stand on one and who stands, KEL), derived (the outer rooms, the
   heights), guess (which of the two kinds has which corner, who walks in the outer rooms, and the facing, 0).
+- **The Risen and the Released of the Ghostpyre Plains** (Northern Wastes, "Moodie Mash", 7083 Dominion and 7084 Exile;
+  2026-12-29). The quest counts the Risen Granok (33978) and the Risen Aurin (33988). The Aurin stood nowhere, for the
+  reason the Shards of Aggregor did not: the client's name is "Risen Aurin{p:Risen Aurin}". They have 14 places now (step
+  10 of `tools/spawn_importer/jabbithole_spawns.py`), as many as the Granok. Basis: 140 retail sightings
+  ([Datacube creatures/20509](https://datacube.nexus/#/creatures/20509), whole metres), of which the import's own rule
+  keeps one for every 25 m; height is the client's floor. Both kinds stand while they wait: the two recordings named below show
+  four pairs of a Granok and an Aurin before they notice the player, each on one spot beside a campfire, a stump, crystals or
+  a trunk for the 1.3 to 5.5 s it is seen (2014: 19:42, 21:05, 21:34; 2015: 16:27), and `tools/idle_wander` gives no walk to
+  who a script names. Fifteen Released Granok (34133) stood about the plains for good and are gone (`WRONG_ROWS`): a Released
+  Granok or Aurin (34134) is the ghost a Risen leaves as it dies. Two recordings of
+  the live game ([2014](https://www.youtube.com/watch?v=fDv2jhiOCh0&t=1201), 19:50 to 21:50;
+  [2015](https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=962), 15:57 to 18:20) show 18, one for each Risen that dies on the
+  screen: 10 Granok and 8 Aurin. The ghost stands over the body 0.3 to 0.65 s after the last hit, says a line in the chat
+  and over its head, and is gone 5.9 to 6.1 s after that hit. The Granok said LocalizedText 305566 seven times and 305567
+  three times, the Aurin 305578 five times and 305577 three times. Ours comes **0.5 s** after the death, stays **5.5 s** and
+  says one of its two lines, each as likely. Where: `Scripts.ReleasedExiles`. Status: reference (the places, the times
+  within the recorded span, the lines), derived (how many Risen Aurin stand at once, the heights), designed (that each line
+  is as likely), guess (the facing of a Risen, 0, as for every sighted unit without a prop).
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver

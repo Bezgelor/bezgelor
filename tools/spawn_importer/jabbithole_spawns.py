@@ -122,6 +122,8 @@ units per captured spawn there):
          6 to 19 m over the ground there and nothing tells on which of the two the crate stood.
        * Eldan Maintenance Construct Bay (58829) at (0, 0): the top of a tower 10 m over the ground, and the world's
          origin, so most likely a sighting without a place.
+       * Released Aurin (34134): the ghost a Risen Aurin leaves for some seconds as it dies, which the server spawns
+         (BezgelorWorld.Scripts.ReleasedExiles); the Released Granok, whose name has no plural, is in `WRONG_ROWS`.
 
   11. Step 2 takes each creature of the archive by itself. Where the live servers put one of several units on a place,
      each of them was seen there and each got a spawn, and an area with several zone names has one creature for each
@@ -860,6 +862,9 @@ WRONG_ROWS = [
     (2979, 58865, None, None, "the Eldan Support Construct a Scientist's scan of a bay (58829) brings for five seconds "
                               "(BezgelorWorld.Scripts.StationOptimization): all eight places are bays', and recordings "
                               "show none on a bay before its scan"),
+    (1658, 34133, None, None, "the ghost a Risen Granok (33978) leaves for some seconds as it dies "
+                              "(BezgelorWorld.Scripts.ReleasedExiles): the archive's sightings lie round the Risen's places, "
+                              "and recordings show none where no Risen has just died"),
 ]
 
 
@@ -1009,6 +1014,15 @@ PLURAL_NAMES = {
     (1658, 34083): ((20461, 26133, 27695), [
         (-28889.0, -847.9, -29542.0), (-28876.0, -847.9, -29626.0), (-28872.0, -847.9, -29586.0),
         (-28570.0, -848.3, -29522.0)]),
+    # Risen Aurin, "Moodie Mash" (quests 7083 and 7084): 140 sightings all over the Ghostpyre Plains. y is the client's
+    # ground, at two of the places the paving of a ruin 0.2 and 0.6 m over it. Ten of the places lie 2 to 10 m from a Risen
+    # Granok's (33978): recordings show the two side by side.
+    (1658, 33988): ((20509,), [
+        (-28464.0, -746.9, -29161.0), (-28458.0, -751.4, -29264.0), (-28436.0, -746.3, -29164.0),
+        (-28426.0, -738.4, -29068.0), (-28341.0, -744.5, -29200.0), (-28341.0, -744.1, -29081.0),
+        (-28313.0, -741.8, -29228.0), (-28253.0, -739.4, -29124.0), (-28250.0, -741.1, -29099.0),
+        (-28245.0, -738.1, -29169.0), (-28241.0, -742.7, -29037.0), (-28236.0, -736.2, -29197.0),
+        (-28215.0, -740.4, -29062.0), (-28193.0, -741.1, -29027.0)]),
     # Eldan Maintenance Construct Bay, the Scientist's "Station Optimization" (quest 9396), a pad that stands still: each
     # of the 20 sightings is a place, as in step 6 (53 m and more apart), but for the one the docstring names. The basin
     # has one floor at each of them.
