@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Quest.PhagelabUnitsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorData.Store
+  alias BezgelorData.{IdleWander, Store}
   alias BezgelorWorld.{DesignedSpawns, HoloCrypt, Teleporters}
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
@@ -53,6 +53,15 @@ defmodule BezgelorWorld.Quest.PhagelabUnitsTest do
   defp distance({x1, y1, z1}, {x2, y2, z2}),
     do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 
+  # Where a unit may walk (`idle_wander.json`), nil for who stands, and the places and bends of all its ways.
+  defp walk(s), do: IdleWander.get(@world, s.creature_id, List.to_tuple(s.position))
+
+  defp points(walk, {x, y, z}) do
+    for offsets <- [walk.places | Enum.map(walk.legs, &elem(&1, 2))],
+        [dx, dy, dz] <- offsets |> Tuple.to_list() |> Enum.chunk_every(3),
+        do: {x + dx / 100, y + dy / 100, z + dz / 100}
+  end
+
   defp within?(nil, _zone), do: false
   defp within?(zone, zone), do: true
 
@@ -85,6 +94,27 @@ defmodule BezgelorWorld.Quest.PhagelabUnitsTest do
 
         assert away > reach,
                "creature #{s.creature_id} stands #{Float.round(away, 1)} m from the pad #{t.id}"
+      end
+    end
+
+    test "#2453: nobody who walks about comes near a pad or where it sets a player down" do
+      spots =
+        for %{quests: quests} = t <- Teleporters.for_world(@world),
+            @into_the_phagelabs in quests,
+            spot <- [t.position, t.to_pad, t.to && t.to.position],
+            spot != nil,
+            do: spot
+
+      assert length(Enum.uniq(spots)) >= 4
+
+      walks = for s <- units(), walk = walk(s), do: {s, walk}
+      assert walks != []
+
+      for {s, walk} <- walks, point <- points(walk, List.to_tuple(s.position)), spot <- spots do
+        away = distance(point, spot)
+
+        assert away > 40.0,
+               "creature #{s.creature_id} walks from #{inspect(s.position)} to #{Float.round(away, 1)} m from #{inspect(spot)}"
       end
     end
 

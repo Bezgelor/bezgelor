@@ -15107,7 +15107,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   the player lights one (4:04). Which enemy stands at which place is a guess; the [BAM] Phagelab Instigator (62249) has a
   place far off the way through. The fourteen are on their own ground, so they attack on sight as before (`"stand_in":
   false`). Their number is as before too: one lantern for a step of sixteen, and enemies enough to do both steps of 8156
-  once, all back a minute after their use or death. Where: `CORRECTED_PLACES` in `tools/designed_spawns/generate.py`, test
+  once, all back a minute after their use or death. Seven of the enemies walk about, as the rules for idle creatures
+  (`tools/idle_wander`) pick them; none comes nearer than 53 m to a pad or to where it sets a player down. Where: `CORRECTED_PLACES` in `tools/designed_spawns/generate.py`, test
   `test/quest/phagelab_units_test.exs`. Status: reference (the Caretaker) / guess (the others).
 - **The Eldan teleport platforms of Facility Beta and Facility Gamma (Grimvault) lead into the Conduit, and its two pods
   lead back** (2026-12-15, report 2639 on 1.2.2, "On Through the Light" 8598). The platforms (43098 "Phagelab Surface to
