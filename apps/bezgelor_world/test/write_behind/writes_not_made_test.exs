@@ -15,7 +15,7 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
   alias BezgelorWorld.Quest.{DbStore, QuestLog}
   alias BezgelorWorld.Tradeskills.Admin
   alias BezgelorWorld.Zone.{PlayerPaths, PlayerQuests}
-  alias BezgelorWorld.{HeldWrites, Mail, MailFixtures, Marketplace, Services, SupplySatchel, Tradeskills}
+  alias BezgelorWorld.{HeldWrites, ItemUse, Mail, MailFixtures, Marketplace, Services, SupplySatchel, Tradeskills}
 
   alias BezgelorProtocol.Packets.World.{
     ServerAuctionBidResult,
@@ -38,6 +38,7 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
   @iron 81_821
   @omni_plasm 14_781
   @yellowbell 14_426
+  @amp_power_upgrade 41_261
 
   setup do
     p = MailFixtures.player("Waiting", level: 10, credits: 5_000_000)
@@ -181,6 +182,22 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
              InventoryHandler.run(%{session_data: %{character_id: id}}, "ClientRepairItems", repair)
 
     assert has(p) == before
+  end
+
+  test "an item is not used up, and has no effect", %{p: p, id: id} do
+    item = MailFixtures.give(p, @amp_power_upgrade, 2, 99)
+    before = has(p)
+    release = HeldWrites.hold(id)
+    test = self()
+    effect = fn -> send(test, :effect) && :ok end
+
+    assert ItemUse.consume_with(%{character_id: id, guid: item.id}, effect) == {:error, :timeout}
+    refute_received :effect
+    assert has(p) == before
+
+    release.()
+    assert {:ok, _} = ItemUse.consume_with(%{character_id: id, guid: item.id}, effect)
+    assert_received :effect
   end
 
   # "Reporting for Duty" (3480), handed in at Deadeye Brightland (11063).

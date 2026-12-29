@@ -8,12 +8,12 @@ defmodule BezgelorWorld.WriteBehind.ChangedMeanwhileTest do
 
   import Ecto.Query, only: [from: 2]
 
-  alias BezgelorDb.{AccountItems, Inventory, Mail, Repo}
+  alias BezgelorDb.{AccountItems, Characters, Inventory, Mail, Repo, WriteBehind}
   alias BezgelorDb.Schema.{InventoryItem, MarketOrder}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{ServerCommodityOrderResult, ServerItemAdd}
-  alias BezgelorWorld.{Marketplace, RealCommits, Social}
+  alias BezgelorWorld.{ItemUse, Marketplace, RealCommits, Social}
   alias BezgelorWorld.Account.Items
   alias BezgelorWorld.Handler.ClientChatHandler
 
@@ -25,6 +25,8 @@ defmodule BezgelorWorld.WriteBehind.ChangedMeanwhileTest do
   @iron 81_821
   # What `/c item fill` puts in the bags.
   @filler 81_889
+  # A stack of these is used one at a time.
+  @amp_power_upgrade 41_261
 
   setup do
     :ok = RealCommits.setup(gm_commands_for_all: true)
@@ -107,5 +109,25 @@ defmodule BezgelorWorld.WriteBehind.ChangedMeanwhileTest do
     assert AccountItems.list(c.account_id) == []
     assert Repo.all(rows(c, item_id)) == []
     assert [%{attachments: [%{item_id: ^item_id, quantity: 1}]}] = Mail.list_inbox(c.id)
+  end
+
+  # The write needs the character's row, which the item use has locked by then.
+  test "an item use whose effect flushes does not wait for a write queued meanwhile", %{c: c} do
+    put(c, [0], @amp_power_upgrade, %{quantity: 2, max_stack: 99})
+    [item] = Repo.all(rows(c, @amp_power_upgrade))
+
+    gain = fn ->
+      with :ok <- Characters.lock_for_write(c.id), do: Inventory.modify_currency(c.id, :gold, 5)
+    end
+
+    effect = fn ->
+      :ok = WriteBehind.enqueue(c.id, :currency, gain)
+      WriteBehind.flush(c.id, [:currency])
+    end
+
+    assert {:ok, {_packets, _deltas, nil}} = ItemUse.consume_with(%{character_id: c.id, guid: item.id}, effect)
+    assert [%{quantity: 1}] = Repo.all(rows(c, @amp_power_upgrade))
+    assert :ok = WriteBehind.flush(c.id)
+    assert Inventory.get_currency(c.id, :gold) == 100_005
   end
 end
