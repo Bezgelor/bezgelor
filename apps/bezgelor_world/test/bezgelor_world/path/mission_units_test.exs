@@ -158,6 +158,22 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
     assert without == []
   end
 
+  test "the burrows, the boss and the beacons of Burrowed Menace (1570, 1572) stand nowhere but where their holdout has them (#3920)", %{
+    worlds: worlds
+  } do
+    assert placed(worlds, 1421, [30_053, 44_497]) == []
+
+    for mission <- [1570, 1572], %{beacons: beacons, location: %{position: {x, _, z}}} = Paths.holdout(mission) do
+      standing = placed(worlds, 1421, beacons)
+      assert standing != []
+
+      for unit <- standing do
+        [a, _, c] = unit.position
+        assert :math.sqrt((x - a) ** 2 + (z - c) ** 2) < 5.0
+      end
+    end
+  end
+
   # Units as the zone holds them, by unit id.
   defp units(creature_ids) do
     for {id, i} <- Enum.with_index(creature_ids, 1),

@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
   alias BezgelorData.Paths, as: PathData
   alias BezgelorWorld.Path.{Explorer, Holdout, Missions, Scientist, Settler}
+  alias BezgelorWorld.Scripts.PathHoldout.Burrows
 
   defp row(id), do: PathData.mission(id)
 
@@ -122,7 +123,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       # its elites (difficulty 4, no easier version) come last: Sharpshooter 17592, Brute 36512
       assert Enum.sort(Holdout.wave_creatures(m34, 4)) == [17_592, 36_510, 36_512, 47_683]
 
-      # every holdout (all 97): no wave over 4, the boss in the last wave only
+      # every holdout (all 97): no wave over 4 but a recorded one, the boss in the last wave only
       holdouts =
         Application.app_dir(:bezgelor_data, "priv/data/path_mission_targets.json")
         |> File.read!()
@@ -135,7 +136,10 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       for {mission, plan} <- for(m <- holdouts, do: {m, PathData.holdout(String.to_integer(m))}) do
         assert plan, "holdout #{mission}"
         n = Holdout.wave_count(plan)
-        assert Enum.all?(0..(n - 1), &(length(Holdout.wave_creatures(plan, &1)) <= 4)), "holdout #{mission}"
+        # (1743's recording has five in its second wave; a wave of burrows names the kinds, one player has three of them)
+        sent = if Burrows.dug?(plan), do: &Burrows.inside(plan, &1, 1), else: &Holdout.wave_creatures(plan, &1)
+        most = if mission == "1743", do: 5, else: 4
+        assert Enum.all?(0..(n - 1), &(length(sent.(&1)) <= most)), "holdout #{mission}"
         for boss <- plan.boss, w <- 0..(n - 2)//1, do: refute(boss in Holdout.wave_creatures(plan, w), "holdout #{mission}")
       end
     end
@@ -331,6 +335,56 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       end
     end
 
+    test "the thieves' and the burrows' holdouts have the client's points, spells and the recorded waves (#3920)" do
+      waves = fn mission -> for %{spawns: spawns} <- PathData.holdout(mission).waves, do: Enum.sort(spawns) end
+      assert waves.(1743) == [[{31_473, 1}, {31_475, 2}], [{31_473, 2}, {31_475, 3}], [{31_473, 1}, {31_473, 1}, {31_475, 2}]]
+
+      for {mission, item, carry, ins, outs} <- [{1743, 31_462, 35_233, 5, 0}, {2079, 36_926, 40_019, 3, 3}] do
+        plan = PathData.holdout(mission)
+        assert Holdout.thieves?(plan)
+        assert %{creature_id: ^item, carry: ^carry, places: [_, _, _], exits: exits, exit: nil} = plan.items
+        assert length(exits) == outs
+        assert Enum.any?(plan.items.thieves, &(&1 in for({c, _} <- hd(plan.waves).spawns, do: c)))
+
+        for i <- 0..(Holdout.wave_count(plan) - 1), attackers = Holdout.attackers(plan, i) do
+          for {_creature, {:any, points}} <- attackers, do: assert(length(points) == ins)
+          drawn = for {_creature, point} <- Holdout.draw_points(attackers), do: point
+          assert length(Enum.uniq(drawn)) == min(length(attackers), ins)
+        end
+      end
+
+      # Their points are the client's rows, and the values those of the recordings.
+      at = fn id -> {:ok, l} = BezgelorData.Store.get_world_location(id); {l.position0, l.position1, l.position2} end
+      near? = fn {x, y, z}, id -> {a, b, c} = at.(id); Enum.max([abs(x - a), abs(y - b), abs(z - c)]) <= 0.01 end
+      assert Enum.zip_with(PathData.holdout(2079).items.exits, 29_078..29_080, near?) == [true, true, true]
+      assert Enum.zip_with(for(p <- PathData.holdout(1743).items.places, do: p.at), [24_768, 24_340, 24_769], near?) == [true, true, true]
+      assert Enum.all?(Enum.zip_with(PathData.holdout(1572).burrows.places, 22_341..22_355, near?))
+      assert Enum.map([1570, 1572], &Holdout.clear_pause_ms(PathData.holdout(&1))) == [1_600, 1_600]
+
+      assert %{body_ms: 6_400, panel: %{text_id: 276_707, ms: 14_000}, beacon_goes?: true, stands: [_, _, _], waves: [_, _, %{late_ms: [0, 750, 750, 1_000]}]} =
+               PathData.holdout(1743)
+
+      assert %{burrows: %{hatch_ms: 10_000, creature_id: 30_053, cast: 29_362, flare_effect: 2_504}, beacon_goes?: false, body_ms: nil} = PathData.holdout(1572)
+
+      # The other holdouts keep their waves: neither items nor burrows are known.
+      others = for {mission, plan} <- all_holdouts(), Holdout.thieves?(plan) or Burrows.dug?(plan), do: mission
+      assert Enum.sort(others) == [1570, 1572, 1743, 2079]
+    end
+
+    test "Burrowed Menace: burrows by the number of players, the boss alone in the last" do
+      [exiles, dominion] = for mission <- [1570, 1572], do: PathData.holdout(mission)
+      assert exiles.waves == dominion.waves
+      count = fn plan, players -> for w <- 0..4, do: length(Burrows.inside(plan, w, players)) end
+      # The two recordings: one player; and four, with 8 in the first wave and at least ten in the second (12 by the rule).
+      assert count.(dominion, 1) == [2, 3, 3, 3, 1]
+      assert Enum.take(count.(dominion, 4), 2) == [8, 12]
+      assert Burrows.inside(dominion, 4, 4) == [44_497]
+      # (never more than there are points)
+      assert Enum.max(count.(dominion, 6)) == 15 and Enum.max(count.(exiles, 6)) == 10
+      easy = [44_489, 44_491, 44_508, 44_509]
+      for w <- 0..1, creature <- Burrows.inside(dominion, w, 5), do: assert(creature in easy)
+    end
+
     test "attackers tagged in lower case, or by the second of two missions in one tag, come too" do
       sent = fn mission -> for %{spawns: spawns} <- PathData.holdout(mission).waves, {creature, _} <- spawns, do: creature end
       assert Enum.all?([22_324, 30_189, 37_579, 37_580, 37_585], &(&1 in sent.(683)))
@@ -402,6 +456,14 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       ctx = BezgelorWorld.Script.Context.new(%{zone_id: 51, instance_id: 0}, {:path_holdout, 156}, nil, running, %{beacon: 99}, %{}, 2_000)
 
       assert [{:packet, 7, %{wave_index: 0xFFFFFFFF, mode: 2}}] = BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+    end
+
+    test "before the first wave of a Soldier's thieves the window has no clock: the whole delay is sent as run (1743)" do
+      plan = PathData.holdout(1743)
+      s = %{plan: plan, mission: 1743, participants: MapSet.new([7]), helpers: MapSet.new(), thefts: %{}, wave: 0, mode: :initial_delay, started_at: 0, next_wave_at: 7_500, done: false}
+      ctx = BezgelorWorld.Script.Context.new(%{zone_id: 22, instance_id: 0}, {:path_holdout, 1743}, nil, s, %{beacon: 99}, %{}, 100)
+      assert [{:packet, 7, %{delay_time: delay, mode: 2}}] = BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
+      assert delay == Holdout.initial_delay_ms(plan)
     end
 
     test "waves appear on a ring around the holdout" do

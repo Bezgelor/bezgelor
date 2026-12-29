@@ -3152,6 +3152,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # `socket_id`: the residence's plot it belongs to (`Housing.Plugs.plot_socket_id/2`), as a plug's own units have.
         # `keep_height`: sent at its own height (a console on a wall), not set down on the terrain.
         # `floor`: the height of the floor it is spawned on, a building's, where a flyer comes down (`Zone.CorpseFall`).
+        # `corpse_ms`: how long its body lies there, where that is not the usual time.
         # `scale`: ServerEntityCreate's SetScale, on top of the Creature2 modelScale.
         |> then(
           &Map.merge(
@@ -3175,7 +3176,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               :training_dummy,
               :keeps_wounds,
               :wears,
-              :credit
+              :credit,
+              :corpse_ms
             ])
           )
         )

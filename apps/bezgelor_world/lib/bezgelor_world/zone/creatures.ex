@@ -2018,7 +2018,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     # none: its model has no death animation, so its corpse stood as it was alive (A Fiery
     # Escape's Fallen Trees kept blocking the Embertrees' entrances, #1022). It goes at once, as a
     # pressed or gathered one does (Zone.Harvest), and comes back on its respawn timer.
-    corpse_ms = if spawn_def[:entity_type] == @harvest_unit, do: 0, else: corpse_ms(respawn_ms)
+    corpse_ms = if spawn_def[:entity_type] == @harvest_unit, do: 0, else: spawn_def[:corpse_ms] || corpse_ms(respawn_ms)
 
     Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms)
 

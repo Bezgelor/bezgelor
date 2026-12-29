@@ -14,10 +14,16 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   Signals: `{:join, guid}` (a Soldier activated the beacon: another joins, one in it gets the status again),
   `:cancel` (GM / portal).
 
+  What a Soldier's plan can have beside its waves (`BezgelorData.Paths.holdout/1`): the `items` its thieves carry off
+  (`BezgelorWorld.Scripts.PathHoldout.Thieves`), the `burrows` its attackers come out of
+  (`BezgelorWorld.Scripts.PathHoldout.Burrows`), units that only stand there (`stands`), a text for who begins it (`panel`),
+  the time after which its dead are gone (`body_ms`), a beacon that goes with the victory (`beacon_goes?`).
+
   A quest step that is a holdout runs here too, started by `BezgelorWorld.Scripts.QuestHoldouts` under
   `{:quest_holdout, objective_id}`: `plan` is a `BezgelorData.QuestHoldouts` one, with no `mission_id`. In both kinds the
   attackers can be sent at the nearest player who takes part and can be attacked, and again when they have nobody left to
-  fight. What differs:
+  fight; they can come from points of their own, some of them later than the others; and thieves among them can carry off what
+  the players guard (`BezgelorWorld.Scripts.PathHoldout.Thieves`). What differs:
 
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, a hit on an attacker can take in one who is farther off, and a win does the
@@ -27,8 +33,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       and nobody is sent at them;
     * its ring is the one its plan names, and its plan's lines are said while it runs (a `talking_head` line comes to its
       players as a communicator pop-up);
-    * its attackers can come from points of their own, or a whole wave from one of several, drawn as it comes
-      (`Holdout.entrance/5`), and a while after their wave is announced, some of them later than the others;
+    * a whole wave of it can come from one of several points, drawn as it comes (`Holdout.entrance/5`), and a while after it
+      is announced;
     * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
     * its attackers can shout as they come, as they die and when they kill one of its players, in bubbles (when that was
       the last one alive, the living attackers are removed at once);
@@ -39,8 +45,6 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, and farther by the distance
       from its place to the farthest point its attackers come from;
-    * its thieves carry off what its players guard, where its plan has the `items` of a StopTheThieves event
-      (`BezgelorWorld.Scripts.PathHoldout.Thieves`);
     * its plan can name other steps of the quest that the victory does too (`also_does`);
     * its plan can name a spell that an attacker casts on itself as it comes (`arrival`);
     * its plan can name spells an attacker casts on itself as its health falls (`at_health`);
@@ -49,7 +53,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * its attackers can give up instead of dying (`yields` of the plan): one that does kneels, says so, turns friendly
       with its health back, walks off and is gone, and counts as beaten 10 s after it gave up (`@yield_steps`);
     * the bodies a leaver's `body` names go `appear_ms` after a victory (the other dead attackers stay as corpses when it
-      ends, as a Soldier's do);
+      ends);
     * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or
       its place), those for a player's followers walking there from where the followers stood (the arg `defenders`); they
       can cast a spell at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran
@@ -73,6 +77,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     ServerPathSoldierHoldoutEnd,
     ServerPathSoldierHoldOutNextWave,
     ServerPathSoldierHoldoutStatus,
+    ServerStoryPanelCustomShow,
     ServerUnitInUse
   }
 
@@ -80,7 +85,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Scripts.PathHoldout.{Attacker, Thieves}
+  alias BezgelorWorld.Scripts.PathHoldout.{Attacker, Burrows, Thieves}
   alias BezgelorWorld.Scripts.QuestHoldouts
   alias BezgelorWorld.Spell.CastMethod
   alias BezgelorWorld.Zone.CreatureCombat
@@ -167,7 +172,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       started_at: now,
       wave_at: now,
       next_wave_at: now + Holdout.initial_delay_ms(plan),
-      # (how many groups of attackers of the waves announced are still to come)
+      # (how many groups of attackers, or closed burrows, of the waves announced are still to come)
       coming: 0,
       # (who gave up and does not count as beaten yet; how many of the wave did)
       yielding: MapSet.new(),
@@ -181,8 +186,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       opened: MapSet.new(),
       # (how many of a wave have opened with a spell, `{wave, creature}`)
       openings: %{},
-      # (what each thief is about)
+      # (what each thief is about; who is in each burrow that is still closed)
       thefts: Thieves.new(),
+      burrows: %{},
       mode: :initial_delay,
       done: false
     }
@@ -207,6 +213,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     actions =
       defend ++
         Thieves.set_up(plan) ++
+        stands(plan) ++
         scene(plan, position) ++
         [{:timer, :wave, Holdout.initial_delay_ms(plan)}, {:timer, :area, @area_check_ms}] ++
         limit ++
@@ -225,7 +232,27 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp begun(%{mission: nil}, _guids, _ctx), do: []
 
   defp begun(s, guids, ctx),
-    do: for(guid <- guids, do: {:path_mission, guid, s.mission, :start}) ++ beacon_looks(s, guids, @unfolded, ctx)
+    do:
+      for(guid <- guids, do: {:path_mission, guid, s.mission, :start}) ++
+        beacon_looks(s, guids, @unfolded, ctx) ++ told(s.plan, guids)
+
+  # What a Soldier's holdout tells who begins it, in a story panel ("Suspect Security Scheme").
+  defp told(%{panel: %{text_id: text, ms: ms}}, guids),
+    do: [{:packet, guids, ServerStoryPanelCustomShow.new(:default, text, duration_ms: ms)}]
+
+  defp told(_plan, _guids), do: []
+
+  # Who only stands there while a Soldier's holdout runs.
+  defp stands(%{stands: [_ | _] = stands}) do
+    for %{creature_id: creature, at: at, yaw: yaw} <- stands,
+        action <- [
+          {:spawn, creature, at, own_level(%{tag: :stand, yaw: yaw, floor: elem(at, 1)}, creature)},
+          {:set_flags, {:spawned, :stand}, %{passive: true, invulnerable: true}}
+        ],
+        do: action
+  end
+
+  defp stands(_plan), do: []
 
   # The beacon of each player: the one of their faction.
   defp beacons(s, guids, ctx) do
@@ -1011,6 +1038,21 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   def on_timer(:wave, _data, ctx), do: release_wave(state(ctx), ctx)
 
+  def on_timer(:flare_out, _data, _ctx), do: Burrows.flare_out()
+
+  # Who was in the burrows nobody has destroyed comes out.
+  def on_timer({:hatch, wave}, _data, ctx) do
+    s = state(ctx)
+
+    if s.done do
+      :ok
+    else
+      {gone, out, s} = Burrows.hatch(s, wave, ctx)
+      spawns = for {creature, at} <- out, do: spawn_attacker(s, creature, at, at)
+      {gone ++ if(spawns == [], do: [], else: come(s, spawns, ctx)), s}
+    end
+  end
+
   def on_timer(:look_over, _data, ctx), do: starter_look(state(ctx).plan, :idle)
 
   def on_timer(:defenders_cast, _data, ctx), do: defenders_cast(state(ctx))
@@ -1501,6 +1543,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         {left, s} = Thieves.fallen(s, unit, ctx)
         beaten(guid, left ++ cry(s, :death, unit), s, ctx)
 
+      closed = Burrows.closed(s, guid, ctx) ->
+        beaten(guid, [], closed, ctx)
+
       true ->
         :ok
     end
@@ -1544,24 +1589,20 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       now = now(ctx)
       row = Holdout.row(s.plan, s.wave)
 
+      dug? = Burrows.dug?(s.plan)
+
       {attackers, late} =
         Enum.zip(Holdout.attackers(s.plan, row), Holdout.late_ms(s.plan, row))
         |> Enum.filter(fn {{creature, _point}, _late} -> attackable?(creature, s, ctx) end)
         |> Enum.unzip()
 
-      attackers = Holdout.draw_points(attackers)
-      entrance = Holdout.entrance(s.plan, row, s.position, length(attackers), ground(s.plan))
-      ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius())
+      {burrows, s} =
+        if dug?,
+          do: Burrows.open(s, Burrows.inside(s.plan, row, MapSet.size(s.participants)), args(ctx)[:beacon], ctx),
+          else: {[], s}
 
-      delay = Holdout.wave_delay_ms(s.plan, row)
-
-      # Those who come together, by how long after the announcement.
-      groups =
-        Enum.zip([Holdout.abreast(attackers, s.position), ring, late])
-        |> Enum.group_by(
-          fn {_attacker, _place, late} -> delay + late end,
-          fn {{creature, point}, place, _late} -> spawn_attacker(s, creature, point, place) end
-        )
+      # Those who come together, by how long after the announcement (none beside burrows).
+      groups = if dug?, do: %{}, else: groups(s, row, attackers, late)
 
       come =
         Enum.flat_map(groups, fn
@@ -1596,7 +1637,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       # The wave last: the window writes "Holdout starting!" for a status and "Incoming!" for a wave
       # (PathSoldierMissions.lua), and the recording of "Defend the Gate" shows "Incoming!" at every wave.
-      released = come ++ status(s, ctx) ++ next ++ scene ++ ground_opens(s.plan) ++ timer
+      released = come ++ burrows ++ status(s, ctx) ++ next ++ scene ++ ground_opens(s.plan) ++ timer
 
       # The last wave has no attacker (the data tags none for 7 of 97 holdouts) and no earlier one is
       # alive: nothing is left to kill, so no death will ever clear it. The holdout is won now, instead
@@ -1610,6 +1651,20 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     end
   end
 
+  # A wave's attackers at their places, by how long after its announcement they come.
+  defp groups(s, row, attackers, late) do
+    attackers = Holdout.draw_points(attackers)
+    entrance = Holdout.entrance(s.plan, row, s.position, length(attackers), ground(s.plan))
+    ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius())
+    delay = Holdout.wave_delay_ms(s.plan, row)
+
+    Enum.zip([Holdout.abreast(attackers, s.position), ring, late])
+    |> Enum.group_by(
+      fn {_attacker, _place, late} -> delay + late end,
+      fn {{creature, point}, place, _late} -> spawn_attacker(s, creature, point, place) end
+    )
+  end
+
   defp ground_opens(%{grounds: %{}}), do: [{:timer, :ground_opens, Holdout.scale(@ground_opens_ms)}]
   defp ground_opens(_plan), do: []
 
@@ -1620,7 +1675,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # From its record's point.
   defp spawn_attacker(s, creature, {_x, _y, _z} = point, _place) do
     opts = Map.put(floor_there(s, point), :tag, :wave)
-    {:spawn, creature, point, opts |> attacker_level(creature, s.plan) |> live_faction(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
+    {:spawn, creature, point, opts |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
 
   # (on the ground there, at the holdout's height where the terrain is not near it)
@@ -1635,18 +1690,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     soldier? = not Holdout.quest?(s.plan)
     opts = if soldier?, do: %{ground: true}, else: floor_there(s, place)
     opts = Map.put(opts, :tag, :wave)
-    {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> live_faction(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
+    {:spawn, creature, place, opts |> attacker_level(creature, s.plan) |> loot(s.plan) |> gives_up(s, creature)}
   end
-
-  # (a Soldier's that had another faction than its row's on the live servers)
-  defp live_faction(opts, creature, %{factions: factions}) when is_map_key(factions, creature),
-    do: Map.put(opts, :faction, factions[creature])
-
-  defp live_faction(opts, _creature, _plan), do: opts
 
   # The floor of a building, where a dead flyer comes to rest: the point's height, unless the terrain is there.
   defp floor_there(s, {x, y, z}) do
-    world = Map.get(s.plan, :world)
+    world = Map.get(s.plan, :world) || (Map.get(s.plan, :location) || %{})[:world]
 
     case world && Terrain.height_at(world, x, z) do
       ground when is_number(ground) and abs(ground - y) <= 2.0 -> %{}
@@ -1658,7 +1707,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp attacker_level(opts, _creature, %{levels: {lowest, highest}}),
     do: Map.put(opts, :level, Enum.random(lowest..highest))
 
-  defp attacker_level(opts, creature, _plan), do: own_level(opts, creature)
+  defp attacker_level(opts, creature, plan), do: opts |> own_level(creature) |> as_on_live(creature, plan)
+
+  # What a Soldier's plan says of the unit: another faction than its row's, which it had on the live servers, and how long
+  # its body lies there (the simulated attackers of "Suspect Security Scheme" are soon gone).
+  defp as_on_live(opts, creature, plan) do
+    faction = Map.get(plan, :factions, %{})[creature]
+    opts = if faction, do: Map.put(opts, :faction, faction), else: opts
+    if ms = Map.get(plan, :body_ms), do: Map.put(opts, :corpse_ms, ms), else: opts
+  end
 
   # Attackers of a quest's record whose deaths leave nothing (`loot`).
   defp loot(opts, %{loot?: false}), do: Map.put(opts, :loot, false)
@@ -1761,8 +1818,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     folds = if reason == :success, do: [], else: beacon_looks(s, notify, @box, ctx)
     free = folds ++ starter_in_use(s, notify, false) ++ hidden(s, notify, :show_to) ++ if(shared_start?(s, ctx), do: [], else: starter_look(s.plan, :idle))
 
-    {ends ++ free ++ no_vigor(s, s.participants) ++ rewards ++ starter_goes(s, reason) ++ clean_up(s, reason) ++ Thieves.clean_up(s.plan) ++
-       defenders_rise(s) ++ starter_let_go(s, ctx) ++ [{:cancel_timers} | defenders_go(s, ctx)],
+    {ends ++ free ++ no_vigor(s, s.participants) ++ rewards ++ starter_goes(s, reason) ++ clean_up(s, reason) ++ Thieves.clean_up(s.plan) ++ Burrows.clean_up(s, ctx) ++
+       beacon_goes(s, reason, ctx) ++ defenders_rise(s) ++ starter_let_go(s, ctx) ++ [{:cancel_timers} | defenders_go(s, ctx)],
      %{s | done: true, mode: :inactive}}
   end
 
@@ -1869,8 +1926,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       {:despawn, {:alive, {:spawned, :wave}}},
       {:despawn, {:spawned, :ground}},
       {:despawn, {:spawned, :ring}},
+      {:despawn, {:spawned, :stand}},
       {:despawn, {:spawned, :defend}}
     ]
+
+  # The beacon goes out of the winners' view where the recording has it so (1743); in 156 and 1572 it stays.
+  defp beacon_goes(%{plan: %{beacon_goes?: true}} = s, :success, ctx),
+    do: for({guid, unit} <- beacons(s, s.participants, ctx), do: {:hide_from, guid, unit})
+
+  defp beacon_goes(_s, _reason, _ctx), do: []
 
   defp label(%{plan: %{objective_id: objective, quest_id: quest}}), do: "Quest #{quest} (objective #{objective})"
   defp label(s), do: "Mission #{s.mission}"
@@ -1915,6 +1979,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # `:time_up` timer here; another kind's is since its last wave (or its start, before the first).
   # Sending the time to the next wave restarted a timed holdout's clock at every wave and put its
   # zero apart from the real end.
+  #
+  # Before the first wave of a Soldier's StopTheThieves (type 7) the recording of "Suspect Security Scheme" has an empty window, a
+  # red bar without a clock or "Items left", for the 7.5 s till the wave: what the client draws when the time has run out. So the
+  # whole of the delay is sent as run.
+  defp elapsed_ms(%{wave: 0, plan: %{type: 7} = plan, mission: mission}, _now) when mission != nil, do: Holdout.initial_delay_ms(plan)
+
   defp elapsed_ms(s, now) do
     since =
       if Holdout.timed?(s.plan) or s.wave == 0,

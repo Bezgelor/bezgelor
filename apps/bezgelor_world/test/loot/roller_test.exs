@@ -305,6 +305,15 @@ defmodule BezgelorWorld.Loot.RollerTest do
     assert Loot.path_resource_item(@settler_resource).provenance == "reference"
   end
 
+  test "a Squirg Burrow, a thing without a loot family, gives the Settler's resources recorded for it and nothing else" do
+    burrow = Profile.for_creature(30_053, 32)
+    refute Profile.lootable?(burrow)
+    got = burrow |> kills(2_000, []) |> List.flatten()
+    assert got |> Enum.map(&{&1.source, &1.item_id}) |> Enum.uniq() |> Enum.sort() == for(id <- [14_406, 14_418, 14_419], do: {:path_resource, id})
+    # Datacube creature 13520: 18 of 34 recorded drops.
+    assert_in_delta Enum.count(got, &(&1.item_id == 14_419)) / 2_000, 18 / 34, 0.05
+  end
+
   test "objects and unknown creatures drop nothing" do
     assert Roller.roll(nil) == []
     # Stormtalon's Lair (difficulty 0, a prop model)

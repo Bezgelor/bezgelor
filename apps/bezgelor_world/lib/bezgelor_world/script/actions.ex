@@ -48,6 +48,7 @@ defmodule BezgelorWorld.Script.Actions do
       `level:`, `aggro: true` (attacks the owner's target or the nearest
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
       `display_info:`, `outfit_info:` (as a world capture has them),
+      `corpse_ms:` (how long its body lies there, where that is not the usual time),
       `active_prop_id:` (the prop of the client's map the unit stands for: a
       door's gate), `socket_id:` (the plot of a residence it belongs to, a plug unit's own
       `Context` view has it: some units are offered to the residence's owner only), `stand_state:` (the pose sent whenever the unit comes into view),
