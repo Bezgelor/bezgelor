@@ -22277,6 +22277,13 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   choice (what retail did is unknown). Where: `Zone.Harvest.destroyed/3`,
   `Zone.Instance` `credit_kill`. Status: derived (breaking), designed (no kill
   experience); client check.
+- **After a database read that failed, a zone refuses to gather for 10 s before it asks again.** Who may gather
+  a node (the character's tradeskills, the tool slot) is read from the database at each hit and press, in the zone's own
+  process. While the database is away or has no free connection, such a read holds up the whole zone for 4 to 6 s
+  (measured with two clients), so the zone does not repeat it at every hit; the player is told "You cannot gather this
+  right now. Try again in a moment." Basis: a compromise between that wait and how long gathering stays off once the
+  database answers again. Where: `Zone.Harvest:@database_retry_ms`, config `:bezgelor_world,
+  :harvest_database_retry_ms`. Status: designed; to tune.
 - **A dug-in node's stone gets smaller as it is hit, and it breaks without dying**
   (`BezgelorData.BurrowedNodes`, `Zone.Creatures`). An ore or relic node steps to its
   next smaller display (its model's displays in id order) at 1/3, 2/3 and 80 % of its
