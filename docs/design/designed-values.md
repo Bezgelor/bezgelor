@@ -30841,3 +30841,18 @@ client's own CharacterCreation table. Where: `BezgelorData.AddedCreations`,
 
 The rows are made when they are asked for and are in no file. A saved character has a race and a class and does not refer to its
 template, so a server without this change lists it and lets it play.
+
+## Crash reports kept (2026-12-29)
+
+What the server does with the game client's crash uploads when it already holds many. Where:
+`BezgelorPortal.CrashReportRetention`, `BezgelorPortal.RateLimiter`. Tests:
+`apps/bezgelor_portal/test/bezgelor_portal/crash_report_retention_test.exs`,
+`apps/bezgelor_portal/test/bezgelor_portal_web/controllers/client_crash_reports_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| What goes when the store is full | the oldest report of the crash with the most reports, never the last one of a crash | `designed` | A new or rare crash is worth more to staff than one more copy of a frequent one |
+| Older reports that go for one sender | 10 an hour | `designed` | A crash that a player runs into again and again is a few reports an hour |
+| New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
+| When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
+| Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
