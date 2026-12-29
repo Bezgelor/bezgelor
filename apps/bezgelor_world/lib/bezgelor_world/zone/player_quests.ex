@@ -2292,7 +2292,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   Rewards from another system (public events, challenges): `{:xp, amount,
   reason}`, `{:currency, type, amount}`, `{:item, item_id, count}`, carried
-  out as quest rewards are.
+  out as quest rewards are. `{:item, item_id, count, attrs}` gives a copy with a level of its own
+  (`BezgelorData.ScaledItems`).
   """
   @spec reward(map(), [tuple()]) :: {map(), outbound()}
   def reward(info, actions) do
@@ -2911,6 +2912,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
               :return_item
             ] do
     packets = BezgelorWorld.Quest.ItemRewards.handle(kind, character_id(info), item_id, count)
+    {info, more} = collected_changed(info, [item_id])
+    {info, Enum.map(packets, &player/1) ++ more}
+  end
+
+  # A copy with a level of its own (a veteran expedition's item).
+  defp perform(info, {:item, item_id, count, attrs}) do
+    packets =
+      BezgelorWorld.Quest.ItemRewards.handle(:item, character_id(info), item_id, count, attrs)
+
     {info, more} = collected_changed(info, [item_id])
     {info, Enum.map(packets, &player/1) ++ more}
   end
