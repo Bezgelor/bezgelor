@@ -30,21 +30,27 @@ defmodule BezgelorProtocol.CreatureMovement do
   @mode_walk 0
   @mode_swim 1
 
+  @typedoc "How a creature moves (`ServerEntityCreate.walk_mode/2`)."
+  @type mode ::
+          non_neg_integer() | :raised | :swim | {:ashore, non_neg_integer() | :raised}
+
   @doc """
   Commands for moving along a linear path (wander, waypoint patrols, chases, a script's path).
 
   `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`): a hovering creature gets
   the state of that mode, not the ground bit, which would draw most of them up to 1 m in the ground while
   they move. The mode itself is not sent: the unit has it from its creation. `:raised`: one in Walk mode that is not on the
-  terrain (`ServerEntityCreate.walk_mode/2`). `:swim`: one on its idle way in the water, which swims only there: its mode is sent
-  too (`ServerEntityCreate.idle_mode/1`, `leave_water/0`).
+  terrain (`ServerEntityCreate.walk_mode/2`). One that swims in the water and walks on land is told its mode with each way:
+  `:swim`, or `{:ashore, mode}` with the mode it walks in.
   """
-  @spec path_commands([{float(), float(), float()}], float(), non_neg_integer() | :raised | :swim) ::
-          [map()]
+  @spec path_commands([{float(), float(), float()}], float(), mode()) :: [map()]
   def path_commands(path, speed, mode \\ @mode_walk)
 
-  def path_commands(path, speed, :swim),
-    do: [%{type: :set_mode, mode: @mode_swim} | path_commands(path, speed, @mode_swim)]
+  def path_commands(path, speed, :swim = mode),
+    do: mode_commands(mode) ++ path_commands(path, speed, @mode_swim)
+
+  def path_commands(path, speed, {:ashore, walk} = mode),
+    do: mode_commands(mode) ++ path_commands(path, speed, walk)
 
   def path_commands(path, speed, mode) do
     [
@@ -249,20 +255,25 @@ defmodule BezgelorProtocol.CreatureMovement do
   def face_commands({_, _, _} = rotation, blend \\ true),
     do: [%{type: :set_rotation, rotation: rotation, blend: blend}]
 
-  @doc "What puts one that swam (`:swim` in `path_commands/3`) in Walk mode, ahead of what it does then."
-  @spec leave_water() :: [map()]
-  def leave_water, do: [%{type: :set_mode, mode: @mode_walk}]
+  @doc "The command that puts one that swims (`path_commands/3`) in its mode; none for any other, which keeps the one it was made in."
+  @spec mode_commands(mode()) :: [map()]
+  def mode_commands(:swim), do: [%{type: :set_mode, mode: @mode_swim}]
+  def mode_commands({:ashore, _walk}), do: [%{type: :set_mode, mode: @mode_walk}]
+  def mode_commands(_mode), do: []
 
   @doc """
   Commands that stop a creature where it is (e.g. a patrol interrupted by combat). One that is `:raised` (see
   `path_commands/3`) keeps its height; any other is left to the client, which stands it on the ground, or lets it
   swim where it is (`:swim`).
   """
-  @spec stop_commands({float(), float(), float()}, non_neg_integer() | :raised | :swim) :: [map()]
+  @spec stop_commands({float(), float(), float()}, mode()) :: [map()]
   def stop_commands(position, mode \\ @mode_walk)
 
-  def stop_commands(position, :swim),
-    do: [%{type: :set_mode, mode: @mode_swim} | stop_commands(position, @mode_swim)]
+  def stop_commands(position, :swim = mode),
+    do: mode_commands(mode) ++ stop_commands(position, @mode_swim)
+
+  def stop_commands(position, {:ashore, walk} = mode),
+    do: mode_commands(mode) ++ stop_commands(position, walk)
 
   def stop_commands(position, mode) do
     [

@@ -36,7 +36,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   """
 
   alias BezgelorCore.{AI, Movement}
-  alias BezgelorData.{Fish, IdleWander}
+  alias BezgelorData.{Fish, IdleWander, Water}
   alias BezgelorWorld.Zone.{CreatureCombat, CreatureRest}
 
   # How long it stands between two walks, in ms.
@@ -113,19 +113,30 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   any there. `Zone.Creatures` calls it in the one function that builds units, so one that comes back at another
   place walks round that one. One that comes back where it was keeps its walks.
 
-  Here it is settled too, once, whether it swims while it is idle (`swims` in its spawn definition,
-  `ServerEntityCreate.idle_mode/1`): one whose home and walks are all well under water does, and a fish
+  Here it is settled too, once, whether it swims, and how high the water over its home is (`swims` in its spawn definition,
+  `ServerEntityCreate.walk_mode/2`): one whose home and walks are all well under water does, and a fish
   (`BezgelorData.Fish`) wherever it is, also one that stands still, for it cannot walk. Not one with a route.
   """
   @spec spawned(map()) :: map()
-  def spawned(%{spawn_def: _, ai: %AI{}, entity: _} = c), do: c |> with_walks() |> fish()
+  def spawned(%{spawn_def: _, ai: %AI{}, entity: _} = c), do: c |> with_walks() |> swimmer()
   def spawned(c), do: c
 
-  defp fish(%{spawn_def: spawn_def, ai: ai, entity: entity} = c) do
-    if Fish.fish?(entity.creature_id) and (spawn_def[:entity_type] || 0) == 0 and
-         not ai.patrol_enabled,
-       do: %{c | spawn_def: Map.put(spawn_def, :swims, true)},
-       else: c
+  defp swimmer(%{spawn_def: spawn_def, ai: ai, entity: entity} = c) do
+    fish? =
+      Fish.fish?(entity.creature_id) and (spawn_def[:entity_type] || 0) == 0 and
+        not ai.patrol_enabled
+
+    if fish? or spawn_def[:swims] == true,
+      do: %{c | spawn_def: Map.put(spawn_def, :swims, surface(c, fish?))},
+      else: c
+  end
+
+  # The height of the water over its home: the map's, or for a fish in none of that the open sea's. `true` where it is not known.
+  defp surface(%{spawn_position: {_, y, _} = home} = c, fish?) do
+    case Water.depth(c.world_id, home) do
+      {:ok, depth} when depth > 0 -> y + depth
+      _ -> if fish? and y < Fish.sea_level(), do: Fish.sea_level(), else: true
+    end
   end
 
   defp with_walks(%{spawn_def: spawn_def, ai: ai, entity: entity} = c) do

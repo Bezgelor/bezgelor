@@ -10,6 +10,13 @@ defmodule BezgelorData.Fish do
   @spec fish?(non_neg_integer() | nil) :: boolean()
   def fish?(creature_id), do: MapSet.member?(all(), creature_id)
 
+  @doc """
+  The height of the open sea. The client draws it there on its own, in every cell of a map that does not turn it off, so the map
+  files' water (`BezgelorData.Water`) does not have it.
+  """
+  @spec sea_level() :: float()
+  def sea_level, do: -1000.0
+
   @doc "Every listed Creature2 id."
   @spec all() :: MapSet.t(non_neg_integer())
   def all do

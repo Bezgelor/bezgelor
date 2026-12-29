@@ -3,15 +3,15 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
   Idle creatures that swim (Creature2 flag 0x200) move about in the water (`BezgelorWorld.Zone.CreatureWander`, #1291): one that
   was captured far over the bed keeps its depth. The client would take it down to the bed by up to 2 m, so it is sent at
   its own height. One whose ways are all in deep water does so in the client's Swim mode, for the models of fish have
-  no animation for a walk; in a fight, thrown, or dead it is in Walk mode as every other creature. On the captured
-  creatures of Olyssia (22), in the zone's own ticks.
+  no other animations; in a fight, thrown, and dead it swims where the water is a metre deep and walks where it is not. On
+  the captured creatures of Olyssia (22), in the zone's own ticks.
   """
   use ExUnit.Case, async: false
 
   import Bitwise
 
   alias BezgelorCore.AI
-  alias BezgelorData.{Fish, Store}
+  alias BezgelorData.{Fish, Store, Terrain}
   alias BezgelorProtocol.{CreatureMovement, CreatureView, PacketReader}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.CreatureViewers
@@ -40,7 +40,10 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
 
   test "it swims level to its place and back, at its own height", %{cs: cs} do
     c = level(cs)
-    assert ServerEntityCreate.walk_mode(c) == :raised
+
+    assert ServerEntityCreate.walk_mode(c) ==
+             if(ServerEntityCreate.swims?(c), do: :swim, else: :raised)
+
     assert [_home | [_ | _]] = c.spawn_def.raised
 
     {cs, there, now} = goes(cs, c, :out, 1_000_000)
@@ -90,64 +93,139 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
       assert %{mode: @swim} = ServerEntityCreate.from_creature(cs.creatures[guid])
     end
 
-    test "one that chases onto land walks there, and swims again when it is home",
-         %{cs: cs, c: c, guid: guid, home: {x, y, z} = home} do
+    test "its water is the lake's, and that of a fish out at sea the sea's", %{
+      cs: cs,
+      c: c,
+      home: home
+    } do
+      assert is_float(c.spawn_def.swims) and c.spawn_def.swims > elem(home, 1) + 0.9
+
+      # Coastal Hookjaw
+      sea = for c <- Creatures.list(cs), c.entity.creature_id == 9608, do: c.spawn_def[:swims]
+      assert sea != [] and Enum.uniq(sea) == [-1000.0]
+    end
+
+    test "attacked where it rests or on its way, it swims on", %{cs: cs, c: c, guid: guid} do
+      rested = Creatures.enter_combat(cs, guid, @player, 1_000_000)
+      assert told(guid) == []
+      assert ServerEntityCreate.from_creature(rested.creatures[guid]).mode == @swim
+
       {cs, now} = set_out(cs, c)
       _ = told(guid)
-      cs = Creatures.enter_combat(cs, guid, @player, now + 500)
-      assert [{@walk, _still}] = told(guid)
-      fighting = cs.creatures[guid]
-      assert ServerEntityCreate.from_creature(fighting).mode == nil
+      _ = Creatures.enter_combat(cs, guid, @player, now + 500)
+      assert told(guid) == [{@swim, :default}]
+    end
 
-      # Its ways in the fight say nothing of a mode: it keeps Walk, near its places at its height, on land on the ground.
-      ashore = {x + 60.0, y + 5.0, z}
-      CreatureCombat.script_move(fighting, Enum.at(c.spawn_def.raised, 1), 5.0, now)
-      CreatureCombat.script_move(fighting, ashore, 5.0, now)
-      assert [{nil, near}, {nil, @moving_on_ground}] = told(guid)
-      assert near in [@moving, @moving_on_ground]
-      there = put_in(fighting.entity.position, ashore)
-      assert ServerEntityCreate.from_creature(there).mode == nil
-
-      # On its way back it walks still; at home it swims.
-      back = %{there | ai: AI.start_evade(there.ai)}
-      assert ServerEntityCreate.from_creature(back).mode == nil
-      CreatureCombat.script_move(back, home, 5.0, now)
-      assert [{nil, _}] = told(guid)
-
-      {cs, _now} = until(cs, now + 500, guid, home, &(&1.ai.state == :idle), %{})
-      assert {@swim, :default} = guid |> told() |> Enum.filter(&elem(&1, 0)) |> List.last()
+    test "killed in its water it lies as one that swims, and so begins a new life", %{
+      cs: cs,
+      guid: guid
+    } do
+      cs = kill(cs, guid)
+      refute Enum.any?(told(guid), &match?({@walk, _}, &1))
       assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == @swim
-    end
-
-    test "attacked where it rests, it is told to walk too, at its height", %{cs: cs, guid: guid} do
-      cs = Creatures.enter_combat(cs, guid, @player, 1_000_000)
-      assert told(guid) == [{@walk, 0}]
-      assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == nil
-    end
-
-    test "killed at one blow it lies as every other, and a new life begins swimming",
-         %{cs: cs, guid: guid} do
-      {_result, cs} = Creatures.damage(cs, guid, 0, 100_000_000, 1_000_000)
-      :ok = Creatures.cancel_timers(cs)
-      assert cs.creatures[guid].ai.state == :dead
-      assert [{@walk, _} | later] = told(guid)
-      refute Enum.any?(later, &match?({@swim, _}, &1))
-      assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == nil
 
       cs = Creatures.respawn(cs, guid)
       assert [{@swim, :default} | _] = told(guid)
       assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == @swim
     end
+  end
 
-    test "thrown it is in Walk mode where it comes down", %{cs: cs, guid: guid, home: {x, y, z}} do
-      Creatures.forced_move(cs, guid, {x + 60.0, y + 5.0, z}, 1_000_000)
-      assert [{@walk, _} | _] = told(guid)
-      Creatures.forced_move(cs, guid, {x + 60.0, y + 5.0, z}, 1_000_000, blend: false)
-      assert [{@walk, _} | _] = told(guid)
+  describe "at the shore" do
+    setup %{cs: cs} do
+      # The swimmer nearest to a shore, the last point in the water on the way there, and the first out of it, by the terrain.
+      {_far, c, wet, dry, inland} =
+        for(
+          %{spawn_def: %{swims: surface}} = c when is_float(surface) <- Creatures.list(cs),
+          CreatureCombat.combatant?(c),
+          {far, wet, dry, inland} <- shores(c, surface),
+          do: {far, c, wet, dry, inland}
+        )
+        |> Enum.min_by(&elem(&1, 0))
+
+      guid = c.entity.guid
+      CreatureViewers.add(guid, self())
+      me = self()
+      on_exit(fn -> CreatureViewers.remove_all(me) end)
+      {:ok, c: c, guid: guid, home: c.spawn_position, wet: wet, dry: dry, inland: inland}
+    end
+
+    test "a way that leaves the water is walked, one in it is swum", %{
+      cs: cs,
+      guid: guid,
+      wet: wet,
+      dry: dry
+    } do
+      c = Creatures.enter_combat(cs, guid, @player, 1_000_000).creatures[guid]
+      _ = told(guid)
+      CreatureCombat.script_move(c, wet, 5.0, 1_000_000)
+      assert told(guid) == [{@swim, @swimming}]
+      CreatureCombat.script_move(c, dry, 5.0, 1_000_000)
+      assert [{@walk, state}] = told(guid)
+      assert state in [@moving, @moving_on_ground]
+
+      ashore = put_in(c.entity.position, dry)
+      assert ServerEntityCreate.from_creature(ashore).mode == nil
+      CreatureCombat.script_move(ashore, wet, 5.0, 1_000_000)
+      assert [{@walk, _}] = told(guid)
+
+      # The same on its way home: who sees it there first sees it as the others do.
+      back = %{ashore | ai: AI.start_evade(ashore.ai)}
+      assert ServerEntityCreate.from_creature(back).mode == nil
+      back = put_in(back.entity.position, wet)
+      assert ServerEntityCreate.from_creature(back).mode == @swim
+    end
+
+    test "it chases a player onto the beach on foot, and swims again on its way back",
+         %{cs: cs, guid: guid, home: home, inland: inland} do
+      now = 1_000_000
+      cs = Creatures.enter_combat(cs, guid, @player, now)
+      beach = %{@player => player(inland, false)}
+      ashore = &(told_so_far?(guid, @walk) and Map.get(&1, :move) == nil)
+      {cs, now} = until(cs, now, guid, home, ashore, beach)
+      there = cs.creatures[guid]
+      assert there.ai.state == :combat
+      told = heard(guid)
+      assert Enum.any?(told, &match?({@walk, state} when state != :default, &1)), inspect(told)
+      assert ServerEntityCreate.from_creature(there).mode == nil
+
+      # The player is gone: off the beach on foot, home, where it swims.
+      {cs, _now} = until(cs, now, guid, home, &(&1.ai.state == :idle), %{})
+      told = heard(guid)
+      assert {@walk, _} = Enum.find(told, &(elem(&1, 1) != :default))
+      assert {@swim, :default} = List.last(told)
+      assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == @swim
+    end
+
+    test "thrown out of the water it is on foot, thrown back it swims", %{
+      cs: cs,
+      guid: guid,
+      wet: wet,
+      dry: dry
+    } do
+      for opts <- [[], [blend: false]] do
+        out = Creatures.forced_move(cs, guid, dry, 1_000_000, opts)
+        assert [{@walk, _}] = told(guid)
+        Creatures.forced_move(out, guid, wet, 1_000_000, opts)
+        assert [{@swim, _}] = told(guid)
+      end
+    end
+
+    test "dead at the edge it lies as the water there has it", %{
+      cs: cs,
+      guid: guid,
+      wet: wet,
+      dry: dry
+    } do
+      for {point, mode} <- [{wet, @swim}, {dry, nil}] do
+        cs = cs |> Creatures.forced_move(guid, point, 1_000_000) |> kill(guid)
+        assert {told_mode, _} = List.last(told(guid))
+        assert told_mode == (mode || @walk)
+        assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == mode
+      end
     end
   end
 
-  test "a fish that stands still swims where it is, and walks in a fight", %{cs: cs} do
+  test "a fish that stands still swims where it is, but not one with a route", %{cs: cs} do
     fish =
       for c <- Creatures.list(cs),
           Fish.fish?(c.entity.creature_id),
@@ -159,19 +237,9 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
 
     for c <- fish do
       packet = ServerEntityCreate.from_creature(c)
-      # (one with a route keeps to it as before)
       assert packet.mode == if(not c.ai.patrol_enabled, do: @swim)
       assert packet.position == c.entity.position
     end
-
-    c = Enum.find(fish, &(ServerEntityCreate.swims?(&1) and CreatureCombat.combatant?(&1)))
-    guid = c.entity.guid
-    CreatureViewers.add(guid, self())
-    me = self()
-    on_exit(fn -> CreatureViewers.remove_all(me) end)
-    cs = Creatures.enter_combat(cs, guid, @player, 1_000_000)
-    assert told(guid) == [{@walk, :default}]
-    assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == nil
   end
 
   test "one that wades, or walks on a deck, does not swim, unless it is a fish", %{cs: cs} do
@@ -183,10 +251,7 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
     assert others != []
     assert Enum.all?(others, &(&1.mode == nil and &1.initial_commands == :explicit))
 
-    refute Enum.any?(
-             CreatureMovement.path_commands([{0, 0, 0}, {1, 0, 0}], 1.0, :raised),
-             &(&1.type == :set_mode)
-           )
+    for mode <- [0, 2, :raised], do: assert(CreatureMovement.mode_commands(mode) == [])
   end
 
   # It sets out from home on its first way.
@@ -194,6 +259,43 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
     now = 1_000_000
     cs = Creatures.update(cs, guid, &%{&1 | wander_at: now})
     until(cs, now, guid, home, &(&1.ai.state == :wandering))
+  end
+
+  # The last point in the water and the first out of it from its home, in the directions that have both within 25 m, and one 12 m
+  # farther up: `[{metres, wet, dry, inland}]`. The heights are the terrain's, or its own where that is lower.
+  defp shores(%{spawn_position: {x, y, z}}, surface) do
+    for turn <- 0..15,
+        {dx, dz} = {:math.cos(turn * :math.pi() / 8), :math.sin(turn * :math.pi() / 8)},
+        points =
+          for(
+            r <- 1..37,
+            ground = Terrain.height_at(@olyssia, x + r * dx, z + r * dz),
+            is_float(ground),
+            do: {r, {x + r * dx, max(ground, y), z + r * dz}, surface - ground >= 1.0}
+          ),
+        {[_ | _] = wet, [{r, dry, false} | up]} when r <= 25 <- [
+          Enum.split_while(points, &elem(&1, 2))
+        ],
+        {_, inland, false} <- [Enum.at(up, 11)],
+        do: {r, wet |> List.last() |> elem(1), dry, inland}
+  end
+
+  defp kill(cs, guid) do
+    {_result, cs} = Creatures.damage(cs, guid, 0, 100_000_000, 1_000_000)
+    :ok = Creatures.cancel_timers(cs)
+    assert cs.creatures[guid].ai.state == :dead
+    cs
+  end
+
+  # `told/1`, kept until `heard/1` asks for all of it.
+  defp told_so_far?(guid, mode) do
+    Process.put(:heard, Process.get(:heard, []) ++ told(guid))
+    Enum.any?(Process.get(:heard), &match?({^mode, _}, &1))
+  end
+
+  defp heard(guid) do
+    _ = told_so_far?(guid, nil)
+    Process.delete(:heard)
   end
 
   # `{mode, state}` of each ServerEntityCommand `guid` was sent since the last call that begins with them: the mode nil when it
@@ -280,17 +382,21 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
     {cs, List.last(path), now}
   end
 
-  # Ticks with a player beside its home whom it does not notice.
-  defp until(cs, now, guid, home, test, players \\ nil) do
-    player = %{
-      position: home,
+  defp player(position, stealthed?) do
+    %{
+      position: position,
       hit_radius: 1.0,
       faction: 166,
       alive?: true,
       level: 50,
       connection: nil,
-      stealthed?: true
+      stealthed?: stealthed?
     }
+  end
+
+  # Ticks with a player beside its home whom it does not notice, or with `players`.
+  defp until(cs, now, guid, home, test, players \\ nil) do
+    player = player(home, true)
 
     Enum.reduce_while(1..400, {cs, now}, fn _n, {cs, now} ->
       now = now + @step_ms
