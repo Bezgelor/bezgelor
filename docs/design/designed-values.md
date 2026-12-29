@@ -21432,6 +21432,12 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   their slot has room; crafting takes from the satchel first, then the bags.
   Basis: retail behaviour (the satchel fills from gathering). Where:
   `Zone.Loot.to_satchel/4`, `Crafting.Materials.plan/4`. Status: designed.
+- **A satchel slot that two gains filled at once keeps what is above its limit**
+  (loot written while a move into the satchel is under way). All of it can be
+  taken, and nothing more goes in until there is room. A stack in the bags is
+  filled to its limit instead, and the rest is a new stack. Where:
+  `SupplySatchel.save/4`, `BezgelorDb.Inventory.write_changes/2`. Status:
+  designed.
 - **A grid (coordinate) craft takes its materials and catalyst when it
   starts (Start Craft), not when it completes.** The completion adds the item,
   charges the additives and takes nothing more. Abandoning a started craft loses

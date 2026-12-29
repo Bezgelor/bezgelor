@@ -194,6 +194,9 @@ defmodule BezgelorDb.Tradeskills do
   Add to (or, below 0, take from) satchel slots: `%{material_id => change}`. Returns the new
   amounts, `%{material_id => amount}`. Taking runs in the caller's transaction, which is rolled
   back with `:stale_satchel` when a slot holds less than is taken.
+
+  The limit of a slot is the caller's: two that both add up to it leave the slot above it, and the
+  surplus stays (`BezgelorWorld.SupplySatchel.save/4`).
   """
   @spec change_satchel(integer(), %{non_neg_integer() => integer()}) :: %{
           non_neg_integer() => non_neg_integer()

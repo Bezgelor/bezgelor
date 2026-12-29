@@ -273,6 +273,23 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
     assert SupplySatchel.load(id) == %{@iron_material => 103}
   end
 
+  # The surplus of a slot that both sides filled stays in it, and is the player's.
+  test "a satchel slot above its limit can be emptied and takes nothing more", %{id: id, character: character} do
+    have(id, satchel: 240, bags: 10)
+    before = SupplySatchel.load(id)
+    {now, 8, 0} = SupplySatchel.add(before, @iron, 8)
+    assert {:ok, _packets} = Moves.to_satchel(character, %{item_guid: stack(id).id, amount: 10})
+
+    SupplySatchel.save(id, before, now, write_behind: true)
+    :ok = WriteBehind.flush(id)
+    assert in_satchel(id) == 258
+    assert told_in_satchel() == {@iron_material, 258}
+    assert {_, 0, 5} = SupplySatchel.add(SupplySatchel.load(id), @iron, 5)
+
+    assert {:ok, _packets} = Moves.from_satchel(character, %{material_id: @iron_material, amount: 258})
+    assert {stacks(id), in_satchel(id)} == {[250, 8], 0}
+  end
+
   # -- the bags ---------------------------------------------------------------------------
 
   test "materials paid from a stack stay paid", %{id: id} do
@@ -321,6 +338,20 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
 
     # The client was told of 53 in the old stack: that one is gone, and there is a new one.
     assert told_items() == [server_item_delete: guid, server_item_add: stack(id).id]
+  end
+
+  test "loot for a stack that others filled meanwhile fills it, and the rest is a new stack", %{id: id} do
+    have(id, satchel: 0, bags: 240)
+    guid = stack(id).id
+    write = planned_loot(id, 8)
+    loot_to_bags(id, 7)
+    :ok = WriteBehind.flush(id)
+
+    write.()
+    assert stacks(id) == [250, 5]
+    assert loaded(id) == 255
+    [%{id: ^guid}, %{id: rest}] = Enum.filter(DbInventory.get_items(id), &(&1.item_id == @iron))
+    assert told_items() == [server_item_stack_count_update: guid, server_item_add: rest]
   end
 
   test "loot whose place was taken goes to another one", %{id: id} do

@@ -431,6 +431,22 @@ defmodule BezgelorDb.InventoryTest do
                Inventory.get_item(character.id, stack)
     end
 
+    test "two gains planned from the same count fill the stack, and the rest is a new one",
+         %{character: character} do
+      %{id: id} = item = insert!(character, %{item_id: 3, slot: 0, quantity: 240, max_stack: 250})
+      assert {:ok, [], []} = Inventory.write_changes([{:quantity, item, 247}])
+
+      assert {:ok, [%{id: rest, slot: 1}], [{^id, 248}, {rest, 0}]} =
+               Inventory.write_changes([{:quantity, item, 248}])
+
+      assert [%{id: ^id, quantity: 250}, %{id: ^rest, quantity: 5, max_stack: 250}] =
+               Inventory.get_items(character.id)
+
+      # A full stack takes nothing more.
+      assert {:ok, [%{id: other, slot: 2, quantity: 1}], [{^id, 241}, {other, 0}]} =
+               Inventory.write_changes([{:quantity, item, 241}])
+    end
+
     test "a new item whose place was taken goes to the first free place", %{character: character} do
       insert!(character, %{item_id: 4, slot: 0})
       [id] = Inventory.reserve_item_ids(1)

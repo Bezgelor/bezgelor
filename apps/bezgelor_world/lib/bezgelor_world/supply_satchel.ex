@@ -119,6 +119,11 @@ defmodule BezgelorWorld.SupplySatchel do
   The difference is written, not `now`: loot and a craft that both planned from `before` both
   count. The packets carry the stored amounts; when a queued write ends at another amount than
   the client was told, the writer sends the stored one.
+
+  Two that each fill a slot to its limit from the same `before` leave it above the limit. The
+  surplus stays in the slot: all of it can be taken, and nothing more goes in until there is room
+  (`add/4`). Each side adds at most the limit, so the amount stays far below the 16 bits it has on
+  the wire.
   """
   @spec save(integer(), t(), t(), keyword()) :: [struct()]
   def save(character_id, before, now, opts \\ []) do

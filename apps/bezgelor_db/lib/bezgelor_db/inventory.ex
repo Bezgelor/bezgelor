@@ -514,11 +514,11 @@ defmodule BezgelorDb.Inventory do
   the plan takes makes the whole call `{:error, :stale_stack}`. `write_changes/2` also names the
   stacks that ended at another count than planned.
 
-  What a plan adds always arrives. What was planned for a stack that is gone by then becomes a new
-  stack in the first free place of its container, and a new item whose place was taken goes to the
-  first free place too. With no place free the call is `{:error, :item_inventory_full}` and nothing
-  is written, or `no_room: fun` is given the item's attrs (`:item_id`, `:quantity`, ...) in the
-  transaction, to bring it to the player another way.
+  What a plan adds always arrives. What is planned for a stack that is gone by then, or that has no
+  room left for all of it, becomes a new stack in the first free place of its container, and a new
+  item whose place was taken goes to the first free place too. With no place free the call is
+  `{:error, :item_inventory_full}` and nothing is written, or `no_room: fun` is given the item's
+  attrs (`:item_id`, `:quantity`, ...) in the transaction, to bring it to the player another way.
 
   Placements may form cycles (swaps), so every placed item is first parked at
   a unique negative slot and the location index never sees a transient
@@ -770,23 +770,37 @@ defmodule BezgelorDb.Inventory do
   defp note_shift(_count, item, planned, {items, shifts, rest}),
     do: {items, [{item.id, planned} | shifts], rest}
 
-  # Add to a stack. When it is gone, what was planned for it is left for a new stack (`place_rest/3`).
+  # Add to a stack, up to its limit (never below the count the plan itself made of it). What it has
+  # no room for, or all of it when the stack is gone, is left for a new stack (`place_rest/3`).
   defp fill_stack(item, n, acc) do
     gain = n - item.quantity
-    now = DateTime.utc_now() |> DateTime.truncate(:second)
+    limit = max(item.max_stack, n)
 
-    item
-    |> planned_row()
-    |> select([i], i.quantity)
-    |> Repo.update_all(inc: [quantity: gain], set: [updated_at: now])
-    |> case do
+    case add_units(item, gain, limit) do
       {1, [count]} ->
         note_shift(count, item, n, acc)
 
       {0, _} ->
-        {items, shifts, rest} = note_shift(0, item, n, acc)
-        {items, shifts, [new_stack(item, gain) | rest]}
+        held =
+          item |> planned_row() |> select([i], i.quantity) |> lock("FOR NO KEY UPDATE") |> Repo.one()
+
+        added = if held, do: (limit - held) |> max(0) |> min(gain), else: 0
+        if added > 0, do: {1, _} = add_units(item, added, limit)
+
+        {items, shifts, rest} = note_shift((held || 0) + added, item, n, acc)
+        left = gain - added
+        {items, shifts, if(left > 0, do: [new_stack(item, left) | rest], else: rest)}
     end
+  end
+
+  defp add_units(item, n, limit) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    item
+    |> planned_row()
+    |> where([i], i.quantity <= ^(limit - n))
+    |> select([i], i.quantity)
+    |> Repo.update_all(inc: [quantity: n], set: [updated_at: now])
   end
 
   defp new_stack(item, quantity) do
@@ -796,7 +810,7 @@ defmodule BezgelorDb.Inventory do
   end
 
   # The first free place, for an item whose planned place was taken (its `id` is told already) or for
-  # what was planned for a stack that is gone (it gets its id here).
+  # what a stack has no room for (it gets its id here).
   defp place_rest(attrs, {items, shifts}, no_room) do
     told = Map.get(attrs, :id)
 
