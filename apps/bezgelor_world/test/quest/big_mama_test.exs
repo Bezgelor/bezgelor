@@ -71,9 +71,10 @@ defmodule BezgelorWorld.Quest.BigMamaTest do
     trigger(zone, name, :on_signal, [:place, {@peep, {x, y, z - 5.0}}])
     assert eventually(fn -> creatures_of(zone, @peep, @at) != [] end, 2_000)
     [%{entity: %{max_health: health, guid: peep}}] = creatures_of(zone, @peep, @at)
-    # (no lucky deflect: neither the rating's nor the base chance)
+    # (No lucky deflect: neither the rating's nor the base chance. And it waits: the blaster's cone (TelegraphDamage 2752)
+    # starts 3 m in front of the player, and a creature that comes nearer in the 5 s of the cast stands inside of that.)
     Instance.update_creature(zone, peep, fn c ->
-      %{c | entity: Map.put(c.entity, :properties, %{33 => 0.0, 101 => 0.0})}
+      Map.put(%{c | entity: Map.put(c.entity, :properties, %{33 => 0.0, 101 => 0.0})}, :script_flags, %{passive: true})
     end)
 
     id = 74_800 + System.unique_integer([:positive])
