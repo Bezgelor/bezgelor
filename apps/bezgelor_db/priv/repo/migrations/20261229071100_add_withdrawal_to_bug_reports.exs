@@ -6,6 +6,9 @@ defmodule BezgelorDb.Repo.Migrations.AddWithdrawalToBugReports do
   # before this one reads neither the columns nor the status `withdrawn`: were it started again, its sync would take
   # a withdrawn report for an open one.
   def change do
+    # A migration that has to wait longer than this stops, with nothing changed, and is run again.
+    execute("SET LOCAL lock_timeout TO '5s'", "SET LOCAL lock_timeout TO '5s'")
+
     alter table(:bug_reports) do
       add(:withdrawn_at, :utc_datetime_usec)
       add(:withdrawn_from, :string)
