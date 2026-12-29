@@ -18,7 +18,7 @@ Two things in the logs mislead:
 
 * **Absorb events** (`applyabsorb`, `removeabsorb`) do not carry the real value. `removeabsorb` reads lower than the other
   events of the same millisecond, often by hundreds, and the next event has the old value again. They are left out
-  everywhere below. They were the whole of what looked like first steps sooner than 1.3 s after a gain, and like
+  everywhere below. They were nearly all of what looked like first steps sooner than 1.3 s after a gain, and like
   abilities that spend 200 or more.
 * **Augmented Blade and Power Link** drain by a clock of their own (5 for each stack, 40 at eight). The 301 series with
   other small steps than 40 and 30 are left out of the count of the first step.
