@@ -463,6 +463,33 @@ defmodule BezgelorWorld.Group.CoreTest do
     assert {_, []} = Core.flush(s)
   end
 
+  test "a member's shield goes out with its health, and a change of the shield alone counts" do
+    s = group_of_two()
+    p = Map.merge(s.players[@b], %{shield: 150, shield_max: 400})
+    snapshot = Map.take(p, [:level, :health, :health_max, :shield, :shield_max, :position, :world_id, :world_zone_id])
+
+    {s, _} = Core.report(s, @b, snapshot)
+    {s, out} = Core.flush(s)
+
+    assert [%ServerGroupMemberStatUpdate{target: {1, @b}, character: %{health: 600, shield: 150, shield_max: 400}}] =
+             sent(out, @a, ServerGroupMemberStatUpdate)
+
+    {s, _} = Core.report(s, @b, snapshot)
+    assert {s, []} = Core.flush(s)
+
+    {s, _} = Core.report(s, @b, %{snapshot | shield: 0})
+    {s, out} = Core.flush(s)
+    assert [%{character: %{shield: 0, shield_max: 400}}] = sent(out, @a, ServerGroupMemberStatUpdate)
+
+    # a member who joins later is given the others' shields with the group
+    {s, _} = Core.report(s, @b, snapshot)
+    {s, _} = Core.invite(s, @a, "Cara", 0)
+    {_s, out} = Core.invite_response(s, @c, Core.group_of(s, @a), true)
+    assert [%ServerGroupJoin{group: %{members: members}}] = sent(out, @c, ServerGroupJoin)
+
+    assert %{character: %{shield: 150, shield_max: 400}} = Enum.find(members, &(&1.identity == {1, @b}))
+  end
+
   test "invites expire after 30 s; the lone inviter's group disbands" do
     {s, _} = Core.invite(world(), @a, "Bob", 0)
     {s, []} = Core.expire(s, 29_000)

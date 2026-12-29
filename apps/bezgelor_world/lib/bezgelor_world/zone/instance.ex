@@ -3705,7 +3705,7 @@ defmodule BezgelorWorld.Zone.Instance do
     DuelHooks.introduce(state, connection)
     state = Loot.introduce(state, entity.guid, connection)
     AppearanceHooks.introduce(state, connection)
-    GroupHooks.entered({state.zone_id, state.instance_id}, entity, character, connection)
+    GroupHooks.entered({state.zone_id, state.instance_id}, entity, info, connection)
     SocialHooks.entered({state.zone_id, state.instance_id}, entity, character, connection)
     state = BezgelorWorld.Zone.HousingHooks.entered(state, entity.guid, connection)
     # The live events' plugs its map entry did not send (Zone.LiveEventPlugs).
