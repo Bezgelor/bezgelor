@@ -1,5 +1,5 @@
 {
- "_comment": "Live events (holidays) the server can switch on: BezgelorWorld.LiveEvents. None is on by default. No dates here: a calendar would drive the switch (docs/design/live-events.md).",
+ "_comment": "Live events (holidays) the server can switch on: BezgelorWorld.LiveEvents. None is on by default. No dates here: the calendar (designed_event_calendar.json) drives the switch (docs/design/live-events.md).",
  "events": [
   {
    "id": "winterfest",
@@ -48,7 +48,64 @@
     68
    ],
    "provenance": "derived",
-   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". No dates: off unless LIVE_EVENTS or a GM's /c holiday shades_eve on names it. Its quests and the skies of the two cities follow the switch; it has no units, vendors or stages of its own here."
+   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". Dates: designed_event_calendar.json. Its quests and the skies of the two cities follow the switch; it has no units, vendors or stages of its own here. crowd: the 317 people the captured Thayd holds for the event, by their Creature2 descriptions (\"SE14\") and the TargetGroups of the quests (10513, 10903, 11093). quest_ids: the quests, of both sides, whose steps use them or at whose places they stand. That they are out of view while the event is off is ours.",
+   "crowd": [
+    {
+     "creature_ids": [
+      62672,
+      65078
+     ],
+     "quest_ids": [
+      9590,
+      9591
+     ]
+    },
+    {
+     "creature_ids": [
+      63388,
+      63389,
+      63390,
+      63391
+     ],
+     "quest_ids": [
+      9592,
+      9593
+     ]
+    },
+    {
+     "creature_ids": [
+      66008,
+      66009,
+      66011,
+      66012,
+      66016,
+      66018
+     ],
+     "quest_ids": [
+      9688,
+      9689
+     ]
+    },
+    {
+     "creature_ids": [
+      67980,
+      67981,
+      67983,
+      67984,
+      67985,
+      68020,
+      68021,
+      68022,
+      68032,
+      66028,
+      66029,
+      66030,
+      66031,
+      67395
+     ],
+     "quest_ids": []
+    }
+   ]
   },
   {
    "id": "starfall",

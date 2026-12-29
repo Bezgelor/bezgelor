@@ -279,15 +279,6 @@ case config_env() != :test && String.trim(System.get_env("CREATURE_INDEX_CHECK_E
     end
 end
 
-# CREATURE_TICK_CULL (on or off): the creature tick looks only at the creatures that can act (on), or at every
-# creature as 1.2.0 did (off, the default). config.exs reads it when the release is built; this reads it at start.
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_TICK_CULL", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ["on", "off"] -> config :bezgelor_world, creature_tick_cull: value == "on"
-  value -> raise "CREATURE_TICK_CULL is not on or off: #{inspect(value)}"
-end
-
 # ZONE_SLOW_TICK_MS: a zone tick that takes this many milliseconds or longer is logged with the time of each of
 # its parts (`[ZoneSlow] zone W/I: tick took ...`, BezgelorWorld.Zone.TickPhases); off turns it off. Unset keeps
 # the default, 40. A running server can change it with
@@ -371,20 +362,6 @@ player_view =
     else: []
 
 if player_view != [], do: config(:bezgelor_world, player_view: player_view)
-
-# CREATURE_CHASE_TERRAIN (on or off): a chasing creature's leg follows the ground where it rises over the straight
-# line (BezgelorWorld.Zone.ChaseTerrain). Off unless on. Needs the terrain files (BEZGELOR_TERRAIN_DIR).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_CHASE_TERRAIN", ""))) do
-  value when value in [false, ""] ->
-    :ok
-
-  value when value in ["on", "off"] ->
-    config :bezgelor_world, creature_chase_terrain: value == "on"
-
-  value ->
-    raise "CREATURE_CHASE_TERRAIN is not on or off: #{inspect(value)}"
-end
 
 # LOGOUT_COUNTDOWN_SECONDS: how long a logout outside a capital or a residence waits. Unset keeps
 # the game's 30 seconds; 0 lets a testing server switch characters at once.

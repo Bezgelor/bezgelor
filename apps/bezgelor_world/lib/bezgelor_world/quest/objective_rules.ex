@@ -1069,8 +1069,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @recover_meadow_point_data 10_588
 
-  # Units that count for an objective instead of its own data: our choice, not retail evidence
-  # (docs/design/designed-values.md, Quests). Objective id => [{event kinds, creature id}].
+  # Units that count for an objective instead of its own data: our choice, not retail evidence, unless an entry says what
+  # it is derived from (docs/design/designed-values.md, Quests). Objective id => [{event kinds, creature id}].
   @designed_credit_units %{
     # Dropped and Gone (6776), "Recover the Stolen Data": the captured prop's Creature2 row
     # ties its activation spell to this quest and objective index 1. Event 304 has no client row.
@@ -1099,7 +1099,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # "Follow the Golden Jabbit" (Clean Room 8993): type 10 with `data` 1, the test unit "Generic Creature", and
     # reward-pane TargetGroup 8312, the Golden Jabbit 52465. The same step of the Dominion's quest (Science Without
     # Bounds 9003, 16514) has 8312 as its `data`. Using a jabbit counts for both.
-    16_257 => [{[:activate], 52_465}]
+    16_257 => [{[:activate], 52_465}],
+    # "The Sunken Temple" (6794): 11509, a hidden Unknown10 with count 9 and neither `data` nor TargetGroup, is the circuit
+    # of the probe's room (`Quest.TempleCircuit`). Each controller draws itself lit by its own bit of that step (Creature2
+    # `prerequisiteIdPriority00` 11375 of 31416 and 31558: QuestChecklistBit, quest 6794, objective 4), and the Circuit
+    # Energizer 31518 can be used at a progress of 4 (prerequisite 19530) and is lit from 5 (19537): four repairs, the
+    # energizer, four repairs. Derived (docs/design/designed-values.md, "The Water Temple's circuits").
+    11_509 => [{[:activate], 31_416}, {[:activate], 31_518}, {[:activate], 31_558}]
   }
 
   # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an
@@ -1317,6 +1323,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   defp designed_credit?(_objective_id, _event), do: false
+
+  @doc "Does a setting of the server switch units of `objective_id` on and off (`@designed_credit_switches`)?"
+  @spec switched?(term()) :: boolean()
+  def switched?(objective_id), do: is_map_key(@designed_credit_switches, objective_id)
 
   defp designed_credit_on?(nil), do: true
   defp designed_credit_on?(switch), do: Application.get_env(:bezgelor_world, switch, true)
@@ -2234,6 +2244,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   @doc """
+  Does the step's row name nothing the server could count: an ActivateEntity (5) with no unit, TargetGroup, place or
+  reputation threshold, or an EnterArea (22) with no place? `data` names no unit when it is 0, when it is a trigger
+  volume (`volume_data?/1`), and in a row that counts something else than a unit (flag 0x400: "Complete PVP Matches"
+  21217 has Generic Creature 1). Whether another rule counts it all the same is `Quest.UncountedSteps`' question.
+  """
+  @spec names_nothing?(map()) :: boolean()
+  def names_nothing?(%{type: @activate_entity, data: data} = objective) do
+    Map.get(objective, :target_group, 0) in [0, nil] and Map.get(objective, :locations, []) == [] and
+      not reputation_objective?(objective) and
+      (data in [0, nil] or volume_data?(objective) or
+         (flag?(objective, @counts_elsewhere) and not unit_group?(data)))
+  end
+
+  def names_nothing?(%{type: @enter_area} = objective),
+    do: Map.get(objective, :locations, []) == [] and Map.get(objective, :zones, []) == []
+
+  def names_nothing?(_objective), do: false
+
+  @doc """
   An ActivateEntity (5) whose `data` names no Creature2 and no TargetGroup of units, with no
   TargetGroup of its own: nothing to use, so `data` is a trigger volume (TriggerVolume2, a server
   table the client does not have), as EnterArea's `data` is. "Leave the Recombination Chamber"
@@ -2950,6 +2979,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def hidden_follow_up?(_objective), do: false
 
+  @doc """
+  Does the step complete together with the one before it (`Quest.QuestLog`): a CompleteEvent with no event
+  (`paired_event?/1`) or one of the designed stand-ins and tallies here?
+  """
+  @spec follows_previous?(map()) :: boolean()
+  def follows_previous?(objective) do
+    paired_event?(objective) or delivery_tally?(objective) or scouting_tally?(objective) or
+      communique_step?(objective) or lure_reunion?(objective) or shard_charge?(objective) or
+      follow_up_stand_in?(objective) or hidden_follow_up?(objective)
+  end
+
   # "Sylvan Test of Heart" (7025): 12833 and 12834, hidden and required, no text, 5 each, at the two root
   # markers of the delivery before them (12891, 10). Their `data` 3975 and 3976, read as TargetGroups, are
   # Junction Zeta units some 600 m away, so the quest never completed (reports 1952 and 1953). Read as the
@@ -3182,10 +3222,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     the Field (422), a step of the Hycrest Insurrection (world 1149), and the 2015-05-05 patch notes call it an
   #     open-world holdout ("the number of holdout waves for the quest 'In Too Deep' in Southern Grimvault has been
   #     reduced from five to three");
-  #   * an open-world event of a world that is none of the quest's: Breaking and Entering (5078, level 23, Whitevale)
-  #     names 100, which is Deradune's Bloodfire Arena, and the second flare of Here They Come (5655, level 25, Whitevale)
-  #     names 163, the Iron Sentry of Levian Bay. The numbers are holdouts' (PathSoldierEvent 100 and 163 exist), not
-  #     these events', and the quests waited for good;
+  #   * an open-world event of a world that is none of the quest's: the second flare of Here They Come (5655, level 25,
+  #     Whitevale) names 163, the Iron Sentry of Levian Bay. The number is a holdout's (PathSoldierEvent 163 exists), not
+  #     that event's, and the quest waited for good. Breaking and Entering (5078, Whitevale) names 100, Deradune's
+  #     Bloodfire Arena, in the same way, and is a holdout the server runs now;
   #   * an open-world event whose minimum level (the table's) is above the quest's own ("a quest never waits for
   #     content its level cannot enter"): Sample the Brew (level 38, Wilderrun) names Aggregor the Dust Eater (45), a
   #     level 50 zone's event. A quest at or above it waits for the event.
