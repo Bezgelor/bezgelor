@@ -6825,7 +6825,7 @@ defmodule BezgelorWorld.Spell.Caster do
       Enum.reduce(
         rows,
         {mark_second_entry(targets, rows), [], []},
-        &run_row(&1, spell4, caster_unit, &2, world, params)
+        &run_row(&1, rows, spell4, caster_unit, &2, world, params)
       )
     end)
   end
@@ -6833,9 +6833,63 @@ defmodule BezgelorWorld.Spell.Caster do
   # The primary target that stands in the cast's area is listed twice, once for each role. A row aimed at both roles
   # takes it once: Flash Bang's Damage and Blind rows (110720, 110721, targetFlags 0x6) hit a lone foe twice and took 2
   # interrupt armor for the tooltip's 1 (GitHub #2911). Its entry as the primary target takes the row, marked
-  # `:in_area` for the row, and one entry as an area target sits the row out. Two rows, one for each role (Target
-  # Acquisition 38093), both land.
-  defp run_row(row, spell4, caster_unit, {targets, actions, proxies} = acc, world, params) do
+  # `:in_area` for the row, and one entry as an area target sits the row out. Of two damage rows, one for each role
+  # (Bio Shell 55347, Target Acquisition 38093), it takes its own (`run_beside_own_row/7`).
+  defp run_row(row, rows, spell4, caster_unit, {targets, _actions, _proxies} = acc, world, params) do
+    case takes_own_row(row, rows, targets, caster_unit) do
+      [] -> run_row_once(row, spell4, caster_unit, acc, world, params)
+      own -> run_beside_own_row(row, own, spell4, caster_unit, acc, world, params)
+    end
+  end
+
+  # A damage row for the area alone, run without the primary targets that take a damage row of their own (`own`, their
+  # guids): their place in the area sits the row out.
+  defp run_beside_own_row(row, own, spell4, caster_unit, {targets, actions, proxies}, world, params) do
+    held =
+      for {%{flags: flags, unit: %{guid: guid}}, index} <- Enum.with_index(targets),
+          guid in own and Bitwise.band(flags, @target_telegraph) != 0,
+          do: {index, flags}
+
+    out =
+      Enum.reduce(held, targets, fn {index, flags}, ts ->
+        List.update_at(ts, index, &%{&1 | flags: Bitwise.band(flags, Bitwise.bnot(@target_telegraph))})
+      end)
+
+    {targets, actions, proxies} = run_effect(row, spell4, caster_unit, {out, actions, proxies}, world, params)
+
+    {Enum.reduce(held, targets, fn {index, flags}, ts -> List.update_at(ts, index, &%{&1 | flags: flags}) end), actions,
+     proxies}
+  end
+
+  # The primary targets that sit out `row`, a damage row of a player's cast aimed at the area alone, for a damage row
+  # aimed at the primary target alone: one of the same moment (delayTime and tickTime) whose conditions hold. Retail
+  # logs show one hit in every landing of Bio Shell and in 1,722 of 1,898 of Target Acquisition, whose others have no
+  # second hit of its own row's strength (docs/design/designed-values.md). Its own row decides: missed or immune, the area's does not make up for it. When
+  # its conditions fail, the area's row lands. Rows of other effect types are not a pair, and both land. A creature's
+  # cast keeps both rows: no log says which of the two its primary target takes.
+  defp takes_own_row(row, rows, targets, %{type: :player} = caster_unit) do
+    own = if damage_row_for?(row, @target_telegraph), do: Enum.filter(rows, &own_row?(&1, row, caster_unit)), else: []
+
+    for %{flags: flags, unit: %{guid: guid}} = target <- targets,
+        Bitwise.band(flags, @target_primary) != 0,
+        Enum.any?(own, &target_apply?(&1, target, caster_unit)),
+        do: guid
+  end
+
+  defp takes_own_row(_row, _rows, _targets, _caster_unit), do: []
+
+  defp own_row?(own, row, caster_unit),
+    do: damage_row_for?(own, @target_primary) and moment(own) == moment(row) and caster_apply?(own, caster_unit)
+
+  # A damage row aimed at `role` and not at the other of the primary target and the area.
+  defp damage_row_for?(row, role),
+    do:
+      Map.get(row, :effectType) in @damage_types and
+        Bitwise.band(Map.get(row, :targetFlags) || 0, Bitwise.bor(@target_primary, @target_telegraph)) == role
+
+  defp moment(row), do: {Map.get(row, :delayTime) || 0, Map.get(row, :tickTime) || 0}
+
+  defp run_row_once(row, spell4, caster_unit, {targets, actions, proxies} = acc, world, params) do
     case listed_twice(targets, Map.get(row, :targetFlags) || 0) do
       [] ->
         run_effect(row, spell4, caster_unit, acc, world, params)
@@ -6875,9 +6929,9 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # The primary target that stands in the cast's area takes a damage row aimed at each role (`run_row/6`). Where a damage
-  # row hits it as the primary target, its hits as one of the area's say so (`source()` `:landed_again?`): the AMPs that
-  # count hits take the two for one (`Spell.Procs`).
+  # Where a damage row hits the primary target that stands in the cast's area and another lands on it as one of the
+  # area's units too (`run_row/7`: rows of different moments), the area's hit says so (`source()` `:landed_again?`): the
+  # AMPs that count hits take the two for one (`Spell.Procs`).
   defp mark_second_entry(targets, rows) do
     primary =
       if Enum.any?(rows, &primary_damage_row?/1),
@@ -8004,7 +8058,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     # A closing row (`closing_row_delay/2`) belongs to an aura already on the target: like the aura's
     # ticks, it needs no line when it lands. The cast itself was checked by `primary_reach/4`.
-    # A hit on the primary target that is the area's too (`run_row/6`) lands as an area hit does.
+    # A hit on the primary target that is the area's too (`run_row/7`) lands as an area hit does.
     blocked =
       if targeted_hit?(t, caster_unit) and not Map.get(t, :in_area, false) and
            not List.keymember?(landed, :closing_row, 0) and not Map.get(timing, :late, false),

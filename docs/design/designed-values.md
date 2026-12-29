@@ -398,11 +398,39 @@ Within each area the most gameplay-relevant entries come first.
   once** (2026-12-25, GitHub #2911). The primary target that stands in the cast's area is listed for each
   role, and took such a row twice. Basis: Flash Bang's blast (47202) has one Damage row (110720) and one
   Blind row (110721, dataBits03 1), both 0x6, and its tooltip destroys 1 Interrupt Armor; a lone foe took
-  two hits and lost 2. Every spell with such a row follows, creatures' included. Two rows, one for each
-  role (Target Acquisition 38093, targetFlags 2 and 4), both land as before, and a script's `every_area`
+  two hits and lost 2. Every spell with such a row follows, creatures' included. Two damage rows, one for
+  each role (Target Acquisition 38093, targetFlags 2 and 4), follow the next entry, and a script's `every_area`
   cast still counts each area. No client code states the server's selection. Where: `spell/caster.ex`
-  `run_row/6`; tests `test/combat/flash_bang_targets_test.exs`. Status: derived (row and tooltip), to
+  `run_row/7`; tests `test/combat/flash_bang_targets_test.exs`. Status: derived (row and tooltip), to
   confirm in the client.
+- **A player's primary target takes its own damage row, not the area's too** (2026-12-28). A spell with one
+  damage row for the primary target (targetFlags 2) and one for the area (4) gave a primary target that stood in
+  the area both. Basis: retail combat logs (wildstarlogs.com, 1,120 fights; Multi-Hits, which the log marks, left
+  out). *Bio Shell* of Tier 8 (55347; rows 221376, 1.7765 x Assault Power, and 132051, 1.1629): one damaging hit in
+  all 1,653 landings on a foe. Of 48 landings on three or more creatures of one kind (plain hits), one creature
+  stands out in 27, at 1.41 times the others (the rows give about 1.44), none in 21, and two in none: the primary
+  target takes the stronger row and the others the weaker. *Target Acquisition* (38093 and its tiers; the two rows
+  are equal): one hit in 1,722 of 1,898 landings on a foe. In none of the other 176 are two hits as strong as its
+  own row; the weaker ones have the strength of its separate Tier 4 damage (83008), which the logs mix with it.
+  Changed player spells: Target Acquisition, base to Tier 8 (38093, 54798 to 54805), Bio Shell of Tier 8 (55347),
+  and the lightning (79509) of the Discovery buff 79504, which has such rows but is not in the logs. Cast by a player,
+  four quest spells follow too (29859, 43307, 33524, 32059); their own row takes more than a target's whole health.
+  The edges of the rule:
+  - Derived: a primary target outside the area takes its own row, as before; rows of different effect types are no
+    pair, and both land (Bio Shell's Damage 2 and 4 beside its Proxy 6).
+  - Reference, few landings: an own row that does nothing (the log's hit type 9, 4 landings on a lone foe) is not
+    made up for by the area's.
+  - Designed, no retail record and no known player ability: the pair must be due together (same delayTime and
+    tickTime, in one phase), else both land; when the own row's condition on its caster or target fails, the area's
+    row lands; with several rows for each role the primary target takes all of its own; a row aimed at both roles is
+    not an own row, so the area's lands beside it.
+  - *Creatures' casts keep both rows.* About 45 creature spells have such a pair, and which of the two their primary
+    target takes is not known. The logs hold two whose cast is at a player: Blood Burst 88216 and 88206 (Coldblood
+    Citadel; 1.25 for the primary target, 2.5 or 3.0 for the area). In 24 of 34 landings no player took two hits,
+    which speaks against both rows; but in the two landings where the Blood Seed names the primary target and it
+    lived, that player took one hit of the area's strength.
+  Where: `spell/caster.ex` `takes_own_row/4`; tests `test/spell/main_target_damage_row_test.exs`,
+  `test/combat/flash_bang_targets_test.exs`. Status: reference (one hit, and which); the edges as stated.
 - **Caster vital requirements and costs are checked** (Spell4
   `casterInnateRequirement`, innate costs) before the global cooldown, so an
   unaffordable cast is not queued. NF doesn't check them. Where:
@@ -1881,9 +1909,10 @@ Within each area the most gameplay-relevant entries come first.
   `spell/procs.ex` `from_proc?/2`, `zone/instance.ex` `damage_procs/4`. Status:
   designed.
 - **A cast's main target that stands in its area counts as one hit for Unstable Volatility and Duelist**
-  (2026-12-23, GitHub #1203). Such a unit takes a damage row for each role, two hits. Unstable Volatility (57424)
-  counts hits, every third one bursts, and Duelist (57777) rolls 50% on each, so one landing would have given
-  them two. Now the second landing, as one of the area's units, sets neither off. Its damage is as before, and
+  (2026-12-23, GitHub #1203). Unstable Volatility (57424) counts hits, every third one bursts, and Duelist (57777)
+  rolls 50% on each, so a unit that took a damage row for each role would have given them two. Since 2026-12-28 it
+  takes one ("A player's primary target takes its own damage row, not the area's too"); where two damage rows of
+  different moments still land on it, the second, as one of the area's units, sets neither off. Its damage is as before, and
   the zones of one blast still count one hit each. Where: `spell/caster.ex` `mark_second_entry/2`,
   `spell/procs.ex` `@counted_hit_amps`. Status: designed; the tooltips say "landing a hit".
 - **A player's instant proc executes with the hit or heal that set it off**
