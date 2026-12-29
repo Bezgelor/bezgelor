@@ -135,13 +135,24 @@ defmodule BezgelorWorld.Loot.ExpeditionLootTest do
 
   describe "the item level" do
     test "is the base level, with the item's own quality and no Prime tier" do
-      assert PrimeCopy.attrs(@scalpels, 65) ==
+      assert PrimeCopy.attrs(@scalpels, 65, fn -> 0.9 end) ==
                {:ok, %{item_level: 65, item_quality: 4, prime_tier: 0}}
     end
 
+    test "is the same for a purple copy: a quarter of them, and never an orange one" do
+      qualities =
+        for step <- 0..99 do
+          {:ok, copy} = PrimeCopy.attrs(@scalpels, 65, fn -> step / 100 end)
+          assert %{item_level: 65, prime_tier: 0} = copy
+          copy.item_quality
+        end
+
+      assert Enum.frequencies(qualities) == %{4 => 75, 5 => 25}
+    end
+
     test "is refused for an item of a fixed level and one the client does not have" do
-      assert {:error, :not_scalable} = PrimeCopy.attrs(81_359, 65)
-      assert {:error, :not_scalable} = PrimeCopy.attrs(999_999_999, 65)
+      assert {:error, :not_scalable} = PrimeCopy.attrs(81_359, 65, fn -> 0.0 end)
+      assert {:error, :not_scalable} = PrimeCopy.attrs(999_999_999, 65, fn -> 0.0 end)
     end
   end
 
@@ -150,9 +161,10 @@ defmodule BezgelorWorld.Loot.ExpeditionLootTest do
       for {_event, world} = expedition <- @expeditions, class <- [@warrior, @esper] do
         %{@guid => actions} = finish(expedition, veteran(), [{@guid, class}])
 
-        assert [{id, %{item_level: 65, item_quality: 4, prime_tier: 0}}] = own(actions),
+        assert [{id, %{item_level: 65, item_quality: quality, prime_tier: 0}}] = own(actions),
                "world #{world}"
 
+        assert quality in [4, 5]
         assert id in Enum.map(ExpeditionLoot.items_for(world, class), & &1.id)
         assert gear(actions) == []
         # The rest stays: experience, money and the supplies.
