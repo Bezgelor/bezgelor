@@ -62,6 +62,11 @@ defmodule BezgelorWorld.Vendor do
   # Bounds one Sell Junk request (the bags hold far fewer items than this).
   @max_junk_per_sale 256
   @session_key {__MODULE__, :session}
+  # Merchants that sell nothing for now, by creature id: the Path Hoard-O-Tron 4000 in Thayd and in Illium
+  # (designed). Their list stays (`stock/1`); the window opens empty, so selling, buyback and repair still work.
+  @closed [65_986, 66_022]
+  # How soon after a purchase the client's own repeat of it comes (`repeated?/1`).
+  @repeat_ms 100
 
   # -- prices (NexusForever ItemInfo, checked against the client's) -----------------
   #
@@ -131,6 +136,16 @@ defmodule BezgelorWorld.Vendor do
       {:ok, item} -> calculated_amount(item)
       :error -> 0
     end
+  end
+
+  @doc """
+  Has the client no buy price for the item: does its row name a currency and ask nothing (`buy_price/1`)? A row that
+  names none counts as the credits of the item's value, 1 copper at least.
+  """
+  @spec unpriced_in_client?(non_neg_integer()) :: boolean()
+  def unpriced_in_client?(item_id) do
+    explicit = explicit_price(item_id, :buy)
+    Enum.any?(explicit, fn {type, _} -> type != 0 end) and Enum.all?(explicit, fn {_, amount} -> amount == 0 end)
   end
 
   @doc "Purchase stack size (Item2 buyFromVendorStackCount)."
@@ -289,10 +304,17 @@ defmodule BezgelorWorld.Vendor do
   # from the cost itself (a currency entry of the amount; WildStar64 `0x14047aba0` for an item id), where a
   # slot of type 0 keeps the row's own. Only the packet carries it: the stock the purchase reads from the
   # session stays without, as `purchase_cost/3` charges a listed extra cost once, not per quantity.
+  #
+  # A good with a price of this vendor (`:costs`, `stock/1`) is sent the same way, with one or two costs.
+  defp packet_item(%{costs: [first | rest]} = item) do
+    item = item |> Map.delete(:costs) |> Map.put(:extra_cost1, first)
+    if rest == [], do: item, else: Map.put(item, :extra_cost2, hd(rest))
+  end
+
   defp packet_item(%{item_id: item_id} = item) do
     with false <- Map.has_key?(item, :extra_cost1),
          {:ok, {currency, amount}} <- Store.designed_vendor_price(item_id),
-         true <- Enum.all?(explicit_price(item_id, :buy), fn {type, amount} -> type == 0 or amount == 0 end) do
+         false <- client_priced?(item_id) do
       Map.put(item, :extra_cost1, %{
         type: @extra_currency,
         quantity: amount,
@@ -303,8 +325,15 @@ defmodule BezgelorWorld.Vendor do
     end
   end
 
-  # Published stock, the table list, or an empty shop for a creature that is in the tables.
+  # An empty shop for a merchant closed for now, else published stock, the table list, or an empty shop for a
+  # creature that is in the tables.
   defp resolve_stock(creature_id) do
+    if creature_id in Application.get_env(:bezgelor_world, :closed_vendors, @closed),
+      do: {:ok, shop([])},
+      else: listed_stock(creature_id)
+  end
+
+  defp listed_stock(creature_id) do
     with :error <- Store.get_entity_vendor(creature_id),
          :error <- stock(creature_id) do
       case Store.get_creature_full(creature_id) do
@@ -326,7 +355,9 @@ defmodule BezgelorWorld.Vendor do
   The page names no categories, so the items carry category 0 and no tabs are sent: the client files
   an item whose group it does not know under "General" (`Vendor:ArrangeGroups`). Index = position on
   the page, 1-based. Price multipliers are 1.0 as for the captured vendor; prices are the client's
-  (`buy_price/1`), not the archived ones.
+  (`buy_price/1`), not the archived ones. Only a good the client gives no buy price, and the page a price in
+  another currency or in items (`retail_costs`), carries that as `:costs`: it is what this vendor sells it for.
+  Two vendors may ask different prices for one good (Renown at one, Elder Gems at the other).
 
   The housing decor of `BezgelorData.DecorSources` may name more: a `:group`, the LocalizedText id of the
   heading it is listed under (the vendor's categories, 1-based, in the order of its goods); a
@@ -353,7 +384,8 @@ defmodule BezgelorWorld.Vendor do
           |> Enum.with_index(1)
           |> Enum.map(fn {item, index} ->
             entry = %{index: index, item_id: item.item_id, category_index: Map.get(category, item[:group], 0)}
-            if id = item[:prerequisite_id], do: Map.put(entry, :prerequisite_id, id), else: entry
+            entry = if id = item[:prerequisite_id], do: Map.put(entry, :prerequisite_id, id), else: entry
+            put_costs(entry, item)
           end)
 
         {:ok, %{shop(entries) | categories: Enum.map(groups, fn {id, i} -> %{index: i, localised_text_id: id} end)}}
@@ -457,6 +489,26 @@ defmodule BezgelorWorld.Vendor do
     end
   end
 
+  # The archived page's price of one unit, as extra costs (`packet_item/1` shows them, `purchase_cost/3` charges
+  # them per quantity). The client's own price always wins.
+  defp put_costs(entry, %{retail_costs: [_ | _] = costs}) do
+    if client_priced?(entry.item_id),
+      do: entry,
+      else: Map.put(entry, :costs, Enum.map(costs, &extra_cost/1))
+  end
+
+  defp put_costs(entry, _item), do: entry
+
+  defp extra_cost(%{currency: id, amount: amount}),
+    do: %{type: @extra_currency, quantity: amount, item_or_currency_id: id}
+
+  defp extra_cost(%{item: id, amount: amount}),
+    do: %{type: @extra_item, quantity: amount, item_or_currency_id: id}
+
+  # A client row may name a currency and ask nothing: that is no price.
+  defp client_priced?(item_id),
+    do: Enum.any?(explicit_price(item_id, :buy), fn {type, amount} -> type != 0 and amount > 0 end)
+
   # -- purchase ----------------------------------------------------------------------
 
   @doc """
@@ -503,6 +555,43 @@ defmodule BezgelorWorld.Vendor do
     end
   end
 
+  @doc """
+  Is this purchase the client's own repeat of the one before it?
+
+  The vendor window buys, then shows the price of the item's row (Vendor.lua, `FinalizeBuy`). For a good without one
+  (`unpriced_in_client?/1`) that fails, so the click that bought it (a right or a double click) is never marked as dealt
+  with, and the client handles it a second time: one click sends two purchases in the same instant. The second one is the
+  same good, though not always the same quantity, as the window has set that back. Seen in a client: two messages for
+  each click, 10 to 25 ms apart with the first purchase's work between them.
+
+  True once for each purchase, within #{@repeat_ms} ms of its end (designed: well under the time between two clicks of a
+  hand). docs/design/designed-values.md, "Inventory and vendors".
+  """
+  @spec repeated?(non_neg_integer()) :: boolean()
+  def repeated?(vendor_index) do
+    s = session()
+
+    case s[:bought] do
+      {^vendor_index, unit, at} ->
+        put_session(Map.delete(s, :bought))
+        item_id = item_at(vendor_index)
+
+        unit == s[:unit] and is_integer(item_id) and unpriced_in_client?(item_id) and
+          System.monotonic_time(:millisecond) - at <= @repeat_ms
+
+      _ ->
+        false
+    end
+  end
+
+  @doc "A purchase request for the good at `vendor_index` was dealt with (`repeated?/1`)."
+  @spec bought(non_neg_integer()) :: :ok
+  def bought(vendor_index) do
+    s = session()
+    put_session(Map.put(s, :bought, {vendor_index, s[:unit], System.monotonic_time(:millisecond)}))
+    :ok
+  end
+
   # The September 11, 2014 update limits these Path Hoard-O-Tron purchases
   # to players who've reached the reward level. Each range is ordered Soldier,
   # Settler, Scientist, Explorer, matching the build 16042 item names.
@@ -527,6 +616,13 @@ defmodule BezgelorWorld.Vendor do
     if Paths.level_for_xp(path, DbPaths.total_xp(character_id, path)) >= minimum,
       do: :ok,
       else: {:error, :path_level_too_low}
+  end
+
+  # This vendor's own price (`stock/1`), per quantity
+  defp purchase_cost(%{costs: costs}, _vendor, qty) do
+    {items, currency} = Enum.split_with(costs, &(&1.type == @extra_item))
+    charge = fn list -> Enum.map(list, &{&1.item_or_currency_id, &1.quantity * qty}) end
+    {charge.(currency), charge.(items)}
   end
 
   defp purchase_cost(entry, vendor, qty) do

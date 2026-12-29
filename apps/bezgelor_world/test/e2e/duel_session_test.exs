@@ -10,7 +10,7 @@ defmodule BezgelorWorld.E2E.DuelSessionTest do
 
   alias BezgelorDb.{Accounts, Characters, Realms, Repo}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
-  alias BezgelorWorld.TestClient
+  alias BezgelorWorld.{BossWire, TestClient}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag :database
@@ -161,7 +161,13 @@ defmodule BezgelorWorld.E2E.DuelSessionTest do
     # Beta is nearly done; Alpha's punch (ClientCastDefaultAttack) would kill.
     :ok = Instance.update_entity(zone, beta, &%{&1 | health: 3})
     a = TestClient.send_packet(a, :client_entity_select, <<beta::little-32>>)
-    a = TestClient.send_packet(a, :client_cast_default_attack, <<1>>)
+
+    # A player deflects one attack in twenty and loses no health to it: Alpha punches again after a deflect.
+    a =
+      BossWire.attack_until_hit(a, alpha, beta, 15_000, fn a, _n ->
+        TestClient.send_packet(a, :client_cast_default_attack, <<1>>)
+      end)
+
     {b, health} = TestClient.expect(b, :server_player_health_update, 15_000)
     assert <<^beta::little-32, 1::little-32, _::binary>> = health
 

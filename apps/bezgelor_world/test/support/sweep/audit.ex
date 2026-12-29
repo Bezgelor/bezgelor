@@ -245,7 +245,9 @@ defmodule BezgelorWorld.Sweep.Audit do
 
   # Activations of an objective count each unit once per player: it needs as many units as its count.
   defp too_few_spawns(o, ids) do
-    places = ids |> Enum.map(&length(Scope.places(&1))) |> Enum.sum()
+    # (A unit can count for several: `ObjectiveRules.pieces/1`.)
+    each = fn id -> if ObjectiveRules.counts_pieces?(o), do: ObjectiveRules.pieces(id), else: 1 end
+    places = ids |> Enum.map(&(length(Scope.places(&1)) * each.(&1))) |> Enum.sum()
 
     if o.count > 1 and places < o.count,
       do: [reason("target_too_few_spawns", "at_risk", "objective #{o.id} needs #{o.count} activations of distinct units, but #{names(ids)} have only #{places} spawn(s)", places: places, labels: ["activate"])],

@@ -169,47 +169,79 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
   describe "cartography" do
     @explore_zone 16
 
-    defp place(mission) do
-      world = PathData.episode(mission.pathEpisodeId).worldId
-      &BezgelorWorld.DayOne.Knowledge.place_in_zone(world, &1)
+    # Where a player can stand in the mission's world: its spawns, as the bot gives them.
+    defp spots(mission), do: ExplorerPlan.spots(PathData.episode(mission.pathEpisodeId).worldId)
+
+    test "1254 (Northern Wilds): each planned spot reveals its hex group of MapZone 1 on the server" do
+      row = mission(1254)
+      groups = BezgelorData.Lore.hex_groups(1)
+
+      assert {:ok, %{map: 1, visits: visits, unplaced: unplaced}} =
+               ExplorerPlan.cartography_plan(row, MapSet.new(), spots(row))
+
+      assert length(visits) + length(unplaced) == map_size(groups)
+      assert visits != []
+
+      for %{group: group, position: position} <- visits do
+        {_, fresh} = BezgelorWorld.Lore.ZoneMap.explore(%{}, 1, position)
+        assert group in fresh, "standing at #{inspect(position)} does not reveal group #{group}"
+      end
     end
 
-    test "1359 (world 1387): all four subzones have a place that reports the subzone" do
-      row = mission(1359)
-      assert BezgelorWorld.Path.Explorer.subzones_needed(row) == 3
-      assert {:ok, visits} = ExplorerPlan.cartography_plan(row, 0, place(row))
-      assert Enum.map(visits, & &1.zone) == BezgelorWorld.Path.Explorer.subzones(row)
+    test "a revealed group is not planned again; a fully revealed map plans nothing" do
+      row = mission(1254)
+      all = BezgelorData.Lore.hex_groups(1) |> Map.keys() |> MapSet.new()
+      [first | _] = Enum.sort(all)
+
+      assert {:ok, %{visits: visits, unplaced: unplaced}} =
+               ExplorerPlan.cartography_plan(row, MapSet.new([first]), spots(row))
+
+      refute first in (Enum.map(visits, & &1.group) ++ unplaced)
+
+      assert {:ok, %{visits: [], unplaced: []}} =
+               ExplorerPlan.cartography_plan(row, all, spots(row))
     end
 
-    test "a subzone whose bit is set is not visited again, and the share still counts it" do
-      row = mission(1359)
-      zones = BezgelorWorld.Path.Explorer.subzones(row)
-      assert {:ok, visits} = ExplorerPlan.cartography_plan(row, 0b0011, place(row))
-      assert Enum.map(visits, & &1.zone) == Enum.drop(zones, 2)
+    test "1674: group 894 of MapZone 27 has no spawn within a hex; its point is on its hex nearest a spawn" do
+      row = mission(1674)
+      assert {:ok, %{map: 27, visits: visits, unplaced: []}} =
+               ExplorerPlan.cartography_plan(row, MapSet.new(), spots(row))
+
+      assert %{position: position} = Enum.find(visits, &(&1.group == 894))
+
+      {_, fresh} = BezgelorWorld.Lore.ZoneMap.explore(%{}, 27, position)
+      assert 894 in fresh
     end
 
-    test "1783 (Galeras) is a gap: the places of its subzones report deeper zones" do
-      row = mission(1783)
-      assert BezgelorWorld.Path.Explorer.subzones_needed(row) == 5
+    test "a hex's centre is in that hex" do
+      for hex <- [{0, 0}, {668, 537}, {665, 538}, {760, 482}, {785, 501}, {1023, 1024}] do
+        {x, z} = ExplorerPlan.hex_centre(hex)
+        assert BezgelorData.Lore.hex_of({x, 0.0, z}) == hex
+      end
+    end
 
-      assert {:error, {:cartography_zones, %{needed: 5, total: 6, reachable: 1, deeper: deeper, none: [2388]}}} =
-               ExplorerPlan.cartography_plan(row, 0, place(row))
+    test "2414 (Halon Ring) is a gap: its map, MapZone 48, has no hex groups" do
+      row = mission(2414)
+      assert {:error, {:no_hex_groups, 48}} =
+               ExplorerPlan.cartography_plan(row, MapSet.new(), spots(row))
 
-      # 121 holds 979, 126 holds 945: what a client standing in them reports.
-      assert {121, 979} in deeper
-      assert {126, 945} in deeper
-
-      text = ExplorerPlan.describe_gap(1783, {:cartography_zones, %{needed: 5, total: 6, reachable: 1, deeper: deeper, none: [2388]}})
+      text = ExplorerPlan.describe_gap(2414, {:no_hex_groups, 48})
       assert text =~ "server gap"
-      assert text =~ "exact WorldZone"
+      assert text =~ "MapZone 48"
     end
 
-    test "how many cartography missions of the data a walk can complete" do
+    test "every other cartography mission of the data has a map with hex groups and spots that reveal some" do
       results =
-        for m <- of_type(@explore_zone), do: {m.id, ExplorerPlan.cartography_plan(m, 0, place(m))}
+        for m <- of_type(@explore_zone),
+            do: {m.id, ExplorerPlan.cartography_plan(m, MapSet.new(), spots(m))}
 
-      assert Enum.any?(results, &match?({_, {:ok, _}}, &1))
-      assert Enum.any?(results, &match?({_, {:error, {:cartography_zones, _}}}, &1))
+      assert [{2414, {:error, {:no_hex_groups, 48}}}] =
+               Enum.filter(results, &match?({_, {:error, _}}, &1))
+
+      for {id, {:ok, plan}} <- results do
+        assert plan.visits != [],
+               "mission #{id}: no spawn of its world stands near any hex group of map #{plan.map}"
+      end
     end
   end
 

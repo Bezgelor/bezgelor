@@ -19,6 +19,9 @@ defmodule BezgelorWorld.Guild.Rules do
   | Recruitment description | 0-200 | printable |
   """
 
+  alias BezgelorWorld.Guild.Types
+  alias BezgelorWorld.Quest.HolidayDailies
+
   @name_range 3..30
   @rank_range 1..16
   @tab_range 1..20
@@ -134,6 +137,22 @@ defmodule BezgelorWorld.Guild.Rules do
   @doc "The date a bank day belongs to (UTC): withdrawals count for it and restart on the next."
   @spec bank_day(DateTime.t()) :: Date.t()
   def bank_day(%DateTime{} = now), do: DateTime.to_date(now)
+
+  @doc """
+  The day earned influence counts for: the server's quest day, from one daily reset
+  (`Quest.QuestLog.next_reset/2`, 10:00 UTC) to the next, named by the date it began.
+  """
+  @spec influence_day(DateTime.t()) :: Date.t()
+  def influence_day(%DateTime{} = now), do: HolidayDailies.day(now)
+
+  @doc """
+  The influence a guild may still earn today: a new day (`influence_day/1`) starts with the whole
+  allowance (`Types.daily_bonus/0`).
+  """
+  @spec influence_left(map(), DateTime.t()) :: non_neg_integer()
+  def influence_left(guild, now) do
+    if guild.bonus_day == influence_day(now), do: guild.bonus_influence, else: Types.daily_bonus()
+  end
 
   @doc """
   Days offline for the roster: 0 when online (the UI tests `fLastOnline == 0`),

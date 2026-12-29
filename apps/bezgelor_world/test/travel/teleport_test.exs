@@ -7,21 +7,27 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   """
   use BezgelorDb.DataCase
 
+  import Ecto.Query, only: [from: 2]
+
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorDb.{Accounts, ActionSets, Characters, Realms}
+  alias BezgelorDb.{Accounts, ActionSets, CharacterBuffs, Characters, Realms}
   alias BezgelorProtocol.{Connection, PacketReader, PacketWriter, Teleport}
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Death, Instances, WorldManager}
   alias BezgelorWorld.Handler.{ClientChatHandler, ClientCheatHandler}
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Social.Friends
-  alias BezgelorWorld.Spell.{Caster, Vital}
+  alias BezgelorWorld.Spell.{CarriedBuffs, Caster, Vital}
   alias BezgelorWorld.TestHelpers
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   # Small real worlds (World table entries without creature spawns).
   @world_a 625
   @world_b 170
+  @flask 52_848
+  # "To the Pain - Cooldown", a persistent buff of 2 minutes.
+  @short 41_138
+  @licence 77_503
   @protogames_academy 3173
   # Palaver Point (Map\MordechaiReturns): no creature spawns, no zone map.
   @palaver_point 3519
@@ -920,23 +926,8 @@ defmodule BezgelorWorld.Travel.TeleportTest do
   end
 
   test "a persistent buff goes to the next world with the time it has left", %{character: character, state: state} do
-    # The Flask of Experience (4 h), with its persistent bit (Spell.CarriedBuffs).
-    flask = 52_848
-    table = :bezgelor_data_spell4_casting
-    before = :ets.lookup(table, flask)
-    :ets.insert(table, {flask, %{ID: flask, propertyFlags: 0x0800_0000}})
-
-    on_exit(fn ->
-      :ets.delete(table, flask)
-      :ets.insert(table, before)
-    end)
-
-    state = log_in(state, character)
-    guid = EntityId.player(character.id)
-    Instance.cast_spell({@world_a, 1}, guid, %{spell4_id: flask, target_id: guid, user_initiated: false})
-    TestHelpers.wait_until(fn -> has_aura?({@world_a, 1}, guid, flask) end)
-    ends = fn zone, guid -> for({_, %{spell4_id: ^flask} = aura} <- live_info(zone, guid).auras, do: aura.expires_at) end
-    [first] = ends.({@world_a, 1}, guid)
+    {state, guid, first} = with_flask(state, character)
+    zone = GenServer.whereis(Instance.via_tuple(@world_a, 1))
 
     target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
     {:ok, original} = InstanceSupervisor.get_or_start_instance(@world_b, 1)
@@ -947,13 +938,272 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     refute original == restarted
     new = EntityId.player(character.id)
     refute new == guid
-    TestHelpers.wait_until(fn -> has_aura?({@world_b, 1}, new, flask) end)
-    assert [second] = ends.({@world_b, 1}, new)
-    assert second == first
+    assert flask_ends({@world_b, 1}, new) == first
 
     assert {:ok, _, state} = Teleport.teleport_to(state, %{target | world_id: @world_a})
     assert enter_world(state).session_data.entity_guid == guid
-    assert ends.({@world_a, 1}, guid) == [first]
+    assert flask_ends({@world_a, 1}, guid) == first
+    assert GenServer.whereis(Instance.via_tuple(@world_a, 1)) == zone
+  end
+
+  test "a persistent buff is on again after a logout, and only once", %{character: character, state: state} do
+    {state, guid, first} = with_flask(state, character)
+    zone = GenServer.whereis(Instance.via_tuple(@world_a, 1))
+    # (so that the write of the logout is needed, not only that of the flask's start)
+    an_hour_passes(guid)
+    out = Connection.leave_world(state, :logout)
+    refute live_info({@world_a, 1}, guid)
+
+    back = log_in(out, character)
+    assert_in_delta flask_ends({@world_a, 1}, EntityId.player(character.id)), first - 3_600_000, 30_000
+    # The zone lived through it: one that crashes on the way out comes back empty, too.
+    assert GenServer.whereis(Instance.via_tuple(@world_a, 1)) == zone
+
+    # Taken off in the game, it does not come back at the next login.
+    Instance.clear_auras({@world_a, 1}, EntityId.player(character.id))
+    assert CharacterBuffs.get(character.id) == []
+    back |> Connection.leave_world(:logout) |> log_in(character)
+    Process.sleep(300)
+    refute has_aura?({@world_a, 1}, EntityId.player(character.id), @flask)
+  end
+
+  test "over a logout the time of a persistent buff stands still, that of a real-time one runs on",
+       %{character: character} do
+    # A house's statue (31164) has the bit for real time, the flask has not.
+    with_bits(%{@flask => 0x0800_0000, 31_164 => 0x1800_0000})
+    now = System.monotonic_time(:millisecond)
+    buffs = for spell <- [@flask, 31_164], do: %{spell4_id: spell, stacks: 1, rows: %{1 => now + 600_000, 2 => nil}}
+    CarriedBuffs.store(character.id, buffs, now)
+    BezgelorDb.WriteBehind.flush(character.id)
+    a_minute_ago = DateTime.add(DateTime.utc_now(), -60, :second)
+    BezgelorDb.Repo.update_all(BezgelorDb.Schema.CharacterBuff, set: [kept_at: a_minute_ago])
+
+    assert [flask, statue] = character.id |> CharacterBuffs.get() |> CarriedBuffs.stored(now)
+    assert flask.rows == %{1 => now + 600_000, 2 => nil}
+    assert_in_delta statue.rows[1], now + 540_000, 30_000
+    assert statue.rows[2] == nil
+  end
+
+  test "a persistent buff is written down as it goes on and every few minutes, for a server that crashes",
+       %{character: character, state: state} do
+    {state, guid, _ends} = with_flask(state, character)
+    # (no logout was needed)
+    assert [%{spell4_id: @flask, rows: rows}] = CharacterBuffs.get(character.id)
+    assert [left] = Map.values(rows)
+    assert_in_delta left, 14_400_000, 2_000
+
+    # An hour later: the periodic save brings the time up to date.
+    an_hour_passes(guid)
+    {:noreply, _} = Connection.handle_info({:save_played, state.session_data.played_token}, state)
+    _ = live_info({@world_a, 1}, guid)
+    assert [%{rows: rows}] = CharacterBuffs.get(character.id)
+    assert_in_delta hd(Map.values(rows)), 10_800_000, 30_000
+  end
+
+  defp an_hour_passes(guid) do
+    :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
+      update_in(zone.player_info[guid].auras, &Map.new(&1, fn {key, aura} -> {key, an_hour_later(aura)} end))
+    end)
+  end
+
+  defp an_hour_later(%{spell4_id: @flask} = aura), do: %{aura | expires_at: aura.expires_at - 3_600_000}
+  defp an_hour_later(aura), do: aura
+
+  test "a persistent buff outlives a logout while a world change loads", %{character: character, state: state} do
+    {state, guid, first} = with_flask(state, character)
+    an_hour_passes(guid)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    Connection.leave_world(state, :logout)
+    now = System.monotonic_time(:millisecond)
+    assert [%{spell4_id: @flask, stacks: 1} = kept] = character.id |> CharacterBuffs.get() |> CarriedBuffs.stored(now)
+    assert [ends] = Map.values(kept.rows)
+    # (with the time it had as they left, not that of the write before)
+    assert_in_delta ends, first - 3_600_000, 30_000
+  end
+
+  test "a login beside the unit of a lost connection takes its buffs, with the time they have now",
+       %{character: character, state: state} do
+    {_lost, guid, first} = with_flask(state, character)
+    put_on(guid, @short)
+    an_hour_passes(guid)
+    log_in(state, character)
+    new = EntityId.player(character.id)
+    TestHelpers.wait_until(fn -> has_aura?({@world_a, 1}, new, @short) end)
+    assert_in_delta flask_ends({@world_a, 1}, new), first - 3_600_000, 1_500
+  end
+
+  test "so does a login in another world, and one after a connection that broke off", %{character: character, state: state} do
+    {_lost, guid, first} = with_flask(state, character)
+    an_hour_passes(guid)
+
+    # The unit of the lost connection stands in the first world, the character is stored in the second.
+    from(c in BezgelorDb.Schema.Character, where: c.id == ^character.id)
+    |> BezgelorDb.Repo.update_all(set: [world_id: @world_b])
+
+    log_in(state, character)
+    new = EntityId.player(character.id)
+    assert_in_delta flask_ends({@world_b, 1}, new), first - 3_600_000, 1_500
+    refute live_info({@world_a, 1}, guid)
+
+    # The zone hears of a connection that ends without a word: the time is written down.
+    zone = :sys.get_state(Instance.via_tuple(@world_b, 1))
+
+    half = fn
+      %{spell4_id: @flask} = aura -> %{aura | expires_at: aura.expires_at - 1_800_000}
+      aura -> aura
+    end
+
+    zone = update_in(zone.player_info[new].auras, &Map.new(&1, fn {key, aura} -> {key, half.(aura)} end))
+    {:noreply, _} = Instance.handle_info({:DOWN, zone.player_info[new].monitor, :process, self(), :killed}, zone)
+    assert [%{rows: rows}] = CharacterBuffs.get(character.id)
+    assert_in_delta hd(Map.values(rows)), 14_400_000 - 5_400_000, 30_000
+  end
+
+  test "buffs that cannot be read stay in the table, and are on again once they can", %{character: character, state: state} do
+    with_bits(%{@flask => 0x0800_0000, @short => 0x0800_0000})
+    row = %{character_id: character.id, spell4_id: @flask, stacks: 1, kept_at: DateTime.utc_now()}
+    kept = fn -> BezgelorDb.Repo.all(from(b in BezgelorDb.Schema.CharacterBuff, select: {b.spell4_id, b.rows})) end
+    # (a row's id is a number: reading this one raises)
+    BezgelorDb.Repo.insert_all(BezgelorDb.Schema.CharacterBuff, [Map.put(row, :rows, %{"x" => 14_000_000})])
+
+    state = quiet(fn -> log_in(state, character) end)
+    guid = EntityId.player(character.id)
+    refute has_aura?({@world_a, 1}, guid, @flask)
+    # A class ability's buff: written as the player leaves, in place of all others.
+    put_on(guid, @short)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    BezgelorDb.WriteBehind.flush(character.id)
+    assert kept.() == [{@flask, %{"x" => 14_000_000}}]
+
+    # The next entry reads them, and the other one is still on.
+    BezgelorDb.Repo.update_all(BezgelorDb.Schema.CharacterBuff, set: [rows: %{"125147" => 14_000_000}])
+    enter_world(state)
+    new = EntityId.player(character.id)
+    TestHelpers.wait_until(fn -> has_aura?({@world_b, 1}, new, @flask) and has_aura?({@world_b, 1}, new, @short) end)
+    BezgelorDb.WriteBehind.flush(character.id)
+    assert [{@flask, %{"125147" => _}}] = kept.()
+  end
+
+  test "buffs a stopped zone cannot hand over come from the table", %{character: character, state: state} do
+    {state, _guid, first} = with_flask(state, character)
+    assert [_] = CharacterBuffs.get(character.id)
+    assert :ok = InstanceSupervisor.stop_instance(@world_a, 1)
+    target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+    assert {:ok, _, state} = Teleport.teleport_to(state, target)
+    enter_world(state)
+    assert_in_delta flask_ends({@world_b, 1}, EntityId.player(character.id)), first, 30_000
+  end
+
+  test "a buff in its last second does not come back from an older write", %{character: character, state: state} do
+    for leave <- [:logout, :travel] do
+      {state, guid, _ends} = with_flask(state, character)
+
+      :sys.replace_state(Instance.via_tuple(@world_a, 1), fn zone ->
+        ending = &if(&1.spell4_id == @flask, do: %{&1 | expires_at: System.monotonic_time(:millisecond) + 900}, else: &1)
+        update_in(zone.player_info[guid].auras, &Map.new(&1, fn {key, aura} -> {key, ending.(aura)} end))
+      end)
+
+      target = %{world_id: @world_b, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}, source: :ship}
+
+      if leave == :travel,
+        do: assert({:ok, _, _} = Teleport.teleport_to(state, target)),
+        else: Connection.leave_world(state, :logout)
+
+      assert CharacterBuffs.get(character.id) == []
+    end
+  end
+
+  test "a logout without a persistent buff leaves the table alone", %{character: character, state: state} do
+    state = log_in(state, character)
+    kept = [%{spell4_id: @flask, stacks: 1, rows: %{125_147 => 600_000}}]
+    CharacterBuffs.put(character.id, kept)
+    Connection.leave_world(state, :logout)
+    assert [%{spell4_id: @flask}] = CharacterBuffs.get(character.id)
+  end
+
+  test "a player who leaves as soon as the buffs they came with are on keeps them", %{character: character, state: state} do
+    {_state, guid, _ends} = with_flask(state, character)
+    now = System.monotonic_time(:millisecond)
+    rows = fn ms -> %{125_147 => now + ms} end
+    carried = [%{spell4_id: @flask, stacks: 1, rows: rows.(14_000_000)}, %{spell4_id: @short, stacks: 1, rows: %{92_095 => now + 100_000}}]
+
+    # The zone's own steps, on its state, with nothing in between.
+    zone = :sys.get_state(Instance.via_tuple(@world_a, 1))
+    zone = put_in(zone.player_info[guid].auras, %{})
+    {:noreply, zone} = Instance.handle_info({:carried_buffs, guid, zone.player_info[guid].monitor, carried}, zone)
+    assert {:reply, {:ok, _, _}, _} = Instance.handle_call({:leave_status, guid}, {self(), make_ref()}, zone)
+    # (the time that came, not that of the flask's start before)
+    # (Two that go on in the same millisecond have no order of their own.)
+    assert [%{spell4_id: @short, rows: %{92_095 => short}}, %{spell4_id: @flask, rows: %{125_147 => left}}] =
+             Enum.sort_by(CharacterBuffs.get(character.id), & &1.spell4_id)
+
+    assert_in_delta left, 14_000_000, 30_000
+    assert_in_delta short, 100_000, 30_000
+  end
+
+  test "a buff that came with the player and did not go on is out of the table a second later",
+       %{character: character, state: state} do
+    {_state, guid, _ends} = with_flask(state, character)
+    zone = :sys.get_state(Instance.via_tuple(@world_a, 1))
+    zone = put_in(zone.player_info[guid].auras, %{})
+    visit = zone.player_info[guid].monitor
+    ends = System.monotonic_time(:millisecond) + 14_000_000
+    # A row the spell does not have: nothing of it goes on, as if it were refused here.
+    carried = [%{spell4_id: @flask, stacks: 1, rows: %{999_999 => ends}}]
+    {:noreply, zone} = Instance.handle_info({:carried_buffs, guid, visit, carried}, zone)
+
+    assert zone.player_info[guid].auras == %{}
+    assert_receive {:carried_buffs_on, ^guid, ^visit} = message, 5_000
+    {:noreply, _} = Instance.handle_info({:carried_buffs_on, guid, make_ref()}, zone)
+    assert [%{spell4_id: @flask}] = CharacterBuffs.get(character.id)
+    {:noreply, _} = Instance.handle_info(message, zone)
+    assert CharacterBuffs.get(character.id) == []
+  end
+
+  test "a mount licence outlasts a death", %{character: character, state: state} do
+    {_state, guid, _ends} = with_flask(state, character)
+    put_on(guid, @licence)
+    put_on(guid, @short)
+    assert {:ok, :killed} = Instance.death_admin({@world_a, 1}, guid, :kill)
+    assert has_aura?({@world_a, 1}, guid, @licence)
+    refute has_aura?({@world_a, 1}, guid, @short)
+    assert @licence in Enum.map(CharacterBuffs.get(character.id), & &1.spell4_id)
+  end
+
+  defp put_on(guid, spell) do
+    Instance.cast_spell({@world_a, 1}, guid, %{spell4_id: spell, target_id: guid, user_initiated: false})
+    TestHelpers.wait_until(fn -> has_aura?({@world_a, 1}, guid, spell) end)
+  end
+
+  # Logged in, with the Flask of Experience (4 h) on; its persistent bit is put into the casting table (Spell.CarriedBuffs).
+  defp with_flask(state, character) do
+    with_bits(%{@flask => 0x0800_0000, @short => 0x0800_0000})
+    state = log_in(state, character)
+    guid = EntityId.player(character.id)
+    put_on(guid, @flask)
+    {state, guid, flask_ends({@world_a, 1}, guid)}
+  end
+
+  defp with_bits(flags) do
+    table = :bezgelor_data_spell4_casting
+
+    for {spell, bits} <- flags do
+      before = :ets.lookup(table, spell)
+      :ets.insert(table, {spell, %{ID: spell, propertyFlags: bits}})
+
+      on_exit(fn ->
+        :ets.delete(table, spell)
+        :ets.insert(table, before)
+      end)
+    end
+  end
+
+  defp flask_ends(zone, guid) do
+    TestHelpers.wait_until(fn -> has_aura?(zone, guid, @flask) end)
+    [ends] = for {_, %{spell4_id: @flask} = aura} <- live_info(zone, guid).auras, do: aura.expires_at
+    ends
   end
 
   test "a logout during a world change leaves nothing of it for the next character",

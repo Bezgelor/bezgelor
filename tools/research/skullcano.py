@@ -105,9 +105,8 @@ LEVEL = nv(35, 50)
 HOSTILE = 691          # Creature2 faction of the invisible hazard casters of Kel Voreth (hostile to players)
 HAZARD = 56572         # "Suppression Field" invisible unit: a caster that stands where a telegraph must be
 
-# Damage scale on normal 0.08: the same finding as Stormtalon's Lair and Kel Voreth (GitHub #169: the
-# client's CreatureLevel x Group Prime damage kills a level-appropriate group within seconds), veteran untuned.
-DAMAGE_SCALE_NORMAL = 0.08
+# Damage scale 1.0, the retail formula unscaled (the former 0.08 on normal was a stopgap for the bot simulator, GitHub #169).
+DAMAGE_SCALE_NORMAL = 1.0
 # Health: no tuning, so the server's creature formula applies (BezgelorWorld.CreatureProperties: BaseHealth' +
 # 14 x Stamina', the final build's tables; docs/design/semantic-registry.md). At level 35 it gives the wiki's
 # launch numbers ([WF] boss pages) for Thunderfoot (355,709 / 355,700), Octog (327,049 / 327,000) and Mordechai
@@ -120,7 +119,7 @@ def tuning(key=None, health=None):
 
 TUNING_BASIS = ('health: the server\'s creature formula on both difficulties (the final build\'s tables, BaseHealth\' + 14 x Stamina\'; '
                 'it gives the ' + WF + ' boss pages\' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole\'s veteran pages (Drop 5) '
-                'are an older era); damage scale 0.08 on normal (GitHub #169), veteran untuned')
+                'are an older era); damage scale 1.0, the retail formula unscaled (the former 0.08 on normal was a bot-simulator stopgap, GitHub #169)')
 
 
 # --------------------------------------------------------------------------------------
@@ -246,7 +245,7 @@ def thunderfoot_script():
     mushroom_more = [{'spawn': 33071, 'count': 1, 'radius': 18.0, 'tag': 'mushrooms', 'faction': 856, 'level': LEVEL}]
     spores = [{'spawn': nv(33079, 59974), 'count': 2, 'radius': 14.0, 'tag': 'spores', 'faction': 242, 'level': LEVEL}]
     moodies = [{'spawn': 33172, 'at': MOODIE_POINTS, 'tag': 'moodies', 'faction': 868, 'level': LEVEL}]
-    doomcallers = [{'spawn': nv(33084, 33140), 'at': DOOMCALLER_POINTS, 'tag': 'doomcallers', 'faction': 868, 'level': LEVEL}]
+    doomcallers = [{'spawn': nv(33084, 33140), 'at': DOOMCALLER_POINTS, 'tag': 'doomcallers', 'faction': 868, 'level': LEVEL, 'experience': 2}]
     despawn = [{'despawn': t} for t in ('mushrooms', 'spores', 'moodies', 'doomcallers')]
     return {
         'module': 'Skullcano.Thunderfoot',

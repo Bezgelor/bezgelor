@@ -146,7 +146,7 @@ defmodule BezgelorWorld.Spell.CarriedBuffsTest do
     {new, spell_state}
   end
 
-  test "of/3: the timed buffs of persistent spells, once per cast, with their rows' ends" do
+  test "of/2: the timed buffs of persistent spells, once per cast, with their rows' ends" do
     base = %{
       spell4_id: @station,
       effect_id: 1,
@@ -170,8 +170,6 @@ defmodule BezgelorWorld.Spell.CarriedBuffsTest do
 
     assert [%{spell4_id: @station, stacks: 3, rows: %{1 => 60_000, 2 => 90_000}} = carried] =
              CarriedBuffs.of(auras, 100)
-
-    assert CarriedBuffs.of(auras, 100, [@station]) == []
 
     # Of what lasts until removed only what a player wears goes along.
     worn = %{0 => %{base | spell4_id: @toy, expires_at: nil}}
@@ -382,19 +380,16 @@ defmodule BezgelorWorld.Spell.CarriedBuffsTest do
     assert [2, 2] = for(%{spell4_id: @stacking} = aura <- auras(to, new), do: aura.stacks)
   end
 
-  test "a mount licence's buff is left to what puts it back", %{id: id} do
-    from = start_zone([])
+  test "a mount licence's buff goes along with data that lacks its bit, and unlocks nothing again",
+       %{id: id} do
+    :ets.delete(@table, @licence)
+    {from, to} = {start_zone([]), start_zone([])}
     guid = arrive(from, id)
-    buffed(from, guid, @flask)
-
-    change_auras(
-      from,
-      guid,
-      &if(&1.spell4_id == @flask, do: %{&1 | spell4_id: @licence}, else: &1)
-    )
-
-    assert {:ok, _, %{carried_buffs: []}, _} =
-             Instance.transfer_out(from, guid, :with_spec, false)
+    buffed(from, guid, @licence)
+    {new, %{carried_buffs: [%{spell4_id: @licence, rows: rows}]}} = travel(from, to, id, guid)
+    # (its Fluff row, not the UnlockMount)
+    assert Map.keys(rows) == [202_577]
+    assert eventually(fn -> aura(to, new, @licence) end, 3_000)
   end
 
   test "a buff won in the client's minigame goes on without another", %{id: id} do
@@ -490,6 +485,26 @@ defmodule BezgelorWorld.Spell.CarriedBuffsTest do
     refute capture_log(&CarriedBuffs.check_data/0) =~ "Extract the client's tables again"
     :ets.delete(@table, @flask)
     assert capture_log(&CarriedBuffs.check_data/0) =~ "Extract the client's tables again"
+  end
+
+  test "written down in the game are the long ones, not a class ability's" do
+    aura = %{
+      spell4_id: @flask,
+      effect_id: 1,
+      cast_key: {5, 9},
+      expires_at: 400_000,
+      duration: 300_000,
+      stacks: 1
+    }
+
+    assert CarriedBuffs.lasting?(aura)
+    refute CarriedBuffs.lasting?(%{aura | spell4_id: @mirage, duration: 30_000})
+    refute CarriedBuffs.lasting?(%{aura | spell4_id: 1})
+    assert CarriedBuffs.lasting?(%{aura | spell4_id: @toy, duration: 0, expires_at: nil})
+    refute CarriedBuffs.lasting?(%{aura | duration: 0, expires_at: nil})
+    auras = %{1 => aura, 2 => %{aura | spell4_id: @mirage, duration: 30_000, cast_key: {5, 10}}}
+    assert [%{spell4_id: @flask}] = CarriedBuffs.lasting(auras, 0)
+    assert [_, _] = CarriedBuffs.of(auras, 0)
   end
 
   test "rows/2: a carried cast's own rows without delay and conditions, any other cast's as they are" do

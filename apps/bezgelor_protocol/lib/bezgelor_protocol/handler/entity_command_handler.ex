@@ -50,6 +50,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   @compile {:no_warn_undefined,
             [BezgelorWorld.VisibilityBroadcaster, BezgelorWorld.Zone.Instance]}
 
+  alias BezgelorCore.{EntityClock, MoverClock}
   alias BezgelorProtocol.Falling
   alias BezgelorProtocol.Handler.MovementHandler
   alias BezgelorProtocol.MovementCheck
@@ -95,6 +96,8 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
           )
         end
 
+        state = measure_clock(state, packet)
+
         # On a lift the client's positions are relative to it: the server works with the
         # zone's (the others are sent what the client sent).
         {state, packet, ridden?} = on_platform(packet, Falling.note(state, packet))
@@ -133,12 +136,66 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
 
     case state.session_data[:platform] do
       {unit, :lift} ->
-        world = relative_to_world(packet, unit, state)
-        # A ride: a relative position the platform turned into the zone's, of a player who got on beside it.
-        {state, world, world != packet and match?({^unit, true}, state.session_data[:riding])}
+        case relative_to_world(packet, unit, state) do
+          :gone ->
+            off_gone_platform(packet, unit, state)
+
+          world ->
+            # (the zone turned the position: the platform is there)
+            state = if world != packet, do: forget_gone(state), else: state
+            # A ride: a relative position the platform turned into the zone's, of a player who got on beside it.
+            {state, world, world != packet and match?({^unit, true}, state.session_data[:riding])}
+        end
+
+      # A platform that went before the client landed on it: the zone did not know it when the client named it.
+      {unit, :other} ->
+        if off_the_map?(packet, state),
+          do: off_gone_platform(packet, unit, state),
+          else: {state, packet, false}
 
       _ ->
         {state, packet, false}
+    end
+  end
+
+  # The platform the client named has left the zone (the Secret Stepstones, 30 s after a use), and the client has not
+  # been told yet: its position is still relative to it. Taken as the zone's it would put the player at the map's
+  # origin, so the server keeps the last place until the client steps off, for `@gone_ms` at most.
+  @gone_ms 2_000
+  # How near a platform a player gets on it (`note_ride/3`).
+  @boarding_m 40.0
+
+  # A movement packet longer than this is not relayed. The longest one seen from a client is 334 bytes
+  # (docs/design/designed-values.md, "Movement: the clock of a relayed player").
+  @longest_relayed_bytes 8_192
+
+  defp off_gone_platform(packet, unit, state) do
+    now = System.monotonic_time(:millisecond)
+
+    since =
+      case state.session_data[:platform_gone] do
+        {^unit, since} -> since
+        _ -> now
+      end
+
+    state = put_in(state, [Access.key(:session_data), :platform_gone], {unit, since})
+
+    if now - since <= @gone_ms,
+      do: {state, %{packet | commands: Enum.reject(packet.commands, &match?({:set_position, _}, &1))}, false},
+      else: {state, packet, false}
+  end
+
+  defp forget_gone(state), do: %{state | session_data: Map.delete(state.session_data, :platform_gone)}
+
+  # Is the position small enough to be relative to a platform, and too far from the player's last place to be one of the
+  # zone's? The connection's place follows every move the server makes itself (`MovementCheck`).
+  defp off_the_map?(packet, state) do
+    with {x, y, z} = position <- ClientEntityCommand.position(packet),
+         true <- relative?(position),
+         %{position: {px, py, pz}} <- state.session_data[:entity] do
+      :math.sqrt((x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2) > @boarding_m
+    else
+      _ -> false
     end
   end
 
@@ -155,7 +212,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
         true -> {unit, :other}
       end
 
-    state = note_ride(state, zone, kind)
+    state = note_ride(if(unit == 0, do: forget_gone(state), else: state), zone, kind)
 
     guid = state.session_data[:entity_guid]
     if zone != nil and guid != nil, do: ZoneInstance.player_platform(zone, guid, unit)
@@ -168,8 +225,6 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   # position the server holds is within `@boarding_m` of it), and stepping off is free, as after any
   # change of what moves the player: the server's last position may be where a rider who stood still
   # got on.
-  @boarding_m 40.0
-
   defp note_ride(state, zone, {unit, :lift}) do
     cond do
       match?({^unit, true}, state.session_data[:riding]) -> state
@@ -197,15 +252,18 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   # above its origin); a larger one is the world's (a teleport the client did not reset its platform for), and
   # ends the ride as far as the server is concerned.
   defp relative_to_world(packet, unit, state) do
-    with {x, y, z} = relative when abs(x) < 30 and abs(y) < 40 and abs(z) < 30 <-
-           ClientEntityCommand.position(packet),
+    with {_, _, _} = relative <- ClientEntityCommand.position(packet),
+         true <- relative?(relative),
          zone when zone != nil <- zone_of(state),
          {:ok, world} <- ZoneInstance.platform_to_world(zone, unit, relative) do
       %{packet | commands: Enum.map(packet.commands, &world_command(&1, world))}
     else
+      :error -> :gone
       _ -> packet
     end
   end
+
+  defp relative?({x, y, z}), do: abs(x) < 30 and abs(y) < 40 and abs(z) < 30
 
   defp world_command({:set_position, _}, world), do: {:set_position, world}
   defp world_command(command, _world), do: command
@@ -298,7 +356,15 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
     put_in(state, [Access.key(:session_data), :turn_seen], true)
   end
 
-  # Relay player movement to other players in the same zone.
+  # How far the client's clock is from the entity clock, measured with every movement packet
+  # (`BezgelorCore.MoverClock`): the relay puts the packet's times on the entity clock with it.
+  defp measure_clock(state, packet) do
+    clock = MoverClock.measure(state.session_data[:mover_clock], packet.time, EntityClock.now())
+    put_in(state, [Access.key(:session_data), :mover_clock], clock)
+  end
+
+  # Relay player movement to other players in the same zone. A packet with a command the client's own
+  # reader does not know is not relayed: the other clients would fail the whole message.
   defp broadcast_movement(packet, payload, state) do
     entity_guid = state.session_data[:entity_guid]
     # A dead player moves its ghost.
@@ -307,8 +373,10 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
     world_id = state.session_data[:world_id]
     instance_id = state.session_data[:instance_id] || 1
 
-    if entity_guid && world_id && packet.command_count in 1..31 do
-      movement_packet = build_server_entity_command(moved_guid, packet, payload)
+    if entity_guid && world_id && packet.complete && packet.command_count in 1..31 &&
+         byte_size(payload) <= @longest_relayed_bytes do
+      movement_packet =
+        build_server_entity_command(moved_guid, packet, payload, state.session_data.mover_clock)
 
       VisibilityBroadcaster.broadcast_player_movement(
         entity_guid,
@@ -320,22 +388,23 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   end
 
   # ServerEntityCommand: Guid u32, Time u32, TimeReset bit, ServerControlled bit,
-  # CommandCount 5 bits, then commands. The client's commands start at byte 8 of
-  # its payload (after Time u32 + CommandCount u32) and use the same command
-  # encoding, so they're appended verbatim - continuing at bit 71, with no
-  # padding (NexusForever never aligns). Trailing pad bits from the client's last
-  # byte land after the final command and are ignored.
+  # CommandCount 5 bits, then commands. The client's commands use the same encoding, so they are
+  # appended as they are - continuing at bit 71, with no padding (NexusForever never
+  # aligns) - but for their times. Those, and the packet's, are on the mover's own clock and go on the entity
+  # clock, the one the unit was created with: a client that is sent both for one unit drops the
+  # mover's (`BezgelorCore.MoverClock`).
   @doc false
-  def build_server_entity_command(entity_guid, packet, payload) do
-    commands_data = binary_part(payload, 8, byte_size(payload) - 8)
+  def build_server_entity_command(entity_guid, packet, payload, %MoverClock{} = clock) do
+    to_time = &MoverClock.to_entity_time(clock, &1)
+    {commands, bits} = ClientEntityCommand.relayed_commands(packet, payload, to_time)
 
     PacketWriter.new()
     |> PacketWriter.write_uint32(entity_guid)
-    |> PacketWriter.write_uint32(packet.time)
+    |> PacketWriter.write_uint32(to_time.(packet.time))
     |> PacketWriter.write_bits(0, 1)
     |> PacketWriter.write_bits(0, 1)
     |> PacketWriter.write_bits(packet.command_count, 5)
-    |> PacketWriter.write_bytes(commands_data)
+    |> PacketWriter.write_bits(commands, bits)
     |> PacketWriter.flush_bits()
     |> PacketWriter.to_binary()
   end

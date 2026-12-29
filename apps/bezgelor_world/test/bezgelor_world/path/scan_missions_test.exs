@@ -129,9 +129,9 @@ defmodule BezgelorWorld.Path.ScanMissionsTest do
           not scan_all(here, row, Missions.new(row)).completed,
           do: id
 
-    # 3119's Project: Mutt stands outside its episode; the console puzzle of 3122 is not in the world. (The Air creatures of
-    # 3168 stand in their chamber since "Braving the Elements", 9016, has every kind.)
-    assert Enum.sort(short) == [3119, 3122]
+    # The console puzzle of 3122 is not in the world. (The Air creatures of 3168 stand in their chamber since "Braving the
+    # Elements", 9016, has every kind.)
+    assert Enum.sort(short) == [3122]
   end
 
   # Twice over the units: one can wait for others (the panel of 3242).

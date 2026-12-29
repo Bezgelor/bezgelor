@@ -38,14 +38,24 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
   `hold_to_continue_casting?/1`): the zone repeats it until the release
   (`Zone.Instance`, `:held_cast`).
 
-  A ClientCastSpell is always a press: the client sends it only from its cast
-  function (0x14039a040, the one call of the 0x009A pack), never for a key coming
-  up. There its ButtonPressed is set when the cvar spell.useButtonDownForAbilities
-  (default on) is off or an action bar button is down (+0x6364, set by the button's
-  press, 0x1405c9900), and clear otherwise: the mount key binding's cast is sent
-  with it clear. Such a press goes to the zone as `released`, which casts it unless
-  a ChargeRelease spell of it is charging or it is the mount key's toggle
-  (`Zone.Instance`).
+  A ClientCastSpell comes from the client's cast function (0x14039a040, the one call
+  of the 0x009A pack), whose ButtonPressed is set when the cvar
+  spell.useButtonDownForAbilities (default on) is off or an action bar button is down
+  (+0x6364, set by the button's press, 0x1405c9900), and clear otherwise: the mount key
+  binding's cast is sent with it clear. Such a press goes to the zone as `released`,
+  which casts it unless a ChargeRelease spell of it is charging or it is the mount
+  key's toggle (`Zone.Instance`).
+
+  With "Hold down a key to continuously cast an ability" off, the client also sends it
+  to fire a charging ChargeRelease spell (Charged Shot), and that packet looks like the
+  one that started the charge: ButtonPressed is set in both, for +0x6364 is cleared only
+  after the button's release was handled. Which presses it sends depends on "press and
+  hold a key rather than double-tapping" (casting flag 0x8), so the request says how the
+  key works (`charge_key`), and `BezgelorWorld.Spell.Caster` tells the two apart:
+
+    * `:hold` (on): one packet as the key goes down (0x1403bdb90), one as it comes up
+      (0x1403be120);
+    * `:toggle` (off): one packet per tap, as the key comes up (0x1403bd6d0).
   """
 
   @behaviour BezgelorProtocol.Handler
@@ -168,6 +178,12 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
         confirm_cast: confirm_cast?(cast)
       }
 
+      # Which of a charge's two ClientCastSpells this is, the zone tells by how its key works.
+      request =
+        if cast.client_cast_id > 0,
+          do: Map.put(request, :charge_key, charge_key(session)),
+          else: request
+
       request =
         case cast do
           %{ground_position: position} -> Map.put(request, :ground_position, position)
@@ -220,6 +236,11 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
   # client sends no release for a held key.
   def keeps_held_keys?(session),
     do: casting_flag?(session, @hold_to_continue_casting) and casting_flag?(session, @button_down_for_abilities)
+
+  @doc false
+  # How the key of a ChargeRelease ability works when it is sent as ClientCastSpell.
+  def charge_key(session),
+    do: if(casting_flag?(session, @button_down_for_abilities), do: :hold, else: :toggle)
 
   defp casting_flag?(session, flag) do
     case get_in(session, [:options, 0]) do

@@ -75,7 +75,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     * Barrage (Spell4Base 34051, the Artillerybot's button; tiers 51365, 56267-56274): its tooltip
       (465895) deals `$(eff=71574.input0pct)` damage to `$(spell=34589.aoeTc)` foes every
       `$(spell=49502.channelPulseMS)`s: 49502 is the channel the bot casts for its command. That is
-      cast at the unit Barrage took, as Blitz's.
+      cast at the unit Barrage took, as Blitz's. The hits 34589 and 35548 are spells for a point (Spell4TargetMechanics
+      19) and name the invisible unit for field spells 16623 (creature2IdPositionalAoe). So the bot channels at that
+      unit, placed where its target stands as the channel begins (`field_hit/1`): the area stays there.
 
     * Strobe (Spell4Base 47569, the Diminisherbot's button; tiers 70593, 70673-70680): its command has the
       bot cast "Strobe - Proxy Move" (47570), whose proxy "Strobe - Move" (47622) takes it to the target, and
@@ -133,6 +135,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       with its press (`on_start/1`) and taken off when the channel ends, however it ends
       (`while_channeling/1`): the row's 5 s outlast the 2 s channel of Tier 8 and any interrupted one.
       Its own caster persistence is not asked (`while_channeling?/1`).
+
+    * Whirlwind's Swiftness (Spell4Base 19778, Warrior, every tier; issue 2911): its tooltips (texts
+      251682, 452850 to 452860) promise the one of 79695 for as long as it channels. 79695,
+      "Warrior - Whirlwind - Swiftness", has one row, 25% movement speed for 3 s, and no row casts
+      it. Nor does one cast "Remove Swiftness" (79696), which force-removes it. It goes on and off as
+      Meditate's does: the row's 3 s outlast the 2.5 s channel.
 
     * Regenerative Pulse (Spell4Base 23959, surged 31034, Spellslinger, issue 2911) from Tier 4 and
       at Tier 8. Text 506197: "Cooldown is only triggered if `$(spell=39646)` is cast a second time
@@ -375,6 +383,21 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def after_move(spell4),
     do: Map.get(@after_move, Map.get(spell4, :id), []) ++ same_tier(@after_move_channel, spell4)
 
+  # Barrage's channel -> the hit whose positional unit it is cast at (see the moduledoc).
+  @field_channels %{32_710 => 20_559}
+
+  @doc "The Spell4, of its tier, whose positional unit a bot's channel is cast at, or nil: its area stays on the ground."
+  @spec field_hit(non_neg_integer()) :: map() | nil
+  def field_hit(spell4_id) do
+    with {:ok, channel} <- Store.get(:spells, spell4_id),
+         [hit] <- same_tier(@field_channels, channel),
+         {:ok, spell4} <- Store.get(:spells, hit) do
+      spell4
+    else
+      _ -> nil
+    end
+  end
+
   @doc "Is what a Spell4Base's cast casts when it finishes (`on_finish/1`) cast at the unit it took?"
   @spec aimed_command?(map()) :: boolean()
   def aimed_command?(spell4), do: Map.get(spell4, :base_spell_id) in @aimed_commands
@@ -545,6 +568,8 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     21_677 => [{5, 77_226}],
     # Meditate: 55281 (damage taken halved while it channels, `while_channeling/1`).
     19_028 => [{5, 55_281}],
+    # The Warrior's Whirlwind, every tier: 79695 (+25% movement speed while it channels, `while_channeling/1`).
+    19_778 => [{1, 79_695}],
     # The Medic's Crisis Wave (GitHub #2588): 41385 (a Multi-Heal of the wave casts 83461, +1 Actuator).
     25_579 => [{5, 41_385}],
     # The Medic's Collider: 79737 (a hit casts 79729, a stack of Residual Energy; two build an Actuator).
@@ -556,7 +581,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   }
 
   # Those that last only while the ability channels (their tooltips say "while channeling").
-  @while_channeling [55_281, 79_268, 42_872]
+  @while_channeling [55_281, 79_268, 42_872, 79_695]
 
   # A channel (Spell4) => the one of those its hits give (`on_hit/1`), not its press: Tier 8 Frenzy's
   # Defense.
@@ -586,8 +611,8 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   Multiphase ability, Arcane Missiles: as its first phase runs): the passives of the
   Spellslinger's Arcane Missiles, Rapid Fire and True Shot at Tier 4 and Tier 8, each a spell
   with a Proc row for the ability's own damage, that of the Medic's Collider at Tier 4 (79737,
-  "Medic - Collider - T4 - Residual Energy"; tooltip text 575288), and the damage reduction of the
-  Esper's Meditate at Tier 4. No client row casts them. `root` is the spell of
+  "Medic - Collider - T4 - Residual Energy"; tooltip text 575288), the damage reduction of the
+  Esper's Meditate at Tier 4 and the Swiftness of the Warrior's Whirlwind at every tier. No client row casts them. `root` is the spell of
   the ability's first press, which carries the tier: a later tap (Rapid Fire, True Shot) is a
   spell of its own whose tier index is not the ability's.
 

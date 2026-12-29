@@ -28,7 +28,7 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
   } do
     html = conn |> get("/community/docs/instance-testing") |> html_response(200)
     assert html =~ "<table"
-    assert html =~ "Nobody on the project has timed footage"
+    assert html =~ "None of these kill times was measured from footage"
     assert html =~ "Blade-Wind the Invoker"
   end
 
@@ -41,7 +41,7 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
     assert html =~ "Northern Wilds"
     assert html =~ "Creature health and level"
     assert html =~ ~s(href="/community/docs/instance-testing")
-    assert html =~ "https://github.com/jrimmer/bezgelor/issues/"
+    assert html =~ "https://github.com/Bezgelor/bezgelor/issues/"
 
     assert conn |> get("/community/docs") |> html_response(200) =~ "/community/docs/fidelity-map"
 
@@ -346,7 +346,7 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
              "",
              []
            ) ==
-             "https://github.com/jrimmer/bezgelor/blob/main/docs/design/provenance.md"
+             "https://github.com/Bezgelor/bezgelor/blob/main/docs/design/provenance.md"
 
     assert BezgelorPortalWeb.CommunityDocs.Markdown.rewrite_href("test-reports/", "", []) ==
              "/community/docs/test-reports"
@@ -376,7 +376,7 @@ defmodule BezgelorPortalWeb.DocsControllerTest do
         ] do
       html = conn |> get(path) |> html_response(200)
 
-      refute html =~ ~r{github\.com/jrimmer/bezgelor/blob/main/(download|downloads|help)/},
+      refute html =~ ~r{github\.com/Bezgelor/bezgelor/blob/main/(download|downloads|help)/},
              "#{path} sends a site link to the repository"
     end
 

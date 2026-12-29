@@ -91,11 +91,11 @@ defmodule BezgelorPortalWeb.DiscordLinksTest do
 
       community = conn |> get("/community") |> html_response(200)
       refute community =~ ~s(id="chat")
-      assert community =~ "github.com/jrimmer/bezgelor"
+      assert community =~ "github.com/Bezgelor/bezgelor"
 
       footer_support = conn |> get("/") |> html_response(200)
       assert footer_support =~ "/c bug"
-      assert footer_support =~ "github.com/jrimmer/bezgelor/issues"
+      assert footer_support =~ "github.com/Bezgelor/bezgelor/issues"
     end
   end
 end

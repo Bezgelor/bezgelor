@@ -7,7 +7,7 @@ oracle_exclude = if BezgelorProtocol.ClientOracle.available?(), do: [], else: [:
 
 # The day-one run (test/e2e/day_one_test.exs) plays characters for tens of
 # minutes: only with `--include day_one`.
-oracle_exclude = [:day_one, :audit, :sweep, :slow, :culling_divergence | oracle_exclude]
+oracle_exclude = [:day_one, :audit, :sweep, :slow | oracle_exclude]
 
 # Quest logs, experience and currency of players in zone instances are kept in
 # memory (no database in these tests).

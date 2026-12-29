@@ -83,7 +83,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     MentalBoon,
     Prerequisite,
     SupportEffects,
-    Transfusion
+    Transfusion,
+    Unit
   }
 
   # Units are searched this far beyond the constraints' range (hit radii).
@@ -95,6 +96,10 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @random 3
   @lowest_absolute_health 4
   @missing_most_health 5
+
+  # Snow Man's Land: "Snow Ball Barrage", and "Snow Fort", which gives its bar.
+  @snowball 84_032
+  @snow_fort 84_037
 
   # Spell4Effects targetFlags.
   @target_primary 0x02
@@ -133,6 +138,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # of Creature2 ids (type 1), of Faction2 ids (type 3) or of other groups (type 11).
   #   * Plushie Cannon 31757 ("Drop Protostar advertisement plushies on the Ascendancy", base 18088):
   #     group 2329, the Ascendancy factions; its ally mechanic would leave them out.
+  #   * The Covert-A-Tron Detection Device 28343 (base 14825): group 2266, the hidden units of "Bug Sweep" (5074) and "Spy
+  #     Hunter" (5075); without it the cast hit the people round the player.
   #   * The SuperMall's thrown and cast objective abilities: the Ferris Wheel's catcher 77191 (group 12344, the
   #     Festive, Mall and Nest Slanks, who are neutral to a player and so were neither foes nor allies), 77323
   #     and 80254 (12373), 77692 (12434), 77822, 77992, 78059 and 80273 (1116, the players' factions), 83443
@@ -144,8 +151,15 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #   * The Flank Tanks' (7664, 8054): Tank Wave 40918 and 47598 group 6860 (Desolate Leachers and Deadly Desolate Peeps),
   #     Ring of Fire 41118 and Propane Blast 57794 group 11065 (those, Creeping Crawlers and the Monolith Mauler), Tank
   #     Stomp 42050 group 6861 (the Peeps and the Crawlers).
-  # Only the spells listed are read this way; the rest keep their mechanic's disposition.
+  #   * The area tools of quest steps, each for the units of its step: the Vortex Bomb 40913 (7925) group 4763, whose
+  #     despawn row would take any foe beside them away; 41754 (7722, 7723) group 12175 and 65242 (9376) group 8865,
+  #     whose ThreatTransfer rows would make them spells for allied players; 42792 (8214) group 5540.
+  #   * Snow Ball Barrage 84032 (Snow Man's Land, a housing plug): group 14299, the plug's Lopp Vandals (73132), who are
+  #     neutral to a player, and the players' factions. Of the players only those who throw themselves (`plays?/2`).
+  # Only the spells listed are read this way; the rest keep their mechanic's disposition. What a player's spell listed here
+  # controls (a CCState row) it controls hostile or not (`Spell.AuraEffects`, `group_cc?/4`).
   @aoe_groups %{
+    28_343 => 2266,
     31_757 => 2329,
     46_792 => 6786,
     77_191 => 12_344,
@@ -158,26 +172,36 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     80_273 => 1116,
     83_443 => 14_231,
     83_380 => 1116,
+    84_032 => 14_299,
     32_900 => 3138,
     40_918 => 6860,
     47_598 => 6860,
     41_118 => 11_065,
     57_794 => 11_065,
-    42_050 => 6861
+    42_050 => 6861,
+    40_913 => 4763,
+    41_754 => 12_175,
+    65_242 => 8865,
+    42_792 => 5540
   }
   # A group of groups (type 11) is followed this deep.
   @group_depth 3
 
+  # Areas for their caster alone, by Spell4Base: the Esper's Locus of Power (63010, text 766988, mechanic 69: 0x20 and
+  # neither allies nor foes) and its tier 8 collapse (63239, text 768389, mechanic 29: 0x20 beside the foes' 0x10).
+  # Each takes one unit, the closest, which was a foe standing in the circle (GitHub #2911).
+  @caster_areas [63_010, 63_239]
+
   @typedoc "Whom an area spell's limit counts."
   @type disposition ::
-          :foes | :allies | :any | {:group, [non_neg_integer()], [non_neg_integer()]}
+          :foes | :allies | :any | :caster | {:group, [non_neg_integer()], [non_neg_integer()]}
 
   @doc """
   The units (Spell.Unit snapshots) a cast placed at a point takes by its spell's AoE target
   constraints, in the order chosen; `[]` for a cast without a point or a spell without
   constraints. `world` is the caster's (`units_near`, or `units_near_where` when it has one: the
-  units are tested on their guid, position, hit radius and field-unit flag before each is built
-  whole), `can_hurt.(unit, caster)` the caster's hostility rule.
+  units are tested on their guid, position, hit radius, field-unit flag and whom they are there for
+  before each is built whole), `can_hurt.(unit, caster)` the caster's hostility rule.
   """
   @spec select(map(), map(), map(), (map(), map() -> boolean())) :: [map()]
   def select(
@@ -198,7 +222,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
         world
         |> units_near(point, max + @search_margin, fn u ->
           u.guid != caster.guid and u.guid != Map.get(cast, :chained_from) and
-            not FieldUnit.field_unit?(u) and within?(point, u, min, max) and
+            not FieldUnit.field_unit?(u) and Unit.shown_to_caster?(u, caster) and
+            within?(point, u, min, max) and
             in_arc?(point, u, caster, angle)
         end)
         |> Transfusion.eligible(spell4, caster, world)
@@ -251,6 +276,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     disposition =
       cond do
         spell4.id == 34_573 -> :horn
+        is_map_key(@aoe_groups, spell4.id) -> disposition(spell4)
         telegraph_effect?(spell4, [@effect_threat_transfer]) -> :threat_givers
         owner_heal?(spell4, caster) -> :owner
         true -> disposition(spell4)
@@ -263,6 +289,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     {first, rest} =
       units
       |> Enum.filter(&(for?(disposition, &1, caster, can_hurt) or named?(named, &1)))
+      |> Enum.filter(&plays?(spell4.id, &1))
       |> Enum.filter(&target_allowed?(required, &1, caster))
       |> Enum.split_with(&(preferred != nil and Prerequisite.met?(preferred, &1, caster)))
 
@@ -315,6 +342,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   defp for?({:group, factions, creatures}, unit, _caster, _can_hurt),
     do: Map.get(unit, :faction) in factions or Map.get(unit, :creature_id) in creatures
 
+  defp for?(:caster, unit, caster, _can_hurt), do: unit.guid == caster.guid
+
   defp for?(:any, _unit, _caster, _can_hurt), do: true
 
   # The Creature2 ids the spell's rows aimed at its telegraph targets name: a row whose target
@@ -366,9 +395,13 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   Is the caster one of the units a spell's hit areas choose from? Only a player's spell for allies whose target
   mechanic has the flag 0x20, and none with a row that harms telegraph targets (an explosion, a damage field).
   `:always` when the area starts at the caster (Triage's shape begins 1 m before the Medic), `:inside` when it is
-  elsewhere (a Warden, a field) and the caster has to stand in it, else `false`.
+  elsewhere (a Warden, a field) and the caster has to stand in it, else `false`. An area for its caster alone
+  (`@caster_areas`, Locus of Power) is `:inside`.
   """
   @spec counts_caster(map(), map()) :: :always | :inside | false
+  def counts_caster(%{base_spell_id: base}, %{type: :player}) when base in @caster_areas,
+    do: :inside
+
   def counts_caster(%{id: id, base_spell_id: base}, %{type: :player}) do
     with {:ok, %{spell4TargetMechanicId: mechanic_id}} <- Store.get_spell4_base(base),
          {:ok, %{flags: flags} = mechanic} <- Store.get(:spell4_target_mechanics, mechanic_id),
@@ -487,11 +520,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   Whom a spell's AoE limit counts: `:foes` when its rows aimed at telegraph targets (and the
   rows aimed at the primary target of the spells they proxy) only harm, `:allies` when they only
   heal, else by its base's target mechanic flags (0x10 foes, 0x8 allies), else `:any`. A spell of
-  `@aoe_groups` is for the units of its group (their factions or creatures).
+  `@aoe_groups` is for the units of its group (their factions or creatures), one of `@caster_areas` for
+  its caster (`:caster`).
   """
   @spec disposition(map()) :: disposition()
   def disposition(%{id: id}) when is_map_key(@aoe_groups, id),
     do: {:group, aoe_factions(id), aoe_creatures(id)}
+
+  def disposition(%{base_spell_id: base}) when base in @caster_areas, do: :caster
 
   def disposition(spell4) do
     case effect_kinds(spell4.id, @target_telegraph, 0) do
@@ -500,6 +536,25 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       _ -> mechanic_disposition(spell4)
     end
   end
+
+  # A snowball is for the Lopp Vandals and for the players who have the snowballs' bar themselves, so for nobody beyond the
+  # forts and no bystander, bot or pet; and not for a player one knocked down a moment ago (`Spell.DiminishingReturns.rests/0`).
+  # Our choice: docs/design/designed-values.md, "Snow Man's Land".
+  defp plays?(@snowball, %{type: :player} = unit),
+    do: @snow_fort in (Map.get(unit, :auras) || []) and @snowball not in (Map.get(unit, :cc_rests) || [])
+
+  defp plays?(@snowball, unit), do: Map.get(unit, :creature_id) in aoe_creatures(@snowball)
+  defp plays?(_spell4_id, _unit), do: true
+
+  @doc """
+  Is `unit` in the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_groups`), and one the spell takes? No for a spell without a
+  group.
+  """
+  @spec in_group?(non_neg_integer() | nil, map()) :: boolean()
+  def in_group?(spell4_id, unit) when is_map_key(@aoe_groups, spell4_id),
+    do: for?(disposition(%{id: spell4_id}), unit, nil, nil) and plays?(spell4_id, unit)
+
+  def in_group?(_spell4_id, _unit), do: false
 
   @doc "The Faction2 ids of the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_groups`); `[]` for any other."
   @spec aoe_factions(non_neg_integer()) :: [non_neg_integer()]
@@ -650,7 +705,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   end
 
   # The units near `position` that `keep?` takes. `keep?` reads only a unit's guid, position, hit
-  # radius and field-unit flag, so a world with `units_near_where` (the zone's) answers it before
+  # radius, field-unit flag and whom it is there for, so a world with `units_near_where` (the zone's) answers it before
   # building each unit whole; otherwise `units_near` filtered, the same units in the same order.
   defp units_near(world, position, radius, keep?) do
     case Map.get(world, :units_near_where) do
