@@ -2203,7 +2203,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     health = kept || Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
 
     # (A training dummy never left its place nor turned, and stays at the height it was put at.)
-    stop = CreatureMovement.stop_commands(home, ServerEntityCreate.walk_mode(c))
+    stop = CreatureMovement.stop_commands(home, ServerEntityCreate.idle_mode(c, home))
     if not training_dummy?(c), do: send_commands(c, stop ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})
     {shield, max_shield} = CreatureShield.values(c)

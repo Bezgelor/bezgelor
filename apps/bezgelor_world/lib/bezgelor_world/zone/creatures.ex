@@ -933,7 +933,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :creature_row,
     :max_shield,
     :shield,
-    :held_casts
+    :held_casts,
+    :spawn_position
   ]
   @view_entity_keys [
     :guid,
@@ -1938,7 +1939,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         creature_state.entity.creature_id,
         died_at,
         own_floor(creature_state),
-        mode(creature_state)
+        ServerEntityCreate.movement_mode(creature_state)
       )
 
     position =
@@ -2058,7 +2059,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         fall_ms,
         CreatureCombat.death_rotation(creature_state, died_at),
         surface,
-        mode(creature_state)
+        ServerEntityCreate.movement_mode(creature_state)
       )
     )
 
@@ -2799,7 +2800,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               CreatureMovement.path_commands(
                 path,
                 c.ai.wander_speed,
-                ServerEntityCreate.walk_mode(c)
+                ServerEntityCreate.idle_mode(c, hd(path))
               )
             )
 
@@ -3288,8 +3289,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp watching(guid, :all), do: CreatureViewers.viewers(guid)
   defp watching(guid, pids), do: Enum.filter(CreatureViewers.viewers(guid), &is_map_key(pids, &1))
 
-  # The mode a creature moves and falls in (`CreatureMovement.path_commands/3`).
-  defp mode(creature_state), do: ServerEntityCreate.movement_mode(creature_state)
+  # The mode a creature takes its idle ways in (`CreatureMovement.path_commands/3`, `spline_commands/3`).
+  defp mode(creature_state), do: ServerEntityCreate.route_mode(creature_state)
 
   # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
   defp rest(cs, guid, now) do
@@ -3493,7 +3494,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_spline_patrol, new_ai, position} ->
         # One command; the client follows the whole spline from here on.
         {_elapsed, t} = AI.spline_progress(new_ai, now)
-        mode = ServerEntityCreate.movement_mode(creature_state)
+        mode = mode(creature_state)
 
         broadcast_entity_commands(
           entity.guid,

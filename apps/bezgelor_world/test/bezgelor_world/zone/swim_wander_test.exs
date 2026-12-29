@@ -10,8 +10,8 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
 
   import Bitwise
 
-  alias BezgelorCore.AI
-  alias BezgelorData.{Fish, Store, Terrain}
+  alias BezgelorCore.{AI, Spline}
+  alias BezgelorData.{Fish, Store, Terrain, Water}
   alias BezgelorProtocol.{CreatureMovement, CreatureView, PacketReader}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.CreatureViewers
@@ -210,6 +210,35 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
       end
     end
 
+    test "left on land with nobody to fight, it is on foot until it is home", %{
+      cs: cs,
+      guid: guid,
+      home: home,
+      wet: wet,
+      dry: dry
+    } do
+      # Thrown there.
+      out = Creatures.forced_move(cs, guid, dry, 1_000_000)
+      assert out.creatures[guid].ai.state == :idle
+      assert ServerEntityCreate.from_creature(out.creatures[guid]).mode == nil
+      back = Creatures.forced_move(out, guid, wet, 1_000_000)
+      assert ServerEntityCreate.from_creature(back.creatures[guid]).mode == @swim
+
+      # A fight that began there ends there.
+      _ = told(guid)
+      fought = Creatures.enter_combat(out, guid, @player, 1_000_000)
+      {cs, _now} = until(fought, 1_000_000, guid, home, &(&1.ai.state == :idle), %{})
+      assert cs.creatures[guid].entity.position == dry
+      assert {@walk, :default} = List.last(told(guid))
+      assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == nil
+
+      # Its foes are friends all at once.
+      cs = Creatures.enter_combat(out, guid, @player, 1_000_000)
+      calm = CreatureCombat.stand_down(cs.creatures[guid], 1_000_000)
+      assert calm.ai.state == :idle
+      assert ServerEntityCreate.from_creature(calm).mode == nil
+    end
+
     test "dead at the edge it lies as the water there has it", %{
       cs: cs,
       guid: guid,
@@ -225,11 +254,66 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
     end
   end
 
-  test "a fish that stands still swims where it is, but not one with a route", %{cs: cs} do
+  test "a fish with a route swims along it, and who comes by is told so", %{cs: cs} do
+    routed =
+      for c <- Creatures.list(cs), Fish.fish?(c.entity.creature_id), c.ai.patrol_enabled, do: c
+
+    assert length(routed) == 2
+    me = self()
+    on_exit(fn -> CreatureViewers.remove_all(me) end)
+
+    for %{entity: %{guid: guid, position: at}} = c <- routed do
+      CreatureViewers.add(guid, self())
+      assert ServerEntityCreate.from_creature(c).mode == @swim
+      {cs, _now} = until(cs, 1_000_000, guid, at, &(&1.ai.state == :patrol))
+      assert told(guid) == [{@swim, @swimming}]
+      there = cs.creatures[guid]
+      assert ServerEntityCreate.from_creature(there).mode == @swim
+
+      assert for(
+               {:server_entity_command, data} <- CreatureView.packets_for(there),
+               do: heads(data)
+             ) ==
+               [{guid, {@swim, @swimming}}]
+    end
+  end
+
+  test "every route of a fish stays under water" do
+    routed =
+      for zone <- Store.get_all_spawn_zones(),
+          spawn <- zone.creature_spawns,
+          Fish.fish?(spawn.creature_id),
+          path = spawn[:patrol_path_id],
+          is_integer(path) and path > 0,
+          do: {zone.world_id, path, spawn[:patrol_mode] || 0}
+
+    assert length(routed) == 34
+
+    for {world, path, mode} <- routed do
+      {:ok, %{nodes: nodes, spline_type: type}} = Store.get_spline(path)
+
+      nodes =
+        for n <- nodes,
+            do: %{position: {n.position0, n.position1, n.position2}, delay: 0.0, frame_time: 0.0}
+
+      {:ok, spline} = Spline.new(path, nodes, type || 1, mode, 5.0)
+
+      for i <- 0..400 do
+        {_, y, _} = at = Spline.position_at(spline, spline.cycle_ms * i / 400)
+
+        assert y < Fish.sea_level() or
+                 match?({:ok, depth} when depth > 1.0, Water.depth(world, at)),
+               "route #{path} of world #{world} at #{inspect(at)}"
+      end
+    end
+  end
+
+  test "a fish that stands still swims where it is", %{cs: cs} do
     fish =
       for c <- Creatures.list(cs),
           Fish.fish?(c.entity.creature_id),
           c.ai.state == :idle,
+          not c.ai.patrol_enabled,
           not Map.has_key?(c, :wander),
           do: c
 
@@ -237,7 +321,7 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
 
     for c <- fish do
       packet = ServerEntityCreate.from_creature(c)
-      assert packet.mode == if(not c.ai.patrol_enabled, do: @swim)
+      assert packet.mode == @swim
       assert packet.position == c.entity.position
     end
   end

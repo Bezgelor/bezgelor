@@ -29950,9 +29950,11 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   - of the other swimmers those whose home and all whose walks lie at least **1.0 m** under water (`SWUM` in
     `tools/idle_wander/generate.py`; a 2 behind the row in `idle_wander.json`): ours.
 
-  Not one with a route. Where: on idle ways everywhere; in a fight, thrown, dead, or on the way home from a fight where every
-  end and bend of the way is not over the surface and has **1.0 m** of water over the terrain (`@shallow`; ours), else on foot, so
-  that nobody swims over land. The surface is the one over its home, looked up once when it is made: the map's
+  One with a route swims along it (34 fish; the test checks that every route stays under water). Where: on idle ways
+  everywhere; in a fight, thrown, dead, or on the way home from a fight where every end and bend of the way is not over the
+  surface and has **1.0 m** of water over the terrain (`@shallow`; ours), else on foot, so that nobody swims over land. One
+  left on land with nobody to fight (thrown there, or its foes became friends) is on foot too, until it is in the water again
+  or within 2 m of a place of its own. The surface is the one over its home, looked up once when it is made: the map's
   (`BezgelorData.Water`), or for a fish outside of that the open sea at -1000, which the client draws in every cell of a map
   that does not turn it off (all homes of the listed fish are in such cells). In Swim mode the client does not take a unit
   down to the ground, so it stays at the height it is sent at. Status: designed; retail's mode for them is not captured.

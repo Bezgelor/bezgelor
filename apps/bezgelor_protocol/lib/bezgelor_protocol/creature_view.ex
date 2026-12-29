@@ -514,7 +514,7 @@ defmodule BezgelorProtocol.CreatureView do
   defp spline_movement(%{ai: ai, entity: entity} = creature_state) do
     case BezgelorCore.AI.spline_progress(ai, now()) do
       {_elapsed, t} ->
-        mode = ServerEntityCreate.movement_mode(creature_state)
+        mode = ServerEntityCreate.route_mode(creature_state)
         commands = CreatureMovement.spline_commands(ai.patrol_spline, t, mode)
         {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
 

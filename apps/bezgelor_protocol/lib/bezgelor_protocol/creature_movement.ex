@@ -111,8 +111,11 @@ defmodule BezgelorProtocol.CreatureMovement do
   patrol: a hovering creature put in Walk has no hover animations any more, its death among them. The
   state goes with it (`moving_state/1`).
   """
-  @spec spline_commands(Spline.t(), float(), non_neg_integer()) :: [map()]
-  def spline_commands(%Spline{} = spline, t, mode \\ @mode_walk) do
+  @spec spline_commands(Spline.t(), float(), non_neg_integer() | :swim) :: [map()]
+  def spline_commands(spline, t, mode \\ @mode_walk)
+  def spline_commands(spline, t, :swim), do: spline_commands(spline, t, @mode_swim)
+
+  def spline_commands(%Spline{} = spline, t, mode) do
     [
       %{type: :set_mode, mode: mode},
       %{type: :set_state, state: moving_state(mode)},

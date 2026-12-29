@@ -115,16 +115,14 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   Here it is settled too, once, whether it swims, and how high the water over its home is (`swims` in its spawn definition,
   `ServerEntityCreate.walk_mode/2`): one whose home and walks are all well under water does, and a fish
-  (`BezgelorData.Fish`) wherever it is, also one that stands still, for it cannot walk. Not one with a route.
+  (`BezgelorData.Fish`) wherever it is, also one that stands still or has a route, for it cannot walk.
   """
   @spec spawned(map()) :: map()
   def spawned(%{spawn_def: _, ai: %AI{}, entity: _} = c), do: c |> with_walks() |> swimmer()
   def spawned(c), do: c
 
-  defp swimmer(%{spawn_def: spawn_def, ai: ai, entity: entity} = c) do
-    fish? =
-      Fish.fish?(entity.creature_id) and (spawn_def[:entity_type] || 0) == 0 and
-        not ai.patrol_enabled
+  defp swimmer(%{spawn_def: spawn_def, entity: entity} = c) do
+    fish? = Fish.fish?(entity.creature_id) and (spawn_def[:entity_type] || 0) == 0
 
     if fish? or spawn_def[:swims] == true,
       do: %{c | spawn_def: Map.put(spawn_def, :swims, surface(c, fish?))},

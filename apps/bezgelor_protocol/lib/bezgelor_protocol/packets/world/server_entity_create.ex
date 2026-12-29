@@ -1492,6 +1492,11 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   def swims?(_creature_state), do: false
 
+  @doc "The mode a creature takes its route in (`CreatureMovement.spline_commands/3`): `:swim` for one that swims, else `movement_mode/1`."
+  @spec route_mode(map()) :: non_neg_integer() | :swim
+  def route_mode(creature_state),
+    do: if(swims?(creature_state), do: :swim, else: movement_mode(creature_state))
+
   # Is it in the water at each of these points: not over the surface its home is under, and the water there not shallow? Where no
   # terrain is known, the point itself has to be that far down.
   @shallow 1.0
@@ -1505,6 +1510,22 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   # (the height of the water over its home is not known: it swims there only)
   defp in_water?(_creature_state, _points), do: false
+
+  @doc """
+  As `walk_mode/1`, for one that is at `point` or sets out from there with nobody to fight: one that swims was perhaps thrown
+  ashore, or left there when its fight ended, and is on foot until it is back in the water or at a place of its own.
+  """
+  @spec idle_mode(map(), {number(), number(), number()}) :: CreatureMovement.mode()
+  def idle_mode(%{spawn_def: %{swims: surface}} = creature_state, point)
+      when is_number(surface) do
+    own = List.wrap(Map.get(creature_state, :spawn_position)) ++ places_on_prop(creature_state)
+
+    if own != [] and near?(point, own, @prop_close),
+      do: walk_mode(creature_state),
+      else: walk_mode(creature_state, [point])
+  end
+
+  def idle_mode(creature_state, _point), do: walk_mode(creature_state)
 
   @doc """
   As `walk_mode/2`, for one that something threw to `point`, or that died there. It keeps the height it had, so its places tell only
@@ -1563,9 +1584,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     case Map.get(creature_state, :ai) do
       %{state: :dead} -> rest_mode(creature_state, position)
       %{state: :combat} -> walk_mode(creature_state, [position])
-      # (one that swims may be on land on its way home)
-      %{state: :evade} -> walk_mode(creature_state, if(swims?(creature_state), do: [position]))
-      _ -> walk_mode(creature_state)
+      _ -> idle_mode(creature_state, position)
     end
   end
 
