@@ -105,10 +105,13 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # walkway. The heights and edges are the client's own floors (tools/terrain/extract_floors.py), each stretch walked past
   # its walls, rails and props with tools/traversal/world_trace.py: a prop lies across the north flight but for its south
   # edge, and a crate stands at the landing's edge south of the ramp. The cargo patrol walks and runs over them too.
+  # The Medical Bay's, the dock's and the Blue Sparrow's parasites and the vents' groups have the same floors, and keep the
+  # usual 40 m: the stairs between the dock and the Blue Sparrow, and the slope in the Medical Bay, are nearer than that.
   @bay_parasites [0, 1, 2]
   @bay_floors [
-    # the Blue Sparrow, the stairs up from it and their gate (4 m wide)
-    {{-18.0, 16.0}, {66.0, 92.8}, -500.05},
+    # the way through the Blue Sparrow's cockpit door, its round deck, the stairs up from it and their gate (4 m wide)
+    {{-1.5, 1.5}, {-16.0, 23.0}, -499.88},
+    {{-22.0, 24.0}, {23.0, 92.8}, -500.05},
     {{-2.0, 2.0}, {92.8, 98.0}, {:z, -500.05, -497.25}},
     {{-2.0, 2.0}, {98.0, 103.5}, -497.25},
     # the dock and the way from there, its gate (6 m wide), the walkway, the heads of the north and the south flight
@@ -141,7 +144,13 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
     {{-43.0, -27.0}, {92.0, 118.0}, {:z, -522.6, -515.45}},
     {{-43.0, -27.0}, {90.0, 92.0}, -522.6},
     {{-37.0, -31.0}, {84.0, 90.0}, -522.65},
-    {{-46.0, -14.0}, {44.0, 84.0}, -522.65}
+    # the Medical Bay's upper half, the slope down across its corner (it runs diagonally: a strip of it), the lower half
+    {{-38.5, -10.0}, {40.0, 84.0}, -522.65},
+    {{-50.0, -38.5}, {54.0, 84.0}, -522.65},
+    {{-51.0, -38.5}, {42.5, 45.5}, {:x, -525.6, -522.65}},
+    {{-54.0, -51.0}, {8.0, 45.5}, -525.6},
+    {{-74.0, -54.0}, {8.0, 80.0}, -525.6},
+    {{-51.0, -26.0}, {8.0, 34.0}, -525.6}
   ]
   # The landing is up to 55 m from the walkway's ends, past the 40 m at which a creature gives up (designed).
   @bay_leash 60.0
@@ -423,10 +432,10 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       for {parasite, i} <- Enum.with_index(@parasites) do
         {x, y, z, yaw} = elem(parasite, 1)
 
-        bay = if i in @bay_parasites, do: @bay, else: %{}
+        way = if i in @bay_parasites, do: @bay, else: %{floor_plan: @bay_floors}
 
         {:spawn, creature(ctx, 22_669, 69_018), {x, y, z},
-         Map.merge(bay, %{tag: :"parasite_#{i}", level: level(ctx), faction: 218, yaw: yaw * :math.pi() / 180, aggro_height: @deck_height})}
+         Map.merge(way, %{tag: :"parasite_#{i}", level: level(ctx), faction: 218, yaw: yaw * :math.pi() / 180, aggro_height: @deck_height})}
       end
 
     spawns ++ [{:timer, :parasites_walk, 500}, {:say, {:creature_id, @bardlet}, {:line, @bardlet_last}}, {:timer, :bardlet_dies, 1_500}]
@@ -668,7 +677,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
 
   defp vent_groups(ctx) do
     for at <- @vent_groups, {cid, p} <- Enum.zip(vent_group(ctx), ring(at, 2.0, @vent_group_size)) do
-      {:spawn, cid, p, %{level: level(ctx), faction: 218}}
+      {:spawn, cid, p, %{level: level(ctx), faction: 218, floor_plan: @bay_floors}}
     end
   end
 
@@ -687,7 +696,9 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # no table names it: 42376, the poison at 100, only deals damage).
   defp overflow_group(ctx, at) do
     for {cid, p} <- Enum.zip(vent_group(ctx), ring(at, 3.0, @vent_group_size)),
-        do: {:spawn, cid, p, %{level: level(ctx), faction: 218, aggro: true}}
+        do:
+          {:spawn, cid, p,
+           %{level: level(ctx), faction: 218, aggro: true, floor_plan: @bay_floors}}
   end
 
   defp ring({x, y, z}, r, n) do

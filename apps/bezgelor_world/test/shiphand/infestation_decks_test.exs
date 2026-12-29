@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     flight? = (z >= 106 and z <= 121) or (z >= 157 and z <= 172)
 
     cond do
+      z < 86 -> [dock(z), medical_bay(x, z)]
       x >= -62 -> [dock(z), behind_the_door(x, z)]
       x <= -113 -> [@landing]
       flight? and x <= -87 -> [@walkway - 0.5 * (-87 - x)]
@@ -39,7 +40,7 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     end
   end
 
-  # The dock, and north of it five metres of stairs down to the Blue Sparrow.
+  # The dock, and north of it five metres of stairs down to the Blue Sparrow, whose deck lies over the Medical Bay.
   defp dock(z), do: @walkway - min(max((98 - z) * 0.54, 0.0), 2.8)
 
   # East of the bay's door: a hall two steps down, and a corridor that falls to the Medical Bay in the north.
@@ -53,10 +54,33 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     end
   end
 
+  # The Medical Bay: a slope runs across its corner down to its lower half, and a ledge parts the two north of that.
+  defp medical_bay(x, z) do
+    cond do
+      z > 53 and x > -51 -> -522.65
+      z > 53 or x < -54 -> -525.6
+      true -> -522.65 + min(max((x + z - 6.5) * 0.236, -2.95), 0.0)
+    end
+  end
+
   defp off_floor({_, y, _} = at), do: at |> floors() |> Enum.map(&abs(&1 - y)) |> Enum.min()
 
   # The parasites as the script puts them there: the walkway's, the one on the stairs, the bay's.
-  defp parasites do
+  @cargo_bay [{-65.16, -497.23, 113.12}, {-106.51, -507.24, 116.61}, {-84.36, -512.91, 139.16}]
+  # The Medical Bay's, the dock's, the Blue Sparrow's.
+  @elsewhere [{-34.29, -522.66, 74.92}, {0.35, -497.18, 113.74}, {-7.62, -500.0, 84.35}]
+
+  defp parasites(places \\ @cargo_bay) do
+    zone = parasite_zone()
+
+    for at <- places do
+      [c] = creatures_of(zone, @parasite, at, 3.0)
+      # (what its encounter sets at every reset, so from its second fight on)
+      Map.put(c, :leash_range, 40.0)
+    end
+  end
+
+  defp parasite_zone do
     zone =
       start_zone(
         scripts: [
@@ -71,12 +95,7 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     trigger(zone, "InfestationShip", :on_timer, [:parasites, nil])
     assert eventually(fn -> count_of(zone, @parasite) == 6 end, 3_000)
     trigger(zone, "InfestationShip", :on_timer, [:parasites_walk, nil])
-
-    for at <- [{-65.16, -497.23, 113.12}, {-106.51, -507.24, 116.61}, {-84.36, -512.91, 139.16}] do
-      [c] = creatures_of(zone, @parasite, at, 3.0)
-      # (what its encounter sets at every reset, so from its second fight on)
-      Map.put(c, :leash_range, 40.0)
-    end
+    zone
   end
 
   defp player(position),
@@ -147,6 +166,25 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     hd(creatures_of(zone, 36_506, vent, 8.0))
   end
 
+  # The nine beside the Blue Sparrow's vents, which come in when the vents open.
+  defp vent_groups do
+    zone =
+      start_zone(scripts: [{:map, :all, Infestation, nil}, {:map, :all, InfestationShip, nil}])
+
+    enter_sturdy(zone, connection(), position: wl(49_654), id: 7_735)
+    trigger(zone, "InfestationShip", :on_public_event_objective, [95, 228, :active, 0])
+
+    nine = fn ->
+      for at <- [{-5.17, -498.87, 30.57}, {10.58, -498.92, 67.77}, {-11.09, -498.92, 78.27}],
+          id <- [36_505, 36_506],
+          c <- creatures_of(zone, id, at, 3.0),
+          do: c
+    end
+
+    assert eventually(fn -> length(nine.()) == 9 end, 3_000)
+    nine.()
+  end
+
   # It stands at `from`, in no fight yet.
   defp fresh(c, from) do
     entity = %{c.entity | position: from}
@@ -178,6 +216,14 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
   defp assert_on_the_floor(positions, what) do
     {off, at} = positions |> Enum.map(&{off_floor(&1), &1}) |> Enum.max()
     assert off <= 0.6, "#{what}: #{Float.round(off, 1)} m off every floor at #{inspect(at)}"
+  end
+
+  # Between the Blue Sparrow and the dock it is on the stairs or in their gate, four metres wide, and it goes into the
+  # cockpit by the door, not through the wall beside.
+  defp assert_by_the_doors(positions, what) do
+    for {x, y, z} = at <- positions, y > -505, (z > 93.5 and z < 103) or (z > 19 and z < 22.5) do
+      assert abs(x) < 2.5, "#{what}: at #{inspect(at)} it is in the wall"
+    end
   end
 
   defp away({ax, ay, az}, {bx, by, bz}),
@@ -415,6 +461,82 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
       assert_on_the_floor(positions, "home, #{what}")
       assert away(List.last(positions), from) < 0.1
     end
+  end
+
+  test "the parasites of the Medical Bay, the dock and the Blue Sparrow run over the floors, and home" do
+    [medical_bay, dock, sparrow] = parasites(@elsewhere)
+
+    players = %{
+      sparrow: {8.0, -500.05, 78.0},
+      cockpit: {0.0, -499.88, 12.0},
+      dock: {8.0, -497.25, 108.0},
+      corridor: {-33.0, -515.45, 125.0},
+      medbay: {-20.0, -522.65, 60.0},
+      medbay_low: {-54.0, -525.6, 47.0},
+      medbay_west: {-58.0, -525.6, 62.0}
+    }
+
+    fights = [
+      {dock, {0.35, -497.25, 113.74}, [:sparrow, :dock]},
+      {dock, {-0.64, -500.05, 88.87}, [:sparrow, :dock]},
+      {sparrow, {9.47, -500.05, 83.53}, [:sparrow, :dock]},
+      {medical_bay, {-34.29, -522.65, 74.92}, [:medbay, :medbay_low, :medbay_west]}
+    ]
+
+    for {c, from, reached} <- fights, {deck, at} <- players do
+      chase_and_home(c, from, at, "from #{inspect(from)} to a player: #{deck}", deck in reached)
+    end
+  end
+
+  test "the dock's parasite walks down the stairs to the Blue Sparrow and up again" do
+    zone = parasite_zone()
+    [_, at, _] = @elsewhere
+
+    walking = fn ->
+      for c <- creatures_of(zone, @parasite, at, 3.0), c.ai.state == :patrol, do: c
+    end
+
+    assert eventually(fn -> walking.() != [] end, 3_000)
+
+    [c] = walking.()
+    positions = leg(c.ai)
+    assert_on_the_floor(positions, "the patrol")
+    assert_by_the_doors(positions, "the patrol")
+    assert Enum.any?(positions, fn {_, y, z} -> y < -499.9 and z < 90 end), "it never gets down"
+  end
+
+  test "the groups beside the Blue Sparrow's vents run over the floors, and home" do
+    for c <- vent_groups(),
+        {x, _, z} = c.entity.position,
+        # (they come in on the vent's rim, a metre up; from the deck here, so that all of the way is held to the floor)
+        from = {x, -500.05, z},
+        {deck, at, reach} <- [
+          {:dock, {8.0, -497.25, 108.0}, 40.0},
+          {:dock, {-4.0, -497.25, 106.0}, 40.0},
+          {:cockpit, {0.0, -499.88, 12.0}, 40.0},
+          {:sparrow, {0.0, -500.05, 55.0}, 45.0},
+          {:medbay, {-20.0, -522.65, 60.0}, 0.0}
+        ] do
+      what = "#{c.entity.creature_id} from #{inspect(from)} to a player: #{deck}"
+      chase_and_home(c, from, at, what, away(from, at) < reach - 3.0)
+    end
+  end
+
+  # A fight with a player who stands at `at`, whom it reaches if it is to, and the way home.
+  defp chase_and_home(c, from, at, what, reached?) do
+    {positions, fighting} = fight(fresh(c, from), from, at, 25)
+    assert_on_the_floor(positions, what)
+    assert_by_the_doors(positions, what)
+
+    if reached? do
+      assert away(List.last(positions), at) < @beside,
+             "#{what}: it stands #{inspect(List.last(positions))}"
+    end
+
+    {positions, _} = run(fighting, fn _ -> %{} end, 1_100_000, 25)
+    assert_on_the_floor(positions, "home, #{what}")
+    assert_by_the_doors(positions, "home, #{what}")
+    assert away(List.last(positions), from) < 0.1, "home, #{what}"
   end
 
   test "a player on its own deck is chased in the straight line" do

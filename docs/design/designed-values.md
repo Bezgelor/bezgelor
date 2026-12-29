@@ -4046,10 +4046,12 @@ Within each area the most gameplay-relevant entries come first.
   up to 55 m from the walkway's ends. The two groups on the bay's landing, which the instance document places, are given
   the plan as well (action `:set_floor_plan`) and keep the 40 m; so does the horror out of the Cargo Dock's vent. The
   three creatures out of a healed shiphand follow for the 60 m: from the shiphand on the walkway to a player in the bay
-  the way leads 48 m off. Basis: the plan's heights and edges are the client's floors, and its ways were
-  walked against the client's walls, rails and props; the patrol's two ends (a community tester who saw it on retail)
-  lie on two decks with the south stairs between them, so it walks those (derived); that a retail creature takes the
-  stairs in a fight, and how far it follows, no recording at hand shows, so both the rule and the 60 m are chosen.
+  the way leads 48 m off. The other three Lumbering Parasites (Medical Bay, dock, Blue Sparrow), the groups beside the
+  Blue Sparrow's vents and the three that come at a full contamination meter have the plan too, and the 40 m. Basis:
+  the plan's heights and edges are the client's floors, and its ways were walked against the client's walls, rails and
+  props; the patrol's two ends (a community tester who saw it on retail) lie on two decks with the south stairs
+  between them, so it walks those (derived); that a retail creature takes the stairs in a fight, and how far it
+  follows, no recording at hand shows, so both the rule and the 60 m are chosen.
   Where: `CreatureCombat.way_round/4`, `AI.patrol_way/3`, spawn options `floor_plan` and `leash`, action
   `:set_floor_plan`. Status: designed.
 - **A jumping target is chased at its footing** (2026-12-09). A chase and a keep-pace aim at the height the target

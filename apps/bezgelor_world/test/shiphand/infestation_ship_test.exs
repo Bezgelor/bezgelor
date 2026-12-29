@@ -352,5 +352,15 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
     # At 100 (40 steps of 0.5 s) three more come at the player, once.
     assert eventually(fn -> MapSet.member?(Map.get(script_state(zone, "InfestationShip"), :overflowed, MapSet.new()), player) end, 25_000)
     assert eventually(fn -> count_of(zone, 36_505) + count_of(zone, 36_506) >= 12 end, 3_000)
+
+    # (they run over the ship's floors after a player who flees up the stairs)
+    three =
+      for id <- [36_505, 36_506],
+          c <- creatures_of(zone, id, {-5.154, -500.0, 30.836}, 60.0),
+          c.ai.state == :combat,
+          do: c
+
+    assert length(three) >= 3
+    assert Enum.all?(three, &is_list(&1.spawn_def[:floor_plan]))
   end
 end
