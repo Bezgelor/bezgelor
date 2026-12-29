@@ -234,7 +234,7 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     @medic 0x2000_0001
     @ally 0x2000_0002
     @foe 0x4000_0001
-    # The Medic faces -z: the field is 28 m square, its middle 8 m ahead (z 978 to 1006).
+    # The Medic faces -z: the field is 14 m square, its middle 8 m ahead (z 985 to 999).
     @in_field {1000.0, 10.0, 990.0}
     @outside {1000.0, 10.0, 940.0}
     @every_tick Enum.to_list(0..9_500//500)
@@ -266,6 +266,22 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
         assert beacons(log, @ally) == @every_tick
         assert beacons(log, @foe) == []
       end
+    end
+
+    # Field Probes is a "self" spell: a foe selected 14 m away does not carry the field off to 15 to 29 m.
+    test "it lies ahead of the Medic, whatever unit is selected" do
+      far = {1000.0, 10.0, 986.0}
+      behind = {1000.0, 10.0, 976.0}
+
+      log =
+        play(fn _ms -> [foe(far), foe(behind, 0x4000_0002), ally({1000.0, 10.0, 997.0})] end,
+          target: @foe
+        )
+
+      assert beacons(log, @ally) == @every_tick, "no Beacon on the ally 3 m ahead of the Medic"
+      assert beacons(log, @medic) == @every_tick, "no Beacon on the Medic"
+      assert lands(log, @foe, 77_085) == @every_tick, "no Wound on the foe that was selected"
+      assert lands(log, 0x4000_0002, 77_085) == [], "Wound on a foe 24 m away"
     end
 
     test "crowd control on the Medic leaves it standing, and the client is told of it once" do

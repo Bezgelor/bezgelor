@@ -5215,16 +5215,21 @@ defmodule BezgelorWorld.Spell.Caster do
           |> keep_drawn(Map.get(request, :drawn_telegraphs)),
         else: []
 
+    probe_field? = probe_field?(spell4, request, unit)
+    # (its primary target is the Medic, not the unit that was selected at the press)
+    request =
+      if probe_field?,
+        do: request |> Map.put(:target_id, unit.guid) |> Map.delete(:target_position),
+        else: request
+
     ground = ground_position(spell4, request, unit)
     {request, field, own_field?} = field_unit(spell4, request, ground, unit)
-    probe_field? = probe_field?(spell4, request, unit)
     laid? = probe_field? or laid_field?(spell4, request, unit)
 
-    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves (Field Probes'
-    # where its press was aimed, `probe_field?/3`).
+    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves.
     placed_telegraphs =
       if laid?,
-        do: telegraphs(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
+        do: telegraphs(spell4, placed_unit(unit, request), ground),
         else: start_telegraphs
 
     lethal_crit_group = lethal_crit_group(request, unit, now)
@@ -5656,8 +5661,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # foes ("... - Det Field", 35779), every tier: text 361255, "Grants a Beacon to allies and a Wound to enemies" (GitHub
   # #2911). Their rows are those of Restrictor's field: the Aura cast method, positional unit 16623, a duration, and
   # Proxy rows that cast Beacon or Wound (4 s) every 0.5 s at the units in the telegraph. So each takes whoever stands
-  # in it at each tick (`field_step/2`). Both lie where their telegraphs, of one shape and offset, were placed before
-  # (targetTypeFlags 0x2: at the unit the press was aimed at, else ahead of the Medic).
+  # in it at each tick (`field_step/2`). Both lie ahead of the Medic, where the press draws its telegraph, of the same
+  # shape and offset (14 x 14, 8 m ahead). Their rows go to the primary target (targetTypeFlags 0x2), and that of
+  # Field Probes, whose target mechanic is "self", is the Medic, whatever unit is selected.
   @probe_fields [25_601, 35_779]
 
   defp probe_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
@@ -5677,6 +5683,15 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp field_at_caster?(%{base_spell_id: base} = spell4),
     do: base in @fields_at_caster or proxied_field_spell?(spell4)
+
+  # Field Probes' fields begin 1 m ahead of the Medic, whom retail's took from their first tick (64 of the 69 fields of
+  # tier 8 in retail logs): the Medic counts with their whole hit radius, not half, and a hand's breadth for rounding.
+  @probe_field_margin 0.1
+
+  defp own_hit_radius(%{spell4: %{base_spell_id: base}}, unit) when base in @probe_fields,
+    do: 2 * (Map.get(unit, :hit_radius, 1.0) + @probe_field_margin)
+
+  defp own_hit_radius(_cast, unit), do: Map.get(unit, :hit_radius, 1.0)
 
   # The hole of Portable Black Hole ("Engineer - Portable Black Hole - AOE", every tier: 88034, 88143 to 88150), opened
   # at the foe it is cast at: "pulls in up to ... foes ... and collapses over 6s. Foes caught within the event horizon
@@ -6364,7 +6379,7 @@ defmodule BezgelorWorld.Spell.Caster do
           own =
             for t <- hit_areas,
                 where == :always or
-                  Telegraph.inside?(t, flat_position(cast, t, unit.position), Map.get(unit, :hit_radius, 1.0)),
+                  Telegraph.inside?(t, flat_position(cast, t, unit.position), own_hit_radius(cast, unit)),
                 do: {t, unit.guid, target(@target_telegraph, unit)}
 
           own ++ telegraphed

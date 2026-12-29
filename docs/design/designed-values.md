@@ -2036,7 +2036,14 @@ Within each area the most gameplay-relevant entries come first.
   them at the cast, so one who walked in later got nothing and one who left was
   given it to the field's end. Now a unit that walks in gets it at the next tick,
   and one that walks out keeps the last one for the rest of its 4 s. The fields
-  stay where they were cast. As with Restrictor's, crowd control on the Medic
+  lie where the press draws its telegraph, 14 x 14 m and 8 m ahead of the Medic, and
+  stay there: Field Probes' target mechanic is "self", so its primary target is the
+  Medic, not the unit selected (they were laid 8 m beyond that unit, which squares of
+  twice the size hid, #2288). Retail logs with positions agree: on the first tick of
+  69 fields of tier 8, 104 hits on foes and 102 heals on other players all lay within
+  18 m of the Medic. The Medic was healed by the first tick of 64 of them, though the
+  field begins 1 m ahead, so the Medic counts with their whole hit radius and 0.1 m
+  (`own_hit_radius/2`; that they are taken: reference; how: designed). As with Restrictor's, crowd control on the Medic
   leaves them standing, and death or leaving the zone ends them. Where:
   `spell/caster.ex` `@probe_fields`, `field_step/2`. Status: derived (the Aura cast
   method, positional unit, duration and tick, the same as Restrictor's field, the
@@ -3760,7 +3767,10 @@ Within each area the most gameplay-relevant entries come first.
   a rectangle's, is its farthest corner instead of its height. Status: derived.
 
 Where: `BezgelorCore.Telegraph` (`inside_box?/4`, `box_reach/1`); `tools/ground_truth/creature_damage.py` (`inside`,
-`reach`) has the same test for the tables of creature abilities, which came out unchanged. Tests: `bezgelor_core/test/telegraph_test.exs`,
+`reach`) has the same test for the tables of creature abilities. With it `creature_ability_kits.json` comes out the
+same, and the rule gives creature 61737 its Ravenok Rush (34454), held back before because its squares, which meet edge to
+edge, seemed to overlap (one hit 38 % of the health, not 51 %). The pages `creature_abilities.py` reads are not
+distributed, so only its rule for group bosses was run again. Tests: `bezgelor_core/test/telegraph_test.exs`,
 "whole sizes", and `bezgelor_world/test/spell/square_telegraph_size_test.exs` (the client's rows and ranges).
 
 ## Combat: creatures
