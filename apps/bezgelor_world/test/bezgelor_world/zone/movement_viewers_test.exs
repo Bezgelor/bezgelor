@@ -136,6 +136,97 @@ defmodule BezgelorWorld.Zone.MovementViewersTest do
     enter(zone, 3, @far)
   end
 
+  # The client's movement packet: SetTime 250 ms ahead, as it stamps its keys, and one position.
+  defp movement(client_time, x) do
+    alias BezgelorProtocol.PacketWriter
+
+    PacketWriter.new()
+    |> PacketWriter.write_uint32(client_time)
+    |> PacketWriter.write_uint32(2)
+    |> PacketWriter.write_bits(0, 5)
+    |> PacketWriter.write_uint32(client_time + 250)
+    |> PacketWriter.write_bits(2, 5)
+    |> PacketWriter.write_vector3({x, 10.0, 0.0})
+    |> PacketWriter.write_bits(1, 1)
+    |> PacketWriter.to_binary()
+  end
+
+  # The watching client keeps one clock per unit, from the time in its create on, and drops a time before the
+  # newest one (WildStar64.exe 0x14079ab90): a mover's own clock, which counts from its client's start,
+  # left every key in the past.
+  test "a player's movement reaches the others on the clock its unit was created with", %{
+    zone: zone
+  } do
+    alias BezgelorCore.EntityClock
+    alias BezgelorProtocol.Handler.EntityCommandHandler
+
+    {world_id, instance_id} = zone
+    enter(zone, 1, @home)
+    enter(zone, 2, @near)
+    drain()
+    # The unit was created for player 2 before this.
+    created = EntityClock.now()
+
+    state = %{
+      session_data: %{
+        world_id: world_id,
+        instance_id: instance_id,
+        entity_guid: guid(1),
+        entity: entity(1, @home)
+      }
+    }
+
+    # A client that started 5 ms ago.
+    {:ok, state} = EntityCommandHandler.handle(movement(5, 0.5), state)
+    {:ok, _state} = EntityCommandHandler.handle(movement(130, 1.0), state)
+
+    unit = guid(1)
+
+    assert [{first, first_key}, {second, second_key}] =
+             for(
+               {:sent, 2, :server_entity_command,
+                <<^unit::little-32, time::little-32, commands::binary>>} <- drain(),
+               # TimeReset, ServerControlled, CommandCount and SetTime's kind are 12 bits.
+               do:
+                 {time,
+                  commands
+                  |> :binary.decode_unsigned(:little)
+                  |> Bitwise.bsr(12)
+                  |> Bitwise.band(0xFFFF_FFFF)}
+             )
+
+    assert first in created..EntityClock.now()
+    assert first_key == first + 250
+    assert second_key == second + 250
+    # The second packet came sooner than 125 ms after the first: the faster one sets the offset.
+    assert second in first..EntityClock.now()
+  end
+
+  test "a movement packet far longer than any the client sends is not relayed", %{zone: zone} do
+    {world_id, instance_id} = zone
+    enter(zone, 1, @home)
+    enter(zone, 2, @near)
+    drain()
+
+    state = %{
+      session_data: %{
+        world_id: world_id,
+        instance_id: instance_id,
+        entity_guid: guid(1),
+        entity: entity(1, @home)
+      }
+    }
+
+    relayed = fn payload ->
+      {:ok, _state} = BezgelorProtocol.Handler.EntityCommandHandler.handle(payload, state)
+      length(for {:sent, 2, :server_entity_command, _} = sent <- drain(), do: sent)
+    end
+
+    packet = movement(5, 0.5)
+    assert relayed.(packet <> :binary.copy(<<0>>, 8_192 - byte_size(packet))) == 1
+    assert relayed.(packet <> :binary.copy(<<0>>, 8_193 - byte_size(packet))) == 0
+  end
+
   describe "a player's own unit and its mount" do
     test "movement that arrives after the player has left the zone reaches nobody", %{zone: zone} do
       three_players(zone)

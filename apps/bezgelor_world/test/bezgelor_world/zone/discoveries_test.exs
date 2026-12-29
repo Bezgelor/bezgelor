@@ -152,7 +152,7 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     # The other player's "Opening Chest" goes through, and gives nothing.
     Instance.activate_unit(zone, other, stash)
     await_spell_start(@opening_chest)
-    ops = ops(collect_packets(3_000))
+    ops = ops(collect_packets_for(4_000))
     assert :server_spell_go in ops
     refute :server_loot_notify in ops
     assert [%{entity: %{guid: ^stash}}] = stashes(zone)
@@ -236,7 +236,7 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     if creatures_of(zone, @tier2, @indicator, 1.0) != [],
       do: Instance.activate_unit(zone, guid, unit)
 
-    collect_packets(3_000)
+    collect_packets_for(3_000)
     assert length(stashes(zone)) == 1
   end
 
@@ -263,7 +263,7 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     # PathXpModify gave 1 path XP for each cast, again and again.
     collect_packets(200)
     Instance.activate_unit(zone, guid, unit)
-    packets = collect_packets(3_000)
+    packets = collect_packets_for(3_000)
     refute @uncovering_tier2 in spell_starts(packets)
     refute :server_path_update_xp in ops(packets)
 
@@ -314,7 +314,7 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     assert unit in Instance.hidden_units(zone, guid)
     collect_packets(200)
     Instance.activate_unit(zone, guid, unit)
-    packets = collect_packets(3_000)
+    packets = collect_packets_for(3_000)
     refute @uncovering_tier2 in spell_starts(packets)
     refute :server_path_update_xp in ops(packets)
     assert length(stashes(zone)) == 1

@@ -222,7 +222,9 @@ defmodule BezgelorWorld.Zone.Loot do
   # (nor does one a hoverbike of Road Kill ran over)
   defp run_over?(creature), do: BezgelorWorld.Zone.RunOver.run_over?(creature, System.monotonic_time(:millisecond))
 
-  defp forget(state, guid) do
+  @doc "A creature died and drops nothing: its tag goes."
+  @spec forget(map(), non_neg_integer()) :: map()
+  def forget(state, guid) do
     l = loot(state)
     state = put_loot(state, %{l | tags: Map.delete(l.tags, guid)})
     %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :tag))}

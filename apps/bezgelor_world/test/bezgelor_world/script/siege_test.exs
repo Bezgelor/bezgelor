@@ -86,7 +86,7 @@ defmodule BezgelorWorld.Script.SiegeTest do
       for {_side, by} <- block["troops"]["spells"], {_tier, spell} <- by, do: assert(BezgelorData.Store.get(:spells, spell) != :error, "spell #{spell}")
     end
 
-    test "tuning: the health of the archived pages (reference), a 0.08 damage scale on normal; the same figures for the two sides' counterparts" do
+    test "tuning: the health of the archived pages (reference), the retail damage scale 1.0; the same figures for the two sides' counterparts" do
       by_id = Map.new(doc()["encounters"], &{&1["id"], &1})
 
       health = %{
@@ -99,7 +99,7 @@ defmodule BezgelorWorld.Script.SiegeTest do
       for {id, {n, v}} <- health do
         t = script_of(by_id[id])["tuning"]
         assert t["normal"]["health"] == n and t["veteran"]["health"] == v, "#{id}: #{inspect(t)}"
-        assert t["normal"]["damage_scale"] == 0.08
+        assert t["normal"]["damage_scale"] == 1.0
       end
 
       # the Exile bosses have veteran rows, the Dominion's do not (one row, the veteran health from the tuning)

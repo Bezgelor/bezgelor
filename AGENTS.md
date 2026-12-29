@@ -90,6 +90,8 @@ mix test apps/bezgelor_world/test/quest/zone_quest_test.exs:174   # one test
   Never hard-code a port.
 * **Global state.** Tests that look at all running zone instances clean up with
   `BezgelorWorld.TestHelpers.stop_all_instances/0` and poll with `wait_until/1` instead of sleeping.
+* **Presses.** `Instance.activate_unit/4` uses a unit whatever the client would say of it. Before a test presses a unit
+  that a quest or an event needs, `BezgelorWorld.ClientGate.assert_offered/3` reads the client's own gates for it.
 * **Parallel checkouts.** A git worktree under `worktrees/agent-<id>` (any parent directory) gets its own test database
   (`bezgelor_test_<id>`, see `config/test.exs`); `MIX_TEST_PARTITION=_x` adds a further suffix. Concurrent runs
   on one database block each other's sandbox transactions.

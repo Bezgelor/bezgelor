@@ -286,6 +286,18 @@ change.
 (`BEZGELOR_DATA_DIR` and `BEZGELOR_TERRAIN_DIR` in the env file point there.) These files and the releases
 built with them stay on the server; they are never published or offered for download.
 
+A release can need tables that an older extractor did not write, or wrote differently. The server starts with the older
+ones too, and the changes that need the new ones then do nothing. Check the folder after copying and before the new
+release starts:
+
+```bash
+python3 -I tools/extract/check_tables.py /var/lib/bezgelor/production/data && echo "start the release now"
+```
+
+It prints one line for each check and ends with an error, the tables to extract again and what to do, when one of them is
+not right. It also notices a table that was copied with its old date, which the server would not read while the compiled
+copy in `.cache` is newer; `touch` the file then.
+
 ## 4. Operate
 
 * **Update:** when upgrading an existing instance to the spell cast, shared cooldown, ability
@@ -306,7 +318,8 @@ built with them stay on the server; they are never published or offered for down
   `CCStateAdditionalData.json` supplies Intimidate's threat match and the Taunt and Pacify damage
   multipliers. Without it, eligible targets still receive the control states, but those threat
   and damage adjustments do not apply. Older casting data keeps the previous vital checks.
-  Older aura data leaves shared cooldown timers off, and older spell data restores only one
+  Without the newest `Spell4Aura.json`, cooldown reduction also shortens the cooldowns of gadgets,
+  potions, innates and path abilities. Older aura data leaves shared cooldown timers off, and older spell data restores only one
   charge per interval.
 
   For creatures to fight with the weapons they hold, `ModelEvents.json` needs its `itemweapons` table. Write the file

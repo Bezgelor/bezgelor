@@ -176,7 +176,7 @@ The page offers:
   behaviour we rely on but its documentation names only the file name, so the page always offers a copy button
   and the download as well.
 
-Pull requests go to `github.com/jrimmer/bezgelor`.
+Pull requests go to `github.com/Bezgelor/bezgelor`.
 
 ## Check
 
