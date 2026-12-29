@@ -42,6 +42,9 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   (Spell4Effects type 35) is how long its caster waits before acting again
   (`CastMethod.stand_ms/1`): it does not delay the hit.
 
+  A spell the client aims at its caster, with no telegraph and no damage, is
+  cast at the creature itself (`aimed_at_self?/1`): the idle-scene spells of the
+  captures, which knocked a player down with no warning.
   """
 
   alias BezgelorData.{CreatureAbilities, Store}
@@ -87,12 +90,26 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   # proxied Spell4 (a Spell4Base when dataBits08 is 1).
   @effect_proxy 0x1A
 
+  # `at_self` is there, and true, only for a spell cast at the creature itself (`aimed_at_self?/1`).
   @type ability :: %{
-          spell4_id: pos_integer(),
-          range: float(),
-          stand_ms: non_neg_integer(),
-          cooldown_ms: non_neg_integer()
+          required(:spell4_id) => pos_integer(),
+          required(:range) => float(),
+          required(:stand_ms) => non_neg_integer(),
+          required(:cooldown_ms) => non_neg_integer(),
+          optional(:at_self) => true
         }
+
+  # Spell4TargetMechanics targetType of a spell whose target is its caster ("Self"), as the client aims it.
+  @self_target_types [0, 2]
+
+  # Spell4Effects types that hurt: Damage, Transference, DistanceDependentDamage, DistributedDamage (those of
+  # `Spell.SupportEffects`).
+  @damage_effects [0x05, 0x08, 0x0C, 0x21]
+
+  # The exceptions of `aimed_at_self?/1`: Spell4 id => the retail recording that shows the spell land on the creature's
+  # target. A spell named here is cast at the target again; `@self_aimed` in creature_self_aimed_test.exs changes with
+  # it. None is known yet.
+  @cast_at_target %{}
 
   @doc "The designed timings, for the docs and tests."
   @spec timings() :: map()
@@ -119,8 +136,14 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
     pauses = CreatureAbilities.pauses(creature_id)
 
     for spell <- listed(creature_id, swings), not held?(creature_id, spell) do
-      Map.update!(ability(spell), :cooldown_ms, &max(&1, Map.get(pauses, spell.id, 0)))
+      Map.update!(aimed(spell), :cooldown_ms, &max(&1, Map.get(pauses, spell.id, 0)))
     end
+  end
+
+  defp aimed(spell) do
+    if aimed_at_self?(spell),
+      do: Map.put(ability(spell), :at_self, true),
+      else: ability(spell)
   end
 
   @doc """
@@ -263,6 +286,57 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   defp earliest(nil, other), do: other
   defp earliest(time, nil), do: time
   defp earliest(a, b), do: min(a, b)
+
+  @doc """
+  Does a creature cast `spell4` at itself instead of at its target?
+
+  Yes for a spell that the client aims at its caster (Spell4TargetMechanics `targetType` 0 or 2), that has rows for
+  its primary target or for telegraph targets (targetFlags 0x2, 0x4), and that has neither a telegraph nor damage, in
+  itself or in a spell its Proxy rows cast. On the creature lists of today four spells change by it: Gnashing Jaws
+  (44804) and Maul (47143), whose rows then land on nobody, and Bolster Shields (55186) and Prey Damage Taken Increase
+  (38225), whose rows land on the creature.
+
+  They were cast at the player, who was knocked down with nothing to step out of, or was given the creature's own
+  shield. Derived, not proven: the client's own target search for the knockdowns (Spell4AoeTargetConstraints,
+  the nearest unit, foe or ally) would allow a player. The recordings and what they are worth are in
+  docs/design/designed-values.md. A recording that shows one of the spells land on a player puts it in
+  `@cast_at_target` (`exceptions`), with the recording as its basis.
+
+  "Harmless" means no damage and no telegraph, nothing more: a stun, a push or a summon passes. That is right for the
+  spells listed today, each looked at. A spell added to the lists later turns the list test red and is to be looked at.
+
+  A spell with damage is left as it was: many bosses' attacks are aimed this way, and would hit nobody. So is one
+  whose Proxy names a spell we do not have, and one with rows for its caster only, which land on it anyway.
+  """
+  @spec aimed_at_self?(map(), %{pos_integer() => String.t()}) :: boolean()
+  def aimed_at_self?(spell4, exceptions \\ @cast_at_target) do
+    not is_map_key(exceptions, spell4.id) and
+      Store.spell4_target_type(spell4) in @self_target_types and
+      Enum.any?(Store.get_spell4_effects(spell4.id), &reaches_others?/1) and
+      harmless?(spell4, MapSet.new())
+  end
+
+  defp reaches_others?(%{effectType: @effect_npc_execution_delay}), do: false
+  defp reaches_others?(effect), do: band(Map.get(effect, :targetFlags) || 0, @hits_others) != 0
+
+  # No telegraph and no damage row, in the spell or in any its Proxy rows cast.
+  defp harmless?(spell4, seen) do
+    seen = MapSet.put(seen, spell4.id)
+
+    Store.get_spell4_telegraphs(spell4.id) == [] and
+      Enum.all?(Store.get_spell4_effects(spell4.id), &harmless_row?(&1, seen))
+  end
+
+  defp harmless_row?(%{effectType: type}, _seen) when type in @damage_effects, do: false
+
+  defp harmless_row?(%{effectType: @effect_proxy} = effect, seen) do
+    case proxy_spell(effect) do
+      {:ok, child} -> MapSet.member?(seen, child.id) or harmless?(child, seen)
+      _ -> false
+    end
+  end
+
+  defp harmless_row?(_effect, _seen), do: true
 
   @doc """
   Whether a Spell4 row is a combat ability a creature casts of its own accord:

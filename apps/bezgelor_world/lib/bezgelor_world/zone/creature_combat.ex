@@ -1166,10 +1166,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             |> touch(target_guid, now)
             |> stand_facing(ability, target, now)
 
-          # The target's position: telegraphs that land on the target are placed there.
+          # The target's position: telegraphs that land on the target are placed there. A spell the client aims at
+          # its caster, without telegraph or damage, is cast at the creature itself.
           request = %{
             spell4_id: ability.spell4_id,
-            target_id: target_guid,
+            target_id: if(Map.get(ability, :at_self, false), do: guid(c), else: target_guid),
             target_position: target.position,
             user_initiated: false
           }
