@@ -1762,13 +1762,14 @@ defmodule BezgelorWorld.Travel.TeleportTest do
       assert system_text(payload) ==
                "Several terminals match: Fort Glory, Fort Vigilance. Be more specific."
 
-      # More than five matches: the first five and how many more ("n" matches ten).
+      # More than five matches: the first five and how many more ("n" matches twelve,
+      # Farside's two landings among them).
       assert {:reply_multi_world_encrypted, [_, {:server_chat, payload}], _} =
                ClientChatHandler.handle(chat("!teleport transmat n"), state)
 
       assert system_text(payload) ==
                "Several terminals match: Eldan Excavation Site, Locus Dawn, Snowfade Grounds, " <>
-                 "Dominion Camp, Prosperity Junction (and 5 more). Be more specific."
+                 "Dominion Camp, Prosperity Junction (and 7 more). Be more specific."
     end
 
     test "transmat with no name lists the world's terminals and the usage names the form",

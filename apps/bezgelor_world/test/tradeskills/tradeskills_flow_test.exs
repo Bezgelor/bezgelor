@@ -147,6 +147,23 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert SupplySatchel.load(cid) == %{11 => 2}
     end
 
+    test "a work order refused while earlier changes are saved takes nothing and says so", %{character: c, cid: cid} do
+      {satchel, _, 0} = SupplySatchel.add(%{}, 14_781, 2)
+      Db.put_satchel(cid, satchel)
+      give(cid, 14_426, 5)
+      order = %{schematic_id: 2958, station_unit_id: 1, count: 1}
+      before = {count(cid, 14_426), SupplySatchel.load(cid)}
+      BezgelorWorld.MetLocks.next("inventory_items")
+
+      assert {:ok, [%P.ServerCraftingFinish{pass: false, schematic_id: 2958}, %BezgelorProtocol.Packets.World.Chat.ServerChat{}]} =
+               TradeskillHandler.run(ctx(c), :client_crafting_craft_item_auto_craft, order)
+
+      assert {count(cid, 14_426), SupplySatchel.load(cid)} == before
+      assert {:ok, packets} = TradeskillHandler.run(ctx(c), :client_crafting_craft_item_auto_craft, order)
+      assert Enum.any?(packets, &match?(%P.ServerCraftingFinish{pass: true}, &1))
+      assert {count(cid, 14_426), SupplySatchel.load(cid), count(cid, 14_978)} == {0, %{}, 5}
+    end
+
     test "unknown schematics, stations and counts", %{character: c, cid: cid} do
       assert {:error, :unknown_schematic} = Crafting.auto_craft(ctx(c), %{schematic_id: 999_999, station_unit_id: 1, count: 1})
       # A Weaponsmith schematic the character doesn't know

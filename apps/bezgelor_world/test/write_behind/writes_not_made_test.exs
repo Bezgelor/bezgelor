@@ -6,7 +6,7 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorDb.{Characters, Quests}
+  alias BezgelorDb.{Characters, Quests, WriteBehind}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.Crafting
   alias BezgelorWorld.Guild.{Bank, Result}
@@ -15,18 +15,19 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
   alias BezgelorWorld.Quest.{DbStore, QuestLog}
   alias BezgelorWorld.Tradeskills.Admin
   alias BezgelorWorld.Zone.{PlayerPaths, PlayerQuests}
-  alias BezgelorWorld.{HeldWrites, ItemUse, Mail, MailFixtures, Marketplace, Services, SupplySatchel, Tradeskills}
+  alias BezgelorWorld.{HeldWrites, Inventory, ItemUse, Mail, MailFixtures, Marketplace}
+  alias BezgelorWorld.{Services, SupplySatchel, Tradeskills}
 
   alias BezgelorProtocol.Packets.World.{
     ServerAuctionBidResult,
     ServerAuctionPostResult,
     ServerCommodityOrderResult,
     ServerMailResult,
-    ServerMailTakeAttachment,
-    ServerTradeskillSigilResult
+    ServerMailTakeAttachment
   }
 
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
+  alias BezgelorProtocol.Packets.World.Tradeskills.ServerTradeskillSigilResult
 
   @moduletag :capture_log
 
@@ -198,6 +199,56 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
     release.()
     assert {:ok, _} = ItemUse.consume_with(%{character_id: id, guid: item.id}, effect)
     assert_received :effect
+  end
+
+  test "a move in the bags is refused, and answered", %{p: p, id: id} do
+    item = MailFixtures.give(p, @iron, 5, 99)
+    before = has(p)
+    release = HeldWrites.hold(id)
+    # A move waits only for what is queued for the bags.
+    {:ok, _packets} = Inventory.add_loot(id, @commodity, 3, :loot)
+
+    move = fn ->
+      InventoryHandler.run(%{session_data: %{character_id: id}}, "ClientItemMove", fn model ->
+        {:ok, Inventory.move(model, Inventory.get_item_by_guid(model, item.id), {1, 7})}
+      end)
+    end
+
+    assert {:reply_multi_world_encrypted, [{:server_chat, _}], _} = move.()
+    assert has(p) == before
+    assert [%{item_id: @iron, slot: 0}] = MailFixtures.bag_items(p)
+
+    release.()
+    move.()
+    assert %{@iron => 7} = Map.new(MailFixtures.bag_items(p), &{&1.item_id, &1.slot})
+  end
+
+  test "a move of an item that is gone by then is answered with an item error", %{p: p, id: id} do
+    item = MailFixtures.give(p, @iron, 5, 99)
+
+    answer =
+      InventoryHandler.run(%{session_data: %{character_id: id}}, "ClientItemMove", fn model ->
+        BezgelorDb.Repo.delete!(item)
+        {:ok, Inventory.move(model, Inventory.get_item_by_guid(model, item.id), {1, 7})}
+      end)
+
+    assert {:reply_multi_world_encrypted, [{:server_item_error, _}], _} = answer
+    assert MailFixtures.bag_items(p) == []
+  end
+
+  test "bags read without what still waits are not kept in memory", %{id: id} do
+    WriteBehind.open_session(id)
+    on_exit(fn -> WriteBehind.close_session(id) end)
+    Inventory.load(id)
+    release = HeldWrites.hold(id)
+
+    {:ok, _packets} = Inventory.add_loot(id, @iron, 5, :loot)
+    # As after a write that came from elsewhere.
+    WriteBehind.invalidate(id, :inventory)
+    assert Inventory.item_count(Inventory.load(id), @iron) == 0
+
+    release.()
+    assert Inventory.item_count(Inventory.load(id), @iron) == 5
   end
 
   # "Reporting for Duty" (3480), handed in at Deadeye Brightland (11063).

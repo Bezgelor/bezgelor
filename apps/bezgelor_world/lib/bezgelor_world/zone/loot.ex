@@ -782,6 +782,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
           state
 
+        {:error, reason, _left} ->
+          refuse(state, recipient, :direct, reason)
+
         {:error, reason} ->
           refuse(state, recipient, :direct, reason)
       end
@@ -1141,6 +1144,10 @@ defmodule BezgelorWorld.Zone.Loot do
         clear_owner(state, entry)
         state
 
+      # The satchel may have taken a part of it: the rest is what lies there now.
+      {:error, reason, left} ->
+        state |> put_drop(put_in(entry.drop.count, left)) |> refuse(recipient, how, reason)
+
       {:error, reason} ->
         refuse(state, recipient, how, reason)
     end
@@ -1204,36 +1211,51 @@ defmodule BezgelorWorld.Zone.Loot do
     with %{character: %{id: cid} = character, connection: conn} <- state.player_info[recipient] do
       # Crafting materials go to the supply satchel while it has room (retail:
       # gathering and looting fill the satchel); the rest to the bags.
-      {count, satchel_packets} = to_satchel(cid, item_id, count, Map.get(entry.drop, :source))
+      {left, satchel_packets} = to_satchel(cid, item_id, count, Map.get(entry.drop, :source))
       Enum.each(satchel_packets, &send_packet(conn, &1))
-      reason = if Map.get(entry.drop, :source) == :harvest, do: :harvest, else: :loot
 
-      result =
-        with true <- count > 0 || :satchel,
-             {:ok, packets} <- BezgelorWorld.Inventory.add_loot(cid, item_id, count, reason) do
-          Enum.each(packets, &send_packet(conn, &1))
-          open_trade_windows(state, entry, {recipient, cid}, packets, conn)
-          :bag
-        end
-
-      result = if result == :satchel, do: :bag, else: result
-
-      case result do
-        :bag ->
+      case to_bags(state, entry, recipient, left) do
+        :ok ->
           log_item(state, character, entry, how)
           # Inventory.commit emitted item.acquired (source loot): achievements count it.
           GenServer.cast(self(), {:quest_event, recipient, {:items_changed, [item_id]}})
           {:ok, state}
 
-        {:error, :item_inventory_full} ->
-          overflow(state, character, entry, how)
+        :mailed ->
+          log_item(state, character, entry, {:mail, how})
+          {:ok, state}
 
-        error ->
-          {:error, {:inventory, error}}
+        {:error, reason} ->
+          {:error, reason, left}
       end
     else
       _ -> {:error, :not_here}
     end
+  end
+
+  # What the satchel left of a drop goes to the bags, or by mail when they are full.
+  defp to_bags(_state, _entry, _recipient, 0), do: :ok
+
+  defp to_bags(state, %{drop: %{item_id: item_id} = drop} = entry, recipient, left) do
+    %{character: %{id: cid} = character, connection: conn} = state.player_info[recipient]
+    reason = if Map.get(drop, :source) == :harvest, do: :harvest, else: :loot
+
+    with {:ok, packets} <- bags_or_mail(character, item_id, left, reason) do
+      Enum.each(packets, &send_packet(conn, &1))
+      open_trade_windows(state, entry, {recipient, cid}, packets, conn)
+      :ok
+    end
+  end
+
+  defp bags_or_mail(character, item_id, count, reason) do
+    case BezgelorWorld.Inventory.add_loot(character.id, item_id, count, reason) do
+      {:ok, packets} -> {:ok, packets}
+      {:error, :item_inventory_full} -> overflow(character, item_id, count)
+      error -> {:error, {:inventory, error}}
+    end
+  rescue
+    # The database is away: the drop stays, and so does the zone.
+    error in [DBConnection.ConnectionError, Postgrex.Error] -> {:error, {:inventory, Exception.message(error)}}
   end
 
   # A bind-on-pickup item looted in a group stays tradable to the other members
@@ -1303,7 +1325,7 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   # Bags full: the item comes by mail.
-  defp overflow(state, character, %{drop: %{item_id: item_id, count: count, quality: _q}} = entry, how) do
+  defp overflow(character, item_id, count) do
     case BezgelorWorld.Mail.send_loot(character.id, item_id, count) do
       {:ok, _mail} ->
         Logger.info("[Loot] #{character.name}'s bags are full: item #{item_id} x#{count} sent by mail",
@@ -1312,8 +1334,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
         :telemetry.execute([:bezgelor, :loot, :overflow], %{count: count}, %{item_id: item_id})
         # Counted (item.acquired, source loot) when the mail is taken (Mail.take_attachment).
-        log_item(state, character, entry, {:mail, how})
-        {:ok, state}
+        :mailed
 
       {:error, reason} ->
         {:error, {:mail, reason}}

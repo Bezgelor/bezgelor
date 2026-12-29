@@ -322,7 +322,8 @@ defmodule BezgelorDb.Tradeskills do
   @doc "Lock the character's row for the rest of the transaction (serialises crafts of one character)."
   @spec lock_character!(integer()) :: :ok
   def lock_character!(character_id) do
-    Repo.query!("SELECT id FROM characters WHERE id = $1 FOR UPDATE", [character_id])
+    # As `Characters.lock_for_write/1`: a row that only refers to the character (a new item) needn't wait for it.
+    Repo.query!("SELECT id FROM characters WHERE id = $1 FOR NO KEY UPDATE", [character_id])
     :ok
   end
 end

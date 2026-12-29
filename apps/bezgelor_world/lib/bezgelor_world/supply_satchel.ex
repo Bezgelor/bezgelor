@@ -153,7 +153,11 @@ defmodule BezgelorWorld.SupplySatchel do
         WriteBehind.enqueue(
           character_id,
           :satchel,
-          fn -> if write.() != changed, do: tell_stored(character_id, changed) end,
+          fn ->
+            # Who takes a slot holds the character's row: the slots of two then have no order to keep.
+            BezgelorDb.Characters.lock_for_write(character_id)
+            if write.() != changed, do: tell_stored(character_id, changed)
+          end,
           what: "supply satchel",
           after: fn _ -> WriteBehind.clear_overlay(character_id, :satchel, token) end
         )

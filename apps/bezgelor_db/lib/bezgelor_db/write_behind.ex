@@ -415,7 +415,7 @@ defmodule BezgelorDb.WriteBehind do
   rows under their locks, and a queued write stores its change.
 
   When they are not made in time, `fun` does not run and the result is `{:error, :timeout}`: the stored rows are
-  older than what the player was told.
+  older than what the player was told. The same when the database ends `fun` for its locks (`refuse_locked/1`).
   """
   @spec after_flush([integer() | nil] | integer() | nil, (-> result)) :: result | {:error, :timeout}
         when result: term()
@@ -427,11 +427,32 @@ defmodule BezgelorDb.WriteBehind do
       Process.put(@flushed, ids ++ before)
 
       try do
-        fun.()
+        refuse_locked(fun)
       after
         Process.put(@flushed, before)
       end
     end
+  end
+
+  @lock_errors [:deadlock_detected, :lock_not_available, :serialization_failure]
+
+  @doc """
+  Run `fun`, which opens a transaction for a player's request. When PostgreSQL ends it because it and another
+  transaction waited for each other, nothing of it is written and the result is `{:error, :timeout}`: the request is
+  refused, as one whose queued writes were not made in time. Inside an open transaction the error is the caller's.
+  """
+  @spec refuse_locked((-> result)) :: result | {:error, :timeout} when result: term()
+  def refuse_locked(fun) when is_function(fun, 0) do
+    fun.()
+  rescue
+    error in Postgrex.Error ->
+      with false <- BezgelorDb.Repo.transacting?(),
+           %{postgres: %{code: code}} when code in @lock_errors <- error do
+        Logger.error("[WriteBehind] a request met another's locks, refused: #{Exception.message(error)}")
+        {:error, :timeout}
+      else
+        _ -> reraise(error, __STACKTRACE__)
+      end
   end
 
   @doc "Wait for every character's writer (tests, shutdown)."

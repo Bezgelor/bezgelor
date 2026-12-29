@@ -6255,6 +6255,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     state
+  rescue
+    error ->
+      Logger.warning("[Spell] item #{item_id} for player #{target} not given: #{Exception.message(error)}")
+      state
   end
 
   # AddSpell: the spell joins the character's taught spells (its collection), for good; a Riding
