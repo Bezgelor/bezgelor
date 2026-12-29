@@ -430,6 +430,14 @@ connection_limits =
       end
   end
 
+# A player is told of the logout before it comes (the values unset: `BezgelorProtocol.ConnectionLimits`).
+warning = get_in(connection_limits, [:game, :inactivity_warning_ms]) || 1_500_000
+logout = get_in(connection_limits, [:game, :inactivity_logout_ms]) || 1_800_000
+
+if warning >= logout do
+  raise "GAME_INACTIVITY_LOGOUT_SECONDS (1800 unless set) is not more than GAME_INACTIVITY_WARNING_SECONDS (1500 unless set)"
+end
+
 if connection_limits != [], do: config(:bezgelor_protocol, :connection_limits, connection_limits)
 
 # CREATURE_DAMAGE_MULTIPLIER: how much harder creatures hit players (1.0 = unchanged, 2 = double;
