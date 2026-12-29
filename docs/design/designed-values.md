@@ -7216,9 +7216,22 @@ first; everything after them is ours and gives way to any recording of the event
   of a PeriodicQuestGroup are on offer, seeding its generator with the group's id plus this number (client
   0x14048a676), so a fixed number offers the same quests every day. That it changes daily and is the same for
   everyone: the field's name and the once-a-day offers the 2015 and 2017 guides describe. Retail's own numbers are not
-  known; the hash is ours. A player who stays online past 10:00 UTC sees the new offers after the next login
-  (ServerQuestPeriodicReset is not sent): the session keeps the number its client got, and `seed/2` gives it to what
-  has to know the player's offers. Where: `quest/quest_log.ex` `daily_seed/1`, `seed/2`. Status: designed.
+  known; the hash is ours. A player who stays online past 10:00 UTC gets the new number with ServerQuestPeriodicReset
+  (0x0362) within 30 seconds (`Quest.DayReset`), with the repeat periods that began: the client draws again and forgets
+  the finished quests of those periods in a group's count (client 0x140611e30, 0x140489aa0). Until then the session keeps
+  the number its client has, and `seed/2` gives it to what has to know the player's offers. Where:
+  `quest/quest_log.ex` `daily_seed/1`, `seed/2`; `quest/day_reset.ex`. Status: designed (the number and the 30 seconds),
+  derived (what the packet does).
+
+- **A player takes no more quests of a rotating group in a period than its maximum** (PeriodicQuestGroup
+  `maxPeriodicQuestsAllowed`): one of the four Weekly Elder Gem bonuses a week, one "Scorched Wings" (9229, 9230), "A
+  Gargantuan Task" and "Heart of the Swamp" a day. Accepted, Achieved and, until their reset, Completed quests count.
+  Basis: derived (the client's column and its own count, 0x1404886f0), reference (NexusForever 4e99e69e refuses the
+  accept the same way). A player who holds more already keeps them. Where: `quest/periodic_limit.ex`.
+
+- **Weekly quests reset on Wednesday at 10:00 UTC** (Tuesday before). Basis: reference (NexusForever 4e99e69e moved its
+  own from Tuesday to Wednesday; the raids' weekly reset, "Wednesday 2am PST", is the same moment). A weekly quest
+  finished before this change keeps the reset it was stored with. Where: `quest/quest_log.ex` `@weekly_reset_day`.
 
 - **71 of the 127 rotating daily quests are not handed out** (`Quest.UnservedDailies`), because the server cannot
   see them through: 23 had a step it did not count (a battleground, a veteran adventure, two Prime expeditions;

@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     ServerExperienceGained,
     ServerGenericError,
     ServerLootGrant,
+    ServerQuestPeriodicReset,
     ServerQuestStateChange
   }
 
@@ -1791,6 +1792,23 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     {info, calls} = zone_calls(info, ctx)
     {info, withdrawn ++ calls}
+  end
+
+  @doc """
+  The quest day whose number is `seed` (`Quest.DayReset`): a client that draws from another one gets it with the
+  repeat periods that began (`flags`), and the log takes it. Nothing for a client that has it already, or for a log
+  without a number (no client drew from one).
+  """
+  @spec quest_day(map(), non_neg_integer(), 0..15) :: {map(), outbound()}
+  def quest_day(info, seed, flags) do
+    case log(info) do
+      %{seed: old} = log when is_integer(old) and old != seed ->
+        packet = %ServerQuestPeriodicReset{daily_random_seed: seed, reset_flags: flags}
+        {Map.put(info, :quests, %{log | seed: seed}), [{:player, :server_quest_periodic_reset, encode(packet)}]}
+
+      _ ->
+        {info, []}
+    end
   end
 
   @doc """

@@ -528,6 +528,10 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  # The client draws the rotating quests from a new day's number now (BezgelorWorld.Quest.DayReset).
+  def handle_info({:daily_seed, seed}, state),
+    do: {:noreply, put_in(state.session_data[:daily_seed], seed)}
+
   # The zone accepted the player's ClientDash (the cast started): its distance is allowed
   # (BezgelorProtocol.MovementCheck.dashed/1). A refused dash sends nothing.
   def handle_info({:dash_granted}, state) do
