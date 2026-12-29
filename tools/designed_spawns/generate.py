@@ -81,6 +81,7 @@ where the quest says they are, from the client's own tables:
     needs for a unit that walks. The marker and the top-up below then add only what is still missing;
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
+  * a unit of a path mission whose places an archived page of Jabbithole shows (SIGHTED_UNITS), provenance reference;
   * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
     with no marker first takes its QuestDirection's location, and no unit is guessed beside a
     giver when its quest has a place of its own in another world, when the giver stands outside
@@ -358,6 +359,19 @@ CAMP_FACING = "facing as its receiver location (WorldLocation2 %d) does"
 MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
 BOTS_SEEN = ("where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/%d, whole metres); where in "
              "that metre and how it is turned: matched in the client against a recording of the quest (#3602)")
+# Units of a path mission that no rule finds and the captures lack, at the places an archived page of Jabbithole shows for
+# them: (world, creature) -> (places, why, page). A page gives x and z in whole metres and no height; each height here is
+# the nearest captured unit's, 2 to 7 m away.
+# "Hunt for Gallow's Lost Relic" (713, Algoroc), clue 15: its row names no unit; the page of the Slush Crate names the hunt.
+# Of the page's 13 places six are the captured crates of the same name (37507, "Crowe Crate - Raw Scan", each within 1 m).
+# One of the other seven, (4150, -4751), lies outside the clue's circle (WorldLocation2 16225, radius 116 m).
+SIGHTED_UNITS = {
+    (51, 22310): ([(4055.0, -987.107, -4578.0), (4063.0, -978.881, -4634.0), (4065.0, -988.968, -4556.0),
+                   (4082.0, -999.049, -4503.0), (4083.0, -968.587, -4688.0), (4165.0, -983.899, -4607.0)],
+                  "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height "
+                  "is the nearest captured unit's",
+                  'https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17'),
+}
 CORRECTED_PLACES = {
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
     # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
@@ -4126,6 +4140,12 @@ def main():
                       repeat=True, provenance='reference')
 
     place_challenge_units()
+
+    # (after the challenges' units: a page's places, one spawn each)
+    for (world, cid), (places, why, page) in sorted(SIGHTED_UNITS.items()):
+        for pos in places:
+            place(world, cid, pos, 0, 0, 'activate', '%s (%s)' % (why, page), RESPAWN_MS, repeat=True,
+                  provenance='reference')
 
     # A receiver that only receives, placed at a hand-in where another receiver of the same
     # quest stands (one a later rule placed as the quest's giver): two copies of one NPC side

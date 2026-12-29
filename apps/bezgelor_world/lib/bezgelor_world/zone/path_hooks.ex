@@ -35,6 +35,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorWorld.Zone.{Creatures, Pets, PlayerPaths, ScriptHooks}
 
   @tick_ms 1_000
+  # CastResult InvalidPosition: the client's text "Invalid position" (Spell4CastResult 174).
+  @invalid_position 0xAE
   @scanbot_spell 0
   @interact_range 15.0
   @scan_types [2, 14, 20, 23]
@@ -1751,26 +1753,42 @@ defmodule BezgelorWorld.Zone.PathHooks do
     effect.(state, {:path_mission, guid, row.id, {:bit, index}})
   end
 
-  @doc "ClientCastPathExplorerSearching: digging for a clue where the player stands."
-  def search(state, guid, clue_id, effect) do
+  @doc """
+  ClientCastPathExplorerSearching: digging for a clue where the player stands. The client names the clue; one dig solves
+  one open clue. The client's dig is a cast of its Searching spell (`cast`: its cast id and radius band, nil when no
+  client asked), so a dig that finds nothing is refused as a cast is, with the client's own line "Invalid position".
+  """
+  def search(state, guid, clue_id, cast, effect) do
     with %{} = info <- state.player_info[guid],
-         %Entity{position: pos} <- state.entities[guid] do
-      Enum.reduce(PlayerPaths.open_missions(info, [Explorer.hunt_type()]), state, fn {row,
-                                                                                      progress},
-                                                                                     state ->
-        case Enum.find(Explorer.clues(row), fn {i, clue} ->
-               not Missions.bit?(progress, i) and Explorer.clue_kind(clue) == :dig and
-                 clue_id in [0, clue.id] and
-                 match?(%{}, Explorer.dig_site(clue)) and
-                 Explorer.at_dig?(Explorer.dig_site(clue), pos)
-             end) do
-          {index, clue} -> solve_clue(state, guid, info, row, index, clue, effect)
-          nil -> state
-        end
-      end)
+         %Entity{position: pos} <- state.entities[guid],
+         [{row, index, clue} | _] <-
+           for(
+             {row, progress} <- PlayerPaths.open_missions(info, [Explorer.hunt_type()]),
+             Missions.hunt_started?(progress),
+             {index, clue} <- Explorer.clues(row),
+             clue_id in [0, clue.id],
+             Explorer.clue_kind(clue) == :dig,
+             not Missions.bit?(progress, index),
+             %{} = site <- [Explorer.dig_site(clue)],
+             Explorer.at_dig?(site, pos),
+             do: {row, index, clue}
+           ) do
+      solve_clue(state, guid, info, row, index, clue, effect)
     else
-      _ -> state
+      _ ->
+        refuse_search(state.player_info[guid], cast)
+        state
     end
+  end
+
+  defp refuse_search(_info, nil), do: :ok
+
+  defp refuse_search(info, {client_cast_id, band}) do
+    send_to(info, %W.ServerSpellCastResult{
+      client_spell_cast_unique_id: client_cast_id,
+      spell4_id: Explorer.search_spell(band),
+      cast_result: @invalid_position
+    })
   end
 
   defp door(state, guid, info, creature_id, effect) do
@@ -1785,7 +1803,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
   @doc """
   A path mission request from the player's client or a GM command
   (`BezgelorWorld.Zone.Instance.path_mission/3`): `{:progress_report, mission,
-  index}`, `{:power_map_progress, mission}`, `{:search, clue_id}`,
+  index}`, `{:power_map_progress, mission}`, `{:search, clue_id, client_cast_id, radius_band}` (or
+  `{:search, clue_id}`, a dig that is no cast of a client),
   `{:request_scanbot, profile}`, `:dismiss_scanbot`, `:scan_with_scanbot`, `{:attempt_experiment, choices}`,
   `{:build_tier, group, tier}`, `{:start_holdout, mission}`, `{:cancel_holdout, mission}`.
   """
@@ -1798,7 +1817,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
         power_map_progress(state, guid, mission, effect)
 
       {:search, clue_id} ->
-        search(state, guid, clue_id, effect)
+        search(state, guid, clue_id, nil, effect)
+
+      {:search, clue_id, client_cast_id, band} ->
+        search(state, guid, clue_id, {client_cast_id, band}, effect)
 
       {:request_scanbot, profile} ->
         toggle_scanbot(state, guid, profile)
