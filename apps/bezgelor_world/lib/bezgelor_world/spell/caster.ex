@@ -456,10 +456,17 @@ defmodule BezgelorWorld.Spell.Caster do
         }
 
   @typedoc """
-  A movement for `moved/3`: the time (monotonic ms) and where the caster stood before
-  and after it.
+  A movement for `moved/3`: the time (monotonic ms), where the caster stood before and after it,
+  optionally a function `carried.(unit_id) :: boolean` that says the player is carried by water
+  and still within reach of the unit it is using (`Zone.Carried`), and optionally a map of what
+  the log should say of the caster (`swimming`, `flags`).
   """
-  @type motion :: {integer(), {number(), number(), number()}, {number(), number(), number()}}
+  @type motion ::
+          {integer(), {number(), number(), number()}, {number(), number(), number()}}
+          | {integer(), {number(), number(), number()}, {number(), number(), number()},
+             (non_neg_integer() -> boolean()) | nil}
+          | {integer(), {number(), number(), number()}, {number(), number(), number()},
+             (non_neg_integer() -> boolean()) | nil, map()}
 
   @typedoc "A global cooldown channel (GlobalCooldownEnum)."
   @type channel :: non_neg_integer()
@@ -4383,21 +4390,26 @@ defmodule BezgelorWorld.Spell.Caster do
   overrides carry no movement rule); a ClientSideInteraction window keeps its
   own rules (the client fails it).
 
-  With `motion` (`{now, from, to}`), a Stationary cast is kept through movement
-  in its first `stationary_grace_ms/0` and through drift within
-  `stationary_drift_m/0` (horizontal) of where the caster stood when the grace
-  ended: a press made while running goes off (bez-vzd). Without `motion` any
-  movement cancels it.
+  With `motion` (`{now, from, to}` or `{now, from, to, carried}`), a Stationary cast is kept
+  through movement in its first `stationary_grace_ms/0` and through drift within
+  `stationary_drift_m/0` (horizontal) of where the caster stood when the grace ended: a press
+  made while running goes off (bez-vzd). With `carried.(unit_id)` true for the unit a cast
+  activates, movement in water keeps it and its anchor becomes the new position, so swimming off
+  afterwards is measured from there (in the first `stationary_grace_ms/0` the anchor goes again with
+  a movement of the caster's own). Without `motion` any movement cancels it.
   """
   @spec moved(t(), non_neg_integer() | nil, motion() | nil) :: {t(), [action()]}
   def moved(%__MODULE__{} = caster, guid \\ nil, motion \\ nil) do
+    carried = carried_of(motion)
+    context = context_of(motion)
+
     {cancelled, kept} =
       caster.pending
       |> Enum.map(fn {id, cast} ->
         cast = no_longer_still(cast, motion)
 
         if interrupted_by_movement?(cast, motion),
-          do: grace_moved(id, cast, motion),
+          do: grace_moved(id, cast, motion, carried),
           else: {:keep, id, cast}
       end)
       |> Enum.split_with(&(elem(&1, 0) == :cancel))
@@ -4406,13 +4418,7 @@ defmodule BezgelorWorld.Spell.Caster do
     kept = for {_, id, cast} <- kept, do: {id, cast}
 
     for {id, cast} <- cancelled,
-        do:
-          log_ended(
-            guid,
-            id,
-            cast,
-            "the caster moved and the spell is interrupted by movement (propertyFlags 0x200)"
-          )
+        do: log_ended(guid, id, cast, movement_reason(cast, context))
 
     actions =
       Enum.flat_map(cancelled, fn {id, _cast} ->
@@ -4428,7 +4434,14 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A cast that gives a bonus for standing still loses it at a step (Spell.StandingStill).
   defp no_longer_still(%{standing_still: %{} = still} = cast, motion) do
-    to = with {_now, _from, to} <- motion, do: to
+    to =
+      case motion do
+        {_now, _from, to, _carried} -> to
+        {_now, _from, to, _carried, _context} -> to
+        {_now, _from, to} -> to
+        _ -> nil
+      end
+
     %{cast | standing_still: StandingStill.moved(still, to)}
   end
 
@@ -4461,30 +4474,90 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  defp in_cast_time?(cast, {now, _from, _to}),
-    do: now - Map.get(cast, :started_at, now) < cast.spell4.cast_time
+  defp in_cast_time?(cast, motion) do
+    case motion do
+      {now, _from, _to} -> in_cast_time_at?(cast, now)
+      {now, _from, _to, _carried} -> in_cast_time_at?(cast, now)
+      {now, _from, _to, _carried, _context} -> in_cast_time_at?(cast, now)
+      _ -> true
+    end
+  end
 
-  defp in_cast_time?(_cast, _motion), do: true
+  defp in_cast_time_at?(cast, now),
+    do: now - Map.get(cast, :started_at, now) < cast.spell4.cast_time
 
   # A Stationary cast pressed while running goes off (bez-vzd, the owner's call): movement
   # in the first `stationary_grace_ms` of the cast doesn't cancel it (the run the player was
   # in and its stopping), nor does drift that keeps the caster within `stationary_drift_m`
   # (horizontally) of where it stood when the grace ended. Without `motion` (no clock or
   # positions) any movement cancels, as before.
-  defp grace_moved(id, cast, nil), do: {:cancel, id, cast}
+  defp grace_moved(id, cast, nil, _carried), do: {:cancel, id, cast}
 
-  defp grace_moved(id, cast, {now, from, to}) do
-    if now - Map.get(cast, :started_at, now) < stationary_grace_ms() do
-      {:keep, id, cast}
-    else
-      # Positions are known per movement packet: where the caster stood until this one is
-      # where it stood when the grace ended, the first time a packet arrives past it.
-      anchor = Map.get(cast, :stood_at) || from
+  defp grace_moved(id, cast, {now, from, to, carried}, _outer),
+    do: grace_moved(id, cast, {now, from, to}, carried)
 
-      if horizontal_distance(anchor, to) <= stationary_drift_m(),
-        do: {:keep, id, Map.put(cast, :stood_at, anchor)},
-        else: {:cancel, id, cast}
+  defp grace_moved(id, cast, {now, from, to, carried, _context}, _outer),
+    do: grace_moved(id, cast, {now, from, to}, carried)
+
+  defp grace_moved(id, cast, {now, from, to}, carried) do
+    cond do
+      # A unit use in water (`Zone.Carried`): kept while carried, its anchor moves along so
+      # that swimming off afterwards is measured from the last place it stood carried.
+      carried != nil and Map.get(cast, :kind, :single) == :single and
+        match?(%{activate_unit: unit_id} when is_integer(unit_id) and unit_id > 0, cast) and
+          carried.(cast.activate_unit) ->
+        {:keep, id, Map.put(cast, :stood_at, to)}
+
+      now - Map.get(cast, :started_at, now) < stationary_grace_ms() ->
+        # (the anchor is where the caster stands at the end of the grace, not where water carried it before)
+        {:keep, id, Map.delete(cast, :stood_at)}
+
+      true ->
+        # Positions are known per movement packet: where the caster stood until this one is
+        # where it stood when the grace ended, the first time a packet arrives past it.
+        anchor = Map.get(cast, :stood_at) || from
+        moved = horizontal_distance(anchor, to)
+
+        if moved <= stationary_drift_m(),
+          do: {:keep, id, Map.put(cast, :stood_at, anchor)},
+          else: {:cancel, id, Map.put(cast, :moved_from_anchor, moved)}
     end
+  end
+
+  defp carried_of({_now, _from, _to, carried}) when is_function(carried, 1), do: carried
+
+  defp carried_of({_now, _from, _to, carried, _context}) when is_function(carried, 1),
+    do: carried
+
+  defp carried_of(_motion), do: nil
+
+  defp context_of({_now, _from, _to, _carried, context}) when is_map(context), do: context
+  defp context_of(_motion), do: %{}
+
+  # What a movement cancellation says of the caster: whether the zone knew it as swimming, the
+  # last StateFlags its client sent (or unknown), and how far it moved from the cast's anchor.
+  defp movement_reason(cast, context) do
+    swimming =
+      case Map.get(context, :swimming) do
+        true -> "yes"
+        false -> "no"
+        _ -> "unknown"
+      end
+
+    flags =
+      case Map.get(context, :flags) do
+        flags when is_integer(flags) -> "0x" <> Integer.to_string(flags, 16)
+        _ -> "unknown"
+      end
+
+    moved =
+      case Map.get(cast, :moved_from_anchor) do
+        d when is_number(d) -> "#{Float.round(d / 1, 2)} m"
+        _ -> "unknown"
+      end
+
+    "the caster moved and the spell is interrupted by movement (propertyFlags 0x200); " <>
+      "swimming #{swimming}, StateFlags #{flags}, moved #{moved} from the anchor"
   end
 
   defp horizontal_distance({x1, _, z1}, {x2, _, z2}),

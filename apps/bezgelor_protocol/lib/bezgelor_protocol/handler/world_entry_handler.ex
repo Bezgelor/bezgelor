@@ -277,7 +277,9 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
   end
 
   defp publish_entry(state, {world_id, instance_id} = zone_key, entity, zone_id, quest_count, login?) do
-    session = state.session_data
+    # A zone starts without the player's StateFlags: the connection tells it what it last heard
+    # of the client with the next movement packet (`EntityCommandHandler`).
+    session = Map.delete(state.session_data, :zone_move_state)
     character = session.character
     account_id = session.account_id
     guid = entity.guid

@@ -1512,6 +1512,23 @@ Within each area the most gameplay-relevant entries come first.
   cooldown spent; the game leans towards the fight, so no refusal and no
   stop-start. Where: `stationary_cast_grace_ms` and `stationary_cast_drift_m`
   (config, `spell/caster.ex` `moved/3`). Status: designed, to tune.
+- **A unit use in water is not cancelled by movement while the player is carried:**
+  a single Stationary cast that is the use of a unit (`activate_unit` in the pending cast is an id;
+  an ability, an item, a mount or a channel never follows this rule, in or out of a fight)
+  is kept through movement when all four hold: (1) the zone knows the player as swimming
+  (`info[:swim]`, `Zone.Breath.mode/4`) in water: the map has the point under water
+  (`BezgelorData.Water.depth/2`), or knows no water there and the unit is one that stands in water
+  which is a prop (`@in_prop_water`, today the panel alone); (2) the last StateFlags
+  the client sent (`info[:move_state]`, from SetState) are known and have no Move bit (0x02,
+  NexusForever StateFlags.Move); (3) the player stays within the use range of that unit: 3D
+  distance <= `Zone.ReachLog.reach(:activate, creature_id) + Zone.ReachLog.slack()` (5 m + 1 m
+  for the Control Panel of the Wreck of the Novus, Creature2 35175, spell 38995); (4) the unit
+  still exists.
+  Else everything is as today. Basis: designed (the panel stands under water and its 2 s
+  Stationary bar died from the drift of a swimmer). Where: `zone/carried.ex` and
+  `spell/caster.ex` `grace_moved`. The flags of a swimming client are not recorded yet
+  (`protocol/falling.ex` says the same: swimming was not recorded; the client's default states
+  0x280 and 0x480 have no 0x04) and have to be seen in a client. Status: designed.
 - **Movement ends its power over a cast when the cast bar ends:** a single Stationary
   cast with a cast time is cancelled by movement only until `cast_time` ms after it started;
   the wait that follows for its effect rows' delayTime is not a cast bar. The Livingroot Menders
@@ -8193,6 +8210,16 @@ first; everything after them is ours and gives way to any recording of the event
     find Hidden Explosives" (Bomb Threat 8896, 15976, 49672). Reach 15 m: ours; the four explosives stand 12 m from
     the step's marker (derived places).
   Status: designed, client check pending.
+- **The CSP Disruptor of Spurious Logic** (2026-12-22, GitHub #1644): "Use the CSP Disruptor to learn which of the XAS
+  Staff has the Exo-Lab Key" (4850, level 17, Galeras, QuestObjective 6845: ActivateEntity, count 1, TargetGroup 1775 =
+  the nine staff 18004, 18005 and 18318 to 18324, faction 171, no activate spell, prompt or gossip). Spell4 26955
+  "Q4850 - CSP Disruptor" (2 s, 10 m, cast group 1775) sits only in ActionBarShortcutSet 183, which no spell shows, so
+  the step could not be done. Designed: it is the step's quest ability (`@designed` in `quest/zone_abilities.ex`),
+  reach its targetMaxRange, 10 m, and any of the nine has the key; who is hit stays in view. Not modelled: the quest's
+  puzzle, in which one of them has the key and the others lie about it when asked (texts 162118 to 162122, "A Granok
+  has the key." and so on; its hidden, optional steps 6860, talk to four of them, and 7764). Which of the staff said
+  what, and who had the key, is not in the client tables. The quest's text allows the short way: "you can just zap them
+  all". Status: designed, client check pending.
 - **"Secure the Flank Points" listed** (2026-12-19, issue 963, reports 1539, 1728, 2078, 2079, 2584, 2628, 3036):
   Gates of Fire, Exile 8054 QuestObjective 14573 and Dominion 7664 QuestObjective 14042, are Unknown10 objectives of
   count 3 whose TargetGroup (7796 / 7797) holds only the Flank Point (40419 / 38456), a plain unit with no activate
@@ -18711,7 +18738,7 @@ trade. "Rules" is `BezgelorWorld.Trade.Rules`, "Core" the state machine
   `bind_flags` with bit 0x08 (mask `:bop_mask`). The bits aren't named in any
   table we have; sampling Item2 shows 0x08 on PvP and boss gear (bind on
   pickup) and 0x10 on crafted and bind-on-equip gear, which therefore trades
-  until equipping sets `bound` (nothing sets it yet). Where: `Rules.tradable/1`.
+  until equipping sets `bound`. Where: `Rules.tradable/1`.
   Status: designed, **basis weak: check in the client (see the research doc)**.
 - **Soulbound items can't be mailed, auctioned or put in the guild bank** (bez-ckm1):
   the same test as trade (`Trade.Rules.soulbound?/2`): the row's `bound`, or the
@@ -18731,8 +18758,12 @@ trade. "Rules" is `BezgelorWorld.Trade.Rules`, "Core" the state machine
   may go to another character on the sender's account (next to "Which items may be
   mailed" under Mail).
 - **Quest items can't be traded**: any item a quest pushes (Quest2
-  `pushed_itemId*`) or collects (QuestObjective type 4 `data`). Where:
-  `Rules.quest_items/0`. Status: designed.
+  `pushed_itemId*`) or collects (QuestObjective type 4 `data`), except that
+  collected goods that are neither of Item2Family 24 (Quest Item) nor bound when
+  picked up trade like any other: 82 items (ore, medishots, crafted gear, decor)
+  that crafting and gathering quests ask for. Basis: the client's trade window
+  takes them (`Trading.lua`, `IsAlwaysTradeable`), and mail, the auction house
+  and the guild bank do too. Where: `Rules.quest_items/0`. Status: designed.
 - **Items the tables don't know can't be traded.** Where: `Rules.tradable/1`.
   Status: designed.
 - **Limits**: 8 items and 2147483648 credits per player are the client's own
@@ -25762,6 +25793,14 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   review of reference videos, 2026-12-09: "the bomb fades away on death with no death animation and no lingering");
   guess (that removing the unit is what the client shows as the fade). Its Explosion is called off as it dies, as any
   creature's cast is. Where: the kit's `on_death` (`{"despawn": "self"}`). Status: designed, to check on a client.
+- **A veteran Bomb-O-Tron burns 3.3% of its own maximum health a second and explodes whenever it is destroyed, by the
+  group or by its fuse (31 s if nobody touches it); one that stands for 18 s loses Bomb-O-Tron Blitz (4933).** Before, it
+  exploded 0.2 s after it appeared. Basis: derived (Short Fuse 81663: "Unstable compound that explodes when destroyed.",
+  its damage row 214761 with 0.033 of the caster's maximum health every 1,000 ms; the veteran Explosion 81665 has no
+  cast time; the objective's text names `delayMs` of effect 216662, 18,000), guess (that the burn starts as it appears,
+  and that the blast has the bomb's own stats). Not built: its movement (effect 214759) and the property row 214760.
+  Where: `Scripts.ProtogamesAcademy.BombOTron`, the map script's signals `bomb_destroyed` and `bomb_too_old`. Status:
+  designed, to check on a client.
 - **Seek-N-Slaughter's Homing Missile: a unit casts the 5 m circle (76282) at one player, so the client draws it on them
   and it goes where they go; when it fills, its chain (76287, 76304) hurts whoever stands within 5 m of them.** Basis:
   derived (TelegraphDamage 14093 / 15325 has neither 0x1000 nor 0x4000: the client places it by its `targetTypeFlags`
@@ -26241,8 +26280,8 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   Basis: derived points (bosses 500 + 500 + 750 + 500 + 500 + 750 + 500, Immortal 3500, timer bonus 2500, the veteran-only
   challenges 500 each); the thresholds are guess (the launch rule of Skullcano). Where: `public_event_dungeons.json`. Status:
   designed (to tune with the medal window).
-- **The seven veteran-only challenges (4930-4936) are failed at the start on normal; on veteran the four whose mechanics are not
-  built (4930-4933) are, so that no points are given for them.** Basis: designed (the event holds a challenge unless a script
+- **The seven veteran-only challenges (4930-4936) are failed at the start on normal; on veteran the three whose mechanics are not
+  built (4930-4932) are, so that no points are given for them.** Basis: designed (the event holds a challenge unless a script
   fails it). Status: designed.
 - **Challenge failures: a death (4436, 5156); a completed Shield and Destroy (4437); a player hit by Flamethrower or Flame Wave
   (4438), Meteor Fire (4439), Magma Rock or Magma Shard (4487), a Bomb-O-Tron explosion (4517), the Frost Machine (4518), a
@@ -26319,6 +26358,11 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   Where: `rule.timed`, `activate_main`. Status: designed.
 - **Objectives the rooms do not build are failed when the room begins, so that they give no points.** Basis: designed (the
   same rule as the other dungeons). Where: `kind: "unbuilt"` rules. Status: designed.
+- **Redemption Value (2870) is done when all three tanks of the Destruct-O-Derby stand at 50% of their health or less at one
+  moment, looked at every 0.5 s; a tank destroyed before that loses it; 250 points, as the other challenges.** Basis: derived
+  (the objective's text: "Get all of the tanks to 50% health without destroying any of them"), guess (that it is done at
+  that moment and the tanks may be destroyed after it, as the room's own objective asks). Where: `kind: "health_low"`
+  rules, `Scripts.UltimateProtogames`. Status: designed.
 - **Interrupt armor casts (`extra.armored`): Carbonated Destruction armor 0, Gastric Rupture armor 0, Devour 1, Burrowed Pursuit 1,
   Shield 0, Pulverize 1, Squirg Onslaught 0; a cast that completes costs everyone 50% (Carbonated Destruction) or 70%
   (Gastric Rupture) of their health.** Basis: derived for the armor ("InterruptArmor=0" in the spells; the others are guesses)
