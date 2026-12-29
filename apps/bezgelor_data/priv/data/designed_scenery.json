@@ -16777,6 +16777,58 @@
    "active_prop_id": 2326634
   },
   {
+   "world_id": 1421,
+   "creature_id": 45342,
+   "entity_type": 10,
+   "position": [
+    1302.742,
+    -936.474,
+    -1196.319
+   ],
+   "rotation": [
+    2.619,
+    0.0,
+    0.0
+   ],
+   "area_id": 2035,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7922,
+   "role": "scenery",
+   "active_prop_id": 2723720,
+   "basis": "The Jungle Exo-Lab Teleporter of 'Defeat the Custodian' (7922; issue 3949): the pad into the Exile Primary Security Matrix room under Bio-Dome 3 (eldan_teleporters.json, rule quest_pad). No capture and no sighting has the unit. It takes the place of the client's map prop 2723720 (PRP_Floor_Pod_Teleport_002, the model Creature2 45342 is drawn with), at the prop's place and turn, 0.3 m sideways from the door marker WorldLocation2 37247. The client then draws the pad with ModelSequence 1118 under prerequisite 18 (the other faction), read as switched off.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45343,
+   "entity_type": 10,
+   "position": [
+    1440.58,
+    -941.718,
+    -1790.967
+   ],
+   "rotation": [
+    2.619,
+    0.0,
+    0.0
+   ],
+   "area_id": 2036,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7997,
+   "role": "scenery",
+   "active_prop_id": 2657769,
+   "basis": "The Jungle Exo-Lab Teleporter of 'Face the Custodian' (7997; issue 3949): the pad into the Dominion Primary Security Matrix room under Bio-Dome 3 (eldan_teleporters.json, rule quest_pad). No capture and no sighting has the unit. It takes the place of the client's map prop 2657769 (PRP_Floor_Pod_Teleport_002, the model Creature2 45343 is drawn with), at the prop's place and turn, 0.4 m sideways from the door marker WorldLocation2 37249. The client then draws the pad with ModelSequence 1118 under prerequisite 19 (the other faction), read as switched off.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 51,
    "creature_id": 16600,
    "entity_type": 0,

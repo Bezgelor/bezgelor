@@ -1753,6 +1753,192 @@
    "to_marker": 25453
   },
   {
+   "basis": "QuestDirection 529 lists a door (WorldLocation2 37247, zone 2035 Adaptation Research Annex) after the entries of Primary Security Matrix E2400; WorldZone 2400 exits at WorldLocation2 37248 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45342 \"q7922 exile jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 18, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
+   "closed_by": 18,
+   "from": {
+    "position": [
+     1302.532,
+     -931.813,
+     -1196.455
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2035
+   },
+   "from_marker": 37247,
+   "id": "wl37247-wl37248:in",
+   "name": "Primary Security Matrix E2400: in",
+   "provenance": "derived",
+   "quests": [
+    7922
+   ],
+   "reverse": "wl37247-wl37248:out",
+   "rule": "quest_pad",
+   "to": {
+    "arrival": [
+     1459.0,
+     -1059.497,
+     -1487.638
+    ],
+    "position": [
+     1459.0,
+     -1059.497,
+     -1487.638
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2400
+   },
+   "to_marker": 37248
+  },
+  {
+   "basis": "QuestDirection 529 lists a door (WorldLocation2 37247, zone 2035 Adaptation Research Annex) after the entries of Primary Security Matrix E2400; WorldZone 2400 exits at WorldLocation2 37248 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45342 \"q7922 exile jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 18, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1459.0,
+     -1059.497,
+     -1487.638
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2400
+   },
+   "from_marker": 37248,
+   "id": "wl37247-wl37248:out",
+   "name": "Primary Security Matrix E2400: out",
+   "provenance": "derived",
+   "quests": [
+    7922
+   ],
+   "reverse": "wl37247-wl37248:in",
+   "rule": "quest_pad",
+   "to": {
+    "arrival": [
+     1302.532,
+     -931.813,
+     -1196.455
+    ],
+    "position": [
+     1302.532,
+     -931.813,
+     -1196.455
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2035
+   },
+   "to_marker": 37247
+  },
+  {
+   "basis": "QuestDirection 530 lists a door (WorldLocation2 37249, zone 2036 Primal Energy Lab) after the entries of Primary Security Matrix D2401; WorldZone 2401 exits at WorldLocation2 37250 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45343 \"q7997 dominion jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 19, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
+   "closed_by": 19,
+   "from": {
+    "position": [
+     1440.722,
+     -937.056,
+     -1790.57
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2036
+   },
+   "from_marker": 37249,
+   "id": "wl37249-wl37250:in",
+   "name": "Primary Security Matrix D2401: in",
+   "provenance": "derived",
+   "quests": [
+    7997
+   ],
+   "reverse": "wl37249-wl37250:out",
+   "rule": "quest_pad",
+   "to": {
+    "arrival": [
+     1539.444,
+     -1059.497,
+     -1487.922
+    ],
+    "position": [
+     1539.444,
+     -1059.497,
+     -1487.922
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2401
+   },
+   "to_marker": 37250
+  },
+  {
+   "basis": "QuestDirection 530 lists a door (WorldLocation2 37249, zone 2036 Primal Energy Lab) after the entries of Primary Security Matrix D2401; WorldZone 2401 exits at WorldLocation2 37250 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45343 \"q7997 dominion jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 19, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1539.444,
+     -1059.497,
+     -1487.922
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2401
+   },
+   "from_marker": 37250,
+   "id": "wl37249-wl37250:out",
+   "name": "Primary Security Matrix D2401: out",
+   "provenance": "derived",
+   "quests": [
+    7997
+   ],
+   "reverse": "wl37249-wl37250:in",
+   "rule": "quest_pad",
+   "to": {
+    "arrival": [
+     1440.722,
+     -937.056,
+     -1790.57
+    ],
+    "position": [
+     1440.722,
+     -937.056,
+     -1790.57
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2036
+   },
+   "to_marker": 37249
+  },
+  {
    "basis": "QuestDirection 400, 401, 402, 2071, 2072, 2073 lists a door (WorldLocation2 30508, zone 2174 Overgrown Passage) after the entries of Primal Kinesis Lab 9; WorldZone 2162 exits at WorldLocation2 32466 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
    "from": {
     "position": [

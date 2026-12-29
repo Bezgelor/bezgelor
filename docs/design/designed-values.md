@@ -15141,6 +15141,20 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   WorldLocation2 and WorldZone, the captured pad unit); the pad's height in the client is unverified (the same
   display stands 4.66 under its marker elsewhere). Status: derived, to confirm in a client (does the player stand
   in the lab, on or beside the pad?).
+- **The pads of the Primary Security Matrix rooms (Farside, Bio-Dome 3): the way in is one faction's, the way out
+  anyone's** (2026-12-28, issue 3949, report 4343). "Defeat the Custodian" (7922, Exile) and "Face the Custodian" (7997,
+  Dominion) each lead into a room of their own. The pairs are the client's markers: QuestDirection 529 lists the room
+  2400 and then WorldLocation2 37247 for a player anywhere else, and the room's exit marker is 37248; 530, 2401, 37249
+  and 37250 are the Dominion's. A [recording](https://www.youtube.com/watch?v=4euUaA8luac&t=859) shows a player walk
+  onto the outer pad, land on the inner one and leave by it. Each quest has a pad unit of its own (Creature2 45342 and
+  45343), which the client draws with ModelSequence 1118 for the other faction (prerequisites 18 and 19). We read 1118 there as
+  the look of a pad that is off, so the way in carries nobody who meets that prerequisite (`closed_by`). For the reading:
+  twelve other units of this model (display 26221), Malgrave's 46680 and 46681 among them, play 1120 under a condition and
+  1118 otherwise. Against it: 54202, the pad of Grimvault's Decontamination Room, always plays 1118. The refusal is our
+  reading too: no recording shows such a player on the pad. The way out has no such condition, so nobody is shut in. The two units
+  stand in place of the client's map props of those pads (2723720 and 2657769, the same model), at the props' places and
+  turns. Where: `tools/teleporters/generate.py` rule `quest_pad`, `Zone.TeleporterHooks`, `designed_scenery.json`.
+  Status: derived (the pairs, the units) / designed (a pad drawn as off carries nobody).
 - **Other arrivals checked against the captured creature floor, not changed** (2026-12-10). Within 60 m of each
   arrival in the same zone, the nearest captured creature. Flagged 3 m or more below it: Exo-Lab 83's way in
   (above, changed), and the whirlwind down from Bride Vultura's nest (`cr25652-nest:down`, arrival -822.0, its
@@ -15186,7 +15200,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   (config `:teleporter_depart_spell`, `:teleporter_arrive_spell`, `:teleporter_carry_delay_ms`),
   `Zone.TeleporterHooks`. Status: derived (spells, delay) / designed (their use by the pads).
 - **No combat check.** Retail may have refused a teleporter in combat; nothing says so. Status: designed gap.
-- **The pairs: three rules, each record says its own provenance** (`docs/design/provenance.md`).
+- **The pairs: each record names its rule and its own provenance** (`docs/design/provenance.md`).
   (1) `quest_direction`, derived: the client's QuestDirection lists a door (WorldLocation2) after the
   entries of the zone it leads into, and that zone's WorldZone exit marker is the pad inside; used for the
   directions of teleporter quests and of lab zones (Exo-Lab, Exo-Site, or a name with the word Lab, such as
