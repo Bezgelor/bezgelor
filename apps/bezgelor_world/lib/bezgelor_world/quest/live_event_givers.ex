@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
   player who has nothing to do with it (`giver_gate/1`): the client draws the offer mark over a giver by
   itself, from the Creature2 row and the quests it knows, and the server has no other say in it. Only
   offers are held back. A player who holds the quest keeps it and its steps count. Who takes it in and
-  stands all year, as Shade's Eve's people do, stays in view for the holder. A unit the event put up that takes
+  stands all year, as Shade's Eve's people do, stays in view for the holder. The crowd that stands all year for the
+  event follows the same rule (`crowd_gate/1`). A unit the event put up that takes
   in a quest is there for a player who has it finished (`BezgelorWorld.Zone.LiveEventHooks`). Designed reading
   (docs/design/designed-values.md, Quests).
   """
@@ -82,6 +83,15 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
   @spec giver_gate(non_neg_integer()) :: giver_gate() | nil
   def giver_gate(creature_id), do: Map.get(data().givers, creature_id)
 
+  @doc """
+  The visibility gate of a creature that is part of a live event's crowd (`crowd` in `designed_live_events.json`): people
+  the world holds all year who are there for the event, such as Shade's Eve's Hooligans and Revelers in Thayd. As
+  `giver_gate/1`: in view while the event is on, and for a player who holds one of the quests the entry names.
+  Else nil.
+  """
+  @spec crowd_gate(non_neg_integer()) :: giver_gate() | nil
+  def crowd_gate(creature_id), do: Map.get(data().crowd, creature_id)
+
   @doc "The quests that belong to a live event: `%{quest_id => event id}`."
   @spec index() :: %{non_neg_integer() => LiveEvents.id()}
   def index, do: data().quests
@@ -93,13 +103,13 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
     :ok
   end
 
-  # `%{quests: index/0, givers: %{creature_id => giver_gate/1}}`: a zone asks for the gate of each of its
-  # units as it loads.
+  # `%{quests: index/0, givers: %{creature_id => giver_gate/1}, crowd: %{creature_id => crowd_gate/1}}`: a zone asks for
+  # the gate of each of its units as it loads.
   defp data do
     case :persistent_term.get({__MODULE__, :data}, nil) do
       nil ->
         quests = build()
-        data = %{quests: quests, givers: giver_gates(quests)}
+        data = %{quests: quests, givers: giver_gates(quests), crowd: crowd_gates()}
         # Static data not loaded yet: don't keep.
         if Store.count(:quests) != 0, do: :persistent_term.put({__MODULE__, :data}, data)
         data
@@ -188,6 +198,14 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
       events = given |> Enum.map(&quests[&1]) |> Enum.uniq()
       {creature, {:event_giver, events, Enum.uniq(given ++ Relations.received_by(creature))}}
     end
+  end
+
+  defp crowd_gates do
+    for %{id: event} = e <- LiveEvents.definitions(),
+        %{creature_ids: creatures, quest_ids: quests} <- e.crowd,
+        creature <- creatures,
+        into: %{},
+        do: {creature, {:event_giver, [event], quests}}
   end
 
   # The public event a decoration's unlock asks to be running, or nil.

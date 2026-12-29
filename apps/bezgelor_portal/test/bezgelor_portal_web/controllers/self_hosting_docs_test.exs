@@ -164,8 +164,8 @@ defmodule BezgelorPortalWeb.SelfHostingDocsTest do
     assert running =~
              ~s(href="/community/docs/self-hosting-admin-commands#roles-and-permissions")
 
-    assert running =~ "https://github.com/jrimmer/bezgelor/blob/main/tools/extract/README.md"
-    assert running =~ "https://github.com/jrimmer/bezgelor/blob/main/docs/deploy/README.md"
+    assert running =~ "https://github.com/Bezgelor/bezgelor/blob/main/tools/extract/README.md"
+    assert running =~ "https://github.com/Bezgelor/bezgelor/blob/main/docs/deploy/README.md"
 
     for html <- [running, commands],
         [path] <-

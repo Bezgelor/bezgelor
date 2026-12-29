@@ -75,7 +75,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     * Barrage (Spell4Base 34051, the Artillerybot's button; tiers 51365, 56267-56274): its tooltip
       (465895) deals `$(eff=71574.input0pct)` damage to `$(spell=34589.aoeTc)` foes every
       `$(spell=49502.channelPulseMS)`s: 49502 is the channel the bot casts for its command. That is
-      cast at the unit Barrage took, as Blitz's.
+      cast at the unit Barrage took, as Blitz's. The hits 34589 and 35548 are spells for a point (Spell4TargetMechanics
+      19) and name the invisible unit for field spells 16623 (creature2IdPositionalAoe). So the bot channels at that
+      unit, placed where its target stands as the channel begins (`field_hit/1`): the area stays there.
 
     * Strobe (Spell4Base 47569, the Diminisherbot's button; tiers 70593, 70673-70680): its command has the
       bot cast "Strobe - Proxy Move" (47570), whose proxy "Strobe - Move" (47622) takes it to the target, and
@@ -380,6 +382,21 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @spec after_move(map()) :: [non_neg_integer()]
   def after_move(spell4),
     do: Map.get(@after_move, Map.get(spell4, :id), []) ++ same_tier(@after_move_channel, spell4)
+
+  # Barrage's channel -> the hit whose positional unit it is cast at (see the moduledoc).
+  @field_channels %{32_710 => 20_559}
+
+  @doc "The Spell4, of its tier, whose positional unit a bot's channel is cast at, or nil: its area stays on the ground."
+  @spec field_hit(non_neg_integer()) :: map() | nil
+  def field_hit(spell4_id) do
+    with {:ok, channel} <- Store.get(:spells, spell4_id),
+         [hit] <- same_tier(@field_channels, channel),
+         {:ok, spell4} <- Store.get(:spells, hit) do
+      spell4
+    else
+      _ -> nil
+    end
+  end
 
   @doc "Is what a Spell4Base's cast casts when it finishes (`on_finish/1`) cast at the unit it took?"
   @spec aimed_command?(map()) :: boolean()

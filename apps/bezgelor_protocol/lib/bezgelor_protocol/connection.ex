@@ -547,6 +547,22 @@ defmodule BezgelorProtocol.Connection do
     {:noreply, state}
   end
 
+  # The player stands on a platform that has moved on (BezgelorWorld.Zone.Platforms): the client of one who stands still
+  # sends no position, so the zone says where they are, and what they see follows. Not once they have stepped off, are
+  # being teleported, or fly with a taxi.
+  def handle_info({:ridden, unit, position}, state) do
+    session = state.session_data
+
+    if match?(%{entity: %{}, riding: {^unit, true}}, session) and
+         not Enum.any?([:pending_teleport, :relocating, :taxi_flight], &is_map_key(session, &1)),
+      do:
+        {:noreply,
+         state
+         |> BezgelorProtocol.Handler.MovementHandler.apply_movement(position, nil)
+         |> BezgelorProtocol.CreatureView.maybe_sync()},
+      else: {:noreply, state}
+  end
+
   # The zone carried the player somewhere itself (a script's push: a launcher, an ejector, a
   # transfer between rooms): the player's own client only follows a position while the server
   # holds the unit's control (BezgelorProtocol.Teleport.carried/3).
@@ -1757,8 +1773,8 @@ defmodule BezgelorProtocol.Connection do
     instance_id = get_in(state.session_data, [:instance_id]) || 1
 
     with true <- state.connection_type == :world and entity_guid != nil and world_id != nil,
-         # The zone says, in the call that drops the player, which place to store: its own, or for a player
-         # in mid-air (the window was closed before landing) the last one it stood at. One call, so a busy
+         # The zone says, in the call that drops the player, which place to store: its own, or for a player the
+         # zone has in mid-air (the window was closed before landing) or on a moving platform the last one it stood at. One call, so a busy
          # zone cannot turn an answer into "mid-air".
          # Only the player this connection entered: after a relog on a new connection the
          # zone holds the new one's (Zone.Instance.leave_status/3).
@@ -1779,11 +1795,11 @@ defmodule BezgelorProtocol.Connection do
     :exit, _ -> state
   end
 
-  # Persist character position on logout. Mid-air at the leave (see leave_zone/1): the last place it stood is written
+  # Persist character position on logout. In mid-air or on a moving platform by the zone's word at the leave (see leave_zone/1): the last place it stood is written
   # if the zone knows of one and no periodic save came after it; else nothing, so that the stored place (that save's, or
   # a teleport's) stands.
   defp persist_position_on_logout(character, %{place_on_leave: nil}) do
-    Logger.info("Character #{character.id} left mid-air: its stored place is kept")
+    Logger.info("Character #{character.id} left mid-air or on a moving platform: its stored place is kept")
     :ok
   end
 
@@ -1799,7 +1815,7 @@ defmodule BezgelorProtocol.Connection do
          %{place_on_leave: %{position: position} = place} = session
        ) do
     Logger.info(
-      "Character #{character.id} left mid-air: stored where it last stood, #{inspect(position)}"
+      "Character #{character.id} left mid-air or on a moving platform: stored where it last stood, #{inspect(position)}"
     )
 
     session =

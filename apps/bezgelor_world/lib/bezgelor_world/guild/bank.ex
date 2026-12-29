@@ -27,9 +27,12 @@ defmodule BezgelorWorld.Guild.Bank do
     0, 1, 2, 5, 10, 25, 50 or unlimited **withdrawals** a day per tab; the UI
     counts withdrawals, not items). The item goes to the bags (stackable items
     merge); a full bag refuses.
-  * Moving inside the bank needs the deposit bit or a withdraw limit on the
-    tab; a move does not count against the daily limit. Dropping on another
-    item swaps them, on the same item merges.
+  * Moving inside a tab needs its deposit bit or a withdraw limit, and counts
+    nothing. Moving to another tab is a withdrawal from the one and a deposit in
+    the other: it needs both rights and is one of the day's withdrawals of the tab
+    the item leaves, for a whole stack or a part. Dropping on another item swaps
+    them (between two tabs an item leaves each, so both rights and one withdrawal
+    in both), on the same item merges.
   * Credits: a deposit needs the credits on the character, a withdrawal needs the
     rank's money limit for the day (copper; -1 unlimited) and the credits in the
     bank. The day is the UTC date.
@@ -179,7 +182,6 @@ defmodule BezgelorWorld.Guild.Bank do
   @spec withdraw(ctx(), integer(), map()) :: [struct()]
   def withdraw(ctx, gid, req) do
     cid = ctx.character_id
-    now = DateTime.utc_now()
 
     # The player's queued write-behind writes (loot, credits) land first, before the transaction.
     BezgelorDb.WriteBehind.flush(cid)
@@ -187,20 +189,13 @@ defmodule BezgelorWorld.Guild.Bank do
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        now = DateTime.utc_now()
         tab = req.tab
         check!(tab_exists(access, tab))
         check!(visible(access, tab))
-        perms = Permissions.tab(access.rank.bank_permissions, tab)
-        per_day = Permissions.items_per_day(perms.limit_id)
-        used = withdrawals_today(access.member, now)
-        tabs_used = Enum.at(used.tabs, tab, 0)
+        withdraw = count_withdrawal!(access, withdrawals_today(access.member, now), tab)
 
-        cond do
-          per_day == 0 -> rollback(:bank_tab_cannot_withdraw)
-          per_day > 0 and tabs_used >= per_day -> rollback(:bank_tab_withdraws_exceeded)
-          true -> :ok
-        end
-
+        if req.slot not in 0..(@slots - 1), do: rollback(:no_bank_item_selected)
         row = Guilds.lock_bank_slot(gid, tab, req.slot) || rollback(:no_bank_item_selected)
         before = touched(gid, tab, req.slot)
         count = pick_count(req.count, row.quantity)
@@ -230,7 +225,6 @@ defmodule BezgelorWorld.Guild.Bank do
           do: Guilds.delete_bank_item(row),
           else: {:ok, _} = Guilds.update_bank_item(row, %{quantity: row.quantity - count})
 
-        withdraw = %{used | tabs: List.replace_at(pad(used.tabs), tab, tabs_used + 1)}
         save_withdrawals!(gid, cid, withdraw, now)
         log!(gid, 100_000 + 1000 * tab + 1, cid, row.item_id, count, now)
 
@@ -251,7 +245,7 @@ defmodule BezgelorWorld.Guild.Bank do
 
   @doc """
   Move inside the bank: `req` has `from` and `to` as `{tab, slot}` and `count`
-  (0 = all).
+  (0 = all). Between two tabs it is one of the day's withdrawals of the tab an item leaves.
   """
   @spec move(ctx(), integer(), map()) :: [struct()]
   def move(ctx, gid, %{from: {from_tab, from_slot}, to: {to_tab, to_slot}} = req) do
@@ -260,59 +254,85 @@ defmodule BezgelorWorld.Guild.Bank do
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        now = DateTime.utc_now()
         for tab <- Enum.uniq([from_tab, to_tab]), do: (check!(tab_exists(access, tab)); check!(visible(access, tab)))
         if to_slot not in 0..(@slots - 1), do: rollback(:cannot_deposit_bank_item)
 
+        same_tab? = from_tab == to_tab
         from_perm = Permissions.tab(access.rank.bank_permissions, from_tab)
         to_perm = Permissions.tab(access.rank.bank_permissions, to_tab)
 
         allowed =
-          if from_tab == to_tab,
+          if same_tab?,
             do: from_perm.deposit or Permissions.items_per_day(from_perm.limit_id) != 0,
-            else: to_perm.deposit and Permissions.items_per_day(from_perm.limit_id) != 0
+            else: to_perm.deposit
 
         unless allowed, do: rollback(:bank_tab_does_not_accept_deposits)
 
-        if {from_tab, from_slot} == {to_tab, to_slot}, do: rollback(:no_bank_item_selected)
+        # nil: nothing to count, the item stays in its tab.
+        withdraw =
+          unless same_tab?,
+            do: count_withdrawal!(access, withdrawals_today(access.member, now), from_tab)
+
+        if from_slot not in 0..(@slots - 1) or {from_tab, from_slot} == {to_tab, to_slot},
+          do: rollback(:no_bank_item_selected)
 
         before = touched(gid, from_tab, from_slot) ++ touched(gid, to_tab, to_slot)
         source = Guilds.lock_bank_slot(gid, from_tab, from_slot) || rollback(:no_bank_item_selected)
         target = Guilds.lock_bank_slot(gid, to_tab, to_slot)
         count = pick_count(req.count, source.quantity)
 
-        cond do
-          target == nil and count == source.quantity ->
-            {:ok, _} = Guilds.update_bank_item(source, %{tab: to_tab, slot: to_slot})
+        withdraw =
+          cond do
+            target == nil and count == source.quantity ->
+              {:ok, _} = Guilds.update_bank_item(source, %{tab: to_tab, slot: to_slot})
+              withdraw
 
-          target == nil ->
-            {:ok, _} = Guilds.update_bank_item(source, %{quantity: source.quantity - count})
-            {:ok, _} = Guilds.insert_bank_item(clone(source, to_tab, to_slot, count))
+            target == nil ->
+              {:ok, _} = Guilds.update_bank_item(source, %{quantity: source.quantity - count})
+              {:ok, _} = Guilds.insert_bank_item(clone(source, to_tab, to_slot, count))
+              withdraw
 
-          target.item_id == source.item_id and target.quantity < target.max_stack ->
-            n = min(count, target.max_stack - target.quantity)
-            {:ok, _} = Guilds.update_bank_item(target, %{quantity: target.quantity + n})
+            target.item_id == source.item_id and target.quantity < target.max_stack ->
+              n = min(count, target.max_stack - target.quantity)
+              {:ok, _} = Guilds.update_bank_item(target, %{quantity: target.quantity + n})
 
-            if n == source.quantity,
-              do: Guilds.delete_bank_item(source),
-              else: {:ok, _} = Guilds.update_bank_item(source, %{quantity: source.quantity - n})
+              if n == source.quantity,
+                do: Guilds.delete_bank_item(source),
+                else: {:ok, _} = Guilds.update_bank_item(source, %{quantity: source.quantity - n})
 
-          count == source.quantity ->
-            # swap: park the target on a slot nobody uses while the source moves
-            {:ok, _} = Guilds.update_bank_item(target, %{slot: -1})
-            {:ok, _} = Guilds.update_bank_item(source, %{tab: to_tab, slot: to_slot})
-            {:ok, _} = Guilds.update_bank_item(target, %{tab: from_tab, slot: from_slot})
+              withdraw
 
-          true ->
-            rollback(:cannot_deposit_bank_item)
-        end
+            count == source.quantity ->
+              # swap: the target leaves its tab for the source's, with the same rights
+              unless same_tab? or from_perm.deposit,
+                do: rollback(:bank_tab_does_not_accept_deposits)
 
+              withdraw = withdraw && count_withdrawal!(access, withdraw, to_tab)
+
+              # Park the target on a slot nobody uses while the source moves. It comes back from there: against the row
+              # as it was, a slot with the same number would not be written.
+              {:ok, parked} = Guilds.update_bank_item(target, %{slot: -1})
+              {:ok, _} = Guilds.update_bank_item(source, %{tab: to_tab, slot: to_slot})
+              {:ok, _} = Guilds.update_bank_item(parked, %{tab: from_tab, slot: from_slot})
+              withdraw
+
+            true ->
+              rollback(:cannot_deposit_bank_item)
+          end
+
+        if withdraw, do: save_withdrawals!(gid, cid, withdraw, now)
         after_rows = touched(gid, from_tab, from_slot) ++ touched(gid, to_tab, to_slot)
-        diff(gid, before, after_rows)
+        {diff(gid, before, after_rows), withdraw}
       end)
 
     case result do
-      {:ok, tab_packets} ->
+      {:ok, {tab_packets, nil}} ->
         Manager.bank_changed(gid, %{tab_packets: tab_packets})
+        []
+
+      {:ok, {tab_packets, withdraw}} ->
+        Manager.bank_changed(gid, %{tab_packets: tab_packets, member: {cid, withdraw}})
         []
 
       {:error, reason} ->
@@ -330,7 +350,6 @@ defmodule BezgelorWorld.Guild.Bank do
   @spec money(ctx(), integer(), integer()) :: [struct()]
   def money(ctx, gid, amount) when amount != 0 do
     cid = ctx.character_id
-    now = DateTime.utc_now()
 
     # The player's queued write-behind writes (loot, credits) land first, before the transaction.
     BezgelorDb.WriteBehind.flush(cid)
@@ -338,6 +357,7 @@ defmodule BezgelorWorld.Guild.Bank do
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        now = DateTime.utc_now()
         withdraw = withdrawals_today(access.member, now)
 
         if amount < 0 do
@@ -422,11 +442,11 @@ defmodule BezgelorWorld.Guild.Bank do
   @spec pay_repair(ctx(), integer(), non_neg_integer()) :: :ok | {:error, atom()}
   def pay_repair(ctx, gid, price) do
     cid = ctx.character_id
-    now = DateTime.utc_now()
 
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        now = DateTime.utc_now()
         used = withdrawals_today(access.member, now)
         limit = access.rank.repair_limit
 
@@ -554,7 +574,8 @@ defmodule BezgelorWorld.Guild.Bank do
 
   ## Transaction helpers
 
-  # Lock the guild and the member; load their rank and the guild's tab count.
+  # Lock the guild and the member; load their rank and the guild's tab count. A day's count is read and written with a
+  # time taken after this: whoever waited for the lock over midnight counts for the new day.
   defp lock(gid, cid) do
     data = Guilds.lock_data(gid) || rollback(:not_a_guild)
     member = Guilds.lock_member(gid, cid) || rollback(:not_in_that_guild)
@@ -606,6 +627,19 @@ defmodule BezgelorWorld.Guild.Bank do
       %{day: today, money: member.money_withdrawn, repair: member.repair_money, tabs: pad(member.tab_withdrawals)}
     else
       %{day: today, money: 0, repair: 0, tabs: pad([])}
+    end
+  end
+
+  # One more withdrawal from `tab` in the day's counters `used`, or the refusal the rank's limit gives.
+  defp count_withdrawal!(access, used, tab) do
+    perms = Permissions.tab(access.rank.bank_permissions, tab)
+    per_day = Permissions.items_per_day(perms.limit_id)
+    taken = Enum.at(used.tabs, tab, 0)
+
+    cond do
+      per_day == 0 -> rollback(:bank_tab_cannot_withdraw)
+      per_day > 0 and taken >= per_day -> rollback(:bank_tab_withdraws_exceeded)
+      true -> %{used | tabs: List.replace_at(pad(used.tabs), tab, taken + 1)}
     end
   end
 

@@ -18,7 +18,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/jrimmer/bezgelor"
+Homepage = "https://github.com/Bezgelor/bezgelor"
 
 [project.scripts]
 botkit-sample = "bezgelor_botkit.sample:main"

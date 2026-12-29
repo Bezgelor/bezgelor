@@ -8,5 +8,5 @@
   "roles": ["boss", "miniboss", "trash", "enemy", "add", "attacker", "helper", "npc", "object", "interactable", "hazard"],
   "entity_types": {"captured": {"20": 32, "18": 19}, "unit": [0, 8, 10, 13, 32]},
   "limits": {"changes": 1000, "file_bytes": 262144, "note": 500, "title": 200, "videos": 20},
-  "github": {"repository": "jrimmer/bezgelor", "branch": "main", "link_bytes": 7000}
+  "github": {"repository": "Bezgelor/bezgelor", "branch": "main", "link_bytes": 7000}
 }

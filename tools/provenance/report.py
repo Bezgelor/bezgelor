@@ -484,12 +484,15 @@ def table(header, rows, align=None):
 # What is different on purpose: the short table at the top of the page. Written by hand, so check a row when the module
 # named beside it changes, and raise DIFFERENT_AS_OF when the whole table was checked again.
 # "Not known" in the second column means that no source we have tells how the original did it.
-DIFFERENT_AS_OF = 'release 1.2.11 (27 December 2026)'
+DIFFERENT_AS_OF = 'release 1.2.12 (29 December 2026)'
 DIFFERENT = [
     # BezgelorProtocol.Handler.CharacterListHandler (max_level), BezgelorProtocol.CreationStart (the token)
     ('Starts at character creation',
      'The start at level 3 and the start at level 50 opened once a character of the account had reached that level',
      'Both are open from the first character. A start at level 50 still costs a Character Boost Token'),
+    # BezgelorData.AddedCreations and the DRED add-on; release 1.2.12
+    ('Race and class pairs', 'No Chua Stalkers and no Draken Engineers',
+     'With the DRED add-on you can create both. Without it, nothing changes'),
     # BezgelorWorld.Storefront.Mode
     ('Store', 'Sold for real money and for OmniBits',
      'Nothing is sold for real money. You pay with OmniBits, which you earn by playing'),
@@ -522,8 +525,8 @@ DIFFERENT = [
     ('Reputation from kills', 'In the Nemesis Regions marked on the world map',
      'In the whole zone, 5 for each kill, until 4,000. Some areas, such as the capitals, give none'),
     # Housing.DecorVendor, designed-values.md "Housing decor sources"; release 1.2.11
-    ('Housing decor', 'About 400 pieces came only from paid packs or promotions',
-     'Pieces with no recorded source are sold for renown, most of them by Vendor Deckard at your home. The prices are ours'),
+    ('Housing decor and plugs', 'About 400 pieces of decor came only from paid packs or promotions',
+     'Decor, plugs, and remodel options with no recorded source are sold for renown, most of them by Vendor Deckard at your home. The prices are ours'),
     # BezgelorWorld.Loot.Settings
     ('Loot amounts', 'Set by the live servers',
      'The administrator of a server can raise or lower how much money, gear, junk, and materials drop. The default is 1'),
