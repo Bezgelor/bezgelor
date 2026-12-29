@@ -17810,7 +17810,8 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   `bezgelor_protocol/handler/world_entry_handler.ex`. Status: designed.
 - **A player whose zone fails is disconnected.** A zone instance that ends
   abnormally (an error in it, or it is killed) is started again by its
-  supervisor with nobody in it. The connection of each player who was in it
+  supervisor with nobody in it (a raid's when the first player comes back). The
+  connection of each player who was in it
   ends through the ordinary logout path, with the reason `zone_down` on the
   event stream; the place stored is the one the connection last knew. The
   player logs in again into the new instance. A zone that is stopped (exit
@@ -17823,7 +17824,8 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   admitting the player to the new instance in place was not attempted. Not
   covered: the other
   instances of an instanced world whose supervisor gives up after 3 restarts in
-  5 s end with `shutdown`, so their players are not disconnected by this rule.
+  5 s end with `shutdown`, so their players are not disconnected by this rule
+  (not of a raid: its zones are not restarted, so its supervisor does not give up).
   Where: `BezgelorProtocol.Connection` (`watch_zone/2`, the `:DOWN` clause),
   called from `WorldEntryHandler.complete_entry/4`. Status: designed.
 
@@ -18754,6 +18756,17 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   lockout. Where: `Instances.Manager` `{:encounter_defeated, ...}`,
   `BezgelorDb.Instances.save/2`, `Zone.InstanceHooks`. Status: designed on
   reference (NF has no lockouts).
+- **A raid whose zone fails comes back without its defeated bosses, a dungeon
+  begins anew.** The zone of an instance with a lockout is not started again by
+  its supervisor, which knows only the encounters defeated at its first start:
+  it stays down until somebody enters, and the Manager starts it with those
+  defeated by then. An instance without a lockout is started again at once, as
+  new: bosses, creatures, event and doors. Basis: the lockout ("any boss or
+  miniboss kill saves"); a dungeon's doors open on its bosses' deaths, so one
+  that came back without them would hold the group. How the live game's
+  instances came back after a failure is not known. Where:
+  `Zone.InstanceSupervisor` (`restart/1`), `Instances.Manager`
+  (`ensure_running/2`, `saved_encounters/2`). Status: designed.
 - **Reset time: weekly Wednesday 10:00 UTC, daily 10:00 UTC**
   (`config :bezgelor_world, :instance_reset, weekday: 3, hour: 10`). Basis: the
   research's "weekly, Wednesday 2am PST" (= 10:00 UTC); the daily hour is
