@@ -1666,7 +1666,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       not player?(unit) -> false
       ids = Map.get(unit, :costume_unlocks) -> yes_no(comparison, item_id in ids)
       is_integer(Map.get(unit, :account_id)) ->
-        yes_no(comparison, BezgelorDb.Costumes.unlocked?(unit.account_id, item_id))
+        case stored(unit, "costumes", fn -> BezgelorDb.Costumes.unlocked?(unit.account_id, item_id) end) do
+          nil -> :unhandled
+          unlocked? -> yes_no(comparison, unlocked?)
+        end
       true -> :unhandled
     end
   end
@@ -1681,7 +1684,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       points = Map.get(unit, :cosmic_points) -> compare_value(comparison, points, value)
       is_integer(Map.get(unit, :account_id)) ->
         currency = BezgelorWorld.Rewards.Tracks.loyalty_currency()
-        compare_value(comparison, BezgelorDb.AccountCurrencies.balance(unit.account_id, currency), value)
+
+        case stored(unit, "points", fn -> BezgelorDb.AccountCurrencies.balance(unit.account_id, currency) end) do
+          nil -> :unhandled
+          points -> compare_value(comparison, points, value)
+        end
       true -> :unhandled
     end
   end
@@ -2317,12 +2324,27 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # A player (entity type 20) or a dead one (23), as the client's checks read unit +0x80.
   defp player?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :entity_type) in [@entity_type_player, 23]
 
+  # What the database holds of the character or its account; nil, as for a unit without the data, when it could not
+  # be read (`BezgelorWorld.Zone.Stored`): neither "has it" nor "has it not" is met then.
+  defp stored(unit, what, read) do
+    case BezgelorWorld.Zone.Stored.read(what, Map.get(unit, :character_id), read) do
+      {:ok, stored} -> stored
+      {:error, :unavailable} -> nil
+    end
+  end
+
   defp pet_flairs(%{pet_flairs: flairs}), do: flairs
-  defp pet_flairs(%{character_id: id}) when is_integer(id), do: BezgelorDb.PetCustomisations.flairs(id)
+
+  defp pet_flairs(%{character_id: id} = unit) when is_integer(id),
+    do: stored(unit, "pet flairs", fn -> BezgelorDb.PetCustomisations.flairs(id) end)
+
   defp pet_flairs(_unit), do: nil
 
   defp known_dye_ramps(%{known_dye_ramps: ramps}), do: ramps
-  defp known_dye_ramps(%{account_id: id}) when is_integer(id), do: BezgelorWorld.Account.Unlocks.known_ramp_ids(id)
+
+  defp known_dye_ramps(%{account_id: id} = unit) when is_integer(id),
+    do: stored(unit, "dyes", fn -> BezgelorWorld.Account.Unlocks.known_ramp_ids(id) end)
+
   defp known_dye_ramps(_unit), do: nil
 
   defp checklist_bit_set?(%QuestLog{quests: quests}, quest_id, index, bit) do
@@ -2353,11 +2375,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # Item2 id => quantity equipped or in the bags: `:item_counts`, else the saved inventory.
   defp item_counts(%{item_counts: counts}), do: counts
 
-  defp item_counts(%{character_id: id}) when is_integer(id) do
-    model = BezgelorWorld.Inventory.load(id)
-
-    for {location, bag} <- model.bags, location in [0, 1], {_index, item} <- bag.items, reduce: %{} do
-      acc -> Map.update(acc, item.item_id, item.quantity || 1, &(&1 + (item.quantity || 1)))
+  defp item_counts(%{character_id: id} = unit) when is_integer(id) do
+    with %{bags: bags} <- stored(unit, "bags", fn -> BezgelorWorld.Inventory.load(id) end) do
+      for {location, bag} <- bags, location in [0, 1], {_index, item} <- bag.items, reduce: %{} do
+        acc -> Map.update(acc, item.item_id, item.quantity || 1, &(&1 + (item.quantity || 1)))
+      end
     end
   end
 
@@ -2375,14 +2397,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     if 2 in locations, do: Enum.concat(items, Map.get(unit, :bank_items) || []), else: items
   end
 
-  defp item_ids(%{character_id: id}, locations) when is_integer(id) do
-    model = BezgelorWorld.Inventory.load(id)
-
-    for {location, bag} <- model.bags,
-        location in locations,
-        {_index, item} <- bag.items,
-        into: MapSet.new(),
-        do: item.item_id
+  defp item_ids(%{character_id: id} = unit, locations) when is_integer(id) do
+    with %{bags: bags} <- stored(unit, "bags", fn -> BezgelorWorld.Inventory.load(id) end) do
+      for {location, bag} <- bags,
+          location in locations,
+          {_index, item} <- bag.items,
+          into: MapSet.new(),
+          do: item.item_id
+    end
   end
 
   defp item_ids(_unit, _locations), do: nil

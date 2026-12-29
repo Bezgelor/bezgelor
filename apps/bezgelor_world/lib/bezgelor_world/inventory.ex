@@ -231,12 +231,15 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
-  @doc "Plan a loot award from current inventory and queue its write before a vendor can replan."
-  @spec add_loot(integer(), pos_integer(), pos_integer(), atom()) ::
+  @doc """
+  Plan a loot award from current inventory and queue its write before a vendor can replan. `reason` is the source on
+  the event stream, `item_reason` the one the client is told.
+  """
+  @spec add_loot(integer(), pos_integer(), pos_integer(), atom(), atom()) ::
           {:ok, [struct()]} | {:error, term()}
-  def add_loot(character_id, item_id, count, reason) do
+  def add_loot(character_id, item_id, count, reason, item_reason \\ :loot) do
     with_write_lock(character_id, fn ->
-      with {:ok, model} <- create(load(character_id), item_id, count, :loot) do
+      with {:ok, model} <- create(load(character_id), item_id, count, item_reason) do
         commit(model, reason: reason, write_behind: true)
       end
     end)

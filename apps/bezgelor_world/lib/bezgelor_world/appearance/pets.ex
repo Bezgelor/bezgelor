@@ -34,6 +34,7 @@ defmodule BezgelorWorld.Appearance.Pets do
   }
 
   alias BezgelorProtocol.AbilityPackets
+  alias BezgelorWorld.Zone.Stored
 
   require Logger
 
@@ -54,17 +55,37 @@ defmodule BezgelorWorld.Appearance.Pets do
   @doc "Unlock a flair. Packets: ServerUnlockPetFlair (the client fires PetFlairUnlocked)."
   @spec unlock_flair(integer(), integer()) :: {:ok, [struct()]} | {:error, :unknown_flair | :already_unlocked}
   def unlock_flair(character_id, flair_id) do
-    with {:ok, _flair} <- known_flair(flair_id) do
-      case PetCustomisations.unlock_flair(character_id, flair_id) do
-        :ok ->
-          Logger.info("[Pet] flair #{flair_id} unlocked", character_id: character_id)
-          :telemetry.execute([:bezgelor, :pet, :flair_unlocked], %{count: 1}, %{flair_id: flair_id})
-          {:ok, [%ServerUnlockPetFlair{pet_flair_id: flair_id}]}
+    with {:ok, _flair} <- known_flair(flair_id),
+         do: flair_answer(character_id, flair_id, PetCustomisations.unlock_flair(character_id, flair_id))
+  end
 
-        :already ->
-          {:error, :already_unlocked}
-      end
+  @doc "`unlock_flair/2` for a zone (`Zone.Stored.write/4`): `told` gets the answer once it is saved."
+  @spec unlock_flair_behind(
+          integer(),
+          integer(),
+          ({:ok, [struct()]} | {:error, :unknown_flair | :already_unlocked} -> term())
+        ) :: term()
+  def unlock_flair_behind(character_id, flair_id, told) do
+    case known_flair(flair_id) do
+      {:ok, _flair} ->
+        Stored.write(
+          "pet flair #{flair_id}",
+          character_id,
+          fn -> PetCustomisations.unlock_flair(character_id, flair_id) end,
+          &told.(flair_answer(character_id, flair_id, &1))
+        )
+
+      error ->
+        told.(error)
     end
+  end
+
+  defp flair_answer(_character_id, _flair_id, :already), do: {:error, :already_unlocked}
+
+  defp flair_answer(character_id, flair_id, :ok) do
+    Logger.info("[Pet] flair #{flair_id} unlocked", character_id: character_id)
+    :telemetry.execute([:bezgelor, :pet, :flair_unlocked], %{count: 1}, %{flair_id: flair_id})
+    {:ok, [%ServerUnlockPetFlair{pet_flair_id: flair_id}]}
   end
 
   @doc """

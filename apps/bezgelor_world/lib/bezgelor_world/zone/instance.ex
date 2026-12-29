@@ -4606,6 +4606,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The player's bags could not be read when a spell gave them something: now.
+  def handle_info({:give_item, guid, action}, state), do: {:noreply, apply_state_action(state, guid, action)}
+
   # The player's bags could not be read when they changed (PlayerQuests): count them now.
   def handle_info({:recount_items, guid}, state),
     do: handle_cast({:quest_event, guid, {:items_changed, :all}}, state)
@@ -5723,6 +5726,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:summon_creature, _, _}), do: true
   defp state_action?({:housing_plant, _, _, _}), do: true
   defp state_action?({:support_stuck, _, _}), do: true
+  defp state_action?({:recall, _}), do: true
   defp state_action?(action) when is_tuple(action), do: elem(action, 0) in @aura_actions
 
   # ReputationModify's "Add Reputation" rows (Spell.AuraEffects): the tracker applies the gain.
@@ -5982,6 +5986,19 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:support_stuck, target, free?}),
     do: unstuck_death(state, target, free?)
 
+  # The Recall spell's Teleport effect (no WorldLocation): to the bind point. A recall that went nowhere because the
+  # bind point could not be read costs no cooldown (ModifySpellCooldown's selector 3, a SpellCoolDown, and mode 3, set).
+  defp apply_state_action(state, guid, {:recall, target}) do
+    case ServiceHooks.recall(state, target) do
+      {:error, :unavailable} ->
+        ended = {:modify_cooldown_of, target, 3, BezgelorWorld.Recall.cooldown_group(), 3, 0.0}
+        apply_state_action(state, guid, ended)
+
+      _ ->
+        state
+    end
+  end
+
   defp apply_state_action(state, _guid, {:unlock_mount, target, spell4_id}),
     do: unlock_player_mount(state, target, spell4_id)
 
@@ -6011,15 +6028,16 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # GiveItemToPlayer: the items go into the player's bags, with their charges full (an item is
-  # created without stored charges: `BezgelorWorld.Inventory`).
-  defp apply_state_action(state, _guid, {:give_item, target, item_id, count}) do
+  # created without stored charges: `BezgelorWorld.Inventory`). While the bags cannot be read the items wait.
+  defp apply_state_action(state, guid, {:give_item, target, item_id, count} = action) do
     with %{character: %{id: cid}} <- state.player_info[target],
-         model = BezgelorWorld.Inventory.load(cid),
-         {:ok, model} <- BezgelorWorld.Inventory.create(model, item_id, count, :spell),
-         {:ok, packets} <- BezgelorWorld.Inventory.commit(model, reason: :spell) do
+         {:ok, packets} <- BezgelorWorld.Zone.Loot.to_bags(cid, item_id, count, :spell, :spell) do
       Enum.each(packets, &send_packet_to_player(state, target, &1))
       GenServer.cast(self(), {:quest_event, target, {:items_changed, [item_id]}})
     else
+      {:error, :unavailable} ->
+        Process.send_after(self(), {:give_item, guid, action}, Stored.retry_ms())
+
       {:error, :item_inventory_full} ->
         error = %BezgelorProtocol.Packets.World.ServerItemError{error_code: :item_inventory_full}
         send_packet_to_player(state, target, error)
@@ -12162,12 +12180,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The Recall spell's Teleport effect (no WorldLocation): to the bind point.
-  defp perform_spell_action(state, _guid, _info, {:recall, target}) do
-    ServiceHooks.recall(state, target)
-    :ok
-  end
-
   # Recall - House's HousingTeleport effect: to the residence.
   defp perform_spell_action(state, _guid, _info, {:house_recall, target}),
     do: BezgelorWorld.Zone.HousingHooks.recall(state, target)
@@ -12219,8 +12231,13 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{health: health} when is_integer(health) and health > 0 <- state.entities[target],
          :ok <- UnstuckHooks.check(state, target) do
       if free? do
-        with %{character: %{id: character_id}} <- state.player_info[target],
-             do: BezgelorWorld.Recall.unstuck_started(character_id)
+        with %{character: %{id: character_id}} when is_integer(character_id) <- state.player_info[target] do
+          started = DateTime.utc_now()
+
+          Stored.write("stuck cooldown", character_id, fn ->
+            BezgelorWorld.Recall.unstuck_started(character_id, started)
+          end)
+        end
       end
 
       state =

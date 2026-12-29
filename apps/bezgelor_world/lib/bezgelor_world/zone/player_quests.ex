@@ -1208,9 +1208,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         []
 
       drops ->
-        held = held_items(info)
-
-        for %{item_id: item_id, chance: chance} <- drops,
+        for {:ok, held} <- [held_items(info)],
+            %{item_id: item_id, chance: chance} <- drops,
             not MapSet.member?(held, item_id),
             :rand.uniform() < chance,
             do: {item_id, 1}
@@ -1225,9 +1224,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
       starter ->
         log = log(info)
-        held = held_items(info)
 
-        for {quest_id, item_id} <- starter,
+        for {:ok, held} <- [held_items(info)],
+            {quest_id, item_id} <- starter,
             starter_wanted?(log, quest_id),
             starter_suits?(info, quest_id),
             starter_open?(quest_id, before),
@@ -1311,11 +1310,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  # The item ids in the player's bags.
+  # The item ids in the player's bags, or that they could not be read (`Zone.Stored`): what is asked of them is then
+  # not known, so a kill drops nothing the player might hold.
   defp held_items(info) do
     case character_id(info) do
-      nil -> MapSet.new()
-      id -> id |> Inventory.load() |> Inventory.items() |> MapSet.new(& &1.item_id)
+      nil -> {:ok, MapSet.new()}
+      id -> Stored.read("bags", id, fn -> id |> Inventory.load() |> Inventory.items() |> MapSet.new(& &1.item_id) end)
     end
   end
 
@@ -2155,10 +2155,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # account's one free OmniBit was spent (report 1283). Designed (docs/design/designed-values.md).
   defp store_items_owned(info, info_q) do
     with [_ | _] = steps <- Enum.filter(info_q.objectives, &ObjectiveRules.store_stand_in?/1),
-         id when is_integer(id) <- character_id(info) do
-      held = held_items(info)
-      titles = owned_titles(id)
-
+         id when is_integer(id) <- character_id(info),
+         {:ok, held} <- held_items(info),
+         {:ok, titles} <- Stored.read("titles", id, fn -> owned_titles(id) end) do
       done =
         for o <- steps,
             Enum.any?(

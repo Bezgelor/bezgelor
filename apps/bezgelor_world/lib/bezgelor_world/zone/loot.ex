@@ -62,6 +62,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
   alias BezgelorCore.{AI, Entity, EntityId}
   alias BezgelorProtocol.{Connection, CreatureView, PacketWriter}
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
 
   alias BezgelorProtocol.Packets.World.{
     LootItem,
@@ -84,7 +85,7 @@ defmodule BezgelorWorld.Zone.Loot do
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Guild.Manager, as: Guilds
   alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Stored}
 
   require Logger
 
@@ -731,6 +732,8 @@ defmodule BezgelorWorld.Zone.Loot do
     |> Enum.with_index()
     |> Enum.reduce(state, fn {entry, i}, state ->
       recipient = entry.owned_by || Enum.at(entry.members, rem(i, length(entry.members)))
+      # (Theirs alone when it has to lie on the ground after all.)
+      entry = %{entry | state: :open, can_loot: MapSet.new([recipient])}
 
       case deliver(state, entry, recipient, :direct) do
         {:ok, state} ->
@@ -742,6 +745,9 @@ defmodule BezgelorWorld.Zone.Loot do
           })
 
           state
+
+        {:left, state} ->
+          refuse(state, recipient, :direct, :unavailable)
 
         {:error, reason} ->
           refuse(state, recipient, :direct, reason)
@@ -917,7 +923,7 @@ defmodule BezgelorWorld.Zone.Loot do
     config = Config.get()
 
     case check_take(state, guid, loot_id, config) do
-      {:ok, entry} -> grant(state, entry, guid, :pickup)
+      {:ok, entry} -> state |> grant(entry, guid, :pickup) |> tap(&tell_left(&1, guid, [entry]))
       {:error, reason} -> refuse(state, guid, :loot_item, reason)
     end
   end
@@ -932,13 +938,14 @@ defmodule BezgelorWorld.Zone.Loot do
     |> Enum.reduce({state, []}, fn entry, {state, taken} ->
       case check_take(state, guid, entry.id, config, :vacuum) do
         {:ok, entry} ->
-          {grant(state, entry, guid, :vacuum), [entry.drop | taken]}
+          {grant(state, entry, guid, :vacuum), [entry | taken]}
 
         {:error, reason} ->
           Logger.debug("[Loot] vacuum by #{guid} skipped #{entry.id} (#{describe(entry.drop)}): #{inspect(reason)}")
           {state, taken}
       end
     end)
+    |> tap(fn {state, taken} -> tell_left(state, guid, taken) end)
     |> vacuumed_progress(guid)
   end
 
@@ -996,12 +1003,19 @@ defmodule BezgelorWorld.Zone.Loot do
   # each update it gets, three seconds each, and a recording of "Xenophobia" (8040) shows one, "(30%)", for the samples
   # of three kills taken together (https://www.youtube.com/watch?v=1GdPqRszfOE&t=932).
   defp vacuumed_progress({state, taken}, guid) do
-    taken = for %{kind: :virtual} = drop <- Enum.reverse(taken), do: {{drop.item_id, drop.source}, drop.count || 1}
+    taken = for %{drop: %{kind: :virtual} = drop} <- Enum.reverse(taken), do: {{drop.item_id, drop.source}, drop.count || 1}
     pieces = Enum.group_by(taken, &elem(&1, 0), &elem(&1, 1))
 
     for {{virtual_id, source} = item, _} <- Enum.uniq_by(taken, &elem(&1, 0)), reduce: state do
       state -> BezgelorWorld.Zone.Instance.virtual_looted(state, guid, virtual_id, Enum.sum(pieces[item]), source)
     end
+  end
+
+  # What `guid` could take and is still there could not be given (`Zone.Stored`): said once, however many it is.
+  defp tell_left(state, guid, entries) do
+    with true <- Enum.any?(entries, &drop?(state, &1.id)),
+         %{connection: conn} <- state.player_info[guid],
+         do: send_packet(conn, ServerChat.system("You cannot loot this right now. Try again in a moment."))
   end
 
   defp check_take(state, guid, loot_id, config, how \\ :pickup) do
@@ -1061,7 +1075,8 @@ defmodule BezgelorWorld.Zone.Loot do
   # Granting
   # ---------------------------------------------------------------------------
 
-  # Give a drop to `recipient` and remove its pinata.
+  # Give a drop to `recipient` and remove its pinata. One that could not be given stays (`{:left, state}`: the database
+  # did not answer, `Zone.Stored`).
   defp grant(state, entry, recipient, how) do
     case deliver(state, entry, recipient, how) do
       {:ok, state} ->
@@ -1087,6 +1102,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
         clear_owner(state, entry)
         state
+
+      {:left, state} ->
+        refuse(state, recipient, how, :unavailable)
 
       {:error, reason} ->
         refuse(state, recipient, how, reason)
@@ -1149,14 +1167,19 @@ defmodule BezgelorWorld.Zone.Loot do
   defp deliver(state, %{drop: %{kind: :item, item_id: item_id, count: count, quality: _q}} = entry, recipient, how) do
     with %{character: %{id: cid} = character, connection: conn} <- state.player_info[recipient] do
       # Crafting materials go to the supply satchel while it has room (retail:
-      # gathering and looting fill the satchel); the rest to the bags.
-      {count, satchel_packets} = to_satchel(cid, item_id, count, Map.get(entry.drop, :source))
+      # gathering and looting fill the satchel); the rest to the bags, and all of it when the satchel cannot be read.
+      {count, satchel_packets} =
+        case Stored.read("supply satchel", cid, fn -> to_satchel(cid, item_id, count, Map.get(entry.drop, :source)) end) do
+          {:ok, {_left, _packets} = taken} -> taken
+          {:error, :unavailable} -> {count, []}
+        end
+
       Enum.each(satchel_packets, &send_packet(conn, &1))
       reason = if Map.get(entry.drop, :source) == :harvest, do: :harvest, else: :loot
 
       result =
         with true <- count > 0 || :satchel,
-             {:ok, packets} <- BezgelorWorld.Inventory.add_loot(cid, item_id, count, reason) do
+             {:ok, packets} <- to_bags(cid, item_id, count, reason) do
           Enum.each(packets, &send_packet(conn, &1))
           open_trade_windows(state, entry, {recipient, cid}, packets, conn)
           :bag
@@ -1164,19 +1187,28 @@ defmodule BezgelorWorld.Zone.Loot do
 
       result = if result == :satchel, do: :bag, else: result
 
-      case result do
-        :bag ->
-          log_item(state, character, entry, how)
-          # Inventory.commit emitted item.acquired (source loot): achievements count it.
-          GenServer.cast(self(), {:quest_event, recipient, {:items_changed, [item_id]}})
-          {:ok, state}
+      given =
+        case result do
+          :bag ->
+            log_item(state, character, entry, how)
+            # Inventory.commit emitted item.acquired (source loot): achievements count it.
+            GenServer.cast(self(), {:quest_event, recipient, {:items_changed, [item_id]}})
+            {:ok, state}
 
-        {:error, :item_inventory_full} ->
-          overflow(state, character, entry, how)
+          {:error, :item_inventory_full} ->
+            overflow(state, character, entry, how)
 
-        error ->
-          {:error, {:inventory, error}}
-      end
+          {:error, :unavailable} = error ->
+            error
+
+          error ->
+            {:error, {:inventory, error}}
+        end
+
+      # The bags or the mail are out of reach: what the satchel did not take lies on the ground.
+      if given == {:error, :unavailable},
+        do: {:left, put_drop(state, put_in(entry.drop.count, count))},
+        else: given
     else
       _ -> {:error, :not_here}
     end
@@ -1217,6 +1249,23 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp open_trade_windows(_state, _entry, _recipient, _packets, _conn), do: :ok
 
+  @doc """
+  `Inventory.add_loot/5` for a zone (`Zone.Stored`): `{:error, :unavailable}` when the bags, or the ids for new items,
+  could not be read. Nothing was given then.
+  """
+  @spec to_bags(integer(), pos_integer(), pos_integer(), atom(), atom()) :: {:ok, [struct()]} | {:error, term()}
+  def to_bags(cid, item_id, count, reason, item_reason \\ :loot) do
+    add = fn ->
+      case BezgelorWorld.Inventory.add_loot(cid, item_id, count, reason, item_reason) do
+        # (It answers this one itself.)
+        {:error, {:reserve_ids, message}} -> raise DBConnection.ConnectionError, message
+        result -> result
+      end
+    end
+
+    with {:ok, result} <- Stored.read("bags", cid, add), do: result
+  end
+
   # Put what fits of a material in the satchel: `{left_for_bags, packets}`.
   defp to_satchel(cid, item_id, count, source) do
     alias BezgelorWorld.SupplySatchel
@@ -1233,22 +1282,23 @@ defmodule BezgelorWorld.Zone.Loot do
         BezgelorWorld.EconomyEvents.items(cid, [{item_id, added}], if(source == :harvest, do: :harvest, else: :loot))
         {rest, packets}
     end
-  rescue
-    error ->
-      Logger.warning("[Loot] Satchel for #{cid} failed: #{Exception.message(error)}")
-      {count, []}
   end
 
   # Bags full: the item comes by mail.
   defp overflow(state, character, %{drop: %{item_id: item_id, count: count, quality: _q}} = entry, how) do
-    case BezgelorWorld.Mail.send_system(character.id,
-           sender: {:name, "Loot"},
-           subject: "Loot: your bags were full",
-           message: "This was waiting for you when your bags were full.",
-           items: [{item_id, count}],
-           source: "loot"
-         ) do
-      {:ok, _mail} ->
+    # (It reads the character first, and answers an error of the write itself.)
+    mail = fn ->
+      BezgelorWorld.Mail.send_system(character.id,
+        sender: {:name, "Loot"},
+        subject: "Loot: your bags were full",
+        message: "This was waiting for you when your bags were full.",
+        items: [{item_id, count}],
+        source: "loot"
+      )
+    end
+
+    case Stored.read("mail", character.id, mail) do
+      {:ok, {:ok, _mail}} ->
         Logger.info("[Loot] #{character.name}'s bags are full: item #{item_id} x#{count} sent by mail",
           character_id: character.id
         )
@@ -1258,8 +1308,11 @@ defmodule BezgelorWorld.Zone.Loot do
         log_item(state, character, entry, {:mail, how})
         {:ok, state}
 
-      {:error, reason} ->
+      {:ok, {:error, reason}} ->
         {:error, {:mail, reason}}
+
+      {:error, :unavailable} ->
+        {:error, :unavailable}
     end
   end
 

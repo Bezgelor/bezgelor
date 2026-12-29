@@ -22347,6 +22347,15 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   login tries again. Basis: as for the gathering above. Where:
   `Zone.Stored:@retry_ms`, `@ask_for_ms`, `@ask_again_ms`, `@slow_ms`, and `@flush_ms`, config `:bezgelor_world,
   :database_retry_ms`, `:database_ask_for_ms`, and `:database_slow_ms`. Status: designed; to tune.
+- **What a player does while the zone cannot reach the database is refused in chat, waits, or is saved later.** Refused
+  with "Try again in a moment.": a Recall (its cooldown is given back), a vanity pet's button, and loot, which stays on
+  the ground. Waiting: an item that a spell gives, asked for again every 10 s while the player is in the zone. Saved
+  later: a learnt dye, pet or pet flair, which the client is shown then, and the cooldowns of Recall and of the Stuck
+  window's free death. A prerequisite on what could not be read is not met, neither "has it" nor "has it not", and a kill
+  drops no quest's starting item, which the player might hold. Basis: the client has no answer of its own for this, and
+  the others in the zone play on. Where:
+  `Zone.Stored.write/4`, `Zone.Loot.to_bags/5` and `tell_left/3`, `Zone.ServiceHooks.recall/2`, `Zone.AppearanceHooks`,
+  `Zone.PlayerQuests.held_items/1`, `Spell.Prerequisite.stored/3`, `Zone.Instance` (`:give_item`). Status: designed.
 - **A saved quest that cannot be read is left out, and the character plays without it.** When the database answers and a
   quest's row holds something the server does not understand, that quest is not in the log, not offered or taken again, and
   not written until a later entry reads it; a try to take it says so in chat, and one line in the server's log names the

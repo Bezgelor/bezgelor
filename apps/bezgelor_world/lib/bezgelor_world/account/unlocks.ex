@@ -25,6 +25,8 @@ defmodule BezgelorWorld.Account.Unlocks do
     ServerGenericUnlockResult
   }
 
+  alias BezgelorWorld.Zone.Stored
+
   require Logger
 
   # GenericUnlockType
@@ -46,23 +48,39 @@ defmodule BezgelorWorld.Account.Unlocks do
   """
   @spec unlock(integer(), integer()) :: {:ok | :already | :invalid, [struct()]}
   def unlock(account_id, entry_id) do
-    case Store.get_generic_unlock_entry(entry_id) do
-      :error ->
-        Logger.warning("[Unlock] entry #{entry_id} doesn't exist", account_id: account_id)
-        {:invalid, [result(:invalid)]}
+    if known?(account_id, entry_id),
+      do: answer(account_id, entry_id, Db.unlock(account_id, [entry_id])),
+      else: {:invalid, [result(:invalid)]}
+  end
 
-      {:ok, _entry} ->
-        case Db.unlock(account_id, [entry_id]) do
-          [] ->
-            {:already, [result(:already_unlocked)]}
+  @doc "`unlock/2` for a zone (`Zone.Stored.write/4`): `told` gets the answer once it is saved."
+  @spec unlock_behind(integer(), integer(), integer(), ({:ok | :already | :invalid, [struct()]} -> term())) :: term()
+  def unlock_behind(character_id, account_id, entry_id, told) do
+    if known?(account_id, entry_id),
+      do:
+        Stored.write(
+          "unlock #{entry_id}",
+          character_id,
+          fn -> Db.unlock(account_id, [entry_id]) end,
+          &told.(answer(account_id, entry_id, &1))
+        ),
+      else: told.({:invalid, [result(:invalid)]})
+  end
 
-          [_] ->
-            Logger.info("[Unlock] entry #{entry_id} unlocked", account_id: account_id)
-            :telemetry.execute([:bezgelor, :account, :unlock], %{count: 1}, %{entry_id: entry_id})
-            unlocked(account_id, [entry_id])
-            {:ok, [%ServerGenericUnlockAccount{entry_id: entry_id}, result(:granted)]}
-        end
-    end
+  defp known?(account_id, entry_id) do
+    known? = Store.get_generic_unlock_entry(entry_id) != :error
+    unless known?, do: Logger.warning("[Unlock] entry #{entry_id} doesn't exist", account_id: account_id)
+    known?
+  end
+
+  # `fresh`: the entries the account did not have.
+  defp answer(_account_id, _entry_id, []), do: {:already, [result(:already_unlocked)]}
+
+  defp answer(account_id, entry_id, [_]) do
+    Logger.info("[Unlock] entry #{entry_id} unlocked", account_id: account_id)
+    :telemetry.execute([:bezgelor, :account, :unlock], %{count: 1}, %{entry_id: entry_id})
+    unlocked(account_id, [entry_id])
+    {:ok, [%ServerGenericUnlockAccount{entry_id: entry_id}, result(:granted)]}
   end
 
   @doc """
