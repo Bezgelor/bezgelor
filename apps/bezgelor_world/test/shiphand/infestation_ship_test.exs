@@ -131,7 +131,9 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
       assert texts == [655_892], "the cargo was infested by a creature"
       assert now == {terrors + 1, horrors + 1}
       at = container.entity.position
-      assert [%{entity: %{level: 50}} | _] = creatures_of(zone, 69_023, at, 8.0)
+      # (by the place it came out at: it goes for the player at once)
+      out = for c <- creatures_of(zone, 69_023, at, 100_000.0), Context.distance(c.spawn_position, at) < 8.0, do: c
+      assert [%{entity: %{level: 50}} | _] = out
     else
       assert texts == [655_891], "cargo successfully tagged for pickup"
       assert now == {terrors, horrors}
