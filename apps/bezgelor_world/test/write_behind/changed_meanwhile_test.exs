@@ -9,10 +9,10 @@ defmodule BezgelorWorld.WriteBehind.ChangedMeanwhileTest do
   import Ecto.Query, only: [from: 2]
 
   alias BezgelorDb.{AccountItems, Characters, Inventory, Mail, Repo, WriteBehind}
-  alias BezgelorDb.Schema.{InventoryItem, MarketOrder}
+  alias BezgelorDb.Schema.{InventoryItem, MarketAuction, MarketOrder}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
-  alias BezgelorProtocol.Packets.World.{ServerCommodityOrderResult, ServerItemAdd}
+  alias BezgelorProtocol.Packets.World.{ServerAuctionPostResult, ServerCommodityOrderResult, ServerItemAdd}
   alias BezgelorWorld.{ItemUse, Marketplace, RealCommits, Social}
   alias BezgelorWorld.Account.Items
   alias BezgelorWorld.Handler.ClientChatHandler
@@ -25,6 +25,7 @@ defmodule BezgelorWorld.WriteBehind.ChangedMeanwhileTest do
   @iron 81_821
   # What `/c item fill` puts in the bags.
   @filler 81_889
+  @weapon 50_873
   # A stack of these is used one at a time.
   @amp_power_upgrade 41_261
 
@@ -72,6 +73,30 @@ defmodule BezgelorWorld.WriteBehind.ChangedMeanwhileTest do
     assert {:ok, _} = ServerCommodityOrderResult.write(answer, PacketWriter.new())
     assert [%{quantity: 5}] = Repo.all(rows(c, @iron))
     assert Repo.all(from(o in MarketOrder, where: o.character_id == ^c.id)) == []
+    assert Inventory.get_currency(c.id, :gold) == 100_000
+  end
+
+  test "an item that is no longer as it was listed is not taken", %{c: c} do
+    ctx = %{character_id: c.id, character_name: c.name, account_id: c.account_id, access?: fn _ -> true end}
+
+    for {change, slot} <- Enum.with_index(charges: 3, durability: 40, enchant_id: 7, quantity: 2) do
+      put(c, [slot], @weapon, %{max_stack: 5})
+      item = Repo.one!(from(i in rows(c, @weapon), where: i.slot == ^slot))
+      row = from(i in InventoryItem, where: i.id == ^item.id)
+
+      packets =
+        RealCommits.while_uncommitted(
+          fn -> {1, _} = Repo.update_all(row, set: [change]) end,
+          fn -> Marketplace.post_auction(ctx, %{item_guid: item.id, min_bid: 500, buyout: 0}) end
+        )
+
+      assert [%ServerAuctionPostResult{result: :item_bad_id} = answer] = packets
+      assert {:ok, _} = ServerAuctionPostResult.write(answer, PacketWriter.new())
+      {field, value} = change
+      assert %{^field => value} == row |> Repo.one!() |> Map.take([field])
+    end
+
+    assert Repo.all(from(a in MarketAuction, where: a.seller_id == ^c.id)) == []
     assert Inventory.get_currency(c.id, :gold) == 100_000
   end
 

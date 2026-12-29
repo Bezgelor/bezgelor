@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Marketplace do
   """
 
   alias Bezgelor.Events
+  alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Marketplace
   alias BezgelorProtocol.Packets.World.{
     MarketplaceWire,
@@ -386,7 +387,7 @@ defmodule BezgelorWorld.Marketplace do
         fee: fee
       }
 
-      escrow = fn -> take_listed_item(ctx.character_id, req.item_guid, escrow_ref) end
+      escrow = fn -> take_listed_item(ctx.character_id, item, escrow_ref) end
 
       opts = [settings: s, now: now, listing_limit: Rules.listing_limit(tier, ents), escrow: escrow]
 
@@ -433,16 +434,17 @@ defmodule BezgelorWorld.Marketplace do
     |> Map.merge(Rules.search_fields(item.item_id))
   end
 
-  # Take the listed stack out of the bags, inside the listing's transaction.
-  defp take_listed_item(character_id, guid, ref) do
-    model = Bags.load(character_id)
-
-    with {:ok, model, _item} <- Bags.take_whole(model, guid, :auction),
+  # Take the listed stack out of the bags, inside the listing's transaction: the stored row, locked, and only when it
+  # is still what the listing says (all that `attachment/1` holds).
+  defp take_listed_item(character_id, listed, ref) do
+    with %{} = row <- DbInventory.get_item_for_update(character_id, listed.id),
+         {:ok, model, taken} <- character_id |> Bags.new([row]) |> Bags.take_whole(listed.id, :auction),
+         true <- attachment(taken) == attachment(listed),
          {:ok, packets} <- Bags.commit(model, emit: false) do
       Process.put(ref, {packets, Bags.item_deltas(model)})
       :ok
     else
-      {:error, _} -> {:error, :item_bad_id}
+      _ -> {:error, :item_bad_id}
     end
   end
 
