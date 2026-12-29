@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   import BezgelorWorld.CombatCase, only: [cast: 4]
   import Bitwise
 
-  alias BezgelorWorld.Script.{Context, Encounter, Registry}
+  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Scripts.StormtalonsLair
   alias BezgelorWorld.Scripts.StormtalonsLair.{Aethros, BladeWind}
 
@@ -81,6 +81,15 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
   defp warrior(zone, n, position),
     do: enter(zone, connection(), id: 7_800 + n, position: position, login: false, character: [level: 20, class: 1])
+
+  # A warrior who outlasts the boss's swings: at the retail damage scale Blade-Wind's auto attack (38818) hits a
+  # level 20 player for about 1,900, which fells the 1,000-health default at once, and the wipe ends the fight the
+  # test is looking at. (The health is set after entering: entering sets it from the character.)
+  defp sturdy_warrior(zone, n, position) do
+    guid = warrior(zone, n, position)
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 1_000_000, max_health: 1_000_000})
+    guid
+  end
 
   test "the data: encounter modules and tuning bound to both difficulties, event 145 defined" do
     assert [{BladeWind, %{tuning: %{"normal" => %{health: 117_600}}}}] = Registry.lookup(:creature, 17_160)
@@ -291,7 +300,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   # the opening (63171) and no Sonic Barrier (26613) for the rest of its 8.5 s.
   test "a wipe puts a struck Channeler's barrier aura back and takes its opening away" do
     zone = start_lair()
-    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    player = sturdy_warrior(zone, 1, {-80.0, -11.5, 123.0})
     bw = one!(zone, @blade_wind).entity.guid
 
     {:ok, :damaged, _} = damage(zone, bw, player, 1)
@@ -309,12 +318,12 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert flags(zone, guid)[:invulnerable]
   end
 
-  test "tuning: the JSON's damage scale reaches the boss's spell unit (damage-dealt multipliers 141-143)" do
+  test "tuning: the boss deals the retail formula's damage (scale 1.0 on the damage-dealt multipliers 141-143), lowered while it is held" do
     zone = start_lair()
     bw = one!(zone, @blade_wind)
     default = BezgelorWorld.CreatureProperties.properties(@blade_wind, 20)[143]
     scale = Registry.lookup(:creature, @blade_wind) |> hd() |> elem(1) |> get_in([:tuning, "normal", :damage_scale])
-    assert scale < 1.0
+    assert scale == HeldHazards.adds(@blade_wind)
 
     for p <- [141, 142, 143],
         do: assert_in_delta(BezgelorWorld.Spell.Unit.from_creature(bw).properties[p], default * scale, 0.001)
@@ -362,7 +371,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   test "Lightning Strike breaks the barrier of the Channeler it is dropped on, not of one it started on" do
     zone = start_lair()
     centre = {-80.0, -11.5, 123.0}
-    player = warrior(zone, 1, centre)
+    player = sturdy_warrior(zone, 1, centre)
     [first, second | _] = phase_two(zone, player)
 
     # Cast with the player in the middle of the room; they walk onto a Channeler before the circle is dropped.
@@ -382,7 +391,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   test "Lightning Strike's opening lands under the strike, not on Blade-Wind, and his rotation goes on" do
     zone = start_lair()
     [post | _] = BladeWind.posts()
-    player = warrior(zone, 1, post)
+    player = sturdy_warrior(zone, 1, post)
     bw = one!(zone, @blade_wind).entity.guid
     {:ok, :damaged, _} = damage(zone, bw, player, 1)
     assert eventually(fn -> state_of(zone, bw).phase == 1 end, 2_000)
@@ -529,7 +538,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     thunder_call(zone, st, :timer)
     assert state_of(zone, st).wave
     assert_action(zone, {:cast, :self, 39_633, _})
-    # Thunder Call proxies Static Wave: its window opens when it executes.
+    # Thunder Call proxies Static Wave 1.5 s after it goes off: its window opens then.
+    assert_action(zone, {:timer, :wave_window, 1_500}, 2_000)
     assert eventually(fn -> state_of(zone, st).wave == true end, 5_000)
 
     # Three Kicks against interrupt armor 2 (a fourth to spare).

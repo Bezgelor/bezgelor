@@ -38,6 +38,8 @@ defmodule BezgelorWorld.Scripts.WaterTempleDoor do
   @sunken_temple 6794
   # QuestStates Accepted, Achieved and Completed.
   @under_way_or_done [1, 2, 3]
+  # QuestState Botched: 6794 out of time. Artemis Zin, in the temple, gives it again.
+  @failed 4
   # How often the door looks again while somebody is near: a quest taken or handed in there counts too.
   @look_ms 500
 
@@ -51,10 +53,10 @@ defmodule BezgelorWorld.Scripts.WaterTempleDoor do
   Has a player with these QuestStates of 6785 and 6794 (nil: not in the log) something to do in the temple? Either
   quest under way or to be handed in there; and, 6785 done, 6794, which only Artemis Zin in the temple gives and which
   asks for a higher level. With 6794 done, challenge 532 is still there (designed: no recording has such a player
-  within reach).
+  within reach). 6794 failed is had from her again.
   """
   @spec business?(non_neg_integer() | nil, non_neg_integer() | nil) :: boolean()
-  def business?(boon, temple), do: boon in @under_way_or_done or temple in @under_way_or_done
+  def business?(boon, temple), do: boon in @under_way_or_done or temple in [@failed | @under_way_or_done]
 
   @doc "Does the door stand open in the zone of `state` (`Zone.Instance`)?"
   @spec open?(map()) :: boolean()

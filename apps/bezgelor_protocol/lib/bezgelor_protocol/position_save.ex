@@ -9,7 +9,8 @@ defmodule BezgelorProtocol.PositionSave do
     character has at most one such write waiting.
   * `unsafe?/2` says when the connection's copy of the place must not be written: a place that
     login would not resume from (on a platform, lift, mount or taxi, in a teleport's hold, inside
-    an instance, while dead) is not saved; the next safe save, or logout, writes the place.
+    an instance, while dead) is not saved; the next safe save writes the
+    place, and logout asks `Zone.FallDamage.place/3` which one to store.
   * The switch: `config :bezgelor_protocol, :periodic_position_save, false` turns it off.
 
   Ordering with the other writers of the place: a teleport, logout and the instance paths flush
