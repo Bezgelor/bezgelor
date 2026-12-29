@@ -21,7 +21,7 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
   alias BezgelorProtocol.Packets.World.{ServerItemAdd, ServerItemStackCountUpdate}
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.Handler.InventoryHandler
-  alias BezgelorWorld.{Inventory, RealCommits, SupplySatchel}
+  alias BezgelorWorld.{Crafting, Inventory, RealCommits, SupplySatchel, Tradeskills}
   alias BezgelorWorld.Social.Presence
   alias BezgelorWorld.SupplySatchel.Moves
 
@@ -33,6 +33,9 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
   @iron_material 165
   # A commodity.
   @other 15_891
+  @plasm 14_781
+  @yellowbell 14_426
+  @serum 14_978
 
   @satchel_row "SELECT 1 FROM character_supply_satchel WHERE character_id = $1 FOR UPDATE"
   @bag_row "SELECT 1 FROM inventory_items WHERE character_id = $1 AND item_id = 81821 FOR UPDATE"
@@ -453,5 +456,42 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
       end
 
     assert Enum.frequencies(totals) == %{13 => 40}
+  end
+
+  # Serum (TradeskillSchematic2 2958): five Yellowbells and two Omni-Plasm.
+  test "each craft and each loot counts in the satchel", %{id: id, character: character} do
+    crafter = Map.put(character, :level, 10)
+    {:ok, _} = Tradeskills.learn(crafter, 16, 0)
+    Tradeskills.enter_world(id, 50)
+    context = %{character: crafter, session: %{}, station_check: fn _, _, _ -> true end}
+    plasm = SupplySatchel.material_id(@plasm)
+    Satchel.put_satchel(id, %{plasm => 80})
+
+    for round <- 1..40 do
+      {:ok, model} = Inventory.create(Inventory.load(id), @yellowbell, 5, :loot)
+      {:ok, _} = Inventory.commit(model, emit: false)
+
+      craft =
+        Task.async(fn ->
+          Crafting.auto_craft(context, %{schematic_id: 2958, station_unit_id: 1, count: 1})
+        end)
+
+      Process.sleep(rem(round, 4))
+
+      # Three units, one after the other, as three creatures give them.
+      for _ <- 1..3 do
+        before = SupplySatchel.load(id)
+        {now, 1, 0} = SupplySatchel.add(before, @plasm, 1)
+        SupplySatchel.save(id, before, now, write_behind: true)
+      end
+
+      assert {:ok, _packets} = Task.await(craft, 30_000)
+      :ok = WriteBehind.flush(id)
+      assert Satchel.satchel(id)[plasm] == 80 + round
+    end
+
+    assert SupplySatchel.count(SupplySatchel.load(id), @plasm) == 120
+    assert Inventory.item_count(Inventory.load(id), @yellowbell) == 0
+    assert Inventory.item_count(Inventory.load(id), @serum) == 200
   end
 end

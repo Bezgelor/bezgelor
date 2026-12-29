@@ -69,5 +69,20 @@ defmodule BezgelorWorld.WriteBehind.HandInDuringPaymentTest do
       assert Repo.all(left) == [5]
       assert Inventory.item_count(Inventory.load(id), @iron) == 5
     end
+
+    test "a stack that is bought for while a hand-in takes all of it (#{kind})", %{id: id} do
+      buy = fn ->
+        Tradeskills.lock_character!(id)
+        {:ok, model} = Inventory.create(Inventory.load(id), @iron, 5, :vendor)
+        {:ok, _packets} = Inventory.commit(model, emit: false)
+      end
+
+      assert {:ok, [_ | _]} = RealCommits.while_uncommitted(buy, fn -> hand_in(id, unquote(kind), 50) end)
+
+      :ok = WriteBehind.flush(id)
+      left = from(i in InventoryItem, where: i.character_id == ^id and i.item_id == @iron, select: i.quantity)
+      assert Repo.all(left) == [5]
+      assert Inventory.item_count(Inventory.load(id), @iron) == 5
+    end
   end
 end
