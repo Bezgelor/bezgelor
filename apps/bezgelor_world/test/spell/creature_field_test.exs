@@ -85,10 +85,13 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
 
   defp ticks?(ctx, player, spell4_id), do: ticks(ctx, player, spell4_id) != []
 
+  # Its cast may wait longer for its Finish than it lies: Bilge Bile's Proxy row leaves 20 s of Power Depletion on its target.
   defp lies?(ctx) do
+    now = System.monotonic_time(:millisecond)
+
     case zone_state(ctx.zone).creature_casters[ctx.foe] do
       nil -> false
-      caster -> Enum.any?(caster.finishing, fn {_, entry} -> is_map_key(entry, :standing) end)
+      caster -> Enum.any?(caster.finishing, fn {_, entry} -> match?(%{standing: %{until: u}} when now < u, entry) end)
     end
   end
 
@@ -481,7 +484,10 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
       )
 
     {x, y, z} = at = creature(ctx.zone, guid).entity.position
-    c = %{creature(ctx.zone, guid) | ai: AI.enter_combat(AI.new(at, wander_enabled: false), 10)}
+    # (its abilities are looked up as it enters the fight)
+    c =
+      %{creature(ctx.zone, guid) | ai: AI.enter_combat(AI.new(at, wander_enabled: false), 10)}
+      |> CreatureCombat.entered_combat(at)
 
     says = fn level, world_id ->
       target = %{
