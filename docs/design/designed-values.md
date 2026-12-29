@@ -1593,8 +1593,8 @@ Within each area the most gameplay-relevant entries come first.
   UnitPropertyModifier rows of stacking spells whose text prints the row's amount with "per stack", or with "Stacks N
   times" (its docstring has the whole rule), and the rows of the same spell with the same amount and time (the three
   schools of damage). A row whose sentence names no stacks keeps one application: Overload's Threat (199168) beside its
-  damage taken. 683 rows of 368 spells: 33 of the 34 that were listed by hand before, the 8 missing class
-  buffs (149377, 138261, 200749, 220105, 148140, 147880, 148173, 147120), item, rune and potion buffs, and 339 rows of
+  damage taken. 684 rows of 369 spells: 33 of the 34 that were listed by hand before, the 8 missing class
+  buffs (149377, 138261, 200749, 220105, 148140, 147880, 148173, 147120), item, rune and potion buffs, and 340 rows of
   creature and instance spells. Row 231841 (Atomic Rush's third tier) is listed in the code, because its text prints
   the amount of the second tier's row.
   Flat amounts add. Percentages compound: in WildStar Logs a Spellslinger's Support Power goes 5915, 5974, 6094, 6217,

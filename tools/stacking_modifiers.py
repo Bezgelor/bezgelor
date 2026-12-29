@@ -45,7 +45,7 @@ AMOUNT = re.compile(r'eff=(\d+)\.(?:data0?[234]|input)', re.I)
 ROW_AMOUNT = re.compile(r'eff=(\d+)\.data0?[234]', re.I)
 PER_STACK = re.compile(r'\b(?:per|each) stack\b|\)per stack\b', re.I)
 STACKS_TIMES = re.compile(r'\bstacks?(?: up to)? (?:\$\(spell=(\d+)\.sc\)|\d+) times', re.I)
-SENTENCE = re.compile(r'\.\s|\n|\\n')
+SENTENCE = re.compile(r'\.\s|\n')
 
 
 def load(data, name):
@@ -65,6 +65,8 @@ def named(texts, spell_of):
     rows any text prints the amount of."""
     rows, spells, printed = {}, {}, set()
     for tid, text in sorted((int(k), v) for k, v in texts.items() if isinstance(v, str)):
+        # (a line break is written as a backslash and an n, which would run into the word after it)
+        text = text.replace('\\n', '\n')
         printed.update(int(m[1]) for m in ROW_AMOUNT.finditer(text))
         if 'stack' not in text.lower():
             continue
