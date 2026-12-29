@@ -112,4 +112,21 @@ defmodule BezgelorWorld.Spell.VoidSkyTest do
     assert_receive {:sent, @id, @opcode, @world}, 1_500
     assert void_aura(zone, player) == nil
   end
+
+  # The row waits 200 ms and lasts 3500 ms from there. The tap window closes at 3500 ms, and took the Void with it.
+  test "the Void begins at its row's delay and lasts its full time", %{zone: zone} do
+    player = slinger(zone)
+    assert_receive {:sent, @id, @opcode, @world}, 2_000
+    cast(zone, player, {:spell4, @void_slip}, 0)
+    assert_receive {:sent, @id, :server_spell_go, _}, 1_000
+    go = System.monotonic_time(:millisecond)
+    assert_receive {:sent, @id, @opcode, @void}, 1_000
+    begun = System.monotonic_time(:millisecond)
+    assert_in_delta begun - go, 200, 90
+
+    assert_receive {:sent, @id, :server_spell_threshold_clear, _}, 4_000
+    assert void_aura(zone, player), "the closing of the tap window ended the Void"
+    assert_receive {:sent, @id, @opcode, @world}, 1_000
+    assert_in_delta System.monotonic_time(:millisecond) - begun, 3_500, 150
+  end
 end

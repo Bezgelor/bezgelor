@@ -962,7 +962,7 @@ defmodule BezgelorWorld.Spell.Caster do
         charge_tick(caster, open, unit, now)
 
       %{expires_at: expires_at} = open when expires_at <= now ->
-        {caster, closed} = close_threshold(caster, open, now, unit)
+        {caster, closed} = close_threshold(caster, Map.put(open, :timed_out?, true), now, unit)
         {caster, linked} = unused_tap(caster, open, unit, now)
         {caster, closed ++ linked}
 
@@ -1635,7 +1635,18 @@ defmodule BezgelorWorld.Spell.Caster do
       {:to_caster, :server_spell_threshold_clear,
        encode(%ServerSpellThresholdClear{spell4_id: spell4_id, process_cooldown: process_cooldown?})}
 
-  # The root's auras on its caster last only while its window is open.
+  # The root's auras on its caster last only while its window is open. A tap window that ran out leaves them alone when
+  # each has a time of its own: Void Slip's window (3500 ms) closes 200 ms before its Void is over (a delay of 200 ms,
+  # then 3500 ms), and its closing cut the Void short.
+  defp window_auras(caster, %{timed_out?: true, kind: :tap, spell4: %{id: id}} = open) do
+    until_removed? =
+      id
+      |> Store.get_spell4_effects()
+      |> Enum.any?(&((Map.get(&1, :durationTime) || 0) == 0 and Bitwise.band(Map.get(&1, :flags) || 0, 0x2) != 0))
+
+    if until_removed?, do: window_auras(caster, Map.delete(open, :timed_out?)), else: []
+  end
+
   defp window_auras(caster, %{cast_id: cast_id, caster_guid: guid})
        when is_integer(cast_id) and is_integer(guid) do
     case Map.get(caster.finishing, cast_id) do
@@ -3194,6 +3205,10 @@ defmodule BezgelorWorld.Spell.Caster do
             {:impact, ms, target, [{:apply_aura, target, %{disguise: _} = aura}], blocked} ->
               {:impact, ms, target, [{:apply_aura, target, of_cast(aura, cast, cast_id)}], blocked}
 
+            # (`late_planes/5`)
+            {:impact, ms, target, [{:apply_aura, target, %{planes: _} = aura} | rest], blocked} ->
+              {:impact, ms, target, [{:apply_aura, target, of_cast(aura, cast, cast_id)} | rest], blocked}
+
             # The cast a pet came from (its root, through the proxies): Spectral Swarm's
             # three Proxy rows each cast the summon, and those pets stand together
             # (Zone.Pets.summon/3).
@@ -3839,7 +3854,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp schedule_finish(caster, cast_id, cast, spell4, effect_actions, children) do
     late_auras =
       for {:impact, ms, _, [{:apply_aura, target, aura} | _], _} <- effect_actions,
-          is_map_key(aura, :cc_state) or is_map_key(aura, :disguise),
+          is_map_key(aura, :cc_state) or is_map_key(aura, :disguise) or is_map_key(aura, :planes),
           do: {ms, target}
 
     # A script's `finish_ms` waits for no aura: the burst of a pressure valve (36182) has one without an end, which
@@ -7745,7 +7760,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
             if root_ms,
               do: land_later(acc, applied, index, root_ms + Map.get(params, :go_shift, 0)),
-              else: late_look(applied, acc, effect, t, spell4)
+              else: applied |> late_look(acc, effect, t, spell4) |> late_planes(acc, effect, t, spell4)
           else
             acc
           end
@@ -8218,6 +8233,21 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp late_look(acc, _before, _effect, _t, _spell4), do: acc
+
+  # A ChangePlane (133) with a delayTime later than the spell's earliest row, Void Slip's (200 ms), lands that much later
+  # with all it does (the planes, the threat drop), and lasts its own time from there: the client's own time for the row
+  # is the delay plus the duration, and the spell's row 79 keeps crowd control off meanwhile.
+  @effect_change_plane 0x85
+  defp late_planes({targets, actions, proxies} = acc, {_, before, _}, %{effectType: @effect_change_plane} = effect, t, spell4) do
+    late = (Map.get(effect, :delayTime) || 0) - effect_delay(spell4)
+    landed = Enum.drop(actions, length(before))
+
+    if late > 0 and landed != [],
+      do: {targets, before ++ [{:impact, late, t.unit.guid, landed, nil}], proxies},
+      else: acc
+  end
+
+  defp late_planes(acc, _before, _effect, _t, _spell4), do: acc
 
   # A player's ServerSpellGo goes out ahead of the spell's delay (`go_shift`): a position swap waits
   # the shift out, so it comes at its row's delayTime (Spatial Shift: 300 ms) with the Disorient.

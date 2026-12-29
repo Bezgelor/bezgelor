@@ -2956,6 +2956,14 @@ Within each area the most gameplay-relevant entries come first.
   `shown_to_caster?/2`; `sight.ex` `in_view?/4`; `zone/creatures.ex` `forget/2`; `zone/hazards.ex` `foes/3`;
   `zone/instance.ex` `in_plane?/5`. Status: from player reports (into the Void, damage over time; out of the Void, one
   player's memory alone), designed (the rest).
+- **The time of the Void** (2026-12-29, GitHub #1039): the planes change at the row's delayTime (Void Slip: 200 ms
+  after the cast) and stay for its whole durationTime from there (3.5 s at tier 0). A tap window that runs out leaves the timed
+  auras of its cast alone; those that last until removed go with it as before. Void Slip's window (thresholdTime 3500)
+  closes 200 ms before the Void ends. Before, the planes changed at once and the window's end took them away.
+  From the client: the sky is an entry of a list with a priority (ClientEventAction 81 and 105, priority 1, above
+  the zone's own), looked up each frame while the prerequisite holds (0x1403e8813), so no zone sky or weather message
+  puts it out. It blends over from the zone's at a rate each sky's own file carries (0x1403724f0), not read here.
+  Where: `spell/caster.ex` `late_planes/5`, `window_auras/2`. Status: derived (delay and duration are the row's).
 - **Void Slip's second press** (2026-12-29, GitHub #1039): it ends the Void at once. From the client: the spell is a
   RapidTap (Spell4Base 37920, castMethod 6) and its second tap is "Escape" (Spell4Thresholds 955-963, spell 58429),
   whose one row takes every aura of the base off (SpellForceRemove 80). The cooldown starts, and is sent, as the window
