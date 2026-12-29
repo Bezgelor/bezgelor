@@ -63,10 +63,15 @@ defmodule BezgelorWorld.Combat.FusionProbeMarkerTest do
 
       launch(ctx)
       assert heal(ctx, @crisis_wave) == [@critical]
-      assert heal(ctx, @flash) == [@critical]
-      # No cast uses the marker up.
-      assert heal(ctx, @flash) == [@critical]
       assert heal(ctx, @triage) == [@hit]
+    end
+
+    test "no cast uses the marker up", ctx do
+      ctx = medic(ctx, @tier_eight)
+      launch(ctx)
+      # Two heals fit into the 4 s before the probe detonates and takes the marker with it.
+      assert heal(ctx, @flash) == [@critical]
+      assert heal(ctx, @flash) == [@critical]
     end
 
     test "nothing crits once the marker has run out", ctx do

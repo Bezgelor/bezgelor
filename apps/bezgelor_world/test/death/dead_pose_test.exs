@@ -109,6 +109,10 @@ defmodule BezgelorWorld.Death.DeadPoseTest do
     # Wake Here: the alive death state stands the corpse up for everyone, the dialog is told.
     flush_sent()
     Instance.resurrect(ctx.zone, player, Death.flag(:wake_here))
+    # Half its health, read as it wakes: a fight that goes on changes it.
+    woken = player(ctx.zone, player)
+    assert woken.health >= round(woken.max_health * 0.5)
+
     woke = collect(1_000, @owner)
     rez = index(woke, &death_state?(&1, player, 0))
     assert rez, "no alive death state: #{inspect(ops(woke))}"
@@ -125,10 +129,6 @@ defmodule BezgelorWorld.Death.DeadPoseTest do
       assert index(collect(300, id), &death_state?(&1, player, 0)),
              "player #{id} never saw it wake"
     end
-
-    # Half its health (and what it regenerated since).
-    woken = player(ctx.zone, player)
-    assert woken.health >= round(woken.max_health * 0.5)
   end
 
   test "a Holo-Crypt wake stands the corpse up before the move", ctx do

@@ -210,7 +210,7 @@ class ClearPlaces(unittest.TestCase):
 
 
 class PluralNames(unittest.TestCase):
-    """A unit whose client name carries its plural has no row in the extract (step 9, #3892)."""
+    """A unit whose client name carries its plural has no row in the extract (step 10, #3892)."""
     PLURAL = {(9, 600): ((40, 41), [(10.0, -1.0, 10.0), (50.0, -2.0, 10.0)])}
     TABLES = {"creatures": {600: {"factionId": 310}}, "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
 

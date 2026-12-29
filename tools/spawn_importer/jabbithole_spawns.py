@@ -109,11 +109,14 @@ units per captured spawn there):
   8. The archive has a creature where players saw it, also where they had led it. `EMPTY_PLACES` names the places where
      recordings of the live game show nobody standing, with what does stand there; `clear_places` leaves out the rest.
 
-  9. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
+  9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
+     of a floor is that floor's. Run it after a new import.
+
+  10. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
      compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
      the ones looked up since, with the places step 2 gives their sightings; `add_plural_names` puts the unit on each
-     that has none and takes the archive's rows off the `skipped` list. It runs last, as step 5 to 8 are for units the
-     extract does know.
+     that has none and takes the archive's rows off the `skipped` list. It runs after steps 5 to 8, which are for units
+     the extract does know, and before step 9.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -125,7 +128,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 9 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 and 10 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -929,7 +932,7 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
     return done
 
 
-# Step 9: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
+# Step 10: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
 # the archive's creatures (Datacube, https://datacube.nexus/#/creatures/<id>) and the places step 2 gives their
 # sightings. x and z are the archive's whole metres, y the client's own terrain there: Datacube gives no height.
 PLURAL_NAMES = {
@@ -948,7 +951,7 @@ PLURAL_NAMES = {
 
 
 def add_plural_names(zone, tables, plural=PLURAL_NAMES):
-    """Step 9 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
+    """Step 10 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
     [(unit, how many)]."""
     done, listed = [], zone["creature_spawns"]
     for (world, unit), (_archive, spots) in sorted(plural.items()):
@@ -967,7 +970,7 @@ def add_plural_names(zone, tables, plural=PLURAL_NAMES):
 
 
 def still_left_out(skipped, plural=PLURAL_NAMES):
-    """The left-out list without the archive's rows step 9 has a unit for."""
+    """The left-out list without the archive's rows step 10 has a unit for."""
     found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
     return [e for e in skipped if (e.get("world_id", WORLD_ID), e["jh_id"]) not in found]
 
@@ -1025,7 +1028,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6 and 9 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6 and 10 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1044,7 +1047,7 @@ def finish(zone, tables):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 9, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 8 and 10, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

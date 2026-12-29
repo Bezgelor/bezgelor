@@ -119,7 +119,7 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     {"the Groundswell Tunnels by Windward Notch", 57_048, 15_616, 21_150, 15_613},
     {"the Abandoned Cache by its door", 21_165, 15_674, 22_186, 32_138},
     {"the Abandoned Cache by its hatch", 21_912, 20_729, 21_201, 32_139},
-    {"Cragshank Passage", 23_183, 20_734, 58_899, 32_391},
+    {"Cragshank Passage", 23_183, 20_734, 58_899, 16_773},
     {"Protostar Deep Storage", 26_599, 47_446, 38_678, 30_768}
   ]
 
@@ -130,6 +130,18 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
         assert distance(position, marker(to)) < 0.5
       end
     end
+  end
+
+  # The Deadrock Prison hatch's way out (inside unit 58899) lands on WorldLocation2 16773, the open ground beside the
+  # shut door prop that the row's surface marker 32391 lies on, more than 5 m from the surface entrance 23183 it is
+  # walked into (the landing must not sit on that unit).
+  test "the Deadrock Prison hatch leads out onto open ground clear of the surface entrance" do
+    assert %{to: %{position: position}} = ObjectiveTeleports.exit_unit(58_899, nil)
+    assert distance(position, marker(16_773)) < 0.5
+
+    assert [spawn] = BezgelorData.Store.get_spawns_for_creature(23_183)
+    {x, y, z} = List.to_tuple(spawn.position)
+    assert distance(position, {x, y, z}) > 5.0
   end
 
   # {mission, faction, world, zone, entrance, where it stands}: door missions whose surface entrance is walked into.
