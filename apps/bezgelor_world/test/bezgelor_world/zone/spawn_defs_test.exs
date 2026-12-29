@@ -121,7 +121,7 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
   end
 
   describe "the creatures point at the stored list" do
-    test "every world spawn's definition is the stored one, but those the zone gives armor" do
+    test "every world spawn's definition is the stored one, but those the zone gives armor or a walk above the ground" do
       cs = load(51, {1, 2, 3}, true, [])
       {:ok, %{defs: defs}} = SpawnDefs.fetch(51)
 
@@ -134,16 +134,34 @@ defmodule BezgelorWorld.Zone.SpawnDefsTest do
             into: MapSet.new(),
             do: key(d)
 
+      # One that flies, or walks on a prop of the map, carries that in a definition of its own
+      # (`Zone.CreatureWander.spawned/1`): the mark and nothing else, all the rest is the stored one's.
+      stored = Map.new(defs, &{key(&1), &1})
+
+      walks_above? = fn %{spawn_def: own} = c ->
+        mark =
+          case c[:wander] do
+            %{fly: true} -> :mode
+            %{raised: true} -> :raised
+            _ -> nil
+          end
+
+        rest = Map.delete(own, mark)
+
+        is_map_key(own, mark) and rest == stored[key(own)] and
+          Enum.all?(rest, fn {_field, value} -> :erts_debug.size_shared(value) == 0 end)
+      end
+
       creatures = Map.values(cs.creatures)
       world_units = Enum.reject(creatures, &Map.has_key?(&1.spawn_def, :harvest_companion))
       assert length(world_units) > 1000
 
       copied =
         for c <- world_units, :erts_debug.size_shared(c.spawn_def) > 0 do
-          assert has_stat?(c.spawn_def, @armor_stat), "creature #{c.entity.creature_id} copied"
+          armored? =
+            has_stat?(c.spawn_def, @armor_stat) and MapSet.member?(zone_armored, key(c.spawn_def))
 
-          assert MapSet.member?(zone_armored, key(c.spawn_def)),
-                 "creature #{c.entity.creature_id} copied"
+          assert armored? or walks_above?.(c), "creature #{c.entity.creature_id} copied"
 
           c
         end

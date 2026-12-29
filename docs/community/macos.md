@@ -43,7 +43,7 @@ distribute it, and nothing on this page downloads it.
 4. **Get the Bezgelor project:**
 
    ```bash
-   git clone https://github.com/jrimmer/bezgelor.git ~/bezgelor
+   git clone https://github.com/Bezgelor/bezgelor.git ~/bezgelor
    ```
 
 5. **Run the installer:**

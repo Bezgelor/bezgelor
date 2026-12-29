@@ -268,16 +268,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     # default, so such a creature, mostly an object such as the Ancient Eldan Chest 258, has no weight.)
     with {:ok, %{difficulty_id: d}} when is_integer(d) and d > 0 <-
            BezgelorData.Store.get(:creatures, creature_id),
-         weight when is_number(weight) and weight > 0 <- xp_multiplier(creature_id, level) do
+         weight when weight > 0 <- CreatureProperties.property(creature_id, level || 1, @xp_multiplier) do
       weight
     else
       _ -> nil
     end
-  end
-
-  defp xp_multiplier(creature_id, level) do
-    CreatureProperties.own_value(creature_id, @xp_multiplier) ||
-      CreatureProperties.property(creature_id, level || 1, @xp_multiplier)
   end
 
   defp credit_kill(state, guids, cid, weight, effect) do

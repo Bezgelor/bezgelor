@@ -23,8 +23,8 @@ defmodule BezgelorWorld.Path.Explorer do
     * Cartography (ExploreZone 16): the mission is the zone map its objectId
       names (`map_zone/1`; the client's tracker shows the revealed share of that
       MapZone); the server completes it when the player has revealed the whole
-      map, or on the client's report; a map with nothing to reveal (Halon Ring)
-      by entering a subzone of the episode's zone (`explored_by_entering?/2`);
+      map; a map with nothing to reveal (Halon Ring) by entering a subzone of
+      the episode's zone (`explored_by_entering?/2`);
     * a scavenger hunt starts when its start creature is activated and stays
       started (`Missions.hunt_started?/1`, saved with the mission); an
       ActivateCreature clue is solved by activating one of its units, a

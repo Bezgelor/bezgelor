@@ -4,7 +4,8 @@ defmodule BezgelorWorld.LiveEvents do
 
   An event is defined by `apps/bezgelor_data/priv/data/designed_live_events.json`: an id, the client's
   LiveEvent and PublicEvent rows, the worlds only it opens, its quest categories
-  (`BezgelorWorld.Quest.LiveEventGivers`), and its vendor and store tags (none read yet). Its
+  (`BezgelorWorld.Quest.LiveEventGivers`), the crowd that stands in the world all year but is there for the
+  event (`crowd`), and its vendor and store tags (none read yet). Its
   open-world units are in `designed_live_event_spawns.json`, by event id, and the decoration the
   client itself holds in `designed_live_event_plugs.json` (`BezgelorWorld.LiveEvents.Plugs`).
 
@@ -18,7 +19,7 @@ defmodule BezgelorWorld.LiveEvents do
 
   A change takes effect at once: the open worlds put up or take down the event's units
   (`BezgelorWorld.Zone.LiveEventHooks`) and plugs (`BezgelorWorld.Zone.LiveEventPlugs`) and show or
-  hide the standing givers of its quests (`BezgelorWorld.Zone.VisibilityGates`), players are told
+  hide the standing givers of its quests and its crowd (`BezgelorWorld.Zone.VisibilityGates`), players are told
   (ServerPublicEventTriggerUiUpdates, which
   is also sent at login), and the instances of a closed event's worlds send their players back to
   where they came from.
@@ -50,7 +51,8 @@ defmodule BezgelorWorld.LiveEvents do
           vendor_tags: [String.t()],
           store_tags: [String.t()],
           quest_ids: [non_neg_integer()],
-          quest_category_ids: [non_neg_integer()]
+          quest_category_ids: [non_neg_integer()],
+          crowd: [%{creature_ids: [non_neg_integer()], quest_ids: [non_neg_integer()]}]
         }
   @type override :: :on | :off | :auto
 
@@ -315,9 +317,37 @@ defmodule BezgelorWorld.LiveEvents do
         vendor_tags: e["vendor_tags"] || [],
         store_tags: e["store_tags"] || [],
         quest_ids: e["quest_ids"] || [],
-        quest_category_ids: e["quest_category_ids"] || []
+        quest_category_ids: e["quest_category_ids"] || [],
+        crowd: parse_crowd(e["id"], e["crowd"] || [])
       }
     end
+  end
+
+  @doc false
+  # A row that is not right is left out, with a line in the log: its people then stand all year.
+  def parse_crowd(event, rows) when is_list(rows) do
+    Enum.flat_map(rows, fn row ->
+      with %{"creature_ids" => [_ | _] = creatures, "quest_ids" => quests} when is_list(quests) <-
+             row,
+           true <- Enum.all?(creatures ++ quests, &is_integer/1) do
+        [%{creature_ids: creatures, quest_ids: quests}]
+      else
+        _ ->
+          Logger.error(
+            "[LiveEvent] #{@events_file}: a crowd row of #{event} is not right, left out: #{inspect(row)}"
+          )
+
+          []
+      end
+    end)
+  end
+
+  def parse_crowd(event, rows) do
+    Logger.error(
+      "[LiveEvent] #{@events_file}: the crowd of #{event} is no list, left out: #{inspect(rows)}"
+    )
+
+    []
   end
 
   # %{event id => %{world id => [spawn definition]}}

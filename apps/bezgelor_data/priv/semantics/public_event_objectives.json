@@ -1549,6 +1549,24 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 846 (type 0, Challenge) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "734 => %{",
+     "ids": [
+      734
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script brings the boss when the step opens; the kill counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "738 => %{",
+     "ids": [
+      738
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script brings the boss when the step opens; the kill counts by its own rule."
     }
    ],
    "next_experiment": "",
@@ -2050,6 +2068,15 @@
      ],
      "issue": "bez-wnxy",
      "reason": "The Winterfest AutoMania script (public event 679) names the display count of TargetGroup 12429 by id to read its status: the store's Salesbots and Helperbot come out while it runs and stand down when it is done."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@plant 2582",
+     "ids": [
+      2582
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the sixteen Seeds of Hope count when a form is chosen for them, not when they are used (`script_counts`), so the script advances the step; it closes it at the end of the build phase."
     }
    ],
    "next_experiment": "",
@@ -2354,6 +2381,15 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objectives 451 (type 4, Optional), 461 (type 4, Optional) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "@cages 733",
+     "ids": [
+      733
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): an opened cage stays before the player who opened it while the step runs; the use counts by its own rule."
     }
    ],
    "next_experiment": "Send a bitmask count for types 4 and 18 and see whether the tracker ticks the entries; decompile the status apply function at the point it tests types 4/18.",
@@ -3723,6 +3759,123 @@
      ],
      "issue": "#242",
      "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@hack_objective 1496",
+     "ids": [
+      1496
+     ],
+     "issue": "#362",
+     "reason": "Rage Logic (event 214): the Drillers' objective is a script count; Scripts.RageLogicHack reports each Driller the tracker's ability (Spell4 43616) reached, and the script counts each once."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@ragebots_objective 783",
+     "ids": [
+      783
+     ],
+     "issue": "#362",
+     "reason": "Rage Logic (event 214): the surface's Ragebots, the first step; when it opens on veteran, Scripts.RageLogicAsteroid opens 4688 beside it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@ram_objective 4688",
+     "ids": [
+      4688
+     ],
+     "issue": "#359",
+     "reason": "Rage Logic (event 214): 100 Ragebots rammed with a speeder's shield, on veteran only (two retail recordings and the archived wiki page). The row carries no difficulty and names the speeders' target group; the script counts each Ragebot a pulse of Spell4 35859 reached once."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/weaver_ward.ex",
+     "match": "@returned 4533",
+     "ids": [
+      4533
+     ],
+     "issue": "#374",
+     "reason": "The Ward of the Weaver (event 702): the script counts a Coherence Fragment brought to the rift 68283 for objective 4533 ('Return Coherence Fragments to the Dimensional Rift'). The fragment is a buff on the player (Spell4 77359) and the rift has no use then; nothing in the data ties the two to the objective."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "1434 => %{rally",
+     "ids": [
+      1434
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the step ends when Toric Antevian reaches the end of his way; the table gives a Script step without a unit or a rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "1435 => %{rally",
+     "ids": [
+      1435
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the step ends when Toric Antevian reaches the end of his way; the table gives a Script step without a unit or a rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "1436 => %{rally",
+     "ids": [
+      1436
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the step ends when Toric Antevian reaches the end of his way; the table gives a Script step without a unit or a rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "1437 => %{rally",
+     "ids": [
+      1437
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the step ends when Toric Antevian reaches the end of his way; the table gives a Script step without a unit or a rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "@chain_bases 683",
+     "ids": [
+      683
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script makes the step's units, who are friends to all otherwise, enemies for as long as it is open; the kill counts by the definition's credit."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "689 => %{",
+     "ids": [
+      689
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script makes the step's units, who are friends to all otherwise, enemies for as long as it is open; the kill counts by the definition's credit."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "@kennel_troops 686",
+     "ids": [
+      686
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): Toric speaks when the troops have fallen before the beasts are free; the kill counts by the definition's credit."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "@monument 723",
+     "ids": [
+      723
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script sends the four Destroyers to the monument and ends the step after their last volley; the table gives a Script step without a unit or a rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@phase_holder 2415",
+     "ids": [
+      2415
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the step without a text that the whole battle hangs on; the script does it when the battle is won. The table gives a Script step without a unit or a rule."
     }
    ],
    "next_experiment": "",
@@ -3984,6 +4137,51 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: Find the Medical Bay (1438) is taken off and put back on the tracker by the script around the lockdown (1007)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_axiom.ex",
+     "match": "@control_room 5107",
+     "ids": [
+      5107
+     ],
+     "issue": "#359",
+     "reason": "Rage Logic (event 214): the group is in Axiom's control room; the script plays his entrance (cinematic GC184) then. Nothing in the row names a cinematic."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "703 => %{done",
+     "ids": [
+      703
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): Toric speaks when the step ends; the step itself counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "731 => %{done",
+     "ids": [
+      731
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): Toric speaks when the step ends; the step itself counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "735 => %{done",
+     "ids": [
+      735
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): Toric speaks when the step ends; the step itself counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "737 => %{done",
+     "ids": [
+      737
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): Toric speaks when the step ends; the step itself counts by its own rule."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",
@@ -4105,7 +4303,44 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "704 => %{",
+     "ids": [
+      704
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script brings the depository when the step opens and its Destroyer when the step ends; the deposit counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "705 => %{",
+     "ids": [
+      705
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script brings the depository when the step opens and its Destroyer when the step ends; the deposit counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "706 => %{",
+     "ids": [
+      706
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script brings the depository when the step opens and its Destroyer when the step ends; the deposit counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
+     "match": "707 => %{",
+     "ids": [
+      707
+     ],
+     "issue": "#369",
+     "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script brings the depository when the step opens and its Destroyer when the step ends; the deposit counts by its own rule."
+    }
+   ],
    "next_experiment": "",
    "columns": {
     "objectId": {
@@ -4847,6 +5082,15 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's optional \"Defend the Accelerite Shards\" (type 12, DefendObjectiveUnit, event 108): the script activates it, counts down the shards still in the hold, fails it when the last shard has left and succeeds it when Rorgh falls. The data names no shard count and no unit the objective counts, so only the script knows which objective tracks the shards."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@protect_specials 2598",
+     "ids": [
+      2598
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): \"Protect Special Sproutlings for the battle's duration\": the script opens it with the first round, shows the health they have left between them and fails it when none stands. The data names no unit it defends."
     }
    ],
    "next_experiment": "",
@@ -5014,6 +5258,15 @@
      ],
      "issue": "#243",
      "reason": "A battleground or arena script names objectives 5157 (type 13, Main), 5159 (type 13, Main), 5175 (type 13, Main) of event 876 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@build_timer 2392",
+     "ids": [
+      2392
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the 600 s of the first build phase; the script ends it early once the last seed is planted."
     }
    ],
    "next_experiment": "",
@@ -5976,6 +6229,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: Administering Medicine (231) opens with the medical supplies; the script gives the shiphands spawned with it their contamination and counts a heal. The objective type (Exterminate) does not describe a heal."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
+     "match": "@overseers_objective 1499",
+     "ids": [
+      1499
+     ],
+     "issue": "#362",
+     "reason": "Rage Logic (event 214): the three Overseerbots have to fall within a minute of the first; the script sets the count back to 0 and brings the fallen ones back when the time is up. Nothing in the row says so."
     }
    ],
    "next_experiment": "Client test: with a count-0 Exterminate objective, does the tracker read well with kills/total, and does anything else read Count as remaining?",
@@ -6838,6 +7100,15 @@
      ],
      "issue": "#242",
      "reason": "Outpost M-13's gold medal timer (4702, type 25, ScriptWithoutMax, count 0): the 20 minutes run from the cargo hold on, as the retail tracker showed (a community tester). Nothing in the row gives the objective it starts from or its length, so the script names it and its clock."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
+     "match": "@summon_specials 2440",
+     "ids": [
+      2440
+     ],
+     "issue": "#1204",
+     "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the challenge to grow Special Sproutlings: only the script knows which form a seed was given, so it counts them, and closes the step when the build phase ends."
     }
    ],
    "next_experiment": "",

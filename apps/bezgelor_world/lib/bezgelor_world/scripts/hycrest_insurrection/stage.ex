@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
   **Verbs** (`do`), each a map with one verb key:
 
     * `{"spawn": id | [ids], "wl": 13106, "dx": 0, "dz": 0, "ring": 6, "n": 2, "at": [x, y, z], "group": "guards",
-       "aggro": true, "faction": 1452, "yaw": 90, "hp": 12000, "scale": 0.08, "passive": true, "stationary": true,
+       "aggro": true, "faction": 1452, "yaw": 90, "hp": 12000, "scale": 1.0, "passive": true, "stationary": true,
        "invulnerable": true}` - creatures at a WorldLocation2 anchor (plus offsets, on a ring of `n`) or a position;
       `"pitch": 22.2` tips it (degrees, as `yaw`);
       `"stays": true` leaves the group standing when the stage is done (a door out of a basement);

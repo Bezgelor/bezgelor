@@ -43,6 +43,8 @@ defmodule BezgelorWorld.Sight do
   @terrain_margin 0.5
   @under_terrain 1.0
   @step 1.0
+  # The most parts a line is sampled in, twice the view range: beyond it the samples lie further apart.
+  @max_steps 400
   @reach_margin 3.0
 
   @doc "The distance within which a player is sent a creature (`CreatureView.view_range/0`)."
@@ -72,7 +74,7 @@ defmodule BezgelorWorld.Sight do
   def clear?(nil, _from, _to), do: true
 
   def clear?(world_id, {fx, fy, fz} = from, {tx, ty, tz} = to) do
-    n = trunc(horizontal(from, to) / @step)
+    n = min(trunc(horizontal(from, to) / @step), @max_steps)
 
     with true <- n >= 2,
          map when is_binary(map) <- Terrain.map_name(world_id) do

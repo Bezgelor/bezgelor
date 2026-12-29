@@ -144,7 +144,9 @@ defmodule BezgelorWorld.TeleportersTest do
         assert back.position == t.to_pad
         assert back.to_pad == t.position
         assert back.world_id == t.to.world_id
-        assert t.provenance in ["derived", "guess"]
+        assert t.provenance in ["reference", "derived", "guess"]
+        # (a pair a recording shows names it)
+        if t.provenance == "reference", do: assert(t.basis =~ "youtube")
       end
     end
 

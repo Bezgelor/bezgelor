@@ -1,5 +1,5 @@
 {
- "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships', 'Camp Icefury fence' and 'Cucaracha wreck'). Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
+ "_comment": "Scenery the client's world shows that neither the captures nor tools/designed_spawns/generate.py have, written by hand (docs/design/designed-values.md, 'Camp Icefury's Dominion ships', 'Camp Icefury fence' and 'Cucaracha wreck'). Arcterra's challenge units (world 3335, 'The challenges of Arcterra') were read from retail recordings, placed on the minimap. Same entry shape as designed_spawns.json; loaded with it by BezgelorWorld.DesignedSpawns.",
  "spawns": [
   {
    "world_id": 426,
@@ -25,6 +25,32 @@
    "role": "scenery",
    "basis": "Dominion craft of Camp Icefury (quest 3963, objective 5201 'inside one of the Dominion ships'): the capture has the ship controls (27196) but no ship. Client tests on a test server (2026-11-30): the Icestalker Cruiser 20990 (model PRP_Ship_Imperium_Transport_000, 7 MB) was a HUGE model overtaking the level geometry; the next guess, creature 8398 'Imperium Warbot Dropship' (display 22376), did not show at all: its model, Art/Prop/Constructed/Ship/PRP_Ship_DominionDropShip_WhiteGray_000.m3, is NOT in the client's archive (only its textures are), so there is nothing to draw. ONE smaller craft stands 15 m east of the one remaining control panel: creature 50464 'Imperial Fighter - Wilderrun - 1 - Fort Vigilance Flavor' (display 27843, model PRP_attackship_dominion_000.m3, 2.1 MB, a Dominion attack ship), a flavor object with the scenery faction 219 that the captures place in Auroria (world 22), so a client shows it. The second cruiser (20991) is not placed and the second control unit is retired (designed_spawn_moves.json). Which model retail used at the camp is not in the data (the Q3487/Q3963 Icestalker Cruisers were the original): guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31416,
+   "entity_type": 10,
+   "position": [
+    -2478.68,
+    -862.03,
+    -2875.33
+   ],
+   "rotation": [
+    -2.88,
+    0.0,
+    0.0
+   ],
+   "area_id": 1749,
+   "display_info": 24574,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 6794,
+   "role": "scenery",
+   "basis": "The ninth piece of the circuit of 'The Sunken Temple' (6794, Ellevar), which no capture has: the Circuit Energizer 31518 can be used at a progress of 4 of the hidden step 11509 (prerequisite 19530), and only three Circuit Controllers are captured before it. The straight piece of the circuit (31553) at -2477.59, -2870.97 has a captured controller on its far end and none on the end by the generator, which is this place, turned as the controller on the far end is. In a recording of the live game (https://www.youtube.com/watch?v=jI__2rhHVUw&t=8641) the first piece the player goes to is there, by the generator.",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
@@ -7565,6 +7591,2631 @@
    "role": "scenery",
    "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. One unit covers 7 m; the recording shows a band some 13 m wide at the singer and a trail of 15 m to the west, so seven are laid, by eye against its frames at 4251 and 4253 s; on the terrain.",
    "provenance": "guess"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70834,
+   "entity_type": 10,
+   "position": [
+    -136.26,
+    -894.353,
+    -206.407
+   ],
+   "rotation": [
+    0.3594,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 38144,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10425,
+   "active_prop_id": 6997731,
+   "keep_height": true,
+   "role": "activate",
+   "basis": "Forging Ahead (10425 Exile, 10431 Dominion), objectives 21113 and 21114 'Access the Osun Thought Forge' at WorldLocation2 50194: Creature2 70834 on the map's own prop 6997731 (PRP_ControlPanel_Osun_Snow_000, the model of its display 38144), which stands on that marker to the millimetre, before the large PRP_Osun_ThoughtForge_000; position and yaw are the area file's (tools/research/npe/prop_bindings.py area_records). Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70779,
+   "entity_type": 0,
+   "position": [
+    -158.918,
+    -895.367,
+    -311.746
+   ],
+   "rotation": [
+    0.0496,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 24983,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10425,
+   "role": "receiver",
+   "basis": "The Caretaker, who gives and takes Forging Ahead (10425, 10431): the quests' receiver location, WorldLocation2 50196 in Shiverskull Tower, with its facing. The generator places him only as the giver of 10024 in the Spaceport of Thayd.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -979.741,
+    -844.242,
+    426.794
+   ],
+   "rotation": [
+    -0.8176,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23987399351819,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5585 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51250, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -939.443,
+    -845.532,
+    494.979
+   ],
+   "rotation": [
+    1.3631,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23974514449931,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5582 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51251, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -967.737,
+    -847.07,
+    536.652
+   ],
+   "rotation": [
+    0.5624,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 22003124461067,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5123 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51252, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -985.379,
+    -850.209,
+    475.965
+   ],
+   "rotation": [
+    2.0939,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23995989286411,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5587 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51253, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -994.621,
+    -844.349,
+    442.831
+   ],
+   "rotation": [
+    2.2461,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23922974842379,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5570 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51254, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70846,
+   "entity_type": 10,
+   "position": [
+    -1020.57,
+    -848.422,
+    505.841
+   ],
+   "rotation": [
+    -2.0808,
+    0.0,
+    0.0
+   ],
+   "area_id": 4913,
+   "display_info": 24067,
+   "active_prop_id": 23901500005899,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Access the Holo-Scroll Terminals' (four of them): Creature2 70846 on the panel (prop 5565 of the ice cave STR_IceCave_008, PRP_ControlPanel_Pell_001, the model of its display 24067) at WorldLocation2 51255, one of the six panels of that model in the Tower-Engineer's Grotto, one at each of the markers 51250 to 51255. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 73020,
+   "entity_type": 10,
+   "position": [
+    -946.861,
+    -848.36,
+    369.111
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4912,
+   "display_info": 27794,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10029,
+   "role": "activate",
+   "basis": "Clues in the Ice (10029 Exile, 10421 Dominion), step 'Locate the final Holo-Scroll Terminal': Creature2 73020 at WorldLocation2 51249, the marker beside the six of the other terminals (51250 to 51255), in the wreckage at the Grotto's first hall. No prop of the map is the terminal: its display is the placement mark of a quest (PRP_Quest_Item_Placement_000). Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72222,
+   "entity_type": 10,
+   "position": [
+    69.333,
+    -1289.643,
+    65.195
+   ],
+   "rotation": [
+    -0.0855,
+    0.0,
+    0.0
+   ],
+   "area_id": 4875,
+   "display_info": 24067,
+   "active_prop_id": 4302042734,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10031,
+   "role": "activate",
+   "basis": "A Scroll Too Far (10031, Exile, under Ivory Hall), step 'retrieve the stolen Holo-Scroll' at WorldLocation2 51112: Creature2 72222 on the panel that stands on that marker (PRP_ControlPanel_Pell_001, the model of its display 24067). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72222,
+   "entity_type": 10,
+   "position": [
+    -236.263,
+    -1292.509,
+    65.195
+   ],
+   "rotation": [
+    -0.0855,
+    0.0,
+    0.0
+   ],
+   "area_id": 4881,
+   "display_info": 24067,
+   "active_prop_id": 4302042735,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10422,
+   "role": "activate",
+   "basis": "A Scroll Too Far (10422, Dominion, under The Icebox), step 'retrieve the stolen Holo-Scroll' at WorldLocation2 51273: Creature2 72222 on the panel that stands on that marker (PRP_ControlPanel_Pell_001, the model of its display 24067). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72226,
+   "entity_type": 10,
+   "position": [
+    -626.79,
+    -922.787,
+    -516.825
+   ],
+   "rotation": [
+    -2.4394,
+    0.0,
+    0.0
+   ],
+   "area_id": 4770,
+   "display_info": 38147,
+   "active_prop_id": 7089855,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10412,
+   "role": "activate",
+   "basis": "The Flow of Power (10412 Exile, 10423 Dominion), objectives 21086 and 21107 'Power the Soulfrost Conduit' at WorldLocation2 50980: Creature2 72226 on the monitor that stands on that marker (PRP_Osun_SoulFrost_Monitor_000, the model of its display 38147). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72227,
+   "entity_type": 10,
+   "position": [
+    80.402,
+    -931.65,
+    -747.366
+   ],
+   "rotation": [
+    1.0769,
+    0.0,
+    0.0
+   ],
+   "area_id": 4770,
+   "display_info": 38147,
+   "active_prop_id": 7089857,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10412,
+   "role": "activate",
+   "basis": "The Flow of Power (10412 Exile, 10423 Dominion), objectives 21087 and 21108 'Power the Soulfrost Conduit' at WorldLocation2 50981: Creature2 72227 on the monitor that stands on that marker (PRP_Osun_SoulFrost_Monitor_000, the model of its display 38147). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72228,
+   "entity_type": 10,
+   "position": [
+    40.926,
+    -919.322,
+    -924.319
+   ],
+   "rotation": [
+    3.049,
+    0.0,
+    0.0
+   ],
+   "area_id": 4871,
+   "display_info": 38147,
+   "active_prop_id": 7089858,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10412,
+   "role": "activate",
+   "basis": "The Flow of Power (10412 Exile, 10423 Dominion), objectives 21088 and 21109 'Power the Soulfrost Conduit' at WorldLocation2 50982: Creature2 72228 on the monitor that stands on that marker (PRP_Osun_SoulFrost_Monitor_000, the model of its display 38147). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72825,
+   "entity_type": 0,
+   "position": [
+    -726.991,
+    -1443.795,
+    146.383
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 4919,
+   "display_info": 28674,
+   "active_prop_id": 3229822432441,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10435,
+   "role": "activate",
+   "basis": "The Iceblood Barrow (10435 Exile, 10442 Dominion), step 'Combine ... with the correct relic': Creature2 72825 'Ossuary Urn' on the one container of its display's model (PRP_Container_DrakkenSkullsBones_Brown_002) in the area the quest points to, the Iceblood Barrow (WorldLocation2 51180). The step has no marker. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72817,
+   "entity_type": 10,
+   "position": [
+    -873.71,
+    -1423.698,
+    89.062
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 4919,
+   "display_info": 35034,
+   "active_prop_id": 12764649829561,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10435,
+   "role": "activate",
+   "basis": "The Iceblood Barrow (10435 Exile, 10442 Dominion), step 'Open the tomb of Darkmatron Morlagh': Creature2 72817 on the one casket of its display's model (PRP_Osun_CryoPod_Snow_000) in the area the quest points to, the Iceblood Barrow (WorldLocation2 51180). The step has no marker. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72436,
+   "entity_type": 10,
+   "position": [
+    -60.589,
+    -999.604,
+    -1369.509
+   ],
+   "rotation": [
+    -2.0876,
+    0.0,
+    0.0
+   ],
+   "area_id": 4942,
+   "display_info": 26276,
+   "active_prop_id": 7089729,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10454,
+   "role": "activate",
+   "basis": "Apparition Apprehension (10454 Dominion), step 'Activate the Parasite Collection Controls' at WorldLocation2 51218: Creature2 72436 on the panel that stands on that marker (PRP_ControlPanel_Imperium_Base_Monitor_Standing_001, the model of its display 26276). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72765,
+   "entity_type": 10,
+   "position": [
+    -85.714,
+    -999.604,
+    -1338.727
+   ],
+   "rotation": [
+    -2.7032,
+    0.0,
+    0.0
+   ],
+   "area_id": 4943,
+   "display_info": 26276,
+   "active_prop_id": 7089728,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10456,
+   "role": "activate",
+   "basis": "Apparition Apprehension (10456 Exile), step 'Activate the Parasite Collection Controls' at WorldLocation2 51274: Creature2 72765 on the panel that stands on that marker (PRP_ControlPanel_Shiphand_000). Its display 26276 is another panel; 37 % of the captured units on a prop differ from it so. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72438,
+   "entity_type": 10,
+   "position": [
+    -57.859,
+    -999.87,
+    -1360.163
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 4942,
+   "display_info": 32618,
+   "active_prop_id": 7092320,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10454,
+   "role": "scenery",
+   "basis": "Apparition Apprehension (10454 Dominion), the Primal Parasite Collection Intake at WorldLocation2 51227: Creature2 72438 on the pad below that marker (PRP_Sign_Pod_Teleport_002, the model of its display 32618, at the unit's own size). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72767,
+   "entity_type": 10,
+   "position": [
+    -75.841,
+    -999.872,
+    -1333.709
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 4943,
+   "display_info": 32618,
+   "active_prop_id": 7092319,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10456,
+   "role": "scenery",
+   "basis": "Apparition Apprehension (10456 Exile), the Primal Parasite Collection Intake at WorldLocation2 51276: Creature2 72767 on the pad below that marker (PRP_Sign_Pod_Teleport_002, the model of its display 32618, at the unit's own size). Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68260,
+   "entity_type": 10,
+   "position": [
+    2180.861,
+    -900.875,
+    -3636.138
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4427,
+   "display_info": 36894,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9792,
+   "role": "activate",
+   "basis": "Defense of the Lightspire (9792), objective 18767 'Seal the Dimensional Rift at the Ward of the Maker': its data's unit on its marker WorldLocation2 48946, on the ground. Not captured. The rifts of the other three wards come with the wards' public events (699, 700, 703).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68283,
+   "entity_type": 10,
+   "position": [
+    2638.792,
+    -900.875,
+    -3565.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4427,
+   "display_info": 36894,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9792,
+   "role": "activate",
+   "basis": "Defense of the Lightspire (9792), objective 18765 'Seal the Dimensional Rift at the Ward of the Weaver': its data's unit on its marker WorldLocation2 48953, on the ground. Not captured. The Coherence Fragments of the ward's public event (702) are brought to it (Scripts.WeaverWard).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68294,
+   "entity_type": 10,
+   "position": [
+    2734.896,
+    -900.875,
+    -2666.886
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4427,
+   "display_info": 36894,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9792,
+   "role": "activate",
+   "basis": "Defense of the Lightspire (9792), objective 18764 'Seal the Dimensional Rift at the Ward of the Progenitor': its data's unit on its marker WorldLocation2 48968, on the ground. Not captured. The rifts of the other three wards come with the wards' public events (699, 700, 703).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68210,
+   "entity_type": 10,
+   "position": [
+    3997.487,
+    -936.343,
+    -4369.622
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4158,
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "entrance",
+   "basis": "Drusera's Portal beside Drusera, the way to the Lightspire: every rift objective's QuestDirection of Defense of the Lightspire (9792) sends the Exile player here first (WorldLocation2 48939). Its activate spell 77273 'Dimensional Shift - Q9792' teleports to WorldLocation2 49283 in the Promenade of Light. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68210,
+   "entity_type": 10,
+   "position": [
+    4125.128,
+    -937.75,
+    -4401.687
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "entrance",
+   "basis": "Drusera's Portal beside Drusera, the way to the Lightspire: every rift objective's QuestDirection of Defense of the Lightspire (9792) sends the Dominion player here first (WorldLocation2 48940). Its activate spell 77273 'Dimensional Shift - Q9792' teleports to WorldLocation2 49283 in the Promenade of Light. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68212,
+   "entity_type": 10,
+   "position": [
+    2417.6,
+    -868.982,
+    -3187.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4428,
+   "display_info": 36547,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "entrance",
+   "basis": "The Portal to Lightspire Interior: the completion direction of Defense of the Lightspire (9792, QuestDirection 2319) sends a player in the Lightspire here (WorldLocation2 48943). The client shows it once 9792 is achieved (prerequisite 36056); its activate spell 77277 teleports to WorldLocation2 47112. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 67381,
+   "entity_type": 0,
+   "position": [
+    2923.416,
+    -1417.242,
+    -4522.143
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 4442,
+   "display_info": 29337,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "receiver",
+   "basis": "Drusera, the only unit that takes Defense of the Lightspire (9792): the quest has no receiver location, and its completion direction (QuestDirection 2319) leads to WorldLocation2 48942 inside the Lightspire, with its facing. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 68241,
+   "entity_type": 10,
+   "position": [
+    2925.6,
+    -1417.538,
+    -4445.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4442,
+   "display_info": 29834,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "exit",
+   "basis": "Drusera's Portal back from the Lightspire: its activate spell 77289 'Return to Quest Hub - Q9792' teleports each faction to its own quest hub (WorldLocation2 48936, 48937). The client does not say where it stands; this spot, 3 m from where the way in lands (47112), is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22765.0,
+    -941.25,
+    -28508.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 1 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22669.0,
+    -941.25,
+    -28578.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 2 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22775.0,
+    -941.25,
+    -28430.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 3 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22699.0,
+    -941.25,
+    -28507.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 4 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22777.0,
+    -940.44,
+    -28567.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 5 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22725.0,
+    -941.25,
+    -28457.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 6 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22721.0,
+    -941.25,
+    -28577.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 7 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22750.0,
+    -941.25,
+    -28557.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 8 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22688.0,
+    -941.25,
+    -28547.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 9 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22750.0,
+    -941.25,
+    -28478.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 10 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22720.0,
+    -941.25,
+    -28545.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 11 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22764.0,
+    -941.25,
+    -28538.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 12 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22567.0,
+    -950.38,
+    -28487.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 13 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22436.0,
+    -955.69,
+    -28503.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 14 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22622.0,
+    -945.6,
+    -28573.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 15 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22501.0,
+    -949.56,
+    -28413.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 16 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22589.0,
+    -950.38,
+    -28400.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 17 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22550.0,
+    -950.12,
+    -28562.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 18 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22618.0,
+    -950.38,
+    -28461.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 19 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22482.0,
+    -953.5,
+    -28462.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 20 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22480.0,
+    -954.62,
+    -28534.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 21 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22524.0,
+    -950.38,
+    -28508.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 22 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22532.0,
+    -950.5,
+    -28438.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 23 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 36211,
+   "entity_type": 8,
+   "position": [
+    -22602.0,
+    -950.25,
+    -28535.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1951,
+   "display_info": 28039,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7463,
+   "role": "activate",
+   "basis": "Stolen Munitions 24 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 71237,
+   "entity_type": 0,
+   "position": [
+    -660.0,
+    -998.12,
+    -786.0
+   ],
+   "rotation": [
+    -3.14,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Pudge the Engorged stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1033, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=167 (another recording). Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70522,
+   "entity_type": 0,
+   "position": [
+    -704.0,
+    -998.12,
+    -880.0
+   ],
+   "rotation": [
+    -0.74,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Iceberg stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=05BzHFsYgVQ&t=126, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=05BzHFsYgVQ&t=118. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70480,
+   "entity_type": 0,
+   "position": [
+    -660.0,
+    -998.56,
+    -737.0
+   ],
+   "rotation": [
+    1.66,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 28062,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Snowfrosted Glug stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1052, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1034. A Snowfrosted Slug has nearly the same name; the 42,000 health tells them apart. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70480,
+   "entity_type": 0,
+   "position": [
+    -655.0,
+    -998.31,
+    -739.0
+   ],
+   "rotation": [
+    -2.22,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 28062,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Snowfrosted Glug stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1052, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1013. A Snowfrosted Slug has nearly the same name; the 42,000 health tells them apart. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70480,
+   "entity_type": 0,
+   "position": [
+    -658.0,
+    -998.25,
+    -744.0
+   ],
+   "rotation": [
+    0.18,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 28062,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1009), laid over the client's own map; the name plates of the pack were read, Snowfrosted Glug among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70478,
+   "entity_type": 0,
+   "position": [
+    -726.0,
+    -997.46,
+    -753.0
+   ],
+   "rotation": [
+    2.58,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1036), laid over the client's own map; its name was not read, so Coldwater Icetusk is chosen among the units challenge 1128 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70481,
+   "entity_type": 0,
+   "position": [
+    -745.0,
+    -999.45,
+    -729.0
+   ],
+   "rotation": [
+    -1.31,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21604,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=05BzHFsYgVQ&t=19), laid over the client's own map; its name was not read, so Snowfrosted Slug is chosen among the units challenge 1128 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70481,
+   "entity_type": 0,
+   "position": [
+    -766.0,
+    -999.47,
+    -751.0
+   ],
+   "rotation": [
+    1.09,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21604,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=420), laid over the client's own map; its name was not read, so Snowfrosted Slug is chosen among the units challenge 1128 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70478,
+   "entity_type": 0,
+   "position": [
+    -649.0,
+    -996.38,
+    -865.0
+   ],
+   "rotation": [
+    -2.79,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Icetusk stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=05BzHFsYgVQ&t=152, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=05BzHFsYgVQ&t=149. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70479,
+   "entity_type": 0,
+   "position": [
+    -616.0,
+    -998.12,
+    -786.0
+   ],
+   "rotation": [
+    -0.39,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1070), laid over the client's own map; its name was not read, so Coldwater Goregut is chosen among the units challenge 1128 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70479,
+   "entity_type": 0,
+   "position": [
+    -769.0,
+    -990.75,
+    -856.0
+   ],
+   "rotation": [
+    2.01,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=05BzHFsYgVQ&t=129), laid over the client's own map; its name was not read, so Coldwater Goregut is chosen among the units challenge 1128 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70478,
+   "entity_type": 0,
+   "position": [
+    -824.0,
+    -992.62,
+    -844.0
+   ],
+   "rotation": [
+    -1.87,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Icetusk stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=co4llkBXWeE&t=472, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=473. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70479,
+   "entity_type": 0,
+   "position": [
+    -822.0,
+    -999.88,
+    -812.0
+   ],
+   "rotation": [
+    0.53,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=co4llkBXWeE&t=472, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=471. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70479,
+   "entity_type": 0,
+   "position": [
+    -790.0,
+    -999.09,
+    -812.0
+   ],
+   "rotation": [
+    2.93,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=co4llkBXWeE&t=472, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=471. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70479,
+   "entity_type": 0,
+   "position": [
+    -864.0,
+    -999.27,
+    -784.0
+   ],
+   "rotation": [
+    -0.96,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=co4llkBXWeE&t=396, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=co4llkBXWeE&t=420. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70479,
+   "entity_type": 0,
+   "position": [
+    -848.0,
+    -999.12,
+    -738.0
+   ],
+   "rotation": [
+    1.44,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=354), laid over the client's own map; the name plates of the pack were read, Coldwater Goregut among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70478,
+   "entity_type": 0,
+   "position": [
+    -873.0,
+    -999.53,
+    -741.0
+   ],
+   "rotation": [
+    -2.44,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=360), laid over the client's own map; the name plates of the pack were read, Coldwater Icetusk among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70481,
+   "entity_type": 0,
+   "position": [
+    -886.0,
+    -999.2,
+    -760.0
+   ],
+   "rotation": [
+    -0.04,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21604,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1140), laid over the client's own map; the name plates of the pack were read, Snowfrosted Slug among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70480,
+   "entity_type": 0,
+   "position": [
+    -803.0,
+    -999.38,
+    -688.0
+   ],
+   "rotation": [
+    2.36,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 28062,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=2796), laid over the client's own map. In another recording Snowfrosted Glugs were fought about here (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1119), but that player's own place on the map is not certain. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70480,
+   "entity_type": 0,
+   "position": [
+    -802.0,
+    -999.73,
+    -676.0
+   ],
+   "rotation": [
+    -1.52,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 28062,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=2804), laid over the client's own map. In another recording Snowfrosted Glugs were fought about here (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1119), but that player's own place on the map is not certain. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70479,
+   "entity_type": 0,
+   "position": [
+    -949.0,
+    -995.19,
+    -834.0
+   ],
+   "rotation": [
+    0.88,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". Coldwater Goregut stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1215, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1202. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70478,
+   "entity_type": 0,
+   "position": [
+    -962.0,
+    -999.62,
+    -796.0
+   ],
+   "rotation": [
+    -3.01,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21628,
+   "faction1": 1422,
+   "faction2": 1422,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=471), laid over the client's own map; a Coldwater Icetusk was fought about 30 m from it in another (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1239). Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70480,
+   "entity_type": 0,
+   "position": [
+    -951.0,
+    -998.81,
+    -747.0
+   ],
+   "rotation": [
+    -0.61,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 28062,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=365), laid over the client's own map; the name plates of the pack were read, Snowfrosted Glug among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70480,
+   "entity_type": 0,
+   "position": [
+    -944.0,
+    -999.55,
+    -753.0
+   ],
+   "rotation": [
+    1.79,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 28062,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=365), laid over the client's own map; the name plates of the pack were read, Snowfrosted Glug among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70480,
+   "entity_type": 0,
+   "position": [
+    -944.0,
+    -997.83,
+    -743.0
+   ],
+   "rotation": [
+    -2.09,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 28062,
+   "faction1": 1427,
+   "faction2": 1427,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1128 \"Coastal Killers\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=365), laid over the client's own map; the name plates of the pack were read, Snowfrosted Glug among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70509,
+   "entity_type": 0,
+   "position": [
+    -279.0,
+    -950.62,
+    -524.0
+   ],
+   "rotation": [
+    0.31,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23682,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Wildcat stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=577, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=579. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70508,
+   "entity_type": 0,
+   "position": [
+    -354.0,
+    -954.75,
+    -512.0
+   ],
+   "rotation": [
+    2.71,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23681,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=609, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=608. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70508,
+   "entity_type": 0,
+   "position": [
+    -346.0,
+    -954.06,
+    -505.0
+   ],
+   "rotation": [
+    -1.17,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23681,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=609, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=608. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70509,
+   "entity_type": 0,
+   "position": [
+    -360.0,
+    -965.5,
+    -598.0
+   ],
+   "rotation": [
+    1.23,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23682,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Wildcat stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=637, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=613. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70510,
+   "entity_type": 0,
+   "position": [
+    -344.0,
+    -974.5,
+    -664.0
+   ],
+   "rotation": [
+    -2.66,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22313,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=112), laid over the client's own map; its name was not read, so Frostpaw Stalker is chosen among the units challenge 1127 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70508,
+   "entity_type": 0,
+   "position": [
+    -315.0,
+    -970.94,
+    -612.0
+   ],
+   "rotation": [
+    -0.26,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23681,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=co4llkBXWeE&t=110), laid over the client's own map; its name was not read, so Frostpaw Pouncer is chosen among the units challenge 1127 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70510,
+   "entity_type": 0,
+   "position": [
+    -278.0,
+    -974.69,
+    -619.0
+   ],
+   "rotation": [
+    2.14,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22313,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=657), laid over the client's own map; the name plates of the pack were read, Frostpaw Stalker among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70509,
+   "entity_type": 0,
+   "position": [
+    -216.0,
+    -944.0,
+    -562.0
+   ],
+   "rotation": [
+    -1.74,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23682,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=1452), laid over the client's own map; its name was not read, so Frostpaw Wildcat is chosen among the units challenge 1127 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70508,
+   "entity_type": 0,
+   "position": [
+    -212.0,
+    -940.62,
+    -512.0
+   ],
+   "rotation": [
+    0.66,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23681,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=530), laid over the client's own map; its name was not read, so Frostpaw Pouncer is chosen among the units challenge 1127 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70508,
+   "entity_type": 0,
+   "position": [
+    -185.0,
+    -943.25,
+    -596.0
+   ],
+   "rotation": [
+    3.06,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23681,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=785, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=785. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70508,
+   "entity_type": 0,
+   "position": [
+    -171.0,
+    -939.19,
+    -538.0
+   ],
+   "rotation": [
+    -0.82,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23681,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=784, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=785. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70510,
+   "entity_type": 0,
+   "position": [
+    -166.0,
+    -941.62,
+    -563.0
+   ],
+   "rotation": [
+    1.58,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22313,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Stalker stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=748, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=692. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70508,
+   "entity_type": 0,
+   "position": [
+    -169.0,
+    -933.31,
+    -486.0
+   ],
+   "rotation": [
+    -2.31,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23681,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=722, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=684. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70510,
+   "entity_type": 0,
+   "position": [
+    -158.0,
+    -932.88,
+    -511.0
+   ],
+   "rotation": [
+    0.09,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22313,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=530), laid over the client's own map; its name was not read, so Frostpaw Stalker is chosen among the units challenge 1127 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70508,
+   "entity_type": 0,
+   "position": [
+    -140.0,
+    -925.38,
+    -494.0
+   ],
+   "rotation": [
+    2.49,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23681,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". Frostpaw Pouncer stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=tnZoecPCL4U&t=714, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=tnZoecPCL4U&t=696. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70509,
+   "entity_type": 0,
+   "position": [
+    -160.0,
+    -940.5,
+    -614.0
+   ],
+   "rotation": [
+    -1.39,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23682,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=1410), laid over the client's own map; its name was not read, so Frostpaw Wildcat is chosen among the units challenge 1127 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70509,
+   "entity_type": 0,
+   "position": [
+    -143.0,
+    -939.25,
+    -584.0
+   ],
+   "rotation": [
+    1.01,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 23682,
+   "faction1": 1419,
+   "faction2": 1419,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1127 \"Poaching Pumera\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=tnZoecPCL4U&t=679), laid over the client's own map; its name was not read, so Frostpaw Wildcat is chosen among the units challenge 1127 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70455,
+   "entity_type": 0,
+   "position": [
+    -426.0,
+    -906.0,
+    -14.0
+   ],
+   "rotation": [
+    -2.87,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21608,
+   "faction1": 1420,
+   "faction2": 1420,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". Rimetusk stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2434, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2399. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70483,
+   "entity_type": 0,
+   "position": [
+    -498.0,
+    -892.12,
+    40.0
+   ],
+   "rotation": [
+    -0.47,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21608,
+   "faction1": 1420,
+   "faction2": 1420,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Mammoth stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2458, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=P-fFi40lxeY&t=70 (another recording). Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70483,
+   "entity_type": 0,
+   "position": [
+    -506.0,
+    -865.88,
+    168.0
+   ],
+   "rotation": [
+    1.93,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21608,
+   "faction1": 1420,
+   "faction2": 1420,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=P-fFi40lxeY&t=96), laid over the client's own map; a Woolly Mammoth was fought about 45 m from it in another (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2247). Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70482,
+   "entity_type": 0,
+   "position": [
+    -534.0,
+    -859.25,
+    135.0
+   ],
+   "rotation": [
+    -1.96,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22936,
+   "faction1": 1421,
+   "faction2": 1421,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=P-fFi40lxeY&t=94), laid over the client's own map; its name was not read, so Iceshard Titan is chosen among the units challenge 1130 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70482,
+   "entity_type": 0,
+   "position": [
+    -425.0,
+    -898.12,
+    125.0
+   ],
+   "rotation": [
+    0.44,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22936,
+   "faction1": 1421,
+   "faction2": 1421,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". A dot of a pack on the minimap of a retail recording (https://www.youtube.com/watch?v=P-fFi40lxeY&t=95), laid over the client's own map; the name plates of the pack were read, Iceshard Titan among them. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70484,
+   "entity_type": 0,
+   "position": [
+    -342.0,
+    -903.0,
+    89.0
+   ],
+   "rotation": [
+    2.84,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21608,
+   "faction1": 1420,
+   "faction2": 1420,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Behemoth stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2373, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=P-fFi40lxeY&t=95 (another recording). Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70484,
+   "entity_type": 0,
+   "position": [
+    -317.0,
+    -915.5,
+    -37.0
+   ],
+   "rotation": [
+    -1.04,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21608,
+   "faction1": 1420,
+   "faction2": 1420,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Behemoth stood here in a retail recording: its name is read at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2325, and its dot on the minimap, laid over the client's own map, is at https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2325. Good to about 5 m; the height is the client's ground.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70483,
+   "entity_type": 0,
+   "position": [
+    -342.0,
+    -915.12,
+    -47.0
+   ],
+   "rotation": [
+    1.36,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21608,
+   "faction1": 1420,
+   "faction2": 1420,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". A hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=3393), laid over the client's own map; its name was not read, so Woolly Mammoth is chosen among the units challenge 1130 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70483,
+   "entity_type": 0,
+   "position": [
+    -419.0,
+    -905.44,
+    48.0
+   ],
+   "rotation": [
+    -2.52,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21608,
+   "faction1": 1420,
+   "faction2": 1420,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Challenge 1130 \"Moving Mountains\". Woolly Mammoth was killed here for challenge 1130 in a retail recording (https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2521); where it stood before is not seen. Good to about 15 m; the height is the client's ground.",
+   "provenance": "derived"
   },
   {
    "world_id": 51,

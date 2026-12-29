@@ -12,8 +12,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
     * **Static Wave every ~35 s from ~14 s, the whole fight** (a timer in the
       JSON, from retail combat logs on wildstarlogs.com; the guides' 87% / 61%
       are where the first two fell): Thunder
-      Call (39633: knockback, stun, knockdown), then Static Wave (39681, a 10 s
-      cast whose ring closes in, derived) with interrupt armor 2 normal / 4
+      Call (39633: knockback, stun, knockdown), then 1.5 s later Static Wave (39681, a
+      10 s cast whose ring closes in, derived) with interrupt armor 2 normal / 4
       veteran: 3 / 5 interrupts (reference [ST], [DU]; Spell4 40016 "Sets
       Interrupt Armor to 3 for 16 seconds" gives 3 / 5, read as the interrupts
       needed, docs/design/designed-values.md). Interrupted: a Moment of
@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
     * **Eye of the Storm at 50%** ([ST]; 55/30/5% veteran per [DU]): he stops
       auto-attacking; Lightning Rod (39793) marks a player: everyone more than
       14 m from them takes damage (39796, ring 14-100 m around the target,
-      derived) while strikes chase the rod (39891); on veteran the rod's
+      derived), and from 6 s to 13 s a strike a second (39891 -> 39641)
+      falls where the rod stood when they were set off; on veteran the rod's
       player is disoriented for 15 s (63801, derived; [DU]). A rod follows the Eye's
       own Thunder Call and each Thunder Call after it by 5 s (retail combat
       logs: 4-7 s). In the Eye the timed call is the Eye's Thunder Call
@@ -45,6 +46,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   @static_wave_explosion 40_014
   @static_wave_ms 10_000
   @thunder_call_ms 2_600
+  # Thunder Call's row for Static Wave: 1.5 s after the call goes off (Spell4Effects delayTime).
+  @wave_after_call_ms 1_500
   @wave_armor %{"normal" => 2, "veteran" => 4}
   @static_charge [39_613, 63_127]
   @lightning_storm 39_825
@@ -81,8 +84,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
       true ->
         Logger.info("[Script] Stormtalon: Static Wave", zone_id: ctx.world_id)
         # Thunder Call proxies Static Wave itself (Spell4 39633 -> 39681, derived):
-        # the window opens when it executes (on_spell_hit), or after
-        # @thunder_call_ms if it didn't (then the wave is cast directly).
+        # the window opens @wave_after_call_ms after it goes off (on_spell_hit), as the
+        # wave starts, or after @thunder_call_ms if it didn't (then the wave is cast directly).
         {[{:cast, :self, @thunder_call, :self}, {:timer, :wave_start, @thunder_call_ms}], %{s | wave: :calling}}
     end
   end
@@ -101,6 +104,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
     if state(ctx).wave == :calling,
       do: {[{:cast, :self, @static_wave, :self} | wave_window(ctx)], %{state(ctx) | wave: true}},
       else: :ok
+  end
+
+  def on_timer(:wave_window, _data, ctx) do
+    if state(ctx).wave == :calling, do: {wave_window(ctx), %{state(ctx) | wave: true}}, else: :ok
   end
 
   def on_timer(:wave_end, _data, ctx) do
@@ -153,7 +160,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   defp wave_window(ctx),
     do: [{:set_interrupt_armor, :self, @wave_armor[Encounter.difficulty(ctx)]}, {:timer, :wave_end, @static_wave_ms + 300}]
 
-  # Thunder Call executed (its Static Wave starts); Static Charge stacks;
+  # Thunder Call went off (its Static Wave is on its way); Static Charge stacks;
   # Lightning Rod's target (for the group to stack on).
   @impl true
   def on_spell_hit(spell4_id, hit, ctx) do
@@ -161,7 +168,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
 
     cond do
       spell4_id == @thunder_call and s.wave == :calling ->
-        {[{:cancel_timer, :wave_start} | wave_window(ctx)], %{s | wave: true}}
+        [{:cancel_timer, :wave_start}, {:timer, :wave_window, @wave_after_call_ms}]
 
       spell4_id in @static_charge and s.stacks + 1 >= @stacks_for_storm ->
         {[{:cast, :self, @lightning_storm, Encounter.resolve_target(:random_player, ctx)}], %{s | stacks: 0}}

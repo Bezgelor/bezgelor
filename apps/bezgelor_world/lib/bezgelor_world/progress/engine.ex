@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Progress.Engine do
     ServerTitleUpdate
   }
 
+  alias BezgelorData.Housing
   alias BezgelorWorld.Lore.Events, as: LoreEvents
 
   alias BezgelorWorld.Progress.{
@@ -476,11 +477,25 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:map_complete, map_zone_id}), do: [{:map_complete, map_zone_id, 0, 1}]
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
   def probes({:craft, item_id, count}), do: [{:craft_item, item_id, 0, count}]
-  def probes({:item_acquired, item_id}), do: [{:item_acquired, item_id, 0, 1}]
+  # (a plug's kit is also the plug collected, type 140)
+  def probes({:item_acquired, item_id}),
+    do: [{:item_acquired, item_id, 0, 1}] ++ for(plug <- Housing.kit_plugs(item_id), do: {:plug_kit, plug, 0, 1})
+
   # an item used up (ItemConsume, type 80): objectId = Item2
   def probes({:item_consumed, item_id}), do: [{:item_consume, item_id, 0, 1}]
   # a spell the player cast, once a cast (Zone.Instance sends it for the spells an achievement counts): objectId = Spell4
   def probes({:spell_cast, spell4_id}), do: [{:spell_cast, spell4_id, 0, 1}]
+  # plugs the owner has placed, and how many different ones in all: a house also counts by its size (HousingPlotType),
+  # and a plug that was placed was collected
+  def probes({:housing_plugs, plug_ids, different}) do
+    [{:housing_plugs, 0, 0, different}] ++
+      for(id <- plug_ids, %{housingPlotTypeId: type} <- [Housing.plug(id)], do: {:house_type, type, 0, 1}) ++
+      for(id <- plug_ids, do: {:plug_kit, id, 0, 1})
+  end
+
+  def probes({:housing_neighbour}), do: [{:housing_neighbour, 0, 0, 1}]
+  def probes({:housing_visitors, count}), do: [{:housing_visitors, 0, 0, count}]
+  def probes({:housing_decor_bought, count}), do: [{:housing_decor_bought, 0, 0, count}]
   # an achievement completed counts for the achievements that list it (type 7)
   def probes({:achievement_completed, id}), do: [{:achievement, id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
