@@ -3184,6 +3184,11 @@ Within each area the most gameplay-relevant entries come first.
   (player report, Discord: the Northern Wilds Landing Site's Yeti Snowstalkers, 51126, whose Freeze
   Breath, 47146, is a 3 s cast with no telegraph). Scripted casts and GM attack overrides are as
   before. Where: `zone/creature_combat.ex` `stand_facing/4`. Status: designed (retail unknown).
+- **The Landing Site's yeti breathes on a player only with its cone (2026-12-28, issues 4026 and 1645).** Of the list of the Yeti
+  Snowstalker 51126, Freeze Breath (47146, "[Flavor]") is held back by name: its 3 s cast shows no telegraph and hurts
+  no player. The recordings show it in the staged fights with the Crash Survivors. In a fight with a player the yeti
+  uses Ice Breath (55635), with its cones on the ground. Where: `CreatureAbilityRotation` `@held_by_name`. Status:
+  designed (that retail's yeti never cast it at a player is not known).
 - **A creature held by crowd control stops turning (2026-12-07).** A creature that has been told to
   face its target (SetRotationFaceUnit) and is then stunned, put to sleep, polymorphed, feared, held,
   knocked down, made vulnerable, disabled or subdued (the CCStates that stop it acting) is sent one
