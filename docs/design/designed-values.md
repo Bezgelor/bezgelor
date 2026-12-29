@@ -18303,6 +18303,8 @@ decompiled client, the values below are ours.
   character (a GM changing a character's tutorial) is not a sanction and keeps them. A password
   change on the website also disconnects the account's game sessions, as a reset does. Why: a key
   issued before the ban or the change let the client back into the world without a password.
+  A ban and the end of these values are stored together or not at all, and a kick disconnects the
+  player also when the database does not answer it.
   Where: `BezgelorDb.Accounts.clear_login_values/1`, `create_suspension/3`, `update_password/2`,
   `BezgelorWorld.Portal.kick_player/2`, `BezgelorWorld.SuspensionKick`. Status: designed.
 - **The world server's sign-in reads the account's suspensions**, as the login and realm servers
