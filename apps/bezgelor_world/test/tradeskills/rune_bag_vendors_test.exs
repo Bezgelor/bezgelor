@@ -117,20 +117,34 @@ defmodule BezgelorWorld.Tradeskills.RuneBagVendorsTest do
     end
   end
 
-  test "no vendor buys a runecrafting bag, and it stays in the bags" do
+  test "no vendor buys a runecrafting bag, in whatever number it is offered, and it stays in the bags" do
     refused = ServerGenericError.vendor_i_wont_buy_that()
     assert refused == 0x17
 
-    for bag <- @bags ++ [83_760, 83_761, 83_762, 85_146] do
+    # (0 is the client's "the whole stack")
+    for bag <- @bags ++ [83_760, 83_761, 83_762, 85_146], count <- [0, 1, 2] do
       open(51_882)
       {:ok, model} = Inventory.create(Inventory.new(1, []), bag, 1)
       [%{location: location, index: index}] = Inventory.items(model)
 
       assert {:error, %ServerGenericError{error: ^refused}} =
-               Vendor.sell(model, %{location: location, bag_index: index}, 1)
+               Vendor.sell(model, %{location: location, bag_index: index}, count)
 
       assert Vendor.session().buyback == []
     end
+  end
+
+  test "Sell Junk leaves the bags where they are" do
+    open(51_882)
+
+    model =
+      Enum.reduce(@bags, Inventory.new(1, []), fn bag, model ->
+        {:ok, model} = Inventory.create(model, bag, 1)
+        model
+      end)
+
+    refute Enum.any?(@bags, &Vendor.junk?/1)
+    assert {:ok, ^model} = Vendor.sell_junk(model)
   end
 
   # Fragments and signs can be sold. What the best opening of a bag holds is worth a few copper, so no bag is a way to
