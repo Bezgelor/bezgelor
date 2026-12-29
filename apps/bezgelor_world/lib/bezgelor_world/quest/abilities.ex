@@ -66,6 +66,7 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.ServerQuestSpellShortcut
+  alias BezgelorProtocol.WorldZone
   alias BezgelorWorld.Quest.{FlankTanks, Info, QuestLog, ZoneAbilities}
 
   @spell_success_types [11, 13, 35, 36]
@@ -127,12 +128,15 @@ defmodule BezgelorWorld.Quest.Abilities do
   @covert_a_tron 28_343
   @revealing %{7306 => @covert_a_tron}
 
-  # "Use "Big Mama" to attack creatures in the wilderness" (I Shall Call Her..., Exile 7668, Dominion 8058, Southern
+  # "Use "Big Mama" to attack creatures in the wilderness" (I Shall Call Her..., Dominion 7668, Exile 8058, Southern
   # Grimvault; GitHub #4060): the blaster the player builds in the steps before is Spell4 41085 / 41925.
   # No table grants it (QuestObjective 14232 names 41085 in `data`, 14583 names nothing). It takes half and a tenth of the maximum
-  # health of the step's creatures (TargetGroup 12709) within 20 m, a tenth of others', and three tenths of its user's.
-  # The kill does the step, with the blaster or without it.
+  # health of the step's creatures (TargetGroup 12709) in a cone of 15 m, a tenth of others', and three tenths of its user's.
+  # The kill does the step, with the blaster or without it. It fires in the quest's own zone (Quest2 worldZoneId 2067) and
+  # the areas inside it, where all its map markers are (`fires_in?/2`).
   @blasters %{14_232 => 41_085, 14_583 => 41_925}
+  @blaster_spells Map.values(@blasters)
+  @blaster_zone 2067
 
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
@@ -474,6 +478,16 @@ defmodule BezgelorWorld.Quest.Abilities do
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
   def allowed?(log, spell4_id),
     do: Enum.any?(wanted(log), fn {spell, _} -> spell == spell4_id end)
+
+  @doc """
+  Whether quest spell `spell4_id` can be cast in `area` (a WorldZone, nil where none is known): the "Big Mama" Blaster only in
+  Southern Grimvault, every other one anywhere this module knows of.
+  """
+  @spec fires_in?(non_neg_integer(), non_neg_integer() | nil) :: boolean()
+  def fires_in?(spell4_id, area) when spell4_id in @blaster_spells,
+    do: is_integer(area) and (area == @blaster_zone or @blaster_zone in WorldZone.ancestors(area))
+
+  def fires_in?(_spell4_id, _area), do: true
 
   @doc "Whether an open shortcut is a spell cast or uses one of the given item IDs."
   @spec cast_source(QuestLog.t(), non_neg_integer()) ::

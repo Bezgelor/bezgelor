@@ -2800,6 +2800,11 @@ defmodule BezgelorWorld.Zone.Instance do
         refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
         {:noreply, state}
 
+      # (a quest's blaster fires in its quest's zone only)
+      allowed and not fires_here?(state, guid, info, spell4_id) ->
+        refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
+        {:noreply, state}
+
       not aimed? ->
         refuse_cast(state, guid, request, @cast_result_spell_prerequisites)
         {:noreply, state}
@@ -12650,6 +12655,17 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     MapSet.new(worn ++ casting)
+  end
+
+  # Whether quest spell `spell4_id` can be cast where the player stands (`Quest.Abilities.fires_in?/2`).
+  defp fires_here?(state, guid, info, spell4_id) do
+    case Map.get(state.entities, guid) do
+      %Entity{position: position} ->
+        BezgelorWorld.Quest.Abilities.fires_in?(spell4_id, step_form_place(state, info, position).area)
+
+      _ ->
+        true
+    end
   end
 
   # Where a player is, for a quest's form (Quest.StepForms.place/0): the world this zone is, the position

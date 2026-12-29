@@ -62,48 +62,91 @@ defmodule BezgelorWorld.Quest.BigMamaTest do
     end
   end
 
-  test "a shot takes more than half of the health of a creature of the step" do
-    for {quest, step, blaster} <- @quests do
-      zone = start_zone(scripts: [{:map, :all, Placer, nil}])
-      {x, y, z} = @at
-      name = Enum.find(script_list(zone), &(inspect(&1) =~ "Placer")).name
-      trigger(zone, name, :on_signal, [:place, {@peep, {x + 5.0, y, z}}])
-      assert eventually(fn -> creatures_of(zone, @peep, @at) != [] end, 2_000)
-      [%{entity: before}] = creatures_of(zone, @peep, @at)
+  # A zone with a creature of the step 5 m in front of a player (who faces -Z) in `area` with the blaster's step open:
+  # `{zone, guid, the creature's health}`.
+  defp face_a_peep(quest, step, area) do
+    zone = start_zone(scripts: [{:map, :all, Placer, nil}])
+    {x, y, z} = @at
+    name = Enum.find(script_list(zone), &(inspect(&1) =~ "Placer")).name
+    trigger(zone, name, :on_signal, [:place, {@peep, {x, y, z - 5.0}}])
+    assert eventually(fn -> creatures_of(zone, @peep, @at) != [] end, 2_000)
+    [%{entity: %{max_health: health}}] = creatures_of(zone, @peep, @at)
 
-      id = 74_800 + System.unique_integer([:positive])
-      MemoryStore.reset(id)
-      on_exit(fn -> MemoryStore.reset(id) end)
+    id = 74_800 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
 
-      MemoryStore.save_quest(id, %{
-        id: quest,
-        state: 1,
-        flags: 2,
-        objectives: objectives(quest, step, 0),
-        reset: nil
-      })
+    MemoryStore.save_quest(id, %{
+      id: quest,
+      state: 1,
+      flags: 2,
+      objectives: objectives(quest, step, 0),
+      reset: nil
+    })
 
-      guid =
-        enter(zone, connection(), id: id, position: @at, character: [level: 50], health: 200_000)
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: @at,
+        character: [level: 50, world_zone_id: area],
+        health: 200_000
+      )
 
-      collect_packets(200)
+    collect_packets(200)
+    {zone, guid, health}
+  end
 
+  defp shoot(zone, guid, blaster),
+    do:
       Instance.cast_objective_ability(zone, guid, %{
         spell4_id: blaster,
         target_id: 0,
         client_cast_id: 7
       })
 
-      # The cast's third phase is 5 s after its start.
-      assert eventually(
-               fn ->
-                 case creatures_of(zone, @peep, @at) do
-                   [%{entity: now}] -> now.health <= before.max_health / 2
-                   [] -> true
-                 end
-               end,
-               12_000
-             )
+  defp health_left(zone) do
+    case creatures_of(zone, @peep, @at) do
+      [%{entity: now}] -> now.health
+      [] -> 0
     end
+  end
+
+  test "a shot takes half and a tenth of the health of a creature of the step, less its armor" do
+    for {quest, step, blaster} <- @quests do
+      # (4223, an area of the quest's zone 2067)
+      {zone, guid, health} = face_a_peep(quest, step, 4223)
+      shoot(zone, guid, blaster)
+
+      # The cast's third phase is 5 s after its start. More than 40 %: the tenth every creature takes is not enough.
+      assert eventually(fn -> health_left(zone) <= health * 0.6 end, 12_000)
+    end
+  end
+
+  test "the blaster fires in Southern Grimvault only" do
+    for {_quest, _step, blaster} <- @quests do
+      # The zone itself, and every area with a map marker of the step.
+      for area <- [2067, 2082, 4223, 4224, 2175], do: assert(Abilities.fires_in?(blaster, area))
+      # The rest of Grimvault, Western Grimvault, Thayd, and ground no map knows.
+      for area <- [2033, 2121, 122, nil], do: refute(Abilities.fires_in?(blaster, area))
+    end
+
+    # Another quest's ability has no such limit.
+    assert Abilities.fires_in?(28_343, nil)
+  end
+
+  test "a shot in Western Grimvault is refused and hits nothing" do
+    [{quest, step, blaster} | _] = @quests
+    {zone, guid, health} = face_a_peep(quest, step, 2121)
+    shoot(zone, guid, blaster)
+    # The refusal names the press (client_cast_id 7).
+    assert {:ok, 7, _} =
+             :server_spell_cast_result
+             |> await_packet()
+             |> PacketReader.new()
+             |> PacketReader.read_bits(32)
+
+    # (the hit would land 5 s after the cast's start)
+    collect_packets_for(6_000)
+    assert health_left(zone) == health
   end
 end

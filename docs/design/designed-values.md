@@ -9066,6 +9066,13 @@ first; everything after them is ours and gives way to any recording of the event
   that the spell has the effect). Those of 42715 and 36403 use the unit the spell is cast at
   (targetFlags 2), as those of 36312 and 41170 do: pressed with none of the step's units targeted, these
   four are cast at the nearest in reach (`at_step_unit/3`): designed.
+- **The "Big Mama" Blaster: "I Shall Call Her..." (2026-12-28, #4060).** Spell4 41085 is on the tracker for step 14232 of 7668
+  (Dominion), 41925 for 14583 of 8058 (Exile), Southern Grimvault. The spells, their damage and their cone of 15 m are the client's.
+  - `The step's button is the blaster` — the client names 41085 in the first step and nothing in the second, whose spell is
+    41925 by its name — `Quest.Abilities`, `@blasters` — derived
+  - `It fires in Southern Grimvault (WorldZone 2067) and the areas inside it only; elsewhere the cast is refused` — both quests'
+    worldZoneId, and every map marker of the step lies in it; the area is the map file's at the player's place —
+    `Quest.Abilities.fires_in?/2` — designed
 - **The Covert-A-Tron: "Bug Sweep" and "Spy Hunter" (2026-12-27, #3742, #3741).** Spell4 28343 is the quest ability of 5074 (steps
   7272, 7491, 7492) and 5075 (7306), Exile, Whitevale. Before, a device counted without it, and again after a
   minute, and the saboteurs stood in the town for everybody. Sources: the client's tables, and three recordings
