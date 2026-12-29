@@ -15,11 +15,12 @@ defmodule BezgelorWorld.Account.MultiClaimVendorTest do
 
   alias BezgelorCore.HotLoad
   alias BezgelorData.{Derived, Store}
-  alias BezgelorDb.AccountItems
+  alias BezgelorDb.{AccountCurrencies, AccountItems}
   alias BezgelorDb.Inventory, as: Db
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.Account.Items
   alias BezgelorWorld.Crafting.Salvage
+  alias BezgelorWorld.Rewards.Tracks
 
   alias BezgelorWorld.Handler.{
     TradeskillHandler,
@@ -38,6 +39,8 @@ defmodule BezgelorWorld.Account.MultiClaimVendorTest do
   # Item2Type of a hoverboard
   @hoverboard 367
   @gold 100_000
+  # Cosmic Reward Points of the highest tier an account item asks for
+  @every_tier 1_200_000
 
   setup do
     {account, character} = account_with_character()
@@ -153,6 +156,9 @@ defmodule BezgelorWorld.Account.MultiClaimVendorTest do
        ctx do
     paying = Enum.filter(handed_out_rows(), &pays?(&1.item2Id))
     assert paying != []
+
+    # The Cosmic Rewards' items ask for the points of their tier (prerequisite type 270): the account has them all.
+    {:ok, _} = AccountCurrencies.add(ctx.account.id, Tracks.loyalty_currency(), @every_tier, "test")
 
     for row <- paying do
       {:ok, stored} = AccountItems.add(ctx.account.id, row.id)
