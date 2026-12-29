@@ -14,10 +14,12 @@ defmodule BezgelorWorld.Zone.PlayerViews do
     * **Off** (`range: 0.0`, or no `:player_view` config at all): the whole zone, as 1.2.0 did.
 
   The links are kept in the zone's state (`state.player_views`, guid => the guids it has), always in pairs:
-  a has b when b has a. The zone brings them up to date once a second (`plan/5` for each player) and when a
+  a has b when b has a. Two players in different planes (one in Void Slip's Void) are no pair, `by_plane/4`. The zone brings them up to date once a second (`plan/5` for each player) and when a
   player enters or leaves, so a teleport or a taxi flight is caught without a hook of its own. This module
   holds the settings and the pure parts; the zone (`Zone.Instance`) sends the packets.
   """
+
+  alias BezgelorWorld.Planes
 
   @type guid :: non_neg_integer()
   @type position :: {number(), number(), number()}
@@ -66,6 +68,19 @@ defmodule BezgelorWorld.Zone.PlayerViews do
       :error ->
         {[], seen |> MapSet.to_list() |> Enum.sort()}
     end
+  end
+
+  @doc """
+  `plan/5`'s answer for `subject` with the planes the players are in (`BezgelorWorld.Planes`): a player it does not share
+  one with neither comes into its view nor stays there. `elsewhere` has the planes of those who are not in the world.
+  """
+  @spec by_plane({[guid()], [guid()]}, guid(), MapSet.t(guid()), %{guid() => Planes.planes()}) :: {[guid()], [guid()]}
+  def by_plane({entering, leaving}, subject, seen, elsewhere) do
+    planes = &Map.get(elsewhere, &1, Planes.world())
+    here = planes.(subject)
+    {entering, _apart} = Enum.split_with(entering, &Planes.reach?(here, planes.(&1)))
+    apart = for guid <- seen, not Planes.reach?(here, planes.(guid)), do: guid
+    {entering, Enum.sort(Enum.uniq(leaving ++ apart))}
   end
 
   defp out_of_view?(positions, here, guid, forget) do

@@ -5901,7 +5901,8 @@ defmodule BezgelorWorld.Spell.Caster do
     caster =
       if repeats?(cast),
         do: put_in(caster.pending[cast_id][:shown], [{:server_spell_start, start}]),
-        else: caster
+        # (any other until it goes off, for who gets its caster back from another plane: `Zone.PlaneViews`)
+        else: put_in(caster.pending[cast_id][:begun], start)
 
     started =
       if Map.get(unit, :stealthed?, false),

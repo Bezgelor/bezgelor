@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
       that have none any more (`reputation_overrides/1`);
     * `:faction` - `{:set, faction}` or `:restored` when a FactionSet aura changed the player's
       faction (`faction/1`);
+    * `:planes` - the planes the player is in now, when they changed (`BezgelorWorld.Planes`: who sees whom);
     * `:cc` - CC states that landed (interrupt the player's cast);
     * `:events` - the raw `Spell.Auras` events.
 
@@ -670,6 +671,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     |> put_if(overrides != nil, :reputation_overrides, overrides)
     |> put_if(faction != nil, :faction, faction)
     |> put_if(armor_before != armor_after, :interrupt_armor, armor_after)
+    |> put_if(Auras.planes(before) != Auras.planes(after_auras), :planes, Auras.planes(after_auras))
     |> put_if(true, :cc, for({:added, %{cc_state: cc}} when is_integer(cc) <- events, do: cc))
   end
 

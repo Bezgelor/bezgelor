@@ -72,9 +72,12 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Group.ZoneHooks, as: GroupHooks
   alias BezgelorWorld.Social.ZoneHooks, as: SocialHooks
 
+  alias BezgelorWorld.Planes
+
   alias BezgelorWorld.Zone.{
     Mounts,
     Pets,
+    PlaneViews,
     PlayerAuras,
     PlayerQuests,
     PlayerResources,
@@ -3729,7 +3732,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = sync_player_view(state, entity.guid)
 
     if others != [] and PlayerViews.settings() == nil do
-      case player_create_packet(entity, character, info) do
+      case player_create_packet(entity, character, info, []) do
         {:ok, data} ->
           Enum.each(others, fn {_guid, other} ->
             Connection.send_packet(other.connection, :server_entity_create, data)
@@ -3741,7 +3744,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       Enum.each(others, fn {guid, other} ->
         with %Entity{} = other_entity <- Map.get(state.entities, guid),
-             {:ok, data} <- player_create_packet(other_entity, other.character, other) do
+             {:ok, data} <- player_create_packet(other_entity, other.character, other, []) do
           Connection.send_packet(connection, :server_entity_create, data)
           introduce_effective_level(connection, guid, other)
 
@@ -4104,8 +4107,13 @@ defmodule BezgelorWorld.Zone.Instance do
      state}
   end
 
+  # (For a client that enters: it is in the world, whatever it was in before.)
   def handle_call({:creatures_in_view, position, range, include_dead}, _from, state) do
-    creatures = Creatures.in_range(state.zone_creatures, position, range, include_dead, now())
+    creatures =
+      state.zone_creatures
+      |> Creatures.in_range(position, range, include_dead, now())
+      |> Enum.filter(&Planes.reach?(Planes.world(), Planes.of_creature(&1)))
+
     {:reply, Enum.map(creatures, &Creatures.view_state/1), state}
   end
 
@@ -4125,13 +4133,20 @@ defmodule BezgelorWorld.Zone.Instance do
         now()
       )
 
+    # The planes the viewer is in, and whether this is its first look since they changed (`plane_changed/2`).
+    planes = player_planes(state, viewer)
+    {back?, state} = pop_plane_back(state, viewer)
+
     # Filter private units before copying their states to the viewer's connection, and copy only
     # what the view needs (`Creatures.view_state/1`).
     entering =
       for {guid, unit} <- entering,
           BezgelorProtocol.CreatureView.shown_to?(unit, viewer),
           not kept_from?(state, viewer, guid),
-          do: {guid, Creatures.view_state(unit)}
+          Planes.reach?(planes, Planes.of_creature(unit)),
+          do: {guid, unit |> Creatures.view_state() |> with_running_spells(state, unit, back?)}
+
+    leaving = leaving ++ out_of_planes(state, planes, known, leaving)
 
     # The vehicle a player sits in stays in their view: the client keeps the seat until the server
     # unseats them, and sends its exit only while the vehicle is known to it (`release_riders/2`).
@@ -5349,30 +5364,46 @@ defmodule BezgelorWorld.Zone.Instance do
       %{view: view, forget: forget} ->
         positions = player_positions(state)
 
+        planes = players_elsewhere(state)
+
         Enum.reduce(
           Enum.sort(Map.keys(positions)),
           state,
-          &sync_player_view(&2, &1, positions, view, forget)
+          &sync_player_view(&2, &1, positions, planes, view, forget, false)
         )
     end
   end
 
-  # One player's view, from where it is now (on entering).
-  defp sync_player_view(state, guid) do
+  # The players in other planes than the world's, by guid (a map that is empty nearly always).
+  defp players_elsewhere(state) do
+    for {guid, info} <- state.player_info,
+        planes = PlayerAuras.planes(info),
+        planes != Planes.world(),
+        into: %{},
+        do: {guid, planes}
+  end
+
+  # One player's view, from where it is now (on entering; `back?`: its planes changed, `plane_changed/2`).
+  defp sync_player_view(state, guid, back? \\ false) do
     case PlayerViews.settings() do
       nil ->
         state
 
       %{view: view, forget: forget} ->
-        sync_player_view(state, guid, player_positions(state), view, forget)
+        sync_player_view(state, guid, player_positions(state), players_elsewhere(state), view, forget, back?)
     end
   end
 
   # The pairs `guid` is in: those that came into its range are created both ways, those that went out of it
-  # destroyed both ways, and the links kept in pairs.
-  defp sync_player_view(state, guid, positions, view, forget) do
+  # destroyed both ways, and the links kept in pairs. Two players in different planes are no pair, however near.
+  defp sync_player_view(state, guid, positions, planes, view, forget, back?) do
+    seen = PlayerViews.seen(player_views(state), guid)
+    {entering, leaving} = PlayerViews.plan(positions, guid, seen, view, forget)
+
     {entering, leaving} =
-      PlayerViews.plan(positions, guid, PlayerViews.seen(player_views(state), guid), view, forget)
+      if map_size(planes) == 0,
+        do: {entering, leaving},
+        else: PlayerViews.by_plane({entering, leaving}, guid, seen, planes)
 
     state =
       Enum.reduce(leaving, state, fn other, state ->
@@ -5382,13 +5413,122 @@ defmodule BezgelorWorld.Zone.Instance do
       end)
 
     Enum.reduce(entering, state, fn other, state ->
-      introduce_player_to(state, guid, other)
-      introduce_player_to(state, other, guid)
+      introduce_player_to(state, guid, other, back?)
+      introduce_player_to(state, other, guid, back?)
       put_player_views(state, PlayerViews.link(player_views(state), guid, other))
     end)
   end
 
   defp put_player_views(state, views), do: Map.put(state, :player_views, views)
+
+  # -- the planes of the Void (BezgelorWorld.Planes) -------------------------------------------------
+
+  defp player_planes(state, guid) do
+    case state.player_info[guid] do
+      nil -> Planes.world()
+      info -> PlayerAuras.planes(info)
+    end
+  end
+
+  # A player went into the Void or came back, by whatever way: its pets go with it, its connection looks at its creatures
+  # again at once (`CreatureView.sync_now/1`: those of the other plane are destroyed, those of this one created as they
+  # are now), and so do the pairs of players. `:shown_planes` is what its view was last made for: the once-a-second
+  # `sync_planes/1` finds a change that came past this.
+  defp plane_changed(state, guid) do
+    info = state.player_info[guid]
+    planes = PlayerAuras.planes(info)
+
+    if planes == Map.get(info, :shown_planes, Planes.world()) do
+      state
+    else
+      Logger.debug("[Planes] #{guid} is in #{inspect(planes)}")
+      state = put_in(state.player_info[guid], Map.merge(info, %{shown_planes: planes, plane_back: true}))
+      state = pets_to_plane(state, guid, planes)
+      close_hidden_casts(state, info.connection, planes)
+      send(info.connection, :sync_creature_view)
+      sync_player_view(state, guid, true)
+    end
+  end
+
+  # Once a second: a plane change nobody told us of, and for who is in the Void now what came there since (a pet
+  # called, a boss that "exists in both" since its last cast of 79236).
+  defp sync_planes(state) do
+    for {guid, info} <- state.player_info,
+        planes = PlayerAuras.planes(info),
+        planes != Planes.world() or Map.get(info, :shown_planes, planes) != planes,
+        reduce: state do
+      state ->
+        if Map.get(info, :shown_planes) == planes do
+          send(info.connection, :sync_creature_view)
+          pets_to_plane(state, guid, planes)
+        else
+          plane_changed(state, guid)
+        end
+    end
+  end
+
+  # A player's pets are in its planes: taken from the clients that no longer share them, sent to those that do.
+  defp pets_to_plane(state, owner, planes) do
+    for guid <- pet_guids(state, owner),
+        %{} = pet <- [state.zone_creatures.creatures[guid]],
+        Planes.of_creature(pet) != planes,
+        reduce: state do
+      state ->
+        change = if planes == Planes.world(), do: &Map.delete(&1, :owner_planes), else: &Map.put(&1, :owner_planes, planes)
+        state = %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, change)}
+        viewers = BezgelorWorld.CreatureViewers.viewers(guid)
+
+        for {_player, %{connection: connection} = info} <- state.player_info,
+            connection in viewers,
+            not Planes.reach?(PlayerAuras.planes(info), planes),
+            do: take_unit(guid, connection)
+
+        introduce_creature(state, guid)
+        state
+    end
+  end
+
+  # The casts under way of the units a client is about to lose end for it (`PlaneViews.closed_casts/1`).
+  defp close_hidden_casts(state, connection, planes) do
+    for {guid, %{pending: pending} = caster} when map_size(pending) > 0 <- state.creature_casters,
+        %{} = unit <- [state.zone_creatures.creatures[guid]],
+        not Planes.reach?(planes, Planes.of_creature(unit)),
+        connection in BezgelorWorld.CreatureViewers.viewers(guid),
+        {opcode, data} <- PlaneViews.closed_casts(caster),
+        do: Connection.send_packet(connection, opcode, data)
+
+    :ok
+  end
+
+  # The creatures a viewer in other planes than the world's has and may not have. (For who is in the world only a pet
+  # goes out of view this way, and `pets_to_plane/3` takes it.)
+  defp out_of_planes(state, planes, known, leaving) do
+    if planes == Planes.world() do
+      []
+    else
+      for guid <- known,
+          %{} = unit <- [state.zone_creatures.creatures[guid]],
+          not Planes.reach?(planes, Planes.of_creature(unit)),
+          guid not in leaving,
+          do: guid
+    end
+  end
+
+  # Is this the viewer's first look since its planes changed? Asked once.
+  defp pop_plane_back(state, viewer) do
+    case state.player_info[viewer] do
+      %{plane_back: true} = info -> {true, put_in(state.player_info[viewer], Map.delete(info, :plane_back))}
+      _ -> {false, state}
+    end
+  end
+
+  defp with_running_spells(view, _state, _unit, false), do: view
+
+  defp with_running_spells(view, state, %{entity: %{guid: guid}} = unit, true) do
+    inits = PlaneViews.spell_inits(Map.get(unit, :auras), guid, now())
+    starts = PlaneViews.open_starts(Map.get(state.creature_casters, guid))
+    if inits == [] and starts == [], do: view, else: Map.put(view, :running_spells, {inits, starts})
+  end
 
   # Where a player stands on a moving platform, as a command for the others (`Zone.Platforms.standing_on/2`).
   defp rider_command(guid, {unit, relative}) do
@@ -5399,13 +5539,19 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # `subject` is created for `viewer`: its create packet, its stealth, and what it rides (as a newcomer is shown
-  # those of the players already here) and its vanity pet.
-  defp introduce_player_to(state, subject, viewer) do
+  # those of the players already here) and its vanity pet. Back in view with a change of planes (`back?`) it comes
+  # with its lasting effects and the casts it has begun (`Zone.PlaneViews`).
+  defp introduce_player_to(state, subject, viewer, back?) do
     with %{connection: connection} <- state.player_info[viewer],
          %{character: character} = info <- state.player_info[subject],
          %Entity{} = entity <- state.entities[subject],
-         {:ok, data} <- player_create_packet(entity, character, info) do
+         inits = if(back?, do: PlaneViews.spell_inits(info[:auras], subject, now()), else: []),
+         {:ok, data} <- player_create_packet(entity, character, info, inits) do
       Connection.send_packet(connection, :server_entity_create, data)
+
+      if back?,
+        do: for({opcode, start} <- PlaneViews.open_starts(info[:caster]), do: Connection.send_packet(connection, opcode, start))
+
       introduce_effective_level(connection, subject, info)
 
       if PlayerAuras.stealthed?(info) do
@@ -5472,8 +5618,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # `subject` is destroyed for `viewer`, with its mount, taxi and vanity pet (if the zone still has it).
   defp dismiss_player_from(state, subject, viewer) do
-    with %{connection: connection} <- state.player_info[viewer] do
+    with %{connection: connection} = seer <- state.player_info[viewer] do
       info = state.player_info[subject] || %{}
+
+      # (Near still, but in another plane: its casts under way go with it.)
+      if not Planes.reach?(PlayerAuras.planes(seer), PlayerAuras.planes(info)),
+        do: for({opcode, data} <- PlaneViews.closed_casts(info[:caster]), do: Connection.send_packet(connection, opcode, data))
 
       for unit <-
             Enum.reject([info[:mount], info[:taxi], info[:vanity_pet]], &is_nil/1) ++
@@ -5497,7 +5647,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # comes into view of a rider sees the board under them (issue 1817).
   # A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras), and a Disguise it is under is
   # its display (Zone.DisguiseAuras).
-  defp player_create_packet(entity, character, info) do
+  defp player_create_packet(entity, character, info, spell_inits) do
     {shield, max_shield} = PlayerResources.shield_values(info)
 
     packet =
@@ -5517,7 +5667,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     packet = %{
       packet
-      | visible_items: packet.visible_items ++ Mounts.pilot_visuals(Map.get(info, :mount))
+      | visible_items: packet.visible_items ++ Mounts.pilot_visuals(Map.get(info, :mount)),
+        spell_inits: spell_inits
     }
 
     {:ok, writer} = ServerEntityCreate.write(packet, PacketWriter.new())
@@ -7259,6 +7410,7 @@ defmodule BezgelorWorld.Zone.Instance do
           unless Creatures.kept_from_afar?(unit, at, position) or rides?(info, guid), do: take_unit(guid, connection)
         else
           if Creatures.seen_from_afar?(unit, at, position) and not unseen?(info, guid) and
+               Planes.reach?(PlayerAuras.planes(info), Planes.of_creature(unit)) and
                BezgelorProtocol.CreatureView.shown_to?(unit, player),
              do: show_unit(unit, connection)
         end
@@ -7309,6 +7461,9 @@ defmodule BezgelorWorld.Zone.Instance do
           else: distance(player_position, from) <= @view_range
       end
 
+      planes = Planes.of_creature(creature)
+
+      # (Not to a player in another plane, `BezgelorWorld.Planes`: they get it with the rest when they are back.)
       # (Not to a player it is kept from, `unseen_units/1`: an uncovered discovery that respawned
       # came back into the view of the player who uncovered it. Not to another player than the one a
       # unit is for, `CreatureView.shown_to?/2`.)
@@ -7317,7 +7472,8 @@ defmodule BezgelorWorld.Zone.Instance do
           connection not in viewers,
           not unseen?(info, guid),
           %Entity{position: player_position} <- [state.entities[player_guid]],
-          seen?.(player_position) do
+          seen?.(player_position),
+          Planes.reach?(PlayerAuras.planes(info), planes) do
         BezgelorWorld.CreatureViewers.add(guid, connection)
         send(connection, {:remember_creature, guid})
 
@@ -7816,7 +7972,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = if rem(n, @idle_ticks) == 0, do: Loot.tick(state, now), else: state
     t7 = TickPhases.now_us()
     # Who has whom, once a second (Zone.PlayerViews).
-    state = if rem(n, @idle_ticks) == 0, do: sync_all_player_views(state), else: state
+    state = if rem(n, @idle_ticks) == 0, do: state |> sync_planes() |> sync_all_player_views(), else: state
     t8 = TickPhases.now_us()
     # The live events' plugs for whoever came near, once a second (Zone.LiveEventPlugs).
     state = if rem(n, @idle_ticks) == 0, do: LiveEventPlugs.sync(state), else: state
@@ -7875,6 +8031,7 @@ defmodule BezgelorWorld.Zone.Instance do
          reputation_overrides: PlayerAuras.reputation_overrides(info),
          # What its client is not shown, and the world for line of sight (BezgelorWorld.Sight).
          unseen: unseen_units(info),
+         planes: PlayerAuras.planes(info),
          world_id: state.zone_id
        }}
     end
@@ -8739,6 +8896,9 @@ defmodule BezgelorWorld.Zone.Instance do
         nil ->
           state
       end
+
+    # Into the Void or back from it: who sees whom (BezgelorWorld.Planes).
+    state = if Map.has_key?(changes, :planes), do: plane_changed(state, guid), else: state
 
     # A flask, a licence or a depot's buff went on or off: written down for the next login (Spell.CarriedBuffs).
     lasting? = &(elem(&1, 0) in [:added, :removed] and CarriedBuffs.lasting?(elem(&1, 1)))
@@ -11539,6 +11699,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:duel_opponent, info[:duel_opponent])
     # The creatures its client is not shown (BezgelorWorld.Sight.in_view?/3).
     |> Map.put(:unseen, unseen_units(info))
+    # The planes it is in (BezgelorWorld.Planes: whom it reaches, and who reaches it).
+    |> Map.put(:planes, PlayerAuras.planes(info))
     |> Map.merge(PvpHooks.unit_fields_of(info))
     |> Map.put(:interrupt_armor, PlayerAuras.interrupt_armor(info))
     |> Map.merge(%{shield: shield, max_shield: max_shield})

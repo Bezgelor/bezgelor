@@ -96,6 +96,18 @@ defmodule BezgelorProtocol.CreatureView do
     end
   end
 
+  @doc "Re-check visibility now, whether or not the player moved (its planes changed: `BezgelorWorld.Planes`)."
+  @spec sync_now(map()) :: map()
+  def sync_now(%{session_data: session_data} = state) do
+    with world_id when not is_nil(world_id) <- session_data[:world_id],
+         %{position: position} when not is_nil(position) <- session_data[:entity],
+         guid when not is_nil(guid) <- session_data[:entity_guid] do
+      %{state | session_data: sync(session_data, world_id, position)}
+    else
+      _ -> state
+    end
+  end
+
   @doc "Drop this connection's view (disconnect, zone change)."
   @spec clear(map()) :: :ok
   def clear(_session_data) do
@@ -135,6 +147,10 @@ defmodule BezgelorProtocol.CreatureView do
       end
 
     create = %{create | visible_items: with_worn(create.visible_items, creature_state)}
+
+    # One that is back in view with a change of planes comes with what runs on it (`BezgelorWorld.Zone.PlaneViews`).
+    {inits, running_casts} = Map.get(creature_state, :running_spells, {[], []})
+    create = if ai_dead?(creature_state), do: create, else: %{create | spell_inits: create.spell_inits ++ inits}
 
     # One that dug itself out and ran (BezgelorWorld.Zone.Creatures.maybe_scurry/3) stands as a crab.
     scurried? = Map.get(creature_state, :scurried) == true
@@ -210,9 +226,12 @@ defmodule BezgelorProtocol.CreatureView do
           flags ++
             effects ++
             rest_pose ++
-            node_pose ++ movement ++ weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
+            node_pose ++
+            movement ++ weapons_out ++ held_stand ++ held_casts ++ running_casts ++ standing_aura_packets(creature_state)
     ]
   end
+
+  defp ai_dead?(%{ai: %{state: state}}), do: state == :dead
 
   @doc """
   The aura a unit carries for as long as it stands (`BezgelorData.StandingAuras`), `[]` when it has none or is dead: a

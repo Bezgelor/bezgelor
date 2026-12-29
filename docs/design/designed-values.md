@@ -2879,14 +2879,56 @@ Within each area the most gameplay-relevant entries come first.
   which no row can confirm (each row has the two equal). That the retail server
   sent the message on these occasions is our reading of the client, not a
   capture. Side effect from the client's own tables: it refuses to summon a
-  mount while it sees plane 4 (prerequisite 16018). The planes change nothing
-  for creatures: what they do is the next rule. Not modelled: hiding the units
-  of the other plane (the client has no code that does it from this message, so
-  whether and how retail did is unknown), telegraphs and casts across planes,
-  and dataBits04, which is not read. Where: `spell/aura_effects.ex`,
+  mount while it sees plane 4 (prerequisite 16018). What the planes do
+  to the units themselves is the next two rules. Not modelled: dataBits04 (1 on
+  the Spellslinger's rows, 0 on the four others), which is not read. Where: `spell/aura_effects.ex`,
   `spell/auras.ex` `planes/1`, `zone/player_auras.ex` `planes_packet/1`,
   `zone/instance.ex` (zone entry). Status: from the client (the sky, the
   message's layout), designed (when it is sent).
+- **The planes of the Void: who is shown whom** (2026-12-29, GitHub #1039): a
+  player's client has a unit only while the player sees a plane the unit is seen
+  in, so who slips into the Void loses every creature, NPC, pet and player of
+  the world, group members too, and they lose the player; two in the Void have
+  each other, and a unit in planes 5 ("Add Boss to Void") is there for both.
+  Everything returns as it stands when the Void ends, however it ends.
+    * *The server does it.* From the client: it writes the first mask of 0x0172 to
+      +0x6754 and nothing reads it; it reads the second (+0x6758) only for
+      prerequisite type 232 (0x14049e610), the sky's. The create of a unit has no
+      field for its planes. So the server destroys the units of the other plane
+      and creates them again (ServerEntityDestroy, ServerEntityCreate), by the
+      creature view and the pairs of players that distance already uses.
+    * *That they vanish.* Player reports: an archived wiki page of the ability, and
+      a tester's memory that everybody disappeared, creatures and players, but
+      for another Spellslinger in the Void. The client's loading tip "You can use
+      Void Slip to chase rival Spellslingers into the Void" agrees with the
+      exception. No recording was found.
+    * *What stays* (guess): whatever is not a living unit (EntityType other than
+      NonPlayer and AiTurret: doors, clickables, harvest nodes, vehicles,
+      platforms), a unit bound to a prop of the map, and a cast's field unit. A door
+      taken from the client leaves the map's own prop in its place, a lift nothing
+      underfoot.
+    * *A pet is where its owner is* (guess).
+    * *What comes back with a unit* (derived from the client's packets): its health,
+      place and path as at any create; the effects on it, with the time left (the
+      SpellInit list of the create); and a cast it has begun, as its
+      ServerSpellStart. That message cannot say how much of the cast is gone, so
+      the bar and the telegraph start afresh while the hit comes when it is due.
+      A cast under way ends for the client (ServerSpellFinish) when its caster goes,
+      or its telegraph would stay on the ground.
+    * *What does not come back*: the player's target. The client drops it with the
+      unit, and its handler of ServerEntityTargetUnit leaves the target of the
+      player's own unit alone (0x1403db7f0, the test at 0x1403db834).
+    * With the player view range off (`range: 0`), when every player has every
+      other, players are not hidden; creatures are.
+    * Cost, measured in a test zone with 300 creatures and 39 players in view: under
+      1 ms of the zone for a look round; 2 kB to the client on the way in and
+      41 kB on the way out, as much as entering the zone. A zone with nobody in the
+      Void pays one pass over its players a second (3 us for 40).
+  Where: `planes.ex` (the rule), `zone/plane_views.ex`, `zone/instance.ex`
+  (`plane_changed/2`), `zone/player_views.ex` `by_plane/4`,
+  `BezgelorProtocol.CreatureView.sync_now/1`. Status: designed (that the server
+  does it, and how), from player reports (that units vanish), guess (what
+  stays, pets).
 - **Into the Void (ChangePlane 133, dataBits00 4, with a duration)** (2026-12-13,
   GitHub #1989, report 2559): the holder is dropped from every creature's threat
   list as the row lands, and no creature starts a fight with it while it lasts
