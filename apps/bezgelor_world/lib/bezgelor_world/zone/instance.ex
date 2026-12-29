@@ -5602,6 +5602,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:execute_cast, _}), do: true
   defp state_action?({:modify_vital, _, _, _}), do: true
   defp state_action?({:vital_share, _, _, _}), do: true
+  defp state_action?({:rescue_heal, _, _, _}), do: true
   defp state_action?({:reputation_gain, _, _, _, _}), do: true
   defp state_action?({:pet_cast, _, _, _, _}), do: true
   defp state_action?({:modify_cooldown_of, _, _, _, _, _}), do: true
@@ -5850,6 +5851,41 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     else
       _ -> state
+    end
+  end
+
+  # The health a death save gives (`Spell.Caster` `rescue_heal/3`): a share of the player's maximum, as for
+  # `:vital_share`, with a heal entry of what it restored and what was over the maximum. Retail logged To the Pain's
+  # so (a heal of 41133). The client writes the entry in its combat log; it draws no floating number for it.
+  @effect_heal 0x0A
+  @combat_result_hit 2
+  defp apply_state_action(state, guid, {:rescue_heal, target, share, spell4_id}) do
+    case Map.get(state.entities, target) do
+      %Entity{health: health, max_health: max}
+      when is_integer(health) and health > 0 and is_integer(max) and is_map_key(state.player_info, target) ->
+        amount = round(max * share)
+        restored = min(amount, max(max - health, 0))
+
+        {:ok, writer} =
+          BezgelorProtocol.Packets.World.ServerCombatLog.write(
+            %BezgelorProtocol.Packets.World.ServerCombatLog{
+              entry:
+                {:heal,
+                 %{
+                   amount: restored,
+                   overheal: amount - restored,
+                   effect_type: @effect_heal,
+                   cast_data: %{caster_id: guid, target_id: target, spell4_id: spell4_id, combat_result: @combat_result_hit}
+                 }}
+            },
+            PacketWriter.new()
+          )
+
+        deliver(state, target, [{:to_all, :server_combat_log, PacketWriter.to_binary(writer)}])
+        heal_player(state, target, amount, guid)
+
+      _ ->
+        state
     end
   end
 
@@ -10594,7 +10630,9 @@ defmodule BezgelorWorld.Zone.Instance do
   # Probes casts its heal on the ally), and the combat log names the holder. `placed` puts the
   # cast at a point.
   defp cast_delay_death(state, guid, %{delay_death: d} = aura, now, placed \\ %{}) do
-    request = Map.merge(%{spell4_id: d.spell4_id, target_id: guid, user_initiated: false}, placed)
+    # (`death_save`: the health its spell gives is told as a heal, `Spell.Caster` `rescue_heal/3`)
+    request =
+      Map.merge(%{spell4_id: d.spell4_id, target_id: guid, user_initiated: false, death_save: d.mode != 2}, placed)
 
     state =
       cond do

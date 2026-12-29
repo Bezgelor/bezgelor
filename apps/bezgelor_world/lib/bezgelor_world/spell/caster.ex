@@ -80,6 +80,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:modify_vital, guid, vital, delta}` - change a player's class resource
     * `{:vital_share, guid, vital, share}` - change a player's health, shield or class
       resource by a share of its maximum (0.04: 4%)
+    * `{:rescue_heal, guid, share, spell4_id}` - the health a death save's spell gives, a share of the player's
+      maximum, with a heal entry of the amount restored
     * `{:health_cost, guid, amount}` - health a player's own tick takes from it, which is no hit
       (`Spell.Transfusion`)
     * `{:heal, guid, amount}` - restore a player's health
@@ -519,6 +521,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:node_refused, non_neg_integer(), non_neg_integer(), atom()}
           | {:modify_vital, non_neg_integer(), non_neg_integer(), integer()}
           | {:vital_share, non_neg_integer(), non_neg_integer(), float()}
+          | {:rescue_heal, non_neg_integer(), float(), non_neg_integer()}
           | {:health_cost, non_neg_integer(), non_neg_integer()}
           | {:sap_vital, non_neg_integer(), non_neg_integer(), float()}
           | {:drain_shield, non_neg_integer(), pos_integer()}
@@ -2947,6 +2950,7 @@ defmodule BezgelorWorld.Spell.Caster do
           forced_crit: next_crits != [] or group_crit?,
           taxi_node: Map.get(cast, :taxi_node),
           visual_only: Map.get(cast, :visual_only, false),
+          death_save: Map.get(cast, :death_save, false),
           phase: step.phase,
           emm: emm,
           root_spell4_id: root_spell4_id(cast, spell4),
@@ -5484,6 +5488,8 @@ defmodule BezgelorWorld.Spell.Caster do
       parent_spell4_id: Map.get(request, :parent_spell4_id, 0),
       # false: set off by the server (a proxy, a periodic, a script), not pressed by the player.
       user_initiated: user_initiated?(request),
+      # true: a DelayDeath cast it on the player it kept alive (`Zone.Instance`): `rescue_heal/3`.
+      death_save: Map.get(request, :death_save, false),
       # The passives its press puts on that end with its channel (`channel_passives_gone/2`).
       caster_guid: unit.guid,
       channel_passives: channel_passives(spell4, request, unit),
@@ -7412,6 +7418,7 @@ defmodule BezgelorWorld.Spell.Caster do
         periodic_origin: Map.get(params, :periodic_origin, false),
         lethal_stealth_crit: lethal_stealth_crit?(params, spell4),
         forced_crit: Map.get(params, :forced_crit, false),
+        death_save: Map.get(params, :death_save, false),
         opener: Map.get(params, :opener)
       ] ++
         if(random, do: [random: random], else: []) ++
@@ -8694,16 +8701,16 @@ defmodule BezgelorWorld.Spell.Caster do
          effect_id,
          %{unit: %{guid: guid}} = t,
          index,
-         _spell4,
+         spell4,
          %{guid: guid},
-         _opts,
+         opts,
          {targets, actions, proxies}
        )
        when share > 0 and not is_map_key(effect, :dataBits01) and
               not is_map_key(effect, :parameterType01) do
     info = %{entry: effect, effect_unique_id: effect_id}
     targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
-    {targets, actions ++ [{:sap_vital, guid, 1, share}], proxies}
+    {targets, actions ++ [rescue_heal({:sap_vital, guid, 1, share}, spell4, opts)], proxies}
   end
 
   # VitalModifier: change the target's Vital dataBits00 by dataBits01 (signed), or by a share of
@@ -8715,9 +8722,9 @@ defmodule BezgelorWorld.Spell.Caster do
          effect_id,
          t,
          index,
-         _spell4,
+         spell4,
          caster,
-         _opts,
+         opts,
          acc
        ) do
     {targets, actions, proxies} = acc
@@ -8726,7 +8733,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     action = vital_change(t.unit.guid, effect, vital_modifier_stacks(effect, caster))
 
-    {targets, actions ++ [action], proxies}
+    {targets, actions ++ [rescue_heal(action, spell4, opts)], proxies}
   end
 
   # DistributedDamage: a Damage whose amount the units it hits share (`opts[:share]`, set in
@@ -8920,6 +8927,17 @@ defmodule BezgelorWorld.Spell.Caster do
 
     {targets, actions ++ new_actions, proxies}
   end
+
+  # Health that a death save's spell gives by a VitalModifier row (To the Pain, 41133; quest 6341's Flame of Faith,
+  # 42084) is told as a heal of that spell. A Heal row's amount is in the ServerSpellGo; the client has nothing to
+  # show of a VitalModifier's (its effect class has no show method, WildStar64.exe 0x1407187a4), so the health rose
+  # and no message said by what.
+  defp rescue_heal({kind, guid, @vital_health, share} = action, spell4, opts)
+       when kind in [:vital_share, :sap_vital] and share > 0 do
+    if Keyword.get(opts, :death_save, false), do: {:rescue_heal, guid, share, spell4.id}, else: action
+  end
+
+  defp rescue_heal(action, _spell4, _opts), do: action
 
   defp vital_change(guid, effect, stacks) do
     vital = Map.get(effect, :dataBits00, 0)

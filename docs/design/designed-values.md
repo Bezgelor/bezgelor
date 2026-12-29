@@ -3413,6 +3413,21 @@ Within each area the most gameplay-relevant entries come first.
   under 59312 (Prerequisite 37067). That a stance change in combat
   empties Suit Power comes from those three client rows; no recording confirms it. Where: `spell/vital.ex` `max_share/1`, `zone/instance.ex`
   `{:vital_share, ...}` and `apply_player_damage/6` (`:vital_drain`). Status: derived (share, sign), designed (the choices).
+- **The health a death save gives is told as a heal** (CombatLogHeal, type 12) of the save's spell with the amount
+  restored and what was over the maximum: To the Pain's half of the maximum health (41133, row 92086) and the 30 % of
+  quest 6341's Flame of Faith (42084, row 108189). Both are VitalModifier rows; before, the health rose and no message
+  said by what. The DelayDeath entry stays, and comes first. No amount changed. Basis: a WildStar Logs report
+  (QWtxa6D2jky1PgnF, fight 20, one case) has a heal of 41133 at the time of the killing hit, amount 8227, overheal 1320,
+  on a player with 8228 maximum health: a full heal, where row 92086 gives 50 %. The 50 % is therefore unconfirmed. It is
+  one case, and may come from another version of the game or from health scaling, so the amount stays the client table's.
+  The other saves give health by Heal rows, whose amounts the client already gets (Last Stand, Grit, Astral Infusion,
+  Mending Probes, 61172). The Spellslinger's Grit (40866) has a fixed 1 health, which the server does not apply. **In the
+  client** the entry raises only the event CombatLogHeal (0x14060dd20), for the combat log and add-ons that count
+  healing. The floating number (DamageOrHealingDone) comes from an effect's show method, which a VitalModifier has none
+  of (0x1407187a4 makes the plain effect class), so retail's stock client had no floating number for it either. Where:
+  `spell/caster.ex` `rescue_heal/3`, `zone/instance.ex` `{:rescue_heal, ...}`. Status: reference (a heal entry with an
+  amount), derived (the message type, the missing floating number), unconfirmed (To the Pain's 50 %), designed (the same
+  for the Flame of Faith).
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
