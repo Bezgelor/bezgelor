@@ -11,6 +11,8 @@ defmodule BezgelorWorld.Loot.Seed do
   character id (those differ from run to run):
 
     * `{:kill, creature_id}`: the drops of a kill (`BezgelorWorld.Loot.Roller.roll/2`);
+    * `{:own, creature_id, member_index}`: the item a veteran dungeon's boss gives a member of their own
+      (`BezgelorWorld.Loot.Roller.own/3`; `member_index` as below);
     * `{:roll, creature_id, item_id, member_index}`: a member's need or greed value on a drop
       (`member_index` is the member's place in the party, ordered by unit id);
     * `{:decide, creature_id, item_id}`: the draw that breaks a tied roll;

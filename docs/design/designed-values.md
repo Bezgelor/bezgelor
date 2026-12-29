@@ -6301,6 +6301,48 @@ table or NF data has drop rates) and **to tune**.
 
   Where: `BezgelorData.ExpeditionLoot`, `Loot.PrimeCopy`, `PublicEvent.Rewards.expedition_item/6`. Status: reference (the
   accessories, 65), derived (the item sources), designed (every medal, equal chances, 65 at every Prime level, the 25%).
+- **A boss of a veteran dungeon gives each player one of the dungeon's own items, at item level 80 whatever the Prime
+  level** (2026-12-29, issue 3782), as personal loot ("Personal loot" below). It takes the place of the world gear these
+  bosses and minibosses dropped, the few pieces they are recorded with included. Money, junk, materials, signs and
+  decor stay the group's; the normal dungeons, ordinary creatures and the medal's reward stay as they were.
+  - *The level.* 80 at Prime level 0, from the same spreadsheet as the expeditions' 65. Prime levels and upgrades are
+    off for now, as for the expeditions.
+  - *One each.* In recordings the five players of a group get five items from Gurka
+    (https://youtu.be/XyrFcrqm9V4?t=621) and from Harizog (https://youtu.be/gQBavkS0h4w?t=1443), apart from what they
+    roll for. The realm gear multiplier does not change it.
+  - *Which dungeon.* Weapons and armour by their item source (90 to 94 and 130), shields and accessories by the
+    spreadsheet, which also settles 91605, 91737 and 91935 for Coldblood Citadel. The two Protogames dungeons share
+    source 94. The spreadsheet tells them apart but for 91439, 91575, 91888 and 91895, which it leaves blank. A recording
+    shows 91895 in Ultimate Protogames; by their names (soda, an accountant, slime) we give it the other three too.
+  - *Which boss* (every item: [veteran-boss-loot.md](../dungeons/veteran-boss-loot.md)). The items are named after the
+    bosses, and we follow the names: "Invoker's" is Blade-Wind the Invoker's. Nine recordings of Veteran and Prime runs
+    show 75 of the items as 23 of the bosses give them, and every one is in that boss's list. They settle names that are
+    no boss's: Windblown is Aethros's, Scabbo's Bosun Octog's, Life-Weaver's the Lifeweaver Guardian's, Contaminated
+    Ondu's, Soulfrost Harizog's, Soulrotten Kherax's, drinks Bev-O-Rage's, slime Slimy Feast's and office staff
+    Hut-Hut's. They also settle four items whose name tells nothing: 91743 and 91818 are Trogun's, 91950 the Hailstone
+    Gatecrasher's, 91751 Harizog's. Still our choice: what has been eaten to Wrathbone, and what is left to the
+    dungeon's last boss (in Skullcano, whose leftovers are a kitchen's, to Tugga). The weapons, one for each class, are
+    all one late boss's: the recordings show one from Stormtalon, Mordechai and Harizog, none from Trogun, Selene or
+    Hut-Hut. Guesses with nothing in the name: 91792, 91939, 91945, 91952, 91953, 91954. Items the group rolled for are
+    not counted: those are not always the boss's own (https://youtu.be/LCU7GVBm1R0?t=2023, a "Quartermaster's" item
+    after Mordechai).
+    The recordings: Stormtalon's Lair https://youtu.be/GM3W7V9uvzM and https://youtu.be/pcXaH13diDs; Ruins of Kel Voreth
+    https://youtu.be/XyrFcrqm9V4 and https://youtu.be/h3EhhZwpsC8; Skullcano https://youtu.be/LCU7GVBm1R0; Sanctuary of
+    the Swordmaiden https://youtu.be/aakTEURW1Tg; Coldblood Citadel https://youtu.be/gQBavkS0h4w; Ultimate Protogames
+    https://youtu.be/-dJRasvDuAU; Coldblood Citadel, Stormtalon's Lair and Ultimate Protogames
+    https://youtu.be/gPLIA-xDE0k.
+  - *Bosses no name fits* (Gromka, Seek-N-Slaughter, Icebox, those of Ultimate Protogames' event rooms) give any item of
+    their dungeon. The Incinerator (62902) has none: it has no loot at all so far.
+  - *Who gets which.* An item their class can equip, each as likely.
+  - *Ultimate Protogames* has one set of creatures, which the server calls normal: a boss is known by its creature and its
+    world, not by the difficulty. In its event rooms the group is moved on 6 s after the win, so the item goes straight
+    to the bags, or the mail.
+  - *Coldblood Citadel* is not on the server yet, so its list has never been tried. Its three sisters are one fight (the
+    client calls it the Coven encounter) and pay once, with the last of them to die.
+
+  Where: `BezgelorData.DungeonLoot`, `Loot.Roller.own/3`, `Zone.Loot` `gives_own/2`. Status: reference (80, the
+  accessories' dungeon, the bosses the recordings show), derived (the item sources), designed (the other bosses, equal
+  chances, 80 at every Prime level).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many
@@ -6406,8 +6448,8 @@ table or NF data has drop rates) and **to tune**.
   `Loot.Config` `roll_time_ms`, `round_robin_ffa_after_ms`,
   `master_ffa_after_ms`, `group_range`; `Loot.Rules`. Status: designed.
 - **Personal loot:** a kill can give each player items of their own beside the
-  party's loot. No creature has any yet (`personal` is empty), so nothing drops
-  by it. Basis: the 1.7.0 patch notes (8 March 2017) make the loot of scaled
+  party's loot: the bosses of the veteran dungeons (above). A list for any other
+  creature can be set (`personal`, empty). Basis: the 1.7.0 patch notes (8 March 2017) make the loot of scaled
   content personal instead of shared by the group. Our choices:
   - The party sees each other's items and is told who took them; only the owner
     can take theirs, whatever the group's loot rules. In a recording of

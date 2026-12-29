@@ -52,13 +52,15 @@ defmodule BezgelorData.ExpeditionLoot do
   @spec items_for(term(), Loot.looter()) :: [map()]
   def items_for(world_id, looter), do: world_id |> items() |> Enum.filter(&equips?(&1, looter))
 
-  defp equips?(_item, nil), do: false
-  defp equips?(item, {class, _faction}), do: equips?(item, class)
-  defp equips?(%{class_required: required}, class) when required not in [0, class], do: false
+  @doc "Can a looter equip this item of an instance's own list (`items/1`, `BezgelorData.DungeonLoot`)?"
+  @spec equips?(map(), Loot.looter()) :: boolean()
+  def equips?(_item, nil), do: false
+  def equips?(item, {class, _faction}), do: equips?(item, class)
+  def equips?(%{class_required: required}, class) when required not in [0, class], do: false
 
   # An Item2 row does not say which classes can use it: its category's proficiency does.
-  defp equips?(%{family_id: family, category_id: category}, class)
-       when family in [@armour, @weapon] do
+  def equips?(%{family_id: family, category_id: category}, class)
+      when family in [@armour, @weapon] do
     case Loot.category_proficiency(family, category) do
       nil -> false
       prof -> Loot.usable_by?(%{prof: prof}, class)
@@ -66,8 +68,8 @@ defmodule BezgelorData.ExpeditionLoot do
   end
 
   # Shields and accessories are for every class.
-  defp equips?(%{family_id: @gear}, _class), do: true
-  defp equips?(_item, _class), do: false
+  def equips?(%{family_id: @gear}, _class), do: true
+  def equips?(_item, _class), do: false
 
   @doc "Build the lists, which read the whole item table, before a player finishes an expedition."
   @spec warm() :: non_neg_integer()

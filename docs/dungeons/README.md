@@ -66,6 +66,8 @@ are only listed).
 
 ## Instances
 
+Which veteran boss gives which item: [veteran-boss-loot.md](veteran-boss-loot.md).
+
 | Instance | Doc | World | Kind, level | Completeness | Best public source |
 |---|---|---|---|---|---|
 | Stormtalon's Lair | [stormtalons-lair.md](stormtalons-lair.md) | 382 | dungeon 20 / vet 50 | **A**, built to Level 3 (2026-10-12) | Dulfy veteran guide, archive wiki, Reloaded notes |

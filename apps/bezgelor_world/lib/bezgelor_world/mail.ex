@@ -694,14 +694,14 @@ defmodule BezgelorWorld.Mail do
     end
   end
 
-  @doc "Loot that found no place in the bags, by mail."
-  @spec send_loot(integer(), pos_integer(), pos_integer()) :: {:ok, MailRow.t()} | {:error, term()}
-  def send_loot(character_id, item_id, count) do
+  @doc "Loot that found no place in the bags, by mail. `level` is that of a copy with one of its own (`ScaledItems`)."
+  @spec send_loot(integer(), pos_integer(), pos_integer(), map()) :: {:ok, MailRow.t()} | {:error, term()}
+  def send_loot(character_id, item_id, count, level \\ %{}) do
     send_system(character_id,
       sender: {:name, "Loot"},
       subject: "Loot: your bags were full",
       message: "This was waiting for you when your bags were full.",
-      items: [{item_id, count}],
+      items: [Map.merge(level, %{item_id: item_id, quantity: count})],
       source: "loot"
     )
   end

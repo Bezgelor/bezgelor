@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Loot.Roller do
       share of rolls. A rare or world boss with a list of its own
       (`Loot.boss_items/1`) gives as many pieces as its tier does, and when that
       is none, one with the realm gear multiplier as its chance, from that list
-      by the recorded counts;
+      by the recorded counts. A boss of a veteran dungeon gives none: each player
+      has an item of the dungeon's own instead (`own/3`);
     * **housing decor**, in the recorded proportion to gear: of the open world's list,
       and of a boss's own (`BezgelorWorld.Loot.DecorFinds`);
     * **path resources**: the Settler hub resource items (PathSettlerHub
@@ -37,13 +38,17 @@ defmodule BezgelorWorld.Loot.Roller do
   Quest items aren't rolled here: `BezgelorWorld.Zone.PlayerQuests.quest_drops/2`.
   """
 
-  alias BezgelorData.Loot
+  alias BezgelorData.{DungeonLoot, Loot, ScaledItems}
   alias BezgelorWorld.Loot.{Config, DecorFinds, Place, Profile}
 
   # The lowest quality of the gear pool (Good).
   @lowest_gear 3
 
+  # The item level of a veteran dungeon's own items, at every Prime level (`BezgelorWorld.Loot.PrimeCopy`).
+  @dungeon_level 80
+
   @type drop :: %{
+          optional(:attrs) => ScaledItems.saved(),
           kind: :cash | :item,
           item_id: non_neg_integer(),
           count: pos_integer(),
@@ -102,6 +107,24 @@ defmodule BezgelorWorld.Loot.Roller do
     for id <- config |> Map.get(:personal, %{}) |> Map.get(creature_id, []),
         {:ok, item} <- [BezgelorData.get_item(id)],
         do: item_drop(%{id: id, q: item.quality_id}, 1, :personal)
+  end
+
+  @doc """
+  The item a boss of a veteran dungeon gives one player for themselves (`BezgelorData.DungeonLoot`): one of its share that
+  the looter (`looter/1`) can equip, each as likely, with the level of its copy in `attrs`. Always one, whatever the realm
+  gear multiplier; none from any other creature, and none for a player whose class is not known.
+  """
+  @spec own(Profile.t(), Loot.looter(), (-> float())) :: [drop()]
+  def own(%Profile{dungeon: nil}, _looter, _rand), do: []
+
+  def own(%Profile{dungeon: world, creature_id: creature_id}, looter, rand) do
+    with [_ | _] = items <- DungeonLoot.items_for(world, creature_id, looter),
+         item = pick(items, rand),
+         {:ok, attrs} <- ScaledItems.at_level(item.id, @dungeon_level) do
+      [%{id: item.id, q: attrs.item_quality} |> item_drop(1, :personal) |> Map.put(:attrs, attrs)]
+    else
+      _ -> []
+    end
   end
 
   # -- credits ----------------------------------------------------------------------
@@ -213,6 +236,9 @@ defmodule BezgelorWorld.Loot.Roller do
   end
 
   # -- gear --------------------------------------------------------------------------
+
+  defp gear(%Profile{dungeon: world}, _config, _tier, _m, _classes, _rand) when world != nil,
+    do: []
 
   defp gear(profile, config, tier, m, classes, rand) do
     gm = Map.get(m, :gear, 1.0)

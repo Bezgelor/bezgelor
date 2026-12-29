@@ -249,12 +249,15 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
-  @doc "Plan a loot award from current inventory and queue its write before a vendor can replan."
-  @spec add_loot(integer(), pos_integer(), pos_integer(), atom()) ::
+  @doc """
+  Plan a loot award from current inventory and queue its write before a vendor can replan. `attrs` are the stored fields
+  of a copy with a level of its own (`BezgelorData.ScaledItems`).
+  """
+  @spec add_loot(integer(), pos_integer(), pos_integer(), atom(), map()) ::
           {:ok, [struct()]} | {:error, term()}
-  def add_loot(character_id, item_id, count, reason) do
+  def add_loot(character_id, item_id, count, reason, attrs \\ %{}) do
     with_write_lock(character_id, fn ->
-      with {:ok, model} <- create(load(character_id), item_id, count, :loot) do
+      with {:ok, model} <- create(load(character_id), item_id, count, :loot, attrs: attrs) do
         commit(model, reason: reason, write_behind: true)
       end
     end)
@@ -1265,7 +1268,7 @@ defmodule BezgelorWorld.Inventory do
   defp mail_rest(cid, %{item_id: item_id} = attrs) do
     count = Map.get(attrs, :quantity, 1)
 
-    case BezgelorWorld.Mail.send_loot(cid, item_id, count) do
+    case BezgelorWorld.Mail.send_loot(cid, item_id, count, BezgelorData.ScaledItems.carry(attrs)) do
       {:ok, _mail} ->
         Logger.info("[Loot] no place left for item #{item_id} x#{count}: sent by mail", character_id: cid)
 
