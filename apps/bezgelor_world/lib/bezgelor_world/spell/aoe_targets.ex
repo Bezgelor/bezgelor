@@ -220,7 +220,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
         world
         |> units_near(point, max + @search_margin, fn u ->
-          u.guid != caster.guid and u.guid != Map.get(cast, :chained_from) and
+          u.guid != caster.guid and u.guid != Map.get(cast, :excluded_from_circle) and
             not FieldUnit.field_unit?(u) and Unit.shown_to_caster?(u, caster) and
             within?(point, u, min, max) and
             in_arc?(point, u, caster, angle)
@@ -448,7 +448,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   Is the spell one hit of a chain that "bounces between foes"? A Proxy row of its own casts a second spell at a
   telegraph target, and a Proxy row of that spell casts the first one back at a telegraph target: Chain Lightning
   (70410 and 80424; the weapon rune's 81816 and 81818) and the healers' Rejuvenating Bonds (81906 and 81909).
-  The unit it hit is its primary target, and the next is another one (`:chained_from` in `select/4`'s cast).
+  The unit it hit is its primary target, and the next is another one (`:excluded_from_circle` in `select/4`'s cast).
   """
   @spec chain?(map()) :: boolean()
   def chain?(%{id: id}),

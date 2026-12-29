@@ -30910,3 +30910,9 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+### Engineer: Explosive Ammo
+
+Text 531873 counts the foe hit separately from the four closest foes within 6 m (constraints 665).
+Exclude it before filling the four slots. Reference: 82 bursts of five direct hits by 70812 in the
+retail fight sample, grouped by fight, source and timestamp, excluding Multi-Hits.

@@ -6622,7 +6622,12 @@ defmodule BezgelorWorld.Spell.Caster do
     # A chain (Chain Lightning) goes on from the unit it hit to another one: that unit is not one of those its
     # circle chooses from, nor a telegraph target (`AoeTargets.chain?/1`).
     chain? = circle != nil and AoeTargets.chain?(cast.spell4)
-    circle = if chain?, do: Map.put(circle, :chained_from, cast.target_id), else: circle
+    # Explosive Ammo (text 531873) likewise chooses four *other* foes. Its damage
+    # row 181080 already takes the primary, who would otherwise use the closest slot.
+    circle =
+      if circle != nil and (chain? or cast.spell4.id == 70_812),
+        do: Map.put(circle, :excluded_from_circle, cast.target_id),
+        else: circle
 
     # A script's cast with `around: radius` and no telegraph (Wrathbone's Ground and Pound, whose rows hurt
     # "telegraph" targets with no shape and no AoE constraints) takes every foe within that radius of the caster.
