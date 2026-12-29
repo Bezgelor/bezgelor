@@ -101,6 +101,18 @@ class Rings(unittest.TestCase):
         # on nothing but a walkway they stand on it
         self.assertEqual(len(rings(land((quad(-50, 50, -50, 50, 0.0), gen.PASSAGE)), 0.0, {0: 35.0})['0']), 6)
 
+    def test_none_at_a_door_or_far_above_the_depot_where_ground_is_near(self):
+        ground = land(self.GROUND)
+        ground.shun([(35.0, 0.0, 0.0)])
+        x, _, z = rings(ground, 0.0, {0: 35.0})['0'][0]
+        self.assertGreaterEqual(math.hypot(x - 35, z), 3.0)
+        # a slope that one can walk up ends in a plain 40 m over the depot
+        hill = land((quad(-50, -10, -50, 50, 0.0), True), (quad(-10, 30, -50, 50, 0.0, .95), True),
+                    (quad(30, 50, -50, 50, 38.0), True))
+        found = gen.rings(hill, (-20.0, 0.0, 0.0), {0: 35.0}, np.ones(len(hill.x), bool), [], [])['0']
+        self.assertEqual(len(found), 6)
+        self.assertLess(max(y for _, y, _ in found), 30.0)
+
     def test_what_a_face_belongs_to(self):
         names = {1: 'Art/Prop/PRP_Stairs_Wood_000.m3', 2: 'art/stairs/PRP_Rock_000.m3', 3: 'PRP_Fort_Rampart_000.m3'}
         self.assertEqual(gen.kinds(np.array([0, 1, 2, 3]), names).tolist(), [0, 2, 1, 1])

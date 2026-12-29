@@ -19,9 +19,10 @@ defmodule BezgelorWorld.Path.Settler do
 
     * resources: Settler resource nodes ("<item> - Common Settler Resource"
       creatures, which have no spawns in the data) are placed at each hub's
-      resource map places, or #{6} in a ring of #{35} units around each depot
-      when it has none; activating one gives one resource item, with a
-      #{20}% chance of a second (any path, as the items are ordinary items;
+      resource map places, or #{6} around each depot when it has none, some
+      #{35} units away where a player can walk to (`node_places/4`);
+      activating one gives one resource item, with a #{20}% chance of a
+      second (any path, as the items are ordinary items;
       only Settlers see the missions); it comes back after #{60} s;
     * building a tier costs what the depot window shows (`price/5`): the tier
       and the lower ones not standing yet, from the supply satchel and the

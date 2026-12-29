@@ -75,12 +75,12 @@ defmodule BezgelorWorld.Path.SettlerPlacesTest do
 
   # Pump Station 1 stands on the Protostar Honeyworks' platform in Auroria, the depot of Gas 'n' Guzzle in Whitevale 13 m over
   # the ground beside it.
+  @tag :terrain
   test "round a depot on a platform they stand on the ground" do
     for {world_id, creature, at} <- [
           {22, 26_578, {-1310.273, -860.2977, -2265.573}},
           {51, 21_073, {5364.303, -840.9221, -1320.486}}
-        ],
-        Terrain.height_at(world_id, elem(at, 0), elem(at, 2)) != nil do
+        ] do
       slots = for {^creature, slot} <- wanted(), do: slot
       assert slots != []
 
