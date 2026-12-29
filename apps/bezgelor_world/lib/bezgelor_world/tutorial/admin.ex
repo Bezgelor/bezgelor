@@ -106,8 +106,12 @@ defmodule BezgelorWorld.Tutorial.Admin do
       wait_offline(character_id, @offline_wait_ms)
     end
 
+    # What its logout has queued (quests, its place) is written before anything is changed.
+    written = BezgelorDb.WriteBehind.flush(character_id)
+
     cond do
       Services.online?(character_id) -> {:error, :still_online}
+      written != :ok -> {:error, :not_written}
       character = Characters.get_character(character_id) -> {:ok, character}
       true -> {:error, :not_found}
     end

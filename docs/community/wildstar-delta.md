@@ -37,7 +37,7 @@ Of the **33,443** pieces of generated data on this page, **6,853** (20.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,013 | 47.9% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,577 | 31.6% |
 
-Besides the data, 3,591 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 877 of them are guesses or still to be tuned.
+Besides the data, 3,593 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 878 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -160,11 +160,11 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Instances and bosses](#instances-and-bosses) | 2,144 | 10,583 | 6,925 | 35.2% | 54 / 290 |
 | [PvP](#pvp) | 3 | 28 | 31 | 50.0% | 24 / 67 |
 | [Economy and items](#economy-and-items) | 511 | 60 | 1,572 | 73.4% | 32 / 239 |
-| [Crafting](#crafting) | 0 | 0 | 0 | - | 24 / 124 |
+| [Crafting](#crafting) | 0 | 0 | 0 | - | 25 / 126 |
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 150 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,223 |
-| **All** | 6,853 | 16,013 | 10,577 | 31.6% | 877 / 3,591 |
+| **All** | 6,853 | 16,013 | 10,577 | 31.6% | 878 / 3,593 |
 
 ## Combat and classes
 
@@ -8382,11 +8382,11 @@ Tradeskills, gathering and crafting. Recipes and schematics come from the client
 
 ### Crafting: chosen in code
 
-124 entries in the [designed-values register](../design/designed-values.md): 24 guess or to tune, 65 designed with a stated basis, 0 deviations from NexusForever, 35 taken from the client.
+126 entries in the [designed-values register](../design/designed-values.md): 25 guess or to tune, 66 designed with a stated basis, 0 deviations from NexusForever, 35 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Tradeskills, gathering and crafting | 124 | 24 | 65 | 0 | 35 |
+| Tradeskills, gathering and crafting | 126 | 25 | 66 | 0 | 35 |
 
 The guesses and the values still to tune:
 
@@ -8416,6 +8416,7 @@ The guesses and the values still to tune:
 | Tradeskills, gathering and crafting | Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next rucksack and 25 x the bag's required level squared copper | designed guess; retail contents unknown |
 | Tradeskills, gathering and crafting | Credits: recovering a rune costs power level x the quality's runeCostMultiplier x 20 copper, adding a slot x 100 x (slots + 1), rerolling an empty slot x 60. | designed; to tune; client check |
 | Tradeskills, gathering and crafting | After a database read that failed, a zone refuses to gather for 10 s before it asks again. | designed; to tune |
+| Tradeskills, gathering and crafting | After a read of a character that could not reach the database, a zone makes no other for 10 s. | designed; to tune |
 | Tradeskills, gathering and crafting | The player who deals the killing blow gathers the node | guess; sources wanted |
 
 ## Housing

@@ -383,12 +383,12 @@ defmodule BezgelorProtocol.Connection do
   # It ended, or took too long.
   def handle_info({:DOWN, ref, :process, _zone, reason}, %{session_data: %{entry_wait: %{ref: ref}}} = state) do
     EnteredWorldHandler.log_failure(state, reason)
-    {:stop, :normal, disconnect_reason(state, :zone_not_loaded)}
+    not_let_in(state)
   end
 
   def handle_info({:timeout, timer, :entry_wait}, %{session_data: %{entry_wait: %{timer: timer}}} = state) do
     EnteredWorldHandler.log_failure(state, :timeout)
-    {:stop, :normal, disconnect_reason(state, :zone_not_loaded)}
+    not_let_in(state)
   end
 
   def handle_info({:timeout, _timer, :entry_wait}, state), do: {:noreply, state}
@@ -455,8 +455,7 @@ defmodule BezgelorProtocol.Connection do
     {:stop, :normal, disconnect_reason(state, :packet_flood)}
   end
 
-  def handle_info({:disconnect, :zone_not_loaded}, state),
-    do: {:stop, :normal, disconnect_reason(state, :zone_not_loaded)}
+  def handle_info({:disconnect, :zone_not_loaded}, state), do: not_let_in(state)
 
   # Admin kick/ban from the portal: stop normally so terminate/2 runs the logout
   # path (quest/position persistence, despawn, session cleanup).
@@ -829,6 +828,11 @@ defmodule BezgelorProtocol.Connection do
       BezgelorWorld.Instances.waiting_for_match?(session)
   end
 
+  # The zone did not load, or what is saved of the player could not be read (`WorldEntryHandler`): the client is told
+  # that the connection to the world is lost, and a new login tries again.
+  defp not_let_in(state),
+    do: {:stop, :normal, state |> say_why(:zone_not_loaded) |> disconnect_reason(:zone_not_loaded)}
+
   # Public API
 
   @doc "Send a packet to the client."
@@ -874,8 +878,8 @@ defmodule BezgelorProtocol.Connection do
         {:noreply, state, {:continue, {:held_messages, held}}}
 
       {:ok, state} ->
-        # No new watch and no entry packets. The zone went away.
-        {:stop, :normal, disconnect_reason(state, :zone_not_loaded)}
+        # No new watch and no entry packets. The zone went away, or did not let the player in.
+        not_let_in(state)
 
       {:error, reason} ->
         Logger.warning("Packet processing error: #{inspect(reason)}")
@@ -1665,13 +1669,14 @@ defmodule BezgelorProtocol.Connection do
           # Landing moves the unit by GUID. Do it while a replacement cannot
           # enter, then take the zone's authoritative position for the save.
           state = state |> BezgelorProtocol.TaxiFlight.land() |> leave_zone()
-          BezgelorDb.WriteBehind.flush(character.id)
-          BezgelorDb.WriteBehind.close_session(character.id)
 
           # In transit there is no unit. The transfer already saved its destination.
           if state.session_data[:entity_guid] do
             persist_position_on_logout(character, state.session_data)
           end
+
+          BezgelorDb.WriteBehind.flush(character.id)
+          BezgelorDb.WriteBehind.close_session(character.id)
 
           BezgelorWorld.Instances.logged_out(state.session_data)
           BezgelorWorld.WorldManager.release_entry(:visit, state.session_data)
@@ -1895,22 +1900,16 @@ defmodule BezgelorProtocol.Connection do
       }
 
       # Every field is written: `character` is the one held since login, and an in-world
-      # teleport has saved places it does not have.
-      case Characters.save_position(character.id, position_attrs) do
-        :ok ->
-          Logger.debug(
-            "Saved position for character #{character.id} at logout: #{inspect({x, y, z})}"
-          )
-
-          :ok
-
-        {:error, reason} ->
-          Logger.error(
-            "Failed to save position for character #{character.id}: #{inspect(reason)}"
-          )
-
-          :ok
-      end
+      # teleport has saved places it does not have. Queued, behind a periodic save still waiting: a database
+      # that is away stops nothing of what else a logout does, and the next login waits for the write. (Its own key: the
+      # next session's periodic saves have no world, and must not take its place.)
+      BezgelorDb.WriteBehind.enqueue(
+        character.id,
+        :character,
+        fn -> Characters.save_position(character.id, position_attrs) end,
+        key: :logout_position,
+        what: "position at logout"
+      )
     else
       :ok
     end
