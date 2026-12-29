@@ -105,7 +105,9 @@ defmodule BezgelorWorld.Script.Actions do
       `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
       area's targets: Wrathbone's Ground and Pound), `telegraphs_from: {{x, y, z}, yaw}` (its telegraphs lie there and
       look that way, not at its caster: the fire of a pipe's mouth above the floor, Rage Logic),
-      `finish_ms: ms` (its Finish comes that long after its last execution, whatever its rows still wait for)
+      `finish_ms: ms` (its Finish comes that long after its last execution, whatever its rows still wait for),
+      `keep_rotation: true` (it does not turn to its target at all, a thing that stands fixed: the stations of
+      `BezgelorWorld.Scripts.BugZapper`)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another
