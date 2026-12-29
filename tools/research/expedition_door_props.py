@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The door props of the expeditions' maps, and the door units bound to them (issues 1575, 1251, 1240).
+"""The door props of the expeditions' maps, and the door units bound to them (issues 1575, 1251, 1240, 3747).
 
     python3 -I tools/research/expedition_door_props.py --index <Patch/ClientData.index> [--check]
 
@@ -14,7 +14,7 @@ bound to it, if any. --check exits 1 when a bound spawn of the instance document
 its prop, or when a binding below names a prop the map does not have.
 
 The bindings (the generators read them: expedition_phases.py, shiphand_infestation.py, shiphand_rage_logic.py,
-shiphand_gauntlet.py):
+shiphand_gauntlet.py, shiphand_space_madness.py):
 
 * Evil from the Ether (world 3404): the capture's ten door units stand within 1 mm of a door prop each, nine of the
   map and one of the Shade's layout (STR_ShipHand_003 .6.dgn, placed as 7024516). Map/ShiphandHungerFromtheVoid has
@@ -41,6 +41,12 @@ shiphand_gauntlet.py):
   PRP_Fence_ProtostarSpaceGeneric_011, the model of the mission's own Creature2 48512 "Fence Gate - W2183 - Shiphand
   Gauntlet" (CreationTypeEnum 4); each gets that unit, open from the start. Its seven PRP_Shiphand_Door_000 lead
   behind the arenas and stay shut.
+* Space Madness (world 2149): no capture, but recordings of retail (SPACE_MADNESS_DOORS says which). Nine
+  PRP_Shiphand_Door_000 stand on the way from the shuttle to engineering: eight of Map/ShiphandSpaceMadness and the
+  Shuttle Corridor's, of the station's layout (STR_Ship_ShipHand_Custom_005 .1.dgn, prop 5799525, turned by half a
+  circle). Each gets Creature2 22494, as in Rage Logic: the mission's own row, 45811 "Shiphand Door - W2149", has the
+  animation prerequisite 4106. The shuttle's own airlock pair (props 130 and 131, PRP_Shiphand_Door_Airlock_000) needs
+  none: the client draws it open. The other ship doors lead nowhere the event goes and stay shut.
 """
 import argparse
 import math
@@ -176,12 +182,62 @@ GAUNTLET_GATE_BASIS = (
     'client keeps an unbound door prop shut (issue 2720). Creature2 48512 "Fence Gate - W2183 - Shiphand Gauntlet" (CreationTypeEnum 4, '
     'display 28548, the prop\'s model: derived). Open from the start: designed (which step opened which gate is not in the data)')
 
+# Space Madness's doors (issue 3747), in the order the group meets them: (prop, position, yaw, which door, what the
+# recordings show, how it opens here). "How" is `True` (open from the start) or the entry of the instance document's
+# `shiphand` block (`BezgelorWorld.Scripts.Shiphand.Doors`): a `range` in metres, or the objective that opens it.
+SPACE_MADNESS_STATION = 5799525
+SPACE_MADNESS_DOOR = 22494
+SPACE_MADNESS_RANGE = 10.0
+SPACE_MADNESS_BY_ITSELF = {'range': SPACE_MADNESS_RANGE}
+SPACE_MADNESS_DOORS = [
+    ((135 << 32) | SPACE_MADNESS_STATION, [-35.29, 4.96, 316.61], -0.6, 'the Shuttle Corridor, before Major Lee Barmy',
+     'open when first seen, before the talk with him (7ieC9Iman2M 1:36, fmjwmw9I-Pw 0:04, XEB1TLO5KuE 0:12)', True),
+    (2801146, [-35.34, 5.15, 278.54], 180.0, "the airlock's outer door",
+     'shut, and opens by itself for who comes near (7ieC9Iman2M 1:51, fmjwmw9I-Pw 0:10.75, XEB1TLO5KuE 0:16.75); it shuts '
+     'behind the player (XEB1TLO5KuE 0:18.0)', SPACE_MADNESS_BY_ITSELF),
+    (2801143, [-35.36, 5.15, 263.2], 180.0, "the airlock's inner door",
+     'shut, and opens a second after the group has gathered in the airlock (objective 1602; XEB1TLO5KuE 0:18.0 and 0:19.0, '
+     'fmjwmw9I-Pw 0:13.25, 7ieC9Iman2M 1:53.25); open to a player who comes back (7ieC9Iman2M 6:48.75)',
+     {'open_on': {'event': 390, 'objective': 1602, 'status': 'succeeded'}}),
+    (2801138, [-35.32, 5.15, 215.17], 180.0, 'Access Control to the corridor',
+     'shut, and opens by itself for who comes near (7ieC9Iman2M 3:18)', SPACE_MADNESS_BY_ITSELF),
+    (2801064, [-72.28, 0.15, 140.0], -90.0, 'the corridor to the Research Lab',
+     'shut, and opens by itself for who comes near, before and after the deck computer, and shuts again (7ieC9Iman2M 7:33.5 and '
+     '9:53.25, XEB1TLO5KuE 5:29.5, fmjwmw9I-Pw 4:33.5)', SPACE_MADNESS_BY_ITSELF),
+    (2801029, [-0.55, 0.3, 79.03], 180.0, 'the Hazmat Storage Closet in the Research Lab',
+     'shut until the last wave of the lab is dead (fmjwmw9I-Pw 3:46, 7ieC9Iman2M 11:49.0); here the closet\'s control panel '
+     'and the suit stand inside it (WorldLocation2 37708) and are used before the waves, so a shut door would lock them in',
+     True),
+    (2801024, [20.97, -2.96, 150.97], -135.0, 'the Research Lab to the Livestock Containment',
+     'open when seen after the suit (7ieC9Iman2M 12:12)', True),
+    (2800992, [72.8, -2.94, 202.81], -135.0, 'the way into the Livestock Containment',
+     'open when first seen (7ieC9Iman2M 13:18.5)', True),
+    (2800572, [163.46, -2.94, 293.41], -135.0, 'the way into Engineering',
+     'open when first seen (7ieC9Iman2M 15:14.5)', True),
+]
+SPACE_MADNESS_DOOR_BASIS = (
+    'A door on the way (%s): %s, position and rotation derived, bound by ActivePropId (%s), since the client keeps an unbound door '
+    'prop shut (issue 3747). %s Guess: the unit, Creature2 22494 "Shiphand Door - W1232": the mission\'s own row, 45811 '
+    '"Shiphand Door - W2149", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws '
+    'shut for every player')
+
+
+def space_madness_door_basis(prop, where, seen):
+    if prop >= 2 ** 32:
+        what = ("prop %d of the station's layout STR_Ship_ShipHand_Custom_005 (.1.dgn, placed by Map/ShiphandSpaceMadness as prop %d)"
+                % (prop >> 32, prop & 0xFFFFFFFF))
+        rule = '(prop << 32) | placement'
+    else:
+        what, rule = "Map/ShiphandSpaceMadness's prop %d" % prop, "a map prop's own id"
+    return SPACE_MADNESS_DOOR_BASIS % (where, what, rule, 'Recordings of retail: %s.' % seen)
+
 
 WORLDS = {
     3404: ('Map/ShiphandHungerFromtheVoid', 'evil-from-the-ether'),
     1232: ('Map/ShiphandInfestation', 'infestation'),
     1627: ('Map/ShiphandRageLogic', 'rage-logic'),
     2183: ('Map/ShiphandGauntlet', 'the-gauntlet'),
+    2149: ('Map/ShiphandSpaceMadness', 'space-madness'),
 }
 
 
@@ -236,7 +292,8 @@ def main():
     named = {3404: set(EFTE_BINDINGS.values()),
              1232: {p for p, _, _ in INFESTATION_DOORS},
              1627: {p for p, _, _ in RAGE_LOGIC_DOORS},
-             2183: {p for p, _, _ in GAUNTLET_AIRLOCK_DOORS + GAUNTLET_GATES}}
+             2183: {p for p, _, _ in GAUNTLET_AIRLOCK_DOORS + GAUNTLET_GATES},
+             2149: {d[0] for d in SPACE_MADNESS_DOORS}}
     for world, (map_path, slug) in sorted(WORLDS.items()):
         props = door_props(args.index, map_path)
         doc = json.load(open(os.path.join(ROOT, 'apps/bezgelor_data/priv/data/instances/%s.json' % slug)))
