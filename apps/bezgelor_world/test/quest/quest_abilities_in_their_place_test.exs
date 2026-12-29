@@ -12,10 +12,14 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{Abilities, Info, MemoryStore, QuestLog, StepForms}
   alias BezgelorWorld.Spell.CastGroups
+  alias BezgelorWorld.Zone.InstanceSupervisor
+  alias BezgelorWorld.ZoneMapFixture
 
   @at {2783.8, -986.4, -1663.6}
   @exile 167
   @dominion 166
+  # QuestTestIsland: a small real world with no creature spawns.
+  @island 625
 
   # {quest, progress, ability, {a creature it burns, its faction}, side, an area of the quest's zone, the zone}
   @flames [
@@ -43,7 +47,7 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
     for {_quest, _progress, spell, _creature, _side, area, zone} <- @flames do
       assert Abilities.fires_in?(spell, zone)
       assert Abilities.fires_in?(spell, area)
-      # Thayd, Southern Grimvault, all of Celestion, and ground no map knows.
+      # Thayd, Southern Grimvault, all of Celestion, and nobody knows where.
       for other <- [122, 2067, 248, nil],
           do: refute(Abilities.fires_in?(spell, other), "#{spell} in #{inspect(other)}")
     end
@@ -77,6 +81,27 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
     end
   end
 
+  test "on ground the map has no area for, the zone the player came from counts" do
+    a_map_with_a_gap()
+
+    for {quest, progress, spell, creature, side, area, _zone} <- @flames do
+      hit = stand(quest, progress, side, [creature], [world_zone_id: area], world_id: @island)
+      assert ZoneMap.zone_at(@island, @at) == :none
+      [target] = hit.units
+      press(hit, spell, target)
+      assert eventually(fn -> health(hit, target) < 100_000 end, 8_000), "#{spell}"
+      InstanceSupervisor.stop_instance(@island, 1)
+
+      hit = stand(quest, progress, side, [creature], [world_zone_id: 122], world_id: @island)
+      [target] = hit.units
+      press(hit, spell, target)
+      assert refused?()
+      collect_packets_for(5_000)
+      assert health(hit, target) == 100_000, "#{spell}"
+      InstanceSupervisor.stop_instance(@island, 1)
+    end
+  end
+
   test "the club and the device have the client's cast groups" do
     for {_quest, _progress, spell, group, unit, _side} <- @aimed do
       assert CastGroups.groups()[spell] == group
@@ -102,8 +127,24 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
     end
   end
 
+  # The map of the island has one area, far from `@at`, and nothing anywhere else.
+  defp a_map_with_a_gap do
+    dir = Path.join(System.tmp_dir!(), "gap_#{System.unique_integer([:positive])}")
+    ZoneMapFixture.write(dir, "QuestTestIsland", %{{64, 64} => %{0 => 29}})
+    previous = Application.get_env(:bezgelor_data, :terrain_dir)
+    Application.put_env(:bezgelor_data, :terrain_dir, dir)
+
+    on_exit(fn ->
+      if previous,
+        do: Application.put_env(:bezgelor_data, :terrain_dir, previous),
+        else: Application.delete_env(:bezgelor_data, :terrain_dir)
+
+      File.rm_rf!(dir)
+    end)
+  end
+
   # A zone with `creatures` (`{creature, faction}`, 100,000 health) 2 m in front of a player (who faces -Z) on `quest`.
-  defp stand(quest, progress, side, creatures, character) do
+  defp stand(quest, progress, side, creatures, character, zone \\ []) do
     {:ok, info} = Info.get(quest)
     assert length(info.objectives) == length(progress)
     id = 74_900_000 + System.unique_integer([:positive])
@@ -118,7 +159,7 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
       reset: nil
     })
 
-    {world, 1} = zone = start_zone(scripts: [])
+    {world, 1} = zone = start_zone([scripts: []] ++ zone)
     {x, y, z} = @at
 
     units =

@@ -483,7 +483,7 @@ defmodule BezgelorWorld.Quest.Abilities do
     do: Enum.any?(wanted(log), fn {spell, _} -> spell == spell4_id end)
 
   @doc """
-  Whether quest spell `spell4_id` can be cast in `area` (a WorldZone, nil where none is known): one of `@fires_in` only in its
+  Whether quest spell `spell4_id` can be cast in `area` (the player's WorldZone, nil when no zone is known of them): one of `@fires_in` only in its
   quest's zone, every other one anywhere this module knows of.
   """
   @spec fires_in?(non_neg_integer(), non_neg_integer() | nil) :: boolean()
