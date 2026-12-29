@@ -1470,7 +1470,7 @@ Within each area the most gameplay-relevant entries come first.
   up to the cap (19 spells, among them Build Snowlopp 30858 and Wrathbone's
   Instability 76777): the client multiplies the unit's size when a cast lands
   (0x1405d8c60) and divides it when that cast is removed (0x1405d8a50), so a
-  replaced cast would take its change of size away. Other same-spell reapplications replace
+  replaced cast would take its change of size away. So does each cast of the stacking damage over time below. Other same-spell reapplications replace
   the earlier application, carrying one more stack up to stackCap. A cast
   competing for a full group's slot replaces the lowest stackPriority (oldest
   first) or is refused when everything there outranks it. Basis: how the tables use the
@@ -1530,6 +1530,23 @@ Within each area the most gameplay-relevant entries come first.
   property modifier. Savage Strike's short speed buff has no per-stack amount in its tooltip and stays at one. Try and
   Hurt Me's periodic builder honors prerequisite 38897. It adds a stack from 30 through 70 Volatility inclusive or while
   either suit aura is active. This gate applies only to new applications and does not remove stacks already earned.
+- **Stacking damage over time ticks once for each cast** (2026-12-28, GitHub #1471). Each cast of Telekinetic Storm (stack
+  group 1445), Tier 8 Devastator Probes (2088), Tier 8 Unsteady Miasma (2430), Tier 8 Mortar Strike (1775), the
+  Warrior's Brawler runes (2180) and the Spores of Stormtalon's Lair (697) is an application of its own, up to the cap,
+  with its own ticks of the size of one. A new cast replaced the old one before, so the damage stayed that of one.
+  Basis: WildStar Logs. Two storms, or two Miasmas, on one foe give two series of ticks, each a second apart, and the
+  median tick is as large beside another series as alone (Miasma 1.74 and 1.74 of Assault Power, 32 and 24 ticks). For
+  Mortar Strike and Brawler the tooltips say that they stack (texts 489189 and Spell4 82725's); the logs hold no two at once.
+  When the row has a durationTime of its own (Devastator Probes, Spores, Mortar Strike, Brawler) a new cast also gives
+  the caster's earlier ones its end, and each keeps the moments of its ticks: in the logs a first stack of Devastator
+  Probes ticked 14 times over 26 s. The client is told with ServerSpellUpdateEffectDuration. A field's aura (Telekinetic Storm 7 s,
+  Miasma 3 s) ends with its own field. At the cap the oldest goes.
+  Ours: only these groups. 72358 (Static Paroxysm, cap 100), which also has a modifier that counts its stacks, keeps one
+  series in the same logs, so a tick and a cap alone do not decide it; other creature spells stay as they were.
+  Miasma's Weaken counts once for two fields of one Engineer, because no source says that it doubles.
+  Not done: the logs show Devastator Probes' first tick as the probes land, ours comes one tick later (as many ticks).
+  Where: `spell/auras.ex` `@separate_tick_groups`, `extend_earlier/4`, `personal_mods/1`. Status: retail logs (1445, 2088,
+  2430, 697), client text (1775, 2180), designed (the choice of groups, the Weaken), not checked in a client.
 - **Invigorate's tick gives its Suit Power for each stack** (2026-12-25, GitHub #2911). Tier 8 Whiplash
   (59941) casts 70831 on its Stalker, whose periodic VitalModifier row 181092 gives 1 Suit Power every
   second for 5 s. Text 574709 says "per stack" and stack group 1537 has a cap of 2, so a tick gives 1 with

@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Spell.Auras do
     * Other groups: the applications on a unit of spells in the group are
       counted per caster (stackTypeEnum 0 and 2) or across casters (1 and 3);
       upgraded Bolster also counts per caster, as its cast gate does, and
-      keeps its applications on separate timers. Other spells replace an
+      keeps its applications on separate timers, as stacking damage over time does
+      (`@separate_tick_groups`). Other spells replace an
       earlier application of the same spell and, with a cap above 1, carry
       one more stack, or as many as the new one brings (`:stacks`, a Proxy
       row's dataBits09), up to the cap; the client shows the count
@@ -51,12 +52,14 @@ defmodule BezgelorWorld.Spell.Auras do
   What changed: an aura `{:added, aura}`, `{:removed, aura, reason}` (reason
   `:expired`, `:replaced`, `:dispelled`, `:removed`, `:cancelled`,
   `:consumed`, `:persistence`, `:death`), `{:stacks, aura, count}` (the stack
-  count of the application `aura` belongs to) or `{:refused, aura}`.
+  count of the application `aura` belongs to), `{:extended, aura, ms}` (it now lasts `ms` from here) or
+  `{:refused, aura}`.
   """
   @type event ::
           {:added, aura()}
           | {:removed, aura(), atom()}
           | {:stacks, aura(), pos_integer()}
+          | {:extended, aura(), pos_integer()}
           | {:refused, aura()}
 
   @ungrouped_types [4, 5]
@@ -71,6 +74,13 @@ defmodule BezgelorWorld.Spell.Auras do
   # 1267, cap 1, with the wave spells' counter 60067): its condition, prerequisite 40089, asks for the Medic's own
   # mark, so two Medics' overlapping fields must not take each other's off with every pulse.
   @per_caster_spells [77_045]
+  # Stack groups whose spells deal damage over time and stack: each cast stays an application of its own, up to the
+  # cap, with its own ticks. Retail logs show one series of ticks for each cast, each tick of the size of one, never
+  # one series of larger ticks. Telekinetic Storm (1445), Tier 8 Devastator Probes (2088), Tier 8 Unsteady Miasma
+  # (2430) and the Spores of Stormtalon's Lair (697) are in the logs; the tooltips of Tier 8 Mortar Strike (1775) and
+  # the Warrior's Brawler runes (2180) say "Stacks N times". Not for every spell with a tick and a cap: Static
+  # Paroxysm (72358, group 1980), which also has a modifier that counts its stacks, keeps one series in the same logs.
+  @separate_tick_groups [697, 1_445, 1_775, 2_088, 2_180, 2_430]
   # Periodic auras whose first tick lands with them. Fatal Wounds' proxy 40935 (its row's delayTime
   # is 0): in a solo WildStar Logs report every application deals a tick at once, then one a second.
   # The fire shot of "Recommended Doses", Vera's 69369 (8062) and the Inquisitor's 69510 (7757, the same row): in a
@@ -208,11 +218,12 @@ defmodule BezgelorWorld.Spell.Auras do
   defp add_application(auras, aura, stack_count, rule, candidates) do
     # Every ranked Bolster cast takes its own slot, with its own tick and
     # expiry timers. Only the effects of that cast share the application.
-    # So does every cast of a stacking spell that only changes the size.
+    # So does every cast of a stacking spell that only changes the size, and of the stacking damage over time.
     {same, others} =
-      if rule.group == @bolster_stack_group or (rule.cap > 1 and size_only?(aura.spell4_id)),
-        do: {[], candidates},
-        else: Enum.split_with(candidates, &(&1.spell4_id == aura.spell4_id))
+      if rule.group == @bolster_stack_group or rule.group in @separate_tick_groups or
+           (rule.cap > 1 and size_only?(aura.spell4_id)),
+         do: {[], candidates},
+         else: Enum.split_with(candidates, &(&1.spell4_id == aura.spell4_id))
 
     # The stacks this cast brings: usually one, more when the Proxy row that cast it says so (Steadfast's 3).
     aura = %{aura | stacks: stack_count || min(aura.stacks, max(rule.cap, 1))}
@@ -242,13 +253,47 @@ defmodule BezgelorWorld.Spell.Auras do
 
         if priority(hd(victim)) <= rule.priority do
           {auras, removed} = drop(auras, victim, :replaced)
-          {Map.put(auras, aura.effect_unique_id, aura), removed ++ added}
+          {auras, extended} = extend_earlier(auras, others -- victim, aura, rule)
+          {Map.put(auras, aura.effect_unique_id, aura), removed ++ extended ++ added}
         else
           {auras, [{:refused, aura}]}
         end
 
       true ->
-        {Map.put(auras, aura.effect_unique_id, aura), added}
+        {auras, extended} = extend_earlier(auras, others, aura, rule)
+        {Map.put(auras, aura.effect_unique_id, aura), extended ++ added}
+    end
+  end
+
+  # A new stack of damage over time gives the caster's earlier ones its own time; each keeps the moments of its ticks.
+  # In the retail logs a stack of Devastator Probes that would end at 14 s ticks on until 14 s after the next one
+  # landed. A field's aura (no durationTime of its own: Telekinetic Storm, Unsteady Miasma) ends with its field.
+  defp extend_earlier(auras, earlier, %{expires_at: until} = aura, %{group: group})
+       when group in @separate_tick_groups and is_integer(until) do
+    if own_duration?(aura.effect_id) do
+      earlier
+      |> Enum.filter(
+        &(&1.spell4_id == aura.spell4_id and &1.caster_guid == aura.caster_guid and
+            is_integer(&1.expires_at) and
+            &1.expires_at < until)
+      )
+      |> Enum.reduce({auras, []}, fn old, {auras, events} ->
+        old = %{old | expires_at: until}
+
+        {Map.put(auras, old.effect_unique_id, old),
+         events ++ [{:extended, old, until - aura.applied_at}]}
+      end)
+    else
+      {auras, []}
+    end
+  end
+
+  defp extend_earlier(auras, _earlier, _aura, _rule), do: {auras, []}
+
+  defp own_duration?(effect_id) do
+    case Store.get(:spell4_effects, effect_id) do
+      {:ok, row} -> (Map.get(row, :durationTime) || 0) > 0
+      :error -> false
     end
   end
 
@@ -539,11 +584,12 @@ defmodule BezgelorWorld.Spell.Auras do
   @doc """
   The PersonalDmgHealMod auras on a unit, with their owner and expiry.
   Each scales damage or healing between the unit and the aura's caster. The multiplier of
-  a `stacking` one is that of all its stacks: each adds the row's change to 1.0.
+  a `stacking` one is that of all its stacks: each adds the row's change to 1.0. Two casts of a caster's spell that
+  stay apart (`@separate_tick_groups`: Unsteady Miasma's Weaken) count once: no source says that it doubles.
   """
   @spec personal_mods(t()) :: [map()]
   def personal_mods(auras) do
-    for aura <- Map.values(auras),
+    for aura <- auras |> Map.values() |> newest_personal_mods(),
         %{} = mod <- [Map.get(aura, :personal_mod)],
         do:
           mod
@@ -552,6 +598,21 @@ defmodule BezgelorWorld.Spell.Auras do
             caster: Map.get(aura, :caster_guid),
             expires_at: Map.get(aura, :expires_at)
           })
+  end
+
+  defp newest_personal_mods(auras) do
+    {apart, rest} =
+      Enum.split_with(
+        auras,
+        &(Map.has_key?(&1, :personal_mod) and rule(&1.spell4_id).group in @separate_tick_groups)
+      )
+
+    newest =
+      apart
+      |> Enum.sort_by(&(Map.get(&1, :applied_at) || 0), :desc)
+      |> Enum.uniq_by(&{Map.get(&1, :effect_id), Map.get(&1, :caster_guid)})
+
+    newest ++ rest
   end
 
   defp stacked_multiplier(%{stacking: true, multiplier: m} = mod, stacks),

@@ -121,6 +121,10 @@ defmodule BezgelorWorld.Spell.AuraPackets do
         {:stacks, aura, count}, {acc, gone} ->
           {[stacks(guid, aura, count) | acc], gone}
 
+        # An earlier stack of damage over time that a new one gave its time (`Spell.Auras`).
+        {:extended, aura, ms}, {acc, gone} ->
+          {[update_effect_duration(guid, aura, ms) | acc], gone}
+
         _event, acc ->
           acc
       end)
