@@ -121,6 +121,8 @@ defmodule BezgelorWorld.Spell.BlindCastTest do
     refute InterruptArmor.stops?(@blind, %{teeth | caster_cc_conditions_id: 0})
     # (no row names the Interrupt here, and it stops the cast all the same)
     assert InterruptArmor.stops?(22, teeth) and InterruptArmor.stops?(nil, teeth)
+    # (nor does any name the Pushback, which stops none)
+    refute InterruptArmor.stops?(17, teeth) or InterruptArmor.stops?(17, siphon)
   end
 
   for {how, land} <- [{"lasting", :land}, {"instant", :land_instant}] do
