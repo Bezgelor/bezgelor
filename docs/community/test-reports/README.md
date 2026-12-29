@@ -63,7 +63,7 @@ python3 tools/day_one/publish_report.py tmp/day_one/warrior-fast.json
 | `levels` | `[{level, at_s}]`, seconds from the start of the run |
 | `worlds` | `[{world_id, at_s, level}]` worlds entered |
 | `quests` | `[{id, title, level, state, accepted_at_s, completed_at_s, duration_s}]` (`state`: the last event: `offered`, `accepted`, `achieved`, `completed`) |
-| `blockers` | `[{kind, count, quest, quest_title, objective, level, world, at_s, cause, detail, issue}]`: each point where progress stopped, with its GitHub issue on jrimmer/bezgelor when one is filed |
+| `blockers` | `[{kind, count, quest, quest_title, objective, level, world, at_s, cause, detail, issue}]`: each point where progress stopped, with its GitHub issue on Bezgelor/bezgelor when one is filed |
 | `counters` | kills, deaths, casts, loot, activations, teleports, ... |
 | `notes` | the run's decisions and context |
 | `command` | the command that reproduces the run |

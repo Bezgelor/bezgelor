@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Shiphand.LeftBehindTest do
 
   alias BezgelorWorld.HoloCrypt
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Scripts.{DeepSpaceExploration, RageLogic, Shiphand, TheGauntlet}
+  alias BezgelorWorld.Scripts.{DeepSpaceExploration, RageLogic, RageLogicSpeeders, Shiphand, TheGauntlet}
 
   # Longer than the wait before a player is taken along (2 s).
   @no_move_ms 3_500
@@ -97,7 +97,7 @@ defmodule BezgelorWorld.Shiphand.LeftBehindTest do
   end
 
   test "Rage Logic: a player who wakes on the Positron is taken to the asteroid" do
-    zone = shiphand_zone(RageLogic, RageLogic.Event, 214)
+    zone = rage_logic()
     player = enter_sturdy(zone, connection(), position: start_of(1627), id: 7_701)
     assert eventually(fn -> event(zone, 213) end, 3_000)
     refute_receive {:teleport_to, _}, @no_move_ms
@@ -109,9 +109,20 @@ defmodule BezgelorWorld.Shiphand.LeftBehindTest do
     assert script_errors(zone) == []
   end
 
+  # (the speeders' script starts the assault, event 214, and lands the group)
+  defp rage_logic do
+    start_zone(
+      scripts: [
+        {:map, :all, RageLogic, nil},
+        {:map, :all, RageLogicSpeeders, nil},
+        {:public_event, [214], RageLogic.Event, nil}
+      ]
+    )
+  end
+
   # Rage Logic with its one player at 24756, on the asteroid.
   defp asteroid do
-    zone = shiphand_zone(RageLogic, RageLogic.Event, 214)
+    zone = rage_logic()
     player = enter_sturdy(zone, connection(), position: start_of(1627), id: 7_701)
     assert eventually(fn -> event(zone, 213) end, 3_000)
     advance(zone, 213, 781)
@@ -121,18 +132,18 @@ defmodule BezgelorWorld.Shiphand.LeftBehindTest do
     {zone, player}
   end
 
-  # The factory's teleporter (24994) is 188 m from Axiom's room (49650), and no way leads there on foot.
+  # The factory's teleporter (24994) is 460 m from the corridor to Axiom's room (24962), and no way leads there on foot.
   test "Rage Logic: a player who was offline when the group went to Axiom's room is taken there" do
     {zone, player} = asteroid()
-    assert Context.distance(wl(24_994), wl(49_650)) < 300.0
+    assert Context.distance(wl(24_994), wl(24_962)) < 500.0
 
     assert {:ok, _entity, _spells} = Instance.transfer_out(zone, player, false)
     in_phase(zone, 214, 3)
     enter_sturdy(zone, connection(), position: wl(24_994), id: 7_701)
-    near?(await_teleport(10_000), 49_650)
+    near?(await_teleport(10_000), 24_962)
 
     # Once there, they stay.
-    again(zone, player, wl(49_650))
+    again(zone, player, wl(24_962))
     refute_receive {:teleport_to, _}, @no_move_ms
     assert script_errors(zone) == []
   end
@@ -147,7 +158,7 @@ defmodule BezgelorWorld.Shiphand.LeftBehindTest do
 
     # (what Wake Here and another player's resurrection do: alive again in place)
     assert {:ok, :revived} = Instance.death_admin(zone, player, :revive)
-    near?(await_teleport(10_000), 49_650)
+    near?(await_teleport(10_000), 24_962)
     assert script_errors(zone) == []
   end
 

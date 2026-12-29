@@ -237,6 +237,25 @@
    "derived": "the project placed a test character at the intended landing spot in Greenbough Glen (zone 1558) on a test server on 2026-11-30; the position and yaw are that character's saved position after logout. It replaces the quest's receiver WorldLocation 23560 (Glenview's Bulwark, zone 1569), 158 m away in another zone. A designed value: no retail capture or table gives the landing spot."
   },
   {
+   "creature": 32269,
+   "quest": null,
+   "note": "no quest gate: the client offers the portal (prerequisiteIdAnimState 11752, OR) to a player who has beaten the Firestorm Tank (achievement 1724) or is on The Path to Celestion 6844, so also to one who beat the tank and never took 6844 or dropped it; the way back (37049) keeps its quest, because a player with neither would find no portal to leave the Grove by",
+   "label": "Everstar Grove, the way out for anyone: the Portal to Celestion (a player on The Path to Celestion 6844 is moved by the entry above)",
+   "to": {
+    "world_id": 51,
+    "zone_id": 1558,
+    "position": [
+     883.349,
+     -908.834,
+     -3116.26
+    ],
+    "yaw": -177.2
+   },
+   "provenance": "guess",
+   "basis": "the landing of the quest's entry above, the same portal: chosen by the project, a designed value with no retail source: guess",
+   "derived": "the same place as the entry of The Path to Celestion 6844 above"
+  },
+  {
    "creature": 37049,
    "quest": 6844,
    "label": "The Path to Celestion, the way back: the Portal from Everstar Grove beside the Celestion arrival (world 51; its activation, Spell4 44214, is a yes/no whose effects are Activate and a RavelSignal only)",
@@ -668,10 +687,10 @@
    "quest": null,
    "label": "Thayd: the 'Lever' to the Exile War Room (Secret Ops Center) on Pilgrim's Promenade",
    "to": {
-    "world_location": 45985
+    "world_location": 46297
    },
    "provenance": "derived",
-   "derived": "WorldLocation2 45985, the client's exit marker of WorldZone 4368 (Secret Ops Center, under Thayd); the War Room's exit lever (Creature2 62159, 'Lever - Thayd - Exile War Room exit') stands 0.5 m from it. The lever's activate spell is 'Thayd - Teleport to Exile War Room - CSI' (Spell4 71917), which has an Activate effect only, so nothing in the client data moves the player. No quest gate."
+   "derived": "WorldLocation2 46297 (no table uses it), in the middle of the platform of the Secret Ops Center (WorldZone 4368, under Thayd), facing the room. Not 45985, the zone's exit marker, which QuestDirectionEntry 3762 names for the way out: it lies in the housing of the War Room's exit lever (Creature2 62159, 'Lever - Thayd - Exile War Room exit'). The lever's activate spell is 'Thayd - Teleport to Exile War Room - CSI' (Spell4 71917), which has an Activate effect only, so nothing in the client data moves the player. No quest gate."
   },
   {
    "creature": 62159,
@@ -936,10 +955,10 @@
    "quest": 9122,
    "label": "Psychic Rescue in Progress (9122): the Psionic Portal out of the Mind of the Globellum, back to the Uncanny Advance",
    "to": {
-    "world_location": 42126
+    "world_location": 42125
    },
    "provenance": "derived",
-   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42126 is the Exile step's own marker (16579, EnterArea 7021) beside the Exile dynamo (60193, 5.3 m), so arriving credits it."
+   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42125 is the client's marker 3.2 m from the Exile step's own marker (16579, EnterArea 7021) WorldLocation2 42126, which stands in a nook between a couch and a wall panel with no way out on foot (measured on the client's floors and walls); the step counts there, since an EnterArea counts from its marker within 15 m. WorldLocation2 42125 lies on open floor beside the Exile dynamo (60193), so arriving credits it."
   },
   {
    "creature": 52961,
@@ -1523,11 +1542,11 @@
    "quest": null,
    "label": "Explorer door 20: Hatch - Whitevale - T2 - m884 - Explorer Door - Deadrock Prison - Micro Exit",
    "to": {
-    "world_location": 32391
+    "world_location": 16773
    },
    "provenance": "derived",
    "rule": "explorer_door",
-   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 22 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 32391, 4.0 m from the surface entrance Creature2 23183. No quest gate.",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 22 lands on WorldLocation2 16773, 9.1 m from the surface entrance Creature2 23183: the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 32391 lies on a shut door prop with no way on foot, so the landing is the nearby open ground marker, 5.6 m away. No quest gate.",
    "generated": true
   },
   {

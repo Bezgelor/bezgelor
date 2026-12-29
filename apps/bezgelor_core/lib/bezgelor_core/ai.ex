@@ -188,6 +188,10 @@ defmodule BezgelorCore.AI do
   # Threat the unit that starts a fight has at least (an aggro with no blow struck yet).
   @opening_threat 100
 
+  @doc "The threat of a target that did nothing yet but be there (`enter_combat/2`)."
+  @spec opening_threat() :: pos_integer()
+  def opening_threat, do: @opening_threat
+
   @doc """
   Enter combat with a target. The target has at least #{@opening_threat} threat;
   threat it already has (the hit that pulled the creature, added just before)
@@ -205,7 +209,8 @@ defmodule BezgelorCore.AI do
       ai
       | state: :combat,
         target_guid: target_guid,
-        combat_start_time: now,
+        # One already fighting is still in the same fight: a follow-up it has on its way belongs to that.
+        combat_start_time: (ai.state == :combat && ai.combat_start_time) || now,
         threat_table:
           Map.update(ai.threat_table, target_guid, @opening_threat, &max(&1, @opening_threat)),
         combat_participants: MapSet.put(ai.combat_participants, target_guid)
