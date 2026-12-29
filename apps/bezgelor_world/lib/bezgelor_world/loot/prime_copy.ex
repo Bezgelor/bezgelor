@@ -7,9 +7,14 @@ defmodule BezgelorWorld.Loot.PrimeCopy do
 
   alias BezgelorData.ScaledItems
 
+  # The chance of Eldan Prime, the purple quality (5).
+  @eldan_chance 0.25
+  @eldan_prime 5
+
   # TEMPORARY, until the Prime system is fully released: nobody gets more than the base level, so the Prime level an
   # instance was entered at changes nothing here and the copy's Prime tier stays 0.
-  # For now there is no upgrade at all.
+  # For now, at every Prime level, a copy has ONE chance of Eldan Prime, which adds no item level, and none of Ancient
+  # Eldan Prime.
   #
   # The full rule, to be turned on with the Prime system:
   #
@@ -22,7 +27,11 @@ defmodule BezgelorWorld.Loot.PrimeCopy do
   #   so n in a row have a chance of 0.25^n. They stop at the highest item level (170 in patch 1.7.4).
   # - The quality goes by the number of upgrades: none is Prime (the item's own, blue), 1 or 2 Eldan Prime (purple, 5),
   #   3 or more Ancient Eldan Prime (orange, 6). GameFormula 2382 (25, 1, 5, 3, 3) may hold these numbers.
-  @doc "The stored fields of a copy of `item_id` at the instance's base level."
-  @spec attrs(pos_integer(), pos_integer()) :: {:ok, ScaledItems.saved()} | {:error, atom()}
-  def attrs(item_id, base), do: ScaledItems.at_level(item_id, base)
+  @doc "The stored fields of a copy of `item_id` at the instance's base level: a quarter of the copies are Eldan Prime."
+  @spec attrs(pos_integer(), pos_integer(), (-> float())) ::
+          {:ok, ScaledItems.saved()} | {:error, atom()}
+  def attrs(item_id, base, rand) do
+    quality = if rand.() < @eldan_chance, do: @eldan_prime
+    ScaledItems.at_level(item_id, base, quality)
+  end
 end

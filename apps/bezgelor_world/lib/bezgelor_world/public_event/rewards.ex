@@ -127,7 +127,7 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
     with :veteran <- Rules.difficulty_name(difficulty),
          [_ | _] = items <- ExpeditionLoot.items_for(world_id, looter),
          %{id: id} = Enum.at(items, trunc(rand.() * length(items))),
-         {:ok, attrs} <- PrimeCopy.attrs(id, @expedition_level) do
+         {:ok, attrs} <- PrimeCopy.attrs(id, @expedition_level, rand) do
       [{:item, id, 1, attrs}]
     else
       _ -> []

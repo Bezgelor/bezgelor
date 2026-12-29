@@ -5900,8 +5900,10 @@ table or NF data has drop rates) and **to tune**.
     numbers, which is a guess; players believed in the same 25%, and one who recorded 96 drops had at least one upgrade on 28 (29%). The
     patch notes give 125 at Prime 12 (1.7.3 Alfa, 13 September 2017) and 130 at 15 as the highest base level of an
     expedition, and 170 as the highest item level of all (1.7.4, 1 November 2017); 1.7.8 raised both and is left
-    out. For now the server has none of it: 65 at every Prime level, tier 0, no upgrade, so that nobody gets more than
-    the base level before the Prime system is released.
+    out. For now the server has none of it: 65 at every Prime level, tier 0, so that nobody gets more than the base
+    level before the Prime system is released.
+  - *A quarter of the copies are Eldan Prime* (purple, quality 5) at every Prime level, for now with one roll only, no
+    item level more, and never orange. A purple copy starts with 3 rune slots, a blue one with 2, and sells for more.
   - *The medal.* Bronze, silver and gold all give one item, and do not change it. In a recording of a Prime run of The
     Gauntlet (https://youtu.be/dTLN62CGe5c?t=874) the item comes from the medal reward only; that is one run, so that
     every medal gives one is our choice.
@@ -5913,7 +5915,7 @@ table or NF data has drop rates) and **to tune**.
     kind of gear are read from the gear pool above, whose items carry the proficiency.
 
   Where: `BezgelorData.ExpeditionLoot`, `Loot.PrimeCopy`, `PublicEvent.Rewards.expedition_item/6`. Status: reference (the
-  accessories, 65), derived (the item sources), designed (every medal, equal chances, 65 at every Prime level).
+  accessories, 65), derived (the item sources), designed (every medal, equal chances, 65 at every Prime level, the 25%).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many
