@@ -139,7 +139,7 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
            zone: zone,
            id: id
          } do
-      ten_times_as_fast()
+      times_as_fast(10)
       guid = beside_it(zone, id, [0, 0, 0, 0])
       {packets, _state} = zone |> ride(guid) |> fly()
 
@@ -164,7 +164,8 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
     end
 
     test "a group goes out at its own node of the route", %{zone: zone, id: id} do
-      ten_times_as_fast()
+      # Four times only: the 2.5 s below are 0.6 s of the clock then, enough for a busy machine.
+      times_as_fast(4)
       guid = beside_it(zone, id, [0, 0, 0, 0])
       state = ride(zone, guid)
       # Seconds of the ride the counts came at in the recordings, those with no press.
@@ -173,7 +174,7 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
       fly_to_end(state)
 
       times =
-        for n <- 1..14, do: Enum.find_value(counts, fn {ms, count} -> count >= n && ms / 100 end)
+        for n <- 1..14, do: Enum.find_value(counts, fn {ms, count} -> count >= n && ms * 4 / 1000 end)
 
       for {time, recorded} <- Enum.zip(times, seen),
           do:
@@ -181,7 +182,8 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
     end
 
     test "Repair counts one while the vehicle overheats, and ends it", %{zone: zone, id: id} do
-      ten_times_as_fast()
+      # Four times only: it overheats again 12.6 s of the ride later, 3 s of the clock then.
+      times_as_fast(4)
       guid = beside_it(zone, id, [0, 0, 0, 0])
       state = ride(zone, guid)
 
@@ -209,7 +211,7 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
       zone: zone,
       id: id
     } do
-      ten_times_as_fast()
+      times_as_fast(10)
       guid = beside_it(zone, id, [1, 13, 0, 0])
       {_, state} = zone |> ride(guid) |> fly_until(fn _ -> quest_state(id) == 2 end)
       assert objectives(id) == [1, 18, 3, 20]
@@ -223,7 +225,7 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
   describe "a saved quest" do
     test "a player who logs out on the way is at Point Firestorm, and rides again for what is left",
          %{zone: zone, id: id} do
-      ten_times_as_fast()
+      times_as_fast(10)
       guid = beside_it(zone, id, [0, 0, 0, 0])
       {_, state} = zone |> ride(guid) |> fly_until(fn _ -> length(put_out(id)) == 8 end)
       state = TaxiFlight.land(state)
@@ -274,9 +276,9 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
 
   # -- helpers
 
-  defp ten_times_as_fast do
+  defp times_as_fast(times) do
     old = Application.get_env(:bezgelor_world, :vehicle_route_speed)
-    Application.put_env(:bezgelor_world, :vehicle_route_speed, 197.0)
+    Application.put_env(:bezgelor_world, :vehicle_route_speed, 19.7 * times)
 
     on_exit(fn ->
       if old,
@@ -376,8 +378,9 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
   end
 
   # What `count` gives along the ride: `[{ms since it began, count}]`.
+  # The milliseconds are those since the flight began, by its own clock.
   defp fly_and_note(state, count) do
-    began = System.monotonic_time(:millisecond)
+    began = state.session_data.taxi_flight.leg_started
     {:ok, notes} = Agent.start_link(fn -> [] end)
 
     {_, state} =
