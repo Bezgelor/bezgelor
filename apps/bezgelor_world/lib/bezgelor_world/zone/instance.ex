@@ -15003,16 +15003,7 @@ defmodule BezgelorWorld.Zone.Instance do
       }
     else
       :later ->
-        state = thaw_started(state, guid, unit_id)
-
-        with %{} = info <- Map.get(state.player_info, guid),
-             false <- MapSet.member?(Map.get(info, :thaw_pending, MapSet.new()), unit_id) do
-          Process.send_after(self(), {:done_look_over, guid, unit_id}, @done_look_ms)
-          pending = info |> Map.get(:thaw_pending, MapSet.new()) |> MapSet.put(unit_id)
-          put_in(state.player_info[guid], Map.put(info, :thaw_pending, pending))
-        else
-          _ -> state
-        end
+        state |> thaw_started(guid, unit_id) |> done_look_later(guid, unit_id, @done_look_ms)
 
       # Its own cast plays out first; the unit goes from the player's view as it ends.
       {:casting, ms} ->
@@ -15030,6 +15021,61 @@ defmodule BezgelorWorld.Zone.Instance do
       _ ->
         state
     end
+  end
+
+  # The unit goes from the player's view in `ms`, if it is still spent then (`{:done_look_over, ...}`).
+  defp done_look_later(state, guid, unit_id, ms) do
+    with %{} = info <- Map.get(state.player_info, guid),
+         false <- MapSet.member?(Map.get(info, :thaw_pending, MapSet.new()), unit_id) do
+      Process.send_after(self(), {:done_look_over, guid, unit_id}, ms)
+      pending = info |> Map.get(:thaw_pending, MapSet.new()) |> MapSet.put(unit_id)
+      put_in(state.player_info[guid], Map.put(info, :thaw_pending, pending))
+    else
+      _ -> state
+    end
+  end
+
+  # A spent unit that dies of its use (`{:spent, player, who, :dies}`), for that player's connection alone as a thawed
+  # animal runs for one alone (`thaw_started/4`). Its body stays as long as any other's; once out of range it is kept
+  # out, as the living unit it is for the zone would come back.
+  defp spent_unit_dies(state, guid, unit_id) do
+    with %{connection: connection} <- Map.get(state.player_info, guid),
+         %{} = creature <- Creatures.get(state.zone_creatures, unit_id, now()),
+         creature_id when is_integer(creature_id) <- creature_id_of(creature),
+         true <- unit_done?(state, guid, unit_id, creature_id) do
+      state = thaw_started(state, guid, unit_id, false)
+
+      for {opcode, data} <- Creatures.death_packets(unit_id),
+          do: Connection.send_packet(connection, opcode, data)
+
+      send(connection, {:hide_creature_later, unit_id})
+      done_look_later(state, guid, unit_id, Creatures.body_ms(creature))
+    else
+      _ -> state
+    end
+  end
+
+  # A frozen animal thaws for everybody (`{:thaw, who}`: it is about to fight). Who had thawed it before, and for whom it
+  # was gone, ran or lay dead, is sent it anew: a foe they do not see would attack them.
+  defp thaw_for_all(state, unit_id) do
+    state = %{state | zone_creatures: Creatures.thaw(state.zone_creatures, unit_id)}
+
+    Enum.reduce(state.player_info, state, fn {guid, info}, state ->
+      if MapSet.member?(Map.get(info, :thaw_pending, MapSet.new()), unit_id) do
+        hide_from_view(info.connection, unit_id)
+
+        state
+        |> clear_thaw(guid, unit_id)
+        |> update_player_info(guid, fn info ->
+          Map.update(info, :hidden_units, MapSet.new([unit_id]), &MapSet.put(&1, unit_id))
+        end)
+        |> refresh_hidden(guid)
+      else
+        if MapSet.member?(Map.get(info, :hidden_units, MapSet.new()), unit_id),
+          do: refresh_hidden(state, guid),
+          else: state
+      end
+    end)
   end
 
   # The thaw is over: the animal may be thawed again on its next life.
@@ -15051,8 +15097,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # A frozen animal the player has just thawed (`hide_spent_unit/4`'s :later): for that player's
   # connection alone the ice ends and the animal runs off on the terrain (Zone.Thaw); the zone
   # state of the creature is not touched, so for everybody else it stays frozen where it is. Once
-  # only, however many times it is cast on within the 2 s.
-  defp thaw_started(state, guid, unit_id) do
+  # only, however many times it is cast on within the 2 s. (`runs?`: false for one that dies of it.)
+  defp thaw_started(state, guid, unit_id, runs? \\ true) do
     with %{connection: connection} = info <- Map.get(state.player_info, guid),
          false <- MapSet.member?(Map.get(info, :thawed_units, MapSet.new()), unit_id),
          %Entity{} = entity <- Map.get(state.entities, guid),
@@ -15060,11 +15106,10 @@ defmodule BezgelorWorld.Zone.Instance do
          {_spell4_id, _effect_id} <- StandingSpells.of(creature_id),
          %{entity: %{position: from}} = creature <-
            Creatures.get(state.zone_creatures, unit_id, now()) do
-      cast = StandingSpells.cast_id(unit_id)
-      {opcode, remove} = AuraPackets.buff_remove(unit_id, %{cast_id: cast})
+      {opcode, remove} = Creatures.thaw_packet(unit_id)
       Connection.send_packet(connection, opcode, remove)
 
-      if way = Thaw.way(state.zone_id, from, entity.position) do
+      if way = runs? && Thaw.way(state.zone_id, from, entity.position) do
         commands =
           BezgelorProtocol.CreatureMovement.path_commands(
             [from | way],
@@ -15319,6 +15364,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp used_unit_done?(state, guid, unit_id, creature_id) do
     with %{} = info <- Map.get(state.player_info, guid),
+         # An animal that thawed for everybody fights: it is in view of who used it too (`thaw_for_all/2`).
+         false <- Creatures.thawed?(state.zone_creatures, unit_id),
          {event_key, _period} = key <- unit_key(state, unit_id, creature_id) do
       counted = event_unit_objectives(state, guid, event_key)
 
@@ -15925,6 +15972,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp script_effect(state, {:unit_spent, player, unit_id}),
     do: hide_spent_unit(state, player, unit_id)
+
+  defp script_effect(state, {:unit_spent_dies, player, unit_id}),
+    do: spent_unit_dies(state, player, unit_id)
+
+  defp script_effect(state, {:thaw_unit, unit_id}), do: thaw_for_all(state, unit_id)
 
   defp script_effect(state, {:show_unit, player, unit_id}),
     do: show_unit_to(state, player, unit_id)

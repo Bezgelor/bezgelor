@@ -933,7 +933,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :creature_row,
     :max_shield,
     :shield,
-    :held_casts
+    :held_casts,
+    :thawed
   ]
   @view_entity_keys [
     :guid,
@@ -1778,7 +1779,8 @@ defmodule BezgelorWorld.Zone.Creatures do
               scurried: nil
             }
           )
-          |> Map.drop([:hit_at, :helped])
+          # (its standing spell is on it again: `thaw/2`)
+          |> Map.drop([:hit_at, :helped, :thawed])
           |> CreatureShield.reset()
           # A resting creature comes back standing and lies down (Zone.CreatureRest).
           |> CreatureRest.disturbed()
@@ -2542,6 +2544,37 @@ defmodule BezgelorWorld.Zone.Creatures do
         {cs, []}
     end
   end
+
+  @doc """
+  The spell the creature was created in (`BezgelorProtocol.StandingSpells`) ends for everybody, until its next life: a
+  frozen animal that attacks. For one player alone the zone ends it on their connection (`{:spent, player, unit}`).
+  """
+  @spec thaw(t(), non_neg_integer()) :: t()
+  def thaw(%__MODULE__{} = cs, guid) do
+    if thawed?(cs, guid) do
+      cs
+    else
+      broadcast_to_viewers(guid, thaw_packet(guid))
+      update(cs, guid, &Map.put(&1, :thawed, true))
+    end
+  end
+
+  @doc "Has `thaw/2` ended the unit's standing spell?"
+  @spec thawed?(t(), non_neg_integer()) :: boolean()
+  def thawed?(%__MODULE__{} = cs, guid), do: match?(%{thawed: true}, cs.creatures[guid])
+
+  @doc "The standing spell of unit `guid` ends on a client."
+  @spec thaw_packet(non_neg_integer()) :: {atom(), binary()}
+  def thaw_packet(guid),
+    do: BezgelorWorld.Spell.AuraPackets.buff_remove(guid, %{cast_id: BezgelorProtocol.StandingSpells.cast_id(guid)})
+
+  @doc "What a client is told of a unit's death."
+  @spec death_packets(non_neg_integer()) :: [{atom(), binary()}]
+  def death_packets(guid), do: [health_update(guid, 0), death_state(guid, true, 0)]
+
+  @doc "How long the body of a unit that dies of its use lies before the player who used it: as long as a corpse, by `life_ms/1`."
+  @spec body_ms(map()) :: non_neg_integer()
+  def body_ms(creature), do: creature |> life_ms() |> corpse_ms()
 
   # How long a corpse stays: 30 s, or half the respawn time if that's shorter.
   @corpse_ms 30_000

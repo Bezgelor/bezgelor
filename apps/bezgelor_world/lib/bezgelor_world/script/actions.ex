@@ -250,6 +250,11 @@ defmodule BezgelorWorld.Script.Actions do
       guardian smashed)
     * `{:spent, player, unit}` - the unit can go from the player's view, by the rule of a use: they used it, that use
       still counts and it has nothing left for them (a step done since then can have been the last)
+    * `{:spent, player, unit, :dies}` - as `{:spent, player, unit}`, for a unit that dies of its use: the player alone
+      sees it die, with no experience and no loot, and its body stays as long as any other's
+    * `{:thaw, who}` - the spell the units of `who` were created in (`BezgelorProtocol.StandingSpells`: the ice of a
+      frozen animal) ends for everybody until their next life, and who had used one up sees it again: for one that is
+      about to fight. For the player who used it alone, `{:spent, ...}` ends it
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)

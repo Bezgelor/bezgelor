@@ -631,6 +631,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       alive?: ai.state != :dead and (e.health || 0) > 0,
       in_combat?: ai.state == :combat,
       ai_state: ai.state,
+      # (the spell it was created in is over for everybody: `{:thaw, who}`)
+      thawed?: Map.get(c, :thawed) == true,
       target: Map.get(ai, :target_guid),
       # (the residence's plot whose plug it came with; nil for all others)
       plot: get_in(Map.get(c, :spawn_def) || %{}, [:housing, :plot]),
