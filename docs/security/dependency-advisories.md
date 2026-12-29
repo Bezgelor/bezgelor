@@ -33,7 +33,7 @@ In release 1.2.12, the lock lines of these three only.
 | Package | From | To | Advisories fixed |
 |---|---|---|---|
 | phoenix | 1.8.17 | 1.8.18 | EEF-CVE-2026-121807 (memory used to decode a socket message) |
-| phoenix_live_view | 1.1.33 | 1.1.36 | EEF-CVE-2026-126334 (a join that skips the `on_mount` hooks), -134907, -144442, -144882 |
+| phoenix_live_view | 1.1.33 | 1.1.36 | EEF-CVE-2026-126334 (a join that skips the `on_mount` hooks), -134907, -144442, -144882; CVE-2026-147458 |
 | plug | 1.20.4 | 1.20.5 | EEF-CVE-2026-130409 (memory used by nested parameter keys), -135639 |
 
 One default changes with phoenix 1.8.18: decoding one message on a page's socket may take 32 MB of
