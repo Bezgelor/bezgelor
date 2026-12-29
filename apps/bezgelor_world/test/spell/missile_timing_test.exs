@@ -270,6 +270,12 @@ defmodule BezgelorWorld.Spell.MissileTimingTest do
                599 + 150
     end
 
+    test "a flight lasts a minute at most; the slowest one waited for keeps its 40 s over the view range" do
+      slow = %{@missile | clientDelay: 0, castStage: 1, speedMps: 5}
+      assert Missile.impact_ms(slow, {0.0, 0.0, 0.0}, {0.0, 0.0, 200.0}) == 40_000
+      assert Missile.impact_ms(slow, {0.0, 0.0, 0.0}, {0.0, 0.0, 400.0}) == 60_000
+    end
+
     test "only rows of the timed types with flags 0x1, not periodic, of a spell with a missile" do
       spell4 = %{id: 32809}
       row = %{effectType: 8, flags: 1}

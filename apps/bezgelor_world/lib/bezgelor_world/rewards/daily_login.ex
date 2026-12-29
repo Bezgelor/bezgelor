@@ -101,7 +101,12 @@ defmodule BezgelorWorld.Rewards.DailyLogin do
   Emits `reward.daily_login` when a new day was counted.
   """
   @spec world_entry(integer(), integer() | nil, Date.t()) :: struct()
-  def world_entry(account_id, character_id \\ nil, today \\ Date.utc_today()) do
+  def world_entry(account_id, character_id \\ nil, today \\ Date.utc_today()),
+    do: account_id |> count(character_id, today) |> elem(1)
+
+  @doc "`world_entry/3`, with `:new_day` when it counted one (else `:same_day`)."
+  @spec count(integer(), integer() | nil, Date.t()) :: {:new_day | :same_day, struct()}
+  def count(account_id, character_id \\ nil, today \\ Date.utc_today()) do
     {kind, row} = DailyLogins.record(account_id, today)
 
     if kind == :new_day do
@@ -120,7 +125,7 @@ defmodule BezgelorWorld.Rewards.DailyLogin do
       })
     end
 
-    update(row)
+    {kind, update(row)}
   end
 
   @doc "The current ServerDailyLoginUpdate for an account."

@@ -508,6 +508,12 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
       assert length(crates) == 24
 
+      # Merchant Joka's 120 and Merchant Zaraak's 144 pieces of raid armor cost an imprint (`imprint_prices_test.exs`).
+      {armor, own} =
+        Enum.split_with(own, fn {creature, _item} -> creature in [70_002, 70_004] end)
+
+      assert Enum.frequencies_by(armor, &elem(&1, 0)) == %{70_002 => 120, 70_004 => 144}
+
       assert Enum.sort(own) == Enum.sort(for item <- @own_stock, do: {@vendor, item}),
              "window entries that differ from the shop's stock: #{inspect(own)}"
     end

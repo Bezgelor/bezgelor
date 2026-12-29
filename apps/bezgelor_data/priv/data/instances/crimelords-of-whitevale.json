@@ -28434,7 +28434,7 @@
    },
    "notes": "Intro boss at the Geargrinder headquarters (reference: archived Jabbithole Goonbot, Crimelords of Whitevale, Group Superior): Electric Shotgun (his auto-attack), Bustin' Kneecaps, Electrostatic Field and Burst.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/goonbot-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Electrostatic Field is a damage field around him that bursts a few seconds later (Burst: a subdue on normal, a stun on veteran): the group steps out of the circle (derived, Spell4 31059 -> 31060; the spells' telegraphs are circles of 8 m). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/goonbot-35 (health 202720, Drop 5 snapshot 20160627); http://web.archive.org/web/20160410/http://www.jabbithole.com/npcs/goonbot-35-veteran (health 398260, Drop 5 snapshot 20160410)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/goonbot-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Electrostatic Field is a damage field around him that bursts a few seconds later (Burst: a subdue on normal, a stun on veteran): the group steps out of the circle (derived, Spell4 31059 -> 31060; the spells' telegraphs are circles of 8 m). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/goonbot-35 (health 202720, Drop 5 snapshot 20160627); http://web.archive.org/web/20160410/http://www.jabbithole.com/npcs/goonbot-35-veteran (health 398260, Drop 5 snapshot 20160410)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -28473,7 +28473,7 @@
      "tuning": {
       "normal": {
        "health": 202720,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 398260
@@ -28521,7 +28521,7 @@
    },
    "notes": "Third Redmoon vengeance event, aboard the Void's Fury: Crush, Man the Harpoons (reference: archived Jabbithole Captain Onghr); tracking cleave, run-home stun, tether mines, veteran add waves ([WOA]).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/captain-onghr-198 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Crush is his 180 degree cleave (auto-attack); Man the Harpoons pulls everyone within 60 m and stuns for 3 s (derived, Spell4 30964). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/captain-onghr-198 (health 339080, Drop 5 snapshot 20200114); http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/captain-onghr-198-veteran (health 507260, Drop 5 snapshot 20200114)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/captain-onghr-198 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Crush is his 180 degree cleave (auto-attack); Man the Harpoons pulls everyone within 60 m and stuns for 3 s (derived, Spell4 30964). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/captain-onghr-198 (health 339080, Drop 5 snapshot 20200114); http://web.archive.org/web/20200114/http://www.jabbithole.com/npcs/captain-onghr-198-veteran (health 507260, Drop 5 snapshot 20200114)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -28558,7 +28558,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 41716 Detonate: 10 s cast, 5 m circle, technology damage) / reference ([WOA]) / guess (cadence); A mine is laid at a player and detonates 10 s later (a unit on the player casts it: a spell's telegraph stands at its caster); the group runs from it",
        "provenance": "guess"
@@ -28610,7 +28610,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "basis": "derived (Spell4 54589: 4 s cast, 6 s channel; description \"Void's Fury - Whitevale Adventure Veteran\") / guess (cadence, second phase); Veteran only (the spell is a Veteran row of the Void's Fury)",
@@ -28634,7 +28634,7 @@
      "tuning": {
       "normal": {
        "health": 339080,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 507260
@@ -28683,7 +28683,7 @@
    },
    "notes": "Redmoon finale at the clubhouse (reference: archived Jabbithole Cap'n Barugh, Group Superior, 257,920 / 422,760): Slice, Slash, Flame Sheath, Wildfire, Burning; trooper waves, a slow stunnable cross telegraph, the Blazing Sword chase; veteran chasing laser ([WOA]).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20220126/http://www.jabbithole.com/npcs/capn-barugh-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Flame Sheath is a 6 s channel around him that ignites everything it hits (Flaming Laceration stacks); Wildfire is the slow cross of squares (4.2 s cast) with a stun and the Burning damage over time (derived: Spell4 42069, 42079, 32475). The trooper waves at 75, 50 and 25% are ours; the Blazing Sword chase and the veteran laser are not built. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20220126/http://www.jabbithole.com/npcs/capn-barugh-35 (health 257920, Drop 5 snapshot 20220126); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/capn-barugh-35-veteran (health 422760, Drop 5 snapshot 20170902)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20220126/http://www.jabbithole.com/npcs/capn-barugh-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Flame Sheath is a 6 s channel around him that ignites everything it hits (Flaming Laceration stacks); Wildfire is the slow cross of squares (4.2 s cast) with a stun and the Burning damage over time (derived: Spell4 42069, 42079, 32475). The trooper waves at 75, 50 and 25% are ours; the Blazing Sword chase and the veteran laser are not built. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20220126/http://www.jabbithole.com/npcs/capn-barugh-35 (health 257920, Drop 5 snapshot 20220126); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/capn-barugh-35-veteran (health 422760, Drop 5 snapshot 20170902)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -28807,7 +28807,7 @@
      "tuning": {
       "normal": {
        "health": 257920,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 422760
@@ -28862,7 +28862,7 @@
    },
    "notes": "Darkspur finale of the vengeance line, in the Meatlocker (reference: archived Jabbithole Tragg, The Meatlocker, Group Superior, 266,270): Quick Shot, Lightning Dispersion, Flame Blast; with his four lieutenants (Creature2 45227-45230).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/tragg-197 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Flame Blast is a 5 s channel cone (15 m, 30 degrees) that can be interrupted (derived, Spell4 30959). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/tragg-197 (health 266270, Drop 4 snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/tragg-197 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Flame Blast is a 5 s channel cone (15 m, 30 degrees) that can be interrupted (derived, Spell4 30959). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/tragg-197 (health 266270, Drop 4 snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -28924,7 +28924,7 @@
      "tuning": {
       "normal": {
        "health": 266270,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 505913
@@ -28973,7 +28973,7 @@
    },
    "notes": "Protostar finale (reference: archived Jabbithole Overbot, Group Prime, 471,010 / 1,013,314): Electric Shot, Punch, Bash, Short Circuit, Electrostatic Field and Burst, Overload.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20220126/http://www.jabbithole.com/npcs/overbot-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Short Circuit is a 3 s cast and 3 s channel with a 15 m knockdown (a Moment of Opportunity window); Overload sends rings outwards and gives him a shield before Power Surge (derived: Spell4 30971, 30992, 30995). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20220126/http://www.jabbithole.com/npcs/overbot-35 (health 471010, Drop 5 snapshot 20220126); http://web.archive.org/web/20160413/http://www.jabbithole.com/npcs/overbot-35-veteran (health 1013314, Drop 5 snapshot 20160413)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20220126/http://www.jabbithole.com/npcs/overbot-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Short Circuit is a 3 s cast and 3 s channel with a 15 m knockdown (a Moment of Opportunity window); Overload sends rings outwards and gives him a shield before Power Surge (derived: Spell4 30971, 30992, 30995). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20220126/http://www.jabbithole.com/npcs/overbot-35 (health 471010, Drop 5 snapshot 20220126); http://web.archive.org/web/20160413/http://www.jabbithole.com/npcs/overbot-35-veteran (health 1013314, Drop 5 snapshot 20160413)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29052,7 +29052,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 54406: 5.5 s cast, 2 m circle, knockdown 2 s)  / guess (cadence); PE367 Protostar Final Lacerate: a unit on the player",
        "provenance": "guess"
@@ -29075,7 +29075,7 @@
      "tuning": {
       "normal": {
        "health": 471010,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1013314
@@ -29124,7 +29124,7 @@
    },
    "notes": "Darkspur finale (reference: archived Jabbithole Haggar the Hammer, Group Superior, 217,000 / 430,500): Clobber, Smash, Crushing Flurry, Crushing Rush.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20220118/http://www.jabbithole.com/npcs/haggar-the-hammer-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Crushing Flurry is a 3.5 s cast and a 3.8 s channel in a 60 degree cone; Crushing Rush a 3.8 s channel down a 17 m lane (derived: Spell4 66259, 66262). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20220118/http://www.jabbithole.com/npcs/haggar-the-hammer-35 (health 217000, Drop 5 snapshot 20220118); http://web.archive.org/web/20160412/http://www.jabbithole.com/npcs/haggar-the-hammer-35-veteran (health 430500, Drop 5 snapshot 20160412)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20220118/http://www.jabbithole.com/npcs/haggar-the-hammer-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Crushing Flurry is a 3.5 s cast and a 3.8 s channel in a 60 degree cone; Crushing Rush a 3.8 s channel down a 17 m lane (derived: Spell4 66259, 66262). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20220118/http://www.jabbithole.com/npcs/haggar-the-hammer-35 (health 217000, Drop 5 snapshot 20220118); http://web.archive.org/web/20160412/http://www.jabbithole.com/npcs/haggar-the-hammer-35-veteran (health 430500, Drop 5 snapshot 20160412)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29164,7 +29164,7 @@
      "tuning": {
       "normal": {
        "health": 217000,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 430500
@@ -29213,7 +29213,7 @@
    },
    "notes": "Jailer of the Holding Cells (event 292; reference: archived Jabbithole Bad Cop Skarn, Group Superior, 252,462 / 544,869): Electrocute, Flash Bang, Pulse Blast (normal).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/bad-cop-skarn-200 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Pulse Blast is a 1.25 s cast fan of three cones; Flash Bang a 6 m circle that disorients and subdues (the spell row says a 60 s channel, which cannot be how it played: the other attacks are cast while it runs); Electrocute a 3 s channel along two 4 m x 19 m lines (derived: Spell4 77224/77225, 77207, 77205). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/bad-cop-skarn-200 (health 252462, Drop 5 snapshot 20170915); http://web.archive.org/web/20220815/http://www.jabbithole.com/npcs/bad-cop-skarn-200-veteran (health 544869, Drop 5 snapshot 20220815)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/bad-cop-skarn-200 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Pulse Blast is a 1.25 s cast fan of three cones; Flash Bang a 6 m circle that disorients and subdues (the spell row says a 60 s channel, which cannot be how it played: the other attacks are cast while it runs); Electrocute a 3 s channel along two 4 m x 19 m lines (derived: Spell4 77224/77225, 77207, 77205). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/bad-cop-skarn-200 (health 252462, Drop 5 snapshot 20170915); http://web.archive.org/web/20220815/http://www.jabbithole.com/npcs/bad-cop-skarn-200-veteran (health 544869, Drop 5 snapshot 20220815)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": true,
@@ -29287,7 +29287,7 @@
      "tuning": {
       "normal": {
        "health": 252462,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 544869
@@ -29342,7 +29342,7 @@
    },
    "notes": "Assassin of the Sons of Ravok's second job (event 301; reference: archived Jabbithole Assassin Kozrek, Group Superior, 208,500 / 423,000).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-kozrek-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Kozrek Leap (3 s cast, 7 m circle) then Rending Wave; Kozrek's Toxin stacks a damage over time and cuts healing by a quarter, cured at the Medical Station (Creature2 39099, Spell4 41264 Receiving Antidote); he stealths (Spell4 41278). The antidote and the stealth are not built (derived, Spell4 41256-41281). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-kozrek-35 (health 208500, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-kozrek-35-veteran (health 423000, Drop 5 snapshot 20160627)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-kozrek-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Kozrek Leap (3 s cast, 7 m circle) then Rending Wave; Kozrek's Toxin stacks a damage over time and cuts healing by a quarter, cured at the Medical Station (Creature2 39099, Spell4 41264 Receiving Antidote); he stealths (Spell4 41278). The antidote and the stealth are not built (derived, Spell4 41256-41281). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-kozrek-35 (health 208500, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-kozrek-35-veteran (health 423000, Drop 5 snapshot 20160627)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29402,7 +29402,7 @@
      "tuning": {
       "normal": {
        "health": 208500,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 423000
@@ -29450,7 +29450,7 @@
    },
    "notes": "One of the three contractors of The Contractors (event 295; Group Superior).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/sureshot-semi-wric-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Boss of one of three rooms; the explosive barrels and the gates between rooms are not built. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/sureshot-semi-wric-35 (health 203500, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/sureshot-semi-wric-35-veteran (health 403400, Drop 5 snapshot 20170901)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/sureshot-semi-wric-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Boss of one of three rooms; the explosive barrels and the gates between rooms are not built. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/sureshot-semi-wric-35 (health 203500, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/sureshot-semi-wric-35-veteran (health 403400, Drop 5 snapshot 20170901)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29489,7 +29489,7 @@
      "tuning": {
       "normal": {
        "health": 203500,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 403400
@@ -29537,7 +29537,7 @@
    },
    "notes": "One of the three contractors of The Contractors (event 295; Group Superior).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/quick-draw-jensen-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Boss of one of three rooms; the explosive barrels and the gates between rooms are not built. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/quick-draw-jensen-35 (health 223500, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/quick-draw-jensen-35-veteran (health 403400, Drop 5 snapshot 20170901)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/quick-draw-jensen-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Boss of one of three rooms; the explosive barrels and the gates between rooms are not built. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/quick-draw-jensen-35 (health 223500, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/quick-draw-jensen-35-veteran (health 403400, Drop 5 snapshot 20170901)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29577,7 +29577,7 @@
      "tuning": {
       "normal": {
        "health": 223500,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 403400
@@ -29625,7 +29625,7 @@
    },
    "notes": "One of the three contractors of The Contractors (event 295; Group Superior).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-alcina-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Boss of one of three rooms; the explosive barrels and the gates between rooms are not built. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-alcina-35 (health 208500, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-alcina-35-veteran (health 419000, Drop 5 snapshot 20160627)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-alcina-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Boss of one of three rooms; the explosive barrels and the gates between rooms are not built. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-alcina-35 (health 208500, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/assassin-alcina-35-veteran (health 419000, Drop 5 snapshot 20160627)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29685,7 +29685,7 @@
      "tuning": {
       "normal": {
        "health": 208500,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 419000
@@ -29733,7 +29733,7 @@
    },
    "notes": "Matriarch of the Thrasher gang (event 299; reference: archived Jabbithole \"Ma\" Thrasher, Group Superior, 433,800). The page lists Jab and Punch only.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160411/http://www.jabbithole.com/npcs/ma-thrasher-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Only two attacks are listed: she is a sponge of 433,800 health with a tank's two jabs (the page lists nothing else). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160411/http://www.jabbithole.com/npcs/ma-thrasher-35 (health 433800, Drop 5 snapshot 20160411); http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/ma-thrasher-35-veteran (health 433800, Drop 5 snapshot 20160409)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160411/http://www.jabbithole.com/npcs/ma-thrasher-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Only two attacks are listed: she is a sponge of 433,800 health with a tank's two jabs (the page lists nothing else). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160411/http://www.jabbithole.com/npcs/ma-thrasher-35 (health 433800, Drop 5 snapshot 20160411); http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/ma-thrasher-35-veteran (health 433800, Drop 5 snapshot 20160409)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29752,7 +29752,7 @@
      "tuning": {
       "normal": {
        "health": 433800,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 433800
@@ -29800,7 +29800,7 @@
    },
    "notes": "Patriarch of the Thrashers (event 302; reference: archived Jabbithole \"Pa\" Thrasher, Group Challenger, 135,840 / 284,252).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/pa-thrasher-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Slashing Strikes, Feet of Fury, Slicing Arcs, Wallop and Pounce (derived: Spell4 66353-66358, 43864/43865). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/pa-thrasher-35 (health 135840, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/pa-thrasher-35-veteran (health 284252, Drop 5 snapshot 20160627)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/pa-thrasher-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Slashing Strikes, Feet of Fury, Slicing Arcs, Wallop and Pounce (derived: Spell4 66353-66358, 43864/43865). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/pa-thrasher-35 (health 135840, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/pa-thrasher-35-veteran (health 284252, Drop 5 snapshot 20160627)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29880,7 +29880,7 @@
      "tuning": {
       "normal": {
        "health": 135840,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 284252
@@ -29928,7 +29928,7 @@
    },
    "notes": "One of the three deserters of Death Before Dishonor (event 300; Group Challenger).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/deserter-drekaar-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Kit of the archived page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/deserter-drekaar-35 (health 135850, Drop 5 snapshot 20160627); http://web.archive.org/web/20160410/http://www.jabbithole.com/npcs/deserter-drekaar-35-veteran (health 284252, Drop 5 snapshot 20160410)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/deserter-drekaar-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Kit of the archived page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/deserter-drekaar-35 (health 135850, Drop 5 snapshot 20160627); http://web.archive.org/web/20160410/http://www.jabbithole.com/npcs/deserter-drekaar-35-veteran (health 284252, Drop 5 snapshot 20160410)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -29988,7 +29988,7 @@
      "tuning": {
       "normal": {
        "health": 135850,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 284252
@@ -30036,7 +30036,7 @@
    },
    "notes": "One of the three deserters of Death Before Dishonor (event 300; Group Challenger).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/deserter-kolaza-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Kit of the archived page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/deserter-kolaza-35 (health 140560, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/deserter-kolaza-35-veteran (health 284252, Drop 5 snapshot 20170902)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/deserter-kolaza-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Kit of the archived page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/deserter-kolaza-35 (health 140560, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/deserter-kolaza-35-veteran (health 284252, Drop 5 snapshot 20170902)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30096,7 +30096,7 @@
      "tuning": {
       "normal": {
        "health": 140560,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 284252
@@ -30144,7 +30144,7 @@
    },
    "notes": "One of the three deserters of Death Before Dishonor (event 300; Group Challenger).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/deserter-zania-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Kit of the archived page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/deserter-zania-35 (health 134670, Drop 5 snapshot 20170901); http://web.archive.org/web/20160411/http://www.jabbithole.com/npcs/deserter-zania-35-veteran (health 331852, Drop 5 snapshot 20160411)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/deserter-zania-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Kit of the archived page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/deserter-zania-35 (health 134670, Drop 5 snapshot 20170901); http://web.archive.org/web/20160411/http://www.jabbithole.com/npcs/deserter-zania-35-veteran (health 331852, Drop 5 snapshot 20160411)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30183,7 +30183,7 @@
      "tuning": {
       "normal": {
        "health": 134670,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 331852
@@ -30231,7 +30231,7 @@
    },
    "notes": "Event 151 objective 332 (reference: archived Jabbithole Protostar Hackerbot, Group Challenger, 109,620 / 205,000).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/protostar-hackerbot-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Retrieval Protocol, Controlled Spin, Swipe, Steel Spikes, Pound. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/protostar-hackerbot-35 (health 109620, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/protostar-hackerbot-35-veteran (health 205000, Drop 5 snapshot 20160627)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/protostar-hackerbot-35 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Retrieval Protocol, Controlled Spin, Swipe, Steel Spikes, Pound. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/protostar-hackerbot-35 (health 109620, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/protostar-hackerbot-35-veteran (health 205000, Drop 5 snapshot 20160627)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30281,7 +30281,7 @@
      "tuning": {
       "normal": {
        "health": 109620,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 205000
@@ -30329,7 +30329,7 @@
    },
    "notes": "\"Scars\" Bragg lieutenant of the Krogg gang (Galixio's List).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-35 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-35 (health 215600, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-35-veteran (health 403400, Drop 5 snapshot 20170902)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-35 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-35 (health 215600, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-35-veteran (health 403400, Drop 5 snapshot 20170902)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30393,7 +30393,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "provenance": "guess"
@@ -30410,7 +30410,7 @@
      "tuning": {
       "normal": {
        "health": 215600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 403400
@@ -30458,7 +30458,7 @@
    },
    "notes": "\"Bigtime\" Zorgg lieutenant of the Krogg gang (Galixio's List).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-35 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-35 (health 205600, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-35-veteran (health 403260, Drop 5 snapshot 20170901)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-35 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-35 (health 205600, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-35-veteran (health 403260, Drop 5 snapshot 20170901)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30497,7 +30497,7 @@
      "tuning": {
       "normal": {
        "health": 205600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 403260
@@ -30545,7 +30545,7 @@
    },
    "notes": "\"Double Tap\" Vincenzok lieutenant of the Krogg gang (Galixio's List).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/double-tap-vincenzok-35 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/double-tap-vincenzok-35 (health 205600, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/double-tap-vincenzok-35-veteran (health 403260, Drop 5 snapshot 20160627)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/double-tap-vincenzok-35 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/double-tap-vincenzok-35 (health 205600, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/double-tap-vincenzok-35-veteran (health 403260, Drop 5 snapshot 20160627)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30579,7 +30579,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -30599,7 +30599,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -30626,7 +30626,7 @@
      "tuning": {
       "normal": {
        "health": 205600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 403260
@@ -30674,7 +30674,7 @@
    },
    "notes": "\"Hot Stuff\" Grazati lieutenant of the Krogg gang (Galixio's List).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/hot-stuff-grazati-35 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/hot-stuff-grazati-35 (health 245600, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/hot-stuff-grazati-35-veteran (health 498680, Drop 5 snapshot 20160627)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/hot-stuff-grazati-35 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/hot-stuff-grazati-35 (health 245600, Drop 5 snapshot 20160627); http://web.archive.org/web/20160627/http://www.jabbithole.com/npcs/hot-stuff-grazati-35-veteran (health 498680, Drop 5 snapshot 20160627)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30697,7 +30697,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -30717,7 +30717,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -30744,7 +30744,7 @@
      "tuning": {
       "normal": {
        "health": 245600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 498680
@@ -30792,7 +30792,7 @@
    },
    "notes": "\"Scars\" Bragg lieutenant of the Krogg gang (The Meatlocker).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-197 (health 215600, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-197-veteran (health 403400, Drop 5 snapshot 20170902)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-197 (health 215600, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/scars-bragg-197-veteran (health 403400, Drop 5 snapshot 20170902)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30856,7 +30856,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "provenance": "guess"
@@ -30873,7 +30873,7 @@
      "tuning": {
       "normal": {
        "health": 215600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 403400
@@ -30921,7 +30921,7 @@
    },
    "notes": "\"Bigtime\" Zorgg lieutenant of the Krogg gang (The Meatlocker).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-197 (health 205600, Drop 5 snapshot 20170901); http://web.archive.org/web/20190723/http://www.jabbithole.com/npcs/bigtime-zorgg-197-veteran (health 403260, Drop 4 snapshot 20190723)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/bigtime-zorgg-197 (health 205600, Drop 5 snapshot 20170901); http://web.archive.org/web/20190723/http://www.jabbithole.com/npcs/bigtime-zorgg-197-veteran (health 403260, Drop 4 snapshot 20190723)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -30964,7 +30964,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "provenance": "guess"
@@ -31003,7 +31003,7 @@
      "tuning": {
       "normal": {
        "health": 205600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 403260
@@ -31051,7 +31051,7 @@
    },
    "notes": "\"Double Tap\" Vincenzok lieutenant of the Krogg gang (The Meatlocker).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/double-tap-vincenzok-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/double-tap-vincenzok-197 (health 205600, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/double-tap-vincenzok-197-veteran (health 403260, Drop 5 snapshot 20170901)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/double-tap-vincenzok-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/double-tap-vincenzok-197 (health 205600, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/double-tap-vincenzok-197-veteran (health 403260, Drop 5 snapshot 20170901)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -31075,7 +31075,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -31095,7 +31095,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -31133,7 +31133,7 @@
      "tuning": {
       "normal": {
        "health": 205600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 403260
@@ -31181,7 +31181,7 @@
    },
    "notes": "\"Hot Stuff\" Grazati lieutenant of the Krogg gang (The Meatlocker).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/hot-stuff-grazati-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/hot-stuff-grazati-197 (health 245600, Drop 4 snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/hot-stuff-grazati-197 (reference); casts and telegraphs are the spells' own (derived); the two veteran-only abilities are the aura procs of Fiery Offense / Sapping Attacks / Explosive Blows / Vital Strikes (Spell4 54301-54330, derived) listed on the veteran page. health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/hot-stuff-grazati-197 (health 245600, Drop 4 snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -31204,7 +31204,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -31224,7 +31224,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -31240,7 +31240,7 @@
      "tuning": {
       "normal": {
        "health": 245600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 466640
@@ -31810,7 +31810,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -31840,7 +31840,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -32307,7 +32307,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -32590,7 +32590,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },

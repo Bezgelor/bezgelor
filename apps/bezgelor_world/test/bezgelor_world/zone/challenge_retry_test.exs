@@ -2,8 +2,8 @@ defmodule BezgelorWorld.Zone.ChallengeRetryTest do
   @moduledoc """
   Player report 1078: a challenge that timed out before any tier was reached (Licking Lolli-Lopps,
   Celestion) went on the 30-minute cooldown, so the Retry button in the failed-challenge panel was
-  refused with CooldownActive. A failure with no tier reached now allows an immediate retry. A
-  failure after a tier was reached keeps the cooldown (`Challenge.fail/4`, designed).
+  refused with CooldownActive. A failure now allows an immediate retry; a run that ends with a tier
+  reached is a completion, with the cooldown (`Challenge.fail/5`, designed).
   """
   use ExUnit.Case, async: true
 
@@ -35,14 +35,15 @@ defmodule BezgelorWorld.Zone.ChallengeRetryTest do
     refute Enum.any?(out, &match?({:send, %ServerChallengeResult{result: :cooldown_active}}, &1))
   end
 
-  test "a failure after a tier was reached keeps the 30-minute cooldown" do
+  test "a run that leaves its area after a tier was reached has the 30-minute cooldown" do
     now = 1_000_000
     s = put_in(started(now).active[@arachnicide].tier, 1)
 
-    # Leaving the area with the bronze tier already reached ends the run as a failure.
+    # Leaving the area with the bronze tier already reached completes the run with it.
     {s, _} = Challenge.tick(s, now + 1, %{zones: [0]})
     {s, _} = Challenge.tick(s, now + @area_fail_ms + 1, %{zones: [0]})
     refute Challenge.active?(s, @arachnicide)
+    assert %{completion_count: 1, failure_count: 0} = s.records[@arachnicide]
     assert s.records[@arachnicide].cooldown_until == now + @area_fail_ms + 1 + @cooldown_ms
 
     {s, out} = Challenge.activate(s, @arachnicide, now + @area_fail_ms + 2, %{touched: true})

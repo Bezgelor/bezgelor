@@ -20,7 +20,11 @@ defmodule BezgelorWorld.Zone.Sparring do
       other (`Faction.client_disposition/3`). Each fighter spars with its nearest such partner
       (`pairs/1`). A unit whose description names it a captive, a prisoner, a scan target, a
       quest NPC or livestock is not a fighter; two monsters of friendly factions side by side
-      and a cult's ritual circle don't qualify. Across every zone this pairs 180 fighters: the
+      and a cult's ritual circle don't qualify. Nor is a unit players have business with (it gives
+      or receives a quest, sells, or has an activate spell: the Protostar Crash Survivor 18880),
+      or one named injured, wounded, dead or a survivor, unless it only cowers (the Landing
+      Site's Crash Survivors, who are attacked and never swing).
+      Across every zone this pairs about 180 fighters: the
       Landing Site's 28 yetis and survivors, Whitevale's prison riot, Galeras' "Endless Combat"
       troopers, Everstar Grove's Bloodbloom Vale defense, the Grimvault Tract 1.2 battle, ...
     * **What.** While both are idle, alive and at hand, each swings its auto-attack (one its model
@@ -30,11 +34,16 @@ defmodule BezgelorWorld.Zone.Sparring do
       within 40 m who see both (every pair in view at the Landing Site filled the client's sound
       channels and cut the music off). No damage, threat, combat state or aggro: only the
       animation, with weapons out once per bout (`CreatureCombat.combat_stance/2`).
-    * **Ending.** A fighter in combat (a player engaged it), dead or despawned stops the sparring
-      for both until it is idle and alive again; its partner puts its weapons away.
+    * **Cowering.** A fighter whose captured idle emote is a cower (`cowers?/1`: both kinds of Crash
+      Survivor, every 5 to 7 s) does not swing back: it keeps cowering, and its partner attacks it.
+      One that swings plays no ambient emotes during the bout (`Zone.Creatures.may_emote?/2`): each
+      ends in the idle stand state, which would put its fighting pose away between two swings.
+    * **Ending.** A fighter in combat (a player engaged it), busy (a player uses it, SetBusy), dead
+      or despawned stops the sparring for both until it is idle and alive again; its partner puts
+      its weapons away. A real fight ends the bout: the next swing brings the weapons out again.
 
-  `config :bezgelor_world, :sparring, false` turns it off (off in the test config, so zone tests
-  that watch spell packets see only their own).
+  `config :bezgelor_world, :sparring, false` turns it off for the zones that load after it (those a running
+  server has loaded go on; off in the test config, so zone tests that watch spell packets see only their own).
 
   An instance can place a staged fight itself (opt-in): its spawns with `"spar": true` pair with
   each other by place and facing alone (within #{6.0} m, facing the partner within #{35}
@@ -49,6 +58,7 @@ defmodule BezgelorWorld.Zone.Sparring do
   alias BezgelorProtocol.Packets.World.{ServerSpellFinish, ServerSpellGo, ServerSpellStart}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureViewers, Faction}
+  alias BezgelorWorld.Quest.Relations
   alias BezgelorWorld.Spell.Unit
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, SceneProps}
 
@@ -80,6 +90,9 @@ defmodule BezgelorWorld.Zone.Sparring do
   @target_flags 0x6
   @combat_result_hit 2
 
+  # The Emotes rows whose animation is a cower (Default_Emote_Cower and its kin, ModelSequence).
+  @cower_emotes [40, 92, 132, 239, 339]
+
   @type fighter :: %{
           guid: term(),
           position: {float(), float(), float()},
@@ -87,9 +100,9 @@ defmodule BezgelorWorld.Zone.Sparring do
           fightable?: boolean()
         }
 
-  @doc "Is the feature on? `config :bezgelor_world, :sparring, false` turns it off."
+  @doc "Is the feature on? `config :bezgelor_world, :sparring, false` turns it off; `mark/1` asks when a zone loads."
   @spec enabled?() :: boolean()
-  def enabled?, do: Application.get_env(:bezgelor_world, :sparring, false)
+  def enabled?, do: Application.get_env(:bezgelor_world, :sparring, true)
 
   @doc "The zone's creatures with each staged fighter marked with its partner (`:spar_partner`)."
   @spec mark(Creatures.t()) :: Creatures.t()
@@ -214,8 +227,30 @@ defmodule BezgelorWorld.Zone.Sparring do
     (row[:creature2ArcheTypeId] || 0) not in [@object_archetype, @critter_archetype] and
       Bitwise.band(row[:uiFlags] || 0, @object_ui_flags) != @object_ui_flags and
       (row[:creature2DifficultyId] || 0) != 0 and (row[:prerequisiteIdVisibility] || 0) == 0 and
-      not Regex.match?(@not_a_fighter, row[:description] || "")
+      not Regex.match?(@not_a_fighter, row[:description] || "") and not has_business?(row) and
+      not hurt?(row[:ID])
   end
+
+  # Players come to it for something else: it gives or receives a quest, sells, or is used (an activate spell).
+  @activate_spells [
+    :spell4IdActivate00,
+    :spell4IdActivate01,
+    :spell4IdActivate02,
+    :spell4IdActivate03
+  ]
+  defp has_business?(row) do
+    Relations.service_creature?(row[:ID]) or Enum.any?(@activate_spells, &((row[&1] || 0) != 0))
+  end
+
+  @hurt ~r/\b(injured|wounded|dead|survivors?)\b/i
+
+  @doc """
+  Does the name of a Creature2 say it is past fighting (whole words: a "Deadly Deadrock Inmate" fights)? One that
+  only cowers isn't: it never swings, and being attacked is its scene (the Crash Survivors).
+  """
+  @spec hurt?(non_neg_integer()) :: boolean()
+  def hurt?(creature_id),
+    do: Regex.match?(@hurt, BezgelorData.Names.name(:creature, creature_id)) and not cowers?(creature_id)
 
   defp nearest(a, grid) do
     {cx, cz} = cell(a.position)
@@ -284,8 +319,31 @@ defmodule BezgelorWorld.Zone.Sparring do
   def staged?(_c), do: false
 
   @doc """
+  Does a creature cower when nobody fights it: is what the captures show it playing out of combat
+  (`BezgelorData.AmbientEmotes`) mostly a cower?
+  """
+  @spec cowers?(non_neg_integer() | nil) :: boolean()
+  def cowers?(creature_id) do
+    case BezgelorData.AmbientEmotes.get(creature_id) do
+      %{emotes: [_ | _] = emotes} ->
+        {emote, _seen} = Enum.max_by(emotes, &elem(&1, 1))
+        emote in @cower_emotes
+
+      _ ->
+        false
+    end
+  end
+
+  @doc """
+  Is creature `c` in a bout (it has its weapons out and swung not long ago)?
+  """
+  @spec in_bout?(map()) :: boolean()
+  def in_bout?(c), do: Map.get(c, :spar_stance, false) and staged?(c)
+
+  @doc """
   An idle tick of creature `c` (`Zone.Creatures`): a staged fighter whose swing is due swings at
-  its partner, or stops when the partner isn't there to spar with. Others are left alone.
+  its partner, or stops when the partner isn't there to spar with. One that cowers (`cowers?/1`)
+  only stands there. Others are left alone.
   `players` are the zone's players as `Zone.CreatureCombat` sees them (`position`,
   `connection`): a swing goes to those within #{40.0} m who see both fighters.
   """
@@ -296,6 +354,9 @@ defmodule BezgelorWorld.Zone.Sparring do
     c = finish_swing(c)
 
     cond do
+      cowers?(c.entity.creature_id) ->
+        cs
+
       not Map.has_key?(c, :spar_next_at) ->
         put(cs, Map.put(c, :spar_next_at, now + Enum.random(@first_swing)))
 
@@ -312,6 +373,13 @@ defmodule BezgelorWorld.Zone.Sparring do
 
   def tick(cs, _c, _now, _players), do: cs
 
+  @doc """
+  A fight of its own ends creature `c`'s bout (`CreatureCombat.entered_combat/2`): the last swing's end is sent now,
+  as its next idle tick comes only after the fight, and the next bout draws the weapons again.
+  """
+  @spec end_bout(map()) :: map()
+  def end_bout(c), do: c |> finish_swing() |> Map.drop([:spar_stance, :spar_swung_at])
+
   defp put(cs, c), do: Creatures.update(cs, c.entity.guid, fn _ -> c end)
 
   defp sparring?(cs, c, partner_guid, now) do
@@ -327,11 +395,12 @@ defmodule BezgelorWorld.Zone.Sparring do
     end
   end
 
-  # (a fighter a script walks away, `CreatureCombat.script_move/4`, is not at hand)
+  # (a fighter a script walks away, `CreatureCombat.script_move/4`, is not at hand; nor is one a
+  # player is using, SetBusy)
   defp ready?(c),
     do:
       c.ai.state == :idle and not AI.dead?(c.ai) and not Map.get(c, :despawned, false) and
-        Map.get(c, :move) == nil
+        Map.get(c, :move) == nil and Map.get(c, :busy) != true
 
   defp swing(c, partner, now, players) do
     guid = c.entity.guid
@@ -381,7 +450,9 @@ defmodule BezgelorWorld.Zone.Sparring do
       telegraph_positions: []
     })
 
+    # (an ambient emote it was playing is over: the swing's stance replaced it)
     c
+    |> Map.delete(:emote_ends_at)
     |> Map.put(:spar_cast, {cast_id, pids})
     |> Map.put(:spar_stance, true)
     |> Map.put(:spar_swung_at, now)
