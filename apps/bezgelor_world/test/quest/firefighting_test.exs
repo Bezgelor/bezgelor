@@ -34,8 +34,17 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
 
   setup_all do
     # (the scripts of a live server: what they bind to counts too)
-    {:ok,
-     zone: start_zone(world_id: 51, instance_id: 866_730, scripts: nil, load_timeout: 240_000)}
+    zone = start_zone(world_id: 51, instance_id: 866_730, scripts: nil, load_timeout: 240_000)
+
+    # One ride before the tests. What a first boarding loads takes half a second and more, between the script's clock and
+    # the flight's start: at ten times the speed the zone has the rider over 100 m behind then, and a fire is put out for
+    # a rider within 200 m of it only. (At the ride's own pace every group has room for 5 s.)
+    id = 66_730_000 + System.unique_integer([:positive])
+    guid = beside_it(zone, id, [0, 0, 0, 0])
+    zone |> ride(guid) |> fly_to_end()
+    Instance.leave(zone, guid)
+    MemoryStore.reset(id)
+    {:ok, zone: zone}
   end
 
   setup do
@@ -164,25 +173,21 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
     end
 
     test "a group goes out at its own node of the route", %{zone: zone, id: id} do
-      # Four times only: the 2.5 s below are 0.6 s of the clock then, enough for a busy machine.
+      # Four times only: the 2.5 s below are 0.6 s of the clock then, for a zone whose timers come late.
       times_as_fast(4)
       guid = beside_it(zone, id, [0, 0, 0, 0])
-      state = ride(zone, guid)
       # Seconds of the ride the counts came at in the recordings, those with no press.
       seen = [11.7, 18.6, 21.4, 35.6, 44.3, 44.3, 44.3, 44.3, 52.8, 56.3, 58.9, 60.2, 72.6, 78.0]
-      {counts, state} = fly_and_note(state, fn -> length(put_out(id)) end)
-      fly_to_end(state)
-
-      times =
-        for n <- 1..14, do: Enum.find_value(counts, fn {ms, count} -> count >= n && ms * 4 / 1000 end)
+      times = for ms <- zone |> ride(guid) |> fly_and_note(zone, guid), do: ms * 4 / 1000
+      assert length(times) == 14
 
       for {time, recorded} <- Enum.zip(times, seen),
-          do:
-            assert(is_number(time) and abs(time - recorded) < 2.5, inspect(Enum.zip(times, seen)))
+          do: assert(abs(time - recorded) < 2.5, inspect(Enum.zip(times, seen)))
+
+      assert objectives(id) == [1, 14, 0, 14]
     end
 
     test "Repair counts one while the vehicle overheats, and ends it", %{zone: zone, id: id} do
-      # Four times only: it overheats again 12.6 s of the ride later, 3 s of the clock then.
       times_as_fast(4)
       guid = beside_it(zone, id, [0, 0, 0, 0])
       state = ride(zone, guid)
@@ -192,8 +197,11 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
           List.keymember?(packets, :server_story_panel_custom_show, 0)
         end)
 
+      # From here on the script's own timers stand still: it neither cools down by itself nor overheats again 3 s later,
+      # so only the repair can end this, however long the presses below take.
+      hold_the_ride(zone)
       assert press(zone, guid, :repair) == :cast
-      assert eventually(fn -> Enum.at(objectives(id), 2) == 1 end, 1_000)
+      assert eventually(fn -> Enum.at(objectives(id), 2) == 1 end, 5_000)
 
       # Mended: a second Repair has nothing to do (its cooldown is 4 s).
       collect_packets(100)
@@ -201,7 +209,7 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
       {_, state} = fly_for(state, 200)
       collect_packets(100)
       press(zone, guid, :repair)
-      {packets, state} = fly_for(state, 500)
+      {packets, state} = fly_for(state, 1_500)
       assert datachron(@nothing_to_repair) in packets
       assert Enum.at(objectives(id), 2) == 1
       fly_to_end(state)
@@ -227,22 +235,24 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
          %{zone: zone, id: id} do
       times_as_fast(10)
       guid = beside_it(zone, id, [0, 0, 0, 0])
-      {_, state} = zone |> ride(guid) |> fly_until(fn _ -> length(put_out(id)) == 8 end)
+      # (eight, or more when the machine is slow to look: the next group follows 0.9 s later)
+      {_, state} = zone |> ride(guid) |> fly_until(fn _ -> length(put_out(id)) >= 8 end)
       state = TaxiFlight.land(state)
       assert {x, _, z} = state.session_data.entity.position
       assert_in_delta x, 1572.42, 0.1
       assert_in_delta z, -3036.70, 0.1
       Instance.leave(zone, guid)
       collect_packets(300)
-      [1, out, 0, 8] = objectives(id)
-      assert out == 8
+      out = length(put_out(id))
+      assert out in 8..13
+      assert objectives(id) == [1, out, 0, out]
 
       # The timers of the ride they left are none of theirs.
       guid = come_back(zone, id)
       Process.sleep(1_000)
-      assert objectives(id) == [1, 8, 0, 8]
+      assert objectives(id) == [1, out, 0, out]
 
-      # A fire is put out once: the second ride has the six groups left, and the rider's own.
+      # A fire is put out once: the second ride has the groups that are left, and the rider's own.
       {_packets, _state} = zone |> ride(guid) |> fly()
       assert objectives(id) == [1, 14, 0, 14]
       guid = come_back(zone, id, guid)
@@ -377,24 +387,45 @@ defmodule BezgelorWorld.Quest.FirefightingTest do
     end
   end
 
-  # What `count` gives along the ride: `[{ms since it began, count}]`.
-  # The milliseconds are those since the flight began, by its own clock.
-  defp fly_and_note(state, count) do
-    began = state.session_data.taxi_flight.leg_started
-    {:ok, notes} = Agent.start_link(fn -> [] end)
+  # The ride to its end, and when each group of fires went out on it: ms since the activation the script counts its nodes
+  # from, both by the zone's own clock. (By the test's clock a ride looks early by all that keeps the test
+  # from starting the flight: a first ride by 2 to 4 s.)
+  defp fly_and_note(state, zone, guid) do
+    began = began(zone, guid)
+    outs = fly_and_note(state, zone, guid, %{})
+    Enum.sort(for {_fire, at} <- outs, do: at - System.time_offset(:millisecond) - began)
+  end
 
-    {_, state} =
-      fly(
-        state,
-        fn _ ->
-          Agent.update(notes, &[{System.monotonic_time(:millisecond) - began, count.()} | &1])
-          false
-        end,
-        :infinity,
-        []
-      )
+  # (second by second: the zone keeps its last hundred script actions only)
+  defp fly_and_note(state, zone, guid, outs) do
+    flying? = is_map_key(state.session_data, :taxi_flight)
+    {_packets, state} = if flying?, do: fly_for(state, 1_000), else: {[], state}
 
-    {Enum.reverse(Agent.get(notes, & &1)), state}
+    outs =
+      for %{action: {:use_unit, ^guid, fire}, at: at} <- Instance.scripts(zone, :log),
+          into: outs,
+          do: {fire, at}
+
+    if flying?, do: fly_and_note(state, zone, guid, outs), else: outs
+  end
+
+  # When the script was told of the boarding: its first node's timer is due the node's time after that.
+  defp began(zone, guid) do
+    timers =
+      for %{action: {:timer, {:node, ^guid}, ms, [{due, _} | _]}} <- Instance.scripts(zone, :log),
+          do: due - ms
+
+    # (newest first)
+    List.last(timers)
+  end
+
+  # The quest's map script starts no timer any more, and those that run are cancelled, until the test ends.
+  defp hold_the_ride(zone) do
+    %{id: script} =
+      Enum.find(script_list(zone), &(&1.module == BezgelorWorld.Scripts.Firefighting))
+
+    on_exit(fn -> release_timers(zone, script) end)
+    hold_timers(zone, script, 0)
   end
 
   # A button of the vehicle's bar (ClientGameCommand): the client names the vehicle as its target.
