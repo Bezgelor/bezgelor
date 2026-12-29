@@ -197,6 +197,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   @stat_sheathed 15
   @stat_stand_state 12
   @stat_shield 20
+  # Unnamed in NexusForever (Unknown22): what the unit's absorb has left (`BezgelorWorld.Zone.PlayerResources`).
+  @stat_absorb 22
   @door_health 101
 
   # StatType values
@@ -860,6 +862,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     BaseHealth); without them a 200 + 50 per level placeholder
   - max_shield, shield (optional): the player's shield (property 41 and Stat 20). The client
     draws no shield bar on the unit without the maximum
+  - absorb (optional): what the player's absorb has left (Stat 22)
   - dead (optional): true for a dead player, created with health 0. The client
     derives a unit's dead state from that stat alone (create 0x140456960: dead
     when Health is 0, then the unit death 0x14045e740 puts it in the dead pose),
@@ -905,12 +908,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     max_shield = vital(spawn[:max_shield])
     shield = if max_shield, do: [{@stat_shield, @stat_type_integer, min(spawn[:shield] || max_shield, max_shield)}], else: []
 
+    absorb = if value = vital(spawn[:absorb]), do: [{@stat_absorb, @stat_type_integer, value}], else: []
+
     stats =
       [
         {@stat_health, @stat_type_integer, health},
         {@stat_level, @stat_type_integer, level},
         {@stat_sheathed, @stat_type_integer, 1}
-      ] ++ resources ++ shield
+      ] ++ resources ++ shield ++ absorb
 
     # Build properties - BaseHealth (Property 7) is required for max health display
     # Property format: {property_id, base_value, value} - both floats

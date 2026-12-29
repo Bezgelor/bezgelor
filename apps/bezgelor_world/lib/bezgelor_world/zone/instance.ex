@@ -5584,6 +5584,7 @@ defmodule BezgelorWorld.Zone.Instance do
         max_health: entity.max_health,
         shield: shield,
         max_shield: max_shield,
+        absorb: PlayerResources.absorb_left(info, now()),
         dead: entity.health == 0
       })
       |> Map.put(:group_id, GroupHooks.group_id(character))
@@ -6835,7 +6836,11 @@ defmodule BezgelorWorld.Zone.Instance do
       %{amount: left, effect_unique_id: owner} ->
         spent = pvp_pool_spent(state, target, amount, fn _info -> left end)
         state = update_player_info(state, target, &PlayerResources.consume_absorb(&1, amount, at))
-        {state, spent, if(amount >= left, do: owner)}
+
+        # A depleted pool's aura goes next (`remove_spent_absorb/3`), which shows what is left after it.
+        if amount >= left,
+          do: {state, spent, owner},
+          else: {change_player_resources(state, target, &PlayerResources.show_absorb(&1, target, at)), spent, nil}
 
       nil ->
         {state, 0, nil}
