@@ -106,12 +106,12 @@ class Rings(unittest.TestCase):
         ground.shun([(35.0, 0.0, 0.0)])
         x, _, z = rings(ground, 0.0, {0: 35.0})['0'][0]
         self.assertGreaterEqual(math.hypot(x - 35, z), 3.0)
-        # a slope that one can walk up ends in a plain 40 m over the depot
-        hill = land((quad(-50, -10, -50, 50, 0.0), True), (quad(-10, 30, -50, 50, 0.0, .95), True),
-                    (quad(30, 50, -50, 50, 38.0), True))
+        # a slope that one can walk up leads past the first point 29 m over the depot; 5 m beside it the ground is low
+        hill = land((quad(-50, 50, -50, -5, 0.0), True), (quad(-50, -16, -5, 50, 0.0), True),
+                    (quad(-16, 24, -5, 50, 0.0, .95), True))
         found = gen.rings(hill, (-20.0, 0.0, 0.0), {0: 35.0}, np.ones(len(hill.x), bool), [], [])['0']
         self.assertEqual(len(found), 6)
-        self.assertLess(max(y for _, y, _ in found), 30.0)
+        self.assertEqual(found[0][1], 0.0)
 
     def test_what_a_face_belongs_to(self):
         names = {1: 'Art/Prop/PRP_Stairs_Wood_000.m3', 2: 'art/stairs/PRP_Rock_000.m3', 3: 'PRP_Fort_Rampart_000.m3'}
