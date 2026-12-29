@@ -5439,6 +5439,18 @@ Within each area the most gameplay-relevant entries come first.
   A player who is not shown one of the two (a quest's state) is not shown the answer to it.
   Basis: that people gesture is recorded for some of them; that they take turns, and all the numbers, are ours. Where:
   `Zone.CreatureTalks`, `BezgelorCore.AmbientEmotes` `exchange/3` and `part/2`, `Zone.Creatures` `take_turn/5`. Status: designed; not seen in a client.
+- **People who notice a player:** somebody a player walks up to turns to them, waves or nods, and turns back after 5 s. Who: people
+  whose ambient emotes are mostly talk, as for the talks above, who stand by themselves (in no talk, no walk, rest cycle, script,
+  quest scene, or staged fight), hold nothing in the hand, and by the name are no guard, soldier, judge, prisoner, or memorial.
+  Whose people wave or nod does that (two waves to a nod); whose people were only recorded talking says a word (Emotes 75). Vendors
+  and quest givers greet but do not turn. When: the player comes within 5 m, is alive, not stealthed, in no fight, no enemy by
+  faction, not able to attack the person (`Faction.units_hostile?/2` with the player's reputation: the neutral Stormseeker Villagers
+  greet nobody), and has the person in view. One chance until the player has been more than 10 m away; whoever is within 10 m when the player arrives
+  in the zone has had it. A player is greeted every 20 s at most, by the same person every 10 minutes at most; a person greets once a
+  minute at most. Shown to the players within 30 m, and nobody greets where more than five are. The server's own facing of the person does
+  not change: a player who comes into view meanwhile sees them as they always stand. Who fights or dies meanwhile is not turned back.
+  Basis: ours, with all its numbers; no recording shows it. Where: `Zone.CreatureGreetings`, `Zone.Creatures` `greet/3`.
+  Status: designed; not seen in a client.
 - **Resting creatures:** a creature listed in `creature_rest_cycles.json` is created in its rest pose (StandState 7
   with Emotes 80: Default_Cast_Burrow_Loop, the body in the ground with only the back, or the Whimthorn's neck and
   flower, showing; Default_Sleep is not the pose, because Boulderback.m3 has a second Default_Sleep clip lying on top

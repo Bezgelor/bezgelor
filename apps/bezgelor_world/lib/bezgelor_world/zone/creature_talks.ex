@@ -82,7 +82,9 @@ defmodule BezgelorWorld.Zone.CreatureTalks do
 
   defp person(_c), do: nil
 
-  defp stays?(c) do
+  @doc "Does it stand where it is: an ordinary creature with no walks, rest cycle, script, quest scene, or staged fight?"
+  @spec stays?(map()) :: boolean()
+  def stays?(c) do
     ((Map.get(c, :spawn_def) || %{})[:entity_type] || 0) == 0 and
       not Enum.any?([:wander, :spar_partner, :script_flags], &Map.has_key?(c, &1)) and
       not c.ai.wander_enabled and not CreatureRest.rests?(c) and
