@@ -1293,23 +1293,24 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     level = (state.entities[guid] && state.entities[guid].level) || 1
     character = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{})
     class = Map.get(character, :class)
-
+    instance = get_in(state, [:zone_data, :instance])
+    kind = ContentSteps.content_kind(id, instance)
+    looter = BezgelorWorld.Loot.Roller.looter(character)
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
+    rand = BezgelorWorld.Loot.Seed.rand({:event_reward, id, class})
+
+    # A veteran expedition gives an item of its own in place of the open world's.
     gear =
-      Rewards.loot(
-        :event,
-        tier,
-        level,
-        BezgelorWorld.Loot.Roller.looter(character),
-        BezgelorWorld.Loot.Seed.rand({:event_reward, id, class}),
-        BezgelorWorld.Loot.Place.of_reward(state.zone_id, get_in(state, [:zone_data, :instance]))
-      )
+      with [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand) do
+        place = BezgelorWorld.Loot.Place.of_reward(state.zone_id, instance)
+        Rewards.loot(:event, tier, level, looter, rand, place)
+      end
 
     # Housing decor of the content's end chest, and an expedition's supplies (Loot.DecorFinds).
     decor =
       DecorFinds.event(id, BezgelorWorld.Loot.Seed.rand({:event_decor, id, class})) ++
         DecorFinds.expedition(
-          ContentSteps.content_kind(id, get_in(state, [:zone_data, :instance])),
+          kind,
           state.zone_id,
           tier
         )

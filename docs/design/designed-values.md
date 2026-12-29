@@ -6048,6 +6048,34 @@ table or NF data has drop rates) and **to tune**.
   pages are left out: the instance's document does not have the name, or both difficulties share its row. So are pages of
   the normal runs that name such pieces: they mix records of both runs. Where: `Loot.Place`, `Loot.Config` `item_level_caps`. Status: designed,
   54 after the archive, 70 and 80 as a bridge.
+- **A finished veteran expedition gives one of its own items, at item level 65 whatever the Prime level** (2026-12-29,
+  issue 3782). It takes the place of the gear pool's item. Everything else an expedition gives, normal difficulty, the
+  holiday expeditions and the bosses stay as they were.
+  - *The level.* 65 at Prime level 0 (plain veteran): the players' best-in-slot spreadsheet (last updated February 2018),
+    a gearing guide of June 2017 and GreenyNeko's blog all give it.
+  - *Prime levels and upgrades are off for now.* In retail a Prime level gave 5 item levels more, and each copy had a
+    chance of upgrades ("procs"), each worth 5 more and in time a better quality. The plan for the release of the Prime
+    system is 25% for the first upgrade and again after each one, up to the highest item level: none is Prime (blue), 1
+    or 2 Eldan Prime (purple), 3 or more Ancient Eldan Prime (orange). GameFormula 2382 (25, 1, 5, 3, 3) may hold these
+    numbers, which is a guess; players believed in the same 25%, and one who recorded 96 drops had at least one upgrade on 28 (29%). The
+    patch notes give 125 at Prime 12 (1.7.3 Alfa, 13 September 2017) and 130 at 15 as the highest base level of an
+    expedition, and 170 as the highest item level of all (1.7.4, 1 November 2017); 1.7.8 raised both and is left
+    out. For now the server has none of it: 65 at every Prime level, tier 0, so that nobody gets more than the base
+    level before the Prime system is released.
+  - *A quarter of the copies are Eldan Prime* (purple, quality 5) at every Prime level, for now with one roll only, no
+    item level more, and never orange. A purple copy starts with 3 rune slots, a blue one with 2, and sells for more.
+  - *The medal.* Bronze, silver and gold all give one item, and do not change it. In a recording of a Prime run of The
+    Gauntlet (https://youtu.be/dTLN62CGe5c?t=874) the item comes from the medal reward only; that is one run, so that
+    every medal gives one is our choice.
+  - *Which items.* Weapons and armour by their item source (Item2.itemSourceId 135 to 142, one for each expedition),
+    shields and accessories by the spreadsheet, which also wins for the three items the two disagree on (91605, 91737,
+    91935). The spreadsheet's author may have been unsure of 91779, 91819 and 91791, which are in brackets there; the
+    name of 91777 would fit Stormtalon's Lair better.
+  - *Who gets which.* Each member gets an item of their own that their class can equip, each as likely. The classes of a
+    kind of gear are read from the gear pool above, whose items carry the proficiency.
+
+  Where: `BezgelorData.ExpeditionLoot`, `Loot.PrimeCopy`, `PublicEvent.Rewards.expedition_item/6`. Status: reference (the
+  accessories, 65), derived (the item sources), designed (every medal, equal chances, 65 at every Prime level, the 25%).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many
@@ -20152,7 +20180,7 @@ it is designed.
 - `Contribution: 10 per objective credit (the objective's medal points when set), 10 per event unit killed, 1 per percent of an event unit's health dealt` — gives medals by share of the work — `PublicEvent:@credit_points, @kill_points`, `PublicEvent.damaged/5` — designed
 - `Medal thresholds bronze 25, silver 50, gold 100 contribution; RewardType Individual (1)` — a solo boss kill earns gold, a share of a group kill bronze or silver — `PublicEvent:@default_thresholds`, definition `thresholds` — designed
 - `Rewards by tier as a quest of Quest2Difficulty 2 (no medal), 3 (bronze), 4 (silver), 5 (gold) at the player's level` — reuses the quest formulas (XP and credits) — `PublicEvent.Rewards.for_event/2` — designed
-- `Gear from the loot framework: silver 25% a good (3) item, gold a good item with 20% chance of excellent (4)` — open-world drops near the level, usable by the class — `PublicEvent.Rewards:@event_gear` — designed
+- `Gear from the loot framework: silver 25% a good (3) item, gold a good item with 20% chance of excellent (4); a veteran expedition gives an item of its own instead (Loot)` — open-world drops near the level, usable by the class — `PublicEvent.Rewards:@event_gear` — designed
 - `Experience with ExpReason 17 (PublicEvent)` — the client's CodeEnumExpReason order counted from Load = 0, as Cheat 1, KillCreature 2, Quest 3 are — `PublicEvent.Rewards:@exp_reason_public_event` — derived
 - `Cooldown after an event ends: 60 s by default (5-10 min for the village, arena and Pikefall events)` — keeps a proximity event from restarting at once — definition `cooldown_ms` — designed
 - `An event nobody is in ends quietly after 3 minutes (units despawned); a world boss's does not` — open-world events must not run forever; NF finishes an event when its last member leaves — definition `idle_reset_ms` — designed (NF deviation)
