@@ -10,6 +10,8 @@ defmodule BezgelorWorld.Housing.AbilitiesForTheirCreaturesTest do
 
   @at {1000.0, 10.0, 1000.0}
   @health 100_000
+  # The holoturrets' own faction: neutral, and anybody may attack it.
+  @anybodys_foe 218
 
   # {ability, creature, the shares of its rows together}
   @shares [
@@ -33,6 +35,7 @@ defmodule BezgelorWorld.Housing.AbilitiesForTheirCreaturesTest do
     target =
       CombatCase.spawn_creature(world_id, CombatCase.ahead(@at, 0.0, 2.0),
         creature_id: creature_id,
+        faction: @anybodys_foe,
         health: @health,
         level: 50
       )

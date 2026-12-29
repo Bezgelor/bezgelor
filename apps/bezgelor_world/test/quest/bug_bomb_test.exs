@@ -41,6 +41,8 @@ defmodule BezgelorWorld.Quest.BugBombTest do
       enter(zone, connection(),
         id: id,
         position: {x + 10.0, y, z},
+        # (enough to outlive the test: who is hit fights back, and heals on its way home once the player is dead)
+        health: 200_000,
         character: [level: 50, faction_id: faction]
       )
 
