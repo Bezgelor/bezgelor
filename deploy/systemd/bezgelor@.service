@@ -8,7 +8,7 @@
 # --memory-max SIZE writes /etc/systemd/system/bezgelor@<instance>.service.d/limits.conf).
 [Unit]
 Description=Bezgelor %i (website, auth, realm and world servers)
-Documentation=https://github.com/jrimmer/bezgelor/blob/main/docs/deploy/README.md
+Documentation=https://github.com/Bezgelor/bezgelor/blob/main/docs/deploy/README.md
 Wants=network-online.target postgresql.service
 After=network-online.target postgresql.service
 # Give up after 5 failed starts in 10 minutes (a broken release, a bad env file) instead of

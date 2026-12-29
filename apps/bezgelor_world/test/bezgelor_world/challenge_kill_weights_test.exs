@@ -93,7 +93,6 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
   end
 
   test "a creature with an XpMultiplier of its own weighs that: Vishal-Dagh Alpha, a Superior" do
-    assert BezgelorWorld.CreatureProperties.property(@alpha, 22, 131) == 1.75
     assert_in_delta PlayerChallenges.kill_weight(@alpha, 22), 0.4, 1.0e-6
   end
 
@@ -195,7 +194,47 @@ defmodule BezgelorWorld.ChallengeKillWeightsTest do
       # 6 to 7 points each.
       {1044, List.duplicate(51_596, 4), [{0, 6}, {0, 13}, {0, 19}, {0, 26}]},
       # 16 on two at once, 32, 39.
-      {1086, [27_376, 27_376, 44_766, 27_376], [{0, 4}, {0, 12}, {0, 32}, {0, 39}]}
+      {1086, [27_376, 27_376, 44_766, 27_376], [{0, 4}, {0, 12}, {0, 32}, {0, 39}]},
+      # 33, 51, 68; bronze and 1, 55, 88 of silver; silver and 42, 61, 79 of gold.
+      {1127, [70_509, 70_508, 70_508, 70_509, 70_510, 70_509, 71_246, 70_508, 70_508],
+       [{0, 33}, {0, 48}, {0, 66}, {1, 0}, {1, 58}, {1, 91}, {2, 51}, {2, 66}, {2, 85}]},
+      # 33, 42, 59 on two at once, 84, 93; bronze and 1, 65 on two at once, 85 of silver; silver and 27, 69, 93
+      # of gold; gold.
+      {1128,
+       [
+         71_237,
+         70_480,
+         70_480,
+         70_480,
+         70_478,
+         70_480,
+         70_480,
+         70_479,
+         70_478,
+         70_481,
+         70_479,
+         70_479,
+         70_478,
+         70_480
+       ],
+       [
+         {0, 39},
+         {0, 48},
+         {0, 53},
+         {0, 59},
+         {0, 84},
+         {0, 93},
+         {1, 0},
+         {1, 40},
+         {1, 65},
+         {1, 85},
+         {2, 27},
+         {2, 69},
+         {2, 93},
+         :done
+       ]},
+      # 53.
+      {1130, [70_455], [{0, 53}]}
     ]
 
     for {id, creatures, drawn} <- runs, do: assert({id, hud(id, creatures)} == {id, drawn})

@@ -32,6 +32,9 @@ defmodule BezgelorWorld.Spell.Missile do
   @flag_missile 0x1
   # 0x140543460: below this distance (0x140b79cc4) the hit is at once.
   @min_distance 1.0e-5
+  # A flight lasts a minute at most (designed). The slowest missile the server waits for takes 40 s over the view range
+  # (200 m at 5 m/s).
+  @longest_ms 60_000
 
   @doc "The effect types whose hits the client can time by a missile."
   @spec timed_types() :: [non_neg_integer()]
@@ -51,7 +54,7 @@ defmodule BezgelorWorld.Spell.Missile do
 
   @doc """
   How long after the Go a hit timed by `missile` (`timing/2`) lands on a unit at `to`, cast
-  from `from` (ms).
+  from `from` (ms), a minute at most.
   """
   @spec impact_ms(map(), {number(), number(), number()}, {number(), number(), number()}) ::
           non_neg_integer()
@@ -73,7 +76,7 @@ defmodule BezgelorWorld.Spell.Missile do
           do: trunc(Map.get(missile, :birthDuration, 0) || 0),
           else: 0
 
-      max((Map.get(missile, :clientDelay, 0) || 0) + birth + flight, 0)
+      ((Map.get(missile, :clientDelay, 0) || 0) + birth + flight) |> max(0) |> min(@longest_ms)
     end
   end
 

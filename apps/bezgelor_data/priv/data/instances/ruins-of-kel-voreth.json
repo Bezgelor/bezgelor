@@ -1787,16 +1787,22 @@
    },
    "name": "Blood Pit Announcer",
    "position": [
-    298.0,
-    -881.5,
-    225.0
+    298.5,
+    -881.12,
+    225.5
    ],
    "yaw": 45.8,
    "role": "flavour",
    "basis": "Creature2 39945 \"e444 - Grond - Blood Pit Announcer\".; Blood Pit Announcer Place: the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4186 (was [298.0, -881.5, 225.0]).",
    "faction1": 691,
    "faction2": 691,
-   "provenance": "reference"
+   "provenance": "reference",
+   "keep_height": true,
+   "settled_height": {
+    "was": -881.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the wall round the Blood Pit; the terrain lies 0.5 m under it."
+   }
   },
   {
    "id": "kv-gurka",
@@ -1895,7 +1901,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1629502 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.295
+   "scale": 1.295,
+   "in_prop": 1629502
   },
   {
    "id": "kv-obj-forge-2",
@@ -1915,7 +1922,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1628669 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.295
+   "scale": 1.295,
+   "in_prop": 1628669
   },
   {
    "id": "kv-obj-forge-3",
@@ -1935,7 +1943,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1632362 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.295
+   "scale": 1.295,
+   "in_prop": 1632362
   },
   {
    "id": "kv-obj-forge-4",
@@ -1955,7 +1964,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1632481 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.896
+   "scale": 1.896,
+   "in_prop": 1632481
   },
   {
    "id": "kv-obj-forge-5",
@@ -1975,7 +1985,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1632364 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.295
+   "scale": 1.295,
+   "in_prop": 1632364
   },
   {
    "id": "kv-obj-forge-6",
@@ -1995,7 +2006,8 @@
    "basis": "Creature2 33302, objective 461 e461 \"Destroy Kel Voreth forges\" (TG3903) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/4187 Placed on its frame, map prop 1632482 PRP_Vent_Osun_HeatVent_000 (position and yaw from osundungeon.4140.area; a community tester: the forge sat half out of it). Scale as its frame's (a community tester: at its frame's over 1.295 it was too small; guess: forge and frame are drawn to one size).",
    "faction1": 219,
    "faction2": 219,
-   "scale": 1.896
+   "scale": 1.896,
+   "in_prop": 1632482
   },
   {
    "id": "kv-obj-supplies-1",
@@ -2327,9 +2339,9 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    112.0,
-    -759.5,
-    868.0
+    112.5,
+    -757.38,
+    868.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2337,7 +2349,12 @@
    "provenance": "reference",
    "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "settled_height": {
+    "was": -759.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on the terrain, 2.1 m over the sighting, which lies under the ground with no floor near it."
+   }
   },
   {
    "id": "kv-obj-supplies-19",
@@ -2346,9 +2363,9 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    -35.0,
+    -35.5,
     -738.5,
-    910.0
+    910.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2356,7 +2373,13 @@
    "provenance": "reference",
    "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -738.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 3.0 m under it."
+   }
   },
   {
    "id": "kv-obj-supplies-20",
@@ -2422,9 +2445,9 @@
    },
    "name": "Kel Voreth War Supplies",
    "position": [
-    140.0,
-    -774.5,
-    968.0
+    140.5,
+    -772.12,
+    968.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2432,7 +2455,12 @@
    "provenance": "reference",
    "basis": "Creature2 33334, objective 451 e451 \"Burn War Supplies\" (TG3916) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1948",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "settled_height": {
+    "was": -774.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on the terrain, 2.4 m over the sighting, which lies under the ground with no floor near it."
+   }
   },
   {
    "id": "kv-obj-data-1",
@@ -2500,8 +2528,8 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    721.0,
-    -859.5,
+    721.5,
+    -859.58,
     667.0
    ],
    "yaw": 0.0,
@@ -2510,7 +2538,13 @@
    "provenance": "reference",
    "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 2 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -859.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 2.9 m under it, and the middle of the cell lies in the tower's upper part, so it stands on the cell's edge, half a metre off."
+   }
   },
   {
    "id": "kv-obj-data-5",
@@ -2559,9 +2593,9 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    713.0,
-    -859.5,
-    777.0
+    713.5,
+    -859.58,
+    777.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2569,7 +2603,13 @@
    "provenance": "reference",
    "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -859.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 6.8 m under it."
+   }
   },
   {
    "id": "kv-obj-data-8",
@@ -2578,9 +2618,9 @@
    },
    "name": "Eldan Schematic Data Storage",
    "position": [
-    713.0,
-    -859.5,
-    782.0
+    713.5,
+    -859.58,
+    782.5
    ],
    "yaw": 0.0,
    "role": "object",
@@ -2588,7 +2628,13 @@
    "provenance": "reference",
    "basis": "Creature2 33155, objective 456 e456 \"Access hidden Eldan Data Storage\" (TG4422) (derived); the place is one of the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/1346",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -859.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the Eldan tower; the terrain lies 19.1 m under it."
+   }
   },
   {
    "id": "kv-obj-data-9",
@@ -2705,7 +2751,12 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "settled_height": {
+    "was": -856.21,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-monitor-2",
@@ -2725,7 +2776,13 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "in_prop": 1338598,
+   "settled_height": {
+    "was": -859.45,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-monitor-3",
@@ -2745,7 +2802,12 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "settled_height": {
+    "was": -855.02,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-monitor-4",
@@ -2765,7 +2827,12 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "settled_height": {
+    "was": -845.83,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-monitor-5",
@@ -2785,7 +2852,12 @@
    "basis": "Eldan Phase Monitor at a community tester's in-game /loc in retail after free-to-play (x, y, z, yaw) (kept at that height: the monitors stand up on their platforms); the tester saw it 2 m higher and 0.8 m further back than the /loc, so it stands there",
    "faction1": 219,
    "faction2": 219,
-   "keep_height": true
+   "keep_height": true,
+   "settled_height": {
+    "was": -858.36,
+    "provenance": "derived",
+    "basis": "The height of the tester's /loc, taken on the platform's floor, and 2 m more, as the tester saw in game how much higher the monitor stands."
+   }
   },
   {
    "id": "kv-obj-station-1",
@@ -3002,16 +3074,22 @@
    "creature_id": 41250,
    "name": "Explorer's Log",
    "position": [
-    508.0,
-    -871.5,
-    829.0
+    508.5,
+    -871.14,
+    829.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 41250 \"JRNL - Kel Voreth - 1 - Explorer's Log\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/13189",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -871.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the crate; the terrain lies 1.4 m under it."
+   }
   },
   {
    "id": "kv-journal-slavemaster",
@@ -3034,64 +3112,88 @@
    "creature_id": 41252,
    "name": "The Power of Exanite",
    "position": [
-    -21.0,
-    -737.5,
-    1029.0
+    -21.5,
+    -737.02,
+    1029.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 41252 \"JRNL - Kel Voreth - 1 - Power of Exanite\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2708",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -737.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the walkway; the terrain lies 9.1 m under it."
+   }
   },
   {
    "id": "kv-datacube-games",
    "creature_id": 58270,
    "name": "DATACUBE: Ruthless Games",
    "position": [
-    128.0,
-    -880.5,
-    152.0
+    128.5,
+    -880.95,
+    152.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 58270 \"DCUBE - Kel Voreth - 1 - DATACUBE: Ruthless Games\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/3627",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -880.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 17.2 m under it."
+   }
   },
   {
    "id": "kv-datacube-knowledge",
    "creature_id": 58271,
    "name": "DATACUBE: Concealed Knowledge",
    "position": [
-    615.0,
-    -881.5,
-    976.0
+    615.5,
+    -881.03,
+    976.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 58271 \"DCUBE - Kel Voreth - 2 - DATACUBE: Concealed Knowledge\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2643",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -881.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 1.8 m under it."
+   }
   },
   {
    "id": "kv-datacube-advancement",
    "creature_id": 58272,
    "name": "DATACUBE: Dangerous Advancement",
    "position": [
-    -33.0,
-    -732.5,
-    1009.0
+    -33.5,
+    -732.91,
+    1009.5
    ],
    "yaw": 0.0,
    "role": "object",
    "provenance": "reference",
    "basis": "Creature2 58272 \"DCUBE - Kel Voreth - 3 - DATACUBE: Dangerous Advancement\" (derived); the place is the retail sightings of the Jabbithole archive (its coordinates table: x, y, z of each sighting in whole metres, the height cut toward zero, so 0.5 m lower here; no rotation): 1 sighting(s) at this place, Datacube https://datacube.nexus/#/creatures/2681",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "keep_height": true,
+   "settled_height": {
+    "was": -732.5,
+    "provenance": "derived",
+    "basis": "The sighting is a cell of one metre (x, z cut toward zero); this is the floor of the client's collision meshes in it: on top of the prop there; the terrain lies 4.2 m under it."
+   }
   },
   {
    "faction1": 691,
@@ -8247,7 +8349,7 @@
          "ms": 15000
         }
        ],
-       "basis": "derived (spell: 3 s cast) / reference (the beacon re-targets about every 15 s) / guess (that Drokk casts it); Spell4 74965 \"Destructobot - Reorient\"; the constructs fixate a new random player each time and the beacon moves with them",
+       "basis": "derived (spell: 3 s cast) / reference (the beacon re-targets about every 15 s) / guess (that Drokk casts it); Spell4 74965 \"Destructobot - Reorient\"; the constructs fixate a new random player each time and the beacon moves with them. A veteran guide video shows two about 16.5 s apart (ends 21:19.7 and 21:36.2; 15 s taken), read from the boss's cast bar in a veteran guide video (https://www.youtube.com/watch?v=VCM6cmoxlXg).",
        "provenance": "guess"
       },
       {
@@ -9713,15 +9815,6 @@
       "normal": 2,
       "veteran": 4
      },
-     "on_spawn": [
-      {
-       "flags": {
-        "delay_proxies": [
-         58767
-        ]
-       }
-      }
-     ],
      "combat_prerequisites": true,
      "moo_spell": 51596,
      "on_aggro": [
@@ -9875,7 +9968,7 @@
        "phases": [
         2
        ],
-       "basis": "derived (spell: 5 m circle, 2 s cast, knockdown 2 s; veteran 63106) / reference (veteran more often and longer-lasting) / guess (cadence); Spell4 51970 and 63106; the lingering fire is Inferno 51991 -> 52014 A community tester's retail videos (2026-12-18, two kills; timestamps in their report): on normal the first Volcanic Strike 13 and 9 s after the opening ends (12 s taken), then every 14 to 21 s (17 s taken). Each leaves a Fissure where its circle lay (the tester, retail): the map script spawns it when the strike lands (`trogun_volcanic`). A normal run: Volcanic Strike (Frappe volcanique) starts 40:51.8, 41:05.6, 41:24.6, 41:38.1 (13.5-19 s apart, 15.4 s on average; 17 s taken), read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
+       "basis": "derived (spell: 5 m circle, 2 s cast, knockdown 2 s; veteran 63106) / reference (veteran more often and longer-lasting) / guess (cadence); Spell4 51970 and 63106; the lingering fire is Inferno 51991 -> 52014 A community tester's retail videos (2026-12-18, two kills; timestamps in their report): on normal the first Volcanic Strike 13 and 9 s after the opening ends (12 s taken), then every 14 to 21 s (17 s taken). Each leaves a Fissure where its circle lay (the tester, retail): the map script spawns it when the strike lands (`trogun_volcanic`). A normal run: Volcanic Strike (Frappe volcanique) starts 40:51.8, 41:05.6, 41:24.6, 41:38.1 (13.5-19 s apart, 15.4 s on average; 17 s taken), read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut). Veteran agrees: the opening's Exanite Weapon 30:41-30:58.6 (17.6 s), the first Volcanic Strike starts 31:06.5, 8 s after, read from the boss's cast bar in a veteran guide video (https://www.youtube.com/watch?v=VCM6cmoxlXg).",
        "provenance": "guess",
        "actions": [
         {
@@ -9903,7 +9996,7 @@
        "phases": [
         4
        ],
-       "basis": "derived (spell: 5 m circle, 2 s cast, knockdown 2 s; veteran 63106) / reference (veteran more often and longer-lasting) / guess (cadence); Spell4 51970 and 63106; the lingering fire is Inferno 51991 -> 52014 A community tester's retail videos (2026-12-18, two kills; timestamps in their report): on normal the first 10 s after he leaves the forge again (both), then every 15 s or so (17 s taken). Each leaves a Fissure where its circle lay (the tester, retail): the map script spawns it when the strike lands (`trogun_volcanic`). A normal run: the first one starts 42:16.0, 8.7 s after the Exanite Weapon ends (10 s taken), read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
+       "basis": "derived (spell: 5 m circle, 2 s cast, knockdown 2 s; veteran 63106) / reference (veteran more often and longer-lasting) / guess (cadence); Spell4 51970 and 63106; the lingering fire is Inferno 51991 -> 52014 A community tester's retail videos (2026-12-18, two kills; timestamps in their report): on normal the first 10 s after he leaves the forge again (both), then every 15 s or so (17 s taken). Each leaves a Fissure where its circle lay (the tester, retail): the map script spawns it when the strike lands (`trogun_volcanic`). A normal run: the first one starts 42:16.0, 8.7 s after the Exanite Weapon ends (10 s taken), read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut). Veteran agrees: the second Exanite Weapon ends 31:40.3, Volcanic Strike starts 31:48.5, 8 s after, read from the boss's cast bar in a veteran guide video (https://www.youtube.com/watch?v=VCM6cmoxlXg).",
        "provenance": "guess",
        "actions": [
         {
@@ -9959,7 +10052,7 @@
          "name": "trogun_call"
         }
        ],
-       "basis": "derived (spell: 8 m circle, 7 s cast, summons the spheres 58751) / reference (orbs roll in from all sides) / guess (cadence, 6 orbs from six lanes); Spell4 52512 -> 58751; the spheres (Creature2 53854) roll to him from the lanes; the script of the sphere gives the catcher Essence of Primal Fire (58770) and puts a stack on Trogun when one reaches him (challenge 977) A community tester's retail videos (2026-12-18, two kills; timestamps in their report): 10 spheres at once: 7 at fixed places (their /loc) and 3 out of the Fissures farthest from him, which go (the map script, `trogun_call`); the catcher's buff lasts 20 s and stacks to 4 or 5, and Trogun buffs himself too. On normal the first Call 23 and 24 s after he leaves the forge again, then every 32 s. A normal run agrees: the Exanite Weapon (Arme en exanite, 17.6 s) ends 42:07.3 and Forgemaster's Call starts 42:30.3, 23 s after, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
+       "basis": "derived (spell: 8 m circle, 7 s cast, summons the spheres 58751) / reference (orbs roll in from all sides) / guess (cadence, 6 orbs from six lanes); Spell4 52512 -> 58751; the spheres (Creature2 53854) roll to him from the lanes; the script of the sphere gives the catcher Essence of Primal Fire (58770) and puts a stack on Trogun when one reaches him (challenge 977) A community tester's retail videos (2026-12-18, two kills; timestamps in their report): 10 spheres at once: 7 at fixed places (their /loc) and 3 out of the Fissures farthest from him, which go (the map script, `trogun_call`); the catcher's buff lasts 20 s and stacks to 4 or 5, and Trogun buffs himself too. On normal the first Call 23 and 24 s after he leaves the forge again, then every 32 s. A normal run agrees: the Exanite Weapon (Arme en exanite, 17.6 s) ends 42:07.3 and Forgemaster's Call starts 42:30.3, 23 s after, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut). Veteran agrees: it starts at about 32:02, 22 s after the second Exanite Weapon (20 s taken), read from the boss's cast bar in a veteran guide video (https://www.youtube.com/watch?v=VCM6cmoxlXg).",
        "provenance": "guess"
       }
      ],

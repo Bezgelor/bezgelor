@@ -192,7 +192,8 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
   @doc """
   Where to store player `guid` when it leaves: `:here`, its own place, unless its last steps show it in mid-air
-  (`airborne?/2`) and it is not on the terrain. Then it is the last place it stood for certain (`note_ground/4`), or nil
+  (`airborne?/2`) and it is not on the terrain, or the zone has it on a moving platform of `Zone.Platforms` (which is elsewhere when it comes
+  back). Then it is the last place it stood for certain (`note_ground/4`), or nil
   when the zone knows of none: what is stored already stays. The pilot of a remote-controlled probe
   (`BezgelorWorld.Quest.RemoteProbes`) is stored where they took it over.
   """
@@ -204,9 +205,11 @@ defmodule BezgelorWorld.Zone.FallDamage do
         %{position: position, rotation: rotation, world_zone_id: nil, at: System.monotonic_time(:millisecond)}
 
       {%{} = info, %{position: position}} ->
-        if not airborne?(state, guid) or on_ground?(state, position, ground),
-          do: :here,
-          else: info[:stood]
+        cond do
+          BezgelorWorld.Zone.Platforms.moving?(state, info[:platform_unit]) -> info[:stood]
+          not airborne?(state, guid) or on_ground?(state, position, ground) -> :here
+          true -> info[:stood]
+        end
 
       _ ->
         nil
@@ -255,15 +258,18 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
   @doc """
   Player `guid` was set down on the ground by the server (a taxi's landing): the move that put
-  it there is not a step in the air, no fall or flight is under way, and the place it stood before is not where it is
-  now. The next step the client sends is judged as usual.
+  it there is not a step in the air, no fall or flight is under way, it is on no platform, and the place it stood before
+  is not where it is now. The next step the client sends is judged as usual.
   """
   @spec grounded(map(), non_neg_integer()) :: map()
   def grounded(state, guid) do
     case state.player_info do
       %{^guid => info} ->
         info =
-          info |> Map.put(:vertical, false) |> Map.drop([:fall, :fall_thrown, :in_flight, :stood])
+          info
+          |> Map.put(:vertical, false)
+          |> Map.replace(:platform_unit, 0)
+          |> Map.drop([:fall, :fall_thrown, :in_flight, :stood])
 
         put_in(state.player_info[guid], info)
 

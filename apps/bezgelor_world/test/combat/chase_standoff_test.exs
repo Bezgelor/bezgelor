@@ -286,7 +286,7 @@ defmodule BezgelorWorld.Combat.ChaseStandoffTest do
       assert 34_062 in spells, "it did not shoot: #{inspect(spells)}"
     end
 
-    # A palehusk scrapper: its attack reaches 15 m, its one ability has no range (0): that does not draw it in.
+    # A palehusk scrapper: its attack reaches 15 m, an ability of its has no range (0): that does not draw it in.
     test "an ability with no range does not draw it in" do
       c = from_spawn(35_993)
       assert c.profile.range == 15.0
