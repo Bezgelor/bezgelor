@@ -36,13 +36,13 @@ defmodule BezgelorWorld.Zone.RentedMountsTest do
 
   test "an entry takes out the mounts no licence pays for, and leaves the others" do
     mounts = [base(@velocirex), base(@equivar)]
-    RentedMounts.entered(self(), mounts, [%{spell4_id: @equivar}])
+    RentedMounts.entered(info([@equivar]), mounts)
     assert told() == [{base(@velocirex), false}]
 
-    RentedMounts.entered(self(), mounts, [])
+    RentedMounts.entered(info([]), mounts)
     assert Enum.sort(told()) == Enum.sort(for mount <- mounts, do: {mount, false})
 
-    RentedMounts.entered(self(), [], [])
+    RentedMounts.entered(info([]), [])
     assert told() == []
   end
 
@@ -107,6 +107,10 @@ defmodule BezgelorWorld.Zone.RentedMountsTest do
   test "every licence of the client's items rents a mount" do
     for item <- [49_854, 49_973, 49_979, 49_980, 74_276],
         do: assert(is_integer(base(licence_spell(item))))
+
+    # The same five spells whose buff is written down for the next login.
+    assert Enum.count(BezgelorDb.CharacterBuffs.licences(), &is_integer(base(&1))) == 5
+    assert length(Enum.uniq(BezgelorDb.CharacterBuffs.licences())) == 5
   end
 
   defp licence_spell(item_id), do: BezgelorData.Store.get_item_special(item_id).spell4IdOnActivate

@@ -407,17 +407,18 @@ defmodule BezgelorWorld.E2E.RentalMountSessionTest do
   end
 
   @tag timeout: 600_000
-  test "a licence buff whose time ran out does not come back", ctx do
-    p = player()
+  test "a licence whose time ran out on the way in does not come back, and its mount leaves the client's book", ctx do
+    p = had_a_licence(player(), 0)
 
     :ok =
       CharacterBuffs.put(p.character.id, [
         %{spell4_id: @licence_spell, stacks: 1, rows: %{@licence_row => 0}}
       ])
 
-    client = enter(ctx.port, p)
+    client = entered(ctx.port, p)
     {client, _} = TestClient.collect(client, 1_000)
     assert licence_auras(p.character.id) == []
+    assert mount_known(client) == [false]
     TestClient.close(client)
   end
 end

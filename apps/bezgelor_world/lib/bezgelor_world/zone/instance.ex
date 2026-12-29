@@ -3759,13 +3759,6 @@ defmodule BezgelorWorld.Zone.Instance do
       send(self(), {:innate_passives, entity.guid, entry_auras})
     end
 
-    # The book the client got names every mount: a rented one without a licence goes out of it (Zone.RentedMounts).
-    RentedMounts.entered(
-      info.connection,
-      Map.get(spell_state, :rented_mounts, []),
-      Map.get(spell_state, :carried_buffs, [])
-    )
-
     # The persistent buffs the player came with (Spell.CarriedBuffs).
     case Map.get(spell_state, :carried_buffs, []) do
       [] ->
@@ -3775,6 +3768,11 @@ defmodule BezgelorWorld.Zone.Instance do
         kind = BezgelorData.Instances.kind(BezgelorData.Instances.for_world(state.zone_id))
         send(self(), {:carried_buffs, entity.guid, info.monitor, CarriedBuffs.admitted(carried, kind)})
     end
+
+    # The book the client got names every mount: a rented one without a licence goes out of it (Zone.RentedMounts).
+    # After the buffs: a licence may have run out while the client loaded.
+    rented = Map.get(spell_state, :rented_mounts, [])
+    if rented != [], do: send(self(), {:rented_mounts, entity.guid, info.monitor, rented})
 
     state = rally_on_entry(state, entity.guid, connection)
 
@@ -4708,6 +4706,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
       _ -> {:noreply, state}
     end
+  end
+
+  def handle_info({:rented_mounts, guid, visit, mounts}, state) do
+    info = state.player_info[guid]
+    if match?(%{monitor: ^visit}, info), do: RentedMounts.entered(info, mounts)
+    {:noreply, state}
   end
 
   def handle_info({:carried_buffs_on, guid, visit}, state) do

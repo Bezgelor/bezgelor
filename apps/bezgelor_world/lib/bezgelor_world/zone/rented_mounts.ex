@@ -17,11 +17,14 @@ defmodule BezgelorWorld.Zone.RentedMounts do
 
   alias BezgelorProtocol.{AbilityPackets, Connection}
 
-  @doc "The player came in: of `mounts` (Spell4Base ids) those go out of the book that no buff of `carried` pays for."
-  @spec entered(pid() | nil, [non_neg_integer()], [map()]) :: :ok
-  def entered(connection, mounts, carried) do
-    paid = Enum.map(carried, &AbilityPackets.rented_mount(&1.spell4_id))
-    for base <- mounts, base not in paid, do: send_known(connection, base, false)
+  @doc """
+  The player (`info`) came in and the buffs that came along are on: of `mounts` (Spell4Base ids) those go out of the
+  book that have no licence now. One that ran out while the client loaded counts for nothing.
+  """
+  @spec entered(map(), [non_neg_integer()]) :: :ok
+  def entered(info, mounts) do
+    paid = licences(info)
+    for base <- mounts, base not in paid, do: send_known(Map.get(info, :connection), base, false)
     :ok
   end
 
