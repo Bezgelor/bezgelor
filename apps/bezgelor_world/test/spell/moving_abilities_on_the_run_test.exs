@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Spell.MovingAbilitiesOnTheRunTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorWorld.Test.SpellPacketDecode
+  alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 180_000
 
@@ -46,9 +47,7 @@ defmodule BezgelorWorld.Spell.MovingAbilitiesOnTheRunTest do
 
       foes =
         for d <- unquote(foes),
-            do:
-              {d,
-               spawn_creature(ctx.world_id, ahead(@pos, 0.0, d), level: 50, health: 50_000_000)}
+            do: {d, foe(ctx, ahead(@pos, 0.0, d))}
 
       if side, do: move(ctx.zone, guid, ahead(@pos, side, -@step))
       if side, do: move(ctx.zone, guid, @pos)
@@ -65,19 +64,48 @@ defmodule BezgelorWorld.Spell.MovingAbilitiesOnTheRunTest do
         move(ctx.zone, guid, ahead(from, 0.0, unquote(flight) * part))
       end
 
-      Process.sleep(unquote(watch - ms))
-      assert struck(foes, first) == unquote(expected)
+      assert struck(foes, first, unquote(expected), unquote(watch - ms)) == unquote(expected)
     end
   end
 
-  # The foes a ServerSpellGo of the abilities' casts names as its targets (Bum Rush and Pounce do no damage at Tier 0).
-  defp struck(foes, first) do
+  # A foe that stays where it stands and leaves the player alone.
+  defp foe(ctx, position) do
+    guid = spawn_creature(ctx.world_id, position, level: 50, health: 50_000_000)
+
+    :ok =
+      Instance.update_creature(
+        ctx.zone,
+        guid,
+        &Map.put(&1, :script_flags, %{passive: true, stationary: true})
+      )
+
+    guid
+  end
+
+  # The foes a ServerSpellGo of the abilities' casts names as its targets (Bum Rush and Pounce do no damage at Tier 0):
+  # until the `expected` ones are named, however long the zone takes, and for `watch` ms more, which would show others.
+  defp struck(foes, first, expected, watch) do
+    deadline = System.monotonic_time(:millisecond) + 15_000
+
     named =
-      for {:server_spell_go, data} <- [{:server_spell_go, first} | collect(50)],
-          id <- SpellPacketDecode.go(data).target_ids,
-          uniq: true,
-          do: id
+      named(foes, targets(first), expected, deadline) ++
+        for {:server_spell_go, data} <- collect(watch), id <- targets(data), do: id
 
     for {d, guid} <- foes, guid in named, do: d
   end
+
+  defp named(foes, ids, expected, deadline) do
+    if Enum.all?(foes, fn {d, guid} -> d not in expected or guid in ids end) do
+      ids
+    else
+      receive do
+        {:sent, 1, :server_spell_go, data} ->
+          named(foes, targets(data) ++ ids, expected, deadline)
+      after
+        max(deadline - System.monotonic_time(:millisecond), 0) -> ids
+      end
+    end
+  end
+
+  defp targets(data), do: SpellPacketDecode.go(data).target_ids
 end

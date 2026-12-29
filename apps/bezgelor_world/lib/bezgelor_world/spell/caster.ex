@@ -410,7 +410,8 @@ defmodule BezgelorWorld.Spell.Caster do
             cooldown_links: %{},
             pulsed: %{},
             pressed_at: nil,
-            stray_releases: %{}
+            stray_releases: %{},
+            blinked: nil
 
   @type t :: %__MODULE__{
           global_cooldowns: %{channel() => integer()},
@@ -427,7 +428,9 @@ defmodule BezgelorWorld.Spell.Caster do
           pulsed: %{pos_integer() => integer()},
           # when the last cast began that the player started (not a proc's, a proxy's or a script's)
           pressed_at: integer() | nil,
-          stray_releases: %{non_neg_integer() => integer()}
+          stray_releases: %{non_neg_integer() => integer()},
+          # the caster's last step too long to be a run, and when (`note_blink/2`)
+          blinked: {integer(), {number(), number(), number()}} | nil
         }
 
   @typedoc """
@@ -2876,7 +2879,7 @@ defmodule BezgelorWorld.Spell.Caster do
               telegraphs(spell4, placed_unit(unit, cast), placement)
 
             origin = Map.get(cast, :pre_move_origin) ->
-              pre_move_telegraphs(spell4, unit, origin, placement)
+              pre_move_telegraphs(spell4, unit, origin, placement, caster.blinked)
 
             true ->
               Map.get(cast, :telegraphs) ||
@@ -3210,7 +3213,7 @@ defmodule BezgelorWorld.Spell.Caster do
               |> at_flown_probe(cast, now + delay)
               |> with_drawn_telegraphs(cast, unit)
               |> with_origin_unit(cast)
-              |> with_pre_move_origin(spell4, unit, delay)
+              |> with_pre_move_origin(spell4, unit, delay, now)
               |> then(
                 &if(params.periodic_origin, do: Map.put(&1, :periodic_origin, true), else: &1)
               )
@@ -4239,6 +4242,8 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec moved(t(), non_neg_integer() | nil, motion() | nil) :: {t(), [action()]}
   def moved(%__MODULE__{} = caster, guid \\ nil, motion \\ nil) do
+    caster = note_blink(caster, motion)
+
     {cancelled, kept} =
       caster.pending
       |> Enum.map(fn {id, cast} ->
@@ -4273,6 +4278,17 @@ defmodule BezgelorWorld.Spell.Caster do
       actions
     )
   end
+
+  # A longer step between two reports of the client than this (metres) is a blink. A run is about 7 m/s, half as much
+  # again with the sprint and 30 % with a Swiftness, 5.3 m at most in the 140 ms Gate's stun waits and the up to 250 ms
+  # since the last report. Behind a stalled link the reports come all at once, but each is still a step of its own.
+  @walked_at_most 5.5
+
+  defp note_blink(caster, {now, from, to}) do
+    if Telegraph.distance(from, to) > @walked_at_most, do: %{caster | blinked: {now, to}}, else: caster
+  end
+
+  defp note_blink(caster, _motion), do: caster
 
   # A cast that gives a bonus for standing still loses it at a step (Spell.StandingStill).
   defp no_longer_still(%{standing_still: %{} = still} = cast, motion) do
@@ -10888,12 +10904,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # telegraphs at the landing point: the proxy takes the caster's place and facing as the parent went off.
   # A proxy at or after the ForcedMove (Leap 43051's landing hit 43046 at 700 ms) is placed where the
   # caster then stands, as before.
-  # The client's own move only counts as the dash from this far ahead (metres). A shorter one, or one to the side or
-  # back, is the player's own running: about 7 m/s, half as much again with the sprint and 30 % with a Swiftness, for
-  # the 140 ms and the up to 250 ms since the client's last report, 5.3 m at most.
-  @walked_at_most 5.5
-
-  defp with_pre_move_origin(request, spell4, unit, proxy_delay_ms) when proxy_delay_ms > 0 do
+  defp with_pre_move_origin(request, spell4, unit, proxy_delay_ms, now) when proxy_delay_ms > 0 do
     move_at =
       spell4.id
       |> Store.get_spell4_effects()
@@ -10903,34 +10914,40 @@ defmodule BezgelorWorld.Spell.Caster do
       end)
 
     if is_integer(move_at) and proxy_delay_ms < move_at,
-      do: Map.put(request, :pre_move_origin, %{position: unit.position, yaw: yaw(unit)}),
+      do: Map.put(request, :pre_move_origin, %{position: unit.position, yaw: yaw(unit), at: now}),
       else: request
   end
 
-  defp with_pre_move_origin(request, _spell4, _unit, _proxy_delay_ms), do: request
+  defp with_pre_move_origin(request, _spell4, _unit, _proxy_delay_ms, _now), do: request
+
+  # A landing farther than this (metres) beside the pressed path is not on it. A run to the side takes the caster 2.7 m
+  # off it in the 390 ms of `@walked_at_most`.
+  @beside_path 3.0
 
   # The proxy's telegraphs placed where the caster stood and faced when the parent went off. The dash
-  # rectangle (damageShapeEnum 7) is cut to the way the caster has gone along it when the client has already
-  # made the dash, so a blink that stopped at a wall stuns nothing past the wall; a caster the client has not
-  # moved yet, or who has only run on (`@walked_at_most`), keeps the whole path. Cut to a step of the run,
-  # Gate stunned nobody when it was pressed on the move (GitHub #1230).
-  defp pre_move_telegraphs(spell4, unit, %{position: origin, yaw: origin_yaw}, ground) do
-    dashed = along(origin, origin_yaw, unit.position)
-
+  # rectangle (damageShapeEnum 7) is cut to how far along it the client has landed, when it has already reported
+  # the dash, so a blink that stopped at a wall stuns nothing past the wall. The path stays whole for a caster whose
+  # client has not reported a blink since (a run is none: cut to a step of it, Gate stunned nobody when it was
+  # pressed on the move, GitHub #1230), and for one who landed beside it: turned just before the blink, the client
+  # went another way, which says nothing about a wall on this one.
+  defp pre_move_telegraphs(spell4, unit, %{position: origin, yaw: origin_yaw, at: pressed}, ground, blinked) do
     placed =
       unit
       |> Map.merge(%{position: origin, rotation: {origin_yaw, 0.0, 0.0}})
       |> then(&telegraphs(spell4, &1, ground))
 
-    if dashed > @walked_at_most,
-      do: Enum.map(placed, &clamp_to_traveled(&1, dashed)),
-      else: placed
+    with {at, landing} when at >= pressed <- blinked,
+         {ahead, beside} when ahead > 0 and abs(beside) <= @beside_path <- along(origin, origin_yaw, landing) do
+      Enum.map(placed, &clamp_to_traveled(&1, ahead))
+    else
+      _ -> placed
+    end
   end
 
-  # How far `position` lies ahead of `origin` along `yaw`, in the plane (negative: behind).
+  # How far `position` lies ahead of `origin` along `yaw`, and how far beside that line, in the plane.
   defp along({ox, _, oz} = origin, yaw, {x, _, z}) do
     {ax, _, az} = Telegraph.point_for_telegraph(origin, yaw + :math.pi() / 2, 1.0)
-    (x - ox) * (ax - ox) + (z - oz) * (az - oz)
+    {(x - ox) * (ax - ox) + (z - oz) * (az - oz), (x - ox) * (az - oz) - (z - oz) * (ax - ox)}
   end
 
   defp clamp_to_traveled(%Telegraph{telegraph_damage: %{damageShapeEnum: 7} = td} = t, traveled) do

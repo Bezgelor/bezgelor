@@ -1189,9 +1189,10 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       {c, for({:delayed_cast, 140, %{spell4_id: @gate_stun} = request} <- acts, do: request)}
     end
 
-    # Casts the proxy with the caster standing at `at`, runs it and lists who it stunned.
+    # Reports the caster at `at` in one step, casts the proxy, runs it and lists who it stunned.
     defp gate_stunned(request, c, unit, at, world) do
       moved = %{unit | position: at}
+      {c, []} = Caster.moved(c, unit.guid, {100, unit.position, at})
       {c, actions} = Caster.cast(c, request, moved, 140)
       {_c, acts} = execute_scheduled(c, actions, moved, world)
       for {:apply_aura, g, %{spell4_id: @gate_stun}} <- actions ++ acts, do: g
