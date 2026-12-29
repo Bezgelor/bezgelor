@@ -361,7 +361,7 @@ defmodule BezgelorWorld.DayOne.Bot do
 
     client =
       c.port
-      |> TestClient.connect()
+      |> TestClient.connect(oracle: Map.get(c, :oracle, true))
       |> TestClient.record_failures()
       # Every opcode is checked; a busy zone's stream (creature movement) is
       # sampled so the oracle keeps up (see TestClient.oracle_sample/3).
@@ -371,7 +371,6 @@ defmodule BezgelorWorld.DayOne.Bot do
       |> TestClient.expect(:server_character_list)
       |> elem(0)
 
-    client = if Map.get(c, :oracle, true), do: client, else: %{client | oracle?: false}
     %{s | client: client}
   end
 
@@ -7947,6 +7946,10 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   @doc false
   def sweep_chat(s, text), do: chat(s, text)
+
+  # A GM command that sets a run up (its level), allowed in strict mode too: see `setup_chat/2`.
+  @doc false
+  def sweep_setup_chat(s, text), do: setup_chat(s, text)
 
   @doc false
   def sweep_teleport(s, world, position), do: teleport(s, world, position)

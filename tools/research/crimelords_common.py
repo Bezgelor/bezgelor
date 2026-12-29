@@ -42,9 +42,9 @@ JHP = 'http://web.archive.org/web/%s/http://www.jabbithole.com/npcs/%s'
 HOSTILE = 691   # Creature2 faction of the invisible hazard casters (hostile to players), as Kel Voreth / Skullcano
 HAZARD = 56572  # "Suppression Field" invisible unit: a caster that stands where a telegraph must be
 LEVEL = {N: 40, V: 50}
-# Damage scale of normal-difficulty encounters (GitHub #169 / #230: the client's CreatureLevel x Group tier damage kills a level-appropriate
-# group within seconds; the other dungeons use 0.08 on normal, veteran untuned).
-DAMAGE_SCALE_NORMAL = 0.08
+# Damage scale of normal-difficulty encounters: 1.0, the retail formula unscaled (the former 0.08 of GitHub #169 / #230 was a
+# stopgap for the bot simulator, whose bots lack shields, AMPs, defensive cooldowns and a healer).
+DAMAGE_SCALE_NORMAL = 1.0
 
 
 def nv(normal, veteran):

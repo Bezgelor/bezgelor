@@ -42,9 +42,14 @@ defmodule BezgelorData.UnitFlags do
   # defends. A recording of the released game shows both with a target frame and a health bar. 0x20 hides the nameplate
   # unless the unit is the target (Nameplates.lua): the recording shows the wild one so, and the quest's own with its
   # name while another unit or none is targeted (6:45 to 6:51), so only the wild one keeps it.
+  #
+  # Designed likewise (docs/design/designed-values.md, "The Assault on Kel Voreth"): the Chain Base (Creature2 30803) of
+  # "Destroy the Chain Bases" (public event objective 683) loses flags bit 0, as the mound does: its row flags are 0x4011,
+  # so the client refuses a cast on it whatever its faction. Its uiFlags (0x2F) have no 0x80: the mouse picks it.
   @designed %{
     24_352 => [0, 1, 0, 0x80],
     17_195 => [0, 0, 0, 0x80],
+    30_803 => [0, 1, 0, 0],
     32_882 => [0, 0, 0x20, 0],
     33_385 => [0, 0, 0, 0],
     # Snowtron Smash shows hits left as health. Keep Thayd's first-word addition from the file.

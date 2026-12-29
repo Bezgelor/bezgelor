@@ -56,6 +56,11 @@ defmodule BezgelorData.AchievementIndexTest do
     refute Enum.any?(AchievementIndex.lookup(:path_level, 3), &(&1.def.id == 7038))
   end
 
+  test "an achievement retail withdrew is not indexed, the others of its type are" do
+    assert AchievementIndex.definition(4802) == nil
+    assert Enum.map(AchievementIndex.lookup(:housing_plugs, 0), & &1.def.id) |> Enum.sort() == [4996, 4997, 4998]
+  end
+
   test "unknown objects find nothing" do
     assert AchievementIndex.lookup(:kill_creature, 999_999_999) == []
     assert AchievementIndex.definition(999_999_999) == nil

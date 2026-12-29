@@ -1,18 +1,15 @@
-# Creature tick cost, walk against the culled tick (`Zone.Creatures.tick/4`), in one static zone with players placed
-# among its creatures. Measures the tick alone: no instance process, no sockets.
+# Creature tick cost (`Zone.Creatures.tick/4`), in one static zone with players placed among its creatures. Measures the tick alone: no instance process, no sockets.
 #
 #   cd apps/bezgelor_world && BENCH_WORLD=51 BENCH_PLAYERS=13 scripts/limited.sh mix run bench/creature_tick/bench_tick.exs
 #
-# Env: BENCH_WORLD (51), BENCH_PLAYERS (13), BENCH_TICKS (200; every 4th is an idle tick, as the zone runs it),
-# BENCH_MODES ("walk,relevant"). Prints the median and 90th percentile of each mode's tick in ms, and the creature count.
-# Both modes tick the same creatures from the same start; the states are not kept between runs.
+# Env: BENCH_WORLD (51), BENCH_PLAYERS (13), BENCH_TICKS (200; every 4th is an idle tick, as the zone runs it).
+# Prints the median and 90th percentile of the tick in ms, and the creature count.
 
 alias BezgelorWorld.Zone.Creatures
 
 world = String.to_integer(System.get_env("BENCH_WORLD", "51"))
 n_players = String.to_integer(System.get_env("BENCH_PLAYERS", "13"))
 ticks = String.to_integer(System.get_env("BENCH_TICKS", "200"))
-modes = for m <- String.split(System.get_env("BENCH_MODES", "walk,relevant"), ","), do: String.to_atom(m)
 
 for app <- [:bezgelor_core, :bezgelor_data, :bezgelor_world], {:ok, mods} = :application.get_key(app, :modules), m <- mods,
     do: Code.ensure_loaded(m)
@@ -37,20 +34,21 @@ players =
 
 IO.puts("players #{map_size(players)}, creatures #{map_size(base.creatures)}")
 
-for mode <- modes do
-  # Warm up, then time the same number of ticks in the same clock steps.
-  {_, _} = Creatures.tick(base, players, 0, idle: true, mode: mode)
+# Warm up, then time the ticks in the zone's clock steps.
+{_, _} = Creatures.tick(base, players, 0, idle: true)
 
-  times =
-    Enum.reduce(1..ticks, {base, []}, fn n, {cs, acc} ->
-      now = n * 250
-      t0 = System.monotonic_time(:microsecond)
-      {cs, _casts} = Creatures.tick(cs, players, now, idle: rem(n, 4) == 0, mode: mode)
-      {cs, [System.monotonic_time(:microsecond) - t0 | acc]}
-    end)
-    |> elem(1)
-    |> Enum.sort()
+times =
+  Enum.reduce(1..ticks, {base, []}, fn n, {cs, acc} ->
+    now = n * 250
+    t0 = System.monotonic_time(:microsecond)
+    {cs, _casts} = Creatures.tick(cs, players, now, idle: rem(n, 4) == 0)
+    {cs, [System.monotonic_time(:microsecond) - t0 | acc]}
+  end)
+  |> elem(1)
+  |> Enum.sort()
 
-  pct = fn p -> Enum.at(times, min(length(times) - 1, trunc(length(times) * p))) / 1000 end
-  IO.puts("#{mode}: median #{Float.round(pct.(0.5), 2)} ms, p90 #{Float.round(pct.(0.9), 2)} ms over #{ticks} ticks")
-end
+pct = fn p -> Enum.at(times, min(length(times) - 1, trunc(length(times) * p))) / 1000 end
+
+IO.puts(
+  "tick: median #{Float.round(pct.(0.5), 2)} ms, p90 #{Float.round(pct.(0.9), 2)} ms over #{ticks} ticks"
+)
