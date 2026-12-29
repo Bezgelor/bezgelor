@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Script.MetalMawTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Script.{HeldHazards, Registry}
   alias BezgelorWorld.Scripts.{MetalMaw, WorldBoss}
 
   @boss 24_740
@@ -48,7 +48,8 @@ defmodule BezgelorWorld.Script.MetalMawTest do
     refute 40_781 in spells
     refute 63_363 in spells
     assert length(Enum.filter(boss.encounter.abilities, & &1.hazard)) == 3
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    # 1.0 in its document, lower while it is held
+    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
 
     assert {WorldBoss, %{slug: "metal-maw"}} =
              Registry.lookup(:map, 22) |> Enum.find(fn {m, a} -> m == WorldBoss and a.slug == "metal-maw" end)

@@ -174,6 +174,22 @@ defmodule BezgelorWorld.VendorTest do
              Vendor.open(empty.creature_id, 93)
   end
 
+  test "the Path Hoard-O-Tron 4000 is closed for now: nothing to buy, selling still works" do
+    # Thayd, Illium
+    for creature <- [65_986, 66_022] do
+      assert {:ok, %{items: [_ | _]}} = Vendor.stock(creature)
+
+      assert {:ok, %ServerVendorItemsUpdated{guid: 94, items: [], categories: []}} = Vendor.open(creature, 94)
+
+      assert Vendor.purchase(model(), %{1 => 1_000_000}, 1, 1) == {:ignore, :no_item}
+
+      assert {:ok, _model, [{1, 78}], _} =
+               Vendor.sell(model([{5, @item, 2, 1}]), %{location: 1, bag_index: 2}, 1)
+    end
+
+    assert {:ok, %ServerVendorItemsUpdated{items: [_ | _]}} = Vendor.open(312, 94)
+  end
+
   test "buying from an archived vendor charges the client's price and creates the item" do
     {:ok, %ServerVendorItemsUpdated{items: [first | _]}} = Vendor.open(312, 91)
     [{1, price}, _] = Vendor.buy_price(first.item_id)

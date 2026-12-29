@@ -125,8 +125,8 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     end
   end
 
-  # Five more doors whose activate spells are Activate only, each with its way back: the units, their
-  # zones' exit markers and the client's own pairings (designed-values.md, "Objective teleports: five
+  # Five more doors whose activate spells are Activate only, each with its way back: the units, the
+  # places they lead to and the client's own pairings (designed-values.md, "Objective teleports: five
   # more doors"). {name, world, creature, where the player stands, where it lands (the WorldLocation2)}
   @more_doors [
     {"the Slave Den entrance in the Toiling Fields (Breaker of Bonds)", 22, 27_568,
@@ -142,7 +142,7 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     {"the Burrow to Celestion back to the Verdant Vale", 51, 47_691, {2451.5, -977.9, -2193.9},
      {2426.32, -936.94, -2211.11}},
     {"the Thayd lever down to the Exile War Room", 51, 62_142, {3871.8, -892.3, -3067.0},
-     {3769.78, -1103.81, -1346.92}},
+     {3757.7, -1103.81, -1340.56}},
     {"the Exile War Room lever back to Pilgrim's Promenade", 51, 62_159,
      {3769.8, -1104.0, -1346.2}, {3871.8, -892.13, -3067.43}},
     {"the Dusty Vending Machine into Viscera Enclave (Painting a Picture)", 51, 22_832,

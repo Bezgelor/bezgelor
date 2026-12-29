@@ -365,6 +365,23 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       assert eventually(fn -> creatures_of(zone, @etheric_portal, {20.0, 0.0, 0.0}, 3.0) == [] end, 30_000)
     end
 
+    test "a level 50 (veteran) Katja's portal is level 50, not the document's normal 23 (issue #2956)" do
+      spec = spec(@katja, abilities: ["Etheric Burst"], every: 60_000, linger: 8_000)
+      zone = boss_zone(@katja, spec)
+      player = join(zone, position: {20.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, :spawn_boss, {@katja, {0.0, 0.0, 0.0}, 50, 218}})
+      pull({zone, player, boss_guid(zone, @katja, {0.0, 0.0, 0.0})})
+
+      portal =
+        eventually(
+          fn -> List.first(creatures_of(zone, @etheric_portal, {20.0, 0.0, 0.0}, 3.0)) end,
+          15_000
+        )
+
+      assert portal, "no portal: #{inspect(actions(zone) |> Enum.take(-6))}"
+      assert portal.entity.level == 50
+    end
+
     test "a player who steps out of the burst's telegraph is not hit" do
       spec = spec(@katja, abilities: ["Etheric Burst"], first: 150, every: 60_000, linger: 8_000)
       {zone, player, _guid} = fight(@katja, spec, {0.0, 0.0, 0.0}, {20.0, 0.0, 0.0}) |> pull()

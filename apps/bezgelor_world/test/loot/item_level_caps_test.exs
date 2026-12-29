@@ -97,8 +97,9 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
     rand = seeded(6)
     p = profile(:world, 54_927)
 
+    # (level 60 is a rare piece: about one kill in 1,500)
     levels =
-      for _ <- 1..600,
+      for _ <- 1..10_000,
           %{source: :gear} = d <- Roller.roll(p, config: Map.put(config(), :smart_loot, 1.0), classes: [3], rand: rand),
           do: Loot.gear_item(d.item_id).pl
 

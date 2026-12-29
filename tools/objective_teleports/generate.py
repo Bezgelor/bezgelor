@@ -113,6 +113,11 @@ SKIPPED = [
 # Explorer doors (rule `explorer_door`): how far a door's landing marker may stand from the unit it lands beside.
 DOOR_SURFACE_NEAR = 10.0      # the entrance row's surface marker from the surface unit
 DOOR_INSIDE_NEAR = 15.0       # the inside landing from the inside (micro) unit
+# A row's surface marker that lies on a shut prop with no way on foot: the inside unit lands on the marker named
+# here instead, which must also stand within DOOR_SURFACE_NEAR of the surface unit.
+# 32391 is on the shut door prop of the Deadrock Prison hatch (inside unit 58899); 16773 is open ground 5.6 m from
+# it and 9.1 m from the surface entrance 23183, which is walked into, so the landing must not lie on it.
+DOOR_SURFACE_INSTEAD = {32391: 16773}
 NO_UNIT = (0, 0xFFFFFFFF)
 OPENS_IN_PLACE = 2            # PathExplorerDoorTypeEnum of a floor or rock the Explorer opens where it is
 
@@ -129,7 +134,7 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
         within DOOR_INSIDE_NEAR of the inside unit, else on the marker of the inside zone (or a zone inside it)
         nearest the inside unit within that distance;
       * the inside unit lands on the row's surface marker, which must stand within DOOR_SURFACE_NEAR of the surface
-        unit (two rows name the wrong one: 38 and 54);
+        unit (two rows name the wrong one: 38 and 54), or on the marker DOOR_SURFACE_INSTEAD names for it;
       * each unit has one spawn, both in one world, and the server has a use for it: an activate spell, a prompt
         (`pressable`), or neither, and then the player walks into it (`walked_into`);
       * the entrance is not a floor or a rock that opens in place (PathExplorerDoorTypeEnum 2,
@@ -211,13 +216,28 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
         if surface not in wl or wl[surface]['worldId'] != world or math.dist(pos(wl[surface]), s_at) > DOOR_SURFACE_NEAR:
             skip('the surface marker %d is not within %.0f of the surface unit' % (surface, DOOR_SURFACE_NEAR))
             continue
+        surface_landing = DOOR_SURFACE_INSTEAD.get(surface, surface)
+        if (surface_landing not in wl or wl[surface_landing]['worldId'] != world
+                or math.dist(pos(wl[surface_landing]), s_at) > DOOR_SURFACE_NEAR):
+            skip('the landing marker %d is not within %.0f of the surface unit' % (surface_landing, DOOR_SURFACE_NEAR))
+            continue
+        if surface_landing == surface:
+            surface_why = ("the inside unit of PathExplorerDoorEntrance %d lands on the row's surface marker "
+                           "(worldLocation2IdSurfaceRevealed) WorldLocation2 %d, %.1f m from the surface entrance "
+                           "Creature2 %d"
+                           % (rid, surface, math.dist(pos(wl[surface]), s_at), s))
+        else:
+            surface_why = ("the inside unit of PathExplorerDoorEntrance %d lands on WorldLocation2 %d, %.1f m from "
+                           "the surface entrance Creature2 %d: the row's surface marker (worldLocation2IdSurfaceRevealed) "
+                           "WorldLocation2 %d lies on a shut door prop with no way on foot, so the landing is the "
+                           "nearby open ground marker, %.1f m away"
+                           % (rid, surface_landing, math.dist(pos(wl[surface_landing]), s_at), s, surface,
+                              math.dist(pos(wl[surface_landing]), pos(wl[surface]))))
         pair = [
             (s, landing, "the surface entrance of PathExplorerDoorEntrance %d (PathExplorerDoor %d, inside zone %d) lands "
                          "on WorldLocation2 %d, %s, %.1f m from the inside unit Creature2 %d"
              % (rid, row['pathExplorerDoorId'], zone, landing, how, math.dist(pos(wl[landing]), m_at), m)),
-            (m, surface, "the inside unit of PathExplorerDoorEntrance %d lands on the row's surface marker "
-                         "(worldLocation2IdSurfaceRevealed) WorldLocation2 %d, %.1f m from the surface entrance Creature2 %d"
-             % (rid, surface, math.dist(pos(wl[surface]), s_at), s)),
+            (m, surface_landing, surface_why),
         ]
         if s in hand_by_unit or m in hand_by_unit:
             agree = ['%d: rule %d, hand %s' % (u, to, (hand_by_unit.get(u) or {}).get('to')) for u, to, _ in pair]
@@ -240,7 +260,7 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
                             'to': {'world_location': to}, 'provenance': 'derived', 'rule': 'explorer_door',
                             'derived': ('Activate only, or a prompt with no activate spell (no move effect). ' if pressable(unit) else
                                         'No activate spell and no prompt: walked into. ') + why + '. No quest gate.', 'generated': True})
-        lines.append((0, 0, rid, 'explorer door row %d: written (%d -> %d, %d -> %d)' % (rid, s, landing, m, surface)))
+        lines.append((0, 0, rid, 'explorer door row %d: written (%d -> %d, %d -> %d)' % (rid, s, landing, m, surface_landing)))
     return entries, lines
 
 

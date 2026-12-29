@@ -914,7 +914,7 @@
    "basis": "Creature2 46889 Inferno Intensity; archived page inferno-intensity-121",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/inferno-intensity-121 (health 54574-117596, 50 Superior, last seen in Drop 5, snapshot 20200112); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/inferno-intensity-121-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/inferno-intensity-121 (health 54574-117596, 50 Superior, last seen in Drop 5, snapshot 20200112); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/inferno-intensity-121-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -961,7 +961,7 @@
         "linger_ms": 7000,
         "faction": 691,
         "level": 32,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 38501 \"Burrowing Assault\" ([TELEGRAPH](ct) Dracus Boss (Base - Tank) - Burrowing Assault - GTAE -): cast 3.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of inferno-intensity-121 (reference); the order and the timing are ours (guess)"
@@ -978,7 +978,7 @@
      "tuning": {
       "normal": {
        "health": 54574,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 117596
@@ -1001,7 +1001,7 @@
    "basis": "Creature2 48107 Thunder Surger; archived page thunder-surger-121",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/thunder-surger-121 (health 41738, 32 Superior, last seen in Drop 5, snapshot 20200112); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/thunder-surger-121-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/thunder-surger-121 (health 41738, 32 Superior, last seen in Drop 5, snapshot 20200112); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/thunder-surger-121-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1038,7 +1038,7 @@
      "tuning": {
       "normal": {
        "health": 41738,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 89883
@@ -1061,7 +1061,7 @@
    "basis": "Creature2 48353 Decrepit Atrocity; archived page decrepit-atrocity-121",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/decrepit-atrocity-121 (health 54574-117596, 50 Superior, last seen in Drop 5, snapshot 20200112); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/decrepit-atrocity-121-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/decrepit-atrocity-121 (health 54574-117596, 50 Superior, last seen in Drop 5, snapshot 20200112); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/decrepit-atrocity-121-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1098,7 +1098,7 @@
      "tuning": {
       "normal": {
        "health": 54574,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 117596
@@ -1121,7 +1121,7 @@
    "basis": "Creature2 46483 Exact Change 3.0; archived page exact-change-30-121",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20200108/http://www.jabbithole.com/npcs/exact-change-30-121 (health 41738, 32 Superior, last seen in Drop 5, snapshot 20200108); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/exact-change-31-121-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20200108/http://www.jabbithole.com/npcs/exact-change-30-121 (health 41738, 32 Superior, last seen in Drop 5, snapshot 20200108); http://web.archive.org/web/20200112/http://www.jabbithole.com/npcs/exact-change-31-121-veteran (health 89883, 50 Superior, last seen in Drop 5, snapshot 20200112). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1168,7 +1168,7 @@
      "tuning": {
       "normal": {
        "health": 41738,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 89883
@@ -1241,7 +1241,7 @@
         "linger_ms": 5400,
         "faction": 691,
         "level": 32,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 42560 \"Caustic Leap\" ([TELEGRAGH](ct) Hookfoot (Base - DPS) - Caustic Leap - GTAE - Tier 1): cast 2.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of hookfoot-nightmare-121 (reference); the order and the timing are ours (guess)"
@@ -1434,7 +1434,7 @@
         "linger_ms": 8200,
         "faction": 691,
         "level": 32,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 55848 \"Firestorm\" ([TELEGRAPH](ct) Humanoid 2H Staff (Fire - rDPS) - Firestorm - Prog - T): cast 3.6 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of blazing-crewman-121 (reference); the order and the timing are ours (guess)"
@@ -1490,7 +1490,7 @@
         "linger_ms": 4300,
         "faction": 691,
         "level": 32,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 39868 \"Pulverizing Vault\" ([TELEGRAPH](ct) Cubig / Cuboar (Base) - Pulverizing Vault - GTAE - Tie): cast 1.5 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of hallucinating-cubig-121 (reference); the order and the timing are ours (guess)"

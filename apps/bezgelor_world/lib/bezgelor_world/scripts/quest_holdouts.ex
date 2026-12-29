@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   the three of "Sanctuary Enshrined" when their stone is used, "Dark Moodie Magic" when the Altar Focus is used,
   "In Too Deep" when the Locked Cryo Pod is unlocked, "Blademother's Refuge" when the Torine Trialstone is used,
   "Stop the Scouts" when the Perimeter Alarm is investigated, which also brings what the scouts come out of (`props`),
+  "Breaking and Entering" when the Data Terminal in the informant's house is accessed,
   "Come Out and Play" when the Luring Flare aboard the crashed ship is ignited, "Welcoming Committee" when the
   Platform Control Panel is activated, which also sends the constructs out of the pod (`deliveries`),
   "Frozen Dinners" when the Signal Flare is used, "Electrical Disturbance" after the World Destroyer Control Panel is
