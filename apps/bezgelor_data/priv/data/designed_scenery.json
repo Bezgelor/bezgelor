@@ -747,9 +747,9 @@
    "creature_id": 25487,
    "entity_type": 10,
    "position": [
-    3825.722,
-    -1041.009,
-    810.33
+    3823.77,
+    -1056.0,
+    811.093
    ],
    "rotation": [
     0.0,
@@ -765,7 +765,7 @@
    "respawn_time_ms": 0,
    "quest_id": 5532,
    "role": "scenery",
-   "basis": "The slime that drips from the Squirg Queen's egg after 'If You Can't Beat Them, Blow Them Up' (5532 Exile, 5719 Dominion). No capture has it. Creature2 25487 ('Q5532 - Squirg Queen Egg Destroyed Visual (Ceiling)', scale 3) is shown by its own visibility prerequisite 8165 to who has done the munitions step, and its action set 622 ('Slime') is the VisualEffect 13107 it wears (BezgelorData.CreatureVisualEffects). A recording of the live game has the slime run down from the blackened egg (https://www.youtube.com/watch?v=1xsZ9J9W2D0&t=761); it stands where the capture has the egg (25416).",
+   "basis": "The slime that runs from the Squirg queen's egg after 'If You Can't Beat Them, Blow Them Up' (5532 Exile, 5719 Dominion). No capture has it. Creature2 25487 ('Q5532 - Squirg Queen Egg Destroyed Visual (Ceiling)') is shown by its own visibility prerequisite 8165 to who has done the munitions step, and its action set 622 ('Slime') is the VisualEffect 13107 it wears (BezgelorData.CreatureVisualEffects), an ooze a few metres long. In recordings of the live game it runs from the lower end of the egg, over the bomb (https://www.youtube.com/watch?v=HIdwWEYKnos&t=3337), so it hangs over the step's marker (WorldLocation2 17938), inside the egg. The height, 3 m above the egg's tip, was found by comparing pictures of the client with the recording, to about 1.5 m.",
    "provenance": "derived"
   },
   {

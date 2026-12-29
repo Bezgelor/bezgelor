@@ -37,7 +37,6 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
   @explosion 30_878
   @sign 24_343
   @bomb 24_424
-  @egg 25_416
   # The Huge Hatcher 15.8 m from the marker.
   @hatcher 61_917
   @smolder 24_667
@@ -269,19 +268,19 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
   end
 
   describe "what the blast leaves" do
-    test "the smoldering floor is at the sign and the slime at the queen's egg, and each wears its effect",
+    test "the smoldering floor is at the sign, the slime over it in the egg's lower end, and each wears its effect",
          c do
       spawns = DesignedSpawns.for_world(51)
+      {x, floor, z} = sign(c.zone).entity.position
 
-      for {creature, at, effect} <- [{@smolder, @spot, 12_747}, {@slime, egg_at(c.zone), 13_107}] do
-        assert [%{position: position} = spawn] =
+      for {creature, heights, effect} <- [{@smolder, 0..0, 12_747}, {@slime, 7..11, 13_107}] do
+        assert [%{position: [at_x, at_y, at_z], keep_height: true}] =
                  Enum.filter(spawns, &(&1.creature_id == creature)),
                "#{creature}"
 
-        assert distance(List.to_tuple(position), at) < 1.0,
-               "#{creature} is at #{inspect(position)}"
-
-        assert spawn.keep_height, "#{creature}"
+        assert_in_delta at_x, x, 0.1
+        assert_in_delta at_z, z, 0.1
+        assert round(at_y - floor) in heights, "#{creature} is #{at_y - floor} m over the floor"
         assert CreatureVisualEffects.get(creature) == [effect]
       end
     end
@@ -374,7 +373,7 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
         assert verdict == :ok
         op
     after
-      @fuse_ms + 3_000 -> flunk("nothing of cast #{cast}")
+      @fuse_ms + 3_000 -> flunk("the blast of cast #{cast} never came")
     end
   end
 
@@ -391,11 +390,6 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
   defp sign(zone) do
     assert [sign] = creatures_of(zone, @sign, @spot, 1.0)
     sign
-  end
-
-  defp egg_at(zone) do
-    assert [egg] = creatures_of(zone, @egg, @spot, 30.0)
-    egg.entity.position
   end
 
   # Which of the two units of the remains the player is shown.
@@ -422,7 +416,4 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
   end
 
   defp now, do: System.monotonic_time(:millisecond)
-
-  defp distance({x1, y1, z1}, {x2, y2, z2}),
-    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 end
