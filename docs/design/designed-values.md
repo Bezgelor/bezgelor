@@ -30841,3 +30841,14 @@ client's own CharacterCreation table. Where: `BezgelorData.AddedCreations`,
 
 The rows are made when they are asked for and are in no file. A saved character has a race and a class and does not refer to its
 template, so a server without this change lists it and lets it play.
+
+## The Bug Bomb and the Dreadwatcher (The Defile, 2026-12-29)
+
+A player's damage row that takes a share of its target's maximum health lands only on the creatures it names (IsCreature, 38,
+in its target prerequisite): the Bug Bomb of "If It Doesn't Spoil, Nuke It" (61266) harms the Honey Pods. Where:
+`BezgelorWorld.Spell.Caster`, `BezgelorWorld.Spell.Prerequisite`. Tests: `apps/bezgelor_world/test/quest/bug_bomb_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Who the row is for | the creatures of its target prerequisite, for a player's cast | `derived` | Spell4Effects 149035: prerequisite 26591, creature 54765 |
+| The Dreadwatcher's return (55019) | 1 hour | `guess` | The last boss of public event 528, "Siege of the Lightspire", for a group of 20 or more. The server does not run that event; he stands for the Soldier mission that asks for him (3249) |

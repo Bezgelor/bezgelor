@@ -55523,7 +55523,7 @@
    "faction1": 978,
    "faction2": 978,
    "level": 50,
-   "respawn_time_ms": 60000,
+   "respawn_time_ms": 3600000,
    "quest_id": 0,
    "role": "kill",
    "basis": "path mission 3249 location WorldLocation2 43787 (1 of 1)",
