@@ -14,7 +14,7 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
   import Ecto.Query, only: [from: 2]
 
   alias BezgelorDb.Inventory, as: DbInventory
-  alias BezgelorDb.{Repo, WriteBehind}
+  alias BezgelorDb.{Mail, Repo, WriteBehind}
   alias BezgelorDb.Schema.{Account, Character, InventoryItem, Realm}
   alias BezgelorDb.Tradeskills, as: Satchel
   alias BezgelorProtocol.PacketReader
@@ -31,6 +31,8 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
   # Iron Chunk: Item2 81821, TradeskillMaterial 165.
   @iron 81_821
   @iron_material 165
+  # A commodity.
+  @other 15_891
 
   @satchel_row "SELECT 1 FROM character_supply_satchel WHERE character_id = $1 FOR UPDATE"
   @bag_row "SELECT 1 FROM inventory_items WHERE character_id = $1 AND item_id = 81821 FOR UPDATE"
@@ -172,6 +174,21 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
     end
   end
 
+  # The guids of the item packets the server sent of its own accord, in order (each begins with one).
+  defp told_items(told \\ []) do
+    receive do
+      {:"$gen_cast", {:send_packet, opcode, payload}}
+      when opcode in [:server_item_add, :server_item_delete, :server_item_stack_count_update] ->
+        {:ok, guid, _} = PacketReader.read_uint64(PacketReader.new(payload))
+        told_items([{opcode, guid} | told])
+
+      {:"$gen_cast", {:send_packet, _, _}} ->
+        told_items(told)
+    after
+      200 -> Enum.reverse(told)
+    end
+  end
+
   # The last packet with `opcode` the server sent to the connection of its own accord.
   defp last_told(opcode, last \\ nil) do
     receive do
@@ -268,6 +285,74 @@ defmodule BezgelorWorld.WriteBehind.LootDuringChangeTest do
     assert stacks(id) == [13]
     assert loaded(id) == 13
     assert told_stack() == {guid, 13}
+  end
+
+  test "loot for a stack that is paid with meanwhile arrives", %{id: id} do
+    have(id, satchel: 0, bags: 50)
+
+    assert {:ok, _packets} =
+             loot_during(id, @bag_row, fn -> pay(id, 50) end, fn -> loot_to_bags(id, 3) end)
+
+    assert stacks(id) == [3]
+    assert loaded(id) == 3
+  end
+
+  # Loot planned from the bags as they are now; the function it returns queues the write.
+  defp planned_loot(id, count) do
+    {:ok, model} = Inventory.create(Inventory.load(id), @iron, count, :loot)
+
+    fn ->
+      {:ok, packets} = Inventory.commit(model, emit: false, write_behind: true)
+      :ok = WriteBehind.flush(id)
+      packets
+    end
+  end
+
+  test "loot for a stack that is gone when it is written is a new stack", %{id: id} do
+    have(id, satchel: 0, bags: 50)
+    guid = stack(id).id
+    write = planned_loot(id, 3)
+    assert {:ok, _packets} = pay(id, 50)
+    assert stacks(id) == []
+
+    assert [%ServerItemStackCountUpdate{guid: ^guid, stack_count: 53}] = write.()
+    assert stacks(id) == [3]
+    assert loaded(id) == 3
+
+    # The client was told of 53 in the old stack: that one is gone, and there is a new one.
+    assert told_items() == [server_item_delete: guid, server_item_add: stack(id).id]
+  end
+
+  test "loot whose place was taken goes to another one", %{id: id} do
+    have(id, satchel: 0, bags: 0)
+    write = planned_loot(id, 3)
+    {:ok, _} = fill(id, [0])
+
+    assert [%ServerItemAdd{guid: guid, bag_index: 0}] = write.()
+    assert %{id: ^guid, slot: 1, quantity: 3} = stack(id)
+    assert loaded(id) == 3
+    assert told_items() == [server_item_delete: guid, server_item_add: guid]
+  end
+
+  test "loot for a stack that is gone comes by mail when the bags are full", %{id: id} do
+    have(id, satchel: 0, bags: 50)
+    guid = stack(id).id
+    write = planned_loot(id, 3)
+    assert {:ok, _packets} = pay(id, 50)
+    {:ok, _} = fill(id, 0..15)
+
+    write.()
+    assert {stacks(id), loaded(id)} == {[], 0}
+    assert [%{sender_name: "Loot", attachments: [%{item_id: @iron, quantity: 3}]}] = Mail.list_inbox(id)
+    assert told_items() == [server_item_delete: guid]
+  end
+
+  # Another item in each of these places of the bags.
+  defp fill(id, slots) do
+    DbInventory.apply_changes(
+      for slot <- slots,
+          do: {:insert, %{character_id: id, item_id: @other, slot: slot, quantity: 1, max_stack: 99}}
+    )
   end
 
   test "a stack that is split has no more units than before", %{id: id} do

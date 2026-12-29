@@ -749,7 +749,9 @@ the Vacuum key. Now the player never waits for the disk.
   written as a change to the stored count (`BezgelorDb.Inventory.apply_changes/2`,
   `BezgelorDb.Tradeskills.change_satchel/2`), as credits are, and both count.
   Where the count ends up different from what the client was told, the client is
-  sent the stored one.
+  sent the stored one. A gain for a stack that is gone by then becomes a new stack
+  in the first free place, as does a new item whose place was taken; with no place
+  free it goes by mail, as loot does for full bags.
 - **Flush before reads and synchronous paths.** `WriteBehind.flush(cid, tags)`
   waits until nothing with those tags is queued or running for the character.
   Login, a zone change, the quest log and currency reads flush first; so does

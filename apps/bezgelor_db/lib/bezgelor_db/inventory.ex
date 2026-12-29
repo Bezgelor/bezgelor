@@ -452,7 +452,11 @@ defmodule BezgelorDb.Inventory do
   @spec find_empty_slot(integer(), atom()) :: {integer(), integer()} | nil
   def find_empty_slot(character_id, container_type \\ :bag) do
     WriteBehind.flush(character_id, [:inventory])
+    stored_empty_slot(character_id, container_type)
+  end
 
+  # Among the rows as they are stored, without waiting for queued ones.
+  defp stored_empty_slot(character_id, container_type) do
     occupied =
       InventoryItem
       |> where([i], i.character_id == ^character_id and i.container_type == ^container_type)
@@ -510,6 +514,12 @@ defmodule BezgelorDb.Inventory do
   the plan takes makes the whole call `{:error, :stale_stack}`. `write_changes/2` also names the
   stacks that ended at another count than planned.
 
+  What a plan adds always arrives. What was planned for a stack that is gone by then becomes a new
+  stack in the first free place of its container, and a new item whose place was taken goes to the
+  first free place too. With no place free the call is `{:error, :item_inventory_full}` and nothing
+  is written, or `no_room: fun` is given the item's attrs (`:item_id`, `:quantity`, ...) in the
+  transaction, to bring it to the player another way.
+
   Placements may form cycles (swaps), so every placed item is first parked at
   a unique negative slot and the location index never sees a transient
   duplicate. Returns `{:ok, inserted_items}` in insert order.
@@ -527,12 +537,14 @@ defmodule BezgelorDb.Inventory do
   @doc """
   As `apply_changes/2`, but `{:ok, inserted_items, shifts}`: `shifts` is `[{item_id, planned}]`,
   the stacks another writer changed as well, so that they hold another count than the plan's
-  (`planned`, 0 for a delete).
+  (`planned`, 0 for a delete and for a stack that was not planned). A planned new item that is in
+  another place than planned is `{item_id, :moved}`.
   """
   @spec write_changes([tuple()], keyword()) ::
-          {:ok, [InventoryItem.t()], [{integer(), non_neg_integer()}]} | {:error, term()}
+          {:ok, [InventoryItem.t()], [{integer(), non_neg_integer() | :moved}]} | {:error, term()}
   def write_changes(changes, opts \\ []) do
     {checks, changes} = Enum.split_with(changes, &match?({:check_stack, _}, &1))
+    no_room = Keyword.get(opts, :no_room, fn _attrs -> Repo.rollback(:item_inventory_full) end)
 
     result =
       Repo.transaction(fn ->
@@ -542,39 +554,43 @@ defmodule BezgelorDb.Inventory do
           set_location!(item, item.container_type, -item.id)
         end
 
-        changes
-        |> Enum.reduce({[], []}, fn
-          {:place, item, container_type, slot}, acc ->
-            set_location!(item, container_type, slot)
-            acc
+        # `rest`: what has no place yet. It gets one after the others have theirs.
+        {items, shifts, rest} =
+          Enum.reduce(changes, {[], [], []}, fn
+            {:place, item, container_type, slot}, acc ->
+              set_location!(item, container_type, slot)
+              acc
 
-          {:quantity, item, n}, acc ->
-            item |> change_stack!(n - item.quantity) |> note_shift(item, n, acc)
+            {:quantity, %{quantity: before} = item, n}, acc when n > before ->
+              fill_stack(item, n, acc)
 
-          {:max_stack, item, n}, acc ->
-            item |> planned_row() |> Repo.update_all(set: [max_stack: n]) |> one_row!()
-            acc
+            {:quantity, item, n}, acc ->
+              item |> change_stack!(n - item.quantity) |> note_shift(item, n, acc)
 
-          {:durability, item, n}, acc ->
-            item |> planned_row() |> Repo.update_all(set: [durability: n]) |> one_row!()
-            acc
+            {:max_stack, item, n}, acc ->
+              item |> planned_row() |> Repo.update_all(set: [max_stack: n]) |> one_row!()
+              acc
 
-          {:attrs, item, attrs}, acc ->
-            item |> planned_row() |> Repo.update_all(set: Map.to_list(attrs)) |> one_row!()
-            acc
+            {:durability, item, n}, acc ->
+              item |> planned_row() |> Repo.update_all(set: [durability: n]) |> one_row!()
+              acc
 
-          {:delete, item}, acc ->
-            item |> take_stack!() |> note_shift(item, 0, acc)
+            {:attrs, item, attrs}, acc ->
+              item |> planned_row() |> Repo.update_all(set: Map.to_list(attrs)) |> one_row!()
+              acc
 
-          # `id` when the caller reserved it (`reserve_item_ids/1`): the client already has it.
-          {:insert, attrs}, {items, shifts} ->
-            case %InventoryItem{id: Map.get(attrs, :id)}
-                 |> InventoryItem.changeset(attrs)
-                 |> Repo.insert() do
-              {:ok, item} -> {[item | items], shifts}
-              {:error, reason} -> Repo.rollback(reason)
-            end
-        end)
+            {:delete, item}, acc ->
+              item |> take_stack!() |> note_shift(item, 0, acc)
+
+            # `id` when the caller reserved it (`reserve_item_ids/1`): the client already has it.
+            {:insert, attrs}, {items, shifts, rest} ->
+              case insert_item(attrs) do
+                {:ok, item} -> {[item | items], shifts, rest}
+                :occupied -> {items, shifts, [attrs | rest]}
+              end
+          end)
+
+        rest |> Enum.reverse() |> Enum.reduce({items, shifts}, &place_rest(&1, &2, no_room))
       end)
 
     for character_id <- changes |> Enum.map(&wearer/1) |> Enum.uniq(),
@@ -751,8 +767,77 @@ defmodule BezgelorDb.Inventory do
 
   defp note_shift(planned, _item, planned, acc), do: acc
 
-  defp note_shift(_count, item, planned, {items, shifts}),
-    do: {items, [{item.id, planned} | shifts]}
+  defp note_shift(_count, item, planned, {items, shifts, rest}),
+    do: {items, [{item.id, planned} | shifts], rest}
+
+  # Add to a stack. When it is gone, what was planned for it is left for a new stack (`place_rest/3`).
+  defp fill_stack(item, n, acc) do
+    gain = n - item.quantity
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    item
+    |> planned_row()
+    |> select([i], i.quantity)
+    |> Repo.update_all(inc: [quantity: gain], set: [updated_at: now])
+    |> case do
+      {1, [count]} ->
+        note_shift(count, item, n, acc)
+
+      {0, _} ->
+        {items, shifts, rest} = note_shift(0, item, n, acc)
+        {items, shifts, [new_stack(item, gain) | rest]}
+    end
+  end
+
+  defp new_stack(item, quantity) do
+    item
+    |> Map.take([:character_id, :item_id, :container_type, :max_stack, :durability, :bound])
+    |> Map.put(:quantity, quantity)
+  end
+
+  # The first free place, for an item whose planned place was taken (its `id` is told already) or for
+  # what was planned for a stack that is gone (it gets its id here).
+  defp place_rest(attrs, {items, shifts}, no_room) do
+    told = Map.get(attrs, :id)
+
+    with {bag_index, slot} <- stored_empty_slot(attrs.character_id, container(attrs)),
+         {:ok, item} <- attrs |> Map.merge(%{bag_index: bag_index, slot: slot}) |> insert_item() do
+      {[item | items], [{item.id, if(told, do: :moved, else: 0)} | shifts]}
+    else
+      # Taken since it was looked up: that row is stored now, and the next look sees it.
+      :occupied ->
+        place_rest(attrs, {items, shifts}, no_room)
+
+      nil ->
+        no_room.(attrs)
+        {items, if(told, do: [{told, Map.get(attrs, :quantity, 1)} | shifts], else: shifts)}
+    end
+  end
+
+  # `:occupied`: another item is in that place of the bags or the bank. The savepoint keeps the
+  # transaction usable after that answer.
+  defp insert_item(attrs) do
+    %InventoryItem{id: Map.get(attrs, :id)}
+    |> InventoryItem.changeset(attrs)
+    |> Repo.insert(mode: :savepoint)
+    |> case do
+      {:ok, item} ->
+        {:ok, item}
+
+      {:error, changeset} ->
+        if container(attrs) in [:bag, :bank] and place_taken?(changeset),
+          do: :occupied,
+          else: Repo.rollback(changeset)
+    end
+  end
+
+  defp container(attrs), do: Map.get(attrs, :container_type, :bag)
+
+  defp place_taken?(changeset) do
+    Enum.any?(changeset.errors, fn {_field, {_message, opts}} ->
+      opts[:constraint_name] == "inventory_items_location_index"
+    end)
+  end
 
   # The row is gone or is another character's now: the plan is stale and nothing of it is written.
   defp one_row!({1, _}), do: :ok

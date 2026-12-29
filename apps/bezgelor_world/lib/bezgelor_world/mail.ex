@@ -665,7 +665,8 @@ defmodule BezgelorWorld.Mail do
               "#{inspect(mail.sender_name || mail.creature_id)}: #{length(attachments)} attachment(s), #{credits} credits"
           )
 
-          Service.push(recipient.id, [mail.id])
+          # Inside a caller's transaction the mail can only be read once that has ended.
+          Repo.after_transaction(fn -> Service.push(recipient.id, [mail.id]) end)
           {:ok, mail}
 
         {:error, reason} ->
@@ -677,6 +678,18 @@ defmodule BezgelorWorld.Mail do
         Logger.warning("[Mail] system mail to #{character_id} refused: #{inspect(reason)}")
         error
     end
+  end
+
+  @doc "Loot that found no place in the bags, by mail."
+  @spec send_loot(integer(), pos_integer(), pos_integer()) :: {:ok, MailRow.t()} | {:error, term()}
+  def send_loot(character_id, item_id, count) do
+    send_system(character_id,
+      sender: {:name, "Loot"},
+      subject: "Loot: your bags were full",
+      message: "This was waiting for you when your bags were full.",
+      items: [{item_id, count}],
+      source: "loot"
+    )
   end
 
   @doc "Check system mail options without sending: `:ok` or `{:error, reason}` (as `send_system/2` would)."

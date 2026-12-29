@@ -6012,7 +6012,9 @@ table or NF data has drop rates) and **to tune**.
   Status: designed (guess).
 - **Bags full: the item comes by system mail** ("Loot: your bags were full",
   sender "Loot", default 30-day expiry), sent synchronously from the zone.
-  Where: `Zone.Loot` `overflow/4`. Status: designed.
+  Where: `Zone.Loot` `overflow/4`. Status: designed. The same mail brings loot
+  that was given while there was room and finds no place when it is written
+  (`Mail.send_loot/3`).
 - **Loot items merge into existing stacks** (`Inventory.create`) and send
   ServerItemAdd / ServerItemStackCountUpdate. Status: designed.
 - **Recent drops log:** the last 500 hand-outs in memory (ETS), not persisted.

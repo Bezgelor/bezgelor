@@ -1109,7 +1109,11 @@ defmodule BezgelorWorld.Inventory do
   A stack count is written as this commit's change to it, so loot planned from
   the same count is neither lost nor doubled (`Db.write_changes/2`). A stack
   that ends at another count than planned gets a packet with the stored one,
-  after the others here, or from the writer when the write was queued.
+  after the others here, or from the writer when the write was queued. What was
+  planned for a stack that is gone or a place that is taken gets the first free
+  place, and the client is told that too. With no place free, a queued write
+  sends it by mail, as loot for full bags; a write made here is refused with
+  `:item_inventory_full`.
   Confirmed transactions can pass `check_stack_changes: true` to reject
   mismatches on existing stacks they resize or remove.
 
@@ -1210,6 +1214,8 @@ defmodule BezgelorWorld.Inventory do
 
   # On the character's writer: the packets are with the client already.
   defp write_queued(cid, changes, opts) do
+    opts = Keyword.put(opts, :no_room, &mail_rest(cid, &1))
+
     with {:ok, _rows, [_ | _] = shifts} <- Db.write_changes(changes, opts) do
       BezgelorDb.Repo.after_transaction(fn ->
         Enum.each(stored_counts(cid, shifts), &BezgelorWorld.Social.send_to(cid, &1))
@@ -1217,11 +1223,30 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
+  # The bags filled up before the write. The mail is part of the write's transaction; without it
+  # nothing is written, and the writer tries again.
+  defp mail_rest(cid, %{item_id: item_id} = attrs) do
+    count = Map.get(attrs, :quantity, 1)
+
+    case BezgelorWorld.Mail.send_loot(cid, item_id, count) do
+      {:ok, _mail} ->
+        Logger.info("[Loot] no place left for item #{item_id} x#{count}: sent by mail", character_id: cid)
+
+      {:error, reason} ->
+        BezgelorDb.Repo.rollback({:mail, reason})
+    end
+  end
+
   # Another process changed these stacks as well, so they ended at another count than the
-  # packets say (`planned`, 0 when they deleted it): packets with the stored one.
+  # packets say (`planned`, 0 when they deleted it): packets with the stored one. `:moved` is a new
+  # item in another place than the packets say.
   defp stored_counts(cid, shifts) do
     Enum.flat_map(shifts, fn {guid, planned} ->
       case Db.get_item(cid, guid) do
+        item when planned == :moved ->
+          [%ServerItemDelete{guid: guid, reason: :no_reason}] ++
+            if(item, do: [ServerItemAdd.from_db(item, :no_reason)], else: [])
+
         %{quantity: ^planned} -> []
         nil when planned == 0 -> []
         nil -> [%ServerItemDelete{guid: guid, reason: :no_reason}]
