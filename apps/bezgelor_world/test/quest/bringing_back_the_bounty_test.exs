@@ -210,6 +210,7 @@ defmodule BezgelorWorld.Quest.BringingBackTheBountyTest do
       p = join(zone, @dominion, [1, 0, 0], stop(@dominion, 7))
       assert kneels_at(zone, p, 7, 5_000)
       assert boss = eventually(fn -> boss(zone, p) end, 5_000)
+      refute match?(%{script_flags: %{no_loot: true}}, boss)
 
       # They go off, it loses them, and another player kills it: it comes again, as the step is still to be done.
       {x, y, z} = stop(@dominion, 7)
@@ -224,6 +225,8 @@ defmodule BezgelorWorld.Quest.BringingBackTheBountyTest do
       assert objectives(p) == [1, 0, 0]
       assert eventually(fn -> boss(zone, p) end, 20_000)
       assert boss(zone, p).entity.guid != boss.entity.guid
+      # The one that comes again is there for the step alone.
+      assert eventually(fn -> match?(%{script_flags: %{no_loot: true, no_experience: true}}, boss(zone, p)) end, 2_000)
       assert objectives(p) == [1, 0, 0]
     end
 

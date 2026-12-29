@@ -256,12 +256,17 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
     {[
        {:spawn, @destroyerbot, spot(run.way, @bot_stop, 18.0, 0.0),
         %{tag: bot, ground: true, yaw: back(run.way, @bot_stop)}},
-       {:engage, {:spawned, bot}, run.guid} | ring
+       {:engage, {:spawned, bot}, run.guid}
+       | again(run, bot) ++ ring
      ], %{run | bot: :here}}
   end
 
   defp step(:bot, run, _ctx), do: {[], run}
   defp step(:leave, _run, _ctx), do: {[], :over}
+
+  # One that comes again is there for the step alone.
+  defp again(%{again?: true}, bot), do: [{:set_flags, {:spawned, bot}, %{no_loot: true, no_experience: true}}]
+  defp again(_run, _bot), do: []
 
   # Off to the next stop.
   defp leg(run, speed) do
@@ -334,14 +339,12 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
   defp look(%{stage: :fights} = run, ctx) do
     cond do
       done?(ctx, run, 1) ->
-        {[{:despawn, {:spawned, tag(run, :bot_traps)}}], %{run | stage: :kneels, bot: :dead}}
+        # (in a group one kill counts for all: whose own still stands need not fight it)
+        {[{:despawn, {:spawned, tag(run, :bot_traps)}} | for(bot <- standing(run, ctx), do: {:despawn, bot})],
+         %{run | stage: :kneels, bot: :dead}}
 
-      run.bot == :here and
-          not Enum.any?(
-            Context.spawned(ctx, tag(run, :bot)),
-            &match?(%{alive?: true}, Context.creature(ctx, &1))
-          ) ->
-        {[timer(run, :bot, @bot_again_ms)], %{run | bot: :called}}
+      run.bot == :here and standing(run, ctx) == [] ->
+        {[timer(run, :bot, @bot_again_ms)], run |> Map.put(:again?, true) |> Map.put(:bot, :called)}
 
       true ->
         spring(note_distance(run, ctx), ctx)
@@ -349,6 +352,11 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
   end
 
   defp look(run, ctx), do: {[], note_distance(run, ctx)}
+
+  # The Destroyerbot of this run, alive.
+  defp standing(run, ctx) do
+    for bot <- Context.spawned(ctx, tag(run, :bot)), match?(%{alive?: true}, Context.creature(ctx, bot)), do: bot
+  end
 
   # A trap of the Destroyerbot's goes off once a player comes near it.
   defp spring(run, ctx) do
