@@ -155,16 +155,107 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
     end
   end
 
-  test "a count by itself does not opt an unverified modifier into per-stack scaling" do
-    # Indomitable's tooltip gives the armor amount but not its stack formula.
-    assert PropertyModifiers.apply(%{42 => 100.0}, [modifier(148_140, 3)], 50) ==
-             PropertyModifiers.apply(%{42 => 100.0}, [modifier(148_140, 1)], 50)
+  # {row, property, amount per stack, stack cap}: the abilities whose stacks were left out of the old list.
+  @compounded [
+    {149_377, 36, 1.01, 7},
+    {200_749, 143, 1.05, 3},
+    {148_140, 42, 1.025, 5},
+    {148_173, 35, 1.07, 3},
+    {147_120, 142, 1.03, 5}
+  ]
+  @added [{138_261, 127, 0.08, 3}, {220_105, 196, 0.025, 3}, {147_880, 163, 0.02, 3}]
+
+  for {row, property, factor, cap} <- @compounded do
+    test "effect #{row} multiplies its property by #{factor} for each stack" do
+      for n <- 1..unquote(cap) do
+        aura = modifier(unquote(row), n)
+        result = PropertyModifiers.apply(%{unquote(property) => 1000.0}, [aura], 50)
+        assert_in_delta result[unquote(property)], 1000.0 * :math.pow(unquote(factor), n), 0.01
+      end
+    end
   end
 
-  test "Core Damage's row does not opt in the similar flat row no AMP grants" do
-    # 147242 (Spell4 60801) is the same Tech Damage buff at 1%; the AMP's augment casts 60803 (row 147246).
-    assert %{142 => value} = PropertyModifiers.apply(%{142 => 1.0}, [modifier(147_242, 4)], 50)
-    assert_in_delta value, 1.01, 0.0001
+  for {row, property, amount, cap} <- @added do
+    test "effect #{row} adds #{amount} for each stack" do
+      for n <- 1..unquote(cap) do
+        aura = modifier(unquote(row), n)
+        result = PropertyModifiers.apply(%{unquote(property) => 1.0}, [aura], 50)
+        assert_in_delta result[unquote(property)], 1.0 + unquote(amount) * n, 0.0001
+      end
+    end
+  end
+
+  test "Holy Roller's stacks give the Support Power the retail logs show" do
+    # WildStar Logs, a Spellslinger with 5915 Support Power, the median at each stack count (each point of the
+    # log is a whole number).
+    for {stacks, logged} <- [{1, 5974}, {3, 6094}, {5, 6217}, {7, 6342}] do
+      result = PropertyModifiers.apply(%{36 => 5915.0}, [modifier(149_377, stacks)], 50)
+      assert_in_delta result[36], logged, 1.0
+    end
+  end
+
+  test "each new stack, and the end of them all, names the property the client is sent" do
+    alias BezgelorWorld.Zone.{PlayerAuras, PlayerResources}
+    {:ok, row} = Store.get(:spell4_effects, 149_377)
+    info = %{character: %{level: 50}, properties: %{36 => 1000.0}}
+
+    buff = fn cast ->
+      %{
+        effect_unique_id: cast,
+        effect_id: row.id,
+        spell4_id: 61_352,
+        type: 11,
+        cc_state: nil,
+        caster_guid: 1,
+        cast_id: cast,
+        duration: 10_000,
+        modifier: PropertyModifiers.from_effect(row)
+      }
+    end
+
+    info =
+      Enum.reduce(1..3, info, fn cast, info ->
+        {info, _packets, changes} = PlayerAuras.apply(info, 1, buff.(cast), cast * 1_000)
+        assert changes.properties == [36]
+
+        assert_in_delta PlayerResources.effective_properties(info)[36],
+                        1000.0 * :math.pow(1.01, cast),
+                        0.01
+
+        info
+      end)
+
+    # One timer for all the stacks: they end together 10 s after the last.
+    assert {^info, [], _} = PlayerAuras.expire(info, 1, 12_999)
+    assert {ended, _, %{properties: [36]}} = PlayerAuras.expire(info, 1, 13_000)
+    assert PlayerResources.effective_properties(ended)[36] == 1000.0
+  end
+
+  test "a creature's tooltip counts too, for all three schools, and a reduction never turns into a gain" do
+    # Static Field (40599): "Increases all damage taken by 2.5% per stack".
+    for {row, property} <- [{158_490, 159}, {158_491, 160}, {158_492, 161}] do
+      result = PropertyModifiers.apply(%{property => 1.0}, [modifier(row, 4)], 50)
+      assert_in_delta result[property], :math.pow(1.025, 4), 0.0001
+    end
+
+    # Stacking Buff (62940): "Damage taken reduced by 25% per stack", up to 20 stacks.
+    result = PropertyModifiers.apply(%{159 => 1.0}, [modifier(154_975, 6)], 50)
+    assert_in_delta result[159], :math.pow(0.75, 6), 0.0001
+  end
+
+  test "stacks of a slow stop a unit and never give it a negative speed" do
+    # Freezing Blast (88195): -0.15 for each stack, up to 10.
+    speed = fn n -> PropertyModifiers.apply(%{100 => 1.0}, [modifier(230_841, n)], 50)[100] end
+    assert_in_delta speed.(4), 0.4, 0.0001
+    assert speed.(10) == 0.0
+  end
+
+  test "a stack count without a tooltip that names stacks leaves the modifier as it is" do
+    # Overload's Threat (199168) has a sentence of its own, without "per stack", beside the damage taken that has it.
+    for {row, property} <- [{199_168, 132}, {137_190, 136}] do
+      assert PropertyModifiers.apply(%{property => 1.0}, [modifier(row, 3)], 50) ==
+               PropertyModifiers.apply(%{property => 1.0}, [modifier(row, 1)], 50)
+    end
   end
 
   test "Atomic Rush's rows do not opt in another Cooldown Reduction row" do

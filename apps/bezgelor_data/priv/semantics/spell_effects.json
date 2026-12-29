@@ -3856,17 +3856,17 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
-          "match": "@verified_stack_flats",
-          "ids": [91462, 138554, 138560, 138561, 145187, 147730, 147783, 148057, 148058, 148059, 149167, 178585, 209925, 209926, 209927, 217975, 229864, 229865, 229866, 229930],
+          "match": "@added_multipliers",
+          "ids": [137162, 137224, 137226, 217981, 219304, 221395],
           "issue": "#618",
-          "reason": "Build 16042 tooltips explicitly specify flat amounts per stack, including Empower (550776), Kinetic Rage (679906), and High Voltage (491667). See the per-effect evidence in docs/design/designed-values.md."
+          "reason": "Build 16042 tooltips 551308, 551343, 679906, 726693 and 739364 express these changes as a percentage bonus per stack; the bonuses add. The other rows that grow with their stacks (designed_stacking_modifiers.json, from the tooltips) compound, as retail logs show for Holy Roller. To settle: docs/design/designed-values.md."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
-          "match": "@verified_stack_multipliers",
-          "ids": [137162, 137224, 137226, 217981, 219304, 221395],
-          "issue": "#618",
-          "reason": "Build 16042 tooltips 551308, 551343, 679906, 726693 and 739364 express these changes as a percentage bonus per stack. Add the bonus rather than compounding the multiplier."
+          "match": "@more_growing_rows",
+          "ids": [231841],
+          "issue": "#987",
+          "reason": "Atomic Rush third tier (88550): text 769797 prints the amount of the second tier row and the cap of this one, so tools/stacking_modifiers.py cannot join it."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",

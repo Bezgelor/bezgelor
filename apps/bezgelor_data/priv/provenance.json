@@ -332,6 +332,12 @@
     "buffs"
    ]
   },
+  "designed_stacking_modifiers.json": {
+   "area": "Combat: Spells and auras",
+   "sections": [
+    "modifiers"
+   ]
+  },
   "loot/path.json": {
    "area": "Economy: Loot",
    "sections": [

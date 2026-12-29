@@ -1503,51 +1503,33 @@ Within each area the most gameplay-relevant entries come first.
   Where: effects 217981, 217975, 210337/210352 and 217944/217947.
   Status: derived from the tooltip and effect rows. Adding instead of
   compounding the melee percentage is designed.
-- **Other class property modifiers scale only on a per-effect allowlist.**
-  Join build 16042's Spell4Aura and Spell4StackGroup to lasting property rows,
-  then match the effect references in the English tooltips to explicit
-  per-stack wording. Trace the candidates back to a class ability, stance
-  or AMP through a supported cast or proc path. A stack group tells how
-  applications count, not whether or how a property scales. The three damage
-  school rows of Fury, Whirlwind Empower and Ruin share the same flat bonus
-  and timer. Percentage fields expressed as `pctAdd` add the change above
-  1.0 per stack, consistent with Kinetic Rage. Reapplying a stack does not
-  introduce a different duration rule.
-
-  | Aura | Spell4Effects rows | Build 16042 text |
-  | --- | --- | --- |
-  | Armor Shred | 147783 | 735469 |
-  | Fury | 148057–148059 | 550726 |
-  | Whirlwind Empower | 209925–209927 | 516890, 679381 |
-  | Try and Hurt Me | 137162 | 531960, 551308 |
-  | Forceful Impact | 137224, 137226 | 551343 |
-  | High Voltage | 178585 | 491229, 491667 |
-  | Energy Charge I–III | 138554, 138560, 138561 | 501298, 501302, 501305 |
-  | Killer Instinct | 91462 | 528933 |
-  | Preparation | 145187 | 514986 |
-  | Ruin | 229864–229866 | 627036 |
-  | Razor Disk | 221395 | 739364 |
-  | Illusion (Tier 8 Illusionary Blades) | 219304 | 507503, 726693 |
-  | Evasive | 229930 | 766311 |
-  | Gunslinger | 149167 | 525554 |
-  | Swiftness (Speed Burst) | 148125 | 550335 |
-  | Empower (Piercing Shots) | 96025 | Piercing Shots AMP tooltip: "4% per stack" |
-  | Empower (Deadly Chain) | 135046, 135127 | 493224, 524302 |
-  | Empower (Core Damage) | 147246 | 526964 |
-  | Atomic Rush (Atomic Slash) | 231832, 231836, 231841 | 767687, 769796, 769797 |
-
-  Empower from Power Hitter (effect 147730, text 550776) uses the same flat
-  rule. Cornered is a refresh-only control at cap one. Medic Power Charge
-  is an aggregate counter with no property modifier. Neither proves
-  refresh-only property behavior at a cap above one. Indomitable names a
-  stack count and a single armor amount but does not establish the
-  multi-stack formula. Savage Strike's short speed buff has no per-stack
-  amount in its tooltip. Keep their modifiers unchanged. Try and Hurt Me's
-  periodic builder honors prerequisite 38897. It adds a stack from 30 through
-  70 Volatility inclusive or while either suit aura is active. This gate
-  applies only to new applications and does not remove stacks already earned.
-  Effects behind missing sources or dependent on a separate property consumer
-  are not generalized here.
+- **Property modifiers grow with their stacks when the tooltip says so** (2026-12-28, GitHub #987). A stack group tells
+  how often a spell can lie on a unit, not whether its amounts grow, and no other column does. The tooltips do:
+  Holy Roller's reads "Increases Support Power by 1% per stack" (text 526265). `tools/stacking_modifiers.py` lists the
+  UnitPropertyModifier rows of stacking spells whose text prints the row's amount with "per stack", or with "Stacks N
+  times" (its docstring has the whole rule), and the rows of the same spell with the same amount and time (the three
+  schools of damage). A row whose sentence names no stacks keeps one application: Overload's Threat (199168) beside its
+  damage taken. 683 rows of 368 spells: 33 of the 34 that were listed by hand before, the 8 missing class
+  buffs (149377, 138261, 200749, 220105, 148140, 147880, 148173, 147120), item, rune and potion buffs, and 339 rows of
+  creature and instance spells. Row 231841 (Atomic Rush's third tier) is listed in the code, because its text prints
+  the amount of the second tier's row.
+  Flat amounts add. Percentages compound: in WildStar Logs a Spellslinger's Support Power goes 5915, 5974, 6094, 6217,
+  6342 at 0, 1, 3, 5 and 7 stacks of Holy Roller, 1.01 to the power of the stacks (adding would give 6329 at 7). The
+  stacks share one timer, as before: Indomitable's five end together 5 s after the last was gained.
+  Six rows listed earlier still add their percentage: 137162, 137224, 137226, 217981 (Kinetic Rage), 219304
+  and 221395. The logs show Forceful Impact (137224) compounding too (5838, 5925, 6014 Assault Power at 1, 2 and 3
+  stacks); at three stacks the two readings differ by less than 0.1%, at Kinetic Rage's higher counts by more. To settle.
+  A flat reduction can pass zero at its cap (Metal Maw Prime's 82985, -5% up to 50 times). Damage and healing
+  multipliers already stop at 0; the movement speed now does too (Freezing Blast 88195, -15% up to 10 times; ours).
+  Where: `spell/stacking_modifiers.ex`, `spell/property_modifiers.ex` `stacked/1`,
+  `priv/data/designed_stacking_modifiers.json`. Status: derived (the rows, from the texts), retail logs (compounding
+  and the shared timer, on those abilities; read the same way for the others), not checked in a client.
+- **What the first list of stacking modifiers rests on.** Fury, Whirlwind Empower and Ruin print one amount for their
+  three damage school rows. Percentage fields expressed as `pctAdd` add the change above 1.0 per stack in the six
+  rows named above. Cornered is a refresh-only control at cap one. Medic Power Charge is an aggregate counter with no
+  property modifier. Savage Strike's short speed buff has no per-stack amount in its tooltip and stays at one. Try and
+  Hurt Me's periodic builder honors prerequisite 38897. It adds a stack from 30 through 70 Volatility inclusive or while
+  either suit aura is active. This gate applies only to new applications and does not remove stacks already earned.
 - **Invigorate's tick gives its Suit Power for each stack** (2026-12-25, GitHub #2911). Tier 8 Whiplash
   (59941) casts 70831 on its Stalker, whose periodic VitalModifier row 181092 gives 1 Suit Power every
   second for 5 s. Text 574709 says "per stack" and stack group 1537 has a cap of 2, so a tick gives 1 with
