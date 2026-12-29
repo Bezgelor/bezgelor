@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
   @moduledoc """
   What happens inside Exo-Lab XC42 (world 1833) in "A Race Against Time" (7376, Exile) and "No Time to Lose" (7377,
-  Dominion), GitHub #2598 and #3865: Artemis Zin in the hall, Kevo in the cube room and the talk (`Scripts.ExoLabXc42`).
-  The way in and out, the constructs and the first step are `BezgelorWorld.Zone.ExoLabXc42Test`.
+  Dominion), GitHub #2598 and #3865: Artemis Zin in the hall, the scene of the cube, Kevo in the cube room and the talk
+  (`Scripts.ExoLabXc42`). What the scene holds is `BezgelorWorld.Quest.ExoLabElderCubeTest`. The way in and out, the constructs and the first step are `BezgelorWorld.Zone.ExoLabXc42Test`.
 
   The zone runs what the registry binds to the world, as on a live server. The script's longer timers are held and fired
   in their order (`play/3`), so a talk of a minute takes a moment and its times are read off.
@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Cinematic.ExoLabElderCube
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Test.SpellPacketDecode
@@ -25,6 +26,12 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
   @artemis 37_402
   @kevo 36_265
   @dorian 58_719
+  # The ring on the stage; the scene has its own.
+  @ring 36_278
+  # Creature2OutfitInfo of Spell4 70797, "Elder Cube Posession": Kevo's look in the fight.
+  @possessed 9_149
+  # The screen is black this long after it began to darken, and the scene begins.
+  @black_ms 1_400
   # WorldLocation2.
   @landing 29_456
   @arch 32_703
@@ -147,10 +154,53 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
       # 8 m before the middle: nothing yet.
       walk(p, {16.6, -0.08, 9.8})
       Process.sleep(1_100)
+      assert black(zone) == []
+
+      # In the middle: the screen goes black, and the two are there until it is.
+      walk(p, marker(@middle))
+      assert eventually(fn -> black(zone) == [p.guid] end, 3_000)
+      assert {@black_ms, {:scene, p.guid}, nil} in (zone |> timers(nil, 0) |> elem(0))
+      assert shown(zone) == []
+      for id <- [@kevo, @artemis], do: assert(length(units(zone, id)) == 1)
+
+      # The scene (Cinematic 86), and nobody else in the room as long as it plays, nor the ring, which it has a copy of.
+      [%{entity: %{guid: ring}}] = units(zone, @ring)
+      refute MapSet.member?(Instance.hidden_units(zone, p.guid), ring)
+      begins(zone, p)
+
+      assert <<7::little-16, 2::little-16, 55_533::little-32, 86::little-16, _::binary>> =
+               await_packet(:server_cinematic_notify, 3_000)
+
+      Process.sleep(1_100)
+      assert shown(zone) == [p.guid]
+      for id <- [@kevo, @artemis], do: assert(units(zone, id) == [])
+      assert MapSet.member?(Instance.hidden_units(zone, p.guid), ring)
+      # (the step is done by it)
       assert progress(p) == [1, 0, 0, 0]
 
-      walk(p, marker(@middle))
-      kevo = fight(zone, p)
+      # Just before its end the step is done (the ring is empty from then on), and the two are on the stage, as the cube has
+      # them. Nobody can touch them, and he comes for nobody.
+      stage(zone, p)
+      assert eventually(fn -> progress(p) == [1, 1, 0, 0] end, 3_000)
+      assert [%{entity: %{guid: kevo}}] = units(zone, @kevo)
+
+      for id <- [@kevo, @artemis] do
+        assert [%{script_flags: %{passive: true, invulnerable: true, untargetable: true}} = unit] =
+                 units(zone, id)
+
+        assert distance(unit.entity.position, marker(@stage)) < 0.1
+      end
+
+      assert eventually(fn -> worn(zone, kevo) == [@possessed] end, 1_000)
+      refute MapSet.member?(Instance.hidden_units(zone, p.guid), ring)
+      Process.sleep(1_100)
+      assert [%{ai: %{state: :idle}}] = units(zone, @kevo)
+      assert {:scene, _} = script_state(zone, @script)
+
+      # Over: Kevo comes at once.
+      over(zone, p)
+      assert fight(zone, p) == kevo
+      assert Instance.get_creature(zone, kevo)[:script_flags] in [nil, %{}]
       assert progress(p) == [1, 1, 0, 0]
       assert %{entity: %{level: 46, faction: 1064}} = Instance.get_creature(zone, kevo)
       # One of each now: the two that waited are gone, and she looks on from the stage.
@@ -213,6 +263,22 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
     end
   end
 
+  test "Kevo fights as the cube's guard, and is himself again as he gives up", %{zone: zone} do
+    p = join(zone, @race, [1, 1, 0, 0], marker(@middle))
+    kevo = fight(zone, p)
+    assert eventually(fn -> worn(zone, kevo) == [@possessed] end, 1_000)
+    beat(zone, p, kevo)
+    assert eventually(fn -> worn(zone, kevo) == [] end, 3_000)
+
+    # In the talk alone he has nothing of it either.
+    leave(p)
+    back(p, nil, marker(@middle))
+    assert eventually(fn -> units(zone, @kevo) != [] end, 3_000)
+    [%{entity: %{guid: kevo}}] = units(zone, @kevo)
+    assert worn(zone, kevo) == []
+    assert script_errors(zone) == []
+  end
+
   test "beaten, Kevo slides to his place before the stage and is whole; Dorian comes for the talk",
        %{zone: zone} do
     p = join(zone, @race, [1, 1, 0, 0], marker(@middle))
@@ -248,7 +314,9 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
     assert script_errors(zone) == []
   end
 
-  test "a wipe: no credit, Kevo goes back, and the second try works", %{zone: zone} do
+  test "a wipe: no credit, Kevo goes back, and the second try works, without a second scene", %{
+    zone: zone
+  } do
     overrides = Application.get_env(:bezgelor_world, :death_overrides)
 
     Application.put_env(:bezgelor_world, :death_overrides, %{
@@ -263,7 +331,8 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
         else: Application.delete_env(:bezgelor_world, :death_overrides)
     end)
 
-    p = join(zone, @race, [1, 1, 0, 0], marker(@middle))
+    p = join(zone, @race, [1, 0, 0, 0], marker(@middle))
+    watch(zone, p)
     kevo = fight(zone, p)
     damage(zone, kevo, p.guid, 100)
     assert {:ok, :killed} = Instance.death_admin(zone, p.guid, :kill)
@@ -279,11 +348,202 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
     assert %{entity: %{health: whole, max_health: whole}} = Instance.get_creature(zone, kevo)
     assert progress(p) == [1, 1, 0, 0]
 
-    # Awake in the middle of the room: the same Kevo is on them again.
+    # Awake in the middle of the room: the same Kevo is on them again, still the cube's.
+    mark = marked(zone)
     Instance.resurrect(zone, p.guid, BezgelorWorld.Death.flag(:wake_here))
     assert fight(zone, p) == kevo
+    assert eventually(fn -> worn(zone, kevo) == [@possessed] end, 1_000)
     beat(zone, p, kevo)
     assert eventually(fn -> progress(p) == [1, 1, 1, 0] end, 3_000)
+    assert black(zone, mark) == []
+    assert script_errors(zone) == []
+  end
+
+  # He turns back 90 m from the stage, and a creature that breaks off a chase loses every aura.
+  test "who runs from Kevo, and comes back: he waits on the stage and fights as the cube's guard again",
+       %{zone: zone} do
+    p = join(zone, @race, [1, 1, 0, 0], marker(@middle))
+    kevo = fight(zone, p)
+    assert eventually(fn -> worn(zone, kevo) == [@possessed] end, 1_000)
+    # (outside the door of the room, 105 m from the stage)
+    walk(p, {16.7, 1.03, 54.0})
+
+    assert eventually(
+             fn -> distance(position(zone, kevo), marker(@stage)) > 80.0 end,
+             30_000
+           )
+
+    assert eventually(
+             fn ->
+               distance(position(zone, kevo), marker(@stage)) < 1.0 and
+                 Instance.get_creature(zone, kevo).ai.state == :idle
+             end,
+             30_000
+           )
+
+    assert eventually(fn -> worn(zone, kevo) == [@possessed] end, 2_000)
+    walk(p, marker(@middle))
+    assert fight(zone, p) == kevo
+    assert worn(zone, kevo) == [@possessed]
+    assert script_errors(zone) == []
+  end
+
+  test "the scene: for those of the room who have yet to see it, and no fight before the last of them is through",
+       %{zone: zone} do
+    at_the_door = {16.6, -0.08, 40.0}
+    in_the_room = join(zone, @no_time, [1, 0, 0, 0], at_the_door)
+    # (outside its door, and 27 m from the hall's last construct, which would follow them in)
+    on_the_way = join(zone, @race, [1, 0, 0, 0], {16.7, 1.03, 54.0})
+    seen = join(zone, @race, [1, 1, 0, 0], at_the_door)
+    _without = join(zone, @race, nil, at_the_door)
+    first = join(zone, @race, [1, 0, 0, 0], marker(@middle))
+    assert eventually(fn -> length(black(zone)) == 2 end, 3_000)
+    assert Enum.sort(black(zone)) == Enum.sort([first.guid, in_the_room.guid])
+    for p <- [first, in_the_room], do: begins(zone, p)
+
+    # The two are on the stage for the last of them alone: the other's client would show them beside the scene's own.
+    # (both began in one look round, so either may be the last)
+    [one, last] =
+      Enum.sort_by([first, in_the_room], &Enum.find_index(black(zone), fn g -> g == &1.guid end))
+
+    stage(zone, one)
+    assert on_stage(zone, @kevo) == []
+    stage(zone, last)
+    assert [_] = units(zone, @kevo)
+
+    # Through with it, and one more who has the fight to do: both wait in the middle for the others.
+    over(zone, first)
+    assert eventually(fn -> progress(first) == [1, 1, 0, 0] end, 3_000)
+    walk(seen, marker(@middle))
+
+    # Who comes to the middle meanwhile sees it from its start.
+    refute in_combat?(zone, on_the_way)
+    walk(on_the_way, marker(@middle))
+    begins(zone, on_the_way)
+    # (for this one's scene the stage is empty again)
+    for id <- [@kevo, @artemis], do: assert(on_stage(zone, id) == [])
+    over(zone, in_the_room)
+    assert eventually(fn -> progress(in_the_room) == [1, 1, 0, 0] end, 3_000)
+    Process.sleep(1_100)
+    assert units(zone, @kevo) == []
+    assert progress(on_the_way) == [1, 0, 0, 0]
+    stage(zone, on_the_way)
+    over(zone, on_the_way)
+    fight(zone, on_the_way)
+    assert length(black(zone)) == 3
+    assert script_errors(zone) == []
+  end
+
+  test "who leaves in the middle of the scene holds nobody up, and has it from its start on the next visit",
+       %{zone: zone} do
+    p = join(zone, @race, [1, 0, 0, 0], marker(@middle))
+    other = join(zone, @race, [1, 0, 0, 0], marker(@middle))
+    for p <- [p, other], do: begins(zone, p)
+    leave(p)
+    assert progress(p) == [1, 0, 0, 0]
+    over(zone, other)
+    fight(zone, other)
+    leave(other)
+    assert script_state(zone, @script) == nil
+
+    # The last to watch, with the two on the stage already, and somebody else in the lab, for whom the room is as it was.
+    other = join(zone, @race, [1, 0, 0, 0], marker(@landing))
+    p = back(p, nil, marker(@middle))
+    begins(zone, p)
+    stage(zone, p)
+    assert [_] = units(zone, @kevo)
+    leave(p)
+    assert script_state(zone, @script) == nil
+    for id <- [@kevo, @artemis], do: assert(on_stage(zone, id) == [])
+    assert eventually(fn -> match?([_], units(zone, @kevo)) end, 3_000)
+    leave(other)
+    assert progress(p) == [1, 1, 0, 0]
+
+    # While the screen goes black: the black would go with them to wherever they come next.
+    p = back(p, [1, 0, 0, 0], marker(@middle))
+    goes_black(zone, p)
+    mark = marked(zone)
+    leave(p)
+    assert script_state(zone, @script) == nil
+    assert {:fade_end, p.guid} in for(%{action: action} <- since(zone, mark), do: action)
+
+    p = back(p, nil, marker(@middle))
+    begins(zone, p)
+    over(zone, p)
+    fight(zone, p)
+    assert script_errors(zone) == []
+  end
+
+  test "who gives the quest up while the screen goes black, or in the scene, has the world back",
+       %{
+         zone: zone
+       } do
+    for into <- [&goes_black/2, &begins/2] do
+      p = join(zone, @race, [1, 0, 0, 0], marker(@middle))
+      into.(zone, p)
+      mark = marked(zone)
+      Instance.quest_abandon(zone, p.guid, @race)
+      assert eventually(fn -> script_state(zone, @script) == nil end, 3_000)
+      done = for %{action: action} <- since(zone, mark), do: action
+      assert {:fade_end, p.guid} in done
+      assert {:show_to, p.guid, {:creature_id, @ring}} in done
+      assert {:cancel_timers} in done
+      leave(p)
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  test "a client that never reports the end of the scene: the room goes on by itself 5 s after it",
+       %{
+         zone: zone
+       } do
+    p = join(zone, @race, [1, 0, 0, 0], marker(@middle))
+    assert eventually(fn -> black(zone) == [p.guid] end, 3_000)
+    timers = zone |> timers(nil, 0) |> elem(0)
+
+    assert [{@black_ms, {:scene, _}, nil}, {ahead, {:stage, _}, nil}, {limit, name, nil}] =
+             Enum.sort(timers)
+
+    whole = @black_ms + ExoLabElderCube.duration_ms()
+    assert {ahead, limit} == {whole - 700, whole + 5_000}
+    begins(zone, p)
+    trigger(zone, @script, :on_timer, [name, nil])
+    kevo = fight(zone, p)
+
+    # Its word comes after all: nothing more happens.
+    over(zone, p)
+    Process.sleep(600)
+    assert fight(zone, p) == kevo
+    assert length(shown(zone)) == 1
+    assert script_errors(zone) == []
+  end
+
+  test "no scene for a player in combat, who could not fight back", %{zone: zone} do
+    p = join(zone, @race, [1, 0, 0, 0], {16.6, -0.08, 20.0})
+    [construct | _] = creatures_of(zone, 35_927, {45.0, 0.0, 119.0}, 20.0)
+    damage(zone, construct.entity.guid, p.guid, 1)
+    assert eventually(fn -> in_combat?(zone, p) end, 3_000)
+    walk(p, marker(@middle))
+    Process.sleep(700)
+    assert in_combat?(zone, p)
+    assert black(zone) == []
+    damage(zone, construct.entity.guid, p.guid, 10_000_000)
+    assert eventually(fn -> black(zone) == [p.guid] end, 15_000)
+    refute in_combat?(zone, p)
+
+    # A fight that finds them while the screen goes black: they get it back, and the scene once they are out of it.
+    [construct | _] = creatures_of(zone, 35_927, {10.0, 0.0, 86.0}, 20.0)
+    damage(zone, construct.entity.guid, p.guid, 1)
+    assert eventually(fn -> in_combat?(zone, p) end, 3_000)
+    trigger(zone, @script, :on_timer, [{:scene, p.guid}, nil])
+    assert shown(zone) == []
+    assert script_state(zone, @script) == nil
+    assert {:fade_end, p.guid} in for(%{name: @script, action: action} <- log(zone), do: action)
+    mark = marked(zone)
+    damage(zone, construct.entity.guid, p.guid, 10_000_000)
+    assert eventually(fn -> black(zone, mark) == [p.guid] end, 15_000)
+    begins(zone, p)
     assert script_errors(zone) == []
   end
 
@@ -345,18 +605,26 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
     assert script_errors(zone) == []
   end
 
-  test "one who comes later has the cube room to do after the first is through", %{zone: zone} do
+  test "one who comes in the fight joins it; one who comes in the talk has the scene and the fight after it",
+       %{zone: zone} do
     p = join(zone, @race, [1, 1, 0, 0], marker(@middle))
-    fired = beat(zone, p, fight(zone, p))
+    kevo = fight(zone, p)
+    joins = join(zone, @race, [1, 0, 0, 0], marker(@middle))
+    # (Kevo would be on them while their client shows the scene)
+    assert eventually(fn -> progress(joins) == [1, 1, 0, 0] end, 3_000)
+    damage(zone, kevo, joins.guid, 1_000)
+    fired = beat(zone, p, kevo)
+    assert eventually(fn -> progress(joins) == [1, 1, 1, 0] end, 3_000)
+
     late = join(zone, @race, [1, 0, 0, 0], marker(@middle))
-    # The step of the place itself does not wait for the others' talk; the fight does.
-    assert eventually(fn -> progress(late) == [1, 1, 0, 0] end, 3_000)
-    walk(late, marker(@landing))
-    play(zone, [p, late], fired)
-    assert progress(p) == [1, 1, 1, 1]
-    assert progress(late) == [1, 1, 0, 0]
-    walk(late, marker(@middle))
-    fight(zone, late)
+    Process.sleep(1_100)
+    assert progress(late) == [1, 0, 0, 0]
+    assert black(zone) == []
+    play(zone, [p, joins, late], fired)
+    for done <- [p, joins], do: assert(progress(done) == [1, 1, 1, 1])
+    watch(zone, late)
+    assert fight(zone, late) != kevo
+    assert shown(zone) == [late.guid]
     assert script_errors(zone) == []
   end
 
@@ -378,6 +646,56 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
     for {_, {:hidden, guid, _}} <- played, do: assert(guid == dominion.guid)
     assert script_errors(zone) == []
   end
+
+  # -- the scene -----------------------------------------------------------------------------------
+
+  # Whose screen has gone black for the scene since `mark`, in order (the log keeps the last 100 actions), and who has had it
+  # played.
+  defp black(zone, mark \\ nil),
+    do: for(%{name: @script, action: {:fade, guid}} <- since(zone, mark), do: guid)
+
+  defp shown(zone) do
+    for %{name: @script, action: {:cinematic, guid, ExoLabElderCube}} <- since(zone, nil),
+        do: guid
+  end
+
+  # Their screen goes black. (By the script's state: the log still has the black of an earlier visit.)
+  defp goes_black(zone, p) do
+    assert eventually(
+             fn ->
+               match?({:scene, _}, script_state(zone, @script)) and
+                 p.guid in elem(script_state(zone, @script), 1)
+             end,
+             3_000
+           )
+
+    assert p.guid in black(zone)
+  end
+
+  # ... and then the scene begins.
+  defp begins(zone, p) do
+    goes_black(zone, p)
+    trigger(zone, @script, :on_timer, [{:scene, p.guid}, nil])
+    assert List.last(shown(zone)) == p.guid
+  end
+
+  # The scene is about to end for them.
+  defp stage(zone, p), do: trigger(zone, @script, :on_timer, [{:stage, p.guid}, nil])
+
+  # The client's word that it is over: at its end, or as the player skips it.
+  defp over(zone, p), do: Instance.cinematic_state(zone, p.guid, 3)
+
+  defp watch(zone, p) do
+    begins(zone, p)
+    over(zone, p)
+  end
+
+  defp in_combat?({world, instance}, p),
+    do:
+      MapSet.member?(
+        :sys.get_state(Instance.via_tuple(world, instance)).players_in_combat,
+        p.guid
+      )
 
   # -- the fight -----------------------------------------------------------------------------------
 
@@ -402,6 +720,12 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
     damage(zone, kevo, p.guid, 10_000_000)
     assert eventually(fn -> script_state(zone, @script) == :talk end, 3_000)
     mark
+  end
+
+  # The Creature2OutfitInfo ids he wears over his own look.
+  defp worn(zone, guid) do
+    for {_id, %{outfit_info: outfit}} <- Map.get(Instance.get_creature(zone, guid), :auras, %{}),
+        do: outfit
   end
 
   # -- time ----------------------------------------------------------------------------------------
@@ -531,6 +855,13 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
   # -- the units -----------------------------------------------------------------------------------
 
   defp units(zone, creature_id), do: creatures_of(zone, creature_id, {17.0, 0.0, 40.0}, 300.0)
+
+  defp on_stage(zone, creature_id) do
+    for unit <- units(zone, creature_id),
+        distance(hd_position(unit), marker(@stage)) < 1.0,
+        do: unit
+  end
+
   defp hd_position(%{move: %{from: from}}) when is_tuple(from), do: from
   defp hd_position(unit), do: unit.entity.position
 
