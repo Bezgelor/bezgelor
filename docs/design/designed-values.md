@@ -12296,7 +12296,7 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     shown (52475, "Jabbit - Q8993 - Grimvault"), five for each quest with the indices 0 to 4, as many as "Follow the Golden
     Jabbit" counts; the first and the last stand on the quest's "Find" and "Catch" markers (`STATIONS`). Status: derived.
   - **Which quests.** Of the 94 quests with units on such a ring, 39 have theirs where they were seen, 32 of them all and 7
-    in part, and two on captured stations (8993, 9003). In 22 the archive has places
+    in part, and two on captured stations (8993, 9003). 7668 is a fortieth, with no ring but one unit on a wide marker's centre. In 22 the archive has places
     that are not used: none has a settled level, or a unit of the same name already stands there, or a script or
     the client has a better point, or the table leaves the quest out (5074, 6161, 6493, 8076). For 31 it has none.
     Those units stay on the ring.
@@ -12775,12 +12775,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   0.5 m under the stored height (cut toward zero). Which Fuse retail stood where is not known: the archive has one
   creature for the ten rows. Status: reference (the places), designed (which Fuse stands at which), not checked in a
   client.
-- **The Big Bored Barrel stands where Jabbithole's users saw it** (2026-12-14, GitHub #2082). "I Shall Call Her..."
-  (7668, objective 14229, the barrel 38720, no capture) had it on the centre of its marker (WorldLocation2 49372, radius
-  70 m), 4.9 m from a captured Cinderskin Slitherer and 3.4 m from a task node, and a creature at the barrel stood
-  inside it. Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of the
-  centre; a correction (`CORRECTED_PLACES`, provenance reference) stands it at the nearest, (3162, -973.5, 821), beside
-  a captured Ship Debris (5.6 m). Status: reference (the place), not checked in a client.
+- **The parts of "I Shall Call Her..." stand where Jabbithole's users saw them** (2026-12-14, GitHub #2082; 2026-12-28, #3885).
+  No capture has the handle, the barrel, or the trigger of 7668 (38715, 38720, 38722) and 8058 (40241, 40242, 40243), and one
+  of each stood on the centre of its marker, a wide area's middle: the Dominion's barrel had a creature inside it, the
+  Exiles' handle lay under an object, and of the Exiles' two marked areas for the barrel (WorldLocation2 49368, 49369) the
+  second was empty. The archive saw each part at 5 to 12 places in its quest's areas; one stands on every place whose
+  level is settled (`jabbithole_quest_places.json`, by the rule for quest units above, which replaces the hand-set place of
+  the Dominion's barrel). Status: reference (the square metre), derived (the height); not checked in a client.
 - **Burn Them Out's belongings stand by the camp's tents** (2026-12-22, GitHub #1157). "Burn Them Out" (7162,
   Malgrave, world 1061) has no capture of its three units, invisible prompts named Flammable Dreg Belongings, five for
   each step. The marker rule stood them on rings of 12 m in the open, and the "storage tents" ring (42239, objective

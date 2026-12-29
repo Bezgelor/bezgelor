@@ -77,7 +77,7 @@ where the quest says they are, from the client's own tables:
     (SIGHTED_QUEST_PROPS: the Primal Storm Emitters of 6576), provenance reference;
   * units of an activation or kill objective the captures have too few of, where the archive saw them
     (jabbithole_quest_places.json, tools/ground_truth/quest_places.py: the jars of A Farmer's Secret 6198, the units
-    of 38 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
+    of 39 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
     needs for a unit that walks. The marker and the top-up below then add only what is still missing;
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
@@ -332,12 +332,6 @@ POINTED_DOWN = {54696: 15.0}
 # a creature the rules placed several times for the quest, with an optional rotation (a yaw alone, or yaw, pitch and roll)
 # and an optional provenance ('reference' for a retail sighting). A correction that matches a different number of placed
 # units stops the run. Captured units are moved in designed_spawn_moves.json instead.
-# "I Shall Call Her..." (7668), objective 14229 "Acquire a suitable barrel at the Radiant Beta Down" (the Big Bored
-# Barrel 38720, no capture): the rule stood the barrel on the centre of the marker (WorldLocation2 49372, radius 70 m),
-# 4.9 m from a captured Cinderskin Slitherer (37963) and 3.4 m from a task node, and a creature at the barrel stood
-# inside it (#2082). Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of
-# the centre: it stands at the nearest, beside a captured Ship Debris (37981, 5.6 m), 0.5 m under the stored height.
-BARREL_SEEN = "where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)"
 FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
 CAGE_SEEN = ("where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the "
              "Snowshadow cave compound (#2597)")
@@ -508,7 +502,6 @@ CORRECTED_PLACES = {
     # 2016, 38:07 and 38:58) he lies where he lay.
     (22, 30248, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
     (22, 30561, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
-    (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
     # "The Calmwater Ritual" (5853), objective 8895: the rule stood the three Lightning-Chanters (34846) all round the circle.
     # A recording of the retail quest (F2_qgcXwiBA, 2018) shows exactly three, side by side,
     # with the gong players opposite; Jabbithole's users and Datacube have them at (2724, 1177), (2714, 1184) and (2734, 1183)
