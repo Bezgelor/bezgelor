@@ -171,6 +171,11 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
         {:ok, _blend, r} = PacketReader.read_bits(r, 1)
         [{:set_position, at} | commands(r, n - 1, blend?)]
 
+      # SetState: its flags. (A creature that walks above the ground is stopped with it, `CreatureMovement.stop_commands/2`.)
+      24 ->
+        {:ok, state, r} = PacketReader.read_bits(r, 32)
+        [{:set_state, state} | commands(r, n - 1, blend?)]
+
       id when id in [13, 26, 10, 29, 21] ->
         {:ok, _flag, r} = PacketReader.read_bits(r, 1)
         [id | commands(r, n - 1, blend?)]

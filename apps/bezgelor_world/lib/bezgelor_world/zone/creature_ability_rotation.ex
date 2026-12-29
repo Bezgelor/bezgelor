@@ -16,11 +16,18 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
       fire together; one that recordings show the creature begin with
       (`CreatureAbilities.opens/1`) is up first, at 4 s;
     * an ability is not used again for its Spell4 cooldown, and never sooner
-      than 10 s, plus up to 3 s at random (a pack does not cast in step);
+      than 8 s (10 s for a creature up to level 6, one made for a group and one in an
+      instance) or than its creature's record says (`CreatureAbilities.pauses/1`), plus up
+      to 3 s at random (a pack does not cast in step);
     * two abilities of one creature are at least 5 s apart;
     * an ability takes the creature's next swing: it is cast only when a
       swing is due, and the next swing waits for the swing interval or the
-      ability's cast bar, whichever is longer.
+      ability's cast bar, whichever is longer;
+    * a creature whose list was worked out (`creature_ability_kits.json`) leaves room for
+      its pack: for each other creature on the same player its abilities come up 6 s later,
+      and as long after the last such ability of any of them on that player
+      (`kit_clock/4`). Whoever fights whom, 6 s pass after another one's cast at that player
+      or at one beside them (`crossed?/5`), so that two casts do not fall together.
 
   Of the listed spells, the creature leaves out its auto-attacks, passives
   (`usable?/1`), spells with no effects, and spells another listed spell
@@ -29,8 +36,9 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   It also holds back (`unwarned?/1`) every ability that would hit as its
   telegraph appears, or within 250 ms of it, as the spell pipeline runs it
-  today: there is no time to step out (#273). One that a recording shows the
-  creature cast is not held back (`CreatureAbilities.unwarned/1`). A spell's NpcExecutionDelay
+  today: there is no time to step out (#273). One that a recording shows
+  the creature cast, or that its page lists and a recording shows another creature
+  cast, is not held back (`CreatureAbilities.unwarned/1`). A spell's NpcExecutionDelay
   (Spell4Effects type 35) is how long its caster waits before acting again
   (`CastMethod.stand_ms/1`): it does not delay the hit.
 
@@ -44,9 +52,19 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   @first_use_min_ms 4_000
   @first_use_max_ms 8_000
-  @min_cooldown_ms 10_000
+  # Of a creature that fights its target alone.
+  @alone_first_use_min_ms 2_000
+  @alone_first_use_max_ms 4_000
+  @min_cooldown_ms 8_000
+  # Of a creature up to level 6, one made for a group and one in an instance (`CreatureCombat`).
+  @long_cooldown_ms 10_000
   @cooldown_jitter_ms 3_000
   @gap_ms 5_000
+  # An ability of a kit waits this long for each other creature on its target.
+  @pack_wait_ms 6_000
+  # Players this near each other can both stand in the marks of one creature. The marks of the heaviest casts of a kit
+  # reach as far from their caster (Ice Field, 49880); this is from player to player, so one between two reaches farther.
+  @beside 26.0
   # A telegraphed hit this soon after its telegraph, or sooner, gives no time to step out.
   @min_warning_ms 250
 
@@ -74,9 +92,12 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   def timings,
     do: %{
       first_use_ms: {@first_use_min_ms, @first_use_max_ms},
+      alone_first_use_ms: {@alone_first_use_min_ms, @alone_first_use_max_ms},
       min_cooldown_ms: @min_cooldown_ms,
+      long_cooldown_ms: @long_cooldown_ms,
       cooldown_jitter_ms: @cooldown_jitter_ms,
       gap_ms: @gap_ms,
+      pack_wait_ms: @pack_wait_ms,
       min_warning_ms: @min_warning_ms
     }
 
@@ -87,8 +108,13 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   no warning (`unwarned?/1`). [] when it has none.
   """
   @spec for_creature(term(), [pos_integer()]) :: [ability()]
-  def for_creature(creature_id, swings),
-    do: for(spell <- listed(creature_id, swings), not held?(creature_id, spell), do: ability(spell))
+  def for_creature(creature_id, swings) do
+    pauses = CreatureAbilities.pauses(creature_id)
+
+    for spell <- listed(creature_id, swings), not held?(creature_id, spell) do
+      Map.update!(ability(spell), :cooldown_ms, &max(&1, Map.get(pauses, spell.id, 0)))
+    end
+  end
 
   @doc """
   The Spell4 ids of a Creature2's list held back: for want of a warning (`unwarned?/1`), or
@@ -161,9 +187,11 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   casts it, drawn from the start of that cast (plus the row's
   `telegraphTimeStartMs`). The hits are the executions the server runs
   (`CastMethod.schedule/2`) of rows aimed at the primary target or at a
-  telegraph's units; proxied spells are followed, cast at once as the server
-  casts a creature's. Every Spell4Telegraph row counts, whether or not the
-  client draws it (an undrawn one is an area hit with nothing to step out of).
+  telegraph's units; proxied spells are followed as if cast at once. (The
+  server casts a creature's when its Proxy row says, `Spell.Caster`
+  `proxy_wait/3`, so a late one may give more warning than is counted here.)
+  Every Spell4Telegraph row counts, whether or not the client draws it (an
+  undrawn one is an area hit with nothing to step out of).
   A spell with no telegraph anywhere in the chain is aimed at its target, not
   an area, and is not held back.
   """
@@ -267,14 +295,15 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   @doc """
   When each ability first comes up in a fight that reaches its target at `now`:
-  `%{spell4_id => ready_at}`.
+  `%{spell4_id => ready_at}`. Sooner (2 to 4 s, not 4 to 8) when no other creature fights that target (`alone?`): in a
+  short fight the later one never comes. The caller leaves creatures up to level 6 at 4 to 8 s (`CreatureCombat`).
   """
-  @spec start([ability()], integer()) :: %{pos_integer() => integer()}
-  def start(abilities, now) do
-    Map.new(abilities, fn a ->
-      {a.spell4_id,
-       now + @first_use_min_ms + :rand.uniform(@first_use_max_ms - @first_use_min_ms + 1) - 1}
-    end)
+  @spec start([ability()], integer(), boolean()) :: %{pos_integer() => integer()}
+  def start(abilities, now, alone? \\ false) do
+    {first, last} =
+      if alone?, do: {@alone_first_use_min_ms, @alone_first_use_max_ms}, else: {@first_use_min_ms, @first_use_max_ms}
+
+    Map.new(abilities, fn a -> {a.spell4_id, now + first + :rand.uniform(last - first + 1) - 1} end)
   end
 
   @doc "The first times of `start/2` with `spell4_id` (one of them, or nil) up before every other."
@@ -307,13 +336,46 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   defp reaches?(%{range: range}, edge_distance) when range > 0, do: edge_distance <= range
   defp reaches?(_ability, _edge_distance), do: true
 
-  @doc "After `ability` is cast at `now`: it comes up again after its cooldown (and the jitter)."
-  @spec used(map(), ability(), integer()) :: map()
-  def used(ready, ability, now) do
-    Map.put(
-      ready,
-      ability.spell4_id,
-      now + ability.cooldown_ms + :rand.uniform(@cooldown_jitter_ms + 1) - 1
-    )
+  @doc """
+  The time `pick/5` goes by for a creature of a kit: `now` less 6 s for each of the `others`, the
+  creatures that fight the same player besides it. nil while the last ability of a kit on that player
+  (at `last_kit_at`, whoever cast it) is not that long ago. `more` counts as further ones: a Prime,
+  which hits two and a half times as hard as a Grunt, leaves room for itself as well.
+  """
+  @spec kit_clock(non_neg_integer(), non_neg_integer(), integer() | nil, integer()) ::
+          integer() | nil
+  def kit_clock(others, more, last_kit_at, now) do
+    clock = now - @pack_wait_ms * (others + more)
+    if is_integer(last_kit_at) and last_kit_at > clock, do: nil, else: clock
+  end
+
+  @typedoc "The last ability of a kit cast at each player: when, by which creature, and where the player stood."
+  @type kit_casts :: %{
+          non_neg_integer() => {integer(), non_neg_integer(), {float(), float(), float()}}
+        }
+
+  @doc """
+  Would an ability of a kit of creature `me` at player `target`, who stands at `position`, fall together with
+  another creature's? One was cast less than 6 s ago at that player, wherever they stood, or at one beside them.
+  """
+  @spec crossed?(kit_casts(), non_neg_integer(), non_neg_integer(), tuple(), integer()) ::
+          boolean()
+  def crossed?(kit_casts, me, target, position, now) do
+    Enum.any?(kit_casts, fn {player, {at, caster, there}} ->
+      caster != me and now - at < @pack_wait_ms and (player == target or beside?(there, position))
+    end)
+  end
+
+  defp beside?({x1, y1, z1}, {x2, y2, z2}),
+    do: (x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2 <= @beside ** 2
+
+  @doc """
+  After `ability` is cast at `now`: it comes up again after its cooldown (and the jitter), 10 s at least for a creature
+  that keeps the `long?` one (`CreatureCombat` says which).
+  """
+  @spec used(map(), ability(), integer(), boolean()) :: map()
+  def used(ready, ability, now, long? \\ false) do
+    cooldown = if long?, do: max(ability.cooldown_ms, @long_cooldown_ms), else: ability.cooldown_ms
+    Map.put(ready, ability.spell4_id, now + cooldown + :rand.uniform(@cooldown_jitter_ms + 1) - 1)
   end
 end

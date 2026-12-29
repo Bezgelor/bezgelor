@@ -22,7 +22,7 @@ TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(TOOLS, 'traversal'), os.path.join(TOOLS, 'tbl_extractor')]
 
 import ground  # noqa: E402
-from placements import HIDDEN_BY_PLUG, nearby  # noqa: E402
+from placements import HIDDEN_BY_PLUG, nearby, placed  # noqa: E402
 from tbl_extractor import TblExtractor  # noqa: E402
 from walk import Scene  # noqa: E402
 from world_geometry import WorldGeometry, _BAD_DATA, _nearby_mesh  # noqa: E402
@@ -88,7 +88,9 @@ class Geometry(WorldGeometry):
     def scene(self, world_id, lower, upper, plugs=()):
         """The triangles of the box `lower`..`upper` of world `world_id`, the names of their sources, and what could
         not be read ([Unread]). Doors (several collision states, open and shut) are left out; any other model uses
-        its first state. `plugs`: rows of designed_live_event_plugs.json whose decoration is up."""
+        its first state. `plugs`: rows of designed_live_event_plugs.json whose decoration is up.
+        `origins` then holds where the world's own map places each prop of the box (doors too): {id: (x, y, z)}."""
+        self.origins = {}
         lower = np.asarray(lower, float)
         upper = np.asarray(upper, float)
         laid = [Laid(p, self.rows('world')[p['plug_id']], self.rows('worldsocket')[p['socket_id']]) for p in plugs]
@@ -120,7 +122,7 @@ class Geometry(WorldGeometry):
             cell = math.floor(x / CELL) + 1024, math.floor(z / CELL) + 1024
             return not (p.flags & HIDDEN_BY_PLUG and any(q.flags & PROPS and q.over(*cell) for q in laid))
 
-        meshes, ids, names, bad = self._props(world_id, lower, upper, stays)
+        meshes, ids, names, bad = self._props(world_id, lower, upper, stays, self.origins)
         for (x, z), path in self._tiles(world_id, lower, upper):
             for index, raw, _ in ground.cells(self._asset(path)):
                 cx, cz = x * 16 + index % 16, z * 16 + index // 16
@@ -156,8 +158,9 @@ class Geometry(WorldGeometry):
         """A piece's triangles in the box. (tools/terrain/extract_floors.py takes more of them.)"""
         return _nearby_mesh(mesh, transforms, lower, upper)
 
-    def _props(self, world_id, lower, upper, wanted):
-        """As `_pieces`, of the placed props and layouts that are `wanted`."""
+    def _props(self, world_id, lower, upper, wanted, origins=None):
+        """As `_pieces`, of the placed props and layouts that are `wanted`. Their places go into `origins`, if given
+        (not a plug's: the two maps number their props apart)."""
         meshes, ids, names, bad = [], [], {}, []
 
         def add(mesh, src):
@@ -177,6 +180,11 @@ class Geometry(WorldGeometry):
 
         def model(uid, name, transforms):
             names[uid] = name
+            try:
+                if origins is not None:
+                    origins[uid] = tuple(float(v) for v in placed(np.zeros(3), transforms))
+            except _BAD_DATA:
+                pass  # a rotation nobody can read: this prop has no known origin, its mesh is judged below
             try:
                 states = self._asset(name)
                 if len(states) == 1 or 'door' not in name:

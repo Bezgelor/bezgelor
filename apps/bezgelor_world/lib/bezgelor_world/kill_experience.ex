@@ -9,7 +9,10 @@ defmodule BezgelorWorld.KillExperience do
       xp = (XP the player's level needs to reach the next) x 1%
            x the creature's XpMultiplier (UnitProperty2 131, from its
              Creature2Difficulty, Tier and ArcheType: Fodder 0.2, Minion 0.3,
-             Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2, ...)
+             Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2, ..., or
+             its own value in Creature2OverrideProperties when it has one:
+             most named quest bosses, Superiors, have 0.4; not in an
+             adventure, see `for_kill/4`)
            x level difference (creature level minus player level, the
              client's `GetLevelDifferential`): +10% per level above, up to
              +4 (the client's last band, "Superior"); -20% per level below
@@ -32,6 +35,8 @@ defmodule BezgelorWorld.KillExperience do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.CreatureProperties
+  alias BezgelorWorld.Instances.Rules
 
   # A Challenger's worth, as a share of the XP the player's level needs.
   @span_fraction 0.01
@@ -43,37 +48,48 @@ defmodule BezgelorWorld.KillExperience do
   # UnitProperty2 131
   @xp_multiplier 131
 
-  @doc "Experience a player at `player_level` earns for killing `creature_id` at `creature_level`."
-  @spec for_kill(non_neg_integer() | nil, pos_integer(), pos_integer()) :: non_neg_integer()
-  def for_kill(creature_id, creature_level, player_level),
-    do:
-      worth(creature_id, creature_level - player_level, creature_level, level_span(player_level))
+  @doc """
+  Experience a player at `player_level` earns for killing `creature_id` at `creature_level` in `world_id`.
+
+  In an adventure a creature's own XpMultiplier does not count, only its rank's: most adventure enemies have one far
+  below their rank's, and no recording shows what a kill paid there (designed, docs/design/designed-values.md).
+  """
+  @spec for_kill(non_neg_integer() | nil, pos_integer(), pos_integer(), non_neg_integer() | nil) :: non_neg_integer()
+  def for_kill(creature_id, creature_level, player_level, world_id \\ nil),
+    do: worth(creature_id, creature_level - player_level, creature_level, level_span(player_level), world_id)
 
   @doc """
   What a kill by a player at the level cap counts as for the guild's influence. The cap has no next
   level to take a share of, so the span of the level before it (49) stands in: a creature of the
-  player's level is worth what one is at level 49. Our own choice
-  (docs/design/designed-values.md). Only the guild counts it: `for_kill/3` stays 0 at the cap.
+  player's level is worth what one is at level 49. In an adventure too the creature's own
+  XpMultiplier counts here, unlike for the player's experience. Our own choice
+  (docs/design/designed-values.md). Only the guild counts it: `for_kill/4` stays 0 at the cap.
   """
   @spec for_guild(non_neg_integer() | nil, pos_integer(), pos_integer()) :: non_neg_integer()
-  def for_guild(creature_id, creature_level, player_level),
-    do:
-      worth(
-        creature_id,
-        creature_level - player_level,
-        creature_level,
-        level_span(min(player_level, @max_level - 1))
-      )
+  def for_guild(creature_id, creature_level, player_level) do
+    span = level_span(min(player_level, @max_level - 1))
+    worth(creature_id, creature_level - player_level, creature_level, span, nil)
+  end
+
+  @doc """
+  Does a kill of this creature give experience to a player of `player_level` in `world_id`? At the level cap
+  the span of level 49's stands in, as `for_guild/3` does.
+  """
+  @spec gives?(non_neg_integer() | nil, pos_integer(), pos_integer(), non_neg_integer() | nil) :: boolean()
+  def gives?(creature_id, creature_level, player_level, world_id) do
+    span = level_span(min(player_level, @max_level - 1))
+    worth(creature_id, creature_level - player_level, creature_level, span, world_id) > 0
+  end
 
   @doc "Is `level` the level cap, where nothing gives experience any more?"
   @spec capped?(pos_integer()) :: boolean()
   def capped?(level), do: level >= @max_level
 
-  defp worth(nil, _diff, _creature_level, _span), do: 0
+  defp worth(nil, _diff, _creature_level, _span, _world_id), do: 0
 
-  defp worth(creature_id, diff, creature_level, span) do
+  defp worth(creature_id, diff, creature_level, span, world_id) do
     with true <- diff > @grey_diff and span > 0,
-         weight when weight > 0 <- xp_weight(creature_id, creature_level) do
+         weight when weight > 0 <- xp_weight(creature_id, creature_level, Rules.kind(world_id)) do
       round(span * @span_fraction * weight * level_modifier(diff))
     else
       _ -> 0
@@ -102,11 +118,12 @@ defmodule BezgelorWorld.KillExperience do
     end
   end
 
-  # The creature's XpMultiplier (Creature2Difficulty x Tier x ArcheType); 0 when
-  # the creature is unknown (nothing to kill).
-  defp xp_weight(creature_id, level) do
+  # The creature's XpMultiplier (its own, else Creature2Difficulty x Tier x ArcheType; in an adventure
+  # always the latter); 0 when the creature is unknown (nothing to kill).
+  defp xp_weight(creature_id, level, kind) do
     case Store.get(:creatures, creature_id) do
-      {:ok, _} -> BezgelorWorld.CreatureProperties.property(creature_id, level, @xp_multiplier)
+      {:ok, _} when kind == :adventure -> CreatureProperties.table_value(creature_id, level, @xp_multiplier)
+      {:ok, _} -> CreatureProperties.property(creature_id, level, @xp_multiplier)
       _ -> 0.0
     end
   end

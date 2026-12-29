@@ -103,7 +103,7 @@ ForcedMove are the movement abilities the report is about.
 
 ## Not changed
 
-* Creatures: delayed Proxies still need the `delay_proxies` opt-in (#303); `on_cast_completed`
+* Creatures: delayed Proxies needed an opt-in then; since #303 they wait for all creatures. `on_cast_completed`
   (#287) and telegraph hit areas (#286) are untouched.
 * The server's ForcedMove kinds (`Spell.SupportEffects`) group the kinds a little differently from the
   client's mover (11 forward, 6/7/14 along the velocity, 8 to a unit): #322.

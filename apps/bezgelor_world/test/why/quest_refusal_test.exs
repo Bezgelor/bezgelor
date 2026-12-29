@@ -167,6 +167,8 @@ defmodule BezgelorWorld.Why.QuestRefusalTest do
         {:accept, :already_completed},
         {:accept, :not_reset},
         {:accept, :daily_not_served},
+        {:accept, :step_not_counted},
+        {:accept, :quest_not_served},
         {:accept, :no_hand_in},
         {:accept, :invalid_item},
         {:accept, :no_quest_giver},

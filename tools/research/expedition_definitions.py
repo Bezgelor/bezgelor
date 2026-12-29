@@ -195,7 +195,7 @@ M13 = {
         {"phase": 5, "on": "active:257"},
         {"phase": 6, "on": "active:5134"},
         {"phase": 7, "on": "succeeded:253"},
-        {"phase": 8, "on": "active:1439"}
+        {"phase": 8, "on": "succeeded:656"}
     ]
 }
 
@@ -334,7 +334,7 @@ def m13_spawns():
         'Objective 262 "Go to the asteroid surface" (credit: activate Creature2 23470 "Exit Panel"); the place measured in the client by a community tester (9687.39 -928.88 5036.08 standing before it; seen in the client: 2 m higher and a metre further north, kept at that height on the wall), the Jabbithole archive\'s one retail sighting agrees (9687 -926 5035); the facing as measured', 'reference')
 
     # The barracks gate on the surface (map prop 2502137, closed) and its Door Controls, which appear when
-    # "search the mine" (1439) opens (phase 8) and open it (Scripts.OutpostM13).
+    # the ten datachrons (656) are in (phase 8) and open it (Scripts.OutpostM13).
     add(0, 41224, 'Barracks Door', M13_BARRACKS_GATE, -180.0,
         "The barracks' gate on the surface, the way to the mine: Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 2502137 here, 5.7 m from the Door Controls measured in the client. Creature2 41224 'W1319 - Barracks Door (Controller Unit)' (CreationTypeEnum 4, display group 27351 = display 24764, the bridge door's model) is bound to it by ActivePropId (an area prop's own id) (derived). Closed until the Door Controls (41221) are used (Scripts.OutpostM13; retail, a community tester); the facing as the bridge door's (guess)", 'derived')
     spawns[-1].update({'entity_type': 4, 'display_info': 24764, 'faction1': 219, 'faction2': 219, 'active_prop_id': 2502137})
@@ -347,7 +347,7 @@ def m13_spawns():
         spawns[-1].update({'position': pos, 'entity_type': 10, 'display_info': 21780, 'keep_height': True, 'active_prop_id': prop})
 
     add(8, 41221, 'Door Controls', M13_DOOR_CONTROLS, M13_DOOR_CONTROLS_YAW,
-        "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)", 'reference')
+        "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in (a community tester; on normal 'search the mine' (1439) opens in that moment). On veteran the gathering (4701) and the raiders' camp (4697, 4700) come between the two and lie beyond the gate, so it appears with phase 8 ('succeeded:656') and opens the barracks gate (41224, Scripts.OutpostM13)", 'reference')
     spawns[-1].update({'faction1': 219, 'faction2': 219, 'keep_height': True})
 
     # The cargo hold: the Accelerite Shards lie on the floor and the marauders come for them
@@ -460,6 +460,35 @@ M13_PORTALS = [
 ]
 
 
+# Where the Exit Panel sets the group down on the surface (Scripts.OutpostM13.Event has the same place): measured in the
+# client by a community tester, the facing too (112.35 degrees).
+M13_ARRIVAL = [-121.55, -520.33, -158.35]
+M13_ARRIVAL_YAW = 1.9609
+# Beside Foreman Krause: half way on the straight line from him (WorldLocation2 33042) to the M-13 Security Guard at
+# -234 27, two places people stand on the same floor; facing the outpost hall.
+M13_BY_KRAUSE = [-237.32, -497.93, 22.18]
+
+
+def m13_holocrypts():
+    """Where a dead player wakes, and where one left on the ship is taken (Scripts.OutpostM13)."""
+    return {
+        "stations": [
+            {"name": "the Steady Traveler", "position": [round(c, 2) for c in wl(16970)], "yaw": 0.0, "until": 262},
+            {"name": "the landing place on the asteroid", "position": M13_ARRIVAL, "yaw": M13_ARRIVAL_YAW, "after": 262},
+            {"name": "Foreman Krause's outpost", "position": M13_BY_KRAUSE, "yaw": 3.1416, "after": 1440},
+            {"name": "the Abandoned Space Mine", "position": [round(c, 2) for c in wl(17282)], "yaw": 3.1416, "after": 1439},
+        ],
+        "source": "guess",
+        "basis": "Where a player who dies wakes: the nearest of the places the group has reached (`after`: the objective that "
+                 "reaches it). The Steady Traveler counts until the group has left it (262): no way leads from the ship to "
+                 "the asteroid but the Exit Panel's one move of the group. The places are the group's own landing place "
+                 "(measured in the client), a spot beside Foreman Krause (WorldLocation2 33042, objective 1440) and the "
+                 "place that completes 'Search the Mine' (WorldLocation2 17282, objective 1439: beyond the barracks gate, "
+                 "so it counts only once somebody has gone through it) (derived); that a player wakes there is our choice, as no "
+                 "source shows a death in this expedition. No Holo-Crypt unit stands there."
+    }
+
+
 def m13_doc():
     start = wl(16970)
     return {
@@ -473,8 +502,10 @@ def m13_doc():
         "zone_ids": [1540, 1541, 1183, 1184, 1185, 1186],
         "public_event_ids": [108],
         "matching_game_map_ids": [73, 80, 116],
-        "level": {"normal_creature_level": 14, "portal_level_range": [12, 50], "source": "guess",
-                  "basis": "MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level"},
+        "level": {"normal_creature_level": 14, "veteran_creature_level": 50, "portal_level_range": [12, 50], "source": "guess",
+                  "basis": "MatchingGameType 59 'Expeditions - 12+' (derived); the creatures' level is a guess one above the entry level. "
+                           "Veteran: the Prime maps of world 1319 (MatchingGameMap 80 and 116, recommended item level 55) are "
+                           "MatchingGameTypes 88 and 82, minLevel and maxLevel 50 (derived)"},
         "group_size": {"max": 5, "source": "derived", "basis": "MatchingGameType 59 teamSize 5"},
         "lockout": {"period": "none", "source": "reference", "basis": "Expeditions had no lockout."},
         "spawn_source": "instance",
@@ -489,6 +520,7 @@ def m13_doc():
              "world_location_id": 33042, "position": [round(c, 2) for c in wl(33042)], "yaw": 0.0, "source": "guess",
              "basis": "WorldLocation2 33042 is where objective 1440 sends the players first (derived); using it as the airlock's far side is a guess"}
         ] + M13_PORTALS,
+        "routes": {"holocrypts": m13_holocrypts()},
         "objectives": [],
         "spawns": m13_spawns(),
         "encounters": ENCOUNTERS_M13,
