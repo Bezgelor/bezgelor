@@ -9,6 +9,24 @@
    "utc_offset_hours": -8,
    "provenance": "guess",
    "basis": "A chosen date. The 2015 announcement ran Winterfest from 16 December to 1 January and ended it at 11:59pm PST (https://web.archive.org/web/20151219011600/http://www.wildstar-online.com:80/en/news/2015-12-16-winterfest-is-here-december-16january-1); the 2016 one began on 18 December. Repeating it every year, and starting at midnight Pacific, is ours."
+  },
+  {
+   "event": "shades_eve",
+   "yearly": true,
+   "start": "10-19",
+   "end": "11-02",
+   "utc_offset_hours": -7,
+   "provenance": "guess",
+   "basis": "A chosen date. The news of 19 October 2015 said that Shade's Eve had begun and \"will last until November 2nd\" (https://mmos.com/news/shades-eve-begins-in-wildstar). Repeating it every year, both days counted, and starting at midnight Pacific, is ours. The offset is Pacific Daylight Time, which holds on 19 October; the next rule keeps the last day whole."
+  },
+  {
+   "event": "shades_eve",
+   "yearly": true,
+   "start": "11-02",
+   "end": "11-02",
+   "utc_offset_hours": -8,
+   "provenance": "guess",
+   "basis": "The last day of Shade's Eve again, in Pacific Standard Time: the clocks change on the first Sunday of November, before or after the 2nd. Where it is before, as in 2026, the event ends at midnight; where it is after, as in 2027, an hour later. Ours."
   }
  ]
 }

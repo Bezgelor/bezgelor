@@ -259,7 +259,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   `BezgelorWorld.Quest.LiveEventGivers.giver_gate/1`). The client draws the offer mark over it from its
   own tables, so an offer that must not be made means a giver out of view. The gate answers with the
   events as they are when it is asked: the zone asks again for everyone when one starts or ends
-  (`Zone.Instance`, `:live_events_changed`).
+  (`Zone.Instance`, `:live_events_changed`). The crowd that stands in Thayd all year for Shade's Eve has the same gate
+  (`LiveEventGivers.crowd_gate/1`), in place of the client's own: the Revelers' (31361) holds for every player.
 
   A step gate is about the step itself, so the unit does not stand in for an open objective that names it
   (`stand_ins/3`): Bohumir's kill is open from the meeting on.
@@ -279,9 +280,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     Decontamination,
     Info,
     LiveEventGivers,
-    ObjectiveRules,
     QuestLog,
-    Relations
+    Relations,
+    StepUnits
   }
 
   alias BezgelorWorld.Spell.Prerequisite
@@ -537,7 +538,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def gate(creature_id) when is_integer(creature_id),
-    do: client_gate(creature_id) || LiveEventGivers.giver_gate(creature_id)
+    do:
+      LiveEventGivers.crowd_gate(creature_id) || client_gate(creature_id) ||
+        LiveEventGivers.giver_gate(creature_id)
 
   def gate(_creature_id), do: nil
 
@@ -606,7 +609,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Defense Breach: visibility prerequisite 26535 reads the hidden checklist (17804),
   # which names no units. Each entrance and its drill share the entrance's assigned bit.
   defp owns_bit?(%{id: 17_804}, creature_id) when creature_id in [17_549, 20_414], do: true
-  defp owns_bit?(objective, creature_id), do: names?(objective, creature_id)
+  defp owns_bit?(objective, creature_id), do: StepUnits.names?(objective, creature_id)
 
   # A visibility prerequisite whose checklist bits must all be clear (type 94, NotEqual, read
   # through plain AND references) and whose other conditions the server reads from the quest log:
@@ -727,7 +730,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # when each of them has such a unit within @follow_radius; else none.
   defp follow(creatures, ids, creature_id, gate) do
     {_id, objectives} = bit_gate(creature_id)
-    counted = for id <- ids, Enum.all?(objectives, &names?(&1, id)), into: MapSet.new(), do: id
+
+    counted =
+      for id <- ids, Enum.all?(objectives, &StepUnits.names?(&1, id)), into: MapSet.new(), do: id
+
     leaders = for {_u, c} <- creatures, MapSet.member?(counted, creature_id(c)), do: c
 
     pairs =
@@ -982,14 +988,23 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           MapSet.member?(hidden_ids, id),
           do: id
 
-    targets =
+    # (What a step names stays the same while the server runs: `Quest.StepUnits` asks each creature once.)
+    StepUnits.note(:hidden, hidden_ids)
+
+    open =
       for %{id: quest_id, state: @accepted} <- active,
           {:ok, info} <- [Info.get(quest_id)],
           {objective, index} <- Enum.with_index(info.objectives),
           QuestLog.objective_active?(log, quest_id, index),
-          needed = Enum.filter(hidden_ids, &names?(objective, &1)),
+          needed = StepUnits.named(objective, hidden_ids),
           needed != [],
-          not Enum.any?(shown_ids, &names?(objective, &1)),
+          do: {objective, needed}
+
+    if open != [], do: StepUnits.note(:shown, shown_ids)
+
+    targets =
+      for {objective, needed} <- open,
+          not StepUnits.served?(objective, shown_ids),
           id <- needed,
           do: id
 
@@ -1004,15 +1019,6 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   defp checklist_objective(_quest, _quest_id, _index), do: nil
-
-  defp names?(objective, creature_id) do
-    groups = Relations.target_groups(creature_id)
-
-    Enum.any?(
-      [:kill, :activate, :interact],
-      &ObjectiveRules.matches?(objective, {&1, creature_id}, groups)
-    )
-  end
 
   defp quest_only?(_id, 0), do: false
 

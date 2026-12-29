@@ -63,7 +63,7 @@ from dataclasses import dataclass, field
 
 API = 'https://discord.com/api/v10'
 GATEWAY_QUERY = '?v=10&encoding=json'
-USER_AGENT = 'DiscordBot (https://github.com/jrimmer/bezgelor, 1.0) bezgelor-discord-status-bot'
+USER_AGENT = 'DiscordBot (https://github.com/Bezgelor/bezgelor, 1.0) bezgelor-discord-status-bot'
 ENV_NAME = 'discord-status-bot.env'
 DEFAULT_ENV = os.path.expanduser('~/.config/bezgelor/' + ENV_NAME)
 DEFAULT_HEALTH = 'http://127.0.0.1:4002'
@@ -1470,7 +1470,7 @@ def removed_mail_text(body):
 
 DATACUBE_API = 'https://api.datacube.nexus/v1'
 DATACUBE_SITE = 'https://datacube.nexus'
-DATACUBE_USER_AGENT = 'bezgelor-discord-bot (+https://github.com/jrimmer/bezgelor)'
+DATACUBE_USER_AGENT = 'bezgelor-discord-bot (+https://github.com/Bezgelor/bezgelor)'
 DATACUBE_TIMEOUT = 2.5            # seconds; Discord wants an autocomplete answer within 3
 DATACUBE_CACHE_SECONDS = 600      # the API itself allows caching for 10 minutes
 DATACUBE_CACHE_MAX = 300
