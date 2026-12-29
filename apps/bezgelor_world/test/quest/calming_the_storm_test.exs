@@ -265,6 +265,10 @@ defmodule BezgelorWorld.Quest.CalmingTheStormTest do
         character: [level: 40, faction_id: 166]
       )
 
+    # (the zone works a player's health out as they enter, whatever `enter/3` was given; the animals by the pond
+    # attack, and can kill a player of level 40 before the miner is back)
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 50_000_000, max_health: 50_000_000})
+
     {id, guid}
   end
 
