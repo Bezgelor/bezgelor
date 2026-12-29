@@ -46,6 +46,22 @@ defmodule BezgelorWorld.FloorsFixture do
     ])
   end
 
+  @doc "A terrain file (`<Map>.bzt`, what `BezgelorData.Terrain` reads): flat at `height` in the 512 m square under `{x, z}`."
+  def write_terrain(dir, map, {x, z}, height) do
+    File.mkdir_p!(dir)
+    grid_at = 8 + 128 * 128 * 4
+    grid = div(floor(z) + 64 * 512, 512) * 128 + div(floor(x) + 64 * 512, 512)
+    cell = :binary.copy(<<round((height + 2048) * 8)::little-16>>, 289)
+
+    File.write!(Path.join(dir, map <> ".bzt"), [
+      "BZTR",
+      <<1::little-32>>,
+      offsets(grid, 128 * 128, grid_at),
+      for(i <- 0..255, do: <<grid_at + 1024 + i * 578::little-32>>),
+      :binary.copy(cell, 256)
+    ])
+  end
+
   defp offsets(number, count, at) do
     for i <- 0..(count - 1), into: <<>>, do: <<if(i == number, do: at, else: 0)::little-32>>
   end

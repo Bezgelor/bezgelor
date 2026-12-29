@@ -27,6 +27,8 @@ client tables and the retail captures do hold is both ends of each door:
   * Rule `twin_quest_pads` (guess): one teleporter unit captured twice in a world, each spawn on a marker the
     directions of one quest point at: a pad pair between those places (the Water Temple of "The Sunken Temple").
     Its trigger (`radius`) is the pad's own size, the pad display's hitRadius times the unit's modelScale.
+    A pair a recording of the live game shows (RECORDED_TWINS) is `reference`, and its way is a `cut` without the
+    loading picture.
   * Rule `enter_zone_pads` (derived): an EnterZone objective whose map marker stands on a captured
     teleporter pad (a creature or an object spawn), into a zone whose exit marker stands on a captured pad
     too: the marker is the door and the exit marker the pad inside ("Deciphering the Unknown", 6878, the
@@ -127,6 +129,10 @@ CHAIN_ZONES = {
 SIM_CORE_ROOT = re.compile(r'^The Transimulation Core$')
 SIM_CORE_PAD = re.compile(r'Transimulation Core Entrance Teleporter', re.I)
 SIM_CORE_HUB = re.compile(r'Adventure Hub - .*Sim Core$', re.I)
+
+
+# Creature2 of a pad captured twice => the recording that shows a player carried both ways.
+RECORDED_TWINS = {31897: 'youtube sS__6KsjlCk, 3:06 and 3:45'}
 
 
 def load(name):
@@ -750,12 +756,19 @@ def main():
         if radius:
             basis += (' Its trigger is %.2f units round the pad unit: the pad display\'s hitRadius times the unit\'s '
                       'modelScale.' % radius)
+        # A pair a recording of the live game shows: the pairing is no guess, and the way is a cut from one pad to the other.
+        seen = RECORDED_TWINS.get(cid)
+        if seen:
+            basis = basis.replace(' The pairing is a guess; no table names the destination.', '') + (
+                ' A recording of the live game shows both ways, each a cut without a loading picture (%s).' % seen)
+            sized['cut'] = True
+        known = 'reference' if seen else 'guess'
         records.append({'id': base + ':in', 'name': name + ': across', 'rule': 'twin_quest_pads', 'from': ea, 'to': eb,
                         'reverse': base + ':out', 'quests': sorted(shared), 'from_marker': ma['ID'], 'to_marker': mb['ID'],
-                        'provenance': 'guess', 'basis': basis, **sized})
+                        'provenance': known, 'basis': basis, **sized})
         records.append({'id': base + ':out', 'name': name + ': back', 'rule': 'twin_quest_pads', 'from': eb, 'to': ea,
                         'reverse': base + ':in', 'quests': sorted(shared), 'from_marker': mb['ID'], 'to_marker': ma['ID'],
-                        'provenance': 'guess', 'basis': basis, **sized})
+                        'provenance': known, 'basis': basis, **sized})
 
     # ---- rule 4: a shaft named by its objective ----------------------------------------------
     # An objective naming a teleporter whose map marker stands straight above or below a marker of its own

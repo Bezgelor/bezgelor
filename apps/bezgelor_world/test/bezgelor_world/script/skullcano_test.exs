@@ -30,7 +30,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Script.SkullcanoTest.Spawner
   alias BezgelorWorld.Scripts.Skullcano, as: Dungeon
   alias BezgelorWorld.Scripts.Skullcano.{Gruhar, Mordechai, Octog, Thunderfoot, Tugga}
@@ -150,19 +150,21 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert squirgs(spec_for(@octog)) == 3 and squirgs(spec_for(@octog_vet)) == 4
     end
 
-    test "tuning: health from the creature formula (the wiki's launch numbers), a 0.08 damage scale on normal (the same finding as #169)" do
+    test "tuning: health from the creature formula (the wiki's launch numbers), the retail damage scale (#169), lower while the place is held" do
+      scale = HeldHazards.place(1263, "normal")
+
       # The wiki gives 355,700 / 327,000 / 354,700 for Thunderfoot, Octog and Mordechai on normal.
       for {normal, vet, n_health, v_health} <- [{@tugga, @tugga_vet, 376_569, 1_109_099}, {@thunderfoot, @thunderfoot_vet, 355_709, 1_776_409},
                                                 {@octog, @octog_vet, 327_049, 1_234_259}, {@mordechai, @mordechai_vet, 354_679, 1_218_409},
                                                 {@gruhar, @gruhar_vet, 244_019, 593_754}] do
-        assert %{"normal" => %{health: nil, damage_scale: 0.08}} = spec_for(normal).tuning
+        assert %{"normal" => %{health: nil, damage_scale: ^scale}} = spec_for(normal).tuning
         assert spec_for(vet).tuning == spec_for(normal).tuning
         assert BezgelorWorld.CreatureProperties.max_health(normal, 35) == n_health
         assert BezgelorWorld.CreatureProperties.max_health(vet, 50) == v_health
       end
 
       # the hazards that stand for a boss's attack are tuned like the boss; the kits' own hazards are not
-      for a <- spec_for(@octog).abilities, a.hazard, do: assert(a.hazard.damage_scale == 0.08)
+      for a <- spec_for(@octog).abilities, a.hazard, do: assert(a.hazard.damage_scale == scale)
     end
 
     test "every optional objective of the event can reach its count with the creatures the instance spawns" do
