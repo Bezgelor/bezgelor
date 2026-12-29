@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Quest.GuardingTheFrontTest do
   @count 20
   # Munitions the player has at the start: a use takes its 2 s, and the last ten show what all twenty do.
   @before 10
+  @lasting 100_000_000
   @station {-22_650.0, -945.0, -28_500.0}
   @generator {-22_550.0, -947.0, -27_460.0}
 
@@ -66,9 +67,12 @@ defmodule BezgelorWorld.Quest.GuardingTheFrontTest do
         enter(zone, connection(),
           id: id,
           position: hd(crates).entity.position,
-          health: 1_000_000,
           character: [level: 50, faction_id: unquote(faction)]
         )
+
+      # The Dreg beside a crate attack, as they should: a few of them can kill a player of 10,000 health. The zone works
+      # a player's health out itself as they enter; one that lasts is set here.
+      :ok = Instance.update_entity(zone, guid, &%{&1 | health: @lasting, max_health: @lasting})
 
       progress = fn -> get_in(MemoryStore.dump(id), [:quests, quest, :objectives]) end
 
@@ -78,8 +82,10 @@ defmodule BezgelorWorld.Quest.GuardingTheFrontTest do
           Instance.player_moved(zone, guid, crate.position, nil)
           Instance.activate_unit(zone, guid, crate.guid)
 
-          assert eventually(fn -> hd(progress.()) > had end, 8_000),
-                 "crate #{uses + 1} counted nothing"
+          counted? = eventually(fn -> hd(progress.()) > had end, 8_000)
+          {:ok, %{health: health}} = Instance.get_entity(zone, guid)
+          assert health > 0, "the camp killed the player before crate #{uses + 1} counted"
+          assert counted?, "crate #{uses + 1} counted nothing"
 
           has = hd(progress.())
           assert (has - had) in 2..4 or has == @count, "a crate counted #{has - had}"
