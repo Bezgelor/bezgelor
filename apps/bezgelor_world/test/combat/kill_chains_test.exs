@@ -82,6 +82,18 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
     assert steps(@player) == [{:reward, @kill_chain, 2, @double}]
   end
 
+  test "a script's spawn that pays no experience does not count", %{world: w} do
+    guid = join(w, @player)
+
+    kill(w, guid)
+    unpaid = creature(w, @level, %{experience: false})
+    {:ok, :killed, _} = CreatureManager.damage_creature(w, unpaid, guid, 30)
+    assert steps(@player) == []
+
+    kill(w, guid)
+    assert steps(@player) == [{:reward, @kill_chain, 2, @double}]
+  end
+
   test "a creature a script finishes is nobody's kill in a chain", %{world: w} do
     guid = join(w, @player)
 
@@ -158,14 +170,14 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
     {:ok, :killed, _} = CreatureManager.damage_creature(world_id, guid, killer, 30)
   end
 
-  defp creature(world_id, level) do
+  defp creature(world_id, level, extra \\ %{}) do
     {:ok, guid} = CreatureManager.spawn_creature(1, {1060.0, 10.0, 1000.0}, world_id)
 
     :ok =
       Instance.update_creature({world_id, 1}, guid, fn c ->
         c
         |> Map.put(:entity, %{c.entity | creature_id: @creature, level: level, health: 30})
-        |> Map.put(:spawn_def, %{faction1: 171, faction2: 171, entity_type: 0})
+        |> Map.put(:spawn_def, Map.merge(%{faction1: 171, faction2: 171, entity_type: 0}, extra))
       end)
 
     guid

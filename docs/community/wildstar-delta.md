@@ -37,7 +37,7 @@ Of the **33,374** pieces of generated data on this page, **6,789** (20.3%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,010 | 48.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,575 | 31.7% |
 
-Besides the data, 3,563 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 874 of them are guesses or still to be tuned.
+Besides the data, 3,564 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 875 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -154,7 +154,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
 | [Combat and classes](#combat-and-classes) | 2,156 | 1,083 | 42 | 1.3% | 66 / 531 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 327 | 516 | 335 | 28.4% | 87 / 466 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 327 | 516 | 335 | 28.4% | 88 / 467 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 1,528 | 3,226 | 1,542 | 24.5% | 66 / 348 |
 | [Instances and bosses](#instances-and-bosses) | 2,144 | 10,583 | 6,925 | 35.2% | 54 / 289 |
@@ -164,7 +164,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 150 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,218 |
-| **All** | 6,789 | 16,010 | 10,575 | 31.7% | 874 / 3,563 |
+| **All** | 6,789 | 16,010 | 10,575 | 31.7% | 875 / 3,564 |
 
 ## Combat and classes
 
@@ -676,13 +676,13 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 
 ### Quests, paths and progression: chosen in code
 
-466 entries in the [designed-values register](../design/designed-values.md): 87 guess or to tune, 264 designed with a stated basis, 12 deviations from NexusForever, 103 taken from the client.
+467 entries in the [designed-values register](../design/designed-values.md): 88 guess or to tune, 264 designed with a stated basis, 12 deviations from NexusForever, 103 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Achievements, titles and reputation | 38 | 6 | 20 | 2 | 10 |
 | Challenges | 36 | 2 | 21 | 0 | 13 |
-| Experience and progression | 9 | 0 | 4 | 3 | 2 |
+| Experience and progression | 10 | 1 | 4 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 48 | 13 | 26 | 0 | 9 |
 | Quests | 321 | 65 | 183 | 4 | 69 |
@@ -700,6 +700,7 @@ The guesses and the values still to tune:
 | Achievements, titles and reputation | Type 140 (6826, the premium FABkits) sets the row of a plug when its kit enters the inventory | derived (the ids); guess (that the kit and not the plug is what is collected) |
 | Challenges | Combat challenges with flag 0x20 start on a qualifying kill in their area, also with flag 0x04 (without it, every challenge starts on its first counted event... | designed (guess) |
 | Challenges | An unlocked challenge with flag 0x04 starts by itself when the player walks into its start place: worldLocation2IdStartLocation, else worldLocation2IdIndicat... | designed (guess); retail recordings show it only for challenges with flag 0x04, see the next entry but one |
+| Experience and progression | Kill chains | rows and message reference, five for Super derived, window and the other steps guess |
 | Lore, exploration and tutorials | Datacube pickup range 40 units | designed, to tune |
 | Paths | Mission reward | designed, to tune |
 | Paths | Never-activated path age -365 days | basis unknown |
