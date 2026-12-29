@@ -131,14 +131,28 @@ defmodule BezgelorWorld.Spell.StackingDamageOverTimeTest do
     end
 
     for n <- 1..2 do
+      # (past the global cooldown of the first cast)
+      if n > 1, do: Process.sleep(1_500)
       for vital <- 0..30, do: Instance.change_vital(zone, player, vital, 1_000)
-      Instance.cast_spell(zone, player, %{spell4_id: 32_814, target_id: mob, client_cast_id: n})
 
-      eventually(
-        fn -> length(storms.()) == n end,
-        4_000,
-        "storm #{n} did not land beside the others"
-      )
+      assert :ok =
+               Instance.cast_spell(zone, player, %{
+                 spell4_id: 32_814,
+                 target_id: mob,
+                 client_cast_id: n
+               })
+
+      landed? =
+        Enum.any?(1..80, fn _ -> length(storms.()) == n or (Process.sleep(50) && false) end)
+
+      # (a creature that evades drops its auras and is not hit: its state tells)
+      unless landed? do
+        foe = creature(zone, mob)
+
+        flunk(
+          "storm #{n} did not land beside the others: #{inspect({foe.ai.state, foe.entity.health, foe[:auras]})}"
+        )
+      end
     end
 
     assert [%{spell4_id: spell, stacks: 1}, %{spell4_id: spell, stacks: 1}] = storms.()
