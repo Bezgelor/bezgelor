@@ -6872,7 +6872,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     for %{flags: flags, unit: %{guid: guid}} = target <- targets,
         Bitwise.band(flags, @target_primary) != 0,
-        Enum.any?(own, &target_apply?(&1, target, caster_unit)),
+        Enum.any?(own, &target_apply?(&1, target, targets, caster_unit)),
         do: guid
   end
 
@@ -7628,7 +7628,7 @@ defmodule BezgelorWorld.Spell.Caster do
         |> Enum.with_index()
         |> caster_last(type, effect)
         |> Enum.reduce({targets, actions, proxies}, fn {t, index}, acc ->
-          if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, t, caster_unit) do
+          if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, t, targets, caster_unit) do
             opts =
               defer_hit_at_impact(
                 calc_opts,
@@ -7672,7 +7672,7 @@ defmodule BezgelorWorld.Spell.Caster do
           # and for one at or below it: `t.unit.health` is the health before this execution's heals
           # (they only move `:health_after`), so one of the two lands.
           if Bitwise.band(t.flags, flags) != 0 and
-               (type != @effect_heal or target_apply?(effect, t, caster_unit)) do
+               (type != @effect_heal or target_apply?(effect, t, targets, caster_unit)) do
             opts =
               defer_health_heal_at_impact(
                 calc_opts,
@@ -8263,10 +8263,23 @@ defmodule BezgelorWorld.Spell.Caster do
   # A damage, heal, vital, transference or proxy row's prerequisite on its target (prerequisiteIdTargetApply),
   # checked with the caster as the other unit: Impale's and Stagger's positional rows (type 108)
   # land only from where they ask. A prerequisite with a condition type `Spell.Prerequisite` has no
-  # rule for is not checked, so an unknown condition never stops a hit.
-  defp target_apply?(effect, t, caster_unit) do
+  # rule for is not checked, so an unknown condition never stops a hit. `targets` are the execution's, with what its
+  # rows before this one did to them.
+  defp target_apply?(effect, t, targets, caster_unit) do
     id = Map.get(effect, :prerequisiteIdTargetApply, 0)
-    id in [0, nil] or not Prerequisite.handled?(id) or Prerequisite.met?(id, t.unit, caster_unit)
+
+    id in [0, nil] or not Prerequisite.handled?(id) or
+      Prerequisite.met?(id, Map.put(t.unit, :multi_hit_landed?, multi_hit_landed?(targets, t.unit.guid)), caster_unit)
+  end
+
+  # Has a damage row of this execution landed a Multi-Hit on the unit (Prerequisite type 271)? Read from the hit itself, so
+  # nothing is rolled again. A hit that is still on its way has its roll already (`land_damage/6`). Any of the unit's
+  # entries counts: a primary target in the area may have been hit as either.
+  defp multi_hit_landed?(targets, guid) do
+    Enum.any?(targets, fn %{unit: unit, effects: effects} ->
+      unit.guid == guid and
+        Enum.any?(effects, &(match?(%{damage: %{multi_hit: %{}}}, &1) or Map.get(&1, :multi_hit?, false)))
+    end)
   end
 
   # A Proxy row's target prerequisite (dataBits07), checked with the caster as the other unit.
@@ -9521,7 +9534,8 @@ defmodule BezgelorWorld.Spell.Caster do
             announce_cast_id: if(announce_damage_effect?(effect), do: opts[:announce_cast_id])
           }
 
-          {Map.put(info, :hit_result, d.combat_result), [{:resolve_hit, victim.guid, hit}]}
+          {Map.merge(info, %{hit_result: d.combat_result, multi_hit?: is_map_key(d, :multi_hit)}),
+           [{:resolve_hit, victim.guid, hit}]}
         else
           pvp_factor = BezgelorWorld.Pvp.Combat.damage_factor(caster_unit, victim)
           d = pvp_scale(d, pvp_factor)

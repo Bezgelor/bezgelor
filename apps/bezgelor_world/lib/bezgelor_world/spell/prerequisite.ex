@@ -308,6 +308,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Empowered Attacks' "a Taunted foe" 13; Overpower's "under the effects of any CC" is
       77; Sunder's "on a player" 39; True Sight's "beyond 15m" and "15-25m" are 95 with
       ">= 15" and "< 25".
+    * 271 (NexusForever "Unknown271") - the execution the check is for has landed a Multi-Hit on the unit (Equal) or
+      has not (NotEqual). Derived: the client leaves the type to the server, and the only rows that name it are the five
+      Proxy rows of Target Acquisition's Tiers 4 to 8 (38992), "Landing a Multi-Hit deals an additional ... technology
+      damage" (text 491671), which retail logs show once for each foe with a Multi-Hit (docs/design/designed-values.md).
+      Reads `:multi_hit_landed?`, which `Spell.Caster` puts on a row's target.
   """
 
   alias BezgelorCore.EntityId
@@ -445,6 +450,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_public_event_objective_count 123
   @type_creature_within_range 31
   @type_map_type 240
+  @type_multi_hit_landed 271
   @type_live_event 167
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
@@ -685,7 +691,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_achievement_objective,
                    @type_public_event_objective_count,
                    @type_creature_within_range,
-                   @type_map_type
+                   @type_map_type,
+                   @type_multi_hit_landed
                  ] ++ @type_quest_objective_progress)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
@@ -1053,6 +1060,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :entity_type,
         :cc_states,
         :dueling?,
+        :multi_hit_landed?,
         :zone_residence,
         :hunt_units,
         :recent_events,
@@ -1280,6 +1288,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 204: the player is in an active duel (blows land). Not a player: nothing holds.
   defp condition_met?({@type_dueling, comparison, _object_id, _value}, unit),
     do: is_integer(Map.get(unit, :character_id)) and yes_no(comparison, Map.get(unit, :dueling?) == true)
+
+  # 271: the execution's own damage landed a Multi-Hit on the unit.
+  defp condition_met?({@type_multi_hit_landed, comparison, _object_id, _value}, unit),
+    do: yes_no(comparison, Map.get(unit, :multi_hit_landed?) == true)
 
   # 266: the unit is a pet (entity type 24 or 25).
   defp condition_met?({@type_is_pet, comparison, _object_id, _value}, unit),

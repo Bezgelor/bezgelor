@@ -8064,15 +8064,27 @@
      "kind": "data-correlation",
      "note": "2 conditions; comparisons {1: 1, 2: 1}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "38992 (Equal) is the target prerequisite of five rows and of nothing else: the Proxy rows of Target Acquisition's damage at displayed Tiers 4 to 8 (54801-54805) that cast 83008, 'Landing a Multi-Hit deals an additional ... technology damage' (text 491671). No row names 39864 (NotEqual)",
+     "source": "Spell4Effects.tbl 201918-201921, 130550"
+    },
+    {
+     "kind": "observation",
+     "note": "36 characters with the tier: the extra damage in 247 of 247 landings on a lone foe with a Multi-Hit, and in none of 160 without one",
+     "source": "wildstarlogs.com, 79 fights (docs/design/designed-values.md)"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
-   "name": "Unknown271",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "meaning": "The execution the check is for has landed a Multi-Hit on the unit (Equal) or has not (NotEqual); objectId and value are 0 on both rows. The client always fails it: a server-side condition.",
+   "name": "MultiHitLanded",
+   "next_experiment": "An Engineer with Target Acquisition at Tier 4 on one target: the small extra number appears with each Multi-Hit and never without one.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/target_acquisition_multi_hit_test.exs"
+   ]
   },
   "272": {
    "consumers": [],

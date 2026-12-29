@@ -431,6 +431,25 @@ Within each area the most gameplay-relevant entries come first.
     lived, that player took one hit of the area's strength.
   Where: `spell/caster.ex` `takes_own_row/4`; tests `test/spell/main_target_damage_row_test.exs`,
   `test/combat/flash_bang_targets_test.exs`. Status: reference (one hit, and which); the edges as stated.
+- **Target Acquisition's extra damage needs a Multi-Hit** (2026-12-29). From displayed Tier 4 (54801 to 54805) a Proxy
+  row (201918 to 201921, 130550) casts 83008 on each foe that meets Prerequisite 38992, of type 271. The server had
+  no rule for the type and let the row pass, so every shot cast it at every foe hit. The type is now read as "this
+  execution has landed a Multi-Hit on the unit", from the hit's own roll. Basis: the tooltip ("Landing a Multi-Hit
+  deals an additional ... technology damage to the target and N foes", text 491671; 83008's area takes 4 foes within 4 m)
+  and retail combat logs (wildstarlogs.com, 79 fights with the ability, each counted once). The logs mix the spells of
+  the ability, so 83008 is told by its strength (0.106 x Assault Power, less than a quarter of the shot's). Each character
+  either has it with every Multi-Hit on a lone foe or with none: 36 have it and 27 do not, whose tier is below 4.
+  - *One foe*, the 36 characters: the extra damage in 247 of 247 landings with a Multi-Hit (one of them logged as doing
+    nothing), in none of 160 without one. 13 more, in which the shot's own hit was not recognised, are left out.
+  - *Several foes*: with no Multi-Hit none of 38 landings has it. All 259 foes with a Multi-Hit took it. The most any foe
+    took was one with one Multi-Hit (64 of 64), two with two in 39 of 50 and three with three in 18 of 21; the others
+    fit foes too far apart for one to be in reach of all (beyond 8 m of the Multi-Hit, 10 of 11 took none).
+  - 83008 Multi-Hits as often as the shot (652 seen, 667 expected at each character's rate) and sets off no further
+    one. It is critical less often (38 seen, 179 expected); why is not known, and the server rolls both alike.
+  Derived: a Multi-Hit that an absorb takes in part counts (3 landings); one it takes whole counts too (no landing
+  shows it). A deflected shot, or one at an immune foe, has no Multi-Hit. Where: `spell/prerequisite.ex` (type 271),
+  `spell/caster.ex` `multi_hit_landed?/2`; tests `test/spell/target_acquisition_multi_hit_test.exs`. Status: reference
+  (the Multi-Hit, and one for each); the edges as stated.
 - **Caster vital requirements and costs are checked** (Spell4
   `casterInnateRequirement`, innate costs) before the global cooldown, so an
   unaffordable cast is not queued. NF doesn't check them. Where:
