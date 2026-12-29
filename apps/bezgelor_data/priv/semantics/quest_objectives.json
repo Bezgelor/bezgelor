@@ -977,6 +977,18 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@fires_in",
+     "ids": [
+      36077,
+      39991,
+      41085,
+      41925
+     ],
+     "issue": "#4060",
+     "reason": "Four tools of a quest fire in its own zone and the areas inside it: the two blasters of I Shall Call Her... (7668, 8058), and the flamethrowers of And Don't Come Back (6941) and Tinder (6904). The zone is Quest2's worldZoneId, which every map marker of their steps is in; no client row links the spell to it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@quest_line_devices",
      "ids": [
       5074,
