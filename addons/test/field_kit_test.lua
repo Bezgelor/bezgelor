@@ -691,7 +691,7 @@ end
 tests["layout: tabs have a text margin; the pages sit below them with a gutter; rows have space"] = function()
 	local main = forms().FieldKitForm
 	local tabBottom, tabs, pages = nil, 0, 0
-	local tTabNames = { TabQuests = true, TabTester = true, TabBug = true, TabNews = true, TabSettings = true }
+	local tTabNames = { TabQuests = true, TabTester = true, TabTesting = true, TabBug = true, TabNews = true, TabSettings = true }
 	for _, kid in ipairs(main.kids) do
 		local a = kid.attrs
 		if tTabNames[a.Name] then
@@ -700,7 +700,7 @@ tests["layout: tabs have a text margin; the pages sit below them with a gutter; 
 			tabBottom = tonumber(a.BAnchorOffset)
 		end
 	end
-	check(tabs == 5 and tabBottom == 146, "five tabs, 46 px tall: " .. tostring(tabBottom))
+	check(tabs == 6 and tabBottom == 146, "six tabs, 46 px tall: " .. tostring(tabBottom))
 	for _, kid in ipairs(main.kids) do
 		local a = kid.attrs
 		if a.Name and a.Name:match("Page$") then
@@ -709,7 +709,7 @@ tests["layout: tabs have a text margin; the pages sit below them with a gutter; 
 			check(tonumber(a.LAnchorOffset) >= 30 and -tonumber(a.RAnchorOffset) >= 30, a.Name .. " has a 30 px gutter at each side")
 		end
 	end
-	check(pages == 5, "five pages: " .. pages)
+	check(pages == 6, "six pages: " .. pages)
 	check(forms().SettingRow.attrs.BAnchorOffset == "148", "a settings row is 148 px, with space under its 142 px content (three 28 px choices)")
 end
 
@@ -769,7 +769,7 @@ tests["tabs: every tab button has a tooltip at the cursor"] = function()
 			check(tag:find('TooltipType="OnCursor"') ~= nil, strName .. " shows it at the cursor")
 		end
 	end
-	check(nTabs == 5, "five tabs: " .. nTabs)
+	check(nTabs == 6, "six tabs: " .. nTabs)
 end
 
 tests["link: joins the channel, says hello, goes online; a player sees only the bug page"] = function()
@@ -2677,7 +2677,7 @@ tests["loading: every loading line has the stock spinner, 20 px square, beside i
 		for _, kid in ipairs(def.kids) do walk(kid) end
 	end
 	for _, def in pairs(forms()) do walk(def) end
-	check(nLines == 5, "five loading lines: " .. nLines)
+	check(nLines == 6, "six loading lines: " .. nLines)
 end
 
 tests["loading: a waiting request that runs out of its queue time clears the line"] = function()
@@ -2888,7 +2888,7 @@ end
 -- over all of them, not chosen here:
 --   btnHolo_Blue_Small and btnHolo_Red_Small: 53 px with CRB_Button (the lowest of ~250 uses is 50;
 --     the sprite, BK3.xml, is 53 px high with 27 px fixed at the top), DT_CENTER and DT_VCENTER.
---   btnHolo_Blue_Med: the sprite is 72 px high; the uses run from 53 up.
+--   btnHolo_Blue_Med and btnHolo_Red_Med: the sprite is 72 px high; the uses run from 53 up.
 --   btnHolo_Check: the sprite is 26 px high. btnHolo_Radio_Small: 19 px, used at 19 or 20.
 --     The label of both: DT_CENTER="0" DT_VCENTER="1" (ClientLoginForms.xml:18, ChallengeTracker.xml:76,
 --     Achievements.xml:23), so it sits at the middle of the box, not at the top of the row.
@@ -2900,6 +2900,7 @@ end
 
 local ktMinHeight = {
 	["BK3:btnHolo_Blue_Small"] = 50, ["BK3:btnHolo_Red_Small"] = 50, ["BK3:btnHolo_Blue_Med"] = 53,
+	["BK3:btnHolo_Red_Med"] = 53,
 	["BK3:btnHolo_Check"] = 26, ["BK3:btnHolo_Radio_Small"] = 20,
 	["BK3:btnHolo_ListView_Mid"] = 25, ["BK3:btnHolo_ListView_Simple"] = 28,
 }

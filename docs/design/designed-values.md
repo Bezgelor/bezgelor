@@ -1781,9 +1781,30 @@ Within each area the most gameplay-relevant entries come first.
   per unit (0x1407177b0). NexusForever leaves its Finish commented out with a TODO
   to wait for the effects' durations. The cap, the 100 ms margin, the 30 s
   re-check and waiting for proxied casts (a precaution for the 0x4000000 list at
-  unit +0x15f8, 0x14053dd00 / 0x14053ff40) are ours. Channels and multiphase casts keep their Finish at the last
-  execution, as before. Where: `spell/caster.ex` `finish_hold/1`,
-  `finish_due/4`, `zone/spell_finish.ex`. Status: derived (when), guess (cap,
+  unit +0x15f8, 0x14053dd00 / 0x14053ff40) are ours. Channels and multiphase casts get their Finish at the last
+  execution, or once the last hit still on its way from any of their phases or pulses has landed. A multiphase cast
+  waits for the auras its phases put on too, as a single cast does: on WildStar Logs Stagger's debuff was removed with
+  its stun (about 2.5 s; at once where the stun did not land), and 41753's (phases of 2 s, a stun of 5) after 5.0 s.
+  Only the packet waits. For the server such a cast is over at its last execution, or once its last hit has landed
+  (`{:cast_over, id}`): its caster's held facing, its field unit and the cast that proxied it are let go then. A
+  creature due to leave waits for it as for a single cast: while a player still has its aura, for at most those 5 s, and
+  not for an aura on another creature (its Finish goes out first either way). A ChanneledField (castMethod 3: Restraint,
+  Tether Mine's field) waits for the auras its pulses put on in the same way, so their icons last as long as they do. A
+  creature due to leave does not wait for one that is over. Reading the client shows that nothing of a completed field
+  hangs on its Finish: it is never the caster's current cast (0x1407a1820), its visuals go at the last ServerSpellGo the
+  client counts on (0x140541130), and a telegraph with no end time goes when the channel's time is up (0x14054b1b0).
+  The Finish still comes at once for a field that stops before its last pulse, for a unit's activation (the caster's
+  current cast by its Start) and for a field with a telegraph flagged to stay (telegraphDamageFlags 0x1000000 or
+  0x2000000, such as 54394). A Channeled cast (castMethod 1: Blade Dance) does not wait for its auras: with a cast bar it is
+  the caster's current cast until its Finish, which holds the animation and has the client refuse or queue presses. Its
+  buff therefore loses its icon at the last pulse. No retail record shows when either kind finished, and the client was
+  read, not observed. A late hit's result
+  is sent as it lands (ServerSpellEffectResultAnnounce), and the client drops one for a cast it no longer has
+  (0x140561c30). When the cast is interrupted first, the hit lands with a combat log entry instead. When
+  a player leaves the zone, any cast that waits for a hit gets its Finish as they go. That hit then lands only if the
+  player is back in the zone under the same unit id by the time it is due, and with a combat log entry. Where:
+  `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `let_go/2`, `landing_results/2`, `leave/4`, `holds_unit?/1`,
+  `spell/cast_method.ex` `finish_waits_for_auras?/1`, `zone/spell_finish.ex`. Status: derived (when; a field's auras), reference (a multiphase cast's auras), guess (cap,
   margin, re-check, waiting for proxied casts).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
@@ -6147,6 +6168,24 @@ table or NF data has drop rates) and **to tune**.
   assignments are announced with ServerLootWinner value 0xFFFFFFFF. Where:
   `Loot.Config` `roll_time_ms`, `round_robin_ffa_after_ms`,
   `master_ffa_after_ms`, `group_range`; `Loot.Rules`. Status: designed.
+- **Personal loot:** a kill can give each player items of their own beside the
+  party's loot. No creature has any yet (`personal` is empty), so nothing drops
+  by it. Basis: the 1.7.0 patch notes (8 March 2017) make the loot of scaled
+  content personal instead of shared by the group. Our choices:
+  - The party sees each other's items and is told who took them; only the owner
+    can take theirs, whatever the group's loot rules. In a recording of
+    Stormtalon's Lair (https://youtu.be/GM3W7V9uvzM?t=752) a boss leaves four
+    pieces of gear and the player gets one.
+  - In an instance every member of the looting group who is in it gets theirs,
+    dead or alive, near or far, as for a kill's quest credit. Elsewhere, those
+    who share the kill's loot.
+  - A player who is dead or cannot get to theirs when the creature dies has it
+    at once in the bags, or by mail, as with a quest's items. The others are not
+    told of it.
+  - It stays its owner's after a logout or on leaving the group, expires like any
+    pinata (180 s), and cannot be traded to the group afterwards.
+  Where: `Loot.Config` `personal`, `Loot.Roller.personal/2`, `Loot.Rules`,
+  `Zone.Loot` `drop_personal/6`. Status: designed.
 - **A new group's loot rules:** items below green (grey and white) are free for
   all, green and up (threshold 3, ItemQuality Good) need before greed, harvest
   first tagger. The client's meaning (GroupLib.SetLootRules(eNormalRule,

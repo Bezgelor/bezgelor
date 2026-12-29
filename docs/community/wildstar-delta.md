@@ -37,7 +37,7 @@ Of the **33,443** pieces of generated data on this page, **6,853** (20.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,013 | 47.9% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,577 | 31.6% |
 
-Besides the data, 3,590 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 877 of them are guesses or still to be tuned.
+Besides the data, 3,591 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 877 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -159,12 +159,12 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Open world and spawns](#open-world-and-spawns) | 1,586 | 3,225 | 1,544 | 24.3% | 66 / 351 |
 | [Instances and bosses](#instances-and-bosses) | 2,144 | 10,583 | 6,925 | 35.2% | 54 / 290 |
 | [PvP](#pvp) | 3 | 28 | 31 | 50.0% | 24 / 67 |
-| [Economy and items](#economy-and-items) | 511 | 60 | 1,572 | 73.4% | 32 / 238 |
+| [Economy and items](#economy-and-items) | 511 | 60 | 1,572 | 73.4% | 32 / 239 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 24 / 124 |
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 150 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,223 |
-| **All** | 6,853 | 16,013 | 10,577 | 31.6% | 877 / 3,590 |
+| **All** | 6,853 | 16,013 | 10,577 | 31.6% | 877 / 3,591 |
 
 ## Combat and classes
 
@@ -283,7 +283,7 @@ The guesses and the values still to tune:
 | Movement: sprint and dash | Dash regenerates 4.5% of its maximum every half second | NF-default (rate), guess (period) |
 | Movement: the clock of a relayed player | A measurement more than 10 s above the offset is a client clock that was set back, and is taken as it is. | guess |
 | Spells: auras and effects | A Stationary cast pressed while moving goes off | designed, to tune |
-| Spells: auras and effects | ServerSpellFinish for a single cast after its effects ran their course, its auras are gone and its threshold window closed | derived (when), guess (cap, margin, re-check, waiting for proxied casts) |
+| Spells: auras and effects | ServerSpellFinish for a single cast after its effects ran their course, its auras are gone and its threshold window closed | derived (when; a field's auras), reference (a multiphase cast's auras), guess (cap, margin, re-check, waiting for... |
 | Spells: auras and effects | A player's own ability press is answered with ServerSpellConfirmCast, not ServerSpellStart | derived, to tune in the client (#396) |
 | Spells: auras and effects | ServerSpellGo TargetInfo flags: 0x4 on every unit the spell targets; the caster's entry only when it is the target; CombatResult Critical (1) for a critical hit | derived (the 0x4 bit), guess (bits 0x1/0x2 kept, the caster rule) |
 | Spells: auras and effects | An area spell takes at most its AoE target count, the units it is for, by its selection rule | designed (the count and the order's meaning derived; whom it counts, the ties and the origin a guess). |
@@ -8325,7 +8325,7 @@ Vendor types, prices and stock. 1,057 records in 4 files: reference 494, derived
 
 ### Economy and items: chosen in code
 
-238 entries in the [designed-values register](../design/designed-values.md): 32 guess or to tune, 149 designed with a stated basis, 17 deviations from NexusForever, 40 taken from the client.
+239 entries in the [designed-values register](../design/designed-values.md): 32 guess or to tune, 150 designed with a stated basis, 17 deviations from NexusForever, 40 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -8333,7 +8333,7 @@ Vendor types, prices and stock. 1,057 records in 4 files: reference 494, derived
 | Bank, durability, repair, bind points and recall | 32 | 1 | 20 | 1 | 10 |
 | Economy | 1 | 0 | 1 | 0 | 0 |
 | Inventory and vendors | 48 | 10 | 18 | 10 | 10 |
-| Loot | 35 | 7 | 21 | 0 | 7 |
+| Loot | 36 | 7 | 22 | 0 | 7 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 24 | 3 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 46 | 6 | 32 | 0 | 8 |
 | Trade (player to player) | 22 | 2 | 19 | 0 | 1 |
