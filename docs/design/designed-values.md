@@ -3736,6 +3736,7 @@ Within each area the most gameplay-relevant entries come first.
     (0x140548AB4), and halves a Rectangle's param00 itself (0x140548A83).
   * The far corner of a square then lies at the ability's range: Mending Probes 15.0 of 15 m, Empowering Probes 25.0 of
     25, Flash 17.5 of 17.5, Crisis Wave 17.6 of 17.5, Atomize 15.0 of 15, Calm 10.6 of 10.5.
+  * Collider's two crossed squares (34750), 1.7 m to either side, meet in one point 16.0 m ahead only at whole sizes.
   * Superheated Vapor Dispersion (47469), a 19.052 x 11 square and two 120 degree cones of 11 m, is a hexagon with
     sides of 11 m only at whole sizes.
   * Retail logs with positions: of 1,790 heals by Flash on other players, 1,777 landed within its 17.5 m corner and 4
@@ -3758,7 +3759,8 @@ Within each area the most gameplay-relevant entries come first.
   offsets, as squares are also used as lanes laid ahead (Laser Blast 60437: 12 x 130, 65 ahead); its search radius, and
   a rectangle's, is its farthest corner instead of its height. Status: derived.
 
-Where: `BezgelorCore.Telegraph` (`inside_box?/4`, `box_reach/1`). Tests: `bezgelor_core/test/telegraph_test.exs`,
+Where: `BezgelorCore.Telegraph` (`inside_box?/4`, `box_reach/1`); `tools/ground_truth/creature_damage.py` (`inside`,
+`reach`) has the same test for the tables of creature abilities, which came out unchanged. Tests: `bezgelor_core/test/telegraph_test.exs`,
 "whole sizes", and `bezgelor_world/test/spell/square_telegraph_size_test.exs` (the client's rows and ranges).
 
 ## Combat: creatures

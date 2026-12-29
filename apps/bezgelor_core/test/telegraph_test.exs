@@ -151,20 +151,29 @@ defmodule BezgelorCore.TelegraphTest do
       refute Telegraph.inside?(t, {2.6, 0.0, -10.0}, 0.0)
     end
 
-    # Collider 34750 (GitHub #2288): rows of 15 x 10.5, 7 m ahead, turned 45 degrees either way.
+    # Collider 34750 (GitHub #2288): rows of 15 x 10.5, 7 m ahead and 1.7 m to a side, turned 45 degrees either way. At
+    # whole sizes their far corners meet in one point 16 m ahead.
     test "Collider's crossed squares end where they are drawn" do
       rows =
-        for turn <- [45.0, -45.0],
+        for {turn, side} <- [{45.0, 1.7}, {-45.0, -1.7}],
             do:
               Telegraph.new(
-                %{damageShapeEnum: 2, param00: 15.0, param01: 15.0, param02: 10.5, zPositionOffset: 7.0, rotationDegrees: turn},
+                %{
+                  damageShapeEnum: 2,
+                  param00: 15.0,
+                  param01: 15.0,
+                  param02: 10.5,
+                  xPositionOffset: side,
+                  zPositionOffset: 7.0,
+                  rotationDegrees: turn
+                },
                 @origin,
                 0.0
               )
 
       hit? = fn p -> Enum.any?(rows, &Telegraph.inside?(&1, p, 1.0)) end
       assert hit?.(ahead(7.0))
-      assert hit?.(ahead(14.0))
+      assert hit?.(ahead(15.9))
       refute hit?.(ahead(17.0))
       refute hit?.({12.0, 0.0, -7.0})
       refute hit?.(ahead(-6.0))

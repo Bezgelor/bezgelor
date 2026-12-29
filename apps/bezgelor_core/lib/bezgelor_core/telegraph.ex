@@ -159,7 +159,8 @@ defmodule BezgelorCore.Telegraph do
   end
 
   defp offset_length(td) do
-    :math.sqrt(:math.pow(param(td, :xPositionOffset), 2) + :math.pow(param(td, :zPositionOffset), 2))
+    {x, z} = {param(td, :xPositionOffset), param(td, :zPositionOffset)}
+    :math.sqrt(x * x + z * z)
   end
 
   # -- placement ---------------------------------------------------------------

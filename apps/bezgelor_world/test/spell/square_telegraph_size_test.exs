@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Spell.SquareTelegraphSizeTest do
     {"Empowering Probes", 41_533, 25.0},
     {"Flash", 41_926, 17.5},
     {"Crisis Wave", 41_382, 17.6},
-    {"Collider", 34_750, 14.4}
+    {"Collider", 34_750, 16.0}
   ]
 
   defp placed(spell4_id) do
