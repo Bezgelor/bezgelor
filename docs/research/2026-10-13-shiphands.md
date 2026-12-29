@@ -88,7 +88,8 @@ recordings show them: some stand open, some open for who comes near, the airlock
 The Galactic Observer is abducted by the Steelfin's Steel Serpent: life support while the ship stands on end, the hatch, the lasers, the specimen cells, the Steelfin forces, Captain Rotfin, the crew,
 the cortex, the escape hatch; the upside-down ship's engine room (valves, Riptide the Stone Serpent), the restabilizer; the crew at the Starlab. The group is teleported between the four places.
 Optional: Clamp's parts and his assembly, the clogged engines, eight frozen Terramaws, Irontide, the 50 minute timer. Not built: the ship transitions as effects, the vents, laser fences, cages, the
-maintenance drone, the Ikthian guns.
+maintenance drone, the Ikthian guns. The doors work as recordings show them: some stand open, most open for who comes near, and the Airlock Hatch is the ship's own shut door, which the players
+open (`doors` of the `shiphand` block, `Scripts.Shiphand.Doors`).
 
 ### The Gauntlet (Level 1)
 
@@ -128,7 +129,7 @@ listed. Then, for each mission:
 2. Infestation (`!instance enter 1232`; doors: Galeras and Auroria "Transport to Blue Sparrow"): the vents hurt until you close all three; breaches; parasites; the medical bay's waves; the Cyclopean Parasite.
 3. Rage Logic (`!instance enter 1627`): board a speeder on the Positron and drive it through the lower hatch; you land on the asteroid with it; ragebots, thrusters, the factory, the relay, the teleporter, Axiom.
 4. Space Madness (`!instance enter 2149`): the airlock and the lab open as you come near; the lab's four waves follow one another; the livestock; the six waves of the air scrubbers (a theme and its boss); the engineering computer.
-5. Deep Space Exploration (`!instance enter 2188`): gather and talk on the Starhelm; you are taken from place to place; the Steel Serpent; Riptide; the Starlab.
+5. Deep Space Exploration (`!instance enter 2188`): the doors open as you come near; gather and talk on the Starhelm; you are taken from place to place; the Steel Serpent; Riptide; the Starlab.
 6. The Gauntlet (`!instance enter 2183`, door: the Nightflare Ladder in Malgrave): talk to Taboro, then step into the shuttle's airlock; you land in the Proving Ground; the arenas; the judges.
 
 Things to look for: creatures that stand in walls or in the air (the positions are guesses), a step that does not advance (the objective text says what it wants), a boss telegraph that is wrong, a teleport
