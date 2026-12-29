@@ -353,8 +353,12 @@ defmodule BezgelorData.Paths do
 
   @doc """
   The holdout plan of a Soldier holdout mission: `%{event, type, location,
-  beacons, defend, objects, boss, waves: [%{wave, boss, spawns: [{creature, n}]}],
-  max_time_between_waves, max_event_time, initial_spawn_time}`, or nil.
+  beacons, defend, objects, boss, waves: [%{wave, boss, spawns: [{creature, n}], one_of}],
+  max_time_between_waves, max_event_time, initial_spawn_time}`, or nil. `one_of` holds the client's point the wave comes in
+  at, where the data has one, `defend_places` those of the people it defends (in the order of `defend`), `clear_pause_ms`
+  the measured pause after a wave is dead (nil: designed), `factions` the faction of an attacker that had another one than
+  its row's on the live servers, by creature, and `grounds` the ground that opens under a player: the unit
+  that casts it and the spell (`mark`) the player has for `mark_ms` before (nil: none).
   """
   @spec holdout(non_neg_integer()) :: map() | nil
   def holdout(mission_id), do: get_in(targets(), [:holdouts, mission_id])
@@ -617,16 +621,28 @@ defmodule BezgelorData.Paths do
       defend: v["defend"],
       objects: v["objects"],
       boss: v["boss"],
+      defend_places: Enum.map(v["defend_places"] || [], &point/1),
+      clear_pause_ms: v["clear_pause_ms"],
+      factions: int_map(v["factions"]),
+      grounds: grounds(v["grounds"]),
       waves:
         Enum.map(v["waves"], fn w ->
           %{
             wave: w["wave"],
             boss: w["boss"],
-            spawns: Enum.map(w["spawns"], fn [c, n] -> {c, n} end)
+            spawns: Enum.map(w["spawns"], fn [c, n] -> {c, n} end),
+            one_of: if(w["at"], do: [point(w["at"])], else: [])
           }
         end)
     }
   end
+
+  defp point([x, y, z]), do: {x / 1, y / 1, z / 1}
+
+  defp grounds(%{"unit" => unit, "mark" => mark, "mark_ms" => ms}),
+    do: %{unit: unit, mark: mark, mark_ms: ms}
+
+  defp grounds(nil), do: nil
 
   defp grouped(kind, field) do
     cached({:grouped, kind, field}, fn ->

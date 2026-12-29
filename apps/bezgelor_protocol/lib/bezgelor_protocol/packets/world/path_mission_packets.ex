@@ -204,7 +204,7 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
     kind's since its start, another's since its last wave; handler 0x1406163a0, read by
     `GetElapsedTime` 0x140682f40); `wave_index` the last released wave's `waveIndex` in
     PathSoldierEventWave (0x140616cf0 counts the different ones up to it), 0xFFFFFFFF before a
-    quest holdout's first wave; `start_time_offset` ms since the start.
+    holdout's first wave; `start_time_offset` ms since the start.
     """
   )
 

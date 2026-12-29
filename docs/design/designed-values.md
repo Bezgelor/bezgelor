@@ -10354,7 +10354,7 @@ first; everything after them is ours and gives way to any recording of the event
     three not seen (18482, 18483, 18498) among them; that the attackers turn back 144 m from where their fight began
     (80 m and the 64 m from the place to the farthest point they come from), not at 80 m.
   - The two consoles stay in view once used, as the recording shows (`PlayerQuests.kept_when_used?/1`): reference.
-  Where: `designed_quest_holdouts.json`, `Path.Holdout.entrance/3`, `Scripts.PathHoldout`. Status: designed (the
+  Where: `designed_quest_holdouts.json`, `Path.Holdout.entrance/5`, `Scripts.PathHoldout`. Status: designed (the
   designed points), the rest from the client and the recording.
 - **The Broodlab's queen and flames (2026-12-22, #1479):** behind the glass of Exo-Lab 79's Broodlab stand the Terminite
   Queen (Creature2 33240) and eight Flame Sprays (33241) of "Terminated!" (5696), which no capture places, on and round a
@@ -14524,15 +14524,19 @@ messages; everything below is ours.
   beacon's (a scripted spawn otherwise takes its owner's): the beacon is a world
   object. Where: `scripts/path_holdout.ex` `own_level/2`. Status: derived
   (bez-450: Levian Bay's level 3-5 holdouts had level 9-10 attackers).
-- **Holdouts tagged in lower case:** eleven holdouts had no creature for any
-  wave. For five the client names them in lower case ("m430 - ...", "Soldier
-  m663 Creature - ..."): 430, 432, 663, 666 and 806 (Galeras and Whitevale).
-  Those rows are read for a holdout the upper-case tag gives no attacker, under
-  the same wave rule. 430's tagged Fuel Tank is the unit to defend; a creature
-  of difficulty 0 there (663's drill) is not a foe, and the drills are not used
-  as spawn points. 662 The East Wall (a twelfth: its only upper-case creature
-  is the Exile militia, which no Exile can attack) takes its Dominion attackers
-  from the lower-case rows the same way. Status: derived (creatures), guess
+- **Who attacks, who is defended, what is a thing** (2026-12-28, #3920): a tagged unit's own Creature2 row says it. One
+  of difficulty 0 or of archetype 29 (an object) is never an attacker, nor is one of the Faction2
+  1086 "Generic Soldier Faction - Friendly": it is somebody the players defend, or a thing. One of 1084 "... - Aggressive" is
+  never defended; an NPC of the mission
+  faction's own is an ally. Before, "Terrible Tremors" (3177) waited in every wave for the death of the invisible
+  "Grimwort - Base", and was lost when its time ran out. The rule and the tags below change 21 of the 97 holdouts. 683 Insect Repellent has its swarm
+  (its waves were the wounded researcher it defends), 1286, 1635 and 1638 have somebody to defend, the Tanglevine Hag of 2248
+  and 2349 and the Ambusher of 210 are the bosses they are described as. Where: `part/2` of
+  `tools/tbl_extractor/path_mission_targets.py`. Status: derived.
+- **Holdouts tagged in lower case, and two missions in one tag:** "m430 - ...", "Soldier m663 Creature - ..." and
+  "M2337/2339" are read as "M430" is, for every holdout. 430's tagged Fuel Tank is the unit to defend; the drill of 663
+  (difficulty 0) is a thing, and the drills are not used as spawn points. 662 The East Wall has the Dominion attackers of its
+  lower-case rows; its upper-case militia is the Exiles' own. Status: derived (creatures), guess
   (waves). 2513 Distressed
   Wildlife (Southern Grimvault) has no tagged creature at all: its waves are
   the wild animals captured within 150 units of it (Fledgling Calf 46551,
@@ -14541,26 +14545,76 @@ messages; everything below is ours.
   quest test island) and 435 (a test map) have no tag and no beacon and are
   left empty. Where: `tools/tbl_extractor/path_mission_targets.py`
   (`LOWER_TAG_DEFEND`, `DESIGNED_ATTACKERS`).
+- **Who looks on is no attacker** (2026-12-28, #3920): a tagged unit whose faction is friendly to every player by its
+  Faction2Relationship rows (level 8 or more towards 165, the parent of both player factions) is in no wave, for the client
+  lets nobody aim at it: the Protostar Honey Hunter 42729 of 2079, the Porcine Retrieval Specialist 26624 of 1336 and the Matron
+  49467 of 3077. Jabbithole's users saw the last two in those factions beside the beacon, without a spell (Datacube creatures
+  23619 and 17791), and never the first. They are not placed: where they stand and when is not known. The Exile Warbot 23638 of
+  1009 has such a faction in its row too, but was seen fighting round the beacon as an Exile, 171 (Datacube creature 10802), and
+  comes as that (`LIVE_FACTIONS`). Where: `friends_of_all/2` and `part/3` of `tools/tbl_extractor/path_mission_targets.py`.
+  Status: derived (who is no attacker), reference (1009's Warbot).
 - **Holdout rules:** timed kinds (Timed, TimedDefend, WhackAMoleTimed,
   StopTheThievesTimed) are won by lasting maxEventTime; the others by killing
-  every wave (next wave at maxTimeBetweenWaves or 3 s after a clear, whichever
-  is sooner), failed
+  every wave (next wave at maxTimeBetweenWaves or a pause after a clear, whichever
+  is sooner: 3 s, or the measured one, below), failed
   at maxEventTime; Defend kinds fail when every defend unit died; all fail
   when every participant died or left 80 units (who died does not hold it alone: when the last one alive leaves, also by
   a teleport inside the zone, it is lost); Soldiers within 60 units with
-  the mission open join at the start, others by activating the beacon.
+  the mission open join at the start, others by activating the beacon. Each attacker is sent at
+  the participant nearest to it who can be attacked.
   WhackAMole, TowerDefense and a StopTheThieves kind whose items are not known run as kill waves. Defaults
   10 s first wave and 30 s between waves when the row has 0. A non-timed
-  holdout whose last wave has no attacker (5 of 97 holdouts, all on test maps,
-  have no creature for any wave) is won when that wave is released and nothing earlier is
+  holdout whose last wave has no attacker (7 of 97 holdouts have no creature for any
+  wave: 2286 and 2287 "Uplink Interference", whose Satellite Transmitters are things, and five on test maps, three of them
+  timed) is won when that wave is released and nothing earlier is
   alive; before, nothing could clear it and it failed at maxEventTime. A quest's timed holdout also brings its next
   wave on a clear and runs its rows again once the last has come (Quests, "Quest holdout "Striking Morale""). Where:
   `path/holdout.ex`, `scripts/path_holdout.ex`. Status: designed.
+- **The course of a Soldier holdout, from recordings** (2026-12-28, #3920). Read at 2 to 4 frames a second:
+  - *The clock before the first wave* shows the whole event's time: 156 "Conquer the Yeti", 33 and 1053
+    "Battlebot Brawl" start at 2:59, 1623 "Training Exercise" at 4:58
+    (https://www.youtube.com/watch?v=EGsDwWfeeeU at 0:43 and 1:56, https://www.youtube.com/watch?v=qTVsjDUaci0 at 0:39,
+    https://www.youtube.com/watch?v=0FvsGmfaTqQ&t=9066). Where: `wave_index/1` of `scripts/path_holdout.ex`: reference.
+  - *The pause after a wave*, from the last death to "Incoming!", differs: 4.5 to 4.75 s in 156 (0:54, 1:03, 1:13 of the first
+    video), 1.75 and 2 s in 1623 (2:31:26 and 2:31:38 of the third), 2.5 to 2.75 s in 1743 (2:43:45). These three have theirs
+    (`CLEAR_PAUSES` of the generator; reference). The others have 3 s, which lies between them: designed. A quest's
+    record has its own as before.
+  - *A wave comes in together*, within 3 m, each from another side (156 at 0:59 and 1:08). The client's points are read for
+    683, 1286, 3177 and 3224 (WorldLocation2 rows no table names, beside the beacon's; such rows lie beside other holdouts too,
+    156 among them, and are not read yet): there a wave has one of them, in the
+    order of their ids: the points are derived, which wave has which is a guess. The people 683 and
+    1286 defend stand at such points too, and 1286 has a Freebot Miner at each of its three: a guess. In the other holdouts a wave comes in at a side of the
+    beacon, 20 m off, three eighths of a turn on from the last: the first whose ground is at most 4 m higher or lower than the
+    beacon and has ground within 10 m of its height under each attacker, else the first with such ground under each: designed. Attackers follow 143 m from where their fight began (80 m, the reach of the
+    holdout, and the farthest point): designed.
+  - *The beacon and the ring.* Used, the box unfolds into the tall standard (StandState 3 of its model, 4 the box: seen in the
+    client), and a ring lies on the ground (Creature2 16585 "Soldier Holdout Ring - Global Soldier Holdout Unit"; 156 at
+    0:43 to 0:46, 1743 at 2:43:22): reference. The beacon does not say the mission's orders then: it speaks with the first
+    wave, a line the client picks (156 at 0:49, 33 at 2:05, 1053 at 0:40): reference. A victory does not fold it: reference.
+    That it is the box again after a loss, and that only who takes part sees it change: designed, for it can be used again
+    then. Where: `begun/3`, `beacon_looks/4` of `scripts/path_holdout.ex`.
+  - *The dead attackers stay* where they fell when it is won, with their loot (156 at 1:35 to 1:44): reference. That they stay
+    after a loss too, and that the living go: designed.
+  Status: guess (which wave has which point, three miners), reference (the recordings), derived (the points), designed (the
+  rest).
+- **"Terrible Tremors" (3177, Exile, and 3224, Dominion; 2026-12-28, #3920).** No recording of either is known.
+  - Its units are the client's: Rootbrute 53382, Snoglug 53383, Buzzbing 53384, Dracus 53385 and 53386 (difficulty 5, the boss).
+    3224's own tag stands on the first two only, but Jabbithole's users saw all of them, and Grimworts, round both beacons
+    (Datacube creatures 21710, 21713, 21734, 21737 and 20454), so the twin has the same: reference. Who comes in which wave is
+    the rule's guess.
+  - The ground opens as the client's two spells have it: 57841 "Living Grounds - Holdout Version 1 - M3177" is on a player
+    for 6 s, then the invisible Base (53547) casts 57840, "Version 2", where they stand: 1.5 s, a circle that holds who is
+    in it for 2 s, hurts them, and a Grimwort (52647) for as long: derived. The Grimwort does not
+    fight and cannot be hurt: designed. That it is one player drawn at random, 5 s after a
+    wave has come and every 15 s while one of its attackers lives, is a guess. Where: `:ground_opens` of
+    `scripts/path_holdout.ex`, `Scripts.PathHoldout.LivingGrounds`.
+  Status: guess (who comes in which wave; one player at random, 5 s and every 15 s), reference (its units), derived (the
+  spells), designed (a Grimwort that does not fight).
 - **Units a holdout defends can't be hurt by players:** a player and their
   pets can't damage them and they never fight a player (reports 83, 716, 1195,
   1270: an area hit damaged an Injured Survivor, which attacked back, and the
   holdout was lost). The holdout's waves can still fight them. Not for a unit of
-  the aggressive soldier faction 1084 (Farside 2248's Tanglevine Hag). The client may still let the player
+  the aggressive soldier faction 1084. The client may still let the player
   target them: their faction reads neutral. A quest that names one in a kill
   objective never turns it hostile either (3928 and holdout 33's survivors).
   The same for a quest holdout's defenders (`BezgelorData.QuestHoldouts.defenders/0`), which can be the

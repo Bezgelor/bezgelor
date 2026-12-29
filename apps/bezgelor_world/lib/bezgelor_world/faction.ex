@@ -162,8 +162,7 @@ defmodule BezgelorWorld.Faction do
       else: disposition_may_fight?(player_faction, reputation, creature, attacker)
   end
 
-  # "Generic Soldier Faction - Aggressive": Farside holdout 2248's Tanglevine Hag is listed
-  # with the units to defend but is a foe.
+  # "Generic Soldier Faction - Aggressive": a unit of it is a foe, also where a record would name it among those to defend.
   @soldier_aggressive 1084
 
   @doc "Build the creature sets the checks below read, now, not in the first zone to ask."

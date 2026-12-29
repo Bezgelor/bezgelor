@@ -17,7 +17,8 @@ came from server scripts and spawn data. What this derives, and from what:
   pathMissionIdSoldier is the mission (reference: a client column); the
   attackers, bosses and defend units are the Creature2 rows whose designer
   description is tagged "M<mission id>" (derived: e.g. "Northern Wilds Holdout -
-  M33 - Bruiser"); the number of waves is the event's PathSoldierEventWave rows
+  M33 - Bruiser"), each in the part its own row gives it (part()): nobody a player
+  cannot kill is ever an attacker; the number of waves is the event's PathSoldierEventWave rows
   (reference); the wave composition is a guess (compose()): no stacking of
   the earlier waves; the first half sends the easy version of each kind (the
   creatures that share a name), the second half every kind: the harder
@@ -25,12 +26,10 @@ came from server scripts and spawn data. What this derives, and from what:
   all harder (they come last); each wave of a half starts where the last left
   off; 3 or 4 creatures a wave, a second boss in the wave before the
   last and the boss in the last. Some descriptions write
-  the tag in lower case ("m432 - ...", "Soldier m663 Creature - ..."); those
-  are read only for a mission the upper-case tag gives no attacker, and then a
-  creature of difficulty 0 is an object (663's drill, a thing the event shows,
-  not a foe). Where every upper-case attacker is the mission faction's own NPC
-  (662 "The East Wall": the Exile militia), those are allies, not attackers, and
-  the lower-case tag is read too. A holdout with no tag at all gets creatures only from
+  the tag in lower case ("m432 - ...", "Soldier m663 Creature - ..."), and one row
+  can name two missions ("M2337/2339"); both are read. An NPC of the mission
+  faction's own (662 "The East Wall": the Exile militia) is an ally, not an attacker.
+  A holdout with no tag at all gets creatures only from
   DESIGNED_ATTACKERS (guess).
 * scan targets (Scan 2, ScanChecklist 14, FieldStudy 20, SpecimenSurvey 23):
   creatures tagged "M<mission id>" (derived). When none are tagged, the archived
@@ -77,7 +76,7 @@ from tbl_extractor import TblExtractor  # noqa: E402
 DATA = Path(__file__).parent / "../../apps/bezgelor_data/priv/data"
 EVENT_TYPES = ["Holdout", "Defend", "Timed", "TimedDefend", "TowerDefense", "WhackAMole",
                "WhackAMoleTimed", "StopTheThieves", "StopTheThievesTimed"]
-OBJECT = re.compile(r"drop ?pod|burrow|invisible|invis caster|transport|drilldozer|collision|beam|ship|"
+OBJECT = re.compile(r"drop ?pod|burrow(?!er)|invisible|invis caster|transport|drilldozer|collision|beam|ship|"
                     r"artifact|spawner|teleporter|flavor|control panel|amplifier|target -", re.I)
 DEFEND = re.compile(r"defend|protectee|defendant|injured survivor|tester koree|researcher", re.I)
 # Mission 430 "Defend the XAS Fuel Supply": its tagged "Fuel Tank" is the supply.
@@ -85,6 +84,43 @@ LOWER_TAG_DEFEND = re.compile(r"fuel tank", re.I)
 # PathMission pathMissionFactionEnum -> that faction's own NPC faction
 # (Faction2 171 "Exile", 170 "Dominion NPC").
 OWN_NPCS = {1: 171, 2: 170}
+# Faction2 1086 "Generic Soldier Faction - Friendly" and 1084 "... - Aggressive": the client's own sides of a holdout.
+SOLDIERS_FRIEND, SOLDIERS_FOE = 1086, 1084
+# Faction2 165, the parent of both player factions, and the level of Faction2Relationship from which a faction is a friend.
+PLAYERS, FRIENDLY = 165, 8
+# A unit whose faction the live servers did not take from its row, as Jabbithole's users saw it (Datacube creature 10802:
+# 23638 "Exile Warbot" fights round the beacon of 1009, as an Exile). In the row's faction, which is friendly to every player,
+# nobody could aim at it.
+LIVE_FACTIONS = {23638: 171}
+# The client's points of four holdouts, the only ones read so far (WorldLocation2, rows that no table names; their ids follow the beacon's or each
+# other, one metre in radius): the one each wave comes in at, and those of the people it defends. Which wave comes in at
+# which point is a guess (the order of the rows); a holdout with fewer points than waves starts them again.
+PLACES = {
+    683: {"waves": [13917, 13918, 13919], "defend": [13920, 13921, 13922]},
+    1286: {"waves": [19659, 19660, 19661], "defend": [19656, 19657, 19658]},
+    3177: {"waves": [41992, 41993, 41994, 41995]},
+    3224: {"waves": [43021, 43022, 43023, 43024]},
+}
+# One creature row for several people: 1286's "Protect the Freebots" has one Freebot Miner and three places.
+SEVERAL = {1286: {26414: 3}}
+# Units a mission has without their tag: 3224 is the Dominion's twin of 3177, whose tag stands on two of the four kinds
+# only. Jabbithole's users saw all four round both beacons (Datacube creatures 21710, 21734; reference).
+TWINS = {3224: [53384, 53385, 53386, 53547]}
+# The pause after a wave is dead, measured on recordings from the last death to "Incoming!" (docs/design/designed-values.md,
+# "Paths"); it differs from mission to mission, and the others have the designed one of BezgelorWorld.Path.Holdout.
+CLEAR_PAUSES = {156: 4500, 1623: 2000, 1743: 2600}
+PAUSE_SOURCES = {
+    156: "https://www.youtube.com/watch?v=EGsDwWfeeeU at 0:54, 1:03 and 1:13",
+    1623: "https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:31:26 and 2:31:38",
+    1743: "https://www.youtube.com/watch?v=0FvsGmfaTqQ at 2:43:45",
+}
+# The ground that opens under a player: the invisible unit that casts, and the spell the player has before it does
+# (57841 "Living Grounds - Holdout Version 1 - M3177", whose DelayedSignal row runs 6 s; the unit casts 57840, "Version 2").
+GROUNDS = {mission: {"unit": 53547, "mark": 57841, "mark_ms": 6000} for mission in (3177, 3224)}
+# Creature2 archetype 29: an object.
+OBJECT_ARCHETYPE = 29
+# A mission's tag, also the second of two that share one ("M2337/2339 Junkyard Mauler").
+TAG = re.compile(r"\bM(\d{1,4})\b((?:\s*/\s*M?\d{1,4}\b)*)")
 # Designed (guess): attackers for a holdout no Creature2 row is tagged for. 2513
 # "Distressed Wildlife" (Southern Grimvault, "unusually aggressive wildlife"):
 # wild animals captured within 150 units of its location.
@@ -127,6 +163,67 @@ SCAN_TARGETS = {
     3227: [53417],
     3242: [56558, 56563, 56579, 64849],
 }
+
+
+def basis_of(mission):
+    """HOLDOUT_BASIS and the sources of what this holdout has beyond the rule."""
+    more = []
+    if mission in TWINS:
+        more.append("The units its tag leaves out are those Jabbithole's users saw round both beacons: Datacube creatures 21710, "
+                    "21734 and 20454 (locations).")
+    if mission in PLACES:
+        ids = ", ".join(str(i) for i in PLACES[mission]["waves"] + PLACES[mission].get("defend", []))
+        more.append(f"Places: WorldLocation2 {ids}; which wave has which is a guess.")
+    if mission in GROUNDS:
+        more.append("The ground: Spell4 57841 and 57840, described with M3177.")
+    if mission == 1009:
+        more.append("factions: Datacube creature 10802, seen round the beacon.")
+    if mission in CLEAR_PAUSES:
+        more.append(f"clear_pause_ms: read from the last death to the next wave's call in {PAUSE_SOURCES[mission]}.")
+    return " ".join([HOLDOUT_BASIS] + more)
+
+
+def tags(description):
+    """The missions whose upper-case tag stands in a designer description."""
+    return {int(n) for first, more in TAG.findall(description or "") for n in [first] + re.findall(r"\d+", more)}
+
+
+def friends_of_all(factions, relations):
+    """The factions friendly to every player: by a Faction2Relationship row of their own or of a parent, the nearest first."""
+    parent = {f["ID"]: f["faction2IdParent"] for f in factions}
+    level = {(r["factionId0"], r["factionId1"]): r["factionLevel"] for r in relations}
+    friends = set()
+    for faction in parent:
+        line, at = [], faction
+        while at and at not in line:
+            line.append(at)
+            at = parent.get(at)
+        known = [level[pair] for f in line for pair in ((f, PLAYERS), (PLAYERS, f)) if pair in level]
+        if known and known[0] >= FRIENDLY:
+            friends.add(faction)
+    return friends
+
+
+def part(row, own=None, friends=frozenset()):
+    """What a tagged creature is in its holdout: "defend", "object" or "attacker".
+
+    Its own row says it before the words of the description do. A unit of difficulty 0, of the object archetype or of the
+    Soldiers' friendly faction is never an attacker: it is somebody the players protect, or a thing the event shows or uses
+    (3177's "Grimwort - Base", the ground a Grimwort comes out of, whose death every wave of it waited for; 1743's
+    Research Data, which the thieves are after). Nor is a unit
+    whose faction is a friend of every player (`friends`): the client lets nobody aim at it. They look on (2079's Protostar
+    Honey Hunter, 1336's Porcine Retrieval Specialist, 3077's Matron: Jabbithole's users saw the last two as friends without a
+    spell, and never the first), but for one that had another faction on the live servers (LIVE_FACTIONS). Nor is one of the Soldiers' foes
+    ever protected (2248's Tanglevine Hag, "Defend Boss"), and a boss is no object (210's Augmented Greystone Ambusher)."""
+    text, faction = row["description"] or "", LIVE_FACTIONS.get(row["ID"], row["factionId"])
+    if DEFEND.search(text) and faction != SOLDIERS_FOE:
+        return "defend"
+    thing = not row["creature2DifficultyId"] or row["creature2ArcheTypeId"] == OBJECT_ARCHETYPE
+    if faction == SOLDIERS_FRIEND and row["creature2DifficultyId"] and not OBJECT.search(text):
+        return "defend"
+    if thing or faction in (SOLDIERS_FRIEND, own) or faction in friends:
+        return "object"
+    return "object" if OBJECT.search(text) and not re.search(r"\bboss\b", text, re.I) else "attacker"
 
 
 def tbl(db, name):
@@ -176,6 +273,7 @@ def main(db_dir, out_dir):
     t = lambda i: texts.get(str(i), "")
     c2 = {r["ID"]: r for r in tbl(db, "Creature2")}
     name = lambda cid: t(c2[cid]["localizedTextIdName"]) if cid in c2 else ""
+    friends = friends_of_all(tbl(db, "Faction2"), tbl(db, "Faction2Relationship"))
     missions = {m["ID"]: m for m in tbl(db, "PathMission")}
     episodes = {e["ID"]: e for e in tbl(db, "PathEpisode")}
     events = {e["ID"]: e for e in tbl(db, "PathSoldierEvent")}
@@ -203,8 +301,8 @@ def main(db_dir, out_dir):
     tagged = collections.defaultdict(list)
     lower_tagged = collections.defaultdict(list)
     for cid, row in c2.items():
-        for mid in re.findall(r"\bM(\d{1,4})\b", row["description"] or ""):
-            tagged[int(mid)].append(cid)
+        for mid in tags(row["description"]):
+            tagged[mid].append(cid)
         for mid in re.findall(r"\bm(\d{1,4})\b", row["description"] or ""):
             lower_tagged[int(mid)].append(cid)
     beacons = collections.defaultdict(list)
@@ -219,29 +317,23 @@ def main(db_dir, out_dir):
         return {"id": w["ID"], "world": w["worldId"], "radius": round(w["radius"], 2),
                 "position": [round(w["position0"], 2), round(w["position1"], 2), round(w["position2"], 2)]}
 
+    def place(location):
+        w = locations[location]
+        return [round(w[f"position{i}"], 2) for i in range(3)]
+
     holdouts, scans = {}, {}
     for mid, m in sorted(missions.items()):
         ty = m["pathMissionTypeEnum"]
         if ty == 0 and m["objectId"] in events:
             e = events[m["objectId"]]
-            tags = [c for c in tagged[mid] if c not in beacons[mid]]
-            defend = [c for c in tags if DEFEND.search(c2[c]["description"])]
-            objects = [c for c in tags if OBJECT.search(c2[c]["description"]) and c not in defend]
-            attackers = [c for c in tags if c not in defend and c not in objects]
-            creatures_provenance = "derived"
             own = OWN_NPCS.get(m["pathMissionFactionEnum"])
-            if attackers and all(c2[c]["factionId"] == own for c in attackers):
-                objects += attackers
-                attackers = []
-            if not attackers:
-                more = [c for c in lower_tagged[mid] if c not in beacons[mid] and c not in tags]
-                supply = [c for c in more if LOWER_TAG_DEFEND.search(c2[c]["description"])]
-                things = [c for c in more if c not in supply
-                          and (OBJECT.search(c2[c]["description"]) or not c2[c]["creature2DifficultyId"]
-                               or c2[c]["factionId"] == own)]
-                defend += supply
-                objects += things
-                attackers = [c for c in more if c not in supply and c not in things]
+            units = [c for c in dict.fromkeys(tagged[mid] + lower_tagged[mid] + TWINS.get(mid, [])) if c not in beacons[mid]]
+            parts = {c: part(c2[c], own, friends) for c in units}
+            # (430's tank is an object by its row, and the supply its players guard)
+            parts |= {c: "defend" for c in lower_tagged[mid] if LOWER_TAG_DEFEND.search(c2[c]["description"])}
+            defend, objects, attackers = ([c for c in units if parts[c] == which] for which in ("defend", "object", "attacker"))
+            defend = [c for c in defend for _ in range(SEVERAL.get(mid, {}).get(c, 1))]
+            creatures_provenance = "derived"
             if not attackers and mid in DESIGNED_ATTACKERS:
                 attackers = DESIGNED_ATTACKERS[mid]
                 creatures_provenance = "guess"
@@ -255,6 +347,10 @@ def main(db_dir, out_dir):
             idx = sorted({w["waveIndex"] for w in waves[e["ID"]]}) or [0, 1, 2]
             plan = [{"wave": wi, "boss": bool(boss and wi == idx[-1]), "spawns": [[c, n] for c, n in sorted(comp.items())]}
                     for wi, comp in zip(idx, compose(trash, boss, minis, len(idx), name, c2))]
+            places = PLACES.get(mid, {})
+            for i, wave in enumerate(plan):
+                if places:
+                    wave["at"] = place(places["waves"][i % len(places["waves"])])
             holdouts[mid] = {
                 "event": e["ID"], "type": e["pathSoldierEventType"],
                 "type_name": EVENT_TYPES[e["pathSoldierEventType"]] if e["pathSoldierEventType"] < len(EVENT_TYPES) else "?",
@@ -265,8 +361,22 @@ def main(db_dir, out_dir):
                 "field_provenance": {"beacons": "reference", "creatures": creatures_provenance, "wave_count": "reference",
                                      "wave_composition": "guess"},
                 "provenance": "guess",
-                "basis": HOLDOUT_BASIS,
+                "basis": basis_of(mid),
             }
+            live = {str(c): LIVE_FACTIONS[c] for c in attackers if c in LIVE_FACTIONS}
+            if live:
+                holdouts[mid]["factions"] = live
+                holdouts[mid]["field_provenance"]["factions"] = "reference"
+            if "defend" in places:
+                holdouts[mid]["defend_places"] = [place(p) for p in places["defend"]]
+            if places:
+                holdouts[mid]["field_provenance"] |= {"places": "derived", "place_of_each_wave": "guess"}
+            if mid in CLEAR_PAUSES:
+                holdouts[mid]["clear_pause_ms"] = CLEAR_PAUSES[mid]
+                holdouts[mid]["field_provenance"]["clear_pause_ms"] = "reference"
+            if mid in GROUNDS:
+                holdouts[mid]["grounds"] = GROUNDS[mid]
+                holdouts[mid]["field_provenance"]["grounds"] = "derived"
         elif ty in (2, 14, 20, 23):
             ep = episodes.get(m["pathEpisodeId"])
             l = loc(m)
