@@ -143,6 +143,13 @@ defmodule BezgelorWorld.DesignedSpawnMovesTest do
              DesignedSpawns.apply_moves([kept], 1, moves)
   end
 
+  # A move without its world is in nobody's list, and does nothing.
+  test "every designed move names its world" do
+    for {world_id, moves} <- DesignedSpawns.moves(), move <- moves do
+      assert is_integer(world_id), "#{move.creature_id} at #{inspect(move.from)} names no world"
+    end
+  end
+
   # "Ashes to Ashes" (5754): "Burn Dead Plague Victims in Hycrest Cemetery" (GitHub #1319).
   test "the eight Deceased Plague Victims of Hycrest Cemetery are created lying dead, where the capture has them" do
     {:ok, defs, _designed} = Creatures.world_spawn_defs(22)

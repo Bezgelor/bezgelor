@@ -661,6 +661,7 @@
    "basis": "derived: the archive's sighting is cut to whole metres; the unit's own step marks its place, WorldLocation2 28612 (step 13570). The facing is that row's. The height is the archive's: the panel sits on its stand (36580, designed_scenery.json), whose model is 1.81 m high, on the platform's floor at -935.29, as a recording shows it (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276)."
   },
   {
+   "world_id": 22,
    "creature_id": 25264,
    "from": [
     -2676.64,
