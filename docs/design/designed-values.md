@@ -12778,6 +12778,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   Not covered: other captured creatures that are called dead have neither the flag, a pose, nor an action set that lays them
   down (Creature2Action, "State_Dead"), among them the Aurin Corpses 28234 and 50757; nobody has reported one standing.
   Status: designed, client check pending.
+- **The Fallen Crewmen of "Nobody Left Behind" lie down until somebody revives them** (2026-12-28, GitHub #2183, reports
+  2700, 4375). The eight captured crewmen of Frostdawn Hills (Creature2 21511, quest 5254) stood and looked round. They now
+  lie as Emotes 46 (State_Dead), the pose of the Granok women of "Where Have All the Groomsmen Gone?" (5539). A crewman who is revived stands
+  up for all who see him, leaves the view of the player who revived him 2 s later (the time of every unit with a look of its
+  own for done), and lies down again after 5 s for the next. **This is our choice:** the quest calls them fallen and has the player
+  revive them, but their row names no pose, no code of the client that would choose one from its `questAnimStateId` was found,
+  and no recording of the quest is known. How: `BezgelorWorld.Scripts.FallenCrewmen`. Status: designed, client check pending.
 - **The Fuses of Redmoon's Ruin stand where Jabbithole's users saw them** (2026-12-14, GitHub #2077, report 2651).
   "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard" (5577, objective 8222, 6 of the 10 Fuses 24284 and
   24389-24397, no capture) had them on rings 3 to 12 m round the centres of its four markers (WorldLocation2

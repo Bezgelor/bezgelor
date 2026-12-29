@@ -3095,6 +3095,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   set, in place of its base pose (210, Default_BasePose).
   """
   @spec done_look?(non_neg_integer()) :: boolean()
+  # The Fallen Crewmen of "Nobody Left Behind" (5254): their script has them stand up (`BezgelorWorld.Scripts.FallenCrewmen`).
+  def done_look?(21_511), do: true
+
   def done_look?(creature_id) do
     case BezgelorData.Store.get_creature_full(creature_id) do
       {:ok, creature} ->
