@@ -362,6 +362,12 @@ defmodule BezgelorWorld.Why.Objective do
       {"Defeat oozes in the Creeping Abyss: whoever was eaten is in the fifteenth you defeat, and comes out where it falls.",
        false}
 
+  # Sylvan Test of Spirit's two steps on the tracker (`BezgelorWorld.Scripts.SylvanTestOfSpirit`), whose script owns them.
+  defp counts_text(%{id: id}, _ids) when id in [12_879, 12_896] do
+    {"Dig at each of the three holes in Sylvan Glade as a vind: the third dig does it. The vind's Tracking Sense shows the " <>
+       "way to the next hole, and Consort Yaenna gives the form.", false}
+  end
+
   defp counts_text(%{id: 4299}, _ids),
     do:
       {"Defeat Stonetusk mammodins: Scout Furlo is in the fourth you defeat, and comes out where it falls.",
