@@ -1799,7 +1799,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             Enum.map(points, &%{position: &1, pause_ms: Map.get(opts, :pause_ms, 0)}),
           patrol_speed: Map.get(opts, :speed, 3.0),
           patrol_mode: Map.get(opts, :mode, :cyclic),
-          patrol_ground: ground && fn x, z -> ground.(x, z, elem(position, 1)) end
+          patrol_ground: ground && fn x, z -> ground.(x, z, elem(position, 1)) end,
+          patrol_floors: Map.get(Map.get(c, :spawn_def) || %{}, :floor_plan)
         )
 
       # (who has hit a unit with a shared kill still has once it sets off)

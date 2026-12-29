@@ -104,7 +104,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # opening to two flights of stairs, down those to the landing in the west, and by the ramp to the bay's floor under the
   # walkway. The heights and edges are the client's own floors (tools/terrain/extract_floors.py), each stretch walked past
   # its walls, rails and props with tools/traversal/world_trace.py: a prop lies across the north flight but for its south
-  # edge, and a crate stands at the landing's edge south of the ramp.
+  # edge, and a crate stands at the landing's edge south of the ramp. The cargo patrol walks and runs over them too.
   @bay_parasites [0, 1, 2]
   @bay_floors [
     # the dock, the walkway, the heads of the north and the south flight
@@ -126,6 +126,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   ]
   # The landing is up to 55 m from the walkway's ends, past the 40 m at which a creature gives up (designed).
   @bay_leash 60.0
+  @bay %{floor_plan: @bay_floors, leash: @bay_leash}
 
   @medbay_door {-34.13, -522.84, 86.57}
   @behind_medbay_door {-34.19, -522.65, 82.23}
@@ -395,7 +396,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       for {parasite, i} <- Enum.with_index(@parasites) do
         {x, y, z, yaw} = elem(parasite, 1)
 
-        bay = if i in @bay_parasites, do: %{floor_plan: @bay_floors, leash: @bay_leash}, else: %{}
+        bay = if i in @bay_parasites, do: @bay, else: %{}
 
         {:spawn, creature(ctx, 22_669, 69_018), {x, y, z},
          Map.merge(bay, %{tag: :"parasite_#{i}", level: level(ctx), faction: 218, yaw: yaw * :math.pi() / 180, aggro_height: @deck_height})}
@@ -473,7 +474,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       tag = :"cargo_patrol_#{i}"
       route = [shift(a, dz), shift(b, dz)]
 
-      {:spawn, cid, hd(route), %{tag: tag, level: level(ctx), faction: 218, yaw: :math.pi() / 2}}
+      {:spawn, cid, hd(route), Map.merge(@bay, %{tag: tag, level: level(ctx), faction: 218, yaw: :math.pi() / 2})}
     end
   end
 

@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
   @moduledoc """
   A Lumbering Parasite of Infestation's Cargo Bay that fights a player on another deck takes the stairs, down and home
   again: hit from the bay's floor, the one on the walkway came straight down through the walkway and hung over the bay
-  (a player's recording, and the client).
+  (a player's recording, and the client). So does the cargo patrol, which also walks up and down them: between its two
+  ends it went up to 3.9 m under the walkway's floor and 2.9 m over the foot of the stairs (the client).
 
   The floors are the client's collision, read with tools/terrain/extract_floors.py; the numbers stand here so that the
   test needs no client files.
@@ -75,9 +76,33 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
       world_id: 1232
     }
 
+  # The cargo patrol's three, on their way: two Scuttling Shredders and a Lashing Horror.
+  defp cargo_patrol do
+    zone =
+      start_zone(scripts: [{:map, :all, Infestation, nil}, {:map, :all, InfestationShip, nil}])
+
+    enter_sturdy(zone, connection(), position: wl(49_654), id: 7_732)
+
+    walking = fn ->
+      for id <- [36_505, 36_506],
+          c <- creatures_of(zone, id, {-70.8, -497.24, 166.03}, 4.0),
+          c.ai.state == :patrol,
+          do: c
+    end
+
+    assert eventually(fn -> length(walking.()) == 3 end, 3_000)
+    walking.()
+  end
+
+  # Where a patrol is on the leg it is on, every 100 ms.
+  defp leg(ai) do
+    for ms <- 0..ai.movement_duration//100,
+        do: AI.current_position(ai, ai.movement_start_time + min(ms, ai.movement_duration - 1))
+  end
+
   # A creature hit at `from` by a player who stands at `at`, for `seconds`; every 50 ms where it is.
   defp fight(c, from, at, seconds) do
-    c = %{c | ai: AI.new(from, wander_enabled: false), entity: %{c.entity | position: from}}
+    c = %{c | entity: %{c.entity | position: from}}
     c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat(from)
     run(c, fn _ -> %{@player => player(at)} end, 1_000_000, seconds)
   end
@@ -182,6 +207,47 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
       end)
 
     assert [%{points: [_, _, _ | _]}] = moves |> Enum.reject(&is_nil/1) |> Enum.uniq()
+  end
+
+  test "the cargo patrol walks down the stairs to the landing and up again" do
+    for c <- cargo_patrol() do
+      positions = leg(c.ai)
+      assert_on_the_floor(positions, "the patrol's #{c.entity.creature_id}")
+
+      assert Enum.any?(positions, fn {x, y, _} -> x < -123.0 and y < -510.0 end),
+             "it never gets to the landing"
+
+      assert away(List.last(positions), hd(positions)) < 1.0
+    end
+  end
+
+  test "hit from another deck, one of the patrol takes the stairs to the player, home, and on along its way" do
+    [c | _] = cargo_patrol()
+    walkway = {-72.0, -497.24, 165.0}
+    stairs = {-100.0, -503.75, 164.0}
+    landing = {-120.0, -510.25, 163.5}
+
+    for {from, at} <- [
+          {walkway, {-92.0, -512.9, 142.0}},
+          {walkway, {-120.0, -510.25, 135.0}},
+          {stairs, {-92.0, -512.9, 142.0}},
+          {landing, {-66.0, -497.25, 150.0}},
+          {landing, {-94.0, -500.75, 118.0}}
+        ] do
+      what = "from #{inspect(from)} to #{inspect(at)}"
+      {positions, fighting} = fight(Map.put(c, :leash_range, 40.0), from, at, 25)
+      assert_on_the_floor(positions, what)
+
+      assert away(List.last(positions), at) < @beside,
+             "#{what}: it stands #{inspect(List.last(positions))}"
+
+      {positions, home} = run(fighting, fn _ -> %{} end, 1_100_000, 25)
+      assert_on_the_floor(positions, "home, #{what}")
+      assert away(List.last(positions), from) < 0.1
+
+      {:start_patrol, ai} = AI.tick(home.ai, %{position: home.entity.position})
+      assert_on_the_floor(leg(ai), "on along its way, #{what}")
+    end
   end
 
   test "a player on its own deck is chased in the straight line" do

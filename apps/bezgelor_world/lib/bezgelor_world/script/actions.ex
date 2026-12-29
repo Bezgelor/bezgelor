@@ -55,7 +55,7 @@ defmodule BezgelorWorld.Script.Actions do
       soldier's head), `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `floor:` (the height of the floor it is spawned
       on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `floor_plan:` (the floors and stairs of its place, `BezgelorCore.FloorPlan`:
-      it runs over them, not through a deck, after a target and home again), `leash:` (it gives up that far from where the
+      it runs over them, not through a deck, after a target and home again, and walks a `:patrol` over them), `leash:` (it gives up that far from where the
       fight began, whatever its encounter's `leash_range`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
       would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
       `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
