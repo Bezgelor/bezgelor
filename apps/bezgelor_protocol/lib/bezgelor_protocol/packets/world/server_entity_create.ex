@@ -72,7 +72,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   import Bitwise, only: [&&&: 2]
 
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorData.{Floors, Terrain}
+  alias BezgelorProtocol.{PacketWriter, StandingSpells}
+  alias BezgelorProtocol.Packets.World.SpellInit
   alias BezgelorDb.WornCache
 
   # EntityType values (from NexusForever)
@@ -306,6 +308,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
             # Visible items: list of {slot, display_id, colour_set_id, dye_data} tuples
             # These define the visual appearance (body parts, armor, etc.)
             visible_items: [],
+            # Spells already running on the unit (SpellInit entries; BezgelorProtocol.StandingSpells)
+            spell_inits: [],
             faction1: 166,
             faction2: 166,
             display_info: 0,
@@ -353,6 +357,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
           properties: [property()],
           time: non_neg_integer(),
           visible_items: [item_visual()],
+          spell_inits: [map()],
           faction1: non_neg_integer(),
           faction2: non_neg_integer(),
           display_info: non_neg_integer(),
@@ -393,8 +398,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # VisibleItems count (7 bits) + items array
       |> PacketWriter.write_bits(length(packet.visible_items), 7)
       |> write_visible_items(packet.visible_items)
-      # SpellInitData - empty
-      |> PacketWriter.write_bits(0, 9)
+      # SpellInitData count (9 bits) + entries
+      |> PacketWriter.write_bits(length(packet.spell_inits), 9)
+      |> write_spell_inits(packet.spell_inits)
       # CurrentSpellUniqueId
       |> PacketWriter.write_bits(0, 32)
       # Faction1 (14 bits)
@@ -425,6 +431,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
     {:ok, writer}
   end
+
+  defp write_spell_inits(writer, inits),
+    do: Enum.reduce(inits, writer, &SpellInit.write/2)
 
   # NexusForever ServerEntityCreate.UnknownStructureC8. The client reads type 1 as 32 bits then 18
   # bits (0x140080e80) and stores the second at unit+0x140 (0x140456960), where a type 9 TargetGroup
@@ -1339,6 +1348,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
               {@stat_level, @stat_type_integer, level},
               {@stat_sheathed, @stat_type_integer, 0}
             ] ++
+              shield_stat(creature_state) ++
               # A resting creature in its rest pose (`BezgelorWorld.Zone.CreatureRest`: `{state, emote}`,
               # the emote follows in ServerEntityStandState), else the state its description names.
               case pose_state(creature_state) || named_stand_state(creature_id) do
@@ -1357,7 +1367,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       cond do
         mailbox? -> []
         door? -> [{@property_base_health, @door_health / 1.0, @door_health / 1.0}]
-        true -> [{@property_base_health, max_health / 1.0, max_health / 1.0}] ++ armor_threshold(spawn_def)
+        true -> [{@property_base_health, max_health / 1.0, max_health / 1.0}] ++ shield_max(creature_state) ++ armor_threshold(spawn_def)
       end
 
     # Get outfit_info from entity (populated from creature data), spawn_def, or default
@@ -1395,14 +1405,118 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       rotation: rotation,
       # `keep_height` (a scene prop, BezgelorWorld.Zone.SceneProps): the explicit state 0,
       # without the Walk bit 0x100 the client lowers a unit onto the terrain with.
-      initial_commands: if(spawn_def[:keep_height], do: :explicit, else: :client_defaults),
+      # (So is one on a prop of the map, where it walks, while it is there: `standing_mode/1`.)
+      initial_commands:
+        if(spawn_def[:keep_height] || standing_mode(creature_state) == :raised,
+          do: :explicit,
+          else: :client_defaults
+        ),
       # (a spawn's own `mode`: 3, Free, for a unit placed tipped over, whose pitch and roll the client
       # applies only outside the Walk mode, BezgelorWorld.Zone.ScriptHooks)
       mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
       # (a spawn's own `scale`: a stand-in drawn at another creature's size, Scripts.InfestationShip's sealed breach)
-      scale: spawn_def[:scale] || 1.0
+      scale: spawn_def[:scale] || 1.0,
+      # A spell its spawn makes it wear (`BezgelorProtocol.StandingSpells`), except on a corpse.
+      spell_inits:
+        if(Map.get(Map.get(creature_state, :ai, %{}), :state) == :dead,
+          do: [],
+          else: StandingSpells.spell_inits(creature_id, entity.guid)
+        )
     }
   end
+
+  @doc """
+  The movement mode a creature has by itself, the one it is created in: its spawn's own `mode`, else
+  `creature_mode/2`'s, else 0 (Walk). For what sets a mode later on (a patrol's launch).
+  """
+  @spec movement_mode(map()) :: non_neg_integer()
+  def movement_mode(%{entity: entity} = creature_state) do
+    spawn_def = Map.get(creature_state, :spawn_def) || %{}
+    spawn_def[:mode] || creature_mode(creature_state, entity.creature_id) || 0
+  end
+
+  # How far from the nearest of its places a creature is still on their prop, in a fight and when it was thrown or died there, and how
+  # far above or below that place (designed).
+  @prop_reach 6.0
+  @prop_close 2.0
+  @prop_level 1.0
+  # How far the client takes a unit in Walk mode down to the terrain (its movement tick).
+  @client_lowers 2.0
+
+  @doc """
+  The mode a creature takes its idle walks in, for `CreatureMovement.path_commands/3`: `:raised` for one in Walk mode that walks on
+  a prop of the map (`raised` in its spawn definition: its home and the places it walks to, `BezgelorWorld.Zone.CreatureWander`),
+  else `movement_mode/1`.
+
+  With `points`, for the way of one that fights, or the spot it stops at: `:raised` only when each of them is on its prop, as far as
+  those places tell, or so far over the terrain that the client could not take it down there. Anywhere else the client stands it on
+  the ground, as every other creature.
+  """
+  @spec walk_mode(map(), [{number(), number(), number()}] | nil) :: non_neg_integer() | :raised
+  def walk_mode(creature_state, points \\ nil) do
+    places = places_on_prop(creature_state)
+
+    if places != [] and
+         (points == nil or
+            Enum.all?(points, &(near?(&1, places, @prop_reach) or high?(creature_state, &1)))),
+       do: :raised,
+       else: movement_mode(creature_state)
+  end
+
+  @doc """
+  As `walk_mode/2`, for one that something threw to `point`, or that died there. It keeps the height it had, so its places tell only
+  close by whether the prop is still under it: farther away the floors of the map do (`BezgelorData.Floors`, for single events).
+  """
+  @spec rest_mode(map(), {number(), number(), number()}) :: non_neg_integer() | :raised
+  def rest_mode(creature_state, point) do
+    places = places_on_prop(creature_state)
+
+    if places != [] and (near?(point, places, @prop_close) or floor?(creature_state, point)),
+      do: :raised,
+      else: movement_mode(creature_state)
+  end
+
+  # Its home and the places it walks to, when it walks on a prop in Walk mode.
+  defp places_on_prop(%{spawn_def: %{raised: [_ | _] = places}} = creature_state),
+    do: if(movement_mode(creature_state) == 0, do: places, else: [])
+
+  defp places_on_prop(_creature_state), do: []
+
+  defp near?({x, y, z}, places, reach) do
+    {off, level} =
+      places
+      |> Enum.map(fn {px, py, pz} -> {(px - x) * (px - x) + (pz - z) * (pz - z), abs(py - y)} end)
+      |> Enum.min()
+
+    off <= reach * reach and level <= @prop_level
+  end
+
+  # The client lowers a unit by 2 m at most: farther up it would only sink into what it stands on.
+  defp high?(creature_state, {x, y, z}) do
+    case Terrain.height_at(Map.get(creature_state, :world_id), x, z) do
+      height when is_number(height) -> y - height > @client_lowers
+      nil -> false
+    end
+  end
+
+  # (Where the files know nothing its places tell, as in a fight.)
+  defp floor?(creature_state, {x, y, z} = point) do
+    case Floors.at(Map.get(creature_state, :world_id), x, z) do
+      :unknown -> walk_mode(creature_state, [point]) == :raised
+      surfaces -> Enum.any?(surfaces, &match?({h, :floor} when abs(h - y) <= @prop_level, &1))
+    end
+  end
+
+  # The mode of one who is seen for the first time: idle or on its way home it is on its walk, dead or in a fight where it is decides.
+  defp standing_mode(%{entity: %{position: position}} = creature_state) do
+    case Map.get(creature_state, :ai) do
+      %{state: :dead} -> rest_mode(creature_state, position)
+      %{state: :combat} -> walk_mode(creature_state, [position])
+      _ -> walk_mode(creature_state)
+    end
+  end
+
+  defp standing_mode(_creature_state), do: 0
 
   @mode_hover 2
   @flag_hover 0x1000
@@ -1516,6 +1630,15 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     if(spawn_def[:vendor], do: @create_flag_has_interaction_prereq, else: 0) +
       if spawn_def[:birth], do: @create_flag_birth_sequence, else: 0
   end
+
+  # A creature with a shield (BezgelorWorld.Zone.CreatureShield) is sent with what is left of it and its maximum.
+  defp shield_stat(%{max_shield: max} = creature_state),
+    do: [{@stat_shield, @stat_type_integer, Map.get(creature_state, :shield, max)}]
+
+  defp shield_stat(_creature_state), do: []
+
+  defp shield_max(%{max_shield: max}), do: [{@property_shield_capacity_max, max / 1.0, max / 1.0}]
+  defp shield_max(_creature_state), do: []
 
   # IsStealthed: the client draws the unit see-through (`ServerUnitStealth`). The hidden Snowshadow Saboteur of "Spy Hunter" (5075,
   # GitHub #3741), "Stealthed No Combat" in the client's own words, is seen so by who hunts him in three recordings

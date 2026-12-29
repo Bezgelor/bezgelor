@@ -54,7 +54,7 @@ defmodule BezgelorData.Store do
 
   require Logger
 
-  alias BezgelorData.{Compiler, DataDir}
+  alias BezgelorData.{AddedCreations, Compiler, DataDir}
 
   @tables [
     :creatures,
@@ -1693,10 +1693,21 @@ defmodule BezgelorData.Store do
   Get a character creation template by ID.
 
   The CharacterCreation table maps CharacterCreationId to race, class, sex, faction,
-  and starting items. Used during character creation to resolve the template.
+  and starting items. Used during character creation to resolve the template. The
+  templates this server accepts beyond the table (`AddedCreations`) are found here
+  alone, by id: `get_all_character_creations/0` does not list them.
   """
   @spec get_character_creation(non_neg_integer()) :: {:ok, map()} | :error
-  def get_character_creation(id), do: get(:character_creations, id)
+  def get_character_creation(id) do
+    case AddedCreations.copy_of(id) do
+      nil ->
+        get(:character_creations, id)
+
+      {template, _race} ->
+        with {:ok, row} <- get(:character_creations, template),
+          do: {:ok, AddedCreations.build(id, row)}
+    end
+  end
 
   @doc "Client Class table entry (innate, attack and resurrect spells per class)."
   @spec get_class(non_neg_integer()) :: {:ok, map()} | :error
@@ -2468,7 +2479,8 @@ defmodule BezgelorData.Store do
   `stackPriority` (default 100), `spellCastStealthChange`,
   `spell4IdMechanicAlternateSpell`, `spell4IdPetSwitch`, `spell4GroupListId`,
   `prerequisiteIdCasterPersistence`, `prerequisiteIdTargetPersistence`,
-  `uiFlags`. Defaults are filled in.
+  `uiFlags`, `sharedCooldownUsesReduction` (does cooldown reduction shorten the spell's
+  personal and shared cooldowns? missing: an older export). Defaults are filled in.
   """
   @spec get_spell4_aura(non_neg_integer()) :: map()
   def get_spell4_aura(spell4_id) do
@@ -2677,8 +2689,8 @@ defmodule BezgelorData.Store do
 
   @doc """
   The auto-attack Spell4 of the model a Creature2DisplayInfo draws (tools/tbl_extractor
-  transform_creature_display_attacks), for creatures with no Creature2ModelInfo. 0 for an
-  object; nil when the display has no entry.
+  transform_creature_display_attacks). 0 for an object; nil when the display has no
+  entry.
   """
   @spec get_display_auto_attack(non_neg_integer() | nil) :: non_neg_integer() | nil
   def get_display_auto_attack(display_info_id) when is_integer(display_info_id) do
@@ -2720,7 +2732,20 @@ defmodule BezgelorData.Store do
     end
   end
 
-  @doc "List all character creation templates."
+  @doc "Load the client's character creation templates (at start-up and in tests; safe to call again)."
+  @spec reload_character_creations() :: :ok
+  def reload_character_creations do
+    load_client_table(
+      :character_creations,
+      "CharacterCreation.json",
+      "charactercreation",
+      &AddedCreations.client_rows/1
+    )
+
+    :ok
+  end
+
+  @doc "List all character creation templates of the client's table."
   @spec get_all_character_creations() :: [map()]
   def get_all_character_creations, do: list(:character_creations)
 
@@ -3051,6 +3076,8 @@ defmodule BezgelorData.Store do
     if DataDir.available?(),
       do: DataDir.report_missing_required(),
       else: DataDir.report_missing()
+
+    DataDir.report_outdated_extracted()
 
     # The compiled tables must be current (BezgelorData.Compiler): built into the release, or
     # compiled here when the directory is writable. Raises, and the start fails, otherwise.
@@ -3537,9 +3564,7 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:prerequisites, "prerequisites.json", "prerequisite") end,
       # Harvest node loot
       # Character creation templates
-      fn ->
-        load_client_table(:character_creations, "CharacterCreation.json", "charactercreation")
-      end,
+      fn -> reload_character_creations() end,
       fn -> load_client_table(:classes, "Class.json", "class") end,
       fn -> load_client_table(:spell_levels, "SpellLevel.json", "spelllevel") end,
       fn -> load_client_table(:spell4_bases, "Spell4Base.json", "spell4base") end,
@@ -4039,8 +4064,9 @@ defmodule BezgelorData.Store do
     end
   end
 
-  # Load tables from WildStar client data (uses uppercase ID field)
-  defp load_client_table(table, json_file, key) do
+  # Load tables from WildStar client data (uses uppercase ID field). `pick` gets the rows to
+  # store, read from the JSON or its cache, and returns those that are stored.
+  defp load_client_table(table, json_file, key, pick \\ &Function.identity/1) do
     table_name = table_name(table)
 
     # Clear existing data
@@ -4056,11 +4082,9 @@ defmodule BezgelorData.Store do
         tuples =
           items
           |> Enum.filter(fn item -> Map.has_key?(item, :ID) end)
-          |> Enum.map(fn item ->
-            id = Map.get(item, :ID)
-            normalized = item |> Map.put(:id, id) |> Map.delete(:ID)
-            {id, normalized}
-          end)
+          |> Enum.map(fn item -> item |> Map.put(:id, item[:ID]) |> Map.delete(:ID) end)
+          |> pick.()
+          |> Enum.map(&{&1.id, &1})
 
         :ets.insert(table_name, tuples)
         Logger.debug("Loaded #{length(tuples)} #{key}")

@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
   An open-world boss's lifecycle, as a map script bound by the registry to
   the boss's world for every world boss with a `script` block in
   `world-bosses.json` (its args are the boss spec, see
-  `BezgelorWorld.Script.EncounterSpec.load_world_bosses/0`). The fight itself
+  `BezgelorWorld.Script.EncounterSpec.load_world_bosses/1`). The fight itself
   is the boss's encounter script (`BezgelorWorld.Script.Encounter`).
 
   States (**guess**, built from the public event's objective types as the

@@ -62,6 +62,9 @@ defmodule BezgelorWorld.Vendor do
   # Bounds one Sell Junk request (the bags hold far fewer items than this).
   @max_junk_per_sale 256
   @session_key {__MODULE__, :session}
+  # Merchants that sell nothing for now, by creature id: the Path Hoard-O-Tron 4000 in Thayd and in Illium
+  # (designed). Their list stays (`stock/1`); the window opens empty, so selling, buyback and repair still work.
+  @closed [65_986, 66_022]
   # How soon after a purchase the client's own repeat of it comes (`repeated?/1`).
   @repeat_ms 100
 
@@ -322,8 +325,15 @@ defmodule BezgelorWorld.Vendor do
     end
   end
 
-  # Published stock, the table list, or an empty shop for a creature that is in the tables.
+  # An empty shop for a merchant closed for now, else published stock, the table list, or an empty shop for a
+  # creature that is in the tables.
   defp resolve_stock(creature_id) do
+    if creature_id in Application.get_env(:bezgelor_world, :closed_vendors, @closed),
+      do: {:ok, shop([])},
+      else: listed_stock(creature_id)
+  end
+
+  defp listed_stock(creature_id) do
     with :error <- Store.get_entity_vendor(creature_id),
          :error <- stock(creature_id) do
       case Store.get_creature_full(creature_id) do
