@@ -497,19 +497,27 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
   end
 
+  # A row that lasts carries its time in the Go, as any aura does; an instant one has none and goes out
+  # with 0 (`Spell.Caster`, `time_remaining/2`).
   def apply(@effect_modify_spell_cooldown, effect, effect_id, t, index, spell4, caster_unit, _opts, acc) do
     {targets, actions, proxies} = acc
 
     if t.unit.guid == caster_unit.guid or Map.get(t.unit, :type) in [:player, :creature] do
-      info = %{entry: effect, effect_unique_id: effect_id}
+      info = AuraEffects.timed(%{entry: effect, effect_unique_id: effect_id}, effect, spell4)
       modifier = CooldownModifier.from_effect(effect)
 
       changes =
         if t.unit.guid == caster_unit.guid do
           # Identify a restored aura so travel cannot shorten a running timer twice.
           case AuraEffects.cooldown_aura(effect, effect_id, t, spell4, caster_unit, modifier) do
-            nil -> [modifier]
-            aura -> [{:apply_aura, t.unit.guid, aura}, {:lasting_cooldown_modifier, {spell4.id, effect.id}, modifier}]
+            nil ->
+              [modifier]
+
+            %{cooldown_mod: _} = aura ->
+              [{:apply_aura, t.unit.guid, aura}, {:lasting_cooldown_modifier, {spell4.id, effect.id}, modifier}]
+
+            aura ->
+              [{:apply_aura, t.unit.guid, aura}, modifier]
           end
         else
           # Affinity and the Engineer's bots change the target's running timers.
