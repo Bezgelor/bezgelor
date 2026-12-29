@@ -109,17 +109,21 @@ units per captured spawn there):
   8. The archive has a creature where players saw it, also where they had led it. `EMPTY_PLACES` names the places where
      recordings of the live game show nobody standing, with what does stand there; `clear_places` leaves out the rest.
 
-  9. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
+  9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
+     of a floor is that floor's. Run it after a new import.
+
+  10. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
      compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
      the ones looked up since, with the places step 2 gives their sightings, or step 6 for an object that stands still
      (every sighting of its own); `add_plural_names` puts the unit on each that has none and `still_left_out` takes the
-     archive's rows off the `skipped` list. It runs after steps 5 to 8, which are for units the extract does know. Left out:
+     archive's rows off the `skipped` list. It runs after steps 5 to 8, which are for units the extract does know, and
+     before step 9. Left out:
        * Stolen Munitions (36211) at (-22803, -28502), (-22704, -28487) and (-22620, -28407): a platform or a walkway lies
          6 to 19 m over the ground there and nothing tells on which of the two the crate stood.
        * Eldan Maintenance Construct Bay (58829) at (0, 0): the top of a tower 10 m over the ground, and the world's
          origin, so most likely a sighting without a place.
 
-  10. Step 2 takes each creature of the archive by itself. Where the live servers put one of several units on a place,
+  11. Step 2 takes each creature of the archive by itself. Where the live servers put one of several units on a place,
      each of them was seen there and each got a spawn, and an area with several zone names has one creature for each
      name, so each unit got them more than once. `SHARED_PLACES` has such units with the spawns that stay: step 2's
      rule over the sightings of all of them together gives the places, and a recording how many stand on one.
@@ -136,7 +140,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 10 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8, 10 and 11 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -877,7 +881,7 @@ EMPTY_PLACES = [
      "nobody there before the panel is used, and nothing of what players had set up"),
     (2997, -22165.0, -28302.3, 8.0, {36371}, "the first rock overlook of 7488: the same recording shows only its mound"),
     (2997, -22446.4, -28440.2, 8.0, {36373}, "the second rock overlook of 7488: the same"),
-    (2979, -269.0, -198.0, 3.0, {58829}, "a Settler's Campfire, which a player had set, on a bay of 9396 (step 9)"),
+    (2979, -269.0, -198.0, 3.0, {58829}, "a Settler's Campfire, which a player had set, on a bay of 9396 (step 10)"),
 ]
 
 
@@ -953,7 +957,7 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
     return done
 
 
-# Step 9: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
+# Step 10: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
 # the archive's creatures (Datacube, https://datacube.nexus/#/creatures/<id>) and the places step 2 gives their
 # sightings. x and z are the archive's whole metres, y the client's own floor there: Datacube gives no height.
 PLURAL_NAMES = {
@@ -1018,7 +1022,7 @@ PLURAL_NAMES = {
 
 
 def add_plural_names(zone, tables, plural=PLURAL_NAMES):
-    """Step 9 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
+    """Step 10 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
     [(unit, how many)]."""
     done = []
     for (world, unit), (_archive, spots) in sorted(plural.items()):
@@ -1039,7 +1043,7 @@ def add_plural_names(zone, tables, plural=PLURAL_NAMES):
     return done
 
 
-# Step 10: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z),
+# Step 11: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z),
 # with the floor's y in the client's map as a fourth where step 2's height is half a metre under it.
 SHARED_PLACES = {
     # The Augmented of the Kinetic Enhancement Lab (quests 7090 and 7091): Human 34081, Granok 34082, Aurin 34083, Mordesh
@@ -1074,9 +1078,9 @@ SHARED_PLACES = {
         # Guardians: the west room and its door, the middle room, the east room
         (33986, -28899.0, -29576.0), (33986, -28878.0, -29612.0), (33986, -28873.0, -29552.0),
         (33986, -28854.0, -29523.0), (33986, -28810.0, -29610.0),
-        (33986, -28786.0, -29631.0), (33986, -28786.0, -29596.0, -840.0), (33986, -28774.0, -29676.0),
+        (33986, -28786.0, -29631.0), (33986, -28786.0, -29596.0), (33986, -28774.0, -29676.0),
         (33986, -28747.0, -29576.0), (33986, -28675.0, -29590.0), (33986, -28667.0, -29668.0),
-        (33986, -28653.0, -29630.0), (33986, -28650.0, -29591.0, -840.0),
+        (33986, -28653.0, -29630.0), (33986, -28650.0, -29591.0),
         (33986, -28586.0, -29517.0), (33986, -28561.0, -29611.0), (33986, -28547.0, -29573.0),
         (33986, -28535.0, -29596.0),
         # the corners of the middle room: the kind the recording shows in each, an Enhancer where it shows both
@@ -1099,7 +1103,7 @@ SHARE_REACH = 6.0   # a spawn this near (seen from above) can be put on a spot o
 
 
 def share_places(zone, shared=SHARED_PLACES):
-    """Step 10 on `zone` (changed in place): of the units of SHARED_PLACES only the spawns it names stay, each on its
+    """Step 11 on `zone` (changed in place): of the units of SHARED_PLACES only the spawns it names stay, each on its
     spot. Returns [(units, how many went, how many were moved)]."""
     done = []
     for (world, units), stay in sorted(shared.items()):
@@ -1128,7 +1132,7 @@ def share_places(zone, shared=SHARED_PLACES):
 
 
 def still_left_out(skipped, plural=PLURAL_NAMES):
-    """The left-out list without the archive's rows step 9 has a unit for."""
+    """The left-out list without the archive's rows step 10 has a unit for."""
     found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
     return [e for e in skipped if (e.get("world_id", WORLD_ID), e["jh_id"]) not in found]
 
@@ -1186,7 +1190,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 9 and 10 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10 and 11 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1208,7 +1212,7 @@ def finish(zone, tables):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 10, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 8, 10 and 11, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
