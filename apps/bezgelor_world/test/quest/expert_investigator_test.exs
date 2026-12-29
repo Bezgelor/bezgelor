@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Quest.ExpertInvestigatorTest do
   @moduledoc """
   "Expert Investigator" (challenge 193, Galeras: "Can you find the key on your first try? Interrogate the lying XAS staff") counts
-  one use of the CSP Disruptor, Spell4 26955 of the quest Spurious Logic (4850). Nobody ever finished it: the disruptor was
+  one use of the CSP Disruptor, Spell4 26955 of the quest Spurious Logic (4850). It could not be finished: the disruptor was
   offered to no one. With the quest's ability the challenge can be finished, by a player who has the quest's step open.
   """
   use BezgelorWorld.ScriptCase, async: false

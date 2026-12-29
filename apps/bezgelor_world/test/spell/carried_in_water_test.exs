@@ -79,12 +79,12 @@ defmodule BezgelorWorld.Spell.CarriedInWaterTest do
     id
   end
 
-  defp move_step(zone, guid, {x, y, z}, n), do: move(zone, guid, {x + n * @step, y, z})
+  defp move_step(zone, guid, {x, y, z}, n, step), do: move(zone, guid, {x + n * step, y, z})
 
-  defp run_steps(zone, guid, pos, from, to) do
+  defp run_steps(zone, guid, pos, from, to, step \\ @step) do
     for n <- from..to do
       Process.sleep(@tick)
-      move_step(zone, guid, pos, n)
+      move_step(zone, guid, pos, n, step)
     end
   end
 
@@ -123,8 +123,9 @@ defmodule BezgelorWorld.Spell.CarriedInWaterTest do
     refute pending_unit_use(ctx.zone, guid)
   end
 
-  test "c) carried then swimming from 1.2 s on is cancelled; under 1 m from there goes through", ctx do
-    # Cancelled: carried until 1.2 s (6 steps), then Move from there on.
+  test "c) carried then swimming from 0.6 s on is cancelled; under 1 m from there goes through", ctx do
+    # Cancelled: carried until 0.6 s (3 steps), then swimming across, 1.4 m a step. The first step after the grace of 1 s
+    # is past 1 m, 4.7 m from the panel at most: 0.8 s before the bar of 2 s ends.
     guid = enter_player(ctx.zone, 103, position: @pos, health: 100_000)
     unit = panel(ctx.world_id, @pos)
     Instance.player_mode(ctx.zone, guid, 1)
@@ -132,9 +133,15 @@ defmodule BezgelorWorld.Spell.CarriedInWaterTest do
     flush_sent()
 
     id = press(ctx.zone, guid, unit)
-    run_steps(ctx.zone, guid, @pos, 1, 6)
+    run_steps(ctx.zone, guid, @pos, 1, 3)
     Instance.player_state(ctx.zone, guid, @move)
-    run_steps(ctx.zone, guid, @pos, 7, 10)
+    {x, y, z} = @pos
+
+    for n <- 1..6 do
+      Process.sleep(@tick)
+      move(ctx.zone, guid, {x + 3 * @step, y, z + n * 2 * @step})
+    end
+
     packets = finish(300)
 
     assert count(packets, :server_spell_interrupted1, id) == 1
@@ -158,7 +165,8 @@ defmodule BezgelorWorld.Spell.CarriedInWaterTest do
   end
 
   test "d) carried out of the use range (past 6 m from the unit): cancelled", ctx do
-    # Stands 1.5 m from the panel and drifts away: past 6 m at 1.4 s, past 1 m of drift at 1.6 s.
+    # Stands 1.5 m from the panel and drifts away, 1.4 m a step: past 6 m at 0.8 s, before the
+    # grace of 1 s ends.
     start = {elem(@pos, 0) + 1.5, elem(@pos, 1), elem(@pos, 2)}
     guid = enter_player(ctx.zone, 105, position: start, health: 100_000)
     unit = panel(ctx.world_id, @pos)
@@ -167,7 +175,7 @@ defmodule BezgelorWorld.Spell.CarriedInWaterTest do
     flush_sent()
 
     id = press(ctx.zone, guid, unit)
-    run_steps(ctx.zone, guid, start, 1, 10)
+    run_steps(ctx.zone, guid, start, 1, 10, 2 * @step)
     packets = finish(300)
 
     assert count(packets, :server_spell_interrupted1, id) == 1
