@@ -3091,8 +3091,8 @@
       ],
       "special_cases": [
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@per_caster_groups",
-         "ids": [697, 707], "issue": "#2936",
-         "reason": "Stack groups kept per caster: Fatal Wounds (707, WildStar Logs show four Stalkers' copies ticking together), the Spores of Stormtalon's Lair (697, the logs show 3 for each caster) and Bolster (2410, whose cast prerequisite limits only its own caster)."},
+         "ids": [697], "issue": "#2936",
+         "reason": "Stack groups kept per caster: the Spores of Stormtalon's Lair (697, the logs show 3 for each caster) and Bolster (2410, whose cast prerequisite limits only its own caster)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@separate_tick_groups",
          "ids": [697, 1445, 1775, 2088, 2180, 2430], "issue": "#1471",
          "reason": "Stack groups of damage over time whose casts each keep their own ticks: WildStar Logs for 697, 1445, 2088 and 2430, the tooltips for 1775 and 2180. Static Paroxysm (72358, group 1980) keeps one series in the same logs, so a cap and a tick alone do not decide it."},

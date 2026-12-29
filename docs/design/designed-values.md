@@ -1562,6 +1562,12 @@ Within each area the most gameplay-relevant entries come first.
   client or NF source names them. Where: `spell/auras.ex` `rule/1`,
   `add_application/3`, `size_only?/1`. Status: designed; derived (the Scale casts,
   from the client code).
+- **Personal marks in type 1 groups with cap 1** (derived, 2026-12-29). Keep one per caster when a timed
+  primary-target personal damage bonus (151, direction 1, school codes 6–8) accompanies a death proc
+  (14, trigger 0, target 9), or a timed primary-target periodic proxy casts damage alone. The former matches only
+  Analyze Weakness (60738, 60741–60748): another Stalker cannot use the bonus or receive its reset.
+  The latter preserves Fatal Wounds (40935 and Levian Bay 77959). The group table alone does not
+  distinguish these from shared debuffs. The client's display of simultaneous marks needs verification.
 - **Fatal Wounds is kept per caster and ticks as it lands** (2026-12-21). Its periodic proxy 40935
   (Stalker AMP 798) is in group 707 (cap 1, type 1), which the stack-type reading above would share across
   casters. Retail keeps one copy per Stalker: in a WildStar Logs raid report (Bonedoctor Muburu kill, four

@@ -107,10 +107,25 @@ defmodule BezgelorWorld.Spell.AurasTest do
     end
 
     test "a shared (type 1) debuff from another caster replaces the first" do
-      {auras, _} = add(%{}, aura(@analyze_debuff, id: 1, cast: 1))
-      {auras, events} = add(auras, aura(@analyze_debuff, id: 2, cast: 7, caster: @other))
+      # Devastator Probes, group 744.
+      {auras, _} = add(%{}, aura(52_310, id: 1, cast: 1))
+      {auras, events} = add(auras, aura(52_310, id: 2, cast: 7, caster: @other))
       assert Map.keys(auras) == [2]
       assert [{:removed, _, :replaced}, {:added, _}] = events
+    end
+
+    test "each Stalker keeps one Analyze Weakness mark across ranks and refreshes" do
+      for spell <- [@analyze_debuff | Enum.to_list(60_741..60_748)] do
+        {auras, _} = add(%{}, aura(spell, id: 1, cast: 1))
+        {auras, events} = add(auras, aura(spell, id: 2, cast: 1, caster: @other), 500)
+        assert [{:added, _}] = events
+        assert auras[1].expires_at == 10_000
+
+        {auras, events} = add(auras, aura(@analyze_debuff, id: 3, cast: 2), 800)
+        assert [{:removed, %{effect_unique_id: 1}, :replaced}, {:added, _}] = events
+        assert auras[2].expires_at == 10_500
+        assert auras[3].expires_at == 10_800
+      end
     end
 
     test "a per-caster (type 0) buff from two casters stays twice" do

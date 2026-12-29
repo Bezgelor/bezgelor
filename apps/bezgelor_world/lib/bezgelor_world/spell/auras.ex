@@ -37,8 +37,7 @@ defmodule BezgelorWorld.Spell.Auras do
       first). When every application outranks it, the new one is refused.
 
   The stackTypeEnum meanings are designed (no client or NexusForever source
-  names them): type 1 is what debuffs from different players use (Analyze
-  Weakness' debuff, Mending Probes' HoT, Medic Power Charge cap 2), type 0
+  names them): type 1 is what debuffs from different players use (Mending Probes' HoT, Medic Power Charge cap 2), type 0
   what self buffs use (Volatile Injection, Phantasmal Armor, Stagger). See
   docs/design/designed-values.md "Spells: auras and effects".
   """
@@ -66,12 +65,10 @@ defmodule BezgelorWorld.Spell.Auras do
   @default_group 2
   # Ranked Bolster's type-60 cast prerequisite limits only this caster's stacks.
   @bolster_stack_group 2_410
-  # Type-1 groups that retail keeps per caster. Fatal Wounds (Stalker AMP 798, proxy 40935, group 707):
-  # in a WildStar Logs raid report with four Stalkers, their copies tick on the boss in the same second.
   # Tier 8 Fissure (group 1363, its proxy 60111 alone): like Bolster's, its type-60 condition counts this caster's stacks.
   # The Spores of Stormtalon's Lair (group 697, cap 3, 40509 alone): in the logs each caster's own stay at 3 and a target
   # with four casters takes 9 to 11 ticks in 2 s.
-  @per_caster_groups [@bolster_stack_group, 697, 707, 1_363]
+  @per_caster_groups [@bolster_stack_group, 697, 1_363]
   # A spell kept per caster in a type-1 group whose other spells are not. Annihilation's Tier 8 mark 77045 (group
   # 1267, cap 1, with the wave spells' counter 60067): its condition, prerequisite 40089, asks for the Medic's own
   # mark, so two Medics' overlapping fields must not take each other's off with every pulse.
@@ -392,8 +389,8 @@ defmodule BezgelorWorld.Spell.Auras do
       a.cast_key != aura.cast_key and
         Map.get(a, :placed, false) == Map.get(aura, :placed, false) and
         if rule.grouped do
-          rule(a.spell4_id).group == rule.group and
-            (rule.shared or a.caster_guid == aura.caster_guid)
+          (rule.shared or a.caster_guid == aura.caster_guid) and
+            Store.get_spell4_aura(a.spell4_id).spell4StackGroupId == rule.group
         else
           a.spell4_id == aura.spell4_id and a.caster_guid == aura.caster_guid
         end
@@ -422,8 +419,34 @@ defmodule BezgelorWorld.Spell.Auras do
       priority: Map.get(row, :stackPriority, 100),
       grouped: group != @default_group and type not in @ungrouped_types,
       shared:
-        type in [1, 3] and group not in @per_caster_groups and spell4_id not in @per_caster_spells
+        type in [1, 3] and group not in @per_caster_groups and spell4_id not in @per_caster_spells and
+          not (type == 1 and cap == 1 and personal_mark?(spell4_id))
     }
+  end
+
+  # Timed marks on the primary target: a personal damage bonus with a death proc (Analyze Weakness),
+  # or a periodic proxy for damage alone (Fatal Wounds, including its Levian Bay version). Check the
+  # whole spell: the proc can land before the bonus and must compete for the same caster's slot.
+  defp personal_mark?(spell4_id) do
+    rows = Store.get_spell4_effects(spell4_id)
+
+    case rows do
+      [%{effectType: 26, targetFlags: 2, durationTime: ms, tickTime: tick, dataBits01: child}]
+      when ms > 0 and tick > 0 ->
+        match?([%{effectType: 8}], Store.get_spell4_effects(child))
+
+      _ ->
+        Enum.any?(rows, fn row ->
+          match?(%{effectType: 14, dataBits03: 9}, row) and Map.get(row, :dataBits00, 0) == 0
+        end) and
+          Enum.any?(rows, fn
+            %{effectType: 151, targetFlags: 2, durationTime: ms, dataBits00: code, dataBits01: 1} ->
+              ms > 0 and code in 6..8
+
+            _ ->
+              false
+          end)
+    end
   end
 
   @doc """
