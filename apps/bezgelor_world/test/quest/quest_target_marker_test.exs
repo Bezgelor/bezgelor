@@ -32,6 +32,11 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
   @accepted 1
   @achieved 2
 
+  # A step that is done only after a later one, and that later one: "The Sunken Temple" (6794) powers its generator when
+  # the circuit is whole (`BezgelorWorld.Quest.TempleCircuit`). A log with the generator done and the circuit open is one
+  # from before the circuit was counted, which the server mends as it reads it.
+  @done_after %{11_491 => 11_509}
+
   defp init_flags(log) do
     [%{flags: flags}] = QuestLog.init_packet(log).active
     flags
@@ -109,13 +114,21 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
 
   # Every earlier objective done (a sequential one waits for them), this one at zero: set it
   # to its maximum as any progress path does, then read the update and a fresh init. The steps that
-  # stand for this one (The Emissary's three agents) stay at zero too: one of them done, so is this one.
+  # stand for this one (The Emissary's three agents) stay at zero too: one of them done, so is this one. A step that is
+  # done only after a later one (`@done_after`) stays at zero while that one is open, and is done with it.
   defp check(info, o, i) do
     alternatives = ObjectiveRules.alternatives(o.id)
 
+    earlier = info.objectives |> Enum.take(i) |> Enum.reject(&(@done_after[&1.id] == o.id))
+    done = MapSet.new(Enum.flat_map(earlier, &[&1.id, @done_after[&1.id]]))
+
     progress =
-      for {other, j} <- Enum.with_index(info.objectives),
-          do: if(j < i and other.id not in alternatives, do: Info.max_progress(other), else: 0)
+      for other <- info.objectives,
+          do:
+            if(other.id in done and other.id != o.id and other.id not in alternatives,
+              do: Info.max_progress(other),
+              else: 0
+            )
 
     log = QuestLog.new([%{id: info.id, state: @accepted, flags: 0, objectives: progress}])
 

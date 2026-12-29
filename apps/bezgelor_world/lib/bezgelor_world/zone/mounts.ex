@@ -114,9 +114,12 @@ defmodule BezgelorWorld.Zone.Mounts do
   # Set 217 is the bar of the two Corpse Rider hoverbikes (`BezgelorWorld.Zone.RunOver`): Turbocharge 30761, tagged Q5535, and a
   # GameCommand, the exit. Recordings of 5535 and 5722 show both buttons.
   @vehicle_slot 0
+  # Rage Logic's three speeders (world 1627, objective 781): sets 311, 398 and 399 are alike but for the
+  # third button, Spell4 43281 "w1627 - Rocket Barrage", 43766 "W1627 - Speeder - Electromagnetic Pulse" and
+  # 43699 "W1627 - Speeder - Rail Gun", which are the weapons the Creature2 rows are named for.
   # Hycrest's Securitybot ("Clearance", public event 429) 48438: sets 440 and 1572 are alike, and the only ones with
   # Spell4 46792 "Security Clearance - PE429 Merciful 4", the scan (which of the two: guess).
-  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 54_444 => 469, 52_717 => 469, 24_340 => 217, 46_129 => 217}
+  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 54_444 => 469, 52_717 => 469, 32_249 => 311, 43_809 => 398, 43_810 => 399, 24_340 => 217, 46_129 => 217}
 
   # Vehicles whose pilot idle creatures leave alone until the ride ends. The Securitybot's own spell does it:
   # "Piloting Security Bot" 49814, an AggroImmune (77) row until removed. The projectionbots have no such spell: a

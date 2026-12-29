@@ -1605,39 +1605,32 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   @doc """
   ClientPathExplorerProgressReport: the player says it reached node `index` of
-  `mission` (explorer areas, vistas, scout caches; cartography): checked
-  against where it is.
+  `mission` (explorer areas, vistas, scout caches): checked against where it
+  is. The client reports no other type (0x56fc9c and 0x57017e look for 3, 15
+  and 27), so another mission's report does nothing.
   """
   def progress_report(state, guid, mission, index, effect) do
     with %{} = info <- state.player_info[guid],
          %Entity{position: pos} <- state.entities[guid],
          {row, progress} <-
            Enum.find(
-             PlayerPaths.open_missions(
-               info,
-               Explorer.node_types() ++ [Explorer.explore_zone_type()]
-             ),
+             PlayerPaths.open_missions(info, Explorer.node_types()),
              fn {r, _} -> r.id == mission end
            ) do
-      cond do
-        row.pathMissionTypeEnum == Explorer.explore_zone_type() ->
-          effect.(state, {:path_mission, guid, mission, :complete})
+      if index in Explorer.reached(row, progress, pos) do
+        state = forget_nodes(state, guid)
+        effect.(state, {:path_mission, guid, mission, {:bit, index}})
+      else
+        Logger.warning(
+          "[Path] #{guid} reported node #{index} of mission #{mission} away from it; refused"
+        )
 
-        index in Explorer.reached(row, progress, pos) ->
-          state = forget_nodes(state, guid)
-          effect.(state, {:path_mission, guid, mission, {:bit, index}})
-
-        true ->
-          Logger.warning(
-            "[Path] #{guid} reported node #{index} of mission #{mission} away from it; refused"
-          )
-
-          state
+        state
       end
     else
       _ ->
         Logger.warning(
-          "[Path] #{guid} reported mission #{mission}, which it doesn't have open; refused"
+          "[Path] #{guid} reported mission #{mission}, which it doesn't have open or which has no nodes; refused"
         )
 
         state

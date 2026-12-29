@@ -58,11 +58,10 @@ def triggered(name, spell, by, basis, target='target', **extra):
 
 def tuning(extra=''):
     return {'normal': {
-        'damage_scale': 0.4, 'provenance': 'guess',
-        'basis': ('Kraggar is the same creature class (Raid Prime, tier 6, level 50) and the encounter simulator tuned him at 0.4 for a '
-                  'group of about 20 (docs/community/test-reports/kraggar-sim-2026-10-12.md: killed in 6:32 with 6 deaths); '
-                  'the official 2015 post says world bosses are balanced for 20. Health is the client formula\'s, untouched. '
-                  'Not simulated for this boss' + extra)}}
+        'damage_scale': 1.0, 'provenance': 'derived',
+        'basis': ('Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar\'s encounter-simulator tuning, a stopgap '
+                  'for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says world bosses '
+                  'are balanced for 20 (#278). Health is the client formula\'s, untouched' + extra)}}
 
 
 def lifecycle(slug, default=False, plates=None, countdown_ms=120000):
