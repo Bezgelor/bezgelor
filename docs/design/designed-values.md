@@ -2817,6 +2817,12 @@ Within each area the most gameplay-relevant entries come first.
   `spell/prerequisite.ex` `@checked_under_spell_by_other`, `spell/auras.ex`
   `@per_caster_spells`. Status: derived (the client tables and tooltip 514800);
   the mark per Medic is designed, with no recording of two Medics.
+- **Empowering Probes buffs the Medic and up to 19 other players in the same group**
+  (#2283). All nine tooltips say "party members" (text 363752 and tiers); Spell4AoeTargetConstraints
+  765 gives 19 places and the Proxy row (93341 at base) names the caster separately. Use the
+  zone's group check before choosing the nearest eligible allies, as for Transfusion. This
+  includes raid members and excludes pets and NPCs. Status: derived; counting the whole raid
+  is inferred from the limit. Where: `spell/caster.ex`, `spell/unit.ex` `party_member?/3`.
 - **Transfusion's one place goes to a hurt party member round the Medic, and
   its cost is a loss of health, not a hit** (2026-12-24, GitHub #2911). The
   area spell the AMP's tick casts (77769) places no telegraph and its

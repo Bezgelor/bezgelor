@@ -94,11 +94,11 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
     actions
   end
 
-  defp run(spell4_id, caster, units, target) do
+  defp run(spell4_id, caster, units, target, extra \\ %{}) do
     request = %{spell4_id: spell4_id, client_cast_id: 7, target_id: target || caster.guid}
     {state, actions} = Caster.cast(Caster.new(), request, caster, 1_000)
     cast_id = hd(for {:schedule, _, id} <- actions, do: id)
-    Caster.execute(state, cast_id, caster, 1_000, world([caster | units]))
+    Caster.execute(state, cast_id, caster, 1_000, Map.merge(world([caster | units]), extra))
   end
 
   # Cast `spell4_id` and run every execution it schedules (a channel's pulses), up to 5: all their actions.
@@ -123,8 +123,8 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
 
   # The units that auras of `aura_spell4_id` land on when the casts the execution of `spell4_id`
   # proxied run (Mending Probes: its HoT, cast at the medic and at each unit it took).
-  defp auras_of_proxied(spell4_id, aura_spell4_id, caster, units) do
-    {state, actions} = run(spell4_id, caster, units, nil)
+  defp auras_of_proxied(spell4_id, aura_spell4_id, caster, units, extra \\ %{}) do
+    {state, actions} = run(spell4_id, caster, units, nil, extra)
 
     for({:schedule, ms, id} <- actions, do: {ms, id})
     |> Enum.flat_map(fn {ms, id} ->
@@ -132,6 +132,18 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
       for {:apply_aura, guid, %{spell4_id: ^aura_spell4_id}} <- actions, do: guid
     end)
     |> Enum.uniq()
+  end
+
+  test "Empowering Probes buffs the Medic and party members, skipping a mining bot and an ungrouped player" do
+    medic = player(0x2000_0001, 4, @pos)
+    member = player(0x2000_0002, 4, at(4.0))
+    stranger = player(0x2000_0003, 4, at(2.0))
+    bot = %{creature(0x4000_0001, at(1.0), 219) | creature_id: 53_180}
+    units = [bot, stranger, member]
+    group = %{same_group?: fn a, b -> a == medic.guid and b == member.guid end}
+
+    assert Enum.sort(auras_of_proxied(41_533, 41_534, medic, units, group)) == [medic.guid, member.guid]
+    assert auras_of_proxied(41_533, 41_534, medic, units) == [medic.guid]
   end
 
   describe "the data" do
