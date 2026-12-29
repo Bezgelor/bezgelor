@@ -10694,8 +10694,8 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{} = info <- Map.get(state.player_info, guid),
          %Entity{} = entity <- Map.get(state.entities, guid) do
       cond do
-        # The end of a mode 2 hold: nothing holds this death.
-        Map.get(info, :death_due, false) ->
+        # A forced death must bypass even an active hold, before any save spends its cooldown.
+        Map.get(info, :death_due, false) or Map.get(info, :stuck_death, false) ->
           {state, 0}
 
         # While a mode 2 death is pending, only its callback may finish it.

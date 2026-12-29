@@ -75,6 +75,25 @@ defmodule BezgelorWorld.Spell.LastStandZoneTest do
     assert {:ok, %{dead?: true}} = Instance.death_admin(zone, guid, :status)
   end
 
+  for spell <- [52_577, 53_455] do
+    test "unstuck #{spell} kills without triggering Last Stand", %{zone: zone, guid: guid} do
+      allocate(zone, guid)
+
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: unquote(spell),
+        tier: 1,
+        target_id: 0,
+        client_cast_id: 1
+      })
+
+      assert_receive {:sent, @stalker_id, :server_resurrection_show, _}, 20_000
+      assert {:ok, %{dead?: true}} = Instance.death_admin(zone, guid, :status)
+      log = death_save_log(guid)
+      refute_received {:sent, @stalker_id, :server_combat_log, ^log}
+      refute aura(zone, guid, @marker)
+    end
+  end
+
   test "Last Stand saves again after the marker expires", %{zone: zone, guid: guid} do
     allocate(zone, guid)
     lethal_hit(zone, guid)

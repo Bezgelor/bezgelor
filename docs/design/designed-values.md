@@ -17721,7 +17721,9 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   is: dead, in combat, in a battleground, in an instance while anyone in it fights; a hit during the cast
   cancels it and spends no cooldown.** The client's own conditions for these spells (Spell4Conditions 19:
   piloting, a vehicle, a taxi) do not block combat; the refusal is the owner's decision (2026-12-01) so
-  that it cannot dodge a kill. Where: `zone/unstuck_hooks.ex`, `zone/death_hooks.ex`, `stuck.ex`,
+  that it cannot dodge a kill. Both versions bypass DelayDeath before any save fires or spends its
+  cooldown: the player needs a way out even with a death save equipped (designed, #3760).
+  Where: `zone/unstuck_hooks.ex`, `zone/death_hooks.ex`, `stuck.ex`,
   `recall.ex`, `spell/caster.ex`. Status: client data; fight rule and persistence designed.
 - **Binding at a terminal counts as using it for quests** (2026-12-01, report 255): the client sends only the bind
   message, so a successful bind gives activation credit; a refused bind gives none. A player bound at that
