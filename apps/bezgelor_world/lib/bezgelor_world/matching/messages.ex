@@ -37,6 +37,15 @@ defmodule BezgelorWorld.Matching.Messages do
   def result(code, status \\ @not_in_queue), do: %W.ServerMatchingQueueResultAnnounce{result: code, status: status}
 
   @doc """
+  A chat line for who is refused an adventure made for one side (`Data.side/1`), with the adventure that opens to them
+  next (`Data.next_map/2`), if one is given. The wording is ours.
+  """
+  def one_side_only(name, side, next) do
+    rest = if next, do: " Your next adventure, #{next.name}, opens at level #{next.min_level}.", else: ""
+    W.Chat.ServerChat.system("#{name} is for #{side} characters only.#{rest}")
+  end
+
+  @doc """
   ServerMatchingQueueStatus: `queued` are the match types the player has a
   request in, `joined` the match type of the match it is in, `ready` the
   match type being role-checked or proposed.

@@ -24211,6 +24211,15 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   admits every member's level, normal or veteran as asked.** NF puts every map
   of the type in, which fails its own level check. Where: `Data.random_pool/3`.
   Status: NF deviation.
+- **An adventure made for one side is open to that side alone** (2026-12-28). MatchingGameMap.prerequisiteId asks for
+  an Exile in The Hycrest Insurrection (prerequisite 19) and for a Dominion character in Riot in the Void (18), and the
+  client's description of the two says "Exile Only" and "Dominion Only". A
+  request that names such a map is refused when one member is of the other side (DungeonPrerequisite); a random one
+  leaves the map out and is refused (NotEligibleForRandom) only when no other is left, as for a Dominion character of
+  level 15 to 24. Who asked is told in chat which side the map is for, and at random which adventure opens to them next
+  and at what level (War of the Wilds, 25). The prerequisites of the two holiday expeditions
+  are not checked. Where: `Data.side_met?/2`, `Matching.Core`, `Messages.one_side_only/3`. Status: reference (the sides),
+  designed (leaving the map out, the two answers, the chat line).
 - **A proposal's silent members are treated as declined when it expires**
   (NF leaves them queued and the same proposal re-forms forever). Where:
   `Core.tick/2`. Status: NF deviation.

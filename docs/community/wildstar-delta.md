@@ -36,7 +36,7 @@ Of the **33,423** pieces of generated data on this page, **6,841** (20.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,007 | 47.9% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,575 | 31.6% |
 
-Besides the data, 3,566 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 874 of them are guesses or still to be tuned.
+Besides the data, 3,568 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 874 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -152,18 +152,18 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,156 | 1,083 | 42 | 1.3% | 66 / 531 |
+| [Combat and classes](#combat-and-classes) | 2,156 | 1,083 | 42 | 1.3% | 66 / 532 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 327 | 516 | 335 | 28.4% | 87 / 467 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 1,580 | 3,223 | 1,542 | 24.3% | 66 / 350 |
-| [Instances and bosses](#instances-and-bosses) | 2,144 | 10,583 | 6,925 | 35.2% | 54 / 289 |
+| [Instances and bosses](#instances-and-bosses) | 2,144 | 10,583 | 6,925 | 35.2% | 54 / 290 |
 | [PvP](#pvp) | 3 | 28 | 31 | 50.0% | 24 / 67 |
 | [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 31 / 237 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 23 / 121 |
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 150 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,218 |
-| **All** | 6,841 | 16,007 | 10,575 | 31.6% | 874 / 3,566 |
+| **All** | 6,841 | 16,007 | 10,575 | 31.6% | 874 / 3,568 |
 
 ## Combat and classes
 
@@ -218,7 +218,7 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-531 entries in the [designed-values register](../design/designed-values.md): 66 guess or to tune, 274 designed with a stated basis, 16 deviations from NexusForever, 175 taken from the client.
+532 entries in the [designed-values register](../design/designed-values.md): 66 guess or to tune, 275 designed with a stated basis, 16 deviations from NexusForever, 175 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -232,7 +232,7 @@ The guesses, from `creature_pre_fight_look.json`:
 | Movement: search squares | 5 | 1 | 4 | 0 | 0 |
 | Movement: sprint and dash | 16 | 3 | 11 | 0 | 2 |
 | Movement: the clock of a relayed player | 3 | 1 | 2 | 0 | 0 |
-| Spells: auras and effects | 250 | 24 | 120 | 2 | 104 |
+| Spells: auras and effects | 251 | 24 | 121 | 2 | 104 |
 
 The guesses and the values still to tune:
 
@@ -6947,7 +6947,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 
 ### Instances and bosses: chosen in code
 
-289 entries in the [designed-values register](../design/designed-values.md): 54 guess or to tune, 188 designed with a stated basis, 13 deviations from NexusForever, 34 taken from the client.
+290 entries in the [designed-values register](../design/designed-values.md): 54 guess or to tune, 188 designed with a stated basis, 13 deviations from NexusForever, 35 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -6955,7 +6955,7 @@ Bosses that stand in the open world for a group to fight. 771 records in 2 files
 | Encounter simulator | 27 | 1 | 26 | 0 | 0 |
 | Instanced maps (F4) and world entry (F7) | 33 | 2 | 19 | 4 | 8 |
 | Instances, dungeons and raids | 35 | 15 | 13 | 0 | 7 |
-| Matching (group finder) and expeditions | 71 | 16 | 42 | 4 | 9 |
+| Matching (group finder) and expeditions | 72 | 16 | 42 | 4 | 10 |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | 45 | 2 | 41 | 0 | 2 |
 | Zone scripting (F3) and encounters | 55 | 11 | 36 | 5 | 3 |
 
