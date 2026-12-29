@@ -1569,6 +1569,13 @@
      "reason": "A Fence Control Panel of Leave No Man Behind (4799) counts the four captives of its pen; the number is read off a recording of the quest."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "kept_when_used?(20_427)",
+     "ids": [20427],
+     "issue": "#3996",
+     "reason": "The Snowshadow Energy Cages of Freedom at Snowshadow (5315) stay in view once hacked, as the recording of the quest shows; the client draws each open by its bit of the step."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/flank_tanks.ex",
      "match": "@call_steps",
      "ids": [14042, 14043, 14573, 14574],

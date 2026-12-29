@@ -92,7 +92,7 @@ catch-all entry), places its units at that direction's first location instead (B
 
 A unit a rule places where no player can use it is stood by hand, after all the rules, on the spot
 the client data and the capture give (CORRECTED_PLACES, each with its reason and reports). One that belongs on a prop of
-the map is bound to it (ACTIVE_PROPS), so the client draws it in place of that prop.
+the map is bound to it (ACTIVE_PROPS, or a correction's own `prop`), so the client draws it in place of that prop.
 The quest units in SCRIPT_SPAWNED, which a map script spawns, are written to `unplaced` with that script as the reason.
 
 An activation objective needs its `count` in distinct live units (a used unit
@@ -586,9 +586,18 @@ CORRECTED_PLACES = {
     # player stood 1 m from the captured one). Jabbithole's users saw the cage at three places: the captured one's and
     # these two, each with an Exile Prisoner beside it at (5900, -146). Each stands on the origin of the cage prop the
     # client's map has there, as the captured one does to the millimetre; the sightings, stored without fractions, are
-    # within 1 m of them. Provenance reference.
-    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, 'reference'),
-    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, 'reference'),
+    # within 1 m of them. Provenance reference. Each is bound to that prop and turned as the captured one is: unbound, it
+    # stood inside the prop, and the client refused its hack ("Your target must be within line of sight", #3996).
+    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, -3.141593, 'reference',
+                                              {'prop': 970431}),
+    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, -3.141593, 'reference',
+                                              {'prop': 970432}),
+    # The prisoners in those two (OWN_POINTS): the client's points for them, WorldLocation2 15161 and 15162, are 5.7 and
+    # 2.1 m from the cages the map has now, that of the captured prisoner (15160) 0.4 m from him.
+    (51, 20426, 5315): ([(5899.946, -951.6928, -144.2052), (5950.851, -949.9298, -175.1962)],
+                        "in the cage nearest to that point, standing in it as the captured prisoner stands in his; in a "
+                        "recording of the quest a freed prisoner speaks for each of the three cages "
+                        "(https://www.youtube.com/watch?v=cEjp957jYxA, 14:49, 15:06 and 15:28; #3996)", -1.500186),
     # "Striking at the Snake" (5111): WorldLocation2 14910, where the direction of objective 7334 leads, is inside the edge of
     # the bunker's landing pad (PRP_LandingPad_Imperium_001, 1.6 to 2.6 m over the floor there in the client's collision mesh).
     (51, 19903, 5111): ((6366.57, -891.058, -96.052),
@@ -1339,6 +1348,9 @@ OWN_POINTS = [
     (9614, 63334, 'activate', 3018, 46687),   # at her camp fire
     (9614, 63334, 'activate', 3018, 46707),
     (9614, 63334, 'activate', 3018, 46708),   # among the dead Highland Grabbers
+    # "Freedom at Snowshadow" (5315; GitHub #3996): the prisoners in the two cages the capture has not (CORRECTED_PLACES).
+    (5315, 20426, 'display', 1365, 15161),
+    (5315, 20426, 'display', 1365, 15162),
 ]
 # Quest units the capture has none of, each a prop of the client's map where the Jabbithole archive saw the unit:
 # objective -> (quest, creature, area id, how the archive is cited, places). A place is (the prop's position, facing, prop
@@ -4261,6 +4273,7 @@ def main():
         A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
         element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
         a list of rotations, one for each position of a list.
+        {'prop': id} at the end binds the unit to that prop of the map, as ACTIVE_PROPS does by name.
         A correction may end with its provenance ('reference' for a retail sighting; derived otherwise), and may name the
         WorldZone it moves the unit to as {'area': id}, the entity type to create it as {'type': n}, and the StandState it
         rests in as {'stand_state': n} (1 sits). {'stand_in': False} lets a guessed kill target attack on sight.
@@ -4269,6 +4282,7 @@ def main():
             sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
         for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
             how = [x for x in extra if isinstance(x, str)]
+            prop = next((x['prop'] for x in extra if isinstance(x, dict) and 'prop' in x), None)
             area = next((x['area'] for x in extra if isinstance(x, dict) and 'area' in x), None)
             kind = next((x['type'] for x in extra if isinstance(x, dict) and 'type' in x), None)
             stand = next((x['stand_state'] for x in extra if isinstance(x, dict) and 'stand_state' in x), None)
@@ -4288,6 +4302,8 @@ def main():
                 to_world, pos = t if len(t) == 2 else (world, t)
                 e['world_id'] = to_world
                 e['position'] = [round(v, 4) for v in pos]
+                if prop is not None:
+                    e.update(active_prop_id=prop, keep_height=True)
                 if area:
                     e['area_id'] = area
                 if kind is not None:

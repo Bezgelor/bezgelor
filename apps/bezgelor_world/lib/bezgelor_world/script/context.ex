@@ -645,6 +645,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       target: Map.get(ai, :target_guid),
       # (the residence's plot whose plug it came with; nil for all others)
       plot: get_in(Map.get(c, :spawn_def) || %{}, [:housing, :plot]),
+      # (its QuestChecklistIdx: the bit a checklist objective counts it by)
+      checklist_idx: Map.get(Map.get(c, :spawn_def) || %{}, :quest_checklist_idx),
       # (that plot's world socket, by which the client knows whose residence the unit is in; nil for all others)
       socket_id: Map.get(Map.get(c, :spawn_def) || %{}, :socket_id),
       # (the player whose pet it is; nil for all others)

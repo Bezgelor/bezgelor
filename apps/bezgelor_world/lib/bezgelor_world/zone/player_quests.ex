@@ -3077,6 +3077,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   the recording of that quest; a lit one can be used again and does not count (`Quest.TempleCircuit.counts?/4`).
   """
   @spec kept_when_used?(non_neg_integer()) :: boolean()
+  # The Snowshadow Energy Cages of "Freedom at Snowshadow" (5315): in the recording of the quest a hacked cage stays, its
+  # field out (its first Creature2 animation priority reads its bit). Without the unit the client drew the map's own, shut.
+  def kept_when_used?(20_427), do: true
+
   # The four test animals of "Some Testing Required" (5057): in the recording of the quest they stay before Vikmos once
   # fed, the two that died too, until the hand-in.
   def kept_when_used?(creature_id) when creature_id in [20_478, 20_479, 20_480, 20_481], do: true
