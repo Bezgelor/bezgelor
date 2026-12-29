@@ -107,9 +107,12 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # edge, and a crate stands at the landing's edge south of the ramp.
   @bay_parasites [0, 1, 2]
   @bay_floors [
-    # the dock, the walkway, the heads of the north and the south flight
-    {{-55.0, -20.0}, {124.0, 152.0}, -497.25},
-    {{-72.0, -55.0}, {107.0, 171.0}, -497.25},
+    # the dock and the way from there, its gate (6 m wide), the walkway, the heads of the north and the south flight
+    {{-5.0, 10.0}, {103.5, 146.0}, -497.25},
+    {{-53.0, -5.0}, {136.0, 144.0}, -497.25},
+    {{-42.0, -22.0}, {127.0, 136.0}, -497.25},
+    {{-57.0, -53.0}, {136.0, 142.0}, -497.25},
+    {{-72.0, -57.0}, {107.0, 171.0}, -497.25},
     {{-87.0, -72.0}, {108.0, 117.5}, -497.25},
     {{-87.0, -72.0}, {160.0, 169.0}, -497.25},
     # the north flight, past the prop, and the south flight; the floor at their feet
@@ -122,7 +125,19 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
     {{-135.0, -115.5}, {100.0, 178.0}, -510.25},
     {{-115.5, -112.0}, {127.0, 146.0}, -510.12},
     {{-112.0, -102.0}, {127.0, 146.0}, {:x, -510.12, -512.88}},
-    {{-102.0, -52.0}, {124.0, 156.0}, -512.88}
+    {{-102.0, -76.0}, {124.0, 156.0}, -512.88},
+    # through the bay's door (6 m wide) into the hall and the corridor behind it, down that to the Medical Bay's door
+    # (as wide) and in: the dock lies over the corridor, so without these a player there would count as on the dock
+    {{-76.0, -70.0}, {136.0, 142.0}, -512.88},
+    {{-70.0, -62.0}, {133.5, 145.0}, -512.88},
+    {{-62.0, -57.0}, {137.0, 143.0}, {:x, -512.88, -514.15}},
+    {{-57.0, -46.0}, {137.0, 143.0}, -514.15},
+    {{-46.0, -37.0}, {137.0, 143.0}, {:x, -514.15, -515.45}},
+    {{-37.0, -27.0}, {118.0, 143.0}, -515.45},
+    {{-43.0, -27.0}, {92.0, 118.0}, {:z, -522.6, -515.45}},
+    {{-43.0, -27.0}, {90.0, 92.0}, -522.6},
+    {{-37.0, -31.0}, {84.0, 90.0}, -522.65},
+    {{-46.0, -14.0}, {44.0, 84.0}, -522.65}
   ]
   # The landing is up to 55 m from the walkway's ends, past the 40 m at which a creature gives up (designed).
   @bay_leash 60.0
