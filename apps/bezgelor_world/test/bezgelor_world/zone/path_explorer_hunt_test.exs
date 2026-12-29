@@ -184,6 +184,8 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     _ = collect_packets_for(500)
     refute solved?(id, 2)
 
+    # Leona is half a kilometre away: nobody uses a unit their client is not shown.
+    beside(zone, guid, @leona_at)
     start_hunt(zone, guid)
     Instance.player_moved(zone, guid, at, nil)
     dig_from_client(zone, guid, 80, 2, dig.id)
@@ -290,6 +292,10 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
       |> Enum.flat_map(fn {world, missions} ->
         zone =
           start_zone(world_id: world, instance_id: 850_000 + System.unique_integer([:positive]))
+
+        # `start_zone/1` gives a test's first zone the database, and this test starts several: a kill reads the bags.
+        [{pid, _}] = Registry.lookup(BezgelorWorld.ZoneRegistry, zone)
+        Ecto.Adapters.SQL.Sandbox.allow(BezgelorDb.Repo, self(), pid)
 
         for {m, n} <- Enum.with_index(missions),
             unsolved = play(zone, m, id + 100_000 + n),
