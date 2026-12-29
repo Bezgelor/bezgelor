@@ -23738,7 +23738,9 @@ rules**; everything below is ours.
   offers a button that fires `ShowInventory` (the character's bags, `InventoryBag.lua`), and
   the client's store-change notice (text 757539) says purchases go straight to the
   character's inventory while multi-claim items stay in the account inventory. The full-bags
-  fallback (account inventory, not mail) is ours. Where: `Rewards.DailyLogin.claim/1`.
+  fallback (account inventory, not mail) is ours. When a reward can't be stored, the claim
+  gives nothing and every day stays waiting (GenericFail), also our choice. Where:
+  `Rewards.DailyLogin.claim/1`.
   Status: designed on client evidence; retail behaviour not confirmed by a capture.
 - **The lockbox key status is always Disabled (5).** Status: designed.
 - **`ServerDailyLoginUpdate` field order**: total, streak, rewards available,

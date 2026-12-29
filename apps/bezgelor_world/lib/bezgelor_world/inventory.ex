@@ -212,7 +212,7 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
-  @doc "Serialize vendor exchanges with loot planning for one character on this world node."
+  @doc "Serialize vendor exchanges and `exchange/2` with loot planning for one character on this world node."
   @spec with_write_lock(integer(), (-> result)) :: result when result: var
   def with_write_lock(character_id, fun) do
     # Loot runs on the zone process. A short sale must not put the whole zone
@@ -227,6 +227,23 @@ defmodule BezgelorWorld.Inventory do
       :aborted ->
         Process.sleep(1)
         with_write_lock(character_id, fun)
+    end
+  end
+
+  @doc """
+  Run `fun`, a change that locks the character's row and writes the bags, in a database transaction
+  that takes turns with loot: `{:ok, result}` or `{:error, reason}`.
+
+  The queued writes come first, as they need that row, and new loot waits until `fun` has ended.
+  `fun` writes the bags with `commit(model, emit: false, flush_pending: false)`.
+  """
+  @spec exchange(integer(), (-> term())) :: {:ok, term()} | {:error, term()}
+  def exchange(character_id, fun) do
+    # Once before the turn: the zone, when it has loot to give, waits as long as the turn takes.
+    with :ok <- WriteBehind.flush(character_id) do
+      with_write_lock(character_id, fn ->
+        with :ok <- WriteBehind.flush(character_id), do: BezgelorDb.Repo.transaction(fun)
+      end)
     end
   end
 
