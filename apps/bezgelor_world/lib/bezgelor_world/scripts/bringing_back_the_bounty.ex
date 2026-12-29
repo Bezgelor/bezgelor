@@ -100,7 +100,7 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
 
   @impl true
   def on_load(_ctx),
-    do: {[{:timer, :tick, @tick_ms}], %{ways: Enum.flat_map(@quests, &way/1), runs: %{}, n: 0}}
+    do: {[{:timer, :tick, @tick_ms}], %{ways: Enum.flat_map(@quests, &way/1), runs: %{}, n: 0, met: MapSet.new()}}
 
   # -- the player's side ----------------------------------------------------------------------------------------------
 
@@ -264,8 +264,10 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
   defp step(:bot, run, _ctx), do: {[], run}
   defp step(:leave, _run, _ctx), do: {[], :over}
 
-  # One that comes again is there for the step alone.
-  defp again(%{again?: true}, bot), do: [{:set_flags, {:spawned, bot}, %{no_loot: true, no_experience: true}}]
+  # One that comes again is there for the step alone; it fights as the first did.
+  defp again(%{again?: true}, bot),
+    do: [{:set_flags, {:spawned, bot}, %{no_loot: true, no_experience: true, own_abilities: true}}]
+
   defp again(_run, _bot), do: []
 
   # Off to the next stop.
@@ -344,7 +346,7 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
          %{run | stage: :kneels, bot: :dead}}
 
       run.bot == :here and standing(run, ctx) == [] ->
-        {[timer(run, :bot, @bot_again_ms)], run |> Map.put(:again?, true) |> Map.put(:bot, :called)}
+        {[timer(run, :bot, @bot_again_ms)], %{run | again?: true, bot: :called}}
 
       true ->
         spring(note_distance(run, ctx), ctx)
@@ -386,7 +388,8 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
 
   # The player's quest has a step to do with Vlogg, they have none, and they are where he is: he is there.
   defp start(s, ctx, guid) do
-    with %{alive?: true, arriving?: false, position: position} <- Context.player(ctx, guid),
+    with %{alive?: true, arriving?: false, position: position, character_id: character_id} <-
+           Context.player(ctx, guid),
          %{} = way <-
            Enum.find(
              s.ways,
@@ -404,6 +407,10 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
         # :runs, :kneels, :fights (at the Destroyerbot's stop, until it is dead) and :delivered
         stage: if(stop == 0, do: :runs, else: if(bot == :dead, do: :kneels, else: :fights)),
         bot: bot,
+        # (a player's guid changes with the world, the character's id does not)
+        character_id: character_id,
+        # their Destroyerbot has fallen once already, in this run or in one before
+        again?: MapSet.member?(s.met, {character_id, way.quest}),
         traps: 0,
         sprung: [],
         far_since: nil
@@ -518,7 +525,14 @@ defmodule BezgelorWorld.Scripts.BringingBackTheBounty do
 
   # -- small ones -----------------------------------------------------------------------------------------------------
 
-  defp put_run(s, run), do: %{s | runs: Map.put(s.runs, run.key, run)}
+  defp put_run(s, run) do
+    s = %{s | runs: Map.put(s.runs, run.key, run)}
+
+    if run.again? or run.bot == :dead,
+      do: %{s | met: MapSet.put(s.met, {run.character_id, run.way.quest})},
+      else: s
+  end
+
   defp tag(run, unit), do: {unit, run.key, run.n}
   defp vlogg(run), do: {:spawned, tag(run, :vlogg)}
   defp timer(run, what, ms), do: {:timer, {what, run.key, run.n}, ms}

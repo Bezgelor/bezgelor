@@ -12,7 +12,9 @@ defmodule BezgelorWorld.Quest.BringingBackTheBountyTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorCore.EntityId
   alias BezgelorData.Store
+  alias BezgelorWorld.Group.Manager
   alias BezgelorWorld.Quest.MemoryStore
 
   @farside 1421
@@ -226,8 +228,32 @@ defmodule BezgelorWorld.Quest.BringingBackTheBountyTest do
       assert eventually(fn -> boss(zone, p) end, 20_000)
       assert boss(zone, p).entity.guid != boss.entity.guid
       # The one that comes again is there for the step alone.
-      assert eventually(fn -> match?(%{script_flags: %{no_loot: true, no_experience: true}}, boss(zone, p)) end, 2_000)
+      alone? = &match?(%{script_flags: %{no_loot: true, no_experience: true, own_abilities: true}}, &1)
+      assert eventually(fn -> alone?.(boss(zone, p)) end, 2_000)
       assert objectives(p) == [1, 0, 0]
+
+      # The same for who leaves the zone and comes back.
+      Instance.remove_entity(zone, p.guid)
+      assert eventually(fn -> creatures(zone, @boss) == [] end, 3_000)
+      p = join(zone, @dominion, [1, 0, 0], stop(@dominion, 7), p.id)
+      assert eventually(fn -> boss(zone, p) end, 10_000)
+      assert eventually(fn -> alone?.(boss(zone, p)) end, 2_000)
+    end
+
+    test "in a group of two finds their own Destroyerbot gone once a member has killed one" do
+      zone = zone()
+      [a, b] = for _ <- 1..2, do: join(zone, @exile, [1, 0, 0], stop(@exile, 7))
+      group([a.id, b.id])
+      assert eventually(fn -> length(creatures(zone, @boss)) == 2 end, 8_000)
+      kill(zone, a, boss(zone, a))
+
+      for p <- [a, b] do
+        assert eventually(fn -> objectives(p) == [1, 1, 0] end, 5_000), inspect(objectives(p))
+        assert kneels_at(zone, p, 7, 3_000)
+      end
+
+      assert eventually(fn -> creatures(zone, @boss) == [] end, 3_000)
+      assert script_errors(zone) == []
     end
 
     test "with the Destroyerbot dead has Vlogg run to Spigo" do
@@ -268,8 +294,8 @@ defmodule BezgelorWorld.Quest.BringingBackTheBountyTest do
   end
 
   # A player with the quest at `progress`, one who has done the quest before it (`:offered`), or one without (nil).
-  defp join(zone, way, progress, at \\ nil) do
-    id = 77_000 + System.unique_integer([:positive])
+  defp join(zone, way, progress, at \\ nil, id \\ nil) do
+    id = id || 77_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
@@ -295,6 +321,38 @@ defmodule BezgelorWorld.Quest.BringingBackTheBountyTest do
       )
 
     %{id: id, guid: guid, quest: way.quest, way: way}
+  end
+
+  defp group([leader | _] = ids) do
+    for id <- ids do
+      Manager.player_online(id, %{
+        name: "Bounty#{id}",
+        faction: @exile.faction,
+        race: @exile.race,
+        class: 1,
+        sex: 0,
+        level: 50,
+        path: 0,
+        guid: EntityId.player(id),
+        connection: self(),
+        world_id: @farside,
+        world_zone_id: 0,
+        instance_id: 1,
+        position: stop(@exile, 7),
+        health: 600,
+        health_max: 600
+      })
+    end
+
+    Manager.form_group(ids, leader)
+    Manager.sync()
+    assert Enum.sort(Manager.members(leader)) == Enum.sort(ids)
+
+    on_exit(fn ->
+      for id <- ids, do: Manager.player_offline(id)
+      Manager.request(:leave, [leader, Manager.group_id(leader) || 0, true])
+      Manager.sync()
+    end)
   end
 
   defp objectives(p), do: get_in(MemoryStore.dump(p.id), [:quests, p.quest, :objectives])
