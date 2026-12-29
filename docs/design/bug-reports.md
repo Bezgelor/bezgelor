@@ -323,7 +323,8 @@ A player can take back a report they no longer need: `/c bug withdraw <n>`, *Del
 * **After an undo** the next sync mirrors the bead again. A decision made while the report was withdrawn is mailed
   then, once, as any other.
 * **The bead stays as it is**, and so does a GitHub issue made from it: the problem may be real although its
-  reporter took the report back. Whoever works on it sees the status on the staff page.
+  reporter took the report back. Whoever works on it sees the status on the staff page, and
+  `BugReports.count_by_quest/1` counts it with the others.
 * **It still counts** toward the hourly limit, so filing and withdrawing in turn does not get around it.
 * Two presses at once are one: the change is a single `UPDATE` with the open statuses in its condition, and a second
   withdrawal answers as the first and changes nothing. Both directions emit `bug.status_changed`.

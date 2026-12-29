@@ -92,6 +92,11 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLiveTest do
 
     {:ok, view, _} = live(conn, ~p"/admin/bug-reports/#{kept.id}")
     refute has_element?(view, "#withdrawn")
+
+    # Nothing in the server sets the status without a date; the page opens even so.
+    {:ok, _} = BugReports.update(kept, %{status: "withdrawn"})
+    {:ok, view, _} = live(conn, ~p"/admin/bug-reports/#{kept.id}")
+    refute has_element?(view, "#withdrawn")
   end
 
   test "opening a report shows the captured context and writes an audit entry", %{conn: conn, admin: admin} do
