@@ -2050,6 +2050,21 @@ Within each area the most gameplay-relevant entries come first.
   area from their telegraphs, and tooltip 361255, whose duration is the spell's);
   designed (the first tick at once, that Beacon and Wound run out rather than go at
   once on leaving, and what ends the fields).
+- **A press of a "self" ability names its caster as the primary target** (GitHub #2288).
+  The client sends the selected unit with every press. An ability whose target mechanic is
+  Spell4TargetMechanics targetType 0 and which has a row for the primary target alone
+  (targetFlags 0x2 without 0x1, the visual rows 17 aside) gives that row to the player who
+  presses it. The Proxy rows of Field Probes (Spell4Base 25595) and Nullifier (47675) cast
+  their fields so: with a foe selected beyond 14 or 15 m and the margins of
+  `Sight.reaches/4`, or no unit, they had no target and laid no field, and with an ally
+  selected the aura of Nullifier's field was put on the ally. Of all abilities a slot can
+  hold (classes with innates and AMPs, paths, mounts, pets, teleports) the rule changes only
+  these two and three summons, whose board or pet is the presser's: 44974, 77256 and the toy
+  kite 87413. The other "self" abilities give their primary target nothing. A quest's ability
+  key, an item and a unit's activate spell keep the unit they name; whether the client's rule
+  is the same for them is not known. Where: `spell/caster.ex` `self_press?/1`. Tests:
+  `spell/self_press_test.exs`. Status: derived (the tables, and the press telegraph of both,
+  drawn ahead of the Medic).
 - **The Medic's Fusion Probe flies, and detonates once (Spell4Base 63021, every
   rank)** (2026-12-25, GitHub #2911): the launch sets the probe (creature 75688)
   where the Medic stands; it flies 30 m forward in 4 s and heals up to its
