@@ -1209,14 +1209,23 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         []
 
       id ->
-        satchel = if SupplySatchel.material_id(item_id), do: SupplySatchel.load(id), else: %{}
+        # (under the lock of a vendor's exchange, as `Loot.to_satchel/4`)
+        stored =
+          if SupplySatchel.material_id(item_id) do
+            BezgelorWorld.Inventory.with_write_lock(id, fn ->
+              satchel = SupplySatchel.load(id)
+              {satchel2, added, rest} = SupplySatchel.add(satchel, item_id, count)
+              {added, rest, SupplySatchel.save(id, satchel, satchel2, write_behind: true)}
+            end)
+          else
+            {0, count, []}
+          end
 
-        case SupplySatchel.add(satchel, item_id, count) do
-          {_, 0, _} ->
+        case stored do
+          {0, _, _} ->
             give_item(info, item_id, count)
 
-          {satchel2, added, rest} ->
-            packets = SupplySatchel.save(id, satchel, satchel2, write_behind: true)
+          {added, rest, packets} ->
             EconomyEvents.items(id, [{item_id, added}], :path_reward)
             if rest > 0, do: packets ++ give_item(info, item_id, rest), else: packets
         end
