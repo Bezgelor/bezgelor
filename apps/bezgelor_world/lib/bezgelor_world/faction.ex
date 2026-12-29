@@ -306,8 +306,9 @@ defmodule BezgelorWorld.Faction do
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
   public event's kill objective (KillTargetGroup, KillClusterTargetGroup, or a unit of the event our
   definition of it credits for one), or
-  that a Soldier holdout or a quest's sends at the player (its waves and bosses). Not a Friendly
-  To All unit a quest has the player free from an object before the kill (Firewalker
+  that a Soldier holdout or a quest's sends at the player (its waves and bosses), or a wave of an expedition
+  (`BezgelorData.Instances.wave_attackers/0`: Exact Change 3.0 of Space Madness's lab, 46483, and 3.1, 69204, on veteran).
+  Not a Friendly To All unit a quest has the player free from an object before the kill (Firewalker
   Jarrok in his cage, 3166): `Quest.Foes` turns it when that step opens.
   """
   @spec kill_target?(integer() | nil) :: boolean()
@@ -327,6 +328,7 @@ defmodule BezgelorWorld.Faction do
           |> MapSet.union(event_kill_units())
           |> MapSet.union(BezgelorData.Paths.holdout_attackers())
           |> MapSet.union(BezgelorData.QuestHoldouts.attackers())
+          |> MapSet.union(BezgelorData.Instances.wave_attackers())
           |> MapSet.union(BezgelorData.Paths.soldier_kill_targets())
 
         if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :kill_targets}, set)
