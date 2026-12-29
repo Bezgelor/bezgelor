@@ -743,6 +743,58 @@
    "provenance": "guess"
   },
   {
+   "world_id": 51,
+   "creature_id": 24667,
+   "entity_type": 10,
+   "position": [
+    3823.77,
+    -1065.226,
+    811.093
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "keep_height": true,
+   "area_id": 1283,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 5532,
+   "role": "scenery",
+   "basis": "The smoldering floor of the Squirg Cave after 'If You Can't Beat Them, Blow Them Up' (5532 Exile, 5719 Dominion). No capture has it. Creature2 24667 ('Q5532 - Squirg Queen Egg Destroyed Visual (Ground)') is shown by its own visibility prerequisite 8165 to who has done the munitions step, and its action set 574 ('Ground Smolder') is the VisualEffect 12747 it wears (BezgelorData.CreatureVisualEffects). A recording of the live game has the floor black and burning round the place of the bomb (https://www.youtube.com/watch?v=1xsZ9J9W2D0&t=761); that it stands on the step's marker (WorldLocation2 17938), where the bomb lay, is worked out from it.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 25487,
+   "entity_type": 10,
+   "position": [
+    3823.77,
+    -1056.0,
+    811.093
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "keep_height": true,
+   "area_id": 1283,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 5532,
+   "role": "scenery",
+   "basis": "The slime that runs from the Squirg queen's egg after 'If You Can't Beat Them, Blow Them Up' (5532 Exile, 5719 Dominion). No capture has it. Creature2 25487 ('Q5532 - Squirg Queen Egg Destroyed Visual (Ceiling)') is shown by its own visibility prerequisite 8165 to who has done the munitions step, and its action set 622 ('Slime') is the VisualEffect 13107 it wears (BezgelorData.CreatureVisualEffects), an ooze a few metres long. In recordings of the live game it runs from the lower end of the egg, over the bomb (https://www.youtube.com/watch?v=HIdwWEYKnos&t=3337), so it hangs over the step's marker (WorldLocation2 17938), inside the egg. The height, 3 m above the egg's tip, was found by comparing pictures of the client with the recording, to about 1.5 m.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 426,
    "creature_id": 36884,
    "entity_type": 0,

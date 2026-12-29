@@ -8286,8 +8286,8 @@ first; everything after them is ours and gives way to any recording of the event
   nearest unit in reach the player has not used.
   - Spell4 30716 "Plant Squirg Bomb" (5 s, tooltip "Plant the bomb in the Squirg Cave.", the icon of the munitions, no
     range) for "Place and detonate the munitions" (If You Can't Beat Them, Blow Them Up 5532 / 5719, 8274 / 8531, the
-    Bomb Marker 24343). Reach 15.4 m: the radius of the step's map marker (WorldLocation2 17938). No explosion is
-    shown.
+    Bomb Marker 24343). Reach 15.4 m: the radius of the step's map marker (WorldLocation2 17938). What
+    follows the cast is in "The munitions of the Squirg Cave blow up".
   - Spell4 41204 "Rally - Q7709" (2 s, 10 m, its area group 5170 holds both quests' soldiers) for "Encourage Dominion /
     Exile Soldiers" (Rallying the Troops 7709 / 8035, 14323 / 14528). Reach: its targetMaxRange, 10 m. A cast counts one
     soldier, where the client's row applies to every soldier in the area; a soldier stays in view and counts once.
@@ -13209,6 +13209,31 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     so that it goes with the visible one is ours.
   - *Saved quests (ours).* A quest saved before takes the visible step's count and bits for the hidden one when it is
     loaded, so a player who stands at the table goes on.
+- **The munitions of the Squirg Cave blow up** (2026-12-29; `Scripts.SquirgBomb`, `designed_scenery.json`,
+  `squirg_bomb_test.exs`). "Place and Detonate the Munitions" (If You Can't Beat Them, Blow Them Up 5532 / 5719,
+  Whitevale, 8274 / 8531). Before, the step was done as the 5 s cast ended, and nothing else was seen.
+  - *The scene (reference).* From three recordings of Exiles, read at 8 frames a second
+    (https://www.youtube.com/watch?v=1xsZ9J9W2D0&t=749, https://www.youtube.com/watch?v=HIdwWEYKnos&t=3320,
+    https://www.youtube.com/watch?v=a5wGoCJZEX8&t=1316): as the cast ends the target sign goes and a bomb fades in at its
+    place, a red circle grows round it, and it blows up 6 s after the cast. The tracker ticks 1.1 s after the blast in the
+    first and the third (the second hides it until 1.4 s after), and in the first the bomb has faded 1.5 s after it. The client
+    shows a counted step within 0.3 s, so it counts about 1 s after the blast, to a quarter of a second or so.
+  - *The bomb (reference).* Creature2 24424 "Squirg Bomb" and its spell 30878 "Q5532 - Squirg Bomb Explosion": a 6 s cast and a
+    circle of 15 m, red for everybody (Spell4Base `telegraphFlagsEnum` 1, TelegraphDamage 2389 `telegraphSubtypeEnum` 0).
+  - *Whom it hurts: nobody (guess).* The row has a knockback and damage of 33 times the maximum health (parameter type 7, value
+    33.0). The bomb's faction, 839, is friendly to both player factions (Faction2Relationship: towards 165, level 10), and the
+    spell's target mechanic (row 7, flags 9) is one for allies, so it is not aimed at the Squirg: two of the recordings show a Huge
+    Hatcher at the circle's edge (15.8 m from the marker, hit radius 4.32) alive after the blast, which the rows alone would kill.
+    Whether it killed a player who stayed in the circle is open: in all three the player runs out of it. So the cast plays its
+    circle and its explosion and none of its rows (`visual_only`).
+  - *What burns afterwards.* Creature2 24667 and 25487, "Squirg Queen Egg Destroyed Visual (Ground)" and "(Ceiling)", are
+    shown by their own visibility prerequisite 8165 to who has done the step, after the hand-in too, and wear the effects of
+    their action sets 574 (12747 "Ground Smolder") and 622 (13107 "Slime"), all reference. The recordings have the floor black
+    and burning round the place of the bomb, still 25 s after the blast, and slime running from the blackened egg. Where they
+    stand is derived: the floor on the step's marker, and the slime straight over it, inside the lower end of the egg (3 m above
+    its tip, found by comparing the client with the recordings, to about 1.5 m).
+  - *Ours (designed).* The bomb and its circle are seen by everybody near. Two players can each plant one; the sign goes only
+    for who planted. Who leaves the game before the blast finds the step open and plants again; who dies has done it.
 - **An activation checklist with no marker stands where its QuestDirection
   leads** (2026-10-21, bez-wla): an activation objective that needs more units
   than exist (a used unit counts once until it respawns) and has no map marker
