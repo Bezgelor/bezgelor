@@ -9123,6 +9123,13 @@ first; everything after them is ours and gives way to any recording of the event
   that the spell has the effect). Those of 42715 and 36403 use the unit the spell is cast at
   (targetFlags 2), as those of 36312 and 41170 do: pressed with none of the step's units targeted, these
   four are cast at the nearest in reach (`at_step_unit/3`): designed.
+- **The "Big Mama" Blaster: "I Shall Call Her..." (2026-12-28, #4060).** Spell4 41085 is on the tracker for step 14232 of 7668
+  (Dominion), 41925 for 14583 of 8058 (Exile), Southern Grimvault. The spells, their damage and their cone of 15 m are the client's.
+  - `The step's button is the blaster` — the client names 41085 in the first step and nothing in the second, whose spell is
+    41925 by its name — `Quest.Abilities`, `@blasters` — derived
+  - `It fires in Southern Grimvault (WorldZone 2067) and the areas inside it only; elsewhere the cast is refused` — both quests'
+    worldZoneId, and every map marker of the step lies in it; the area is the map file's at the player's place —
+    `Quest.Abilities.fires_in?/2` — designed
 - **The Covert-A-Tron: "Bug Sweep" and "Spy Hunter" (2026-12-27, #3742, #3741).** Spell4 28343 is the quest ability of 5074 (steps
   7272, 7491, 7492) and 5075 (7306), Exile, Whitevale. Before, a device counted without it, and again after a
   minute, and the saboteurs stood in the town for everybody. Sources: the client's tables, and three recordings
@@ -9318,7 +9325,7 @@ first; everything after them is ours and gives way to any recording of the event
 
   These steps keep their kills, because the tool cannot be had for certain or is not for a living unit: Burn the
   Brides 7411 and objective 12664 of 6966 (the tool is for a corpse), 9287 and 9840 (they scan the dead), 7668 and
-  8058 (Big Mama only does damage), 6514, 6534, 9648 and 9649 (their Cryoflash works
+  8058 (Big Mama only does damage; its button is on the step's line since GitHub #4060), 6514, 6534, 9648 and 9649 (their Cryoflash works
   in zone 871 only, where the step has no marker), 6947 (its serum is marked post-launch and the text says to kill),
   9178, 9184, 5993 and 5924's 8932 (the text names no tool), 5393, 9758 and 9759 (the button is on another unit's
   bar), 4670, 5390, 5489, 5535, 6161, 6170, 6493, 6502 and 7184 (a vehicle, turret or gun, done by killing), 9267,
