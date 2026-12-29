@@ -9641,7 +9641,7 @@ first; everything after them is ours and gives way to any recording of the event
   - The birds in the camp: a Trained Ravenok (33660) for each of the first three returned, then Fluffy (33552), Coco (33550) and,
     after Goldy, the Goldy of the camp (33549), as in both recordings. Their gates are Prerequisites 12414 to 12418 and 12299,
     which no client table names: derived (`prerequisite_id` in `designed_scenery.json`). Runt, with whom the race of #3262 starts,
-    is not there.
+    has the same gate as that Goldy ("Ravenok Racer").
   - How to throw is told once a stay, as the player first comes within the step's circle on the shore (110 m round WorldLocation2
     25805). One recording has it on the first way to the shore and not on the later four, the other on the second way, the first
     having passed the circle by: derived.

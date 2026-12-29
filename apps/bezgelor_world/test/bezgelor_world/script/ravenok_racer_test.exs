@@ -285,6 +285,9 @@ defmodule BezgelorWorld.Script.RavenokRacerTest do
     zone: zone,
     guid: guid
   } do
+    # (the zone's own birds of those kinds are there for quest 6597 only: not for this player)
+    placed = MapSet.new(Map.keys(state(zone).zone_creatures.creatures))
+
     run(
       zone,
       for(
@@ -297,6 +300,7 @@ defmodule BezgelorWorld.Script.RavenokRacerTest do
       for {unit, c} <- state(zone).zone_creatures.creatures,
           c.entity.creature_id in @rivals,
           get_in(c, [:spawn_def, :only_for]) == nil,
+          not MapSet.member?(placed, unit),
           do: unit
     end
 
