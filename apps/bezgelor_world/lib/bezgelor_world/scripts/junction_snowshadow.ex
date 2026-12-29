@@ -106,16 +106,15 @@ defmodule BezgelorWorld.Scripts.JunctionSnowshadow do
       chopper ->
         flight = home(ctx, guid)
 
-        # Dead at its end: no flight, and nothing kept, so that the step is opened again for them.
-        states =
-          if flight != [] or Context.riding(ctx, guid) == @chopper_out,
-            do: Map.put(state(ctx), guid, :out),
-            else: Map.delete(state(ctx), guid)
+        # Dead at its end: no flight and nothing kept, and the step is open again for them.
+        flown? = flight != [] or Context.riding(ctx, guid) == @chopper_out
+        states = if flown?, do: Map.put(state(ctx), guid, :out), else: Map.delete(state(ctx), guid)
+        again = if flown?, do: [], else: [{:reset_objective, guid, @escape, @ride}]
 
         {[
            {:cancel_timer, {:hide, guid}},
            {:cancel_timer, {:home, guid}},
-           {:show_to, guid, chopper} | flight
+           {:show_to, guid, chopper} | again ++ flight
          ], states}
     end
   end

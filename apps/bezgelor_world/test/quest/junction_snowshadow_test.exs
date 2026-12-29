@@ -323,6 +323,8 @@ defmodule BezgelorWorld.Quest.JunctionSnowshadowTest do
       assert eventually(fn -> script_state(zone, "JunctionSnowshadow") == %{} end, 2_000)
       refute_received {:connection_message, {:vehicle_route, _}}
 
+      # Open at once, for one who is raised where they lie and stays in the subzone.
+      assert eventually(fn -> objectives(id, @escape) == [1, 1, 0, 0, 0] end, 2_000)
       :ok = Instance.update_entity(zone, guid, &%{&1 | health: 100_000})
       Instance.zone_entered(zone, guid, 138)
       assert eventually(fn -> objectives(id, @escape) == [1, 1, 0, 0, 0] end, 2_000)

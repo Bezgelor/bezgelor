@@ -89,7 +89,10 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
           use_pad(state, guid, info, fired, cast)
 
         true ->
-          Logger.info("[Teleporter] #{player_name(info, guid)} steps onto #{fired.id} (#{fired.name}), which is off for them")
+          # (Only for a pad the client draws switched off: the Water Temple's shut door is asked again at every step.)
+          if Map.get(fired, :closed_by),
+            do: Logger.info("[Teleporter] #{player_name(info, guid)} steps onto #{fired.id} (#{fired.name}), which is off for them")
+
           state
       end
     else

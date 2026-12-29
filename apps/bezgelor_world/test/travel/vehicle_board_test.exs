@@ -54,6 +54,7 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
   # Kurg 34531, the yes to a question, has on_to_sylvan_glade_test.exs).
   @routed [
     20_169,
+    20_221,
     27_086,
     30_875,
     31_734,
