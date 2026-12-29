@@ -2200,19 +2200,28 @@
           "next_experiment": ""
         },
         "dataBits06": {
-          "name": "dataBits06",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "height",
+          "meaning": "How high the move goes, in metres (a float), at the top of its flight. Read for the kinds 4 and 12 on a creature, with the time in dataBits03; the other kinds are not read.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 3",
               "note": "1914 of 4645 rows non-zero, 88 distinct values, 1913 look like floats; top values: 1073741824 (2.0) x449, 1084227584 (5.0) x225, 1077936128 (3.0) x161, 1065353216 (1.0) x158, 1092616192 (10.0) x138"
+            },
+            {
+              "kind": "client-table",
+              "source": "Spell4 descriptions that name an apex: 71728, 71882, 71907, 71911, 72163, 73004, 75653, 76988 (kind 4), 82554, 82606, 82607, 82711, 82854, 88619 (kind 11)",
+              "note": "All 14 hold the height they name (\"Generic Knockup - 2m - 12mApex\" 12, \"HA15 - Hoverboard Jump - 50 Apex\" 50). A 15th, 71922, is named \"2m - 3mApex\" and holds 7"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.SupportEffects"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/tremor_knock_up_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },

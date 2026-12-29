@@ -531,6 +531,36 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @spec rooted?(map(), integer()) :: boolean()
   def rooted?(c, now), do: under?(cc_states(c, now), @cc_root)
 
+  @doc """
+  Is the creature in the air, thrown up an arc (`Creatures.forced_move/5`, Tremor)? It swings and casts, but does not
+  chase, follow its owner or run home. A move its script gives it is not held back.
+  """
+  @spec airborne?(map(), integer()) :: boolean()
+  def airborne?(c, now), do: (Map.get(c, :airborne_until) || now) > now
+
+  # Its crowd control, with a Root while it is in the air.
+  defp held_states(c, now) do
+    states = cc_states(c, now)
+    if airborne?(c, now), do: MapSet.union(states, MapSet.new(@cc_root)), else: states
+  end
+
+  # Down again: the keys of its flight, which the client would hold it by, give way to a plain stand. One that a script
+  # has set moving since is left to that move.
+  defp landed(c, now) do
+    if Map.has_key?(c, :airborne_until) and not airborne?(c, now) do
+      if Map.get(c, :move) == nil,
+        do:
+          send_commands(c, [
+            %{type: :set_velocity_defaults}
+            | CreatureMovement.stop_commands(c.entity.position, ServerEntityCreate.rest_mode(c, c.entity.position))
+          ])
+
+      Map.delete(c, :airborne_until)
+    else
+      c
+    end
+  end
+
   @doc "The crowd-control states a creature is under now."
   @spec cc_states(map(), integer()) :: MapSet.t(non_neg_integer())
   def cc_states(c, now) do
@@ -675,6 +705,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def tick(c, players, now, pack \\ @alone)
 
   def tick(%{ai: %{state: :combat}} = c, players, now, pack) do
+    c = landed(c, now)
+
     {c, casts} =
       if under?(cc_states(c, now), @cc_incapacitate),
         do: c |> stop_held(now) |> freeze_facing(players, now) |> held_tick(players, now),
@@ -684,7 +716,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   def tick(%{ai: %{state: :evade}} = c, players, now, _pack),
-    do: {c |> evade(now) |> sync_threat_list(players) |> sync_hostility(), []}
+    do: {c |> evade_tick(now) |> sync_threat_list(players) |> sync_hostility(), []}
   def tick(c, _players, _now, _pack), do: {c, []}
 
   @doc "The player this creature cast an ability of a kit at in its tick at `now`, or nil."
@@ -1033,7 +1065,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         profile = %{profile | range: attack_range(c, profile)}
         # A script's `attack_range` caps the swings' reach (Gromka, PR 891).
         profile = %{profile | range: capped_range(c, profile)}
-        cc = cc_states(c, now)
+        cc = held_states(c, now)
         reach = standoff(c, profile, cc, flags, now) + bodies(profile, target)
 
         {c, velocity} = track_target(c, target_guid, target.position, now)
@@ -1376,9 +1408,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @spec pet_tick(map(), {float(), float(), float()}, map() | nil, integer(), {{float(), float(), float()}, number()} | nil) ::
           {map(), [cast()]}
   def pet_tick(c, owner_position, target, now, catch_up \\ nil) do
+    c = landed(c, now)
     position = current_position(c, now)
     profile = profile(c)
-    cc = cc_states(c, now)
+    cc = held_states(c, now)
 
     cond do
       under?(cc, @cc_incapacitate) ->
@@ -1418,7 +1451,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             |> attack(target.guid, profile, now)
         end
 
-      caught_behind?(catch_up, position, owner_position) ->
+      not airborne?(c, now) and caught_behind?(catch_up, position, owner_position) ->
         {teleport(c, owner_position), []}
 
       distance(position, owner_position) > @pet_follow_distance and not under?(cc, @cc_root) ->
@@ -2122,12 +2155,27 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # -- evade ------------------------------------------------------------------------
 
   defp start_evade(c, position, now) do
-    c = c |> end_fight() |> Map.update!(:ai, &AI.start_evade/1)
+    c |> end_fight() |> Map.update!(:ai, &AI.start_evade/1) |> run_home(position, now)
+  end
+
+  defp run_home(c, position, now) do
     home = Map.get(c, :leash_position) || c.spawn_position
 
-    if distance(position, home) < 0.5,
-      do: arrive(c, home),
-      else: move(c, position, home, base_run_speed(c, profile(c)), now)
+    cond do
+      # (in the air: it comes down first, `evade_tick/2`)
+      airborne?(c, now) -> c
+      distance(position, home) < 0.5 -> arrive(c, home)
+      true -> move(c, position, home, base_run_speed(c, profile(c)), now)
+    end
+  end
+
+  # One thrown up as its fight ended waits until it is down, and goes home from there.
+  defp evade_tick(c, now) do
+    cond do
+      airborne?(c, now) -> c
+      Map.has_key?(c, :airborne_until) -> c |> landed(now) |> then(&run_home(&1, &1.entity.position, now))
+      true -> evade(c, now)
+    end
   end
 
   @doc """

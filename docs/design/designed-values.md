@@ -979,6 +979,18 @@ Within each area the most gameplay-relevant entries come first.
   caster. Basis: the tables (the named spells'
   names and rows) and the client function above; who casts the move in retail is not in the data. Where:
   `Spell.AuraEffects` `cc_move/6`. Status: designed, not checked in a client.
+- **A creature pushed away goes up the arc its row holds** (2026-12-29, issue 3720: Tremor did not knock its foe up).
+  A ForcedMove of kind 4 or 12 on a creature flies `dataBits06` metres high over `dataBits03` ms when it holds both
+  (Tremor's 79649: 0.1 m away, 2 m up, 500 ms); with no height the creature slides, as before. Basis: nine of the
+  client's own spells with a kind 4 row name the height, and eight hold what they name ("Generic Knockup - 2m - 12mApex"
+  12, "Generic Knocback - 40m - 20mApex" 20); 71922 is named "2m - 3mApex" and holds 7, with a distance of 5, so its name
+  is the one that is off. 993 of the 1,988 rows of these kinds hold both and are not for the caster alone, most of them
+  creatures' spells. Ours: the flight is a parabola sent as position keys (`Teleport.flight_commands/3`, as for a jump
+  pad); a creature in the air swings and casts, but does not chase, follow its owner (a pet) or run home from a fight
+  that ended until it is down, while a move its script gives it is not held back; its place is the landing point from
+  the start; the spin of `dataBits08` is not drawn. Where: `Spell.SupportEffects` `throw_arc/4`,
+  `Zone.Creatures.forced_move/5`, `Zone.CreatureCombat` `airborne?/2`. Status: derived (height and time), designed (the
+  rest), not checked in a client.
 - **Regenerative Pulse casts its cooldown window from Tier 4 and its Spell Power at Tier 8** (2026-12-23, issue 2911).
   Text 506197 says the cooldown is only triggered by a second cast within the duration of row 204584, 5 s. That row
   belongs to Spell4 78082, which also sets shared cooldown 217 to 0. Spell4 83946 casts 78082 while the caster is not

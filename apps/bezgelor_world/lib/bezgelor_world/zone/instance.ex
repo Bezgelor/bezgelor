@@ -5636,6 +5636,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:consume_absorb, _, _}), do: true
   defp state_action?({:absorb_hit, _, _, _}), do: true
   defp state_action?({:forced_move, _, _}), do: true
+  defp state_action?({:forced_move, _, _, _}), do: true
   defp state_action?({:thrown, _, _, _}), do: true
   defp state_action?({:teleport_unit, _, _}), do: true
   defp state_action?({:swap_positions, _, _}), do: true
@@ -6322,6 +6323,12 @@ defmodule BezgelorWorld.Zone.Instance do
     if Mounts.rented?(get_in(state.player_info, [target, :mount])),
       do: state,
       else: state |> forced_move(target, position) |> BezgelorWorld.Zone.OreWurms.surfaced(target)
+  end
+
+  # A creature thrown up an arc (`Spell.SupportEffects`: Tremor's knock-up).
+  defp apply_state_action(state, _guid, {:forced_move, target, position, arc}) do
+    %{state | zone_creatures: Creatures.forced_move(state.zone_creatures, target, position, now(), arc: arc)}
+    |> BezgelorWorld.Zone.OreWurms.surfaced(target)
   end
 
   # A move the player's own client flies (`Spell.SupportEffects.thrown/2`): its landing costs nothing.
@@ -8043,6 +8050,9 @@ defmodule BezgelorWorld.Zone.Instance do
       # A ForcedMove row that moves the creature itself (Pounce, a charge, a blink to its
       # target: Spell.SupportEffects), as a player's cast does.
       {:forced_move, _, _} = action, state ->
+        apply_state_action(state, guid, action)
+
+      {:forced_move, _, _, _} = action, state ->
         apply_state_action(state, guid, action)
 
       # A trampoline's launch: the thrown player's landing costs nothing.

@@ -2630,7 +2630,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   A knockback or pull (ForcedMove) moves a living creature to `position`: it
   stops any movement and its viewers see it placed there (ServerEntityCommand
   SetPosition, blended). `blend: false` (a Teleport) places it there at once:
-  a blended SetPosition is drawn as the unit sliding across. A creature a script stands in place for a
+  a blended SetPosition is drawn as the unit sliding across. `arc: %{ms: ms, height: metres}`
+  throws it there up an arc (`Teleport.flight_commands/3`), and it starts no move of its own until
+  it has landed (`CreatureCombat.airborne?/2`). A creature a script stands in place for a
   cast (`stand_until`, the cast's `stand_ms:`) is not moved until then: Grond's Thrash holds a
   ForcedMove kind 9 on its caster, read elsewhere as a lunge to the target, which in retail he did not make
   (GitHub #2518).
@@ -2648,20 +2650,30 @@ defmodule BezgelorWorld.Zone.Creatures do
       %{ai: %{state: state}} = c when state != :dead ->
         c = CreatureCombat.held(c, now)
 
+        arc = Keyword.get(opts, :arc)
+
         commands =
-          if Keyword.get(opts, :blend, true),
-            do:
-              CreatureMovement.stop_commands(
+          cond do
+            arc != nil ->
+              BezgelorProtocol.Teleport.flight_commands(
+                c.entity.position,
                 position,
-                ServerEntityCreate.rest_mode(c, position)
-              ),
-            else: [
-              %{type: :set_state_default},
-              %{type: :set_move_defaults, blend: false},
-              %{type: :set_position, position: position, blend: false}
-            ]
+                Map.put(arc, :clock, BezgelorCore.EntityClock.now())
+              )
+
+            Keyword.get(opts, :blend, true) ->
+              CreatureMovement.stop_commands(position, ServerEntityCreate.rest_mode(c, position))
+
+            true ->
+              [
+                %{type: :set_state_default},
+                %{type: :set_move_defaults, blend: false},
+                %{type: :set_position, position: position, blend: false}
+              ]
+          end
 
         broadcast_entity_commands(guid, commands)
+        c = if arc, do: Map.put(c, :airborne_until, now + arc.ms), else: Map.delete(c, :airborne_until)
         put(cs, %{c | entity: %{c.entity | position: position}})
 
       _ ->

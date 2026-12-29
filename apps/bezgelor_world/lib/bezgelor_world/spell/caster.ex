@@ -86,6 +86,7 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:absorb_hit, guid, amount, source}` - a player's absorb is about to take `amount` of a hit
       of `source` (sent just before its `:consume_absorb`; the absorb's procs, `Spell.Procs`)
     * `{:forced_move, guid, position}` - move a unit (Gate's blink)
+    * `{:forced_move, guid, position, %{ms: ms, height: metres}}` - throw a creature there up an arc (Tremor)
     * `{:thrown, guid, delay_ms, ms}` - after the delay a player's client flies a move of the cast for so long (its
       landing costs nothing)
     * `{:teleport_unit, guid, position}` - a Teleport moves a creature within its zone
@@ -539,6 +540,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:consume_absorb, non_neg_integer(), non_neg_integer() | [pos_integer()]}
           | {:absorb_hit, non_neg_integer(), pos_integer(), source()}
           | {:forced_move, non_neg_integer(), tuple()}
+          | {:forced_move, non_neg_integer(), tuple(), %{ms: pos_integer(), height: float()}}
           | {:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}
           | {:teleport_unit, non_neg_integer(), tuple()}
           | {:swap_positions, non_neg_integer(), non_neg_integer()}
