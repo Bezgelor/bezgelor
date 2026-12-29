@@ -229,7 +229,7 @@ defmodule BezgelorWorld.VendorTest do
     # Goods priced in credits, in Elder Gems (Merchant Gigax) and in Glory (Supplier Krystof).
     for {vendor, item_id, currency} <- [
           {@mazzu, @item, 1},
-          {55_030, 44_481, 3},
+          {55_030, 44_138, 3},
           {70_005, 83_761, 7}
         ] do
       {:ok, shop} = Vendor.open(vendor, 77)
