@@ -3743,6 +3743,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   # creature far from every player sleeps, `Zone.CreatureActivity`; `patrol_opts/4`, `respawned_ai/1`) and seen from afar
   # (`far_view`).
   defp mark_flight(%{creature_id: id} = spawn_def) when id in @round_flights, do: Map.put(spawn_def, :far_view, true)
+
+  # The two Exile mortars of Crimson Isle (25683, 25685, `Scripts.CrimsonIsleSentryLights`) shell lights up to 223 m away: a
+  # client without the unit of the gun would be shown no shell and no blast.
+  @far_guns [25_683, 25_685]
+  @far_gun_range 250.0
+  defp mark_flight(%{creature_id: id} = spawn_def) when id in @far_guns, do: Map.put(spawn_def, :far_view, @far_gun_range)
   defp mark_flight(spawn_def), do: spawn_def
 
   # The facing a spawn was captured with (NexusForever creature.Rotation: yaw,
