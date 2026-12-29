@@ -79282,6 +79282,18 @@
    "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (26654) within 5 m of where a rule placed it"
   },
   {
+   "creature_id": 27759,
+   "role": "activate",
+   "quest_id": 6181,
+   "reason": "objective 9467 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 27759,
+   "role": "activate",
+   "quest_id": 6518,
+   "reason": "objective 10116 has no map marker in a world the server spawns"
+  },
+  {
    "creature_id": 28108,
    "role": "activate",
    "quest_id": 6182,
