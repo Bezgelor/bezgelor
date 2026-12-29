@@ -103,12 +103,12 @@ defmodule BezgelorWorld.Zone.GreatDiscoveryTest do
       # ClientActivateUnitCast: Spell4 64956 has a 2 s cast and no prompt.
       Instance.activate_unit(zone, guid, floor, :cast, 1)
 
-      # The floor breaks first; the player goes a second later.
+      # The floor breaks first; the player falls, and goes two seconds later.
       assert wait_until(fn -> open?(zone, floor) end, 8_000)
       refute_received {:teleport_to, _}
 
       # Into an instance of their own, to where its data starts.
-      assert_receive {:teleport_to, %{world_id: 1833, position: :entrance, instance: %{}}}, 3_000
+      assert_receive {:teleport_to, %{world_id: 1833, position: :entrance, instance: %{}}}, 5_000
 
       # The step is EnterZone: nothing is done out here, so one who is refused has lost nothing.
       assert objectives(id, unquote(quest)) == [unquote(done)]
@@ -116,7 +116,7 @@ defmodule BezgelorWorld.Zone.GreatDiscoveryTest do
     end
   end
 
-  test "who left or died in that second is not taken in; the others who used it are", %{id: id} do
+  test "who left or died before that is not taken in; the others who used it are", %{id: id} do
     [gone, dead] = [id + 500_000, id + 600_000]
     on_exit(fn -> Enum.each([gone, dead], &MemoryStore.reset/1) end)
     zone = malgrave()
@@ -139,7 +139,7 @@ defmodule BezgelorWorld.Zone.GreatDiscoveryTest do
     Instance.leave(zone, leaves)
     assert {:ok, :killed} = Instance.death_admin(zone, dies, :kill)
 
-    assert_receive {:teleport_to, %{world_id: 1833}}, 3_000
+    assert_receive {:teleport_to, %{world_id: 1833}}, 5_000
     refute_receive {:teleport_to, _}, 1_000
   end
 

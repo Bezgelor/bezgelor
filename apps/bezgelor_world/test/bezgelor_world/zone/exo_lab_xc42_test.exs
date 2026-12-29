@@ -77,7 +77,7 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
           do: assert(Enum.any?(at, &(distance(&1, marker(id)) < 0.01)))
     end
 
-    test "seventeen constructs, enough for the eight of 7384, and its giver on the way in" do
+    test "seventeen constructs for 7384, and its giver on the way in" do
       constructs = for %{creature_id: id} <- spawn_defs(), id in @constructs, do: id
       assert length(constructs) == 17
       assert Enum.uniq(Enum.sort(constructs)) == @constructs
@@ -223,6 +223,8 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
         &(&1.entity.creature_id == @floor_creature)
       )
 
+    # (SetBusy: nobody else uses it in the first seconds after a use)
+    wait_until(fn -> Instance.get_creature({@malgrave, 1}, floor)[:busy] != true end, 10_000)
     Instance.activate_unit({@malgrave, 1}, guid(character), floor, :cast, 1)
     assert_receive {:teleport_to, location}, 8_000
     location
@@ -301,9 +303,9 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
           [done],
           [closed],
           [closed, {7376, @accepted, [0, 0, 0, 0]}],
-          [closed, {7376, @accepted, [1, 1, 0, 0]}, {7384, @accepted, [3]}],
-          [closed, {7376, @achieved, [1, 1, 1, 1]}, {7384, @achieved, [8]}],
-          [closed, {7376, @completed, [1, 1, 1, 1]}, {7384, @completed, [8]}]
+          [closed, {7376, @accepted, [1, 1, 0, 0]}, {7384, @accepted, [300]}],
+          [closed, {7376, @achieved, [1, 1, 1, 1]}, {7384, @achieved, [1000]}],
+          [closed, {7376, @completed, [1, 1, 1, 1]}, {7384, @completed, [1000]}]
         ] do
       {character, state} = player(:exile, quests)
       state = go_in(state, character)
@@ -360,22 +362,28 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
   end
 
   test "Artemis Zin is located in the arch, and nowhere before it" do
-    {character, state} = player(:exile, [{7375, @completed, [1]}, {7376, @accepted, [0, 0, 0, 0]}])
+    {character, state} =
+      player(:exile, [{7375, @completed, [1]}, {7376, @accepted, [0, 0, 0, 0]}])
+
     {x, y, z} = @floor
     state = walk(state, character, [{x + 1.0, y, z}, @floor])
     state = go_in(state, character)
     {ax, ay, az} = marker(@arch)
 
-    # The landing, the round room, and 8 m before the arch.
-    state = walk(state, character, [{116.2, -9.4, 190.0}, {116.0, -9.4, 135.0}, {ax + 8.0, ay, az}])
-    Process.sleep(300)
+    # The landing, whose room has the arch for its exit; the round room; and 8 m before the arch.
+    for place <- [{116.2, -9.4, 190.0}, {116.0, -9.4, 135.0}, {ax + 8.0, ay, az}] do
+      assert objectives(character, 7376) == [0, 0, 0, 0]
+      walk(state, character, [place])
+      Process.sleep(200)
+    end
+
     assert objectives(character, 7376) == [0, 0, 0, 0]
 
     walk(state, character, [{ax, ay, az}])
     wait_until(fn -> objectives(character, 7376) == [1, 0, 0, 0] end)
   end
 
-  test "Defenders of the Cube: any eight of the constructs, and the killed ones are back after a while" do
+  test "Defenders of the Cube: enough constructs for its step, and the killed ones are back after a while" do
     {character, state} = player(:exile, [{7375, @completed, [1]}, {7384, @accepted, [0]}])
     state = go_in(state, character)
     key = state.session_data.zone_key
@@ -391,17 +399,31 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
     # (240 s in the game)
     TimeScale.put_factor!(60)
 
-    for unit <- Enum.take(constructs.(), 8),
-        do: Instance.damage_creature(key, unit, guid(character), 10_000_000)
+    sturdy = &%{&1 | health: 10_000_000, max_health: 10_000_000}
+    :ok = Instance.update_entity(key, guid(character), sturdy)
 
-    wait_until(fn -> objectives(character, 7384) == [8] end)
+    # (its step counts in thousandths, a construct for more the harder it is: five to eight do)
+    killed =
+      Enum.reduce_while(constructs.(), 0, fn unit, killed ->
+        walk(state, character, [Instance.get_creature(key, unit).entity.position])
+        Instance.damage_creature(key, unit, guid(character), 10_000_000)
+        _ = Instance.info(key)
+
+        if objectives(character, 7384) == [1000],
+          do: {:halt, killed + 1},
+          else: {:cont, killed + 1}
+      end)
+
+    assert killed in 5..8
     assert quest_state(character, 7384) == @achieved
-    assert length(constructs.()) == 9
+    assert length(constructs.()) == 17 - killed
     assert wait_until(fn -> length(constructs.()) == 17 end, 20_000)
   end
 
   test "who logs out inside comes back inside; who was inside as the server stopped wakes at the floor" do
-    {character, state} = player(:exile, [{7375, @completed, [1]}, {7376, @accepted, [1, 0, 0, 0]}])
+    {character, state} =
+      player(:exile, [{7375, @completed, [1]}, {7376, @accepted, [1, 0, 0, 0]}])
+
     state = go_in(state, character)
     key = state.session_data.zone_key
 
@@ -422,5 +444,9 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
     assert distance(position(state, character), @floor) < 5.0
     assert objectives(character, 7376) == [1, 0, 0, 0]
     assert state |> go_in(character) |> assert_inside(character)
+
+    # With no place of return on record it is the lab's entrance, not a bind point.
+    assert %{world_id: @malgrave, position: entrance} = Instances.default_return(@lab, character)
+    assert distance(entrance, @floor) < 3.0
   end
 end
