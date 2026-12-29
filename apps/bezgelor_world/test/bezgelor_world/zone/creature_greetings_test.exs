@@ -100,7 +100,7 @@ defmodule BezgelorWorld.Zone.CreatureGreetingsTest do
         send(test, {:got, self(), {:emote, emote}})
 
       {:"$gen_cast", {:send_packet, :server_entity_command, data}} ->
-        send(test, {:got, self(), {:turn, data}})
+        send(test, {:got, self(), {:turn, timeless(data)}})
 
       {:"$gen_cast", {:send_packet, :server_entity_stand_state, _data}} ->
         send(test, {:got, self(), :stands})
@@ -168,8 +168,14 @@ defmodule BezgelorWorld.Zone.CreatureGreetingsTest do
     {cs, got}
   end
 
-  defp facing(guid, yaw),
-    do: CreatureMovement.encode(guid, CreatureMovement.face_commands({yaw, 0.0, 0.0}))
+  # The packet that turns `guid` to `yaw`, without its time.
+  defp facing(guid, yaw) do
+    guid |> CreatureMovement.encode(CreatureMovement.face_commands({yaw, 0.0, 0.0})) |> timeless()
+  end
+
+  # A movement packet without the four bytes after the guid: the millisecond it was made in, which
+  # is another one for the packet a test makes to compare with.
+  defp timeless(<<guid::binary-size(4), _time::binary-size(4), rest::binary>>), do: guid <> rest
 
   test "somebody turns to a player who comes near, waves or nods, and turns back" do
     {cs, guid} = one()
