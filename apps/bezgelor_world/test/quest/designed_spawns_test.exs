@@ -42,6 +42,30 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert Enum.sort(cages) == [{5899.805, -144.358}, {5950.71, -175.349}]
   end
 
+  test "each of the three cages takes the place of its prop, with a prisoner in it (#3996)" do
+    # Unbound, a cage stood inside the map's own cage prop, and the client refused the hack: "Your target must be within
+    # line of sight". The prisoner stands in each as the captured one does in the captured cage.
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
+    of = fn id -> for(s <- defs, s.creature_id == id, do: s) end
+
+    assert Enum.sort(for c <- of.(20_427), do: c[:active_prop_id]) == [970_429, 970_431, 970_432]
+    # (each its own bit of the step)
+    assert Enum.sort(for c <- of.(20_427), do: c[:quest_checklist_idx]) == [0, 1, 2]
+
+    offsets =
+      for %{position: [cx, cy, cz], rotation: turn} <- of.(20_427),
+          %{position: [x, y, z]} = prisoner <- of.(20_426),
+          abs(x - cx) + abs(z - cz) < 3.0 do
+        {Enum.map([x - cx, y - cy, z - cz], &Float.round(&1, 2)), yaw(turn), yaw(prisoner.rotation)}
+      end
+
+    assert length(of.(20_426)) == 3
+    assert Enum.uniq(offsets) == [{[0.14, 0.91, 0.15], -3.14, -1.5}] and length(offsets) == 3
+  end
+
+  defp yaw([yaw | _]), do: Float.round(yaw, 2)
+  defp yaw({yaw, _, _}), do: Float.round(yaw, 2)
+
   test "Sim Core: Bay of Betrayal (9956) has an interface on each marker of its step 18994, facing the hall" do
     {:ok, defs, _designed} = Creatures.world_spawn_defs(2979)
     interfaces = for s <- defs, s.creature_id == 70_221, do: s
