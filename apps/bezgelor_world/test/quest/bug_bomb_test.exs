@@ -45,7 +45,12 @@ defmodule BezgelorWorld.Quest.BugBombTest do
       )
 
     # Enough to outlive the test: who is hit fights back, and heals on its way home once the player is dead.
-    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 2_000_000, max_health: 2_000_000})
+    :ok =
+      Instance.update_entity(zone, guid, fn entity ->
+        # (no Multi-Hit either, BaseMultiHitChance 154: its second hit would come on top of the hundredth)
+        Map.merge(entity, %{health: 2_000_000, max_health: 2_000_000, properties: %{154 => 0.0}})
+      end)
+
     collect_packets(200)
     {zone, world_id, guid}
   end
@@ -123,7 +128,8 @@ defmodule BezgelorWorld.Quest.BugBombTest do
     Process.sleep(1_000)
 
     assert Enum.map(others, &health(zone, &1)) == [10_000, 10_000, 10_000]
-    assert health(zone, hive) in 9_000..9_999
+    # (a hundredth, by a roll of 95 to 102 %)
+    assert health(zone, hive) in 9_890..9_910
   end
 
   test "without the quest the ability is not cast" do
