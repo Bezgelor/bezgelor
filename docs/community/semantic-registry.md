@@ -10,7 +10,7 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 19 | 10 | 3 | 8048 of 10031 (80%) | 78 |
+| Quest objective types | 40 | 8 | 19 | 10 | 3 | 8053 of 10031 (80%) | 78 |
 | Prerequisites | 273 | 65 | 31 | 137 | 40 | 43184 of 49184 (88%) | 7 |
 | Spell effects | 151 | 16 | 46 | 17 | 72 | 128243 of 131010 (98%) | 175 |
 | Public event objectives | 33 | 11 | 17 | 5 | 0 | 1314 of 3703 (35%) | 277 |
@@ -29,8 +29,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/quest_objectives.json`](../../apps
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **8048 of 10031** (80%);
-* rows of established or probable values: **7984 of 9908** (81%);
+* all rows: **8053 of 10031** (80%);
+* rows of established or probable values: **7989 of 9908** (81%);
 * special cases: **80** registered; the lint finds 78 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -45,7 +45,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 9 | ActivateEntity2 | probable | 18 | 94% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 10 | Unknown10 | hypothesis | 52 | 63% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 11 | SpellSuccess | probable | 128 | 97% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
-| 12 | SucceedCSI | established | 1187 | 96% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Scripts.QuestHoldouts` +2 |
+| 12 | SucceedCSI | established | 1187 | 97% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Scripts.QuestHoldouts` +3 |
 | 13 | SpellSuccess2 | hypothesis | 3 | 100% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
 | 14 | ActivateTargetGroupChecklist | probable | 426 | 95% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 15 | Unknown15 | hypothesis | 26 | 31% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.Info.dynamic?/1` +2 |
@@ -89,7 +89,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 8 | KillTargetGroups | 12 of 498 | 0 | 1891, 8561, 9259, 17640, 18869, 18871, 18873, 18981 |
 | 9 | ActivateEntity2 | 1 of 18 | 0 | 2365 |
 | 11 | SpellSuccess | 4 of 128 | 0 | 9882, 15816, 16525, 16577 |
-| 12 | SucceedCSI | 44 of 1187 | 0 | 2880, 3460, 3612, 3632, 3738, 3777, 3805, 3970 |
+| 12 | SucceedCSI | 39 of 1187 | 0 | 2880, 3460, 3612, 3632, 3738, 3777, 3805, 3970 |
 | 14 | ActivateTargetGroupChecklist | 23 of 426 | 0 | 1915, 2889, 2901, 3801, 4478, 5316, 6080, 6095 |
 | 16 | KillTargetGroup | 10 of 55 | 0 | 1892, 3791, 4497, 4499, 4501, 4973, 5905, 6135 |
 | 17 | EnterZone | 1 of 199 | 0 | 6375 |
@@ -133,7 +133,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/flank_tanks.ex:53` | id list attribute `@call_steps` | 14_042, 14_043, 14_573, 14_574 | #963 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/giver_counts.ex:17` | id list attribute `@quests` | 5265 | #3318 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/info.ex:681` | id list attribute `@unlisted_reputations` | 6424, 1240, 32_000 | #3312 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/info.ex:807` | function head with a literal id `def undriven?(%{id: 14_311})` | 14_311 | #3054 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/info.ex:811` | function head with a literal id `def undriven?(%{id: 14_311})` | 14_311 | #3054 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/kill_clusters.ex:24` | id list attribute `@in_words` | 15_167, 41_565, 41_572 | #3322 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/kill_credit.ex:57` | id list attribute `@plain_tallies` | 7943 | #3158 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/kill_credit.ex:60` | id list attribute `@recorded` | 7306, 21_599, 500 | #3741 |
@@ -150,22 +150,22 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:589` | id list attribute `@captives_freed` | 22_429 | #3035 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:592` | id list attribute `@crystals` | 38_425, 443, 38_445, 444, 38_446, 445 | #3470 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:643` | id list attribute `@virtual_named` | 17_780, 17_911, 17_913 | #3327 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1074` | id list attribute `@designed_credit_units` | 32_206 | bez-bchk |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1155` | id list attribute `@alternative_steps` | 7_652, 5260, 7_653, 5162, 7_654, 5054 | #2880 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1291` | id list attribute `@extra_credit_units` | 12_905, 33_624 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1311` | id list attribute `@designed_credit_switches` | 12_905, 14_398, 14_588 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1667` | id list attribute `@listed_approach_units` | 6_159, 16_595, 7_460, 19_924, 9_737, 28_198, 14_042, 38_456 ... | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1691` | id list attribute `@watch_units` | 7_315, 20_499 | #1960 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1710` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925, 29_736, 6558 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1715` | id list attribute `@stand_in_pickups` | 26_429, 26_667, 26_668 | #1581 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2112` | id list attribute `@scripted_purchases` | 18_069, 47_172, 54_409 | #1532 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2904` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2916` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 21_182, 21_183 | bez-83i0 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2997` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3011` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3024` | id list attribute `@scouting_tallies` | 8_565 | #959 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3040` | id list attribute `@communique_steps` | 9_998 | #972 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3054` | id list attribute `@shard_charges` | 18_011 | #2484 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1129` | id list attribute `@designed_credit_units` | 32_206 | bez-bchk |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1210` | id list attribute `@alternative_steps` | 7_652, 5260, 7_653, 5162, 7_654, 5054 | #2880 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1346` | id list attribute `@extra_credit_units` | 12_905, 33_624 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1366` | id list attribute `@designed_credit_switches` | 12_905, 14_398, 14_588 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1722` | id list attribute `@listed_approach_units` | 6_159, 16_595, 7_460, 19_924, 9_737, 28_198, 14_042, 38_456 ... | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1746` | id list attribute `@watch_units` | 7_315, 20_499 | #1960 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1765` | id list attribute `@stand_in_steps` | 40_448, 6341, 33_624, 5925, 29_736, 6558 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:1770` | id list attribute `@stand_in_pickups` | 26_429, 26_667, 26_668 | #1581 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2167` | id list attribute `@scripted_purchases` | 18_069, 47_172, 54_409 | #1532 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2959` | id list attribute `@sole_step_stand_ins` | 4855 | bez-8fzv |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:2971` | id list attribute `@follow_up_stand_ins` | 13_062, 6459, 21_182, 21_183 | bez-83i0 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3052` | id list attribute `@delivery_tallies` | 12_833, 12_834 | bez-6t8 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3066` | id list attribute `@lure_reunions` | 15_813, 15_826 | #969 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3079` | id list attribute `@scouting_tallies` | 8_565 | #959 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3095` | id list attribute `@communique_steps` | 9_998 | #972 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex:3109` | id list attribute `@shard_charges` | 18_011 | #2484 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/psi_drones.ex:16` | id list attribute `@drones` | 9062, 52_711, 52_717, 2216, 793, 1088, 589, 5140 ... | #1256 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/remote_probes.ex:17` | id list attribute `@probes` | 29_491, 6346, 28_230 | #3209 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/step_places.ex:20` | id list attribute `@quests` | 9614, 18_375, 46_689, 18_377, 46_687, 18_395, 46_707, 18_396 ... | #3574 |
@@ -180,15 +180,15 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:251` | id list attribute `@anywhere` | 28_343 | #3742 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:262` | id list attribute `@scripted_proxies` | 28_343, 43_713, 43_720 | #3742 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:332` | id list attribute `@friendly_spent` | 36_312 | #1346 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:1049` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:1049` | comparison with an id `id == 12_905` | 12_905 | #1778 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3065` | id list attribute `@kept_when_used` | 24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593 ... | #1479 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3079` | membership in literal ids `in [20_478, 20_479, 20_480, 20_481]` | 20_478, 20_479, 20_480, 20_481 | #2465 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3083` | membership in literal ids `in [22_429, 17_917]` | 22_429, 17_917 | #3035 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3087` | id list attribute `@flamethrower_owners` | 24_572, 25_031 | #2992 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3296` | id list attribute `@delivery_uniforms` | 67_652, 67_866 | #2937 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3300` | id list attribute `@power_suits` | 70_902, 72_523 | #3059 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3304` | id list attribute `@polymorph_potions` | 50_364, 50_369 | #3324 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:1086` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:1086` | comparison with an id `id == 12_905` | 12_905 | #1778 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3112` | id list attribute `@kept_when_used` | 24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593 ... | #1479 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3126` | membership in literal ids `in [20_478, 20_479, 20_480, 20_481]` | 20_478, 20_479, 20_480, 20_481 | #2465 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3130` | membership in literal ids `in [22_429, 17_917]` | 22_429, 17_917 | #3035 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3134` | id list attribute `@flamethrower_owners` | 24_572, 25_031 | #2992 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3348` | id list attribute `@delivery_uniforms` | 67_652, 67_866 | #2937 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3352` | id list attribute `@power_suits` | 70_902, 72_523 | #3059 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3356` | id list attribute `@polymorph_potions` | 50_364, 50_369 | #3324 |
 
 Registered outside the linted files:
 
@@ -812,46 +812,46 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex:69` | id list attribute `@per_caster_groups` | 707, 1_363 | #2936 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex:73` | id list attribute `@per_caster_spells` | 77_045 | #2911 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex:80` | id list attribute `@tick_on_landing` | 40_935, 69_369, 69_510 | #2936 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:243` | id list attribute `@round_caster_spells` | 40_599, 76_742, 82_381, 77_139, 76_329, 58_767, 51_322, 42_223 ... | #837 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:247` | id list attribute `@pulse_round_player_spells` | 35_859 | #359 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3001` | comparison with an id `id == 34_573` | 34_573 | #949 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3482` | function head with a literal id `defp couple_fuel_tank_activation(actions, %{id: 34_728})` | 34_728 | #1714 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3512` | membership in literal ids `in [6938, 12_639]` | 6938, 12_639 | #1684 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3512` | function head with a literal id `defp item_advance_quest(24_501, item_id)` | 24_501 | #1684 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3513` | function head with a literal id `defp item_advance_quest(27_724, 12_689)` | 27_724, 12_689 | #1684 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:4644` | function head with a literal id `defp apply_barrier_bonus(%{base_spell_id: 25_579} = spell4, request, %{guid: guid} = unit)` | 25_579 | #237 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:4773` | id list attribute `@glance_readiness_prerequisites` | 20_897, 29_798 | #708 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:4778` | id list attribute `@unavailable_target_prerequisites` | 7_900 | #1236 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:4784` | function head with a literal id `defp readiness_unavailable?(23_773)` | 23_773 | #708 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:4824` | id list attribute `@caster_effect_persistence` | 13_624 | #3209 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5594` | id list attribute `@fields_at_caster` | 35_526 | #238 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5606` | id list attribute `@proxied_fields_at_caster` | 63_010 | #2911 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5642` | id list attribute `@laid_fields` | 22_866 | #2911 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5661` | id list attribute `@probe_fields` | 25_601, 35_779 | #2911 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5687` | id list attribute `@fields_at_target` | 63_072 | #2911 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5827` | id list attribute `@delay_is_first_tick` | 60_755 | #2911 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5846` | id list attribute `@lands_with_the_first` | 75_924, 46_801, 46_802, 86_857, 52_952, 39_998 | #1783 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6055` | id list attribute `@tiered_stealth_bases` | 32_921 | #2050 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6150` | id list attribute `@round_player_spells` | 32_900, 42_792 | #3209 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:7033` | id list attribute `@ally_listener_rows` | 147_326 | #2783 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8302` | id list attribute `@landed_stack_proxy_rows` | 209_929, 209_930, 209_931, 209_932, 209_933 | #618 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8316` | function head with a literal id `defp proxy_target_eligible?(%{id: 229_867}, %{unit: target}, caster)` | 229_867 | #618 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8708` | function head with a literal id `defp vital_modifier_stacks(%{id: 210_352}, %{guid: guid} = caster)` | 210_352 | #618 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8716` | id list attribute `@verified_stack_vital_ticks` | 181_092 | #2911 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8797` | id list attribute `@at_once_by_name` | 29_287, 75_610, 48_608 | #303 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8860` | id list attribute `@self_proxy_bases` | 28_614, 22_861, 21_812 | #2588 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8881` | id list attribute `@self_proxy_rows` | 147_738, 209_364, 209_365, 180_595, 180_596, 180_597, 180_598, 180_599 | #2588 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8905` | id list attribute `@affinity_restore_bases` | 54_965, 54_847 | #2911 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8964` | id list attribute `@shots_at_empty_point` | 21_056, 21_057, 21_059, 23_306, 53_001, 53_002, 53_004, 62_207 ... | #1689 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8991` | id list attribute `@not_at_empty_point` | 30_900 | #1689 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9272` | id list attribute `@friendly_damage_spells` | 29_487, 40_784, 64_892 | #1240 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9287` | id list attribute `@pet_sparing_spells` | 47_271 | #2911 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9308` | id list attribute `@own_burns` | 40_706 | #3778 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9947` | id list attribute `@self_aimed_periodic_proxies` | 211_142 | #2590 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:10107` | function head with a literal id `defp periodic_proxy_enabled?(%{effect_id: 210_304, spell4_id: blade}, holder)` | 210_304 | #550 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:10112` | id list attribute `@conditional_stack_proxy_rows` | 137_160, 210_337 | #618 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:10217` | id list attribute `@shows_its_wait` | 28_343 | #3742 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:10977` | id list attribute `@once_per_cast_lines` | 22_180 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:245` | id list attribute `@round_caster_spells` | 40_599, 76_742, 82_381, 77_139, 76_329, 58_767, 51_322, 42_223 ... | #837 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:249` | id list attribute `@pulse_round_player_spells` | 35_859 | #359 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3009` | comparison with an id `id == 34_573` | 34_573 | #949 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3497` | function head with a literal id `defp couple_fuel_tank_activation(actions, %{id: 34_728})` | 34_728 | #1714 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3527` | membership in literal ids `in [6938, 12_639]` | 6938, 12_639 | #1684 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3527` | function head with a literal id `defp item_advance_quest(24_501, item_id)` | 24_501 | #1684 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:3528` | function head with a literal id `defp item_advance_quest(27_724, 12_689)` | 27_724, 12_689 | #1684 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:4861` | function head with a literal id `defp apply_barrier_bonus(%{base_spell_id: 25_579} = spell4, request, %{guid: guid} = unit)` | 25_579 | #237 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:4990` | id list attribute `@glance_readiness_prerequisites` | 20_897, 29_798 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:4995` | id list attribute `@unavailable_target_prerequisites` | 7_900 | #1236 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5001` | function head with a literal id `defp readiness_unavailable?(23_773)` | 23_773 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5041` | id list attribute `@caster_effect_persistence` | 13_624 | #3209 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5811` | id list attribute `@fields_at_caster` | 35_526 | #238 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5823` | id list attribute `@proxied_fields_at_caster` | 63_010 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5859` | id list attribute `@laid_fields` | 22_866 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5878` | id list attribute `@probe_fields` | 25_601, 35_779 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:5904` | id list attribute `@fields_at_target` | 63_072 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6044` | id list attribute `@delay_is_first_tick` | 60_755 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6063` | id list attribute `@lands_with_the_first` | 75_924, 46_801, 46_802, 86_857, 52_952, 39_998 | #1783 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6272` | id list attribute `@tiered_stealth_bases` | 32_921 | #2050 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6367` | id list attribute `@round_player_spells` | 32_900, 42_792 | #3209 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:7250` | id list attribute `@ally_listener_rows` | 147_326 | #2783 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8519` | id list attribute `@landed_stack_proxy_rows` | 209_929, 209_930, 209_931, 209_932, 209_933 | #618 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8533` | function head with a literal id `defp proxy_target_eligible?(%{id: 229_867}, %{unit: target}, caster)` | 229_867 | #618 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8925` | function head with a literal id `defp vital_modifier_stacks(%{id: 210_352}, %{guid: guid} = caster)` | 210_352 | #618 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:8933` | id list attribute `@verified_stack_vital_ticks` | 181_092 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9014` | id list attribute `@at_once_by_name` | 29_287, 75_610, 48_608 | #303 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9077` | id list attribute `@self_proxy_bases` | 28_614, 22_861, 21_812 | #2588 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9098` | id list attribute `@self_proxy_rows` | 147_738, 209_364, 209_365, 180_595, 180_596, 180_597, 180_598, 180_599 | #2588 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9122` | id list attribute `@affinity_restore_bases` | 54_965, 54_847 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9181` | id list attribute `@shots_at_empty_point` | 21_056, 21_057, 21_059, 23_306, 53_001, 53_002, 53_004, 62_207 ... | #1689 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9208` | id list attribute `@not_at_empty_point` | 30_900 | #1689 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9489` | id list attribute `@friendly_damage_spells` | 29_487, 40_784, 64_892 | #1240 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9504` | id list attribute `@pet_sparing_spells` | 47_271 | #2911 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:9525` | id list attribute `@own_burns` | 40_706 | #3778 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:10164` | id list attribute `@self_aimed_periodic_proxies` | 211_142 | #2590 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:10325` | function head with a literal id `defp periodic_proxy_enabled?(%{effect_id: 210_304, spell4_id: blade}, holder)` | 210_304 | #550 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:10330` | id list attribute `@conditional_stack_proxy_rows` | 137_160, 210_337 | #618 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:10435` | id list attribute `@shows_its_wait` | 28_343 | #3742 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:11195` | id list attribute `@once_per_cast_lines` | 22_180 | #2911 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:162` | id list attribute `@melee_proxy_roots` | 15_997, 37_482 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:165` | id list attribute `@armor_pierce_bases` | 20_727, 20_728, 20_729, 21_650, 21_651, 21_652, 21_653, 21_677 ... | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:203` | id list attribute `@full_armor_pierce_effects` | 228_151 | #237 |

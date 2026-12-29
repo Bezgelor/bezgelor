@@ -37,7 +37,7 @@ Of the **33,374** pieces of generated data on this page, **6,789** (20.3%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,010 | 48.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,575 | 31.7% |
 
-Besides the data, 3,563 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 874 of them are guesses or still to be tuned.
+Besides the data, 3,568 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 876 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -154,17 +154,17 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
 | [Combat and classes](#combat-and-classes) | 2,156 | 1,083 | 42 | 1.3% | 66 / 531 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 327 | 516 | 335 | 28.4% | 87 / 466 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 327 | 516 | 335 | 28.4% | 87 / 467 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 1,528 | 3,226 | 1,542 | 24.5% | 66 / 348 |
 | [Instances and bosses](#instances-and-bosses) | 2,144 | 10,583 | 6,925 | 35.2% | 54 / 289 |
 | [PvP](#pvp) | 3 | 28 | 31 | 50.0% | 24 / 67 |
-| [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 31 / 237 |
-| [Crafting](#crafting) | 0 | 0 | 0 | - | 23 / 121 |
+| [Economy and items](#economy-and-items) | 505 | 57 | 1,572 | 73.7% | 31 / 238 |
+| [Crafting](#crafting) | 0 | 0 | 0 | - | 25 / 124 |
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 150 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 431 / 1,218 |
-| **All** | 6,789 | 16,010 | 10,575 | 31.7% | 874 / 3,563 |
+| **All** | 6,789 | 16,010 | 10,575 | 31.7% | 876 / 3,568 |
 
 ## Combat and classes
 
@@ -283,7 +283,7 @@ The guesses and the values still to tune:
 | Movement: sprint and dash | Dash regenerates 4.5% of its maximum every half second | NF-default (rate), guess (period) |
 | Movement: the clock of a relayed player | A measurement more than 10 s above the offset is a client clock that was set back, and is taken as it is. | guess |
 | Spells: auras and effects | A Stationary cast pressed while moving goes off | designed, to tune |
-| Spells: auras and effects | ServerSpellFinish for a single cast after its effects ran their course, its auras are gone and its threshold window closed | derived (when), guess (cap, margin, re-check, waiting for proxied casts) |
+| Spells: auras and effects | ServerSpellFinish for a single cast after its effects ran their course, its auras are gone and its threshold window closed | derived (when; a field's auras), reference (a multiphase cast's auras), guess (cap, margin, re-check, waiting for... |
 | Spells: auras and effects | A player's own ability press is answered with ServerSpellConfirmCast, not ServerSpellStart | derived, to tune in the client (#396) |
 | Spells: auras and effects | ServerSpellGo TargetInfo flags: 0x4 on every unit the spell targets; the caster's entry only when it is the target; CombatResult Critical (1) for a critical hit | derived (the 0x4 bit), guess (bits 0x1/0x2 kept, the caster rule) |
 | Spells: auras and effects | An area spell takes at most its AoE target count, the units it is for, by its selection rule | designed (the count and the order's meaning derived; whom it counts, the ties and the origin a guess). |
@@ -676,7 +676,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 
 ### Quests, paths and progression: chosen in code
 
-466 entries in the [designed-values register](../design/designed-values.md): 87 guess or to tune, 264 designed with a stated basis, 12 deviations from NexusForever, 103 taken from the client.
+467 entries in the [designed-values register](../design/designed-values.md): 87 guess or to tune, 264 designed with a stated basis, 12 deviations from NexusForever, 104 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -685,7 +685,7 @@ The creature that drops the item which starts a quest with no giver. 87 records 
 | Experience and progression | 9 | 0 | 4 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 48 | 13 | 26 | 0 | 9 |
-| Quests | 321 | 65 | 183 | 4 | 69 |
+| Quests | 322 | 65 | 183 | 4 | 70 |
 
 The guesses and the values still to tune:
 
@@ -8318,7 +8318,7 @@ Vendor types, prices and stock. 1,048 records in 4 files: reference 488, derived
 
 ### Economy and items: chosen in code
 
-237 entries in the [designed-values register](../design/designed-values.md): 31 guess or to tune, 149 designed with a stated basis, 17 deviations from NexusForever, 40 taken from the client.
+238 entries in the [designed-values register](../design/designed-values.md): 31 guess or to tune, 150 designed with a stated basis, 17 deviations from NexusForever, 40 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -8326,7 +8326,7 @@ Vendor types, prices and stock. 1,048 records in 4 files: reference 488, derived
 | Bank, durability, repair, bind points and recall | 32 | 1 | 20 | 1 | 10 |
 | Economy | 1 | 0 | 1 | 0 | 0 |
 | Inventory and vendors | 47 | 9 | 18 | 10 | 10 |
-| Loot | 35 | 7 | 21 | 0 | 7 |
+| Loot | 36 | 7 | 22 | 0 | 7 |
 | Marketplace: commodity exchange (CX) and auction house (AH) | 24 | 3 | 18 | 0 | 3 |
 | Storefront, reward tracks and daily login | 46 | 6 | 32 | 0 | 8 |
 | Trade (player to player) | 22 | 2 | 19 | 0 | 1 |
@@ -8374,11 +8374,11 @@ Tradeskills, gathering and crafting. Recipes and schematics come from the client
 
 ### Crafting: chosen in code
 
-121 entries in the [designed-values register](../design/designed-values.md): 23 guess or to tune, 63 designed with a stated basis, 0 deviations from NexusForever, 35 taken from the client.
+124 entries in the [designed-values register](../design/designed-values.md): 25 guess or to tune, 64 designed with a stated basis, 0 deviations from NexusForever, 35 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| Tradeskills, gathering and crafting | 121 | 23 | 63 | 0 | 35 |
+| Tradeskills, gathering and crafting | 124 | 25 | 64 | 0 | 35 |
 
 The guesses and the values still to tune:
 
@@ -8407,6 +8407,8 @@ The guesses and the values still to tune:
 | Tradeskills, gathering and crafting | The Expedition Supplies give one decor or dye item per open, weighted as their archived pages recorded. | items and weights reference (archived Jabbithole pages); one item per open a designed guess |
 | Tradeskills, gathering and crafting | Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next rucksack and 25 x the bag's required level squared copper | designed guess; retail contents unknown |
 | Tradeskills, gathering and crafting | Credits: recovering a rune costs power level x the quality's runeCostMultiplier x 20 copper, adding a slot x 100 x (slots + 1), rerolling an empty slot x 60. | designed; to tune; client check |
+| Tradeskills, gathering and crafting | After a database read that failed, a zone refuses to gather for 10 s before it asks again. | designed; to tune |
+| Tradeskills, gathering and crafting | After a read of a character that could not reach the database, a zone makes no other for 10 s. | designed; to tune |
 | Tradeskills, gathering and crafting | The player who deals the killing blow gathers the node | guess; sources wanted |
 
 ## Housing

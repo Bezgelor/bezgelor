@@ -1763,9 +1763,30 @@ Within each area the most gameplay-relevant entries come first.
   per unit (0x1407177b0). NexusForever leaves its Finish commented out with a TODO
   to wait for the effects' durations. The cap, the 100 ms margin, the 30 s
   re-check and waiting for proxied casts (a precaution for the 0x4000000 list at
-  unit +0x15f8, 0x14053dd00 / 0x14053ff40) are ours. Channels and multiphase casts keep their Finish at the last
-  execution, as before. Where: `spell/caster.ex` `finish_hold/1`,
-  `finish_due/4`, `zone/spell_finish.ex`. Status: derived (when), guess (cap,
+  unit +0x15f8, 0x14053dd00 / 0x14053ff40) are ours. Channels and multiphase casts get their Finish at the last
+  execution, or once the last hit still on its way from any of their phases or pulses has landed. A multiphase cast
+  waits for the auras its phases put on too, as a single cast does: on WildStar Logs Stagger's debuff was removed with
+  its stun (about 2.5 s; at once where the stun did not land), and 41753's (phases of 2 s, a stun of 5) after 5.0 s.
+  Only the packet waits. For the server such a cast is over at its last execution, or once its last hit has landed
+  (`{:cast_over, id}`): its caster's held facing, its field unit and the cast that proxied it are let go then. A
+  creature due to leave waits for it as for a single cast: while a player still has its aura, for at most those 5 s, and
+  not for an aura on another creature (its Finish goes out first either way). A ChanneledField (castMethod 3: Restraint,
+  Tether Mine's field) waits for the auras its pulses put on in the same way, so their icons last as long as they do. A
+  creature due to leave does not wait for one that is over. Reading the client shows that nothing of a completed field
+  hangs on its Finish: it is never the caster's current cast (0x1407a1820), its visuals go at the last ServerSpellGo the
+  client counts on (0x140541130), and a telegraph with no end time goes when the channel's time is up (0x14054b1b0).
+  The Finish still comes at once for a field that stops before its last pulse, for a unit's activation (the caster's
+  current cast by its Start) and for a field with a telegraph flagged to stay (telegraphDamageFlags 0x1000000 or
+  0x2000000, such as 54394). A Channeled cast (castMethod 1: Blade Dance) does not wait for its auras: with a cast bar it is
+  the caster's current cast until its Finish, which holds the animation and has the client refuse or queue presses. Its
+  buff therefore loses its icon at the last pulse. No retail record shows when either kind finished, and the client was
+  read, not observed. A late hit's result
+  is sent as it lands (ServerSpellEffectResultAnnounce), and the client drops one for a cast it no longer has
+  (0x140561c30). When the cast is interrupted first, the hit lands with a combat log entry instead. When
+  a player leaves the zone, any cast that waits for a hit gets its Finish as they go. That hit then lands only if the
+  player is back in the zone under the same unit id by the time it is due, and with a combat log entry. Where:
+  `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `let_go/2`, `landing_results/2`, `leave/4`, `holds_unit?/1`,
+  `spell/cast_method.ex` `finish_waits_for_auras?/1`, `zone/spell_finish.ex`. Status: derived (when; a field's auras), reference (a multiphase cast's auras), guess (cap,
   margin, re-check, waiting for proxied casts).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
@@ -2360,8 +2381,10 @@ Within each area the most gameplay-relevant entries come first.
   anchor is the trap that set the cast off (Tether Mine's mine, 3 m), else the caster, at its
   position **when the tether lands**; the tethered player is sent ServerEntityCCTetherUnit; a
   tethered creature's combat, evade and scripted moves end at the circle (measured on the ground),
-  so one caught outside it can only move inwards. Basis: `spell/tether.ex`'s evidence. Where:
-  `spell/tether.ex`, `zone/creature_combat.ex` `move/5`, `zone/player_auras.ex`. Status: designed.
+  so one caught outside it can only move inwards. A creature on a stroll or a patrol, not in a fight, stops
+  where it is while it is tethered or rooted, as under a stun. Basis: `spell/tether.ex`'s evidence. Where:
+  `spell/tether.ex`, `zone/creature_combat.ex` `move/5`, `zone/creatures.ex` `process_creature_ai/2`,
+  `zone/player_auras.ex`. Status: designed.
 - **A Subdue drops the player's weapon 10 m away, away from the caster within a 90 degree arc; walking
   to within 2 m of it ends every Subdue on the player.** From the client: a Subdue ends early once the
   weapon is recovered (Incapacitate's tooltip, text 246916); the weapon is Creature2 60075 "Disarmed
@@ -5992,6 +6015,24 @@ table or NF data has drop rates) and **to tune**.
   assignments are announced with ServerLootWinner value 0xFFFFFFFF. Where:
   `Loot.Config` `roll_time_ms`, `round_robin_ffa_after_ms`,
   `master_ffa_after_ms`, `group_range`; `Loot.Rules`. Status: designed.
+- **Personal loot:** a kill can give each player items of their own beside the
+  party's loot. No creature has any yet (`personal` is empty), so nothing drops
+  by it. Basis: the 1.7.0 patch notes (8 March 2017) make the loot of scaled
+  content personal instead of shared by the group. Our choices:
+  - The party sees each other's items and is told who took them; only the owner
+    can take theirs, whatever the group's loot rules. In a recording of
+    Stormtalon's Lair (https://youtu.be/GM3W7V9uvzM?t=752) a boss leaves four
+    pieces of gear and the player gets one.
+  - In an instance every member of the looting group who is in it gets theirs,
+    dead or alive, near or far, as for a kill's quest credit. Elsewhere, those
+    who share the kill's loot.
+  - A player who is dead or cannot get to theirs when the creature dies has it
+    at once in the bags, or by mail, as with a quest's items. The others are not
+    told of it.
+  - It stays its owner's after a logout or on leaving the group, expires like any
+    pinata (180 s), and cannot be traded to the group afterwards.
+  Where: `Loot.Config` `personal`, `Loot.Roller.personal/2`, `Loot.Rules`,
+  `Zone.Loot` `drop_personal/6`. Status: designed.
 - **A new group's loot rules:** items below green (grey and white) are free for
   all, green and up (threshold 3, ItemQuality Good) need before greed, harvest
   first tagger. The client's meaning (GroupLib.SetLootRules(eNormalRule,
@@ -8174,6 +8215,19 @@ first; everything after them is ours and gives way to any recording of the event
   parts keep theirs above the ground (`KEEP_HEIGHT`), and the Holoprojector of WorldLocation2 44243, 1.4 m over the floor, is
   lowered onto it by the client itself. The baseline of `tools/placement_check` has that Holoprojector and two of the parts as
   floating. Where: `tools/designed_spawns/generate.py` (`UNITS_OF_DIRECTION`). Status: reference.
+- **The use of a Soul Sprout does its hidden ward step** (The Cries of the Forest 5118, Whitevale; 2026-12-28, GitHub #2470
+  and #1677). The quest counts the five sprouts (7341) and has a hidden step for the ward of each (7344 to 7348), a
+  SucceedCSI with no `data` and no TargetGroup, which nothing did: with 5/5 on the tracker the quest could not be handed in.
+  Each sprout can be used only while its own ward step is not done (Prerequisites 17564 to 17568), and the text of its use
+  is that of the ward (LocalizedText 407448 to 407454), so its use does that step (`ObjectiveRules.shuts_step?/2`; derived,
+  over the client data these five pairs alone). A recording of the live game shows the rest
+  (https://www.youtube.com/watch?v=S7_c_-wqYuo): the fifth ward makes the quest ready to hand in (8:56), and a sprout with
+  its ward still stands there, without its glow and its prompt (4:05 to 4:09), so it stays in the player's view
+  (`PlayerQuests.kept_when_used?/1`; reference). A quest saved before this has its sprouts counted and the wards open: the
+  ward steps also finish with the sprouts' step (`Info.undriven?/1`), so it is ready to hand in as the player enters the
+  world; with fewer, every sprout whose ward is open can be used again (designed). Where:
+  `docs/design/quest-5118-flora-ward.md`, test `bezgelor_world/test/quest/cries_of_the_forest_test.exs`. Status: derived,
+  reference and designed as marked.
 - **A Rose Forgotten (Exile 9614, Dominion 9615; The Defile, GitHub #3574, report 3943).** Evidence: the client's rows tagged
   Q9614 and Q9615, and a recording of the Exiles' quest on the live servers, from the cryo pod to the hand-in
   (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=5532, 1:32:12 to 1:40:22, 360 lines). No recording of the Dominion's quest is
@@ -18187,8 +18241,8 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   writer is given), then logs how many writes are left. Where:
   `BezgelorDb.WriteBehind.Writer` (`reason_of/1`, `failed/4`, `run_all/2`).
   Status: designed.
-- **An idle writer stops after 30 s; a flush waits at most 15 s** (then logs
-  and goes on). Where: `config :bezgelor_db, :write_behind` (`idle_ms`,
+- **An idle writer stops after 30 s; a flush waits at most 15 s** (then logs,
+  and most callers go on; a character selection and a change of world are refused). Where: `config :bezgelor_db, :write_behind` (`idle_ms`,
   `flush_timeout`). Status: designed.
 - **Write-behind can be switched off** (`config :bezgelor_db, :write_behind,
   enabled: false`, or `WRITE_BEHIND=off` in a release): every write is then
@@ -22296,6 +22350,28 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   choice (what retail did is unknown). Where: `Zone.Harvest.destroyed/3`,
   `Zone.Instance` `credit_kill`. Status: derived (breaking), designed (no kill
   experience); client check.
+- **After a database read that failed, a zone refuses to gather for 10 s before it asks again.** Who may gather
+  a node (the character's tradeskills, the tool slot) is read from the database at each hit and press, in the zone's own
+  process. While the database is away or has no free connection, such a read holds up the whole zone for 4 to 6 s
+  (measured with two clients), so the zone does not repeat it at every hit; the player is told "You cannot gather this
+  right now. Try again in a moment." Basis: a compromise between that wait and how long gathering stays off once the
+  database answers again. Where: `Zone.Harvest:@database_retry_ms`, config `:bezgelor_world,
+  :harvest_database_retry_ms`. Status: designed; to tune.
+- **After a read of a character that could not reach the database, a zone makes no other for 10 s.** A quest's items
+  are counted again after that. An arrival does not wait for the 10 s: the player's connection first asks the database,
+  each second for 8 s, and makes an entry that failed for a read once more. An answer that takes over 250 ms counts as
+  none, since an arrival asks more than once. Each try waits up to 5 s for what is still being written of its character, and the character selection
+  up to 15 s, after which it is refused and the player can choose again. A player whose progress still
+  could not be read is not let in: the client is told that it lost the world server, the connection ends, and a new
+  login tries again. Basis: as for the gathering above. Where:
+  `Zone.Stored:@retry_ms`, `@ask_for_ms`, `@ask_again_ms`, `@slow_ms`, and `@flush_ms`, config `:bezgelor_world,
+  :database_retry_ms`, `:database_ask_for_ms`, and `:database_slow_ms`. Status: designed; to tune.
+- **A saved quest that cannot be read is left out, and the character plays without it.** When the database answers and a
+  quest's row holds something the server does not understand, that quest is not in the log, not offered or taken again, and
+  not written until a later entry reads it; a try to take it says so in chat, and one line in the server's log names the
+  character and the quests. When the rows cannot be read at all, the same holds for every quest. The client is not told: it
+  still shows such a quest at its giver, and the accept is refused. Where: `Quest.DbStore.load/1`, `QuestLog.loaded?/2`,
+  `Zone.PlayerQuests.report_unread/2`. Status: designed.
 - **A dug-in node's stone gets smaller as it is hit, and it breaks without dying**
   (`BezgelorData.BurrowedNodes`, `Zone.Creatures`). An ore or relic node steps to its
   next smaller display (its model's displays in id order) at 1/3, 2/3 and 80 % of its
@@ -30838,3 +30914,18 @@ client's own CharacterCreation table. Where: `BezgelorData.AddedCreations`,
 
 The rows are made when they are asked for and are in no file. A saved character has a race and a class and does not refer to its
 template, so a server without this change lists it and lets it play.
+
+## Crash reports kept (2026-12-29)
+
+What the server does with the game client's crash uploads when it already holds many. Where:
+`BezgelorPortal.CrashReportRetention`, `BezgelorPortal.RateLimiter`. Tests:
+`apps/bezgelor_portal/test/bezgelor_portal/crash_report_retention_test.exs`,
+`apps/bezgelor_portal/test/bezgelor_portal_web/controllers/client_crash_reports_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| What goes when the store is full | the oldest report of the crash with the most reports, never the last one of a crash | `designed` | A new or rare crash is worth more to staff than one more copy of a frequent one |
+| Older reports that go for one sender | 10 an hour | `designed` | A crash that a player runs into again and again is a few reports an hour |
+| New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
+| When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
+| Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |

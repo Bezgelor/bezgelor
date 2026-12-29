@@ -1065,6 +1065,61 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end
   end
 
+  # -- steps a unit's own activation condition names ---------------------------------------
+
+  # Prerequisite type 68: objective `value` of quest `objectId` is complete (`Spell.Prerequisite`), and the
+  # comparison "is not".
+  @objective_complete 68
+  @not_equal 2
+
+  @doc """
+  Is `objective` a hidden SucceedCSI (12) that names nothing: no `data` and no TargetGroup? Over the client data these are
+  the five wards of "The Cries of the Forest" (5118, 7344 to 7348). Each has a map marker, but a SucceedCSI is a use, so
+  the marker does nothing for it. The use of the unit tied to it does the step (`shuts_step?/2`).
+  """
+  @spec nameless_csi?(map()) :: boolean()
+  def nameless_csi?(%{type: @succeed_csi} = objective),
+    do:
+      hidden?(objective) and Map.get(objective, :data, 0) in [0, nil] and
+        Map.get(objective, :target_group, 0) in [0, nil]
+
+  def nameless_csi?(_objective), do: false
+
+  @doc """
+  Does the use of `creature_id` do `objective`, a step that names nothing (`nameless_csi?/1`), because the unit can be used
+  only while that step is not done?
+
+  Soul Sprout 1 (20201, "The Cries of the Forest" 5118) has the activate condition 17564, "objective 1 of 5118 is not
+  complete" and "5118 is in progress"; the other four have 17565 to 17568 for objectives 2 to 5. The text of the use
+  (LocalizedText 407448) says that it casts the ward the hidden step asks for. So the use does the step, and the step
+  shuts the sprout: in a retail recording the sprout's glow and prompt go as the ward is counted, and the fifth ward makes
+  the quest ready to hand in (docs/design/quest-5118-flora-ward.md).
+  """
+  @spec shuts_step?(map(), non_neg_integer()) :: boolean()
+  def shuts_step?(%{id: objective_id} = objective, creature_id),
+    do: nameless_csi?(objective) and objective_id in steps_shut_by_use(creature_id)
+
+  def shuts_step?(_objective, _creature_id), do: false
+
+  @doc "Every step the use of `creature_id` does by its own activate condition (`shuts_step?/2`), as objective ids."
+  @spec steps_shut_by_use(non_neg_integer()) :: [non_neg_integer()]
+  def steps_shut_by_use(creature_id) do
+    with {:ok, creature} <- Store.get_creature_full(creature_id) do
+      for slot <- 0..3,
+          {:ok, row} <- [Store.get_prerequisite(Map.get(creature, :"prerequisiteIdActivateSpell0#{slot}") || 0)],
+          i <- 0..2,
+          Map.get(row, :"prerequisiteTypeId#{i}") == @objective_complete,
+          Map.get(row, :"prerequisiteComparisonId#{i}") == @not_equal,
+          {:ok, info} <- [BezgelorWorld.Quest.Info.get(Map.get(row, :"objectId#{i}") || 0)],
+          %{} = objective <- [Enum.at(info.objectives, Map.get(row, :"value#{i}") || 0)],
+          nameless_csi?(objective),
+          uniq: true,
+          do: objective.id
+    else
+      _ -> []
+    end
+  end
+
   # -- designed credit units --------------------------------------------------------------
 
   @recover_meadow_point_data 10_588
@@ -2075,7 +2130,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         activate_names? or anim_stand_in?(objective, creature_id)
 
       {:activate, t} when t in [@activate_entity2, @succeed_csi] ->
-        names_creature?
+        names_creature? or shuts_step?(objective, creature_id)
 
       {:activate, t} when t in [@activate_target_group, @activate_target_group_checklist] ->
         in_group?.(data)

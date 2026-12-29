@@ -2,8 +2,8 @@ defmodule BezgelorPortal.FieldKitTest do
   @moduledoc """
   The Bezgelor Field Kit addon as shipped (addons/BezgelorFieldKit, docs/design/field-kit.md): the zip
   builds and holds exactly the addon's folder; the toc, the forms and the Lua agree with each other;
-  nothing in it carries a Carbine notice; and, where `lua5.1` is installed, the addon's
-  logic passes its headless tests (addons/test/field_kit_test.lua). The download route serves the zip.
+  nothing in it carries a Carbine notice; and the addon's logic passes its headless tests
+  (addons/test/field_kit_test.lua; skipped where `lua5.1` or `luac5.1` is not installed). The download route serves the zip.
   """
   # Not async: the zip cache (`:persistent_term`) and the `:zip_built` telemetry event are global, and
   # the async page tests that render /download build the zip too, which races "built once and kept".
@@ -14,6 +14,15 @@ defmodule BezgelorPortal.FieldKitTest do
 
   @repo Path.expand("../../../..", __DIR__)
   @addon Path.join(@repo, "addons/BezgelorFieldKit")
+
+  # Without Lua the test of the addon's own logic is counted as skipped, never as passed, and a line says so.
+  @no_lua Enum.any?(~w(lua5.1 luac5.1), &(System.find_executable(&1) == nil)) &&
+            "lua5.1 and luac5.1 are not installed: the Field Kit's Lua was not compiled or run"
+
+  setup_all do
+    if @no_lua, do: IO.puts("\n*** SKIPPED: #{@no_lua}. ***")
+    :ok
+  end
 
   defp file(name), do: File.read!(Path.join(@addon, name))
 
@@ -265,27 +274,22 @@ defmodule BezgelorPortal.FieldKitTest do
   end
 
   @tag :lua
+  @tag skip: @no_lua
   test "each Lua file compiles, and the addon's headless tests pass (lua5.1)" do
-    case {System.find_executable("luac5.1"), System.find_executable("lua5.1")} do
-      {luac, lua} when is_binary(luac) and is_binary(lua) ->
-        for name <-
-              ~w(Config.lua Errors.lua Json.lua Link.lua Tester.lua Wizard.lua Quests.lua Retest.lua Testing.lua News.lua Settings.lua Tracker.lua FieldKit.lua) do
-          assert {_, 0} =
-                   System.cmd(luac, ["-p", Path.join(@addon, name)], stderr_to_stdout: true)
-        end
-
-        {out, status} =
-          System.cmd(lua, [Path.join(@repo, "addons/test/field_kit_test.lua"), @addon],
-            stderr_to_stdout: true,
-            cd: @repo
-          )
-
-        assert status == 0, out
-        assert out =~ ~r/\d+ checks passed, 0 failed/
-
-      _ ->
-        IO.puts("lua5.1 is not installed: the Field Kit's Lua was not compiled or run")
+    for name <-
+          ~w(Config.lua Errors.lua Json.lua Link.lua Tester.lua Wizard.lua Quests.lua Retest.lua Testing.lua News.lua Settings.lua Tracker.lua FieldKit.lua) do
+      assert {_, 0} =
+               System.cmd("luac5.1", ["-p", Path.join(@addon, name)], stderr_to_stdout: true)
     end
+
+    {out, status} =
+      System.cmd("lua5.1", [Path.join(@repo, "addons/test/field_kit_test.lua"), @addon],
+        stderr_to_stdout: true,
+        cd: @repo
+      )
+
+    assert status == 0, out
+    assert out =~ ~r/\d+ checks passed, 0 failed/
   end
 
   test "/downloads/field-kit.zip serves the zip; /download and the guide link to it", %{

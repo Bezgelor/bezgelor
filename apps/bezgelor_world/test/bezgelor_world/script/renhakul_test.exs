@@ -183,7 +183,8 @@ defmodule BezgelorWorld.Script.RenhakulTest do
     fire(zone, guid, :elemental)
     assert eventually(fn -> length(near(zone, @elemental, boss)) == 1 end, 3_000)
     fire(zone, guid, :veins)
-    assert {:ability, index_of(boss, 81_697)} in timers(zone, guid)
+    # (the cast itself, not its timer: that one is due at once and may be gone before a look at the list)
+    assert_action(zone, {:cast, :self, 81_697, _})
     assert :veins in timers(zone, guid)
 
     completed(zone, guid, 81_697, [])
