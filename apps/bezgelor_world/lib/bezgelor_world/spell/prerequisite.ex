@@ -589,7 +589,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # prerequisites listed here; the other type 50 rows keep the reading below, which ignores the caster:
   #   * 40089 (under 77045), the foe of Annihilation's Tier 8 procs (221408, 221414 of 83745). Its tooltip
   #     (514800) says "foes affected by your" Annihilation, so another Medic's mark does not count.
-  @checked_under_spell_by_other [40_089]
+  #   * 29937–29941 select the rank of the very probe that passed the ownership check (29942)
+  #     on Fissure or Collider. A second Medic can have a different rank on the same foe.
+  @checked_under_spell_by_other [29_937, 29_938, 29_939, 29_940, 29_941, 40_089]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).

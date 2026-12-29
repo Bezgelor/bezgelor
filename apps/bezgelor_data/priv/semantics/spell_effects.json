@@ -13089,6 +13089,13 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "dataBits01: 25_667",
+          "ids": [25667],
+          "issue": "#486",
+          "reason": "The five Devastator Probes detonations consume only the Medic's own probes, as required by the holder's rank and ownership checks."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
           "match": "id: 207_532",
           "ids": [207532],
           "issue": "#2911",

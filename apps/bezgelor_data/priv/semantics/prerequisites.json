@@ -9981,11 +9981,16 @@
    "special_cases": [
     {
      "ids": [
+      29937,
+      29938,
+      29939,
+      29940,
+      29941,
       40089
      ],
      "issue": "#2911",
      "match": "@checked_under_spell_by_other",
-     "reason": "Annihilation's Tier 8 damage counts only the Medic's own mark: tooltip 514800 says foes affected by your Annihilation, and type 130 reads aura+0x154 as the caster. Its foe must be under 77045 cast by the other unit. Other rows using type 50 still ignore the caster.",
+     "reason": "Annihilation's Tier 8 damage counts only the Medic's own mark: tooltip 514800 says foes affected by your Annihilation, and type 130 reads aura+0x154 as the caster. Its foe must be under 77045 cast by the other unit. Devastator Probes rank checks 29937–29941 select the same caster as group check 29942 (#486). Other rows using type 50 still ignore the caster.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],

@@ -1073,6 +1073,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # stacks on the same ally are a separate application (stack groups 1463 and 1865, both type 0).
   defp force_remove_opts(%{id: 207_532}, caster), do: [stacks: 1, caster_guid: caster.guid]
 
+  # The detonation holder checks the Medic's own Devastator Probes. Its children remove by
+  # base spell across ranks, so keep the same owner restriction when consuming the probes.
+  defp force_remove_opts(%{dataBits00: 3, dataBits01: 25_667}, caster),
+    do: [caster_guid: caster.guid]
+
   defp force_remove_opts(effect, caster) do
     case force_remove_prerequisite(effect) do
       nil -> []
