@@ -12159,6 +12159,14 @@ first; everything after them is ours and gives way to any recording of the event
   of its own. The cage remains the cure target. The prisoner identity, level and faction come from
   the client table. The count and placement are inferred from the three cages and are a guess
   until checked in a client. Where: `designed_scenery.json`.
+- **The cages of Freedom at Snowshadow** (5315, GitHub #3996). The capture has one of the three Snowshadow Energy Cages
+  (Creature2 20427), bound to the cage of the client's map it stands on (prop 970429), with an Exile Prisoner (20426) in
+  it. Our two (#2597) stand on two more cages of the map and were bound to none, so the map's own cage stood there too, and
+  nobody was in them. They are now bound to theirs (970431, 970432) and face as the captured one; the three props are the
+  same model and turned alike. Each has a prisoner at the captured one's place in the cage (0.141, 0.912, 0.153 m from the
+  cage's origin, on the cage's floor in the client's geometry), with its facing, look, and level. Jabbithole's users saw a
+  prisoner by each cage; which way the two faced is not recorded. Where: `tools/designed_spawns/generate.py`
+  (`CORRECTED_PLACES`, `ACTIVE_PROPS`), `designed_scenery.json`. Status: derived; not checked in a client.
 - **Medical stations at Inception's Stand** (Critical Condition, 5725). Objective 15716 requires two
   activations of TargetGroup 6275, whose only member is Medical Station 45547. The three captured
   stations stand at Raxen's Holdout for the Exile quest 5705. Inside the Dominion marker (WorldLocation2

@@ -543,9 +543,11 @@ CORRECTED_PLACES = {
     # player stood 1 m from the captured one). Jabbithole's users saw the cage at three places: the captured one's and
     # these two, each with an Exile Prisoner beside it at (5900, -146). Each stands on the origin of the cage prop the
     # client's map has there, as the captured one does to the millimetre; the sightings, stored without fractions, are
-    # within 1 m of them. Provenance reference.
-    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, 'reference'),
-    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, 'reference'),
+    # within 1 m of them. Provenance reference. The captured unit is bound to its prop (970429), which is turned as these
+    # two are, and faces -3.141593: so both are bound to theirs (ACTIVE_PROPS) and face as it does (#3996). Their
+    # prisoners stand in designed_scenery.json.
+    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, -3.141593, 'reference'),
+    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, -3.141593, 'reference'),
     # "Striking at the Snake" (5111): WorldLocation2 14910, where the direction of objective 7334 leads, is inside the edge of
     # the bunker's landing pad (PRP_LandingPad_Imperium_001, 1.6 to 2.6 m over the floor there in the client's collision mesh).
     (51, 19903, 5111): ((6366.57, -891.058, -96.052),
@@ -810,8 +812,11 @@ PATROLS = {
 KEEP_HEIGHT = {(51, 35249, 5261), (51, 16838, 5500), (1061, 70247, 9958), (1061, 70248, 9958), (1061, 70249, 9958)}
 # Units of CORRECTED_PLACES bound to a prop of the client's map (`active_prop_id`, the prop's id): the client draws the
 # unit in place of that prop (BezgelorWorld.PropBindings). The correction gives the prop's own place and turn, so the unit
-# is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it).
+# is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it). A key with a place, as in
+# CORRECTED_PLACES, picks one of several units of a creature.
 ACTIVE_PROPS = {
+    (51, 20427, 5315, (5912.052, -151.832)): 970431,
+    (51, 20427, 5315, (5930.052, -162.224)): 970432,
     (1061, 52589, 9014): 7090994534983,
     (1061, 56101, 9183): 6066913,
     (1061, 56102, 9183): 6066973,
@@ -4179,7 +4184,7 @@ def main():
         WorldZone it moves the unit to as {'area': id}, the entity type to create it as {'type': n}, and the StandState it
         rests in as {'stand_state': n} (1 sits).
         A unit named in ACTIVE_PROPS is bound to that prop of the map."""
-        if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES}:
+        if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES} - set(CORRECTED_PLACES):
             sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
         for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
             how = [x for x in extra if isinstance(x, str)]
@@ -4188,6 +4193,7 @@ def main():
             stand = next((x['stand_state'] for x in extra if isinstance(x, dict) and 'stand_state' in x), None)
             turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
+            prop = ACTIVE_PROPS.get(key) or ACTIVE_PROPS.get(key[:3])
             targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
                     and (len(key) == 3 or math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0)]
@@ -4209,9 +4215,9 @@ def main():
                     e['stand_state'] = stand
                 if rotation:
                     e.update(rotation=[round(v, 6) for v in rotation], faced=True)
-                if (world, cid, qid) in ACTIVE_PROPS:
-                    e['active_prop_id'] = ACTIVE_PROPS[world, cid, qid]
-                if (world, cid, qid) in KEEP_HEIGHT or (world, cid, qid) in ACTIVE_PROPS:
+                if prop:
+                    e['active_prop_id'] = prop
+                if (world, cid, qid) in KEEP_HEIGHT or prop:
                     e['keep_height'] = True
                 e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
                 # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the

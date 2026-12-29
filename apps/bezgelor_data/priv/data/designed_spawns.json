@@ -32787,7 +32787,7 @@
     -144.358
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
@@ -32800,7 +32800,9 @@
    "quest_id": 5315,
    "role": "activate",
    "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715); corrected by hand: where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the Snowshadow cave compound (#2597)",
-   "provenance": "reference"
+   "provenance": "reference",
+   "active_prop_id": 970431,
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -32812,7 +32814,7 @@
     -175.349
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
@@ -32825,7 +32827,9 @@
    "quest_id": 5315,
    "role": "activate",
    "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715); corrected by hand: where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the Snowshadow cave compound (#2597)",
-   "provenance": "reference"
+   "provenance": "reference",
+   "active_prop_id": 970432,
+   "keep_height": true
   },
   {
    "world_id": 51,
