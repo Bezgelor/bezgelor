@@ -14,11 +14,16 @@ defmodule BezgelorWorld.Spell.CreatureSwingFactorTest do
   @open 51
   @dungeon 382
 
-  setup_all do
+  # (The first test runs without the client's tables too, so it doesn't read the creature.)
+  setup context do
+    if context[:no_client_data], do: :ok, else: {:ok, swing: swing()}
+  end
+
+  defp swing do
     [swing | _] = CreatureCombat.auto_attacks(@creature_id, nil)
     {:ok, row} = Store.get_creature_full(@creature_id)
     assert row.creature2DifficultyId in 1..5
-    {:ok, swing: %{id: 1, spellId: swing, effectType: 8}}
+    %{id: 1, spellId: swing, effectType: 8}
   end
 
   defp creature(level, more \\ %{}), do: Map.merge(%{type: :creature, entity_type: 0, creature_id: @creature_id, level: level}, more)

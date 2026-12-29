@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Zone.ThawTest do
+  # (The ground is found by the map's name in the World table, so only the last test runs without the client's tables.)
   use ExUnit.Case, async: false
-  @moduletag :no_client_data
 
   alias BezgelorWorld.Zone.Thaw
 
@@ -109,6 +109,7 @@ defmodule BezgelorWorld.Zone.ThawTest do
     assert Thaw.way(51, {4124.0, -799.5, -2550.0}, player) != nil
   end
 
+  @tag :no_client_data
   test "no terrain gives nil" do
     assert Thaw.way(51, {4124.0, 0.0, -2550.0}, {4132.0, 0.0, -2550.0}) == nil
     assert Thaw.way(999_999, {4124.0, 0.0, -2550.0}, {4132.0, 0.0, -2550.0}) == nil
