@@ -2422,7 +2422,7 @@
         },
         "dataBits03": {
           "name": "interrupt armor removed",
-          "meaning": "Interrupt armor points this CC removes (1 in 4,424 rows; 0, 2, 5, -1 in others). Our InterruptArmor takes this many points when a CC of its fixed list of interrupting states is blocked; none for a PositionSwitch or Interrupt row with 0, and 1 for the other rows with 0 and for -1 (not established).",
+          "meaning": "Interrupt armor points this CC removes (1 in 4,424 rows; 0, 2, 5, -1 in others). Our InterruptArmor takes this many points when a CC of its fixed list of interrupting states is blocked: none for a row with 0 (shown for the Pushback, read across to the other states), and 1 for -1 (not established).",
           "status": "probable",
           "hypotheses": [
             {
@@ -2431,7 +2431,9 @@
               "evidence": [
                 "199 Stun rows hold 0, 113 Snare rows hold 1: the per-state list contradicts the data"
               ],
-              "counter_evidence": []
+              "counter_evidence": [
+                "Rows with 0 are blocked by armor all the same (Tremor's Pushback), and nothing shows that -1 takes all"
+              ]
             }
           ],
           "evidence": [
@@ -2454,6 +2456,11 @@
               "kind": "client-table",
               "source": "Spatial Shift, Spell4Effects 77340, 216100 and 53673; text 196088",
               "note": "the PositionSwitch and the Interrupt hold 0 and the Disorient 1; the tooltip prints the Disorient's value alone, so the two rows with 0 take none"
+            },
+            {
+              "kind": "retail-capture",
+              "source": "retail combat logs, 994 pulls: the unit's armor before and after 1,728 Pushbacks (rows with 0)",
+              "note": "1,714 were followed by no loss, 4 by a loss, 10 by a rise; 155 of 170 Pulls that take 1 were followed by the loss of 1"
             }
           ],
           "consumers": [
@@ -2461,7 +2468,8 @@
           ],
           "tests": [
             "apps/bezgelor_world/test/combat/paralytic_surge_armor_test.exs",
-            "apps/bezgelor_world/test/spell/spatial_shift_test.exs"
+            "apps/bezgelor_world/test/spell/spatial_shift_test.exs",
+            "apps/bezgelor_world/test/spell/tremor_interrupt_armor_test.exs"
           ],
           "special_cases": [],
           "next_experiment": "On a yeti with 2 interrupt armor, use an ability whose tooltip says \"Destroys 2 Interrupt Armor\": both pips should go (#234)."

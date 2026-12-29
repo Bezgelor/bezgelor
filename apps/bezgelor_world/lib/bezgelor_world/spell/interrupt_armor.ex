@@ -27,6 +27,8 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   not which ones armor blocks): the ones that take control or stop casting.
   Root, Snare, Daze, Disarm, Taunt, Detaunt, Vulnerability, Tether, Grounded
   and the cinematic/ability restrictions don't use armor.
+
+  Armor blocks a Pushback too, but one that lands stops no cast (`stops_cast?/1`).
   """
 
   # Stun 0, Sleep 1, Silence 4, Polymorph 5, Fear 6, Hold 7, Knockdown 8,
@@ -34,15 +36,26 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   # PositionSwitch 19, Interrupt 22, Subdue 24.
   @interrupts [0, 1, 4, 5, 6, 7, 8, 11, 12, 15, 16, 17, 18, 19, 22, 24]
 
-  # PositionSwitch and Interrupt (`points/1`).
-  @free_at_zero [19, 22]
+  @pushback 17
 
-  @doc "Does crowd-control state `cc` interrupt (use up interrupt armor)?"
+  @doc "Is crowd-control state `cc` one that interrupt armor blocks?"
   @spec interrupt?(non_neg_integer()) :: boolean()
   def interrupt?(cc), do: cc in @interrupts
 
-  @doc "The CC states that interrupt."
+  @doc "The CC states that interrupt armor blocks."
   def interrupts, do: @interrupts
+
+  @doc """
+  Does crowd-control state `cc` stop the cast of the unit it lands on? Every state that armor blocks but the
+  Pushback (Tremor, Whirlwind). No row of the client's Spell4CCConditions (the states a spell can't be cast under)
+  names the Pushback, and in the retail combat logs none of 3,110 that landed on a creature without armor
+  interrupted a cast, where 258 of 1,419 Knockdowns did (designed-values.md).
+
+  Every Pushback row is instant (47 of 47), so this is asked where an instant state lands (`Spell.AuraEffects`),
+  not where a lasting one does (`Zone.Instance`).
+  """
+  @spec stops_cast?(non_neg_integer()) :: boolean()
+  def stops_cast?(cc), do: interrupt?(cc) and cc != @pushback
 
   @doc "A unit's current interrupt armor (`:interrupt_armor` on its spell unit)."
   @spec value(map()) :: non_neg_integer()
@@ -68,19 +81,21 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   @doc """
   The interrupt armor a CCStateSet row destroys: its dataBits03, printed by 154
   tooltips as "Destroys $(eff=N.data03rawInt) Interrupt Armor" (Paralytic Surge:
-  1 up to tier 4, 2 from tier 5). 0 (199 Stun rows) and -1 (57 rows) are not
-  established; they take 1, as every CC did before the column was read.
+  1 up to tier 4, 2 from tier 5).
 
-  A PositionSwitch or Interrupt row with 0 takes none. Spatial Shift is a
-  PositionSwitch (77340), an Interrupt (216100) and a Disorient (53673): the
-  first two hold 0, the Disorient holds 1, and the tooltip (text 196088) prints
-  only the Disorient's. The armor still blocks such a row.
+  A row with 0 takes none, whatever its state, and the armor still blocks it. Shown
+  for the Pushback: in the retail combat logs 1,714 of 1,728 on a unit with armor were
+  followed by no loss. For the other states it rests on the tooltips' reading of the
+  column (designed-values.md).
+
+  -1 (57 rows) is not established; it takes 1, as every CC did before the column was
+  read.
   """
   @spec points(map()) :: non_neg_integer()
   def points(effect) do
     case Map.get(effect, :dataBits03) || 0 do
       n when is_integer(n) and n >= 1 and n < 0x8000_0000 -> n
-      0 -> if Map.get(effect, :dataBits00) in @free_at_zero, do: 0, else: 1
+      0 -> 0
       _ -> 1
     end
   end

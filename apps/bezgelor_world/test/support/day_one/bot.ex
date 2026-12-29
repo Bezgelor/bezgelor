@@ -5159,7 +5159,7 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp face_target(s, target), do: move_to(s, s.position, target)
 
   # What an ability does, from its Spell4Effects (proxies followed): :interrupt (a CCStateSet 4 of
-  # a state that stops a cast, `BezgelorWorld.Spell.InterruptArmor.interrupt?/1`: every class's
+  # a state that stops a cast, `BezgelorWorld.Spell.InterruptArmor.stops_cast?/1`: every class's
   # first-level interrupt, Kick, Zap, Crush, Paralytic Surge, Stagger, Gate), :heal (Heal 10 that
   # reaches the caster), :support (a heal that reaches only the telegraph, see `heal_reaches_caster?/1`:
   # pressed by no rule of the bot), :shield (Absorption 29), else :damage (attacks and everything else).
@@ -5250,7 +5250,7 @@ defmodule BezgelorWorld.DayOne.Bot do
           # CCStateSet: its state (dataBits00; absent in the table when it is 0, Stun).
           4 ->
             cc = Map.get(ef, :dataBits00) || 0
-            acc ++ [4 | if(BezgelorWorld.Spell.InterruptArmor.interrupt?(cc), do: [{:cc, cc}], else: [])]
+            acc ++ [4 | if(BezgelorWorld.Spell.InterruptArmor.stops_cast?(cc), do: [{:cc, cc}], else: [])]
 
           type ->
             acc ++ [type]
