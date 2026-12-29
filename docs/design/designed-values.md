@@ -6267,7 +6267,9 @@ table or NF data has drop rates) and **to tune**.
   Status: designed (guess).
 - **Bags full: the item comes by system mail** ("Loot: your bags were full",
   sender "Loot", default 30-day expiry), sent synchronously from the zone.
-  Where: `Zone.Loot` `overflow/4`. Status: designed.
+  Where: `Zone.Loot` `overflow/4`. Status: designed. The same mail brings loot
+  that was given while there was room and finds no place when it is written
+  (`Mail.send_loot/3`).
 - **Loot items merge into existing stacks** (`Inventory.create`) and send
   ServerItemAdd / ServerItemStackCountUpdate. Status: designed.
 - **Recent drops log:** the last 500 hand-outs in memory (ETS), not persisted.
@@ -19437,7 +19439,10 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   and the guild registration fee. Each first waits for the character's queued
   writes (`WriteBehind.flush/2`), before it opens its transaction, so it sees
   them and a crash never leaves an item or credits in two places
-  (`BezgelorWorld.WriteBehind.NoDuplicateTest`). Status: designed.
+  (`BezgelorWorld.WriteBehind.NoDuplicateTest`). Writes that are not made
+  within `flush_timeout` (15 s) refuse it: the player gets an answer, nothing
+  is taken or given, and a trade stays open to try again
+  (`BezgelorWorld.WriteBehind.WritesNotMadeTest`). Status: designed.
 - **Told once it is stored: quest hand-ins and Wake Here.** The zone checks
   the request, gives the write to the character's writer as one transaction of its own that waits for the disk
   (`WriteBehind.confirm/4`), and goes on for everyone else. The player is told, and has the reward, when the writer
@@ -22746,6 +22751,12 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   their slot has room; crafting takes from the satchel first, then the bags.
   Basis: retail behaviour (the satchel fills from gathering). Where:
   `Zone.Loot.to_satchel/4`, `Crafting.Materials.plan/4`. Status: designed.
+- **A satchel slot that two gains filled at once keeps what is above its limit**
+  (loot written while a move into the satchel is under way). All of it can be
+  taken, and nothing more goes in until there is room. A stack in the bags is
+  filled to its limit instead, and the rest is a new stack. Where:
+  `SupplySatchel.save/4`, `BezgelorDb.Inventory.write_changes/2`. Status:
+  designed.
 - **A grid (coordinate) craft takes its materials and catalyst when it
   starts (Start Craft), not when it completes.** The completion adds the item,
   charges the additives and takes nothing more. Abandoning a started craft loses
@@ -24803,7 +24814,10 @@ as choices; only what we picked is here.
   Where: `Account.Items.evaluable?/2`. Status: designed, to revisit when those
   prerequisite types are decoded.
 - **A full bag refuses an account item with GenericFail and keeps it**; NF has
-  no account items. Where: `Account.Items`. Status: designed.
+  no account items. Where: `Account.Items`. Status: designed. When the bags fill
+  up only while it is being taken, the item comes by mail (sender "Account
+  Items"); so does a decor item that could not be put in the crate (sender
+  "Housing", `Housing.add_item_to_crate_packets/2`).
 - **Gifting and returning account items are refused** (NoGifting, CannotReturn).
   Status: designed gap.
 - **Unlocking a costume item costs 75 copper per `powerLevel`** (client formula

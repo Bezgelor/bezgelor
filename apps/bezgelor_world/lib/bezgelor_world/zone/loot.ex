@@ -1295,13 +1295,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # Bags full: the item comes by mail.
   defp overflow(state, character, %{drop: %{item_id: item_id, count: count, quality: _q}} = entry, how) do
-    case BezgelorWorld.Mail.send_system(character.id,
-           sender: {:name, "Loot"},
-           subject: "Loot: your bags were full",
-           message: "This was waiting for you when your bags were full.",
-           items: [{item_id, count}],
-           source: "loot"
-         ) do
+    case BezgelorWorld.Mail.send_loot(character.id, item_id, count) do
       {:ok, _mail} ->
         Logger.info("[Loot] #{character.name}'s bags are full: item #{item_id} x#{count} sent by mail",
           character_id: character.id

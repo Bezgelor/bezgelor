@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
 
   alias BezgelorDb.{Characters, Repo, WriteBehind}
   alias BezgelorDb.Inventory, as: DbInventory
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.ServerGenericError
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, Vendor}
@@ -108,7 +109,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
           {:save_failed, reason} ->
             Logger.warning("[Inventory] #{label} failed to save: #{inspect(reason)}")
             Vendor.restore_session(vendor_session)
-            reply(before, state)
+            reply(before ++ if(reason == :timeout, do: [still_saving()], else: []), state)
 
           # a refusal is any packet struct: a ServerItemError, or a guild result for a repair a guild won't pay
           {:error, %{__struct__: _} = error} ->
@@ -248,6 +249,11 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   rescue
     error -> {:error, Exception.message(error)}
   end
+
+  @doc "The answer to a request refused because the player's earlier changes are still being written."
+  @spec still_saving() :: struct()
+  def still_saving,
+    do: ServerChat.system("Your last changes are still being saved. Nothing was done. Please try again.")
 
   defp item_opts(nil), do: []
   defp item_opts(reason), do: [reason: reason]

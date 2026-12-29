@@ -898,14 +898,12 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
         {:ok, model} =
           BezgelorWorld.Inventory.create(model, @filler_item, count, :player_requested)
 
-        {:ok, packets} = BezgelorWorld.Inventory.commit(model, reason: :gm)
-        zone_cast(state, &Instance.items_changed(&1, &2, [@filler_item]))
-
-        {Enum.map(packets, &{&1.__struct__.opcode(), encode(&1)}) ++
-           system(
-             "Filled #{count} bag slots with #{@filler_name} (item #{@filler_item}). " <>
-               "Free bag slots: #{free}. /c item clear-filler takes them out again."
-           ), state}
+        write_filler(
+          model,
+          "Filled #{count} bag slots with #{@filler_name} (item #{@filler_item}). " <>
+            "Free bag slots: #{free}. /c item clear-filler takes them out again.",
+          state
+        )
       end
     else
       _ ->
@@ -928,14 +926,12 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
           model =
             BezgelorWorld.Inventory.remove_count(model, @filler_item, count, :player_requested)
 
-          {:ok, packets} = BezgelorWorld.Inventory.commit(model, reason: :gm)
-          zone_cast(state, &Instance.items_changed(&1, &2, [@filler_item]))
-
-          {Enum.map(packets, &{&1.__struct__.opcode(), encode(&1)}) ++
-             system(
-               "Removed #{count} #{@filler_name} (item #{@filler_item}). " <>
-                 "Free bag slots: #{BezgelorWorld.Inventory.free_slots(model, @inventory_location)}."
-             ), state}
+          write_filler(
+            model,
+            "Removed #{count} #{@filler_name} (item #{@filler_item}). " <>
+              "Free bag slots: #{BezgelorWorld.Inventory.free_slots(model, @inventory_location)}.",
+            state
+          )
         end
 
       _ ->
@@ -968,6 +964,18 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
     do: " at level #{level}, quality #{quality}"
 
   defp level_text(_attrs), do: ""
+
+  defp write_filler(model, text, state) do
+    case BezgelorWorld.Inventory.commit(model, reason: :gm) do
+      {:ok, packets} ->
+        zone_cast(state, &Instance.items_changed(&1, &2, [@filler_item]))
+        {Enum.map(packets, &{&1.__struct__.opcode(), encode(&1)}) ++ system(text), state}
+
+      {:error, reason} ->
+        Logger.warning("[Chat] filler items not written: #{inspect(reason, limit: 8)}")
+        reply(state, "Your bags changed in the meantime. Nothing was done. Please try again.")
+    end
+  end
 
   defp quest(args, state) do
     {:say, lines, session} = QuestShortcuts.run(args, state.session_data)

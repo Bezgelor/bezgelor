@@ -38,6 +38,7 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
   alias BezgelorWorld.Crafting.{LootBags, QuestMaterials, Salvage}
+  alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.SupplySatchel.Moves
 
   require Logger
@@ -259,6 +260,9 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     text = "Opening this item isn't enabled on this server. It's still in your inventory."
     reply({:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}, state)
   end
+
+  # A craft's start, a salvage or a satchel move.
+  defp reply({:error, :timeout}, state), do: reply({:ok, [InventoryHandler.still_saving()]}, state)
 
   defp reply({:error, _reason}, state), do: {:ok, state}
 end

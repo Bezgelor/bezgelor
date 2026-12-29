@@ -347,6 +347,30 @@ defmodule BezgelorWorld.E2E.UnreadCharacterSessionTest do
     assert_all_there(port, p)
   end
 
+  test "a world change that cannot read the character does not go on, and is told why it ends", ctx do
+    %{port: port, p: p, away: away} = ctx
+    client = GroupRun.enter(port, p)
+    connection = connection(p)
+    down = Process.monitor(connection)
+    to = %{world_id: @elsewhere, position: {-771.0, -904.0, -2269.0}}
+
+    # The database is away for the world change alone.
+    Services.run(p.character.id, fn state ->
+      Repo.put_dynamic_repo(away)
+
+      try do
+        {:ok, packets, state} = Teleport.teleport_to(state, to)
+        {:ok, packets, state}
+      after
+        Repo.put_dynamic_repo(Repo)
+      end
+    end)
+
+    assert told_and_closed(client, p)
+    assert_receive {:DOWN, ^down, :process, ^connection, :normal}, 60_000
+    assert_all_there(port, p)
+  end
+
   # A write of the character that is confirmed when it is made, as a quest hand-in is, and does not end.
   defp hand_in_open(p) do
     cid = p.character.id

@@ -26,6 +26,10 @@ defmodule BezgelorDb.WriteBehind do
       in-memory state (login, a zone change, the quest log) flush first, and so
       do the synchronous writers that must see every earlier change (trade,
       mail credits, spending currency).
+    * A queued gain is written as an addition to the row as it is then (credits, a
+      stack of items, a satchel slot), never as the total the client was told: the
+      zone does not wait for the character's other writers, so one of them may
+      change the row between the zone's read and the queued write.
     * While a write is queued, the state the client was told is kept in an
       **overlay** (`put_overlay/3`, `overlay/2`), so that a reader gets the state
       as it will be, not as the database has it yet. The job that writes it
@@ -134,7 +138,8 @@ defmodule BezgelorDb.WriteBehind do
     * Anything that moves value between characters or out of the game
       (trades, mail, the marketplace, vendors, salvage, crafting, the guild
       bank and registration fee, plug payments) flushes the
-      characters' queues before its transaction and writes synchronously, and a quest
+      characters' queues before its transaction and writes synchronously (it is
+      refused, with nothing changed, when they are not made in time), and a quest
       turn-in is a confirmed write behind everything queued, so
       a crash can roll a player back but never duplicate an item or credits
       (`BezgelorWorld.WriteBehind.NoDuplicateTest` checks each path).
@@ -375,17 +380,25 @@ defmodule BezgelorDb.WriteBehind do
     end
   end
 
-  @doc "Flush several characters (a trade, a mail between two characters)."
-  @spec flush_many([integer() | nil], :all | [tag()]) :: :ok
+  @doc "Flush several characters (a trade, a mail between two characters), up to the first that fails."
+  @spec flush_many([integer() | nil], :all | [tag()]) :: :ok | {:error, :timeout}
   def flush_many(character_ids, tags \\ :all) do
-    character_ids |> Enum.uniq() |> Enum.each(&flush(&1, tags))
-    :ok
+    character_ids
+    |> Enum.uniq()
+    |> Enum.reduce_while(:ok, fn id, :ok ->
+      case flush(id, tags) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
   end
 
   @doc """
   `BezgelorDb.Repo.transaction/1` for writes that must be confirmed, after
   flushing the characters it touches (so the transaction sees every earlier
   write-behind change and never waits on one while holding its locks).
+  `{:error, :timeout}`, with no transaction opened, when the queued writes were
+  not made in time.
   """
   @spec transaction([integer() | nil] | integer(), (-> term()), keyword()) ::
           {:ok, term()} | {:error, term()}
@@ -400,18 +413,24 @@ defmodule BezgelorDb.WriteBehind do
   once: what is queued by then may need a row the transaction holds, and neither would end. Such a write lands after
   the transaction, so the two must not both store whole amounts of the same row: the transaction reads the stored
   rows under their locks, and a queued write stores its change.
+
+  When they are not made in time, `fun` does not run and the result is `{:error, :timeout}`: the stored rows are
+  older than what the player was told.
   """
-  @spec after_flush([integer() | nil] | integer() | nil, (-> result)) :: result when result: term()
+  @spec after_flush([integer() | nil] | integer() | nil, (-> result)) :: result | {:error, :timeout}
+        when result: term()
   def after_flush(character_ids, fun) when is_function(fun, 0) do
     ids = character_ids |> List.wrap() |> Enum.filter(&is_integer/1)
-    flush_many(ids)
-    before = Process.get(@flushed, [])
-    Process.put(@flushed, ids ++ before)
 
-    try do
-      fun.()
-    after
-      Process.put(@flushed, before)
+    with :ok <- flush_many(ids) do
+      before = Process.get(@flushed, [])
+      Process.put(@flushed, ids ++ before)
+
+      try do
+        fun.()
+      after
+        Process.put(@flushed, before)
+      end
     end
   end
 

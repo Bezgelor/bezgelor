@@ -921,7 +921,7 @@ defmodule BezgelorProtocol.Teleport do
     :exit, _ -> :error
   end
 
-  # `not_written` is called when that is not written in time.
+  # `not_written` is called when that is not written in time, and when the character cannot be read.
   defp reload_character(session, not_written \\ fn -> :ok end) do
     # The zone left behind may still be writing the character (experience, quest
     # progress: BezgelorDb.WriteBehind); the next zone starts from what it wrote.
@@ -933,7 +933,10 @@ defmodule BezgelorProtocol.Teleport do
       _ -> session[:character]
     end
   rescue
-    _ -> session[:character]
+    error ->
+      Logger.warning("Could not read the character for a teleport: #{Exception.message(error)}")
+      not_written.()
+      session[:character]
   end
 
   defp save_location(character, spawn) do

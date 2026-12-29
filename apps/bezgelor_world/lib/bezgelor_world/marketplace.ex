@@ -26,8 +26,10 @@ defmodule BezgelorWorld.Marketplace do
 
   alias Bezgelor.Events
   alias BezgelorData.ScaledItems
+  alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Marketplace
   alias BezgelorProtocol.Packets.World.{
+    MarketplaceWire,
     ServerAuctionBidResult,
     ServerAuctionCancelResult,
     ServerAuctionPostResult,
@@ -387,7 +389,7 @@ defmodule BezgelorWorld.Marketplace do
         fee: fee
       }
 
-      escrow = fn -> take_listed_item(ctx.character_id, req.item_guid, escrow_ref) end
+      escrow = fn -> take_listed_item(ctx.character_id, item, escrow_ref) end
 
       opts = [settings: s, now: now, listing_limit: Rules.listing_limit(tier, ents), escrow: escrow]
 
@@ -445,18 +447,22 @@ defmodule BezgelorWorld.Marketplace do
     |> Map.merge(Rules.search_fields(item.item_id))
   end
 
-  # Take the listed stack out of the bags, inside the listing's transaction.
-  defp take_listed_item(character_id, guid, ref) do
-    model = Bags.load(character_id)
-
-    with {:ok, model, _item} <- Bags.take_whole(model, guid, :auction),
+  # Take the listed stack out of the bags, inside the listing's transaction: the stored row, locked, and only when it
+  # is still what the listing says (all that `attachment/1` holds).
+  defp take_listed_item(character_id, listed, ref) do
+    with %{} = row <- DbInventory.get_item_for_update(character_id, listed.id),
+         {:ok, model, taken} <- character_id |> Bags.new([row]) |> Bags.take_whole(listed.id, :auction),
+         true <- plain(attachment(taken)) == plain(attachment(listed)),
          {:ok, packets} <- Bags.commit(model, emit: false) do
       Process.put(ref, {packets, Bags.item_deltas(model)})
       :ok
     else
-      {:error, _} -> {:error, :item_bad_id}
+      _ -> {:error, :item_bad_id}
     end
   end
+
+  # As the database gives it back: the maps of an item made a moment ago still have atoms for keys.
+  defp plain(attachment), do: attachment |> Jason.encode!() |> Jason.decode!()
 
   @doc """
   ClientAuctionBuyOrderSubmit: bid on an auction, or buy it out when the amount is its buyout.
@@ -655,10 +661,10 @@ defmodule BezgelorWorld.Marketplace do
   defp check_item(true), do: :ok
   defp check_item(false), do: {:error, :item_bad_id}
 
-  # A database refusal as the client's result code.
+  # A database refusal as the client's result code; one it has no code for (a stack that changed
+  # while the order was placed, say) is a DbFailure.
   defp error_code({:escrow, reason}), do: error_code(reason)
-  defp error_code(reason) when is_atom(reason), do: reason
-  defp error_code(_), do: :db_failure
+  defp error_code(reason), do: if(reason in MarketplaceWire.atoms(), do: reason, else: :db_failure)
 
   defp refuse(ctx, op, reason, detail) do
     Logger.warning("[Marketplace] #{ctx.character_name} #{op} refused: #{inspect(reason)} (#{detail})")
