@@ -52,6 +52,12 @@ The end range is **40 m** since 2026-12-15: three vehicles of later quests have 
 spot that ends by the receiver's camp and not on the receiver: 29977 (6562, 9513, 39.0 m), 25119 (5529, 10591, 38.1 m)
 and 25120 (5716, 10590, 31.7 m). No other vehicle's route changes.
 
+An end in the receiver's own WorldZone counts since 2026-12-28, where none ends within the range: the Stinger 18515 (4930,
+"Getting Out Alive") has 4758, 1.4 m from it, 766 m, ending in Skywatch 104 m from the receiver. Two recordings show the ride
+(docs/design/designed-values.md, "Getting Out Alive"). Two more unused splines start 15 and 16 m from
+it and end 28 and 44 m from its end, 10717 and 10715, with times of their own (53.9 and 52.9 s): they fit the two Stingers
+that fly along on the recordings.
+
 Every one is found; none needs the designed fallback. What makes these readings strong:
 
 * **One spline each, from the vehicle's own spot.** Only the Stinger has rivals: 4923 (starts
@@ -149,7 +155,8 @@ tunnel, so the vehicle keeps the spline's heights.
 ## Not settled
 
 * **The speed** is the model's run speed: retail may have driven a tour slower (its walk speed is 3)
-  or at a speed of its own script.
+  or at a speed of its own script. The one ride in the air that is measured, the Stinger's to Skywatch (18515, model
+  3502), took 51.5 s: 15 u/s, half the model's runAir.
 * **The node events** (`eventId`) of the other vehicles' splines (the Stinger's 5470, the Fire
   Suppressor's 9066) are not read; nothing here sends them.
 * **Who sees it.** The server flies a copy of the vehicle that everyone sees, and the parked

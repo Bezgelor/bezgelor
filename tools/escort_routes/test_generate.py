@@ -131,7 +131,8 @@ class RealData(unittest.TestCase):
     def test_the_rides(self):
         rides = {o: r['vehicle_creature_id'] for o, r in self.records.items() if r['kind'] == 'ride'}
         # 12933 and 16393 joined with the Reaper's Harvest speeder and the hoverboard routes (7f249fd26).
-        self.assertEqual(rides, {11579: 31734, 12933: 33812, 12984: 34026, 12986: 34027, 16393: 34531,
+        # 8156 (4930, level 21) is a boarding step: the recordings have it done as the Stinger sets its rider down.
+        self.assertEqual(rides, {8156: 18515, 11579: 31734, 12933: 33812, 12984: 34026, 12986: 34027, 16393: 34531,
                                  18896: 69653, 18898: 69654, 18900: 69655, 18913: 69791, 18915: 69795,
                                  18917: 69796})
 

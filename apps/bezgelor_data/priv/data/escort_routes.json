@@ -154,6 +154,15 @@
    "basis": "Spline2 5038, which nothing else uses, comes from 116 m away (the unit has no captured spawn: it comes to the player) and ends 4.0 m from a marker of objective 6611 (WorldLocation2 12990), 118 m of travel (rule `spline`); at Creature2ModelInfo 3451 walkLand 3. Also matching: 4818, 4789."
   },
   {
+   "quest_id": 4930,
+   "objective_id": 8156,
+   "kind": "ride",
+   "world_id": 51,
+   "vehicle_creature_id": 18515,
+   "provenance": "derived",
+   "basis": "Done when the ride on 18515 ends: a recording of the ride has the boarding objective itself done as the rider is set down; the route is the vehicle's (vehicle_routes.json)."
+  },
+  {
    "quest_id": 4945,
    "objective_id": 7035,
    "kind": "escort",

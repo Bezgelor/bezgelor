@@ -61,6 +61,10 @@ Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
     one of its objectives (QuestObjective worldLocationsIdIndicator00-03), or the receiver location or
     an objective marker of a quest that follows it (one with this quest in preq_quest0-02).
 
+Where none ends so, the last node may lie in the receiver's own WorldZone instead (WorldLocation2 `worldZoneId`,
+against the zone files of tools/terrain): the spline of the Stinger of "Getting Out Alive" (4930), 18515, ends in
+Skywatch, 104 m from the quest's receiver there. It is the only one.
+
 Of several, the one that starts nearest, then the one that ends nearest. The rider is set down at
 the spline's end (`destination`), unless it hovers more than HOVER above the nearest unit standing
 within STANDING of it sideways (and at most DROP below): then at that unit's height, or on the terrain where that is
@@ -114,6 +118,10 @@ rider dropping from `seat_height` metres, or leaves at once and comes down with 
 RECORDED_IN_AIR holds the vehicles whose recorded ride starts in the air (`taken_in_air`) and that no rule finds: nothing
 in the tables says which quest they fly for. See docs/design/designed-values.md ("Quest vehicles fly a route") and
 docs/research/2026-10-21-quest-vehicle-routes.md.
+
+Of a vehicle that leaves so with no `seat_height` measured, the height is that of the spline's end over the
+`destination`. `counts_at_end`, in MEASURED too: the boarding step itself is done as the rider is set down
+(tools/escort_routes/generate.py makes a `ride` of it).
 
 The lines (`lines`, derived): what a city tour's vehicle says at the numbered nodes (Spline2Node
 `eventId`) of its spline, LINES below. The client's LocalizedText has the guides' lines (650145-657167)
@@ -205,6 +213,10 @@ MISSION_RIDES = {
 }
 # Taxi -> what a recording of its ride shows, over what the tables give, and the sentence that says so.
 MEASURED = {
+    18515: ({'speed': 15.0, 'from_start': True, 'counts_at_end': True},
+            ' Two recordings of the retail ride (https://www.youtube.com/watch?v=fQDqlfv93uA, 20:27.8 to 21:20.5, and '
+            'https://www.youtube.com/watch?v=OXIxtCkO2M4, 4:56 to 5:49) have it under way at once, 51.5 s on the way '
+            '(15 u/s) and gone as it arrives, its rider dropping to the ground; the step counts then, not on boarding.'),
     34531: ({'speed': 15.0, 'from_start': True, 'seat_height': 4.0},
             ' A recording of the retail ride (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:49.2 to 1:52.2) has it made at '
             'the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider '
@@ -484,8 +496,9 @@ def timed(s, ns):
             and times[-1] > times[0] and all(a <= b for a, b in zip(times, times[1:])))
 
 
-def candidates(t, world, at, goals, scripted=False):
-    """The splines from `at` to one of `goals`, best first; `scripted`: timed paths too, before the others."""
+def candidates(t, world, at, goals, scripted=False, zone=None):
+    """The splines from `at` to one of `goals`, best first; `scripted`: timed paths too, before the others; `zone`
+    (`zone_for`): with none to a goal, those that end in the receiver's WorldZone (`zone_id`)."""
     out = []
     for sid, ns in t.nodes.items():
         s = t.splines.get(sid)
@@ -506,12 +519,17 @@ def candidates(t, world, at, goals, scripted=False):
             continue
         ends = sorted((h(last, p), what, wid, reach) for what, wid, p, _rank, reach in goals
                       if h(last, p) - reach <= END_RANGE)
+        zone_id = None
+        if zone and not ends:
+            zone_id = zone(last[0], last[2])
+            ends = sorted((h(last, p), what, wid, reach) for what, wid, p, rank, reach in goals
+                          if rank == 0 and zone_id and t.locations[wid].get('worldZoneId') == zone_id)
         if ends:
             out.append(dict(spline_id=sid, start=start, end=ends[0][0], goal=ends[0][1], goal_wl=ends[0][2],
-                            reach=ends[0][3], last=last, points=points,
+                            reach=ends[0][3], last=last, points=points, zone_id=zone_id,
                             seconds=tn[-1]['frameTime'] - tn[0]['frameTime'] if own_times else None))
     out.sort(key=lambda c: (c['seconds'] is None, round(c['start'], 3), round(c['end'], 3), c['spline_id']))
-    return out
+    return [c for c in out if not c['zone_id']] or out
 
 
 def own_seconds(ns):
@@ -756,13 +774,24 @@ def route_speed(t, cid, points, height):
             % (what, 'on the ground' if ground else 'in the air', above))
 
 
+def map_file(world, terrain_dir, worlds, suffix):
+    """The file of `terrain_dir` with `world`'s map name and `suffix`, or None."""
+    name = ((worlds.get(world) or {}).get('assetPath') or '').replace('\\', '/').split('/')[-1]
+    path = os.path.join(terrain_dir, name + suffix)
+    return path if name and os.path.exists(path) else None
+
+
 def terrain_for(world, terrain_dir, worlds):
     from check_spawns import Terrain
-    row = worlds.get(world)
-    name = (row or {}).get('assetPath') or ''
-    name = name.replace('\\', '/').split('/')[-1]
-    path = os.path.join(terrain_dir, name + '.bzt')
-    return Terrain(path).height if name and os.path.exists(path) else None
+    path = map_file(world, terrain_dir, worlds, '.bzt')
+    return Terrain(path).height if path else None
+
+
+def zone_for(world, terrain_dir, worlds):
+    """The WorldZone at (x, z) of `world`, as a function, or None without its zone file."""
+    from check_zones import ZoneFile
+    path = map_file(world, terrain_dir, worlds, '.bzz')
+    return ZoneFile(path).zone if path else None
 
 
 def build(d, terrain_dir, report=False):
@@ -803,7 +832,7 @@ def build(d, terrain_dir, report=False):
             continue
         qid, oid = naming[0]
         goals = targets(t, world, qid, oid)
-        found = candidates(t, world, at, goals, scripted=bool(twin))
+        found = candidates(t, world, at, goals, scripted=bool(twin), zone=zone_for(world, terrain_dir, worlds))
         if report:
             print('creature %d (world %d, quest %d, objective %d) at %s' % (cid, world, qid, oid, [round(c) for c in at]))
             for c in found:
@@ -835,6 +864,8 @@ def build(d, terrain_dir, report=False):
                 speed = {**speed, 'speed': OWN_TIMES}
                 speed_basis = ' Played by its nodes\' own times, %.1f s.' % c['seconds']
             speed = {**speed, **measured}
+            if measured.get('from_start') and 'seat_height' not in measured and drop > 0.05:
+                speed['seat_height'] = r(drop)
             if 'speed' in measured:
                 speed_basis = ''
             record.update({
@@ -851,6 +882,7 @@ def build(d, terrain_dir, report=False):
                              'Boarded by a yes to the question (Spell4 %d) of %d, whose spawn it takes. ' % (question, asker)
                              if asker else '',
                              c['spline_id'], c['start'], c['end'], c['goal'], c['goal_wl'],
+                             ', in the same WorldZone %d' % c['zone_id'] if c['zone_id'] else
                              ', which counts within %.0f m' % c['reach'] if c['end'] > END_RANGE else '',
                              length(c['points']),
                              'is let off at its numbered node %d, %.1f m over the ground' % (off[0], off[2])
