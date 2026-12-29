@@ -12,7 +12,6 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{Abilities, Info, MemoryStore, QuestLog, StepForms}
   alias BezgelorWorld.Spell.CastGroups
-  alias BezgelorWorld.Zone.InstanceSupervisor
   alias BezgelorWorld.ZoneMapFixture
 
   @at {2783.8, -986.4, -1663.6}
@@ -61,44 +60,47 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
     end
   end
 
-  test "a flamethrower burns a creature of its step in its zone" do
-    for {quest, progress, spell, creature, side, area, _zone} <- @flames do
+  # One zone a test, here and below: the second zone a test starts has no database.
+  for {_, _, spell, _, _, _, _} = flame <- @flames do
+    @flame flame
+
+    test "the flamethrower #{spell} burns a creature of its step in its zone" do
+      {quest, progress, spell, creature, side, area, _zone} = @flame
       hit = stand(quest, progress, side, [creature], world_zone_id: area)
       [target] = hit.units
       press(hit, spell, target)
-      assert eventually(fn -> health(hit, target) < 100_000 end, 8_000), "#{spell}"
+      assert eventually(fn -> health(hit, target) < 100_000 end, 8_000)
     end
-  end
 
-  test "elsewhere the press is refused and nobody is hurt" do
-    for {quest, progress, spell, creature, side, _area, _zone} <- @flames do
+    test "elsewhere the press of #{spell} is refused and nobody is hurt" do
+      {quest, progress, spell, creature, side, _area, _zone} = @flame
       hit = stand(quest, progress, side, [creature], world_zone_id: 122)
       [target] = hit.units
       press(hit, spell, target)
       assert refused?()
       collect_packets_for(5_000)
-      assert health(hit, target) == 100_000, "#{spell}"
+      assert health(hit, target) == 100_000
     end
-  end
 
-  test "on ground the map has no area for, the zone the player came from counts" do
-    a_map_with_a_gap()
-
-    for {quest, progress, spell, creature, side, area, _zone} <- @flames do
+    test "on ground the map has no area for, #{spell} fires for a player who came from the quest's zone" do
+      a_map_with_a_gap()
+      {quest, progress, spell, creature, side, area, _zone} = @flame
       hit = stand(quest, progress, side, [creature], [world_zone_id: area], world_id: @island)
       assert ZoneMap.zone_at(@island, @at) == :none
       [target] = hit.units
       press(hit, spell, target)
-      assert eventually(fn -> health(hit, target) < 100_000 end, 8_000), "#{spell}"
-      InstanceSupervisor.stop_instance(@island, 1)
+      assert eventually(fn -> health(hit, target) < 100_000 end, 8_000)
+    end
 
+    test "and #{spell} is refused there to one who came from another" do
+      a_map_with_a_gap()
+      {quest, progress, spell, creature, side, _area, _zone} = @flame
       hit = stand(quest, progress, side, [creature], [world_zone_id: 122], world_id: @island)
       [target] = hit.units
       press(hit, spell, target)
       assert refused?()
       collect_packets_for(5_000)
-      assert health(hit, target) == 100_000, "#{spell}"
-      InstanceSupervisor.stop_instance(@island, 1)
+      assert health(hit, target) == 100_000
     end
   end
 
@@ -111,21 +113,40 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
     end
   end
 
-  test "they work on a unit of the step and are refused at another beside it" do
-    for {quest, progress, spell, _group, unit, side} <- @aimed do
-      hit = stand(quest, progress, side, [unit, @stranger], [])
-      [target, stranger] = hit.units
-
-      press(hit, spell, stranger)
-      assert refused?()
-      collect_packets_for(3_500)
-      assert health(hit, stranger) == 100_000, "#{spell}"
-
-      press(hit, spell, target)
-      assert eventually(fn -> health(hit, target) < 100_000 end, 8_000), "#{spell}"
-      assert health(hit, stranger) == 100_000, "#{spell}"
-    end
+  # No unit of the club's step is a foe of the player, so the club deals it no damage: its use counts for the step,
+  # and the unit goes from the player's view.
+  test "the club counts for its step on a unit of it and is refused at another beside it" do
+    {hit, spell, target, stranger} = refused_beside(8_298)
+    press(hit, spell, target)
+    assert eventually(fn -> step(hit) == [1] end, 8_000)
+    assert MapSet.member?(Instance.hidden_units(hit.zone, hit.player), target)
+    collect_packets_for(2_000)
+    assert health(hit, stranger) == 100_000
   end
+
+  test "the device hurts a unit of its step and is refused at another beside it" do
+    {hit, spell, target, stranger} = refused_beside(33_961)
+    press(hit, spell, target)
+    assert eventually(fn -> health(hit, target) < 100_000 end, 8_000)
+    collect_packets_for(2_000)
+    assert health(hit, stranger) == 100_000
+  end
+
+  # A unit of the ability's step and a stranger beside it, at whom the ability has just been refused.
+  defp refused_beside(ability) do
+    {quest, progress, spell, _group, unit, side} = List.keyfind(@aimed, ability, 2)
+    hit = stand(quest, progress, side, [unit, @stranger], [])
+    [target, stranger] = hit.units
+    press(hit, spell, stranger)
+    assert refused?()
+    collect_packets_for(3_500)
+    assert health(hit, stranger) == 100_000
+    assert step(hit) == progress
+    {hit, spell, target, stranger}
+  end
+
+  # The counts of the player's quest.
+  defp step(%{character: id, quest: quest}), do: MemoryStore.dump(id).quests[quest].objectives
 
   # The map of the island has one area, far from `@at`, and nothing anywhere else.
   defp a_map_with_a_gap do
@@ -185,7 +206,7 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
     player = enter(zone, conn, id: id, position: @at, character: character, health: 200_000)
     for guid <- units, do: view(guid, conn)
     collect_packets(200)
-    %{zone: zone, player: player, units: units}
+    %{zone: zone, player: player, units: units, character: id, quest: quest}
   end
 
   defp press(hit, spell, target),
@@ -207,13 +228,13 @@ defmodule BezgelorWorld.Quest.QuestAbilitiesInTheirPlaceTest do
     )
   end
 
-  # The health of a unit, 0 when it is dead or gone.
+  # The health of a unit, 0 when it is dead. (None is found when the zone itself has ended.)
   defp health(hit, guid) do
     case Enum.find(
            Instance.creatures_in_range(hit.zone, @at, 30.0, true),
            &(&1.entity.guid == guid)
          ) do
-      nil -> 0
+      nil -> flunk("unit #{guid} is not in the zone")
       %{ai: %{state: :dead}} -> 0
       %{entity: entity} -> entity.health
     end
