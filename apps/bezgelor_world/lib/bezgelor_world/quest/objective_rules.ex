@@ -1371,16 +1371,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec counted_with(non_neg_integer()) :: non_neg_integer() | nil
   def counted_with(objective_id), do: Map.get(@remains_of_step, objective_id)
 
-  # "Locate the Elder Cube's hiding place" (A Great Discovery, 8551 objective 15226, 7375 objective 13656, Malgrave):
-  # EnterZone 1978, Exo-Lab XC42, whose zones are the micro-instance world 1833, which has no spawns or instance data
-  # on this server. The way in is the Unstable Ground 36236 on the step's marker (activate spell 64956 "Opening
-  # Sinkhole Door", offered only to holders of the two quests; `Scripts.UnstableGround`): using it counts, and the
-  # player stays in Malgrave. Arriving in the zone still counts. Report 2061.
-  @designed_credit_units Map.merge(@designed_credit_units, %{
-                           15_226 => [{[:activate], 36_236}],
-                           13_656 => [{[:activate], 36_236}]
-                         })
-
   # "Survive Apprentice Laveka's demonstration" (A Meeting in Darkness 5925, 12905, sequential after the
   # holdout 8924): an ActivateEntity whose TargetGroup 7875 is Laveka 25491, 216 m from the step's marker (the
   # totem 33624, QuestDirection 2301, where the holdout starts). The client data holds no trigger for the

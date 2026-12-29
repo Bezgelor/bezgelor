@@ -794,6 +794,8 @@ SCRIPT_SPAWNED = {
     # recording and a client test).
     (21009, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once the Avatar Control Panel is used',
     (21571, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once Purifier Mark I (21009) is dead',
+    (36265, 7376): 'BezgelorWorld.Scripts.ExoLabXc42 spawns him in the cube room of Exo-Lab XC42 (GitHub #2598)',
+    (36265, 7377): 'BezgelorWorld.Scripts.ExoLabXc42 spawns him in the cube room of Exo-Lab XC42 (GitHub #2598)',
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
@@ -2041,12 +2043,16 @@ def main():
                 out.append(w)
         return out
 
-    def direction_markers(o, worlds):
+    def direction_markers(o, worlds, way_in=False):
         """The place an objective without a map marker of its own is at: the first location of
         its QuestDirection (the client's direction arrow for the objective; the server reads the
         first one as "where the objective is" too, `Quest.Info`) that lies in one of `worlds`.
         Returned as a stand-in marker (a copy of the WorldLocation2 row, with the direction and
         entry it came from in `_direction`).
+
+        None when the direction leads into an instance's map first (`instances/*.json`): the objective is done in there,
+        and its place out here is the way in, which `way_in` asks for. Defenders of the Cube 7384 and A Race Against Time
+        7376 (GitHub #2598): eight of Exo-Lab XC42's constructs and Kevo stood on the floor over the lab.
         """
         d = directions.get(o.get('questDirectionId', 0))
         if not d:
@@ -2054,6 +2060,8 @@ def main():
         for i in range(16):
             e = direction_entries.get(d.get('questDirectionEntryId%02d' % i, 0))
             w = wl.get(e['worldLocation2Id']) if e else None
+            if w and w['worldId'] in instance_worlds and w['worldId'] not in worlds and not way_in:
+                return []
             if w and w['worldId'] in worlds:
                 return [dict(w, _direction=(d['ID'], e['ID']))]
         return []
@@ -4077,7 +4085,7 @@ def main():
                     shown_by = [e['quest_id']]
                 placed_any = False
                 for qid in shown_by:
-                    markers_of = [(o, m) for o in quest_objectives(quests[qid]) for m in direction_markers(o, {world})]
+                    markers_of = [(o, m) for o in quest_objectives(quests[qid]) for m in direction_markers(o, {world}, way_in=True)]
                     if not markers_of:
                         continue
                     o, m = markers_of[0]

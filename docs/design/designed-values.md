@@ -14305,6 +14305,90 @@ Harbinger was placed beside the portal, at the step's outer marker. No capture o
   the way in, and nothing is placed there. 5398 is the one quest of this shape. Status: derived.
 - **Not modelled:** PublicEvent 105 itself (its panel and its timing) and anything Cyros says. Status: not done.
 
+## Exo-Lab XC42 (quests 7375 to 7377, 7384 and 8551)
+
+World 1833 (`Map/Malgrave2ElderCubeMicro`, WorldZone 1978 and 4237 to 4240) under the Unstable Ground of Malgrave, the
+place of "A Race Against Time" (7376, Exile), "No Time to Lose" (7377, Dominion) and "Defenders of the Cube" (7384); the
+way in is in "Unstable Ground" (GitHub #2598, #3865). No capture of the map exists. Three recordings show it, all three of
+Exiles: Kirsti (nZ_U3bXY6eY, from 6:34), Ghost Ravenstorm (J6nSoJ-Dwog, from 2:16:53) and Kaos Sverige (6KmzJS9uvn4, from
+1:09:43). `apps/bezgelor_data/priv/data/instances/exo-lab-xc42.json` is the lab, `Scripts.ExoLabXc42` what happens in it.
+
+- **The landing is the pad of the east room, WorldLocation2 29456.** Basis: the recordings. An earlier note here named
+  29589, the exit location of zones 1978 and 4240: that is the pad of the west room, a way out. Status: reference.
+- **Both pads lead out, walked into, to "The Flamedancer Mesa", WorldLocation2 29485.** Basis: the first recording leaves by
+  the landing, the other two by the west room, and all three come out there. Status: reference. The 4 m of the trigger are
+  a guess, as for the portals of the Truthbound Exo-Lab.
+- **Seventeen constructs (35924 to 35928).** Basis: places from the minimap of two recordings, to 2 m; kinds from the name
+  plates. The small modules differ between the visits: the kinds here are the second recording's throughout. Status:
+  reference; which way most of them look is a guess.
+- **They come back 240 s after their death** (`comes_back_ms`; no other instance file has the key, and an instance's units
+  do not come back without it). Basis: one recording, in which some of the first ones stand again about four minutes later.
+  Without it a player who had killed them before taking 7384 could not do it in the same visit. Status: derived from one
+  recording.
+- **"Locate Artemis Zin" (13896, 13669) is done within 6 m of WorldLocation2 32703, the arch at the foot of the ramp.** Basis:
+  the player's place on the minimap as the step is done, in two recordings. The arch is also the exit location of the room the
+  players land in, by which the rule for area steps ("Area objectives") did it on landing: that rule leaves a designed area
+  with a radius of its own alone. Status: reference; 13669 is the Dominion's twin, a guess.
+- **Artemis in the hall** stands at the crossing (17, 120), says two lines 3 s apart and runs north at 7 m/s to
+  WorldLocation2 32704, for each player alone. Basis: the second recording, where the ramp hides her figure: her place is
+  good to 5 m. Status: the lines and their times reference, the place a guess.
+- **The cube room**: she waits on WorldLocation2 44783 and Kevo on 29497 for a player with "Catch up" open; the step is done
+  with the scene that begins within 5 m of 32765, the middle of the room (4 m from it in the second recording). Kevo has
+  Artemis' faction (170) as he waits, a guess: no recording shows how a Dominion player saw him. Status: derived.
+- **The scene is "GC086 - Elder Cube Activation", Cinematic 86** (`Cinematic.ExoLabElderCube`). Basis: the creatures,
+  sequences, cameras, texts and sounds the client names for it; the cuts are the starts of the camera model's sequences, and
+  the recordings cut there. Its origin is WorldLocation2 45773: with it the scene's ring is over the stage and everybody's feet
+  are on the floor (derived). Read off the recordings: when each line shows (to 0.1 s), and when each sound begins
+  (the client's own files, found in the third recording's sound to 0.01 s; four more of Artemis', 30456 and 30461 to 30463, are
+  nowhere in it and not played). The player's copy stands at (23.3, -0.08, -19.0) and faces the cube, measured in
+  two shots through the client's own cameras to 0.1 m. Status: reference. The Dominion's scene is the same: one row, one set of
+  texts; no recording shows it (guess).
+- **Into the scene and out of it**: the screen darkens for 1.4 s, the interface with it, is black for 1.2 s and comes back
+  within 1.5 s; at the end it goes black within 1.5 s and comes back within 1.5 s. Basis: two recordings, to 0.2 s. The first
+  darkening is the client's own fade, which takes 0.8 s: its length cannot be set. The models are there from the start of the
+  black and begin to move at its end: told to begin with the scene, they were 0.3 to 0.8 s behind its cuts in the client; so they
+  keep to the recording within 0.05 s in every shot. Status: reference; that the live game did it for this reason is a guess.
+- **The ring on the stage (36278) is hidden from who watches the scene**, which has a copy of it. Basis: a client draws the
+  world's units in a scene's picture, and the recordings show one ring. Status: derived.
+- **"Catch up" is done as the player's own scene ends**, 0.7 s before its last picture by the server's clock, or as they skip it.
+  Basis: in the second recording the ring is empty when the world comes back, and a client draws the cube in it as long as the step
+  is open; "(Completed)" shows then in two recordings. So who leaves in the middle of it has it again, and who dies in the
+  fight after it has not: no recording shows either. Status: reference; what follows from it is derived.
+- **Kevo and Artemis are on the stage as the world comes back**, and he attacks when the client reports the scene's end, 1.5 s
+  after its last picture. In the recordings he runs about that much earlier. Status: the place reference; the wait designed, so
+  that nobody is attacked while their client still shows the scene.
+- **The cube's guard is Creature2 60368, not 60369.** Basis: the outfit both recordings show on him, with green parts, is that of
+  60368 (9478), while 60369 wears the plain one's (10302). Against it: the client describes 60368 as "Old Augmented Kevo" and
+  60369 as "Augmented Kevo". Status: reference.
+- **In the fight Kevo has Spell4 70797**, "Elder Cube Posession - w1833 - Malgrave", from the stage on until the hit that ends the
+  fight. Basis: its outfit (9149) is what he wears in both recordings, which also show an effect without an end on him that goes with
+  that hit; it is the one spell the client names for this world. A creature that breaks off a chase loses its auras: back on the
+  stage he has it again (designed). Status: derived.
+- **The scene in a group** plays for everybody in the cube room (north of z 50) who has yet to see it, once one of them is in
+  the middle, and for whoever comes to the middle while it plays. Kevo comes when nobody watches any more, for a client that shows
+  a scene cannot fight back; for the same reason it does not begin for a player in combat. Who comes in the fight joins it and
+  goes without the scene; who comes in the talk has the scene and the fight after it. A client that never reports the end is
+  through 5 s after it. Basis: none, the recordings are of one player each. Status: designed.
+- **The Elder Cube Holder (36278), the ring on the stage, stands at (17.2, 8.0, -56.0).** No table names its place. Basis: the
+  client beside the second recording (from 2:18:40), its height by how much of the lower claws shows over the platform, to
+  about half a metre. The cube in it is the client's own doing, by the player's quest. Status: derived.
+- **The fight**: Kevo (36265, level 46) comes from the stage (44784), where Artemis stays; he may be led 90 m from it, because
+  the fight is at the player's place, 53 m away, and the general 40 m would call him back. The hit that would kill him ends
+  it: he kneels with 1 % of his health (286 of 28.7k in the second recording), slides to 44801 3.8 s later, on his knee at
+  12 m/s, and is whole; his name stays red; no experience. Status: reference; the 90 m are a guess.
+- **The talk** begins 14.6 s after that hit, its lines at the times of the second recording's chat; Artemis and Kevo go
+  31.4 s after the first line and Dorian Walker 44.4 s after it, all at 2.8 m/s to the door side of the room, and the last step
+  is done as he is gone, 63.4 s after the first line. Status: reference; where he comes from is a guess.
+- **The Dominion's quest** has no recording. Its lines are the client's own (553538, 553539, 553548, 553549, 555738 to
+  555741); who stands where, the 4 s from line to line and the end (17 s after the first line she and Kevo go, 19 s later the
+  step is done) are the Exile's or ours. Dorian Walker comes for Exiles alone. Status: guess.
+- **Left before the end**: the player's own open step decides what they find: the fight, or the talk alone, with Kevo on his
+  knee already and its first line after 3 s. Status: designed.
+- **A kill in the lab pays no reputation.** Basis: its WorldZone 1978 lies in Malgrave (377), and the enemies the client gives
+  its constructs' factions are reputations of other zones (609, 904, 917), none of Malgrave's four; the rule is "Which
+  reputation belongs to which place", the record "Exo-Lab XC42" in `kill_reputation_zones.json`. The second recording's chat
+  names no reputation, at the hand-ins neither, and settles nothing. Status: derived.
+
 ## Alpha Sanctum (quests 10096 and 10097, "Alpha Sanctum Expedition")
 
 The Mysterious Portals at the breaches in Thayd (Creature2 71609) and Illium (71610) led nowhere, and the last step,
@@ -19305,7 +19389,7 @@ Research doc `docs/research/2026-10-12-stormtalons-lair.md`; per-boss values
 are in `stormtalons-lair.json` (`script` blocks, labelled) and
 `docs/dungeons/stormtalons-lair.md`.
 
-- `Instanced content does not respawn: research spawns get respawn_time_ms 0` — retail dungeon trash stayed dead for the run; the template's 300 s placeholder would refill a cleared dungeon — `Zone.InstanceHooks.spawn_def/2` — designed
+- `Instanced content does not respawn: research spawns get respawn_time_ms 0` — retail dungeon trash stayed dead for the run; the template's 300 s placeholder would refill a cleared dungeon; a spawn whose record has `comes_back_ms` does come back (Exo-Lab XC42 alone) — `Zone.InstanceHooks.spawn_def/2` — designed
 - `A research spawn without a captured faction takes its Creature2 factionId (and so does a script spawn without one, except doors and portals)` — the research JSON has no capture; without it every dungeon creature fell back to faction 219 (friendly) and could not be attacked — `Zone.InstanceHooks.spawn_def/2`, `Zone.ScriptHooks` spawn, `CreatureProperties.faction/1` — derived (Creature2.factionId)
 - `Interrupt armor -1 means it can't be interrupted: every interrupting CC is blocked and no point is spent` — the client's own value for that (Spell4 63627 Storm Shield sets InterruptArmor -1); bosses outside their interrupt windows (Aethros, Stormtalon, Blade-Wind's barrier phase) — `Spell.InterruptArmor.blocks?/1, hit/2` — designed reading of a client value
 - `A creature's telegraph whose TelegraphDamage.targetTypeFlags has 0x2 is placed on the spell's target (the target's position when the cast starts; a proxy's at its hit target)` — the flag is 1 on every cone and ring around a boss and 2 on every circle that lands under a player in Stormtalon's Lair (Lightning Strike, Torrent, Lightning Rod); placing them on the caster made those abilities hit the boss's feet — `Spell.Caster.telegraphs/3`, `Zone.ScriptHooks` creature_cast — designed reading (client test)
@@ -29669,29 +29753,25 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   10 minutes (`open_ms/0`), renewed by every use, then shuts, as the Grimveil cage doors. Status: designed; that its
   activation opens it is read from its Creature2 row and model, and that State1 lets a player through is not tried
   in a client.
-- **Unstable Ground: the step of "A Great Discovery" (8551 Dominion, 7375 Exile) counts at the floor** (2026-12-13,
-  player report 2061: "the cracked floor does not break"). The quest's one step (QuestObjective 15226, 13656) is
-  EnterZone 1978, Exo-Lab XC42, whose child zones 4237 to 4240 are the quest micro-instance world 1833
+- **Unstable Ground: the way into Exo-Lab XC42** (2026-12-13, player report 2061: "the cracked floor does not break";
+  2026-12-29, GitHub #2598 and #3865). The one step of "A Great Discovery" (8551 Dominion, 7375 Exile; QuestObjective
+  15226, 13656) is EnterZone 1978, Exo-Lab XC42, whose child zones 4237 to 4240 are the quest micro-instance world 1833
   (`Map\Malgrave2ElderCubeMicro`). The way in is the Unstable Ground (Creature2 36236, CreationTypeEnum 4 Door,
   ActivePropId 1966618) on the step's marker (WorldLocation2 28512); QuestDirection 408 sends a player outside the lab
   to 32715, "Exo-Lab XC42", the same spot. Its activate spell 64956 "Opening Sinkhole Door" (2 s, 5 m) is Activate and
   SetBusy only, and the client offers it only with 7375 or 8551 accepted, achieved or completed (prerequisiteIdAnimState
-  16933). The zone loader skipped every door, so nothing stood on the floor's prop to use. `Zone.Creatures` now spawns
-  it shut (`@scripted_doors`) and `Scripts.UnstableGround` opens it when its own activation succeeds (StandState
-  State1, as the Grimveil cage doors). Using it completes the step in place (`ObjectiveRules`
-  `@designed_credit_units`, as the Genetic Analysis Probe stands in for an adventure no step enters); the player
-  stays in Malgrave. Arriving in the zone still counts. Our choices: the floor stays open 30 s
-  (`UnstableGround.open_ms/0`), renewed by every use; and the move into the lab waits until world 1833 has content.
-  The lab's own portal unit (37367, InstancePortal 34, type 0) has no captured spawn and world 1833 has no spawns or
-  instance data, so a player sent there would stand in an empty map, and the follow-on quests ("A Race Against Time"
-  7376, "No Time to Lose" 7377, "Defenders of the Cube" 7384) cannot be done inside it. When the lab is built, the
-  arrival is WorldLocation2 29589: the exit location of WorldZone 1978 and of its child 4240, the zone whose
-  QuestDirection entry (610) sends the player on into the lab, as the Combat Training Room's starts are its zones'
-  exit locations. Today the designed spawns of the lab's units (Kevo 36265 for 7376, the Eldan constructs 35924 to
-  35928 for 7384) stand on the floor itself, placed at QuestDirection entry 773 (zone 0, the way to the lab); in the
-  test a level 45 player at the floor was killed before the 2 s cast ended until every unit within 90 m was laid down.
-  They are left as they are: 7384 can only be done there. Where: `Zone.Creatures`, `Scripts.UnstableGround`,
-  `ObjectiveRules`, `Zone.GreatDiscoveryTest`. Status: designed, not tried in a client.
+  16933). `Zone.Creatures` spawns it shut (`@scripted_doors`) and `Scripts.UnstableGround` opens it when its own
+  activation succeeds (StandState State1, as the Grimveil cage doors).
+  - **2.2 s after the cast it takes in who used it** (`@fall_ms`). Two recordings show the player fall onto the pad under
+    the floor and the loading screen 2.8 and 2.3 s after the cast bar, with no question before it
+    (https://www.youtube.com/watch?v=nZ_U3bXY6eY&t=354s, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8177s). Status:
+    reference. The lab's own portal unit (37367, InstancePortal 34) is not placed: under the floor it would take in whoever
+    walks over it. Who left or died in that time is not taken.
+  - **The step is done by arriving, not at the floor.** Until world 1833 had content, using the floor counted
+    (`ObjectiveRules`, `@designed_credit_units`). A player refused by the limit of ten new instances an hour
+    (`Instances.Rules`) stays, sees the client's message and can use the floor again; going back into a running lab of
+    one's own does not count against it. Status: derived.
+  - The floor stays open 30 s (`UnstableGround.open_ms/0`), renewed by every use. Status: designed.
 - **The Blighted Tunnel puzzle** (2026-12-04). The Scientist puzzle of the Everstar Grove's Blighted Tunnel (world
   990, area 1416): three Exo-Lab Security Panels (Creature2 52888-52890, activate spell 1817), the Outer and Inner
   Eldan Security Panels (59084, 59085, activate spell 49876 "Opening Door") and the Barkblight Scientist Door (59086,

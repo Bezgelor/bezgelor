@@ -1636,6 +1636,7 @@
   {"creature": 33803, "position": [-699.54, 81.33, 701.55], "source": "designed_spawns", "verdict": "sunk", "world": 1634},
   {"creature": 46184, "position": [-28240.34, -697.97, -28705.89], "source": "designed_scenery", "verdict": "floating", "world": 1658},
   {"creature": 50776, "position": [-28659.59, -658.41, -28696.44], "source": "designed_scenery", "verdict": "floating", "world": 1658},
+  {"creature": 36278, "position": [17.2, 8.0, -56.0], "source": "instances/exo-lab-xc42.json", "verdict": "inside a prop", "world": 1833},
   {"creature": 45726, "position": [89.12, -4.5, 221.54], "source": "instances/space-madness.json", "verdict": "no surface", "world": 2149},
   {"creature": 45727, "position": [98.12, -4.5, 215.0], "source": "instances/space-madness.json", "verdict": "no surface", "world": 2149},
   {"creature": 45729, "position": [89.12, -4.5, 242.7], "source": "instances/space-madness.json", "verdict": "sunk", "world": 2149},

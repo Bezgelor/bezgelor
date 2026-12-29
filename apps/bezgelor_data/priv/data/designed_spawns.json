@@ -58581,31 +58581,6 @@
   },
   {
    "world_id": 1061,
-   "creature_id": 36265,
-   "entity_type": 0,
-   "position": [
-    2230.322,
-    -868.121,
-    3768.204
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 26075,
-   "faction1": 1064,
-   "faction2": 1064,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7376,
-   "role": "activate",
-   "basis": "objective 13899 has no marker: QuestDirection 416 entry 773, WorldLocation2 32715 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
    "creature_id": 42671,
    "entity_type": 0,
    "position": [
@@ -58627,206 +58602,6 @@
    "quest_id": 7377,
    "role": "receiver",
    "basis": "quest 7377 receiver location (WorldLocation2 34370)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35924,
-   "entity_type": 0,
-   "position": [
-    2230.322,
-    -868.121,
-    3773.698
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30426,
-   "faction1": 1115,
-   "faction2": 1115,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35924,
-   "entity_type": 0,
-   "position": [
-    2234.207,
-    -868.121,
-    3764.319
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30426,
-   "faction1": 1115,
-   "faction2": 1115,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35925,
-   "entity_type": 0,
-   "position": [
-    2226.437,
-    -868.121,
-    3772.089
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30426,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35926,
-   "entity_type": 0,
-   "position": [
-    2230.322,
-    -868.121,
-    3762.71
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30425,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 45,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35926,
-   "entity_type": 0,
-   "position": [
-    2234.207,
-    -868.121,
-    3772.089
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30425,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 45,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35927,
-   "entity_type": 0,
-   "position": [
-    2226.437,
-    -868.121,
-    3764.319
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30425,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 45,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35927,
-   "entity_type": 0,
-   "position": [
-    2235.816,
-    -868.121,
-    3768.204
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30425,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 45,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35928,
-   "entity_type": 0,
-   "position": [
-    2224.828,
-    -868.121,
-    3768.204
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30421,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
    "provenance": "derived"
   },
   {
@@ -79858,6 +79633,48 @@
    "role": "talk",
    "quest_id": 6972,
    "reason": "BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player as the showdown ends (GitHub #2502)"
+  },
+  {
+   "creature_id": 35924,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 35925,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 35926,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 35927,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 35928,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 36265,
+   "role": "activate",
+   "quest_id": 7376,
+   "reason": "BezgelorWorld.Scripts.ExoLabXc42 spawns him in the cube room of Exo-Lab XC42 (GitHub #2598)"
+  },
+  {
+   "creature_id": 36265,
+   "role": "activate",
+   "quest_id": 7377,
+   "reason": "BezgelorWorld.Scripts.ExoLabXc42 spawns him in the cube room of Exo-Lab XC42 (GitHub #2598)"
   },
   {
    "creature_id": 36606,

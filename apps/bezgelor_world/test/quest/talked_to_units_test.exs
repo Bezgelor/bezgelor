@@ -80,8 +80,15 @@ defmodule BezgelorWorld.Quest.TalkedToUnitsTest do
     # Raving Ravenok's catch (12876) is its script's; The Focus of Air's 7169 is Sera Melfield's escort.
     refute Faction.kill_target?(33_483)
     refute Faction.kill_target?(19_720)
-    # "Defeat Mercenary Arkos in Wildvine Sanctum" (9252), "Defeat the Augmented Kevo" (13670).
-    assert Faction.kill_target?(33_767)
-    assert Faction.kill_target?(36_265)
+
+    # "Defeat the Augmented Kevo" (13670, 13899) is its script's too: he is fought because his faction, 1064, is hostile.
+    refute Faction.kill_target?(36_265)
+    for side <- [166, 167], do: assert(Faction.disposition(1064, side) == :hostile)
+
+    # "Defeat Mercenary Arkos in Wildvine Sanctum" (9252), "Defeat ... at the Forgotten Arena" (17908).
+    for {step, unit} <- [{9_252, 33_767}, {17_908, 56_948}] do
+      assert counts?(step, :kill, unit), "the death of #{unit} did not count for #{step}"
+      assert Faction.kill_target?(unit)
+    end
   end
 end
