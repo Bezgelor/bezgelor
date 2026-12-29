@@ -183,12 +183,26 @@ defmodule BezgelorWorld.VehicleRoutes do
 
     * `from_start`: the vehicle is made at the start of the route, not where the unit stands, and is under way at once;
     * `seat_height`: it is gone the moment it arrives, and its rider drops from there, that many metres over the
-      `destination`, which is the rider's stored place until they are down (as at a `let_off_event`).
+      `destination`, which is the rider's stored place until they are down (as at a `let_off_event`);
+    * `descent_speed`: it comes down from the end of its spline with its rider, at that speed, and is gone as they stand
+      on the ground (the Fire Suppressor of "Firefighting", 6673). It is `from_start` by that.
 
   A vehicle its player calls (`called_again`: the Greenbough Guardian of "Journey to Woodhaven", 6805) is `from_start` by
   that. Any other route's flight is returned as it is.
   """
   @spec as_recorded(map(), map()) :: map()
+  def as_recorded(
+        %{splines: [%Spline{points: [start | _]}]} = flight,
+        %{descent_speed: speed}
+      ) do
+    Map.merge(flight, %{
+      origin: %{flight.origin | position: start},
+      taken_in_air: true,
+      descent_speed: speed / 1,
+      vehicle: Map.merge(flight.vehicle, %{set_down_ms: 0, park_ms: 0})
+    })
+  end
+
   def as_recorded(
         %{splines: [%Spline{points: [start | _]} = spline]} = flight,
         %{from_start: true} = route
@@ -270,15 +284,33 @@ defmodule BezgelorWorld.VehicleRoutes do
 
   defp let_off(_route, _hops), do: nil
 
-  # When the vehicle reaches each numbered node of its spline (the first and the last node are the
-  # curve's control points: `BezgelorCore.Spline`).
-  defp reached(spline_id, spline) do
+  @doc """
+  When the vehicle `creature_id` passes the numbered nodes of its route's client spline (Spline2Node `eventId`: marks
+  retail's server scripts heard), for a script that has something happen there: `[{the node's ordinal, ms from the start of
+  the spline}]`, in order; [] for a vehicle with no such route.
+  """
+  @spec numbered_nodes(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
+  def numbered_nodes(creature_id) do
+    with {:ok, %{spline_ids: [spline_id]} = route} <- route(creature_id),
+         {:ok, [spline]} <- hops(route) do
+      for {ordinal, _event, ms} <- passes(spline_id, spline), do: {ordinal, ms}
+    else
+      _ -> []
+    end
+  end
+
+  # When the vehicle reaches each numbered node of its spline.
+  defp reached(spline_id, spline),
+    do: for({_ordinal, event, ms} <- passes(spline_id, spline), into: %{}, do: {event, ms})
+
+  # (The first and the last node are the curve's control points: `BezgelorCore.Spline`.)
+  defp passes(spline_id, spline) do
     {:ok, %{nodes: nodes}} = Store.get_spline(spline_id)
 
-    for {%{event_id: event}, arrive} <- Enum.zip(Enum.slice(nodes, 1..-2//1), spline.arrive),
+    for {%{event_id: event, ordinal: ordinal}, arrive} <-
+          Enum.zip(Enum.slice(nodes, 1..-2//1), spline.arrive),
         is_integer(event) and event > 0,
-        into: %{},
-        do: {event, round(arrive * spline.cycle_ms)}
+        do: {ordinal, event, round(arrive * spline.cycle_ms)}
   end
 
   # The route's hops: its client splines (one-shot at the route's speed, as a taxi route's at the

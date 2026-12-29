@@ -111,6 +111,16 @@ class RideEnd(unittest.TestCase):
         self.assertIsNone(gen.let_off(nodes, end, None))
         self.assertIsNone(gen.let_off([node(i) for i in range(7)], end, lambda x, z: 5.0))
 
+    def test_a_rider_is_never_set_down_under_the_terrain(self):
+        # Two units a few metres off on the slope below the end, 9 and 12 m under it.
+        t = self.Tables(spawns=[(51, 1, (4.0, 11.0, 0.0)), (51, 2, (9.0, 8.0, 0.0))])
+        end = (0.0, 20.0, 0.0)
+        self.assertEqual(gen.ground_under(t, 51, end, lambda x, z: 11.3), (0.0, 11.3, 0.0))
+        # A platform the terrain does not know, and a world with no terrain file: the unit's height.
+        self.assertEqual(gen.ground_under(t, 51, end, lambda x, z: 5.0), (0.0, 11.0, 0.0))
+        self.assertEqual(gen.ground_under(t, 51, end, lambda x, z: None), (0.0, 11.0, 0.0))
+        self.assertEqual(gen.ground_under(t, 51, end), (0.0, 11.0, 0.0))
+
     def test_a_marker_counts_in_its_own_circle(self):
         def at(radius):
             return {'worldId': 51, 'position0': 0.0, 'position1': 0.0, 'position2': 0.0, 'radius': radius}
@@ -179,10 +189,10 @@ class RealData(unittest.TestCase):
     def test_ground_routes_at_the_models_land_speed_flights_at_its_air_speed(self):
         routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
         speeds = {c: (r['speed'], r['ground']) for c, r in routes.items()}
-        # The Stinger and the Fire Suppressor fly (runAir 30); the Greenbough Guardian walks
-        # (runLand 10); the hoverbikes and the tour Grinders and Hot Rods drive (model 1913, runLand 16).
+        # The Stinger flies (runAir 30), and so does the Fire Suppressor, at the pace of its recordings; the Greenbough
+        # Guardian walks (runLand 10); the hoverbikes and the tour Grinders and Hot Rods drive (model 1913, runLand 16).
         self.assertEqual(speeds[20169], (30.0, False))
-        self.assertEqual(speeds[30875], (30.0, False))
+        self.assertEqual(speeds[30875], (19.7, False))
         self.assertEqual(speeds[31734], (10.0, True))
         for cid in (34026, 34027, 69653, 69654, 69655, 69791, 69795, 69796):
             self.assertEqual(speeds[cid], (16.0, True), cid)
@@ -221,10 +231,16 @@ class RealData(unittest.TestCase):
         self.assertEqual([c for c, r in self.routes.items() if 'called_again' in r], [31734])
 
     @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
-    def test_its_committed_record_is_the_generators(self):
+    def test_the_committed_records_of_the_two_rides_of_celestion_are_the_generators(self):
         routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
-        committed = next(r for r in gen.read_json(gen.OUT)['vehicle_routes'] if r['creature_id'] == 31734)
-        self.assertEqual(committed, routes[31734])
+        committed = {r['creature_id']: r for r in gen.read_json(gen.OUT)['vehicle_routes']}
+        for cid in (30875, 31734):
+            self.assertEqual(committed[cid], routes[cid])
+
+        # The Fire Suppressor's rider stands on the terrain of Point Firestorm, 0.27 m over the unit beside it.
+        fire_suppressor = routes[30875]
+        self.assertEqual(fire_suppressor['destination'], [1572.421, -878.814, -3036.699])
+        self.assertEqual((fire_suppressor['speed'], fire_suppressor['descent_speed']), (19.7, 14.0))
 
     def test_a_tour_stop_has_two_lines_when_it_waits_for_two(self):
         tables = gen.Tables(gen.data_dir(None))

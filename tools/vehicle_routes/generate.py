@@ -63,7 +63,8 @@ Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
 
 Of several, the one that starts nearest, then the one that ends nearest. The rider is set down at
 the spline's end (`destination`), unless it hovers more than HOVER above the nearest unit standing
-within STANDING of it sideways (and at most DROP below): then at that unit's height.
+within STANDING of it sideways (and at most DROP below): then at that unit's height, or on the terrain where that is
+higher (Point Firestorm, 30875: 0.27 m, in which the rider stood).
 
 A ride that ends in the air: an end with no such unit, more than DROP over the terrain. The rider is let off at
 the spline's last numbered node (Spline2Node `eventId`, `let_off_event`) and falls to the terrain below it
@@ -108,8 +109,8 @@ for one in the air. A spline route keeps its nodes' heights: the ground ones wer
 With none measured, and no terrain file for the world or no model, no `speed`: the server flies it at the taxi speed
 (BezgelorWorld.Taxi.flight_speed/0). MEASURED holds what a recording of the ride shows instead: the speed, that the
 vehicle is made at the start of the route and leaves at once (`from_start`), and that it is gone as it arrives, its
-rider dropping from `seat_height` metres. See docs/design/designed-values.md ("Quest vehicles fly a route")
-and docs/research/2026-10-21-quest-vehicle-routes.md.
+rider dropping from `seat_height` metres, or leaves at once and comes down with its rider at `descent_speed`. See
+docs/design/designed-values.md ("Quest vehicles fly a route") and docs/research/2026-10-21-quest-vehicle-routes.md.
 
 The lines (`lines`, derived): what a city tour's vehicle says at the numbered nodes (Spline2Node
 `eventId`) of its spline, LINES below. The client's LocalizedText has the guides' lines (650145-657167)
@@ -200,6 +201,10 @@ MEASURED = {
             " At 35.7 u/s, measured: the minimap of a recording runs 1.19 times as fast as ours does at the model's 30 "
             "(https://www.youtube.com/watch?v=cEjp957jYxA&t=679s, 11:19.7 to 12:06.2)."),
     20367: ({'speed': 28.3}, "at 28.3 u/s, measured on that recording: 49.2 s to where it hovers"),
+    30875: ({'speed': 19.7, 'descent_speed': 14.0},
+            ' Two recordings of the retail ride (https://www.youtube.com/watch?v=-dg_t2Me-fA, 17:44.3 to 19:18.8, and '
+            'https://www.youtube.com/watch?v=nzL05sQgl4Y, 27:46.3 to 29:21.0) have it under way as its rider climbs on, '
+            '94 s on the road (19.7 u/s), 0.6 s from the end of the spline down to the ground and gone as it is there.'),
     31734: ({'seat_height': 4.0},
             ' Two recordings of the retail ride (https://www.youtube.com/watch?v=Locb3H-F3X4, 0:19.7 to 1:28.0, and '
             'https://www.youtube.com/watch?v=UAxCB21ogxQ) have it under way as its rider climbs on, 68.3 s on the road '
@@ -570,13 +575,17 @@ def after_scene(t):
     return out
 
 
-def ground_under(t, world, end):
+def ground_under(t, world, end, height=None):
     """The rider's landing point under a spline's `end`: the end itself, unless it hovers more than HOVER above
     the nearest unit standing within STANDING sideways and at most DROP below it; then at that unit's height
-    (the spawns stand on the ground or on a platform, which the terrain heights don't know)."""
+    (the spawns stand on the ground or on a platform, which the terrain heights don't know), but never under the
+    terrain (`height`)."""
     near = sorted((h(end, p), p[1]) for w, _c, p in t.spawns
                   if w == world and h(end, p) <= STANDING and 0.0 <= end[1] - p[1] <= DROP)
-    return (end[0], near[0][1], end[2]) if near and end[1] - near[0][1] > HOVER else end
+    if not near or end[1] - near[0][1] <= HOVER:
+        return end
+    ground = height(end[0], end[2]) if height else None
+    return (end[0], near[0][1] if ground is None else max(near[0][1], ground), end[2])
 
 
 def let_off(nodes, end, height):
@@ -726,7 +735,7 @@ def build(d, terrain_dir, report=False):
         if found:
             c = found[0]
             others = ', '.join('%d (starts %.0f m away)' % (o['spline_id'], o['start']) for o in found[1:])
-            dest = ground_under(t, world, c['last'])
+            dest = ground_under(t, world, c['last'], height)
             drop = c['last'][1] - dest[1]
             off = let_off(t.nodes[c['spline_id']], dest, height)
             if off:
@@ -757,7 +766,9 @@ def build(d, terrain_dir, report=False):
                              length(c['points']),
                              'is let off at its numbered node %d, %.1f m over the ground' % (off[0], off[2])
                              if off else 'gets off at its end' + (
-                                 ', %.1f m down on the ground the units beside it stand on' % drop
+                                 ', %.1f m down on %s' % (
+                                     drop, 'the terrain' if height and dest[1] == height(dest[0], dest[2])
+                                     else 'the ground the units beside it stand on')
                                  if drop > 0.05 else ''),
                              speed_basis + (' ' + LET_OFF_SEEN[cid] if off and cid in LET_OFF_SEEN else
                                             LET_OFF_BASIS if off else ''),

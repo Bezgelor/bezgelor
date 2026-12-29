@@ -3817,7 +3817,7 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_call({:leave_for_move, guid}, _from, state), do: leave_player(state, guid, :move)
 
   @impl true
-  def handle_call({:bar_button, guid, b}, _from, state) do
+  def handle_call({:bar_button, guid, %{target: target} = b}, _from, state) do
     info = Map.get(state.player_info, guid)
 
     # ponytail: with a bot out and an aura's bar in the same slot the press is read as the bot
@@ -3828,15 +3828,17 @@ defmodule BezgelorWorld.Zone.Instance do
            BezgelorData.Store.action_bar_shortcut(set_id, b.index) do
       request = %{
         spell4_id: BezgelorWorld.Spell.AuraEffects.bar_spell(info[:auras], spell4_id),
-        # (the pilot: when the client names the vehicle they fight or fly, and for a spell of its bar for "yourself or an ally")
+        # (the pilot: when the client names the vehicle they fight or fly, or the one that flies them along its route,
+        # and for a spell of its bar for "yourself or an ally")
         target_id:
           if(
-            Mounts.vehicle?(info[:mount]) and
-              (b.target == info.mount.guid or
-                 (spell4_id in Mounts.bar_spells(info.mount) and
-                    Caster.self_or_ally_spell?(spell4_id))),
+            (Mounts.vehicle?(info[:mount]) and
+               (b.target == info.mount.guid or
+                  (spell4_id in Mounts.bar_spells(info.mount) and
+                     Caster.self_or_ally_spell?(spell4_id)))) or
+              match?(%{guid: ^target}, info[:taxi]),
             do: guid,
-            else: b.target
+            else: target
           ),
         ground_position: b.position,
         client_cast_id: b.client_cast_id,

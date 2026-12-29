@@ -181,6 +181,7 @@ MISREAD = {
     26778: ('a spell', 'crowd'), 35914: ('a spell', 'rage_logic_vents'), 38231: ('a spell', 'anti_air_support'),
     34578: ('a spell', 'outpost_m13_asteroids'), 40797: ('a spell', 'metal_maw'), 45104: ('a spell', 'maelstrom_authority'),
     52014: ('a spell', 'ruins_of_kel_voreth'), 52413: ('a spell', 'controls'), 50298: ('a spell', 'everstar_radioactive_pools'),
+    35409: ('a spell', 'firefighting'),
     43610: ('a spell', 'sanctuary_of_the_swordmaiden'), 44851: ('a spell', 'plug_bars', 'tiki_lounge'), 41503: ('a spell', 'octog'),
     9596: ('a quest', 'squirg_attack'), 9597: ('a quest', 'squirg_attack'), 9615: ('a quest', 'rose_forgotten'),
     26000: ('a time', 'calmwater_ritual', 'evasive_maneuvers', 'exo_lab_14_purifiers'),

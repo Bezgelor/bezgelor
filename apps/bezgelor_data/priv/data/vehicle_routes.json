@@ -209,14 +209,15 @@
    ],
    "destination": [
     1572.421,
-    -879.082,
+    -878.814,
     -3036.699
    ],
    "destination_yaw": 2.3154,
-   "speed": 30.0,
+   "speed": 19.7,
    "ground": false,
+   "descent_speed": 14.0,
    "provenance": "derived",
-   "basis": "Spline2 9066, which nothing else uses, starts 1.0 m from the vehicle and ends 4.8 m from a marker of objective 11577 of 6805 (after 6673) (WorldLocation2 24672), 1790 m of travel; the rider gets off at its end, 8.6 m down on the ground the units beside it stand on (rule `spline`). At its model's speed Creature2ModelInfo 4518 runAir 30 u/s (in the air: its nodes stand a median of 61.5 m above the terrain)."
+   "basis": "Spline2 9066, which nothing else uses, starts 1.0 m from the vehicle and ends 4.8 m from a marker of objective 11577 of 6805 (after 6673) (WorldLocation2 24672), 1790 m of travel; the rider gets off at its end, 8.3 m down on the terrain (rule `spline`). Two recordings of the retail ride (https://www.youtube.com/watch?v=-dg_t2Me-fA, 17:44.3 to 19:18.8, and https://www.youtube.com/watch?v=nzL05sQgl4Y, 27:46.3 to 29:21.0) have it under way as its rider climbs on, 94 s on the road (19.7 u/s), 0.6 s from the end of the spline down to the ground and gone as it is there."
   },
   {
    "creature_id": 31734,

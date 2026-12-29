@@ -212,6 +212,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The unit id of the vehicle that flies player `guid` along its route, which is another for each ride, or nil."
+  def riding_guid(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{taxi: %{guid: vehicle}} -> vehicle
+      _ -> nil
+    end
+  end
+
   @doc "The Creature2 id of the mount player `guid` rides (`{:mount, ...}`, or a mount of its own), or nil."
   def mounted(%__MODULE__{z: z}, guid) do
     case z.player_info[guid] do

@@ -149,6 +149,7 @@ defmodule BezgelorProtocol.TaxiFlight do
           optional(:lines) => [line()],
           optional(:let_off) => let_off() | nil,
           optional(:taken_in_air) => boolean(),
+          optional(:descent_speed) => float(),
           optional(:vehicle) => map() | nil
         }
   @type packets :: [{atom(), binary()}]
@@ -237,7 +238,8 @@ defmodule BezgelorProtocol.TaxiFlight do
   A quest vehicle (`flight.vehicle.kind == :quest_vehicle`) with a destination
   rotation faces it on the descent; with no descent, its last leg turns to it
   (`turn`), unless it took its rider in the air (`taken_in_air`). With a `let_off`
-  the flight ends on the spline, at that moment: no descent and no turn.
+  the flight ends on the spline, at that moment: no descent and no turn. `descent_speed`
+  is a descent's own speed, for `vertical_speed/0`.
   """
   @spec legs(map(), non_neg_integer()) :: [leg()]
   def legs(%{splines: [spline], let_off: %{ms: ms}, pad: pad}, hold_ms) do
@@ -263,7 +265,8 @@ defmodule BezgelorProtocol.TaxiFlight do
         finish,
         dest,
         :down,
-        arrival || heading(Enum.reverse(last.points), :backward)
+        arrival || heading(Enum.reverse(last.points), :backward),
+        flight[:descent_speed] || vertical_speed()
       )
 
     hops =
@@ -644,7 +647,13 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   # A climb (:up: straight up, then across) or a descent (:down: across, then
   # straight down) from `from` to `to`, facing `rotation`. nil when too short.
-  defp vertical_path({fx, fy, fz} = from, {tx, ty, tz} = to, order, rotation) do
+  defp vertical_path(
+         {fx, fy, fz} = from,
+         {tx, ty, tz} = to,
+         order,
+         rotation,
+         speed \\ vertical_speed()
+       ) do
     corner =
       case order do
         :up -> {fx, ty, fz}
@@ -654,7 +663,7 @@ defmodule BezgelorProtocol.TaxiFlight do
     corner =
       if horizontal(from, to) > @min_leg and abs(ty - fy) > @min_leg, do: [corner], else: []
 
-    path([from] ++ corner ++ [to], vertical_speed(), rotation)
+    path([from] ++ corner ++ [to], speed, rotation)
   end
 
   # Between two hops: straight from one spline's end to the next one's start,

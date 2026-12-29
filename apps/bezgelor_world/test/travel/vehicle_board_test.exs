@@ -198,7 +198,10 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
         # The vehicle model's own speed (generate.py: runLand on the ground, runAir in the air).
         assert spline.speed == VehicleRoutes.speed(route)
         assert spline.speed == (route[:speed] || BezgelorWorld.Taxi.flight_speed())
-        assert origin.position == {x, y, z}
+
+        # (at the start of the route for one that is under way at once: the Fire Suppressor, 1 m from where it stands)
+        start = if route[:descent_speed], do: hd(spline.points), else: {x, y, z}
+        assert origin.position == start
 
         assert %{world_id: ^world_id, position: {_, _, _}, rotation: {_, +0.0, +0.0}} =
                  destination
@@ -219,10 +222,10 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
             into: %{},
             do: {creature_id, {VehicleRoutes.speed(route), route[:ground]}}
 
-      # Creature2ModelInfo 3502 (the Stinger) and 4518 (the Fire Suppressor): runAir 30; 1913 (the hoverbikes, tour
-      # Grinders and Hot Rods): runLand 16.
+      # Creature2ModelInfo 3502 (the Stinger): runAir 30; 1913 (the hoverbikes, tour Grinders and Hot Rods): runLand 16.
+      # The Fire Suppressor flies at the pace of its recordings.
       assert speeds[20_169] == {30.0, false}
-      assert speeds[30_875] == {30.0, false}
+      assert speeds[30_875] == {19.7, false}
 
       for creature_id <- [34_026, 34_027, 69_653, 69_654, 69_655, 69_791, 69_795, 69_796],
           do: assert(speeds[creature_id] == {16.0, true}, "#{creature_id}")

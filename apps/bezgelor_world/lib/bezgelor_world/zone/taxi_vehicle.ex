@@ -56,7 +56,8 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
   :quest_vehicle`: the Stinger, the Fire Suppressor, the Hoverbikes, the tours)
   is a copy of a world vehicle, also an EntityType 9 unit, but its model is not
   the taxi's: its death is its own (the Stinger's an explosion), not an exit.
-  It ends its route differently (designed, docs/design/designed-values.md,
+  It is in use for the client (ServerUnitInUse) as long as it is there, or its own rider is offered it again; a flight-path
+  taxi is nothing to get into. It ends its route differently (designed, docs/design/designed-values.md,
   "Quest vehicles fly a route"):
 
     * it has turned to the destination's facing on the way down
@@ -80,7 +81,8 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
     ServerEntityDeathState,
     ServerEntityStandState,
     ServerMovementControl,
-    ServerTaxiLanding
+    ServerTaxiLanding,
+    ServerUnitInUse
   }
 
   alias BezgelorProtocol.TaxiFlight
@@ -182,6 +184,7 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
     {taxi,
      [{:all, create_packet(taxi, [], 0x01, ServerEntityStandState.state0())}] ++
        Vehicles.board(guid, player.guid, Vehicles.passenger()) ++
+       for(p <- in_use(taxi), do: {:all, p}) ++
        [{:all, stand_state(taxi, ServerEntityStandState.state1())}]}
   end
 
@@ -302,8 +305,15 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
         Map.get(taxi, :stand_state, ServerEntityStandState.state1())
       ),
       Vehicles.on_vehicle_command(taxi.guid, taxi.passenger)
-    ]
+    ] ++ in_use(taxi)
   end
+
+  # As a piloted vehicle (`BezgelorWorld.Zone.Mounts`): a copy of a vehicle that a quest has the player use still looked
+  # usable with its rider aboard, with the light and the prompt of one.
+  defp in_use(%{kind: :quest_vehicle, guid: guid}),
+    do: [%ServerUnitInUse{unit_id: guid, in_use: true}]
+
+  defp in_use(_taxi), do: []
 
   @doc "The taxi moved (its passenger's position follows the flight)."
   @spec moved(t(), tuple(), tuple() | nil) :: t()
