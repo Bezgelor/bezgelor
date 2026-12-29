@@ -5994,6 +5994,24 @@ table or NF data has drop rates) and **to tune**.
   assignments are announced with ServerLootWinner value 0xFFFFFFFF. Where:
   `Loot.Config` `roll_time_ms`, `round_robin_ffa_after_ms`,
   `master_ffa_after_ms`, `group_range`; `Loot.Rules`. Status: designed.
+- **Personal loot:** a kill can give each player items of their own beside the
+  party's loot. No creature has any yet (`personal` is empty), so nothing drops
+  by it. Basis: the 1.7.0 patch notes (8 March 2017) make the loot of scaled
+  content personal instead of shared by the group. Our choices:
+  - The party sees each other's items and is told who took them; only the owner
+    can take theirs, whatever the group's loot rules. In a recording of
+    Stormtalon's Lair (https://youtu.be/GM3W7V9uvzM?t=752) a boss leaves four
+    pieces of gear and the player gets one.
+  - In an instance every member of the looting group who is in it gets theirs,
+    dead or alive, near or far, as for a kill's quest credit. Elsewhere, those
+    who share the kill's loot.
+  - A player who is dead or cannot get to theirs when the creature dies has it
+    at once in the bags, or by mail, as with a quest's items. The others are not
+    told of it.
+  - It stays its owner's after a logout or on leaving the group, expires like any
+    pinata (180 s), and cannot be traded to the group afterwards.
+  Where: `Loot.Config` `personal`, `Loot.Roller.personal/2`, `Loot.Rules`,
+  `Zone.Loot` `drop_personal/6`. Status: designed.
 - **A new group's loot rules:** items below green (grey and white) are free for
   all, green and up (threshold 3, ItemQuality Good) need before greed, harvest
   first tagger. The client's meaning (GroupLib.SetLootRules(eNormalRule,
