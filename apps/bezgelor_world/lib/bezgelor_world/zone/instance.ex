@@ -10284,8 +10284,9 @@ defmodule BezgelorWorld.Zone.Instance do
         else: send_packet_to_player(state, guid, packet)
 
       # The client moves the unit its player controls at that unit's own MoveSpeedMultiplier (WildStar64 0x1405b4758), so
-      # what speeds the pilot of a drone up or slows them is the drone's too (Speed Boost 57291).
-      if property == @move_speed_multiplier and Mounts.flies?(info[:mount]),
+      # what speeds the pilot of a drone up or slows them is the drone's too (Speed Boost 57291), and the rider's of Runt his
+      # (Ravenok Racer's Speed Buff 36827).
+      if property == @move_speed_multiplier and (Mounts.flies?(info[:mount]) or Mounts.held?(info[:mount])),
         do: send_packet_to_player(state, guid, %{packet | unit_id: info.mount.guid})
 
       # The movement check's allowed speed (BezgelorProtocol.MovementCheck).
@@ -13602,7 +13603,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
     |> BezgelorWorld.Zone.RelicLabs.teleporter_used(guid, unit_id)
     |> exit_unit_activated(guid, unit_id, quests)
-    |> twin_vehicle_ride(guid, unit_id, quests)
+    |> twin_vehicle_used(guid, unit_id, quests)
     |> discovery_uncovered(guid, unit_id)
     |> tag_auras(guid, unit_id, quests)
     |> discovery_stash_opened(guid, unit_id)
@@ -15276,6 +15277,20 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp ride_from(_state, _info, _unit, _route), do: {:error, "the player has no connection"}
 
+  # The use of a unit starts its vehicle's route, but not one that waits for a yes to the unit's question (`asked_by`):
+  # a script sends the rider off then (`{:ride_from, ...}`).
+  defp twin_vehicle_used(state, guid, unit_id, quests) do
+    with %{entity: %Entity{creature_id: creature_id}} <- Creatures.get(state.zone_creatures, unit_id, now()),
+         {:ok, %{asked_by: _question}} <- VehicleRoutes.boarded_from(creature_id, state.zone_id) do
+      state
+    else
+      _ -> twin_vehicle_ride(state, guid, unit_id, quests)
+    end
+  end
+
+  # (one of no quest is for everybody who is asked: Rio's ravenok, `Scripts.RavenokRacer`)
+  defp ride_open?(_quests, route) when not is_map_key(route, :quest_id), do: true
+
   defp ride_open?(%QuestLog{} = quests, %{quest_id: quest_id, objective_id: boarding} = route) do
     rides = BezgelorWorld.Escorts.rides(route.creature_id)
     steps = [boarding | Enum.map(rides, &elem(&1, 1))]
@@ -16556,6 +16571,8 @@ defmodule BezgelorWorld.Zone.Instance do
         |> run_mobility(guid, {:mount, true})
 
       send_modified_property(state, guid, Mounts.mount_speed_property())
+      # (a held vehicle too is moved at its own speed: what already changes the rider's counts from the start)
+      if Mounts.held?(mount), do: send_modified_property(state, guid, @move_speed_multiplier)
 
       if flight = Mounts.flight_spell(mount) do
         # What already changes the pilot's speed counts from the start: the drone was created without it. The flight's
@@ -17042,11 +17059,11 @@ defmodule BezgelorWorld.Zone.Instance do
     Logger.info("Player #{guid} rides off on vehicle #{unit_id} (creature #{creature_id})")
 
     # (one that flies starts where the parked one hangs; `returns: true` keeps the place its pilot boarded from)
-    # (one of Road Kill's hoverbikes leaves from where the parked one stood, too)
+    # (one of Road Kill's hoverbikes leaves from where the parked one stood, too, and so does the ravenok of Ravenok Racer)
     opts =
       cond do
         Mounts.flies?(parked) -> [returns: true, at: parked.position]
-        Mounts.rented?(parked) -> [at: parked.position, facing: parked.rotation]
+        Mounts.rented?(parked) or Mounts.held?(parked) -> [at: parked.position, facing: parked.rotation]
         true -> []
       end
 

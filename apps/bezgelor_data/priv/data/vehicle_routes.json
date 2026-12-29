@@ -269,6 +269,31 @@
    "basis": "Spline2 9447, which nothing else uses, starts 3.7 m from the vehicle and ends 0.1 m from a marker of objective 11579 (WorldLocation2 24596), 676 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 831 runLand 10 u/s (on the ground: its nodes stand a median of 0.3 m above the terrain). Two recordings of the retail ride (https://www.youtube.com/watch?v=Locb3H-F3X4, 0:19.7 to 1:28.0, and https://www.youtube.com/watch?v=UAxCB21ogxQ) have it under way as its rider climbs on, 68.3 s on the road (10 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is read from the fall and is a guess."
   },
   {
+   "creature_id": 33559,
+   "world_id": 22,
+   "at": [
+    -2342.165,
+    -770.517,
+    -3412.239
+   ],
+   "boarded_from": 34088,
+   "asked_by": 38238,
+   "spline_ids": [
+    10266
+   ],
+   "destination": [
+    -2468.892,
+    -763.068,
+    -2944.074
+   ],
+   "destination_yaw": 1.4302,
+   "speed": 20.0,
+   "ground": true,
+   "from_start": true,
+   "provenance": "derived",
+   "basis": "Rio's ravenok, the way back from the race of Challenge 511 (the \"Ch511 Return Taxi\" of the client's tables). Boarded by a yes to the question (Spell4 38238) of 34088, who stands at the finish. A recording of the retail ride (https://www.youtube.com/watch?v=6E0y0Kt7RiA&t=402, 6:50 to 7:21) takes 31 s for it (20 u/s). Spline2 10266, which nothing else uses, starts 4.2 m from the unit and is 631 m long."
+  },
+  {
    "creature_id": 33812,
    "world_id": 51,
    "quest_id": 6901,

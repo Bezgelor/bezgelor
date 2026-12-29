@@ -15261,6 +15261,32 @@
    "keep_height": true
   },
   {
+   "world_id": 22,
+   "creature_id": 33486,
+   "entity_type": 3,
+   "position": [
+    -2483.79,
+    -763.96,
+    -2941.26
+   ],
+   "rotation": [
+    -1.081,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21559,
+   "faction1": 1056,
+   "faction2": 1056,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Runt, the ravenok a player rides in 'Ravenok Racer' (Challenge 511, Ellevar, Mistymurk Camp; GitHub #3262). At WorldLocation2 25863, the challenge's start, with its facing; two recordings show it there (https://www.youtube.com/watch?v=6E0y0Kt7RiA&t=230, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10800) once 'Raving Ravenok' (6597) is achieved. The gate is Prerequisite 12299, which no client table names; that it is Runt's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12299
+  },
+  {
    "world_id": 1061,
    "creature_id": 34807,
    "entity_type": 0,

@@ -2340,6 +2340,13 @@
           "ids": [31105],
           "issue": "#2061",
           "reason": "Designed: \"Q3751_Knockdown\" (6 s) is what the crate of Citizen Concerns does to the player who delivers it; the quest's script has the player cast it. No unit has it as its activate spell, so the rule for those does not take it, and no column of the client's tables marks a quest's own spell (docs/design/designed-values.md)."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@race_holds",
+          "ids": [36772],
+          "issue": "#3262",
+          "reason": "Designed: \"Ch511 - Disable\" (6 s) holds the rider for the countdown of Ravenok Racer; the race's script has the player cast it. Its row is aimed at the primary target, and no column of the client's tables says that it lands on the player who casts it (docs/design/designed-values.md)."
         }
       ],
       "next_experiment": "873 self-targeted rows (targetFlags 1) do nothing: our caster refuses CC on oneself except Moment of Opportunity. Find whether those rows lock the caster (channel locks).",
@@ -8889,6 +8896,16 @@
             ],
             "issue": "#963",
             "reason": "Spells whose own visuals have Spell4Visual targetTypeFlags 0x20, for the vehicle of the unit the packets name: they name the pilot. The server does not load Spell4Visual."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@held_vehicles",
+            "ids": [
+              33486,
+              36772
+            ],
+            "issue": "#3262",
+            "reason": "Runt, the ravenok of Ravenok Racer, and the spell that holds its rider for the countdown: the client moves the ravenok, so the hold and the rider's speed are sent for it too. No client table joins the two (docs/design/designed-values.md)."
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",

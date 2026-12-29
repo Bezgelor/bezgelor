@@ -1400,10 +1400,19 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # A quest's own spell, which its script has the player cast: 31105 "Q3751_Knockdown", 6 s
   # (`Scripts.CitizenConcerns`). No unit's activate spell, so `activate_cc?/4` does not take it.
   @quest_holds [31_105]
-  defp quest_cc?(t, effect, spell4, caster),
-    do:
-      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
-        Map.get(effect, :targetFlags) == 1 and Map.get(spell4, :id) in @quest_holds
+  # And a challenge's, whose row is aimed at the primary target: 36772 "Ch511 - Disable", which holds the rider for the
+  # 6 s before the race (`Scripts.RavenokRacer`).
+  @race_holds [36_772]
+  defp quest_cc?(t, effect, spell4, caster) do
+    held =
+      case Map.get(effect, :targetFlags) do
+        1 -> @quest_holds
+        2 -> @race_holds
+        _ -> []
+      end
+
+    t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) in held
+  end
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
   # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell

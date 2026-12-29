@@ -3401,7 +3401,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     put(
       state,
-      Enum.reduce(Map.keys(scripts(state).instances), scripts(state), fn key, s ->
+      # (most of a continent's scripts have spawned nothing)
+      Enum.reduce(for({key, %{spawned: spawned}} when spawned != %{} <- scripts(state).instances, do: key), scripts(state), fn key, s ->
         Scripts.update(s, key, fn i ->
           %{
             i
