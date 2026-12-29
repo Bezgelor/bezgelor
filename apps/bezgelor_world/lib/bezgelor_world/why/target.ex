@@ -267,7 +267,11 @@ defmodule BezgelorWorld.Why.Target do
           quest_ids: [quest.id],
           text:
             "#{ability} works on it: " <>
-              "with it targeted, within #{format_m(ZoneAbilities.radius(spell4_id))} m, press the button beside that step on the quest tracker."
+              if(ZoneAbilities.anywhere?(spell4_id),
+                do: "stand within #{format_m(ZoneAbilities.radius(spell4_id))} m of it and press its button on the quest tracker.",
+                else:
+                  "with it targeted, within #{format_m(ZoneAbilities.radius(spell4_id))} m, press the button beside that step on the quest tracker."
+              )
         }
       end
     end

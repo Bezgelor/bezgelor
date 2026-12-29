@@ -49,6 +49,9 @@ defmodule BezgelorWorld.Zone.VehicleSeats do
       at the vehicle and gives its movement back (`leave/4`), as a taxi's landing does; the
       vehicle, a world unit, stays.
 
+  One whose bar is how its pilot acts (`Zone.Mounts.vehicle_bar/1`: Hycrest's Securitybots, the hoverbikes of Road Kill)
+  seats nobody either: its player rides one of their own of that kind (`Zone.Instance` `ride_parked/3`).
+
   **Not boarded** (`@parked`): the Snowtron 9000 of Winterfest's Snowtron Smash (70852 in Illium, 70853 in Thayd). Its
   row is a vehicle with a pilot's seat, and retail's players drove it; here nothing is built for its pilot, who would
   take the controls while the server's unit, the one the snowballs hit, stays where it stands. It is created as a plain unit, so the client offers no

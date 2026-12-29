@@ -2,6 +2,8 @@
  "_comment": [
   "What an object of the world tells the player who uses it, in a story panel (BezgelorWorld.ObjectPanels).",
   "The panels are rows of the client's StoryPanel table (story_panel: text_id, window, duration_ms and style are that row's).",
+  "A text without such a row has story_panel null: its window, duration_ms and style are what a recording shows, of the object itself or of its twin (the record's basis says which).",
+  "only_on_quest: only a player who has one of the quests accepted or achieved is shown the panel (without it: whoever uses the object).",
   "No client table says which object opens which row: the pairing is ours, and only pairs the text itself settles are here.",
   "An object that fits several rows, or a row that names no object, is left out (docs/design/designed-values.md, \"Objects that show a text\")."
  ],
@@ -61,6 +63,36 @@
    "style": 1,
    "provenance": "reference",
    "basis": "Seen in a recording of the live quest (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:42): the panel opens as the Reading Sign cast ends and stays 10 s, or until the next one."
+  },
+  {
+   "creature_id": 24572,
+   "name": "Corporal Maxog",
+   "quests": [
+    5530
+   ],
+   "only_on_quest": true,
+   "story_panel": null,
+   "text_id": 206530,
+   "window": 3,
+   "duration_ms": 5000,
+   "style": 0,
+   "provenance": "reference",
+   "basis": "Seen in two recordings of the live quest (https://www.youtube.com/watch?v=jVKOYzpU7ks&t=64, 2014-03-05, and https://www.youtube.com/watch?v=a5wGoCJZEX8&t=219): the panel opens as he is used, stays 5 s and stands in the chat as a nameless Datachron line. No StoryPanel row has its text, 206530."
+  },
+  {
+   "creature_id": 25031,
+   "name": "Lieutenant Jareus",
+   "quests": [
+    5717
+   ],
+   "only_on_quest": true,
+   "story_panel": null,
+   "text_id": 209924,
+   "window": 3,
+   "duration_ms": 5000,
+   "style": 0,
+   "provenance": "derived",
+   "basis": "The Dominion's twin of Corporal Maxog (24572): the same step, the same spell, and text 209924 names him in the words of text 206530. Shown as his is in the recordings. No StoryPanel row has the text."
   },
   {
    "creature_id": 65296,

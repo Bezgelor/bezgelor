@@ -377,11 +377,14 @@ defmodule BezgelorWorld.Combat.ScenariosTest do
         "no pet"
       )
 
+    # A bot on Assist joins in once its owner's target fights the owner (#3551).
+    {:ok, :damaged, _} = Instance.damage_creature(ctx.zone, creature, player, 1)
+    own = creature(ctx.zone, creature).ai.threat_table[player]
     Instance.set_target(ctx.zone, player, creature)
 
-    eventually(fn -> creature(ctx.zone, creature).entity.health < 1_000_000 end, 10_000, "the pet never attacked")
+    eventually(fn -> creature(ctx.zone, creature).entity.health < 999_999 end, 10_000, "the pet never attacked")
     threat = creature(ctx.zone, creature).ai.threat_table
-    assert Map.has_key?(threat, player), "the pet's damage isn't its owner's threat: #{inspect(threat)}"
+    assert threat[player] > own, "the pet's damage isn't its owner's threat: #{inspect(threat)}"
     refute Map.has_key?(threat, pet)
     assert_consistent(ctx.zone)
   end
@@ -403,9 +406,11 @@ defmodule BezgelorWorld.Combat.ScenariosTest do
       "no pet"
     )
 
+    {:ok, :damaged, _} = Instance.damage_creature(ctx.zone, creature, player, 1)
+    own = creature(ctx.zone, creature).ai.threat_table[player]
     Instance.set_target(ctx.zone, player, creature)
-    eventually(fn -> creature(ctx.zone, creature).entity.health < 1_000_000 end, 10_000, "the Bruiser Bot never hit")
-    assert Map.has_key?(creature(ctx.zone, creature).ai.threat_table, player)
+    eventually(fn -> creature(ctx.zone, creature).entity.health < 999_999 end, 10_000, "the Bruiser Bot never hit")
+    assert creature(ctx.zone, creature).ai.threat_table[player] > own
     assert_consistent(ctx.zone)
   end
 

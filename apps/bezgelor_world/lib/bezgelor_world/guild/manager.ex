@@ -25,15 +25,23 @@ defmodule BezgelorWorld.Guild.Manager do
   The bank's money, items and a member's withdrawals live in the database and
   change in `BezgelorWorld.Guild.Bank` under row locks; this process learns of
   a change with `bank_changed/2` and tells the guild.
+
+  Influence is earned by experience, so with every kill, and the guild tax comes with every
+  looted coin. Both are only counted here (`earned_experience/2`, `collect_tax/2`, messages from
+  the zone) and paid every ten seconds: one change to the database and one packet a guild for
+  each, however many kills. A clean stop pays what is counted; a crash loses the last ten seconds.
   """
 
   use GenServer
+
+  import Bitwise, only: [&&&: 2]
 
   alias BezgelorDb.Guilds
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
-  alias BezgelorWorld.Guild.{Core, Operations, Result, Store, View}
+  alias BezgelorWorld.Group.Manager, as: Groups
+  alias BezgelorWorld.Guild.{Core, Operations, Result, Store, Types, View}
   alias BezgelorWorld.Social.Presence
 
   require Logger
@@ -93,10 +101,54 @@ defmodule BezgelorWorld.Guild.Manager do
   @doc "A member opened a bank tab (so the manager sends it later changes)."
   def tab_opened(cid, gid, tab), do: cast({:tab_opened, cid, gid, tab})
 
-  @doc "A guild member earned experience: a share becomes influence."
-  def earned_experience(cid, xp), do: cast({:earned_experience, cid, xp})
+  @doc """
+  A character earned experience: grouped with another member of its guild, a share becomes the
+  guild's influence. Called by the zone with every gain: two ETS reads, and a message only for a
+  guild member in a group.
+  """
+  @spec earned_experience(integer(), non_neg_integer()) :: :ok
+  def earned_experience(cid, xp) do
+    with true <- xp > 0,
+         [_, _ | _] = party <- Groups.members(cid),
+         [_ | _] <- guild_ids(cid) do
+      cast({:earned_experience, cid, xp, party})
+    else
+      _ -> :ok
+    end
+  end
 
-  @doc "Add influence to a guild (game master)."
+  @doc """
+  The guild tax on `amount` copper a character looted: `{tax, guild_id}`, `{0, nil}` without a
+  guild that has taxes on. Rounded down: nothing under 20 copper. Read from ETS, by the zone.
+  """
+  @spec loot_tax(integer(), non_neg_integer()) :: {non_neg_integer(), integer() | nil}
+  def loot_tax(cid, amount) do
+    with tax when tax > 0 <- div(amount * Types.tax_percent(), 100),
+         gid when gid != nil <- Enum.find(guild_ids(cid), &taxed?/1) do
+      {tax, gid}
+    else
+      _ -> {0, nil}
+    end
+  end
+
+  # Only the flags are read: the mirror's member lists are not copied out with every coin.
+  defp taxed?(gid) do
+    case :ets.select(@table, [{{{:guild, gid}, %{type: Types.guild(), flags: :"$1"}}, [], [:"$1"]}]) do
+      [flags] -> (flags &&& Types.flag(:taxes)) != 0
+      [] -> false
+    end
+  rescue
+    ArgumentError -> false
+  end
+
+  @doc "Tax kept back from a member's loot (`loot_tax/2`): it goes to the guild's bank."
+  @spec collect_tax(integer(), pos_integer()) :: :ok
+  def collect_tax(gid, amount), do: cast({:collect_tax, gid, amount})
+
+  @doc "Pay the influence and taxes counted so far now, not at the next tick (tests)."
+  def pay_earned, do: GenServer.call(__MODULE__, :pay_earned)
+
+  @doc "Add influence to a guild as if earned: the day's allowance and the cap hold."
   def add_influence(gid, amount), do: cast({:add_influence, gid, amount})
 
   @doc "`RequestBankLog` / `RequestEventLog`: send the log the client asked for."
@@ -211,6 +263,8 @@ defmodule BezgelorWorld.Guild.Manager do
     if :ets.whereis(@table) == :undefined,
       do: :ets.new(@table, [:named_table, :protected, :set, read_concurrency: true])
 
+    # So that terminate/2 runs at a clean stop.
+    Process.flag(:trap_exit, true)
     Process.send_after(self(), :tick, @tick_ms)
     state = %{
       core: Core.new(),
@@ -218,7 +272,11 @@ defmodule BezgelorWorld.Guild.Manager do
       monitors: %{},
       loaded: false,
       subscribers: MapSet.new(),
-      views: %{}
+      views: %{},
+      # Experience not yet paid as influence, by guild id.
+      earned: %{},
+      # Copper of guild tax not yet in the bank, by guild id.
+      taxes: %{}
     }
 
     if Application.get_env(:bezgelor_world, :guild_autoload, true),
@@ -232,10 +290,11 @@ defmodule BezgelorWorld.Guild.Manager do
   @impl true
   def handle_call(:sync, _from, state), do: {:reply, :ok, state}
   def handle_call(:state, _from, state), do: {:reply, state.core, state}
+  def handle_call(:pay_earned, _from, state), do: {:reply, :ok, pay_earned(state)}
 
   def handle_call(:reload, _from, state) do
     :ets.delete_all_objects(@table)
-    state = %{state | core: Core.new(), loaded: false}
+    state = %{state | core: Core.new(), loaded: false, earned: %{}, taxes: %{}}
     state = load(state)
     # Players already online get their guilds again.
     state =
@@ -345,20 +404,25 @@ defmodule BezgelorWorld.Guild.Manager do
   def handle_cast({:bank_changed, gid, change}, state) do
     state = ensure_loaded(state)
     deliver_tab_packets(state, gid, Map.get(change, :tab_packets, []))
-    {:noreply, run(state, nil, fn core, _now -> Core.bank_changed(core, gid, change) end)}
+    {:noreply, run(state, nil, &Core.bank_changed(&1, gid, change, &2))}
   end
 
   def handle_cast({:add_influence, gid, amount}, state),
     do: {:noreply, run(ensure_loaded(state), nil, &Core.add_influence(&1, gid, amount, &2))}
 
-  def handle_cast({:earned_experience, cid, xp}, state) do
+  def handle_cast({:earned_experience, cid, xp, party}, state) do
     state = ensure_loaded(state)
 
-    case Core.guild_of_type(state.core, cid, 1) do
-      nil -> {:noreply, state}
-      guild -> {:noreply, run(state, nil, &Core.add_influence(&1, guild.id, influence_for(xp), &2))}
+    with %{} = guild <- Core.guild_of_type(state.core, cid, 1),
+         true <- Core.guild_party?(state.core, guild, cid, party) do
+      {:noreply, %{state | earned: Map.update(state.earned, guild.id, xp, &(&1 + xp))}}
+    else
+      _ -> {:noreply, state}
     end
   end
+
+  def handle_cast({:collect_tax, gid, amount}, state),
+    do: {:noreply, %{state | taxes: Map.update(state.taxes, gid, amount, &(&1 + amount))}}
 
   def handle_cast({:request_log, cid, gid, kind}, state) do
     state = ensure_loaded(state)
@@ -388,6 +452,7 @@ defmodule BezgelorWorld.Guild.Manager do
         state
         |> run(nil, &Core.expire_invites/2)
         |> run(nil, &Core.expire_perks/2)
+        |> pay_earned()
       else
         state
       end
@@ -412,6 +477,13 @@ defmodule BezgelorWorld.Guild.Manager do
   end
 
   def handle_info(_message, state), do: {:noreply, state}
+
+  # Only a clean stop pays. After a crash the state is the one before the failed message: what that message had paid
+  # already would be paid again.
+  @impl true
+  def terminate(reason, state) when reason in [:normal, :shutdown], do: pay_earned(state)
+  def terminate({:shutdown, _}, state), do: pay_earned(state)
+  def terminate(_reason, _state), do: :ok
 
   ## Loading
 
@@ -455,8 +527,10 @@ defmodule BezgelorWorld.Guild.Manager do
   end
 
   # A guild with anything in its bank can't be disbanded by its leader: the
-  # items and credits would be lost (designed; a game master may).
+  # items and credits would be lost (designed; a game master may). Taxes on their way are in it.
   defp operation(state, cid, %{operation: :disband, guild: {_, gid}} = op) do
+    state = pay_taxes(state)
+
     with %{leader_id: ^cid} <- Core.guild(state.core, gid),
          false <- bank_in_use?(gid) do
       run_op(state, cid, op)
@@ -680,7 +754,10 @@ defmodule BezgelorWorld.Guild.Manager do
   # Run `fun.(core, now)`; persist its operations in one transaction; on success
   # adopt the state and deliver the effects, otherwise keep the old state and
   # tell `actor`.
-  defp run(state, actor, fun) do
+  defp run(state, actor, fun), do: state |> try_run(actor, fun) |> elem(1)
+
+  # The same, and whether the change was saved: `{:ok | :error, state}`.
+  defp try_run(state, actor, fun) do
     now = DateTime.utc_now()
     {core, effects} = fun.(state.core, now)
 
@@ -694,12 +771,12 @@ defmodule BezgelorWorld.Guild.Manager do
         deliver(state, rest)
         deliver_events(state, events, now)
         track_disbands(rest)
-        state
+        {:ok, state}
 
       {:error, reason} ->
         Logger.warning("[Guild] a change could not be saved and was dropped: #{inspect(reason)}")
         if actor, do: deliver(state, [{:send, actor, %P.Result{id: 0, result: Result.code(:unable_to_process)}}])
-        state
+        {:error, state}
     end
   end
 
@@ -906,9 +983,51 @@ defmodule BezgelorWorld.Guild.Manager do
 
   ## Influence
 
-  # One influence for every 10 experience a member earns (designed, `:guild_xp_per_influence`).
-  defp influence_for(xp) do
-    div(max(xp, 0), Application.get_env(:bezgelor_world, :guild_xp_per_influence, 10))
+  # What was counted since the last payment. What the database refuses waits for the next one.
+  defp pay_earned(state), do: state |> pay_influence() |> pay_taxes()
+
+  # One influence for every 10 experience (designed, `:guild_xp_per_influence`), the rest left over.
+  defp pay_influence(state) do
+    rate = Application.get_env(:bezgelor_world, :guild_xp_per_influence, 10)
+
+    Enum.reduce(state.earned, state, fn {gid, xp}, state ->
+      with amount when amount > 0 <- div(xp, rate),
+           {:ok, state} <- try_run(state, nil, &Core.add_influence(&1, gid, amount, &2)) do
+        %{state | earned: put_left(state.earned, gid, rem(xp, rate))}
+      else
+        {:error, state} -> state
+        _ -> state
+      end
+    end)
+  end
+
+  defp put_left(earned, gid, 0), do: Map.delete(earned, gid)
+  defp put_left(earned, gid, left), do: Map.put(earned, gid, left)
+
+  # As a deposit (`Guild.Bank`), but no log line: they would push the members' own out of the log.
+  defp pay_taxes(state) do
+    Enum.reduce(state.taxes, state, fn {gid, amount}, state ->
+      case deposit_tax(gid, amount) do
+        {:ok, total} ->
+          %{state | taxes: Map.delete(state.taxes, gid)}
+          |> run(nil, &Core.bank_changed(&1, gid, %{money: total}, &2))
+
+        # No such guild any more.
+        {:error, :insufficient} ->
+          Logger.warning("[Guild] #{amount} copper of taxes for guild #{gid} dropped: it has no bank")
+          %{state | taxes: Map.delete(state.taxes, gid)}
+
+        {:error, reason} ->
+          Logger.warning("[Guild] #{amount} copper of taxes for guild #{gid} wait: #{inspect(reason)}")
+          state
+      end
+    end)
+  end
+
+  defp deposit_tax(gid, amount) do
+    Guilds.adjust_money(gid, amount)
+  rescue
+    error -> {:error, error}
   end
 
   ## Progress

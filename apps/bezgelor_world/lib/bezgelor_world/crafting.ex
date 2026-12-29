@@ -83,10 +83,18 @@ defmodule BezgelorWorld.Crafting do
     end
   end
 
-  defp quest_materials(%{character: %{id: cid}}, schematic, count) do
-    if schematic.tradeSkillId == Data.id(:runecrafting),
-      do: QuestMaterials.check(cid, schematic, count),
-      else: :ok
+  defp quest_materials(%{character: %{id: cid}, session: session}, schematic, count) do
+    if schematic.tradeSkillId == Data.id(:runecrafting) do
+      told? = session[:quest_materials_warned] == cid
+
+      case QuestMaterials.decide(cid, schematic, count, told?) do
+        :ok -> :ok
+        {:error, reason} -> {:error, reason}
+        {:warn, reason} -> {:error, reason}
+      end
+    else
+      :ok
+    end
   end
 
   # -- start a grid or circuit craft ----------------------------------------------------
@@ -534,7 +542,8 @@ defmodule BezgelorWorld.Crafting do
   The reply to a refused work order (reports 2463, 2462): the client's craft waits
   for ServerCraftingFinish, so a fail always goes, as for a refused completion. Nothing
   is taken and the server keeps no craft, so none is cleared. Full bags also get the
-  client's inventory-full error. Materials an open quest step needs also get a chat line.
+  client's inventory-full error. Materials an open quest step needs, or one that can
+  still come (`QuestMaterials.decide/4`), also get a chat line.
   """
   @spec refused_auto_craft(non_neg_integer(), atom()) :: [struct()]
   def refused_auto_craft(schematic_id, reason) do
@@ -542,6 +551,10 @@ defmodule BezgelorWorld.Crafting do
   end
 
   defp quest_error(:quest_materials), do: [BezgelorProtocol.Packets.World.Chat.ServerChat.system(QuestMaterials.message())]
+
+  defp quest_error(:quest_materials_warning),
+    do: [BezgelorProtocol.Packets.World.Chat.ServerChat.system(QuestMaterials.warning())]
+
   defp quest_error(_reason), do: []
 
   @doc "At world entry: the craft in progress, if any (ServerCraftingCurrentCraft)."

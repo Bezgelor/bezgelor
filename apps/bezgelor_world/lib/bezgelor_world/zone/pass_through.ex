@@ -180,6 +180,66 @@ defmodule BezgelorWorld.Zone.PassThrough do
     end
   end
 
+  # The side of a square of the unit index (`index/1`).
+  @square 32.0
+  # Slack added to the widest unit's reach, so a unit on a square's edge is never left out.
+  @square_margin 1.0
+
+  @doc """
+  A square index of the zone's pass-through units (the `{spawn position, {unit id, creature id,
+  trigger}}` entries of `Zone.Instance`'s `:inert_units`), for `near/4`: the entries by the
+  #{trunc(@square)} m square of ground they stand in, and how far from a movement a unit can be
+  crossed at all (the widest trigger's radius, a column's or a sphere's). It keeps the list it
+  was built from, so it is never read for another one.
+  """
+  @spec index([tuple()]) :: map()
+  def index(units) do
+    widest =
+      Enum.reduce(units, 0.0, fn {_position, {_unit_id, _creature_id, trigger}}, widest ->
+        max(widest, trigger_radius(trigger))
+      end)
+
+    %{
+      units: units,
+      squares:
+        units
+        |> Enum.with_index()
+        |> Enum.group_by(fn {{{x, _, z}, _unit}, _order} -> {square(x), square(z)} end),
+      reach: widest + @square_margin
+    }
+  end
+
+  defp trigger_radius({:sphere, radius}), do: radius / 1
+  defp trigger_radius({radius, _height}), do: radius / 1
+
+  defp square(v), do: floor(v / @square)
+
+  @doc """
+  The entries of `units` that the movement from `from` to `to` can cross, in the list's order:
+  those of the squares about the movement's two ends, widened by the index's reach. A unit is
+  crossed only within its trigger's radius sideways of the movement (`crossed?/5`, and a sphere's
+  distance from it), so every unit left out is one no test would find crossed. With no index, or
+  an index built from another list, all of `units`.
+  """
+  @spec near(map() | nil, [tuple()], tuple(), tuple()) :: [tuple()]
+  def near(%{units: indexed, squares: squares, reach: reach}, units, {x1, _, z1}, {x2, _, z2})
+      when indexed === units do
+    xs = square(min(x1, x2) - reach)..square(max(x1, x2) + reach)//1
+    zs = square(min(z1, z2) - reach)..square(max(z1, z2) + reach)//1
+
+    found =
+      if Range.size(xs) * Range.size(zs) > map_size(squares) do
+        # A movement across much of the map (a relocation): fewer squares hold units than its box covers.
+        for {_square, entries} <- squares, entry <- entries, do: entry
+      else
+        for x <- xs, z <- zs, entry <- Map.get(squares, {x, z}, []), do: entry
+      end
+
+    found |> List.keysort(1) |> Enum.map(&elem(&1, 0))
+  end
+
+  def near(_index, units, _from, _to), do: units
+
   @doc "Start of the movement segment, or the destination alone for a relocation."
   @spec movement_start(tuple(), tuple()) :: tuple()
   def movement_start(from, to), do: if(distance(from, to) > @max_step, do: to, else: from)

@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Combat.HealThreatTest do
 
   import BezgelorWorld.CombatCase
 
-  alias BezgelorWorld.Zone.{Creatures, HealThreat, Instance}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, HealThreat, Instance}
 
   @moduletag timeout: 120_000
 
@@ -145,6 +145,57 @@ defmodule BezgelorWorld.Combat.HealThreatTest do
 
       assert table[@healer] == 750
       assert table[engineer] == 250
+    end
+
+    test "the healer took part in each fight of the healed unit, not one who got a share of the threat" do
+      engineer = 0x2000_0003
+      aura = %{threat_transfer: 0.25, caster_guid: engineer}
+
+      state = %{
+        player_info: %{@healer => %{auras: %{1 => aura}}, engineer => %{auras: %{}}},
+        zone_creatures:
+          zone([creature(1, :combat, %{@tank => 500}), creature(2, :combat, %{99 => 500})])
+      }
+
+      %{zone_creatures: %{creatures: creatures}} = HealThreat.apply(state, @healer, @tank, 1000)
+
+      assert CreatureCombat.took_part?(creatures[1], @healer)
+      refute CreatureCombat.took_part?(creatures[1], engineer)
+      refute CreatureCombat.took_part?(creatures[1], @tank)
+      refute CreatureCombat.took_part?(creatures[2], @healer)
+      # It gives no credit for the kill.
+      assert creatures[1].ai.combat_participants == MapSet.new()
+    end
+
+    test "healing oneself is threat, but no part in the fight" do
+      state = %{
+        player_info: %{@healer => %{auras: %{}}},
+        zone_creatures: zone([creature(1, :combat, %{@healer => 10, @tank => 10})])
+      }
+
+      state = HealThreat.apply(state, @healer, @healer, 100)
+      assert state.zone_creatures.creatures[1].ai.threat_table[@healer] == 110
+      refute CreatureCombat.took_part?(state.zone_creatures.creatures[1], @healer)
+
+      state = HealThreat.apply(state, @healer, @tank, 100)
+      assert CreatureCombat.took_part?(state.zone_creatures.creatures[1], @healer)
+    end
+  end
+
+  describe "helped/2 and took_part?/2" do
+    test "one who hit the creature or helped its enemy took part, nobody else" do
+      c = %{} |> CreatureCombat.hit(@tank, 1_000) |> CreatureCombat.helped(@healer)
+      assert CreatureCombat.took_part?(c, @tank)
+      assert CreatureCombat.took_part?(c, @healer)
+      refute CreatureCombat.took_part?(c, 99)
+      refute CreatureCombat.took_part?(%{}, @tank)
+      refute CreatureCombat.took_part?(nil, @tank)
+    end
+
+    test "helping twice counts once, and nobody's help leaves the creature as it was" do
+      c = CreatureCombat.helped(%{}, @healer)
+      assert CreatureCombat.helped(c, @healer) == c
+      assert CreatureCombat.helped(%{}, nil) == %{}
     end
   end
 

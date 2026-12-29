@@ -46,18 +46,6 @@
    "basis": "designed: like the first ship's controls, the capture stands these 6.3 m above the ground inside a Dominion ship (an Icestalker Cruiser) the capture never saw, beyond the 5 m activation reach. On 2026-11-30 the owner stood at Camp Icefury on vm1 with the first controls already lowered and found a control panel floating a few metres above his head, not clickable (retest sheet item 5d), which can only be this one. Lowered onto the ground at the client terrain's height under it (-701.125), same x and z."
   },
   {
-   "world_id": 51,
-   "creature_id": 34038,
-   "from": [
-    2175.351,
-    -921.6198,
-    -1993.167
-   ],
-   "label": "Caravan Kurg - Hijunga Village (quest 7006 On to Sylvan Glade), the capture's unit that cannot be ridden (retired: the Taxi 34531 stands in its place)",
-   "basis": "designed: the capture's Caravan Kurg (34038, no UnitVehicle) and the client's ridable one (34531, a Taxi with questAnimStateId 7006) share name, model and display; two Kurgs in one spot, one of them inert, is the report's \"not interactable\" (production report 1009). The inert one is taken out; the Taxi stands at its position and facing (designed_scenery.json). A designed removal, not retail evidence.",
-   "retire": true
-  },
-  {
    "world_id": 22,
    "creature_id": 30355,
    "from": [

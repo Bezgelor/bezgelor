@@ -106,6 +106,9 @@ defmodule BezgelorData.QuestHoldouts do
       how many ms the running one lasts, where that is not until the end (a flare that burns out);
     * `vigor` (true) gives who takes part the "[Holdout Buff] Vigor" (Spell4 33794) from its start to its end: not every
       holdout does, so its record says it;
+    * `through` (`[x, y, z]`) is the doorway the attackers run through, side by side, before they go for the players
+      ("Breaking and Entering": straight at a player inside they would pass through the wall);
+    * `loot` (false) is for attackers who drop nothing: a recording shows none after their deaths. Their experience stays;
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
       `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
     * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
@@ -220,6 +223,8 @@ defmodule BezgelorData.QuestHoldouts do
           ],
           at_health: %{pos_integer() => [{number(), pos_integer()}]},
           vigor?: boolean(),
+          loot?: boolean(),
+          through: {float(), float(), float()} | nil,
           defend: [pos_integer()],
           defend_at: [{float(), float(), float()}],
           defend_yaws: [float()] | nil,
@@ -468,6 +473,9 @@ defmodule BezgelorData.QuestHoldouts do
     end
   end
 
+  defp through([x, y, z]), do: {x / 1, y / 1, z / 1}
+  defp through(nil), do: nil
+
   @doc """
   The plan of one record, a map as in `priv/data/designed_quest_holdouts.json`, or nil when the client's tables lack its
   step, event or marker (a test's own record).
@@ -515,6 +523,8 @@ defmodule BezgelorData.QuestHoldouts do
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
         at_health: at_health(r["at_health"] || []),
         vigor?: r["vigor"] == true,
+        loot?: r["loot"] != false,
+        through: through(r["through"]),
         defend: defenders.creatures,
         defend_at: defenders.at,
         defend_yaws: defenders.yaws,

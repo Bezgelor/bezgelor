@@ -24,7 +24,7 @@ and gives the nearest spot where a player can stand. Run it after every change t
 Exit 0 means no new finding. Exit 1 means at least one unit is wrong, or could not be read, and is not listed in
 `baseline.json`. Exit 2 means a control point failed. A command-line error also ends the run before it starts.
 
-`--changed-since REF` checks only the units that were added or moved since commit `REF`. One world takes about
+`--changed-since REF` checks only the units that were added, moved, bound to another prop or given another standing of their height since commit `REF`. One world takes about
 two minutes for 1,400 units. `--jobs N` checks N worlds at once, each in its own process of about 500 MB.
 
 The check needs the client files and the creature tables extracted from them (`tools/extract`), so it cannot run
@@ -52,6 +52,29 @@ python3 -I tools/placement_check/room_walk.py ultimate-protogames --room bev_o_r
 
 The walk knows no jump, lift or teleporter: outside instances with rooms, "NO WAY" is a question to look into, not a
 verdict. One room takes up to three minutes and about 600 MB. Exit 0 means that every goal is reached.
+
+## Walk from where a door sets a player down
+
+`landing_walk.py` asks of each destination of `objective_teleports.json`: can a player walk from there into the void?
+A zone's exit marker can lie outside its door, where the floor ends over nothing; the Enigma Chamber's two do, and
+players whom the door in Illium set down on the Reception's fell out of the world. Run it for a row you add or change, and for the whole table after a
+batch of them.
+
+```sh
+python3 -I tools/placement_check/landing_walk.py --creature 62188
+python3 -I tools/placement_check/landing_walk.py --all --jobs 3
+```
+
+* `void`: a walk that stays within 23 m of the landing ends in the void, and the player sees the void from where they
+  are set down; or the landing has no floor at all. Correct the row.
+* `open`: such a walk under the open sky, where terrain often has a hole at the mouth of a cave. Look at it in the
+  client.
+* `unread`: a piece of the map there could not be read, which looks like the void. Look at it in the client.
+* `closed`: none of these.
+
+A unit of the table that `creature_spawns.json`, `designed_spawns.json` or `designed_scenery.json` places counts as a
+shut door, a lever or a console too; a landing that only such a unit closes is printed with its id. Exit 0 means that no
+landing is `void` or `unread`.
 
 ## When to run it
 
@@ -88,7 +111,8 @@ It reads these units:
 * the new positions in `designed_spawn_moves.json`
 * every unit with a creature and a position in `instances/*.json`, such as spawns, doors, entrances and totems
 
-It does not read the captured world (`creature_spawns.json`) or the client's own rows.
+It does not check the captured world (`creature_spawns.json`) or the client's own rows. It reads the captured units
+only for the map prop they are bound to: an instance's `entrances` name such a unit by creature and position.
 
 For each unit it reads the scene around the unit from the client archive, using the readers of
 `tools/traversal`. The scene holds the terrain, the collision mesh of every placed prop and every sector of
@@ -97,10 +121,10 @@ written except the report.
 
 | Verdict | Meaning |
 |---|---|
-| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it, or up to 2.0 m above the terrain. |
-| floating | The unit is more than 1.0 m above that surface (2.0 m when the surface is the terrain). |
+| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it, or up to 2.0 m above the terrain; or it is bound to a map prop (`active_prop_id`) or set into one (`in_prop`) and stands within 0.1 m of that prop's own origin: the client itself puts the model there. |
+| floating | The unit is more than 1.0 m above that surface (2.0 m when the surface is the terrain). A unit whose height comes from retail counts as fine up to 3.5 m: its place is `reference`, it is sent at its own height (`keep_height`), and it has no `height` entry, which marks a height the project worked out. |
 | sunk | The unit is more than 0.4 m below that surface; or has no floor under it and a surface lies within 1.5 m over its head; or lies up to 10 m under the terrain with no floor under it, or with a floor that is further away than the terrain. |
-| inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. |
+| inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. The prop a unit is bound to (`active_prop_id`) is left out: the client draws the unit in its place. So is the prop an instance's unit is set into (`in_prop`), such as a forge in its frame. |
 | inside a collision volume | As inside a prop, but every such prop is one of the client's invisible blocking volumes (`collision_cube_*`, `collision_sphere_*` and the like). The unit is visible, but a player cannot stand where it stands. |
 | no surface | Nothing is under the unit. Where a heightmap point has no triangle but a standing spot lies within 1.7 m, the unit counts as fine. |
 | unknown | The archive could not be read there, or the client has no map of the world. A new unknown unit counts as a finding. |
@@ -117,7 +141,7 @@ scene could not be read and may reach the unit, such a unit is unknown, as the m
 less than 2 m under the terrain on the ground; the check still reports it as sunk, because the server has it there.
 
 A unit is counted but not judged when it is drawn in place of a prop of the client's own map
-(`active_prop_id`), or when its Creature2 description says it is invisible, a trigger, a light, a
+(its own `active_prop_id`; the report still gives its verdict), or when its Creature2 description says it is invisible, a trigger, a light, a
 sign, an arrow, a marker, a barrier, a hologram projector, flying or hovering.
 
 ### The decoration of an event
@@ -163,7 +187,7 @@ is judged with that event's decoration.
 * Units that a script places, rather than a spawn table, are not checked: a quest giver set by a quest script, and
   the housing challenge units, whose positions are relative to a plot. `settler_structures.json` holds creature
   ids and no positions, so it adds nothing to the check. This gap is tracked in
-  [issue 2999](https://github.com/jrimmer/bezgelor/issues/2999).
+  [issue 2999](https://github.com/Bezgelor/bezgelor/issues/2999).
 
 ## Tests
 

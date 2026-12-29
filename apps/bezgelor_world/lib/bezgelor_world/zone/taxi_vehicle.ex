@@ -67,7 +67,10 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
       then goes with a plain ServerEntityDestroy (`land/1`, `vanish_ms/1`);
     * on a route that lets its rider off in the air (`let_off_event`) it neither turns nor
       comes down: `touchdown/3` and `set_down/1` come as it passes the node, and it goes on
-      along its spline, to the spline's end at most, until it is removed.
+      along its spline, to the spline's end at most, until it is removed;
+    * one that took its rider in the air (`BezgelorWorld.VehicleRoutes`, `taken_in_air`) does not
+      turn to the destination's facing on its spline, lets its rider off after its own `set_down_ms` and goes as
+      the rider gets off (`park_ms: 0`): a whirl of wind does not stay parked.
   """
 
   alias BezgelorProtocol.Packets.World.{
@@ -103,6 +106,8 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
           required(:rotation) => {float(), float(), float()},
           required(:stand_state) => non_neg_integer(),
           required(:kind) => kind(),
+          optional(:park_ms) => non_neg_integer() | nil,
+          optional(:set_down_ms) => non_neg_integer() | nil,
           optional(:landing) => %{position: tuple(), rotation: tuple() | nil}
         }
 
@@ -130,10 +135,12 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
 
   @doc """
   How long `taxi` stays after its passenger gets off before it is removed: a
-  taxi's exit (`vanish_ms/0`), or a quest vehicle parked (config
+  taxi's exit (`vanish_ms/0`), or a quest vehicle parked (its own `park_ms`, else config
   `vehicle_route_park_ms`, 3 s).
   """
   @spec vanish_ms(t()) :: non_neg_integer()
+  def vanish_ms(%{kind: :quest_vehicle, park_ms: ms}) when is_integer(ms), do: ms
+
   def vanish_ms(%{kind: :quest_vehicle}),
     do: Application.get_env(:bezgelor_world, :vehicle_route_park_ms, @route_park_ms)
 
@@ -163,6 +170,8 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
       faction: Map.get(vehicle, :faction) || 0,
       passenger_spell4_id: Map.get(vehicle, :passenger_spell4_id),
       kind: Map.get(vehicle, :kind) || :taxi,
+      park_ms: Map.get(vehicle, :park_ms),
+      set_down_ms: Map.get(vehicle, :set_down_ms),
       position: player.position,
       rotation: player.rotation || {0.0, 0.0, 0.0},
       # The takeoff below.
@@ -219,9 +228,12 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
   @doc """
   `landing_waits/1` for `taxi`. A quest vehicle's model has no taxi landing to
   wait for: `set_down/1` as it touches down, and the passenger off
-  `route_set_down_ms/0` later.
+  its own `set_down_ms`, else `route_set_down_ms/0`, later.
   """
   @spec landing_waits(t(), non_neg_integer()) :: {non_neg_integer(), non_neg_integer()}
+  def landing_waits(%{kind: :quest_vehicle, set_down_ms: ms}, descent_ms) when is_integer(ms),
+    do: {descent_ms, descent_ms + ms}
+
   def landing_waits(%{kind: :quest_vehicle}, descent_ms),
     do: {descent_ms, descent_ms + route_set_down_ms()}
 
@@ -311,7 +323,19 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
       rotation: taxi.rotation,
       passengers: passengers,
       create_flags: flags,
-      stand_state: stand_state
+      stand_state: stand_state,
+      level: level(taxi)
     })
   end
+
+  # A quest vehicle shows its creature's level on its nameplate (the Caravan Kurg of "On to Sylvan Glade": 9 on its
+  # recording); a taxi keeps the placeholder.
+  defp level(%{kind: :quest_vehicle, creature_id: creature_id}) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, %{minLevel: level}} when is_integer(level) and level > 0 -> level
+      _ -> nil
+    end
+  end
+
+  defp level(_taxi), do: nil
 end
