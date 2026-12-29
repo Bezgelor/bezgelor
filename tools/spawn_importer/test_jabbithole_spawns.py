@@ -307,7 +307,7 @@ class Share(unittest.TestCase):
 
 
 class Transients(unittest.TestCase):
-    """Units an ability or a player makes for a while (step 10)."""
+    """Units an ability makes for a while (step 10)."""
 
     def tables(self, objectives=(), **descriptions):
         return {"creatures": {int(c[1:]): {"description": d} for c, d in descriptions.items()},
@@ -329,6 +329,13 @@ class Transients(unittest.TestCase):
         zone = self.zone(1)
         self.assertEqual(js.leave_out_transients(zone, self.tables(c1="Guard - [GUARDTEMPLATE](ct) PvE Chua")), [])
         self.assertEqual(len(zone["creature_spawns"]), 1)
+
+    def test_what_players_set_up_for_others_stays(self):
+        zone = self.zone(28142, 25857, 59334, 70317)
+        tables = self.tables(c28142="Settler's Campfire - Tier 1", c59334="LB0004 - Soldier - Path Ability - Supply Drop",
+                             c25857="Settler Template - Improvement - Activate - Move Speed", c70317="Toy - Boom-box")
+        self.assertEqual(js.leave_out_transients(zone, tables), [])
+        self.assertEqual(len(zone["creature_spawns"]), 4)
 
     def test_a_named_unit_is_left_out(self):
         zone = self.zone(33916)

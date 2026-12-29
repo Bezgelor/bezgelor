@@ -112,12 +112,12 @@ units per captured spawn there):
   9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
      of a floor is that floor's. Run it after a new import.
 
-  10. Units an ability or a player makes for a while and the archive typed as plain creatures are left out too
-      (`transient`): the Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a
-      leading "(ct)", "Settler Template - Improvement"), or it is one of `TRANSIENT_UNITS`. The server makes each when
-      the ability is cast, the campfire lit or the station built. The check: of the 78,027 captured spawns of the other
-      worlds 12 have such a description. A unit a quest step counts stays. It
-      runs before step 5: these units have no sightings to give away.
+  10. Units an ability makes for a while and the archive typed as plain creatures are left out too (`transient`): the
+      Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)"), or it is
+      one of `TRANSIENT_UNITS`. The server makes each when the ability is cast. The check: of the 78,027 captured spawns
+      of the other worlds 12 have such a description. A unit a quest step counts stays, and so does what players set up
+      and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
+      step 5: these units have no sightings to give away.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -185,8 +185,8 @@ EVENT_UNITS = frozenset({
     69320,                                             # Omni-Plasm Laboratory Teleporter
 })
 
-# Units an ability or a player makes for a while (step 10): how the Creature2 descriptions call them.
-TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)|^Settler Template - Improvement\b")
+# Units an ability makes for a while (step 10): how the Creature2 descriptions call them.
+TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)")
 # The same, where the description has no such mark.
 TRANSIENT_UNITS = {
     33916: "the anchor of a Tether (GameFormula 646)",
@@ -201,10 +201,7 @@ TRANSIENT_UNITS = {
     51021: "the tornado of a boss's ability",
     51075: "an Engineer's bot",
     33854: "an Esper's lantern",
-    28142: "a Settler's campfire",
-    59334: "a Soldier's supply drop",
     12014: "a Scientist's scanbot",
-    70317: "a player's toy",
 }
 
 # Creature2 creation types as the captures carry them as entity types (tools/designed_spawns/generate.py).
@@ -957,11 +954,11 @@ def counted(tables):
 
 
 def transient(creature_id, row):
-    """Why a unit is one an ability or a player makes for a while, or None."""
+    """Why a unit is one an ability makes for a while, or None."""
     if creature_id in TRANSIENT_UNITS:
         return "made for a while: " + TRANSIENT_UNITS[creature_id]
     if TRANSIENT.search(row.get("description") or ""):
-        return "made for a while by an ability or a Settler (description)"
+        return "made for a while by an ability (description)"
     return None
 
 

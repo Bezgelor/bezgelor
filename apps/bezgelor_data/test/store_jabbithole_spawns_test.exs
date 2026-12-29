@@ -59,11 +59,10 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
-  test "what an ability or a player makes for a while is no permanent spawn" do
+  test "what an ability makes for a while is no permanent spawn" do
     # The archive listed them as creatures: the anchor of a Tether (33916), a warbot's Anchor (63139), a spiked
-    # mine (65147), a vortex (62275), a Settler's campfire (28142) and travel speed station (25857), a Soldier's
-    # supply drop (59334). The server makes each when the ability is cast or the station built.
-    made = MapSet.new([33_916, 63_139, 65_147, 62_275, 28_142, 25_857, 59_334])
+    # mine (65147), a vortex (62275). The server makes each when the ability is cast.
+    made = MapSet.new([33_916, 63_139, 65_147, 62_275])
 
     for world <- [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands] do
       {:ok, zone} = Store.get_creature_spawns(world)
