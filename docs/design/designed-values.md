@@ -14335,9 +14335,6 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     markers (48946, 48968); the Portal to Lightspire Interior 68212 and Drusera 67381, who takes the quest, at the two
     places of its completion direction (48943, 48942); the rift of the Weaver 68283 on its marker (48953). Status:
     derived. The portal back 68241 3 m from where the way in lands: Status: guess (the client gives no place for it).
-  - Guarding the Front (7463, 7467, Crimson Badlands): 24 Stolen Munitions 36211 for a count of 20, twelve in each of the
-    step's two areas (28484, 28485), each on the client's ground beside a sighted Dreg, back after 60 s. The client gives
-    only the areas. Status: guess.
 - **The quest objects the client's own map of Arcterra shows stand there** (2026-12-23, `designed_scenery.json`). World 3335
   has no capture, but its map has the things a quest asks for, and its markers name them. Eighteen units:
   - Clues in the Ice (10029, 10421): the Holo-Scroll Terminal 70846 on each of the six Pell panels of the

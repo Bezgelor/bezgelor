@@ -1047,6 +1047,18 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
+  @doc "Unit `unit` has a new life. Its clients lost its scan info with the old one, so it is marked again."
+  def respawned(state, unit) do
+    h = hooks(state)
+
+    scanbots =
+      Map.new(h.scanbots, fn {guid, bot} ->
+        {guid, %{bot | marked: MapSet.reject(bot.marked, fn {marked, _marker} -> marked == unit end)}}
+      end)
+
+    if scanbots == h.scanbots, do: state, else: put(state, %{h | scanbots: scanbots})
+  end
+
   @doc """
   ClientPathScientistDismissScanbotPathAction (0x015F): the Scan button or key, which the client
   sends only while the scanbot is out (its path action sends the summon, 0x0180, otherwise). The

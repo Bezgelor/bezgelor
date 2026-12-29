@@ -6599,6 +6599,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = %{state | creature_casters: Map.delete(state.creature_casters, guid)}
     state = state |> QuestFoes.respawned(guid) |> EventFoes.placed(guid)
     state = ScriptHooks.creature_respawned(state, guid)
+    state = PathHooks.respawned(state, guid)
 
     # Its next life: a player who had used it up sees it again unless it is still spent for them
     # (`unit_done?/4`: an uncovered discovery); one it is kept from by a gate or a script does not

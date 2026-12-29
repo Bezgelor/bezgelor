@@ -7,6 +7,8 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest.Spawner do
   def on_signal(:cargo, places, _ctx),
     do: for(at <- places, do: {:spawn, 69_877, at, %{faction: 219}})
 
+  def on_signal(:fiend, at, _ctx), do: [{:spawn, 69_871, at, %{level: 50, faction: 218}}]
+
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -138,6 +140,26 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
     end
 
     infested
+  end
+
+  test "a parasite out of the cargo does not end the attack on the medbay" do
+    {zone, player, containers} = veteran(4)
+    :ok = activity(zone, {:activate, @event, 4698})
+    await_status(zone, @event, 4698, :active)
+    assert Enum.any?(containers, &tag_and_check(zone, player, &1)), "#{length(containers)} containers, none infested"
+    kill(zone, player, 69_023)
+    assert %{status: :active} = objective(zone, @event, 4698)
+
+    # The Lashing Fiend of the attack does.
+    :ok = trigger(zone, "Spawner", :on_signal, [:fiend, hd(cargo_places())])
+    assert eventually(fn -> alive_of(zone, 69_871) == 1 end, 3_000)
+    kill(zone, player, 69_871)
+    await_status(zone, @event, 4698, :succeeded)
+  end
+
+  defp kill(zone, player, creature_id) do
+    for c <- creatures_of(zone, creature_id, {0.0, 0.0, 0.0}, 100_000.0), do: damage(zone, c.entity.guid, player, 100_000_000)
+    assert eventually(fn -> alive_of(zone, creature_id) == 0 end, 3_000)
   end
 
   test "an infested container's two parasites stand at it, a clean one lets nothing out" do

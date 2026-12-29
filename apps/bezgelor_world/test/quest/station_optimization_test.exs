@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Quest.StationOptimizationTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.MemoryStore
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{Instance, PathHooks}
 
   @quest 9396
   @world 2979
@@ -182,6 +182,19 @@ defmodule BezgelorWorld.Quest.StationOptimizationTest do
 
     assert eventually(fn -> match?([_], constructs(ctx.zone, bay)) end, 4_000),
            "no second construct"
+  end
+
+  test "a new bay is marked again for every Scientist who had the old one in view" do
+    bots = %{
+      1 => %{marked: MapSet.new([{@bay, {:creature_info, 771}}, {7, {:creature_info, 771}}])},
+      2 => %{marked: MapSet.new([{@bay, {:creature_info, 771}}])}
+    }
+
+    state = %{path_hooks: Map.put(PathHooks.new(), :scanbots, bots)}
+    again = PathHooks.respawned(state, @bay).path_hooks.scanbots
+    assert again[1].marked == MapSet.new([{7, {:creature_info, 771}}])
+    assert again[2].marked == MapSet.new()
+    assert PathHooks.respawned(state, 8) == state
   end
 
   test "the scanbot opens no bar for who is not on the quest", ctx do

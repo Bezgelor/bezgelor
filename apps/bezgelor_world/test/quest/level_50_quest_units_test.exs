@@ -576,13 +576,15 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     defp lasting(zone, guid),
       do: Instance.update_entity(zone, guid, &%{&1 | health: @lasting, max_health: @lasting})
 
-    # Takes the crate, the `n`th that counts. A player the camp has killed takes none, and the test says so.
-    defp take(zone, guid, id, quest, crate, n) do
+    # Takes the crate, which holds two to four. A player the camp has killed takes none, and the test says so.
+    defp take(zone, guid, id, quest, crate) do
+      had = counted(id, quest, 0)
       press(zone, guid, crate)
-      counted? = eventually(fn -> counted(id, quest, 0) == n end, 8_000)
+      counted? = eventually(fn -> counted(id, quest, 0) > had end, 8_000)
       {:ok, %{health: health}} = Instance.get_entity(zone, guid)
-      assert health > 0, "the camp killed the player before crate #{n} counted"
+      assert health > 0, "the camp killed the player before the crate counted"
       assert counted?, inspect(quest(id, quest))
+      assert (counted(id, quest, 0) - had) in 2..4
     end
 
     for {quest, faction} <- [{7463, @exile}, {7467, @dominion}] do
@@ -594,9 +596,9 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
         guid = join(zone, id, beside(first.entity.position), unquote(faction))
         :ok = lasting(zone, guid)
 
-        take(zone, guid, id, unquote(quest), first, 1)
+        take(zone, guid, id, unquote(quest), first)
         Instance.player_moved(zone, guid, beside(second.entity.position), nil)
-        take(zone, guid, id, unquote(quest), second, 2)
+        take(zone, guid, id, unquote(quest), second)
 
         assert script_errors(zone) == []
       end
