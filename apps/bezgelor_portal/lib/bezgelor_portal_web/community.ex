@@ -11,7 +11,7 @@ defmodule BezgelorPortalWeb.Community do
   command.
   """
 
-  @repo_url "https://github.com/jrimmer/bezgelor"
+  @repo_url "https://github.com/Bezgelor/bezgelor"
   @contact_email "help@bezgelor.com"
 
   @doc "The Discord invite URL, or `nil` when none is set."

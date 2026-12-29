@@ -43,8 +43,8 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
     end
 
     # The numbers are holdouts' and only happen to be open-world events of other worlds too.
-    test "an open-world event of another world: Breaking and Entering, Here They Come, Bubble Blockade, Overlord - Delta" do
-      for {quest, event} <- [{5078, 100}, {5655, 163}, {8889, 548}, {9487, 593}] do
+    test "an open-world event of another world: Here They Come, Bubble Blockade, Overlord - Delta" do
+      for {quest, event} <- [{5655, 163}, {8889, 548}, {9487, 593}] do
         assert BezgelorWorld.PublicEvent.Definitions.get(event).id == event
         o = event_objective(quest, event)
         assert ObjectiveRules.event_stand_in?(o), "quest #{quest}, event #{event}"
@@ -94,6 +94,14 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
         assert ObjectiveRules.location_objective?(o),
                "quest #{quest}: being at the marker does it"
       end
+    end
+
+    # (100 is also Bloodfire Arena, an open-world event of Deradune)
+    test "Breaking and Entering's defend step is a holdout's, not the marker's nor the Bloodfire Arena's" do
+      o = event_objective(5078, 100)
+      refute ObjectiveRules.event_stand_in?(o)
+      refute ObjectiveRules.location_objective?(o)
+      refute ObjectiveRules.paired_event?(o)
     end
 
     # (422 is also Leveling the Field, a step of the Hycrest Insurrection, world 1149)

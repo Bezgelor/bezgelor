@@ -15,7 +15,7 @@
 # Add --verbose to ExecStart to log the Discord user id of each denied attempt (counts only otherwise).
 [Unit]
 Description=Bezgelor: Discord status bot
-Documentation=https://github.com/jrimmer/bezgelor/blob/main/tools/community/discord_testers/README.md
+Documentation=https://github.com/Bezgelor/bezgelor/blob/main/tools/community/discord_testers/README.md
 Wants=network-online.target
 After=network-online.target
 StartLimitIntervalSec=600

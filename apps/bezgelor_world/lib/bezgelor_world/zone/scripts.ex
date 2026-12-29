@@ -199,19 +199,7 @@ defmodule BezgelorWorld.Zone.Scripts do
     with %{disabled: false, module: module} = instance <- Map.get(s.instances, key),
          true <-
            Code.ensure_loaded?(module) and function_exported?(module, hook, length(args) + 1) do
-      now = System.monotonic_time(:millisecond)
-
-      ctx =
-        Context.new(
-          zone,
-          key,
-          instance.owner,
-          instance.state,
-          instance.args,
-          instance.spawned,
-          now
-        )
-
+      ctx = context(zone, key, instance)
       started = System.monotonic_time()
       # Log lines of the hook (and its failure) carry the script's name.
       Logger.metadata(script: instance.name)
@@ -231,6 +219,44 @@ defmodule BezgelorWorld.Zone.Scripts do
     else
       _ -> {s, []}
     end
+  end
+
+  @doc """
+  Ask instance `key` a question: what its function `question` answers to `args` (plus the context). Nothing happens and
+  the script's state stays. `default` when there is no such instance or function, or when it fails.
+  """
+  @spec ask(t(), tuple(), atom(), list(), map(), term()) :: term()
+  def ask(%__MODULE__{} = s, key, question, args, zone, default) do
+    with %{disabled: false, module: module} = instance <- Map.get(s.instances, key),
+         true <-
+           Code.ensure_loaded?(module) and
+             function_exported?(module, question, length(args) + 1) do
+      try do
+        apply(module, question, args ++ [context(zone, key, instance)])
+      catch
+        kind, reason ->
+          Logger.error(
+            "[Script] #{instance.name}: #{question} failed: " <>
+              Exception.format(kind, reason, __STACKTRACE__)
+          )
+
+          default
+      end
+    else
+      _ -> default
+    end
+  end
+
+  defp context(zone, key, instance) do
+    Context.new(
+      zone,
+      key,
+      instance.owner,
+      instance.state,
+      instance.args,
+      instance.spawned,
+      System.monotonic_time(:millisecond)
+    )
   end
 
   defp normalize(nil, state), do: {[], state}

@@ -331,24 +331,27 @@ defmodule BezgelorWorld.Matching.PvpTest do
       assert {_s, []} = Match.pvp_report(state, @key, stats, 20_200)
     end
 
-    test "the match's zone is told to pay each player its reward, and the decor that goes with it", %{state: state} do
+    test "the match's zone is told to pay each player its reward, and the decor and the FABkit that go with it", %{state: state} do
       on_exit(fn -> Application.delete_env(:bezgelor_world, :loot) end)
       # (the test stands in for the match's zone)
       {:ok, _} = Registry.register(BezgelorWorld.ZoneRegistry, @key, nil)
       {state, _} = Match.pvp_finished(state, @key, 1, :completed, 20_000)
 
-      # Often enough for every player to get one, then none at all.
+      # Often enough for every player to get one of each, then none at all.
       Application.put_env(:bezgelor_world, :loot, %{decor: 100.0})
       with_decor = paid(state)
       Application.put_env(:bezgelor_world, :loot, %{decor: 0})
       without = paid(state)
 
-      decor = Enum.map(BezgelorData.DecorSources.matches().items, &elem(&1, 0))
+      ids = fn %{items: items} -> Enum.map(items, &elem(&1, 0)) end
+      decor = ids.(BezgelorData.DecorSources.matches())
+      kits = ids.(BezgelorData.DecorSources.kit_matches())
 
       for cid <- 1..6 do
         guid = BezgelorCore.EntityId.player(cid)
-        assert [{:item, item, 1}] = with_decor[guid] -- without[guid]
+        assert [{:item, item, 1}, {:item, kit, 1}] = with_decor[guid] -- without[guid]
         assert item in decor
+        assert kit in kits
         assert {:currency, _, _} = hd(without[guid])
         refute Enum.any?(without[guid], &match?({:item, _, _}, &1))
       end

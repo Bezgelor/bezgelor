@@ -118,6 +118,51 @@ defmodule BezgelorData.DataDir do
     :ok
   end
 
+  # Extracted tables an older extractor worked out by another rule, each with one row that tells the two apart
+  # ({key in the file, row ID, field, value of the present rule}) and what goes wrong with the old one. The server runs
+  # with an old table, so the Store logs a warning for each at start. A change of a table's rule in
+  # tools/tbl_extractor/extract_game_data.py that the server needs adds its row here.
+  @old_attacks "attack table older than this build, creatures keep their usual attack: many families strike with a " <>
+                 "swing their model cannot show"
+
+  @dated_extracted [
+    {"creature_auto_attacks.json", {"creature_auto_attacks", 227, "spell4Id", 6916}, @old_attacks},
+    {"creature_display_attacks.json", {"creature_display_attacks", 21_480, "spell4Id", 6916}, @old_attacks}
+  ]
+
+  @doc """
+  The extracted tables that are there but were made by an older extractor (see `@dated_extracted`), as
+  `{file, consequence}`. Empty without client data; a table that is absent or unreadable is not listed.
+  """
+  @spec outdated_extracted() :: [{String.t(), String.t()}]
+  def outdated_extracted do
+    if available?(),
+      do: for({file, row, consequence} <- @dated_extracted, outdated?(resolve(file), row), do: {file, consequence}),
+      else: []
+  end
+
+  defp outdated?(path, {key, id, field, value}) do
+    with {:ok, content} <- File.read(path),
+         {:ok, %{^key => rows}} when is_list(rows) <- Jason.decode(content) do
+      not Enum.any?(rows, &match?(%{"ID" => ^id, ^field => ^value}, &1))
+    else
+      _ -> false
+    end
+  end
+
+  @doc "Logs one warning per extracted table that is older than this build (called at start)."
+  @spec report_outdated_extracted() :: :ok
+  def report_outdated_extracted do
+    for {file, consequence} <- outdated_extracted() do
+      Logger.warning(
+        "[DataDir] #{file} in #{extracted()}: #{consequence}. Extract the tables from your client again " <>
+          "(tools/extract/README.md) and restart."
+      )
+    end
+
+    :ok
+  end
+
   @doc """
   The directory of the generated ETF cache (`BezgelorData.Compiler`). `BEZGELOR_COMPILED_DIR`
   names it outright; else it lives beside the extracted data when that is used, and in the app's
