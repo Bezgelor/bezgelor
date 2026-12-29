@@ -495,6 +495,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #       twin 38371 has the same row; nothing casts it yet.
   #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
   #     server spares them, as before.
+  # A player's damage row that takes a share of its target's maximum health is held to its creatures without an entry here
+  # (`names_creatures?/1`, `met_by_creature?/3`; `Spell.Caster`).
   @type_is_creature 38
   # (22204 and 38919: on Blitz's damage and Taunt rows)
   @checked_is_creature [
@@ -801,6 +803,35 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  @doc """
+  Does prerequisite `id` have a rule for every condition once IsCreature (38) is read in all of it, also outside
+  `@checked_is_creature`? Its answer is `met_by_creature?/3`.
+  """
+  @spec names_creatures?(non_neg_integer() | nil) :: boolean()
+  def names_creatures?(id), do: names_creatures?(id, 0)
+
+  @doc "`met?/3` with every IsCreature (38) condition of `id` read, for a prerequisite `names_creatures?/1` is true for."
+  @spec met_by_creature?(non_neg_integer() | nil, map(), map() | nil) :: boolean()
+  def met_by_creature?(id, unit, other), do: met?(id, Map.put(unit, :reads_creatures?, true), other)
+
+  defp names_creatures?(id, depth) when is_integer(id) and id > 0 and depth < 8 do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.all?(0..2, fn i ->
+          case Map.get(entry, :"prerequisiteTypeId#{i}", 0) do
+            type when type in [0, @type_is_creature] -> true
+            @type_other_prerequisite -> names_creatures?(Map.get(entry, :"objectId#{i}", 0), depth + 1)
+            type -> type in @handled_types
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp names_creatures?(_id, _depth), do: false
+
   # Nesting is shallow in the data; the depth guard only stops a cycle.
   defp handled?(id, depth) when is_integer(id) and id > 0 and depth < 8 do
     case Store.get_prerequisite(id) do
@@ -1042,6 +1073,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :difficulty,
         :instance_difficulty,
         :creature_id,
+        :reads_creatures?,
         :faction,
         :base_faction,
         :health,
@@ -2251,6 +2283,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # IsCreature (38) in a prerequisite of `@checked_is_creature`: the unit's Creature2 id against `value`. A player
   # has none: Equal fails, NotEqual holds.
   defp condition_met?({:is_creature, comparison, _object_id, creature_id}, unit)
+       when comparison in [@equal, @not_equal],
+       do: compare_value(comparison, Map.get(unit, :creature_id), creature_id)
+
+  # The same in any other prerequisite, for the one caller that asks (`met_by_creature?/3`).
+  defp condition_met?({@type_is_creature, comparison, _object_id, creature_id}, %{reads_creatures?: true} = unit)
        when comparison in [@equal, @not_equal],
        do: compare_value(comparison, Map.get(unit, :creature_id), creature_id)
 

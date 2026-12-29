@@ -8455,10 +8455,35 @@ defmodule BezgelorWorld.Spell.Caster do
   # checked with the caster as the other unit: Impale's and Stagger's positional rows (type 108)
   # land only from where they ask. A prerequisite with a condition type `Spell.Prerequisite` has no
   # rule for is not checked, so an unknown condition never stops a hit.
+  # One kind is: a player's damage row that takes a share of its target's maximum health and names the creatures it is
+  # for (IsCreature, 38). Those rows are a quest's or a challenge's tool (the Bug Bomb 61266 takes three times the health
+  # of a Honey Pod), and on anybody else they would kill whatever they touch (GitHub #3878).
   defp target_apply?(effect, t, caster_unit) do
     id = Map.get(effect, :prerequisiteIdTargetApply, 0)
-    id in [0, nil] or not Prerequisite.handled?(id) or Prerequisite.met?(id, t.unit, caster_unit)
+
+    cond do
+      id in [0, nil] ->
+        true
+
+      Prerequisite.handled?(id) ->
+        Prerequisite.met?(id, t.unit, caster_unit)
+
+      players_health_share?(effect, caster_unit) and Prerequisite.names_creatures?(id) ->
+        Prerequisite.met_by_creature?(id, t.unit, caster_unit)
+
+      true ->
+        true
+    end
   end
+
+  # (parameter type 7: the target's maximum health)
+  @target_max_health 7
+  @effect_parameter_types [:parameterType00, :parameterType01, :parameterType02, :parameterType03]
+  defp players_health_share?(%{effectType: type} = effect, %{type: :player})
+       when type in [@effect_damage, @effect_distributed_damage],
+       do: Enum.any?(@effect_parameter_types, &(Map.get(effect, &1) == @target_max_health))
+
+  defp players_health_share?(_effect, _caster_unit), do: false
 
   # A Proxy row's target prerequisite (dataBits07), checked with the caster as the other unit.
   # One with a condition `Spell.Prerequisite` has no rule for (`handled?/1`) is not checked, so an

@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.BossWire
+  alias BezgelorWorld.Group.Manager
   alias BezgelorWorld.Path.MemoryStore
 
   @moduletag :path_missions
@@ -804,6 +805,69 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       bot = spawn_beacon(zone, @crimson_spiderbot)
       Instance.cast_objective_ability(zone, guid, %{spell4_id: @emp_athizer, target_id: bot, client_cast_id: 7})
       refute_receive {:sent, :server_spell_start, _, _}, 1_000
+    end
+
+    test "Assassinate 3249 (The Defile): the Dreadwatcher counts for the Soldier when a member of their group kills him" do
+      id = 9_101_017
+      friend_id = 9_101_018
+      {zone, guid} = start(0, id, 2228, faction_id: @dominion, level: 50)
+      friend = beside_the_soldier(zone, friend_id)
+      group(id, friend_id)
+
+      beacon = spawn_beacon(zone, 56_662)
+      Instance.activate_unit(zone, guid, beacon, :plain)
+      assert %{completed: false, flags: 0, state: 1} = await_mission(3249)
+
+      dreadwatcher = spawn_beacon(zone, 55_019)
+      Instance.damage_creature(zone, dreadwatcher, friend, 1_000_000)
+      assert %{completed: true} = await_mission(3249)
+    end
+
+    # Another player at the same spot, an Explorer; nobody reads what they are sent.
+    defp beside_the_soldier(zone, id) do
+      MemoryStore.reset(id)
+      on_exit(fn -> MemoryStore.reset(id) end)
+      nobody = spawn_link(fn -> Process.sleep(:infinity) end)
+
+      enter(zone, connection(nobody),
+        id: id,
+        position: {4157.0, -744.0, -5536.0},
+        character: [active_path: 3, world_zone_id: 2228, faction_id: @dominion, level: 50]
+      )
+    end
+
+    defp group(leader, member) do
+      for {id, name} <- [{leader, "SoldierA"}, {member, "SoldierB"}] do
+        Manager.player_online(id, %{
+          name: name,
+          faction: @dominion,
+          race: 1,
+          class: 1,
+          sex: 0,
+          level: 50,
+          path: 0,
+          guid: BezgelorCore.EntityId.player(id),
+          connection: self(),
+          world_id: 1061,
+          world_zone_id: 2228,
+          instance_id: 1,
+          position: {4157.0, -744.0, -5536.0},
+          health: 600,
+          health_max: 600
+        })
+      end
+
+      Manager.request(:invite, [leader, "SoldierB", System.monotonic_time(:millisecond)])
+      Manager.sync()
+      Manager.request(:invite_response, [member, Manager.group_id(leader), true])
+      Manager.sync()
+      assert Manager.members(leader) |> Enum.sort() == [leader, member]
+
+      on_exit(fn ->
+        for id <- [leader, member], do: Manager.player_offline(id)
+        Manager.request(:leave, [leader, Manager.group_id(leader) || 0, true])
+        Manager.sync()
+      end)
     end
 
     test "a non-Soldier using the beacon starts nothing" do

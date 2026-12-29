@@ -801,7 +801,9 @@ PLACED_ELSEWHERE_AT = {
 
 # Elyona the Mad (9017): dead at 2:08 and back at 3:21 of a recording that shows her alive at 0:31
 # (https://www.youtube.com/watch?v=4hUPQHcs774), so 73 to 170 s after her death. Two minutes is a guess in between.
-KILL_RESPAWN_MS = {52295: 120_000}
+# The Dreadwatcher (55019, the last boss of the public event "Siege of the Lightspire", for a group of 20 or more; GitHub #4169):
+# the server does not run the event, and he stands for the Soldier mission that asks for him (3249). An hour is our choice.
+KILL_RESPAWN_MS = {52295: 120_000, 55019: 3_600_000}
 
 # People to speak with who come back when they are killed (NPCs do not otherwise): the six who may lead the band of "Fallen
 # Stars" (9618, 9621), and the camps of the ooze quests (7964, 8044), where Furlo Gre and Vessa take the quest in,
