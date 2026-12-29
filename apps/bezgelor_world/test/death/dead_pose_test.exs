@@ -109,7 +109,7 @@ defmodule BezgelorWorld.Death.DeadPoseTest do
     # Wake Here: the alive death state stands the corpse up for everyone, the dialog is told.
     flush_sent()
     Instance.resurrect(ctx.zone, player, Death.flag(:wake_here))
-    # Half its health, read as it wakes: the creature notices it anew and strikes within a second or two.
+    # Half its health, read as it wakes: a fight that goes on changes it.
     woken = player(ctx.zone, player)
     assert woken.health >= round(woken.max_health * 0.5)
 
