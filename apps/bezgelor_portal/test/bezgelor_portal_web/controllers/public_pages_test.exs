@@ -411,6 +411,14 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       assert text =~ "staff-only events, chat, bug reports, ideas, memories and logs, so ask us for the rest"
     end
 
+    test "the privacy policy says that a withdrawn bug report is kept", %{conn: conn} do
+      {html, _text} = page_text(conn, "/privacy")
+      [_, reports] = String.split(html, ~s(id="bug-reports"), parts: 2)
+      [reports, _] = String.split(reports, "<h3", parts: 2)
+
+      assert String.replace(reports, ~r/\s+/, " ") =~ "Withdrawing a report hides it from your list; we keep it."
+    end
+
     test "the privacy policy says what DRED gets when you sign in there", %{conn: conn} do
       {_html, text} = page_text(conn, "/privacy")
 
