@@ -205,6 +205,8 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
     item = MailFixtures.give(p, @iron, 5, 99)
     before = has(p)
     release = HeldWrites.hold(id)
+    # A move waits only for what is queued for the bags.
+    {:ok, _packets} = Inventory.add_loot(id, @commodity, 3, :loot)
 
     move = fn ->
       InventoryHandler.run(%{session_data: %{character_id: id}}, "ClientItemMove", fn model ->
@@ -214,11 +216,11 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
 
     assert {:reply_multi_world_encrypted, [{:server_chat, _}], _} = move.()
     assert has(p) == before
-    assert [%{slot: 0}] = MailFixtures.bag_items(p)
+    assert [%{item_id: @iron, slot: 0}] = MailFixtures.bag_items(p)
 
     release.()
     move.()
-    assert [%{slot: 7}] = MailFixtures.bag_items(p)
+    assert %{@iron => 7} = Map.new(MailFixtures.bag_items(p), &{&1.item_id, &1.slot})
   end
 
   test "a move of an item that is gone by then is answered with an item error", %{p: p, id: id} do
