@@ -32,7 +32,8 @@ shiphand_gauntlet.py):
   781) and the Ragebot factory's on the asteroid (2617564, 10.8 m from the anchor 36417 of objective 786, the way
   into the factory). The Positron's layout adds three door props of its own, two within 0.7 m of the map's. The
   mission has no door Creature2 of its own: Infestation's 22494 stands in (the prop's model, display 24764, and no
-  animation prerequisite, unlike Outpost M-13's 23591), open from the start.
+  animation prerequisite, unlike Outpost M-13's 23591): the factory's is open from the start, those inside the ship open as a player
+  comes near (Scripts.RageLogicSpeeders), the ones in the Positron's hull (RAGE_LOGIC_HULL) are shut, since a player walks out into space through them.
 * The Gauntlet (world 2183): no capture. Map/ShiphandGauntlet places the Suspicious Shuttle's layout (STR_Ship_ShipHand_Shuttle_000
   .2.dgn, prop 3020032) and the arena ship's (STR_Shiphands_Custom_000 .5.dgn, prop 3020035). The shuttle has two pairs of
   PRP_Shiphand_Door_Airlock_000: the pair at x 529 stands between the room and the airlock of objective 1818
@@ -104,12 +105,17 @@ RAGE_LOGIC_DOORS = [
     # rotation's by the same rule.
     (2617564, [207.06, -756.1, -114.55], 112.9),
 ]
+# The doors in the Positron's hull: the hatch the speeders leave by (x 1151, below the bridge), and the ones at (1247, -1704) and (1321, -1890).
+RAGE_LOGIC_HULL = {1350561, 1350565, (13 << 32) | 1350125, (14 << 32) | 1350125, (15 << 32) | 1350125}
 RAGE_LOGIC_DOOR_BASIS = ('The door %s, PRP_Shiphand_Door_000 (position and rotation: derived), %s (issue 1251). It is bound to '
                          'the prop by ActivePropId (%s), '
                          'since the client keeps an unbound door prop shut. Guess: the unit, Creature2 22494 "Shiphand Door - W1232 - '
                          'Shiphand Infestation - Door" (CreationTypeEnum 4, display 24764, the prop\'s model, no animation '
-                         'prerequisite): the mission has no door row of its own. Open from the start: designed (no door locks a '
-                         'group in; when retail opened it is not in the data)')
+                         'prerequisite): the mission has no door row of its own. %s')
+RAGE_LOGIC_DOOR_FACTORY = ('Shut until objective 786 succeeds: derived (Creature2 44410 "W1627 - Rage Logic - Mine Door" has this door\'s display, and its animation prerequisites '
+                           '17709 and 17710 show it shut while 786 has not succeeded and open once it has), Scripts.RageLogicSpeeders')
+RAGE_LOGIC_DOOR_NEAR = 'Shut until a player stands before it (a player\'s account of retail; the 15 m after a retail video, https://www.youtube.com/watch?v=FuS35KQq2RQ&t=67s), Scripts.RageLogicSpeeders'
+RAGE_LOGIC_DOOR_SHUT = 'Shut: it is in the ship\'s hull, and a player walked out into space through it (a community tester in the client)'
 RAGE_LOGIC_DOOR_WHERE = {
     1351900: "the Positron bridge's door",
     2617564: "the way into the Ragebot factory, 10.8 m from objective 786's anchor 36417",
@@ -118,12 +124,13 @@ RAGE_LOGIC_DOOR_ON_THE_SHIP = 'on the Positron, between the bridge and the speed
 
 
 def rage_logic_door_basis(prop):
-    where = RAGE_LOGIC_DOOR_WHERE.get(prop, RAGE_LOGIC_DOOR_ON_THE_SHIP)
+    where = RAGE_LOGIC_DOOR_WHERE.get(prop, "in the Positron's hull" if prop in RAGE_LOGIC_HULL else RAGE_LOGIC_DOOR_ON_THE_SHIP)
+    state = RAGE_LOGIC_DOOR_SHUT if prop in RAGE_LOGIC_HULL else RAGE_LOGIC_DOOR_FACTORY if prop == 2617564 else RAGE_LOGIC_DOOR_NEAR
     if prop >= 2 ** 32:
         return RAGE_LOGIC_DOOR_BASIS % (
             'prop %d of the Positron\'s layout STR_ShipHands_006 (.1.dgn, placed by Map/ShiphandRageLogic as prop %d)'
-            % (prop >> 32, prop & 0xFFFFFFFF), where, '(prop << 32) | placement')
-    return RAGE_LOGIC_DOOR_BASIS % ('of Map/ShiphandRageLogic\'s area files placed as prop %d' % prop, where, 'a map prop\'s own id')
+            % (prop >> 32, prop & 0xFFFFFFFF), where, '(prop << 32) | placement', state)
+    return RAGE_LOGIC_DOOR_BASIS % ('of Map/ShiphandRageLogic\'s area files placed as prop %d' % prop, where, 'a map prop\'s own id', state)
 
 
 # The Gauntlet's doors (issue 2720): props of the two layouts the map places, neither of them turned, so a unit's yaw

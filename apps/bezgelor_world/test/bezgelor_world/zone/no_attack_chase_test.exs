@@ -207,6 +207,16 @@ defmodule BezgelorWorld.Zone.NoAttackChaseTest do
       assert casts_spell?(creature, near)
     end
 
+    # Celestion: an unarmed quest giver of the Exile side. Others of his race and role are known to cast
+    # his kit (`creature_ability_kits.json`), but a kit only comes on top of a swing, which he does not have.
+    test "a unit of one side with no swing and only a kit's abilities (Weaponsmaster Vortik 32711) stands" do
+      assert BezgelorData.CreatureAbilities.source(32_711) == :kit
+      {creature, far} = hit_from(@celestion, 32_711, @dominion, 10.0)
+      assert creature.profile.attacks == []
+      assert creature.profile.abilities == []
+      refute moves?(creature, far)
+    end
+
     test "a unit of one side with nothing to hit with (Woodhaven Dweller 31138) stands" do
       {creature, far} = hit_from(@celestion, 31_138, @dominion, 10.0)
       assert creature.profile.abilities == []
