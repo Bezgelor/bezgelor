@@ -60,7 +60,10 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
         cs
         |> Creatures.list()
         |> Enum.sort_by(& &1.spawn_position)
-        |> Enum.find(&(match?(%{wander: %{swims: true}}, &1) and CreatureCombat.combatant?(&1)))
+        |> Enum.find(
+          &(match?(%{wander: %{swims: true}}, &1) and CreatureCombat.combatant?(&1) and
+              not Fish.fish?(&1.entity.creature_id))
+        )
 
       assert c, "nobody swims in deep water"
       guid = c.entity.guid
@@ -128,6 +131,28 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
       assert [{@swim, :default} | _] = told(guid)
       assert ServerEntityCreate.from_creature(cs.creatures[guid]).mode == @swim
     end
+  end
+
+  test "a fish out at sea swims about under the sea's surface", %{cs: cs} do
+    # Coastal Hookjaw
+    c =
+      cs
+      |> Creatures.list()
+      |> Enum.find(&match?(%{entity: %{creature_id: 9608}, wander: %{swims: true}}, &1))
+
+    assert c, "no Coastal Hookjaw swims about"
+    guid = c.entity.guid
+    CreatureViewers.add(guid, self())
+    me = self()
+    on_exit(fn -> CreatureViewers.remove_all(me) end)
+
+    {cs, now} = set_out(cs, c)
+    assert told(guid) == [{@swim, @swimming}]
+    assert Enum.all?(cs.creatures[guid].ai.movement_path, &(elem(&1, 1) < Fish.sea_level() - 1.9))
+
+    {cs, _now} = until(cs, now, guid, c.spawn_position, &(&1.ai.state == :idle))
+    assert Enum.all?(told(guid), &match?({@swim, _}, &1))
+    assert %{mode: @swim} = ServerEntityCreate.from_creature(cs.creatures[guid])
   end
 
   describe "at the shore" do
