@@ -7,8 +7,6 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest.Spawner do
   def on_signal(:cargo, places, _ctx),
     do: for(at <- places, do: {:spawn, 69_877, at, %{faction: 219}})
 
-  def on_signal(:fiend, at, _ctx), do: [{:spawn, 69_871, at, %{level: 50, faction: 218}}]
-
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -150,8 +148,7 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
     kill(zone, player, 69_023)
     assert %{status: :active} = objective(zone, @event, 4698)
 
-    # The Lashing Fiend of the attack does.
-    :ok = trigger(zone, "Spawner", :on_signal, [:fiend, hd(cargo_places())])
+    # The Lashing Fiend that comes with the attack does.
     assert eventually(fn -> alive_of(zone, 69_871) == 1 end, 3_000)
     kill(zone, player, 69_871)
     await_status(zone, @event, 4698, :succeeded)

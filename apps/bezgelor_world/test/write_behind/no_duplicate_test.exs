@@ -99,7 +99,6 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
   @gear 1219
   @fire_rune 78_240
   # Cooking 1098: 2 Shellark Meat and 2 Stoutroot.
-  @cooking 2
   @meal [{14_266, 4}, {15_482, 4}]
 
   setup tags do
@@ -603,7 +602,6 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
     test "looted materials cooked on the grid are taken once, as the craft starts" do
       p = player("Cook", level: 10)
       c = %{id: cid(p), name: p.character.name, level: 10}
-      {:ok, _} = Tradeskills.learn(c, @cooking, 0)
       Tradeskills.enter_world(c.id, 50)
       {:ok, _} = Tradeskills.teach_schematic(c.id, 1098, :admin)
 

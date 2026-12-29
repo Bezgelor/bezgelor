@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Loot.ExpeditionLootTest do
   alias BezgelorWorld.Loot.PrimeCopy
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.{ContentSteps, ItemRewards}
-  alias BezgelorWorld.Zone.PlayerQuests
+  alias BezgelorWorld.Zone.{Creatures, PlayerQuests}
   alias BezgelorWorld.Zone.PublicEvents, as: ZoneEvents
 
   @guid 0x2000_0001
@@ -64,6 +64,7 @@ defmodule BezgelorWorld.Loot.ExpeditionLootTest do
       instance_id: 1,
       zone_data: %{instance: instance},
       spatial_grid: nil,
+      zone_creatures: Creatures.new(world_id),
       player_challenges: %{},
       player_info:
         Map.new(classes, fn {guid, class} ->
