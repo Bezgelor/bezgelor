@@ -15,12 +15,18 @@ defmodule BezgelorWorld.Housing.AbilitiesForTheirCreaturesTest do
 
   # {ability, creature, the shares of its rows together}
   @shares [
-    # Blink Strike, Dash Damage and Wave of Light: the Standard (47278, 54259) and the Micro Eldan Holoturret (47279, 54260).
+    # Blink Strike, Dash Damage and Wave of Light: the Large (47156), the Standard (47278) and the Micro Eldan Holoturret
+    # (47279). Those of the lab's introduction have a row in one ability each: 54258, 54259 and 54260.
+    {45_831, 47_156, 0.12},
     {45_831, 47_278, 0.30},
     {45_831, 54_259, 0.30},
     {45_831, 47_279, 0.40},
+    {45_872, 47_156, 0.21},
+    {45_872, 54_258, 0.21},
     {45_872, 47_278, 0.35},
     {45_872, 47_279, 0.55},
+    {45_857, 47_156, 0.085},
+    {45_857, 47_278, 0.12},
     {45_857, 47_279, 0.55},
     {45_857, 54_260, 0.55},
     # The Sidewinder Missile: 40% of the Ivory Glider it is aimed at and 20% of those in its blast, 10% and 5% of a Cerulean.
@@ -31,6 +37,8 @@ defmodule BezgelorWorld.Housing.AbilitiesForTheirCreaturesTest do
   defp in_front(creature_id) do
     {world_id, 1} = zone = start_zone()
     guid = enter(zone, connection(), position: @at, character: [level: 50])
+    # (no Multi-Hit, BaseMultiHitChance 154: its second hit would come on top of the share)
+    :ok = Instance.update_entity(zone, guid, &Map.put(&1, :properties, %{154 => 0.0}))
 
     target =
       CombatCase.spawn_creature(world_id, CombatCase.ahead(@at, 0.0, 2.0),
@@ -47,7 +55,7 @@ defmodule BezgelorWorld.Housing.AbilitiesForTheirCreaturesTest do
   defp lost(zone, target), do: @health - CombatCase.creature(zone, target).entity.health
 
   for {spell, creature, share} <- @shares do
-    test "#{spell} takes #{round(share * 100)}% of creature #{creature}" do
+    test "#{spell} takes #{Float.round(share * 100, 1)}% of creature #{creature}" do
       {zone, guid, target} = in_front(unquote(creature))
       CombatCase.cast(zone, guid, {:spell4, unquote(spell)}, target)
       assert eventually(fn -> lost(zone, target) > 0 end, 5_000)
@@ -65,6 +73,9 @@ defmodule BezgelorWorld.Housing.AbilitiesForTheirCreaturesTest do
       {zone, guid, target} = in_front(38_851)
       CombatCase.cast(zone, guid, {:spell4, unquote(spell)}, target)
       assert eventually(fn -> lost(zone, target) > 0 end, 5_000)
+      Process.sleep(500)
+      # (less than the smallest share, 8.5 %: none of the holoturrets' rows)
+      assert lost(zone, target) < 0.05 * @health
     end
   end
 
