@@ -5572,6 +5572,7 @@ defmodule BezgelorWorld.Zone.Instance do
   @aura_actions [
     :remove_auras,
     :interrupt_armor_hit,
+    :spend_interrupt_armor,
     :threat,
     :summon_pet,
     :pets_go_to,
@@ -9628,12 +9629,16 @@ defmodule BezgelorWorld.Zone.Instance do
           do: Connection.send_packet(c, opcode, data)
         )
 
+    aura_action(state, caster, {:spend_interrupt_armor, target, points})
+  end
+
+  defp aura_action(state, _guid, {:spend_interrupt_armor, target, points}) do
     cond do
       # (nothing taken: the recharge timer does not start either)
       points == 0 ->
         state
 
-      player? ->
+      Map.has_key?(state.player_info, target) ->
         {_result, info, outbound} =
           PlayerAuras.interrupt_armor_hit(state.player_info[target], target, points)
 

@@ -2067,12 +2067,11 @@ Within each area the most gameplay-relevant entries come first.
   what ends a probe besides its detonation).
 - **Interrupting crowd control** (Stun, Sleep, Silence, Polymorph, Fear,
   Hold, Knockdown, Disorient, Disable, Blind, Knockback, Pushback, Pull,
-  PositionSwitch, Interrupt, Subdue) uses interrupt armor and is blocked while
-  any is left; the rest never uses armor. Where: `spell/interrupt_armor.ex`
+  PositionSwitch, Interrupt, Subdue) uses interrupt armor; the rest never uses armor. Where: `spell/interrupt_armor.ex`
   `@interrupts`. Status: designed.
-- **A blocked crowd control takes its CCStateSet row's dataBits03 points of
-  interrupt armor**, at most what is left, and stays blocked when it takes
-  the last point. Basis: 154 tooltips print the column as "Destroys
+- **A crowd control takes its CCStateSet row's dataBits03 points of
+  interrupt armor**, at most what is left. It gets through if it destroys more
+  than remains. Taking exactly what remains still leaves it blocked. Basis: 154 tooltips print the column as "Destroys
   $(eff=N.data03rawInt) Interrupt Armor" (Paralytic Surge: 1 to tier 4, 2
   from tier 5, "Now destroys 2 Interrupt Armor"). A row with 0 is blocked and
   takes none, whatever its state (2026-12-29, issue 3720: Tremor's Pushback,
@@ -2089,10 +2088,21 @@ Within each area the most gameplay-relevant entries come first.
   players (6 without a loss, 4 with one, which an armor buff that ran out gives
   too) and 2 on creatures (the Esper set's Blind, no loss), and none for a
   Stun, Fear, Disorient, Subdue, Pull or Silence. -1 (57 rows) is not
-  established and takes 1, as before; a CC that destroys more than is left still
-  being blocked is our choice. Where: `spell/interrupt_armor.ex` `points/1`,
+  established and takes 1, as before. Where: `spell/interrupt_armor.ex` `points/1`,
   `hit/3`. Status: derived (the count, and 0 for the Pushback), designed (0 for
-  the other states, -1 and the overflow).
+  the other states and -1).
+- **A control that destroys more armor than remains gets through** (2026-12-29, issue 4066).
+  In 948 distinct nonempty retail fights, require a creature's armor reading
+  within 500 ms before the hit to agree with the reading at the hit, zero
+  within 500 ms after, and no other armor-taking control within 1.5 s. For
+  two-point rows also reporting two points, all 57 hits on one point had a
+  matching control removal (11 Staggers), 37 also an interrupt. None of 26
+  hits on two points had either. The 18 hits on one point whose row and log
+  disagreed (two versus one) had neither. Example: Grond, NvhPRbY9yjAn8ZcT
+  fight 2, 162249 ms, Stagger 59486. Status: derived for two on one; applying
+  the same rule to larger counts and to players, and reporting the actual
+  loss with a successful control, are design choices. Where: `InterruptArmor.hit/3`,
+  `AuraEffects`, `AuraPackets` and `Zone.Instance`.
 - **A Pushback that lands stops no cast** (2026-12-29). It is blocked by
   interrupt armor like the states above, but Tremor and Whirlwind do not
   interrupt. Basis: no row of the client's Spell4CCConditions, which lists the

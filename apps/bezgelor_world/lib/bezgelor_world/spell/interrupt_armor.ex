@@ -12,10 +12,8 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
     * An interrupting CC that lands on a unit with armor takes its points
       (`points/1`: the CCStateSet row's dataBits03, which the tooltips print as
       "Destroys N Interrupt Armor"; aura armor first, oldest aura first; then
-      base armor) and is blocked (the client's CCStateApplyRulesResult
-      Target_InterruptArmorReduced / Target_InterruptArmorBlocked); with no
-      armor left it applies. A CC that destroys more points than are left
-      takes what is left and is still blocked (designed).
+      base armor). It applies if it destroys more points than remain. Taking
+      exactly the remaining points still leaves the control blocked.
     * Base armor comes back to full when the unit's crowd control ends after a
       CC got through (the creature's "moment of opportunity" is over) and when
       it leaves combat. The client's UnitProperty2 has recharge properties
@@ -102,8 +100,8 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
 
   @doc """
   An interrupting CC that destroys `points` interrupt armor hit a unit with
-  `base` armor and `auras`: the first point decides (`hit/2`); a blocked CC
-  then takes up to `points - 1` more while any are left.
+  `base` armor and `auras`. Each point blocks one point of the hit.
+  A point left over after the armor runs out lets the control through.
   """
   @spec hit(integer(), map(), pos_integer()) :: {:blocked | :applies, integer(), map()}
   def hit(base, auras, points) when points <= 1, do: hit(base, auras)
@@ -111,8 +109,7 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   def hit(base, auras, points) do
     case hit(base, auras) do
       {:blocked, base, auras} when base >= 0 ->
-        {_, base, auras} = hit(base, auras, points - 1)
-        {:blocked, base, auras}
+        hit(base, auras, points - 1)
 
       other ->
         other

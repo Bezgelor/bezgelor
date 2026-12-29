@@ -183,10 +183,12 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   @spec interrupt_armor_hit(map(), non_neg_integer(), pos_integer()) ::
           {:blocked | :applies, map(), outbound()}
   def interrupt_armor_hit(info, guid, points \\ 1) do
-    case InterruptArmor.hit(0, auras(info), points) do
-      {:blocked, _base, auras} ->
+    before = auras(info)
+
+    case InterruptArmor.hit(0, before, points) do
+      {result, _base, auras} when auras != before ->
         info = Map.put(info, :auras, auras)
-        {:blocked, info, [armor_stat(guid, Auras.interrupt_armor(auras))]}
+        {result, info, [armor_stat(guid, Auras.interrupt_armor(auras))]}
 
       {:applies, _base, _auras} ->
         {:applies, info, []}

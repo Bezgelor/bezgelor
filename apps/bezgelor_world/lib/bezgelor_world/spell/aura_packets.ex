@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Spell.AuraPackets do
     * crowd control applied / removed: ServerEntityCCStateSet /
       ServerEntityCCStateRemove (with the cast and effect unique ids), each with its combat log entry
       (ServerCombatLog CCState, `cc_log/5`: result Ok when it lands, removed with result 10 when it
-      goes, interrupt armor 0, and the state's diminishing returns category). An application the
+      goes, the armor spent, and the state's diminishing returns category). An application the
       stacking rules turn away logs Stacking_DoesNotStack;
     * an application gone (every aura of that cast on the unit removed):
       ServerSpellBuffRemoveSingle when its time ran out, else
@@ -190,11 +190,11 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   # the client's use of it in these entries was not found).
   @cc_combat_result 8
 
-  # A state that landed (Ok) or went (removed). A CC that lands took no interrupt armor: armor
-  # blocks the CC it is taken by (`Zone.Instance`, `:interrupt_armor_hit`).
+  # A successful control may also have taken the last points of armor.
   defp cc_entry(guid, aura, removed?) do
     cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, aura.cc_state,
       removed: removed?,
+      interrupt_armor: if(removed?, do: 0, else: Map.get(aura, :armor_spent, 0)),
       result: cc_result(if(removed?, do: :removed, else: :ok))
     )
   end

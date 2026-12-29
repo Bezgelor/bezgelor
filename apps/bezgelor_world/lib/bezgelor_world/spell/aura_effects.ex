@@ -442,72 +442,20 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         acc
 
       InterruptArmor.interrupt?(cc) and InterruptArmor.blocks?(t.unit) ->
-        # Blocked: the row's points of interrupt armor go instead (the target's
-        # SpellGo entry is left out, so the client shows no CC).
-        {targets, actions, proxies} = acc
-        hit = {:interrupt_armor_hit, t.unit.guid, caster.guid, spell4.id, cc, InterruptArmor.points(effect)}
-        {targets, actions ++ [hit], proxies}
+        points = InterruptArmor.points(effect)
+        armor = InterruptArmor.value(t.unit)
 
-      # Immune to crowd control (a script's `cc_immune`: Wrathbone): an interrupting state that got past the armor
-      # interrupts his cast, which earns his Moment of Opportunity, and is not shown; nothing else lands. A Kick laid
-      # him down and a Grapple rooted and pulled him; the reference videos show only the Moment of Opportunity's
-      # standing pose (a tester, 2026-12-11). A Taunt and a Detaunt always land, through this and through interrupt
-      # armor: they say whom he fights, they do not control him (a tester, 2026-12-15).
-      Map.get(t.unit, :cc_immune?, false) and cc not in @cc_taunts and not self_cc?(t.unit, caster) ->
-        if InterruptArmor.stops_cast?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
-
-      # Immune to Daze: the state does not land; the spell's other rows do.
-      cc == @cc_daze and daze_immune?(t.unit) ->
-        acc
-
-      lasting?(effect) ->
-        # A Tether holds the unit to its anchor (Spell.Tether).
-        extra =
-          if cc == Tether.cc_state(),
-            do: %{cc_state: cc, tether: Tether.for_effect(effect, caster)},
-            else:
-              cc
-              |> snare_share(effect)
-              |> Map.merge(ThreatControl.aura_fields(cc, effect))
-              |> Map.put(:cc_state, cc)
-
-        extra = if held?, do: Map.put(extra, :client_holds, true), else: extra
-
-        # The holder's CC resilience shortens it and its CC Duration Modifier can lengthen it
-        # (Spell.CCResilience); with nothing of it left the state does not land.
-        # (A state a player puts on itself is not shortened by its own resilience.)
-        aura = aura(effect, effect_id, spell4, caster, extra)
-
-        aura =
-          if own_cc?(t, effect, spell4, caster) or scene_cc?(t, caster, spell4),
-            do: aura,
-            else: CCResilience.scale(aura, t.unit)
-
-        case aura do
-          nil ->
-            acc
-
-          aura ->
-            # The client starts Stun breakout using this effect's SpellGo duration.
-            duration = if cc == @cc_stun, do: aura.duration
-
-            acc
-            |> listed(t, index, effect, effect_id, duration)
-            |> add_action({:apply_aura, t.unit.guid, aura})
-            |> cc_move(cc, effect, effect_id, t, spell4)
+        if armor > 0 and points > armor do
+          # Spend the armor before landing the control. Only the successful
+          # control belongs in the combat log. Infinite armor reads as 0 here.
+          acc = add_action(acc, {:spend_interrupt_armor, t.unit.guid, points})
+          land_cc(effect, effect_id, t, index, spell4, caster, acc, held?, armor)
+        else
+          add_action(acc, {:interrupt_armor_hit, t.unit.guid, caster.guid, spell4.id, cc, points})
         end
 
-      # An instant CC (no duration: Interrupt 22, the Pull 18 of a grab): it
-      # interrupts the target's cast when it is a state that stops one (not a Pushback).
-      InterruptArmor.stops_cast?(cc) ->
-        acc
-        |> listed(t, index, effect, effect_id)
-        |> add_action({:interrupt_cast, t.unit.guid})
-        |> cc_move(cc, effect, effect_id, t, spell4)
-        |> position_switch(cc, effect, t, caster)
-
       true ->
-        acc |> listed(t, index, effect, effect_id) |> cc_move(cc, effect, effect_id, t, spell4)
+        land_cc(effect, effect_id, t, index, spell4, caster, acc, held?, 0)
     end
   end
 
@@ -1170,6 +1118,74 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     duration = duration_override || Map.get(effect, :durationTime) || 0
     info = %{entry: effect, effect_unique_id: effect_id, time_remaining: if(duration > 0, do: duration, else: -1)}
     {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
+  end
+
+  defp land_cc(effect, effect_id, t, index, spell4, caster, acc, held?, spent) do
+    cc = Map.get(effect, :dataBits00, 0)
+
+    cond do
+      # Immune to crowd control (a script's `cc_immune`: Wrathbone): an interrupting state that got past the armor
+      # interrupts his cast, which earns his Moment of Opportunity, and is not shown; nothing else lands. A Kick laid
+      # him down and a Grapple rooted and pulled him; the reference videos show only the Moment of Opportunity's
+      # standing pose (a tester, 2026-12-11). A Taunt and a Detaunt always land, through this and through interrupt
+      # armor: they say whom he fights, they do not control him (a tester, 2026-12-15).
+      Map.get(t.unit, :cc_immune?, false) and cc not in @cc_taunts and not self_cc?(t.unit, caster) ->
+        if InterruptArmor.stops_cast?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
+
+      # Immune to Daze: the state does not land; the spell's other rows do.
+      cc == @cc_daze and daze_immune?(t.unit) ->
+        acc
+
+      lasting?(effect) ->
+        # A Tether holds the unit to its anchor (Spell.Tether).
+        extra =
+          if cc == Tether.cc_state(),
+            do: %{cc_state: cc, tether: Tether.for_effect(effect, caster)},
+            else:
+              cc
+              |> snare_share(effect)
+              |> Map.merge(ThreatControl.aura_fields(cc, effect))
+              |> Map.put(:cc_state, cc)
+
+        extra = if held?, do: Map.put(extra, :client_holds, true), else: extra
+
+        # The holder's CC resilience shortens it and its CC Duration Modifier can lengthen it
+        # (Spell.CCResilience); with nothing of it left the state does not land.
+        # (A state a player puts on itself is not shortened by its own resilience.)
+        extra = if spent > 0, do: Map.put(extra, :armor_spent, spent), else: extra
+        aura = aura(effect, effect_id, spell4, caster, extra)
+
+        aura =
+          if own_cc?(t, effect, spell4, caster) or scene_cc?(t, caster, spell4),
+            do: aura,
+            else: CCResilience.scale(aura, t.unit)
+
+        case aura do
+          nil ->
+            acc
+
+          aura ->
+            # The client starts Stun breakout using this effect's SpellGo duration.
+            duration = if cc == @cc_stun, do: aura.duration
+
+            acc
+            |> listed(t, index, effect, effect_id, duration)
+            |> add_action({:apply_aura, t.unit.guid, aura})
+            |> cc_move(cc, effect, effect_id, t, spell4)
+        end
+
+      # An instant CC (no duration: Interrupt 22, the Pull 18 of a grab): it
+      # interrupts the target's cast when it is a state that stops one (not a Pushback).
+      InterruptArmor.stops_cast?(cc) ->
+        acc
+        |> listed(t, index, effect, effect_id)
+        |> add_action({:interrupt_cast, t.unit.guid})
+        |> cc_move(cc, effect, effect_id, t, spell4)
+        |> position_switch(cc, effect, t, caster)
+
+      true ->
+        acc |> listed(t, index, effect, effect_id) |> cc_move(cc, effect, effect_id, t, spell4)
+    end
   end
 
   defp add_action({targets, actions, proxies}, action), do: {targets, actions ++ [action], proxies}

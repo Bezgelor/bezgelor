@@ -682,6 +682,15 @@ defmodule BezgelorWorld.Spell.AurasTest do
       end
     end
 
+    test "only a hit larger than the combined aura and base armor gets through" do
+      auras = armor_casts(%{}, [1], 0)
+      assert {:blocked, 0, spent} = InterruptArmor.hit(1, auras, 2)
+      assert Auras.interrupt_armor(spent) == 0
+      assert {:applies, 0, ^spent} = InterruptArmor.hit(1, auras, 3)
+      assert {:applies, 0, ^spent} = InterruptArmor.hit(0, auras, 2)
+      assert {:blocked, -1, ^auras} = InterruptArmor.hit(-1, auras, 3)
+    end
+
     test "each cast of a stacking interrupt armor spell adds its point, and each point blocks one CC" do
       auras = armor_casts(%{}, [1, 2], 0)
       assert Auras.interrupt_armor(auras) == 2

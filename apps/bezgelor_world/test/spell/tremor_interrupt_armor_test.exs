@@ -63,6 +63,31 @@ defmodule BezgelorWorld.Spell.TremorInterruptArmorTest do
     assert [%{state: @knockdown, armor: 1, result: 5}] = cc_log(packets, foe)
   end
 
+  test "Kick that destroys two armor lands through one and reports a single successful Knockdown", ctx do
+    foe = foe(ctx, interrupt_armor: 1)
+    packets = strike(ctx, foe, 58_597)
+    assert [%{state: @knockdown, armor: 1, result: 0}] = cc_log(packets, foe)
+  end
+
+  test "Stagger T4 lists its stun and spends the last point before the stun lands" do
+    caster = %{guid: 1, type: :player, entity_type: 20, faction: 166, level: 50, alive?: true, health: 100}
+    foe = %{caster | guid: 2, type: :creature, entity_type: 0, faction: 171}
+    row = Enum.find(Store.get_spell4_effects(59_486), &(&1.effectType == 4))
+    assert InterruptArmor.points(row) == 2
+
+    hit = fn armor ->
+      target = %{unit: Map.put(foe, :interrupt_armor, armor), flags: 4, effects: []}
+      AuraEffects.apply(row, 7, target, 0, %{id: 59_486}, caster, {[target], [], []})
+    end
+
+    assert {[%{effects: [%{time_remaining: 2_900}]}],
+            [{:spend_interrupt_armor, 2, 2}, {:apply_aura, 2, %{cc_state: 0, armor_spent: 1}}], []} = hit.(1)
+
+    for armor <- [2, 3, -1] do
+      assert {[%{effects: []}], [{:interrupt_armor_hit, 2, 1, 59_486, 0, 2}], []} = hit.(armor)
+    end
+  end
+
   test "a foe without armor goes on casting through Tremor, not through Kick", ctx do
     foe = foe(ctx)
 
@@ -113,7 +138,9 @@ defmodule BezgelorWorld.Spell.TremorInterruptArmorTest do
       %{caster | guid: 2, type: :creature, entity_type: 0, faction: 171}
       |> Map.put(:interrupt_armor, 1)
 
-    for cc <- InterruptArmor.interrupts(), {held, taken} <- [{0, 0}, {1, 1}, {3, 3}] do
+    for cc <- InterruptArmor.interrupts(), held <- [0, 1, 3] do
+      foe = %{foe | interrupt_armor: max(1, held)}
+
       row = %{
         effectType: 4,
         dataBits00: cc,
@@ -125,7 +152,7 @@ defmodule BezgelorWorld.Spell.TremorInterruptArmorTest do
       target = %{unit: foe, flags: 2, effects: []}
       spell = %{id: @eruption}
 
-      assert {[%{effects: []}], [{:interrupt_armor_hit, 2, 1, @eruption, ^cc, ^taken}], []} =
+      assert {[%{effects: []}], [{:interrupt_armor_hit, 2, 1, @eruption, ^cc, ^held}], []} =
                AuraEffects.apply(row, 7, target, 0, spell, caster, {[target], [], []})
     end
   end
