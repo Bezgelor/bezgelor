@@ -133,10 +133,13 @@ defmodule BezgelorWorld.Quest.ItemRewards do
         []
 
       material_id ->
-        unless BezgelorDb.Repo.in_transaction?(), do: BezgelorDb.WriteBehind.flush(character_id)
+        transaction =
+          if BezgelorDb.Repo.in_transaction?(),
+            do: &BezgelorDb.Repo.transaction/1,
+            else: &BezgelorDb.WriteBehind.transaction(character_id, &1)
 
         {:ok, packets} =
-          BezgelorDb.Repo.transaction(fn ->
+          transaction.(fn ->
             BezgelorDb.Tradeskills.lock_character!(character_id)
             satchel = SupplySatchel.load(character_id)
 

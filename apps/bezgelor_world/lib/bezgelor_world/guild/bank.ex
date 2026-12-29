@@ -99,11 +99,8 @@ defmodule BezgelorWorld.Guild.Bank do
     cid = ctx.character_id
     now = DateTime.utc_now()
 
-    # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-    BezgelorDb.WriteBehind.flush(cid)
-
     result =
-      Guilds.transaction(fn ->
+      transaction(cid, fn ->
         access = lock(gid, cid)
         tab = req.tab
         check!(tab_exists(access, tab))
@@ -183,11 +180,8 @@ defmodule BezgelorWorld.Guild.Bank do
   def withdraw(ctx, gid, req) do
     cid = ctx.character_id
 
-    # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-    BezgelorDb.WriteBehind.flush(cid)
-
     result =
-      Guilds.transaction(fn ->
+      transaction(cid, fn ->
         access = lock(gid, cid)
         now = DateTime.utc_now()
         tab = req.tab
@@ -351,11 +345,8 @@ defmodule BezgelorWorld.Guild.Bank do
   def money(ctx, gid, amount) when amount != 0 do
     cid = ctx.character_id
 
-    # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-    BezgelorDb.WriteBehind.flush(cid)
-
     result =
-      Guilds.transaction(fn ->
+      transaction(cid, fn ->
         access = lock(gid, cid)
         now = DateTime.utc_now()
         withdraw = withdrawals_today(access.member, now)
@@ -608,6 +599,9 @@ defmodule BezgelorWorld.Guild.Bank do
       _ -> {:error, :not_in_that_guild}
     end
   end
+
+  # The player's queued write-behind writes (loot, credits) land first, before the transaction.
+  defp transaction(cid, fun), do: BezgelorDb.WriteBehind.after_flush(cid, fn -> Guilds.transaction(fun) end)
 
   defp check!(:ok), do: :ok
   defp check!({:error, reason}), do: rollback(reason)

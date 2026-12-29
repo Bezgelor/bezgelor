@@ -156,6 +156,7 @@ defmodule BezgelorDb.WriteBehind do
   @registry BezgelorDb.WriteBehind.Registry
   @supervisor BezgelorDb.WriteBehind.Supervisor
   @deferred_clears :bezgelor_write_behind_deferred_clears
+  @flushed :bezgelor_write_behind_flushed
 
   @type tag :: :inventory | :currency | :character | :quests | :paths | :satchel | atom()
 
@@ -302,7 +303,8 @@ defmodule BezgelorDb.WriteBehind do
   Returns `:ok`, or `{:error, :timeout}` after `timeout` (logged). Called inside
   a database transaction it still waits, but a queued job that needs a row the
   transaction holds cannot finish: flush before opening the transaction
-  (`transaction/3`).
+  (`transaction/3`, `after_flush/2`). Inside a transaction opened that way it
+  returns at once for those characters.
   """
   @spec flush(integer() | nil, :all | [tag()], timeout() | nil) :: :ok | {:error, :timeout}
   def flush(character_id, tags \\ :all, timeout \\ nil)
@@ -310,6 +312,9 @@ defmodule BezgelorDb.WriteBehind do
   def flush(character_id, tags, timeout) when is_integer(character_id) do
     cond do
       writer?() ->
+        :ok
+
+      flushed?(character_id) and in_transaction?() ->
         :ok
 
       not Tables.pending?(character_id, tags) ->
@@ -385,8 +390,29 @@ defmodule BezgelorDb.WriteBehind do
   @spec transaction([integer() | nil] | integer(), (-> term()), keyword()) ::
           {:ok, term()} | {:error, term()}
   def transaction(character_ids, fun, opts \\ []) do
-    character_ids |> List.wrap() |> flush_many()
-    BezgelorDb.Repo.transaction(fun, opts)
+    after_flush(character_ids, fn -> BezgelorDb.Repo.transaction(fun, opts) end)
+  end
+
+  @doc """
+  Flush the characters and run `fun`, which opens the transaction itself (a context function with its own).
+
+  The queues are waited for once, before the transaction. A `flush/3` of the same characters inside it returns at
+  once: what is queued by then may need a row the transaction holds, and neither would end. Such a write lands after
+  the transaction, so the two must not both store whole amounts of the same row: the transaction reads the stored
+  rows under their locks, and a queued write stores its change.
+  """
+  @spec after_flush([integer() | nil] | integer() | nil, (-> result)) :: result when result: term()
+  def after_flush(character_ids, fun) when is_function(fun, 0) do
+    ids = character_ids |> List.wrap() |> Enum.filter(&is_integer/1)
+    flush_many(ids)
+    before = Process.get(@flushed, [])
+    Process.put(@flushed, ids ++ before)
+
+    try do
+      fun.()
+    after
+      Process.put(@flushed, before)
+    end
   end
 
   @doc "Wait for every character's writer (tests, shutdown)."
@@ -544,6 +570,8 @@ defmodule BezgelorDb.WriteBehind do
   def writer?, do: Process.get(:bezgelor_write_behind_writer, false)
 
   defp in_transaction?, do: BezgelorDb.Repo.in_transaction?()
+
+  defp flushed?(character_id), do: character_id in Process.get(@flushed, [])
 
   defp ensure_writer(character_id) do
     case Registry.lookup(@registry, character_id) do
