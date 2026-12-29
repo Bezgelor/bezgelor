@@ -431,7 +431,7 @@ Soldier holdouts, Scientist scans and Soldier missions. 540 records in 6 files: 
 | [Path mission targets](#path-mission-targets) | `path_mission_targets.json` | 523 | 199 | 141 | 183 | mostly holdouts 97, soldier_missions 45, scans 41 |
 | [Specimen survey objectives](#specimen-survey-objectives) | `specimen_survey_objectives.json` | 13 | 1 | 11 | 1 | mostly missions 1 |
 | Scan targets reference | `scan_targets_reference.json` | 1 | 1 | 0 | 0 | The creatures Jabbithole's database recorded for each Scientist scan mission (path_mission_creatures, from players' addons), matched to Creature2 by name and world; |
-| Settler resource places | `settler_resource_places.json` | 1 | 0 | 1 | 0 | Where the resources of Settler hubs and projects stand round their depots, where the client names no place: a ring round the depot is our design; |
+| Settler resource places | `settler_resource_places.json` | 1 | 0 | 1 | 0 | no guesses |
 | Settler structure sightings | `settler_structure_sightings.json` | 1 | 1 | 0 | 0 | The vendors, banks, mailboxes, taxis and guards of Settler improvements whose display spell the client gives no effect or creature: the creatures Jabbithole's users saw within 40 units of each... |
 | Settler structures | `settler_structures.json` | 1 | 0 | 1 | 0 | The structures of Settler improvements the client names no creature for, each group with its own basis and provenance (derived where a creature's description names the improvement, guess where... |
 
