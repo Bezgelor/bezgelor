@@ -9,6 +9,25 @@ defmodule BezgelorPortalWeb.News do
 
   @posts [
     %{
+      id: "mobs-strike-back",
+      date: ~D[2026-12-29],
+      category: "Update",
+      tone: :magenta,
+      title: "Mobs Strike Back!",
+      paragraphs: [
+        [
+          "Release 1.2.12 brings more life to the open world. Many animals, monsters, people, guards, and soldiers now take short walks near you. People talk, wave, and laugh from time to time, and staged fights play out, such as the prison riot in Whitevale. Vendors and quest givers stay where they are."
+        ],
+        [
+          "Fights are harder. About 850 more kinds of creatures use abilities, many enemies have the shields and interrupt armor they had in the original game, and creatures in the open world hit harder from level 6 on. Up to level 5 their damage has not changed."
+        ],
+        [
+          "The Assault on Kel Voreth in Auroria and Guardians of the Grove in Blighthaven are new, the Rage Logic expedition has been rebuilt, and many more housing plugs can be obtained. Much of this came from players' reports and from contributors' code. Thank you."
+        ]
+      ],
+      link: {"/community/release-notes", "Read the release notes →"}
+    },
+    %{
       id: "since-1-0",
       date: ~D[2026-12-27],
       category: "Update",

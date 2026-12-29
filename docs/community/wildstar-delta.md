@@ -7,11 +7,12 @@ Bezgelor is a WildStar server built from what the game client and earlier commun
 
 ## What is different on purpose
 
-These are choices, not gaps. The table was last checked against release 1.2.11 (27 December 2026).
+These are choices, not gaps. The table was last checked against release 1.2.12 (29 December 2026).
 
 | What | In the original | In Bezgelor |
 |---|---|---|
 | Starts at character creation | The start at level 3 and the start at level 50 opened once a character of the account had reached that level | Both are open from the first character. A start at level 50 still costs a Character Boost Token |
+| Race and class pairs | No Chua Stalkers and no Draken Engineers | With the DRED add-on you can create both. Without it, nothing changes |
 | Store | Sold for real money and for OmniBits | Nothing is sold for real money. You pay with OmniBits, which you earn by playing |
 | OmniBits from kills | One weekly limit of 100,000 for everyone since the last patch (September 2018) | At most one drop a minute, usually of 3 OmniBits, and 360 a week. None at level 50 |
 | Dying | After Wake Here, a wait of 1 hour before you could use it again, or 30 minutes with Signature | A wait of 2 minutes ([the numbers](../players/dying.md#the-numbers)) |
@@ -20,7 +21,7 @@ These are choices, not gaps. The table was last checked against release 1.2.11 (
 | Group finder with few players | Not known | After 45 seconds an expedition starts with one player, and an adventure with two. After 3 minutes a battleground starts with five on each side. Dungeons wait for a full group |
 | Gear at level 50 | Bosses had lists of their own, up to item level 70 in adventures and 80 in dungeons | Most bosses draw from one common pool, up to the same item levels. Ordinary creatures, expeditions, and most world bosses give up to 54. World bosses give no legendary gear. Raids and Prime levels have no limit |
 | Reputation from kills | In the Nemesis Regions marked on the world map | In the whole zone, 5 for each kill, until 4,000. Some areas, such as the capitals, give none |
-| Housing decor | About 400 pieces came only from paid packs or promotions | Pieces with no recorded source are sold for renown, most of them by Vendor Deckard at your home. The prices are ours |
+| Housing decor and plugs | About 400 pieces of decor came only from paid packs or promotions | Decor, plugs, and remodel options with no recorded source are sold for renown, most of them by Vendor Deckard at your home. The prices are ours |
 | Loot amounts | Set by the live servers | The administrator of a server can raise or lower how much money, gear, junk, and materials drop. The default is 1 |
 | Commands | No commands of this kind | `/c` commands, and an optional add-on, to [report a problem](../players/reporting-bugs.md) or to [ask why something happens](../players/asking-why.md) |
 
@@ -951,7 +952,7 @@ Where creatures stand, how they patrol, which public events run in the open worl
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| Creature gestures | `creature_gestures.json` | 1 | 0 | 0 | 1 | Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave) for 824 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json... |
+| Creature gestures | `creature_gestures.json` | 1 | 0 | 0 | 1 | Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave; for two kinds a drink) for 848 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json... |
 | Creature ambient emotes | `creature_ambient_emotes.json` | 1 | 1 | 0 | 0 | Emotes, weights and gaps per creature reported by a contributor (quanticascience) as counted from retail packet captures. Accepted on the contributor's account: the captures and the script are not... |
 
 ### Creature movement

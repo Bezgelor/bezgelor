@@ -7,7 +7,7 @@ had to meet, and how to help. The figures are rebuilt from the published test re
 gives the date of its runs.
 
 **Since 1.0.** The test characters have also played levels 16 to 30 in runs of five levels each (1 to 5 November 2026),
-for every class on both factions. As of release 1.2.11 (27 December 2026), no newer round has been published, and players have finished Protogames Academy,
+for every class on both factions. As of release 1.2.12 (29 December 2026), no newer round has been published, and players have finished Protogames Academy,
 Stormtalon's Lair, the Ruins of Kel Voreth, They Came from Fragment Zero!, and Infestation on the live server. What each
 later release repaired is in the [release notes](../players/release-notes.md).
 
