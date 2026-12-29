@@ -180,6 +180,12 @@ Within each area the most gameplay-relevant entries come first.
   a level 3 Warrior (the trail and the sound play with the swing). Where: `spell/caster.ex`
   `start/6`, `early_go?/2`, `go_timing/3`, `target_infos/4`;
   Status: designed.
+- **Concentrated Blade timers** (derived, 2026-12-29). For a delayed telegraph Proxy in a type 3
+  group with cap above one, list the scheduled child's wait on that target's ServerSpellGo entry.
+  Only 44641 and 52021–52028 match (groups 212 and 1280). Row 103004 and 122894–122901 each wait
+  3000 ms (tooltip 420924; missile 7418 has 400 ms delay and 2600 ms birth). Each cast owns its
+  timer; no aura is consumed by the hit. The client reads TimeRemaining at 0x1405d6880. How the UI
+  groups concurrent timers into icons needs verification.
 - **A missile's flight before a proxied hit** (2026-12-24): a player's Proxy row with Spell4Effects flags 0x1, of a
   spell with a first client missile, casts its spell when the missile arrives, by the client's flight time for a hit
   of the thrown spell, with Spell4 missileSpeed as the speed where it is the higher of the two (Unsteady Miasma: 120

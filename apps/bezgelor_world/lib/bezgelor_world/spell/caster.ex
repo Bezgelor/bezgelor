@@ -3245,6 +3245,7 @@ defmodule BezgelorWorld.Spell.Caster do
             targets
             |> empty_point_target(cast)
             |> visual_target(cast, spell4, world)
+            |> timed_proxies(spell4, proxy_actions)
             |> late_buff_times(spell4, unit),
             spell4,
             unit.guid,
@@ -10331,6 +10332,47 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp late_buff_times(targets, _spell4, _unit), do: targets
+
+  # A stacking, delayed telegraph proxy (Concentrated Blade) has no lasting aura. List the
+  # wait on the cast that owns it, only on the foe for whom the child was actually scheduled.
+  # Each Go then has its own timer even when a second blade leaves before the first hits.
+  defp timed_proxies(targets, _spell4, []), do: targets
+
+  defp timed_proxies(targets, spell4, actions) do
+    waits =
+      for {:delayed_cast, ms, %{spell4_id: child, target_id: guid}} when ms > 0 <- actions,
+          into: %{},
+          do: {{guid, child}, ms}
+
+    if map_size(waits) > 0 and
+         match?(%{type: 3, cap: cap} when cap > 1, BezgelorWorld.Spell.Auras.rule(spell4.id)) do
+      Enum.map(targets, fn target ->
+        effects =
+          Enum.map(target.effects, fn
+            %{
+              proxy: true,
+              entry: %{
+                effectType: @effect_proxy,
+                targetFlags: @target_telegraph,
+                delayTime: delay,
+                dataBits00: child
+              }
+            } = effect when delay > 0 ->
+              case Map.fetch(waits, {target.unit.guid, child}) do
+                {:ok, ms} -> effect |> Map.delete(:proxy) |> Map.put(:time_remaining, ms)
+                :error -> effect
+              end
+
+            effect ->
+              effect
+          end)
+
+        %{target | effects: effects}
+      end)
+    else
+      targets
+    end
+  end
 
   # NexusForever SendSpellGo: targets with effects; targets whose every effect
   # was dropped (deflected) are left out; proxy effects aren't listed. After a
