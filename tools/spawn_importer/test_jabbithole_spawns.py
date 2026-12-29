@@ -307,7 +307,7 @@ class Share(unittest.TestCase):
 
 
 class Transients(unittest.TestCase):
-    """Units an ability or a player makes for a while (step 6)."""
+    """Units an ability or a player makes for a while (step 10)."""
 
     def tables(self, objectives=(), **descriptions):
         return {"creatures": {int(c[1:]): {"description": d} for c, d in descriptions.items()},

@@ -12255,7 +12255,7 @@ round their mounds, nothing else stands either (2:58 and 3:26). All derived; the
 (36379) stand nowhere until they are placed (#3592).
 
 Units made for a while (2026-12-20, #2683): the archive lists what an ability or a player made as plain creatures, and
-1,442 of them (53 units; 890 on Farside, 196 in the Northern Wastes, 112 in Star-Comm Basin, 244 in the Crimson
+1,417 of them (53 units; 890 on Farside, 192 in the Northern Wastes, 112 in Star-Comm Basin, 223 in the Crimson
 Badlands) stood as permanent spawns: tether anchors, mines, vortexes, the base units of fields, Settler campfires and
 stations, supply drops. They are left out (same tool, step 10; provenance derived): by the Creature2 description
 ("[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)", "Settler Template - Improvement"), or by a list of 16 units whose
