@@ -12,6 +12,8 @@ defmodule BezgelorCore.ChallengeBags do
           {:crafter | :hoard, 1..5}
           | {:runecrafting, pos_integer(), Range.t(), Range.t(), Range.t()}
           | {:cache, [pos_integer()]}
+          | {:signs, Range.t(), Range.t()}
+          | {:fragments, pos_integer(), Range.t()}
 
   # Item2 and TradeskillMaterial: ore, leather and cloth in each quality
   # (good, excellent, superb). Hoards use the third group only.
@@ -134,6 +136,12 @@ defmodule BezgelorCore.ChallengeBags do
   end
 
   def roll({:cache, runes}, rand), do: [{pick(runes, rand), 1}]
+
+  # The two halves of a runecrafting bag on their own (no challenge reward; `BezgelorWorld.Crafting.LootBags`)
+  def roll({:signs, count, pool}, rand),
+    do: draws(pick(count, rand), fn -> pick(pool, rand) end)
+
+  def roll({:fragments, fragment, count}, rand), do: [{fragment, pick(count, rand)}]
 
   defp focus(nil, _rand), do: []
   defp focus(foci, rand), do: if(rand.() < @focus_chance, do: [{pick(foci, rand), 1}], else: [])

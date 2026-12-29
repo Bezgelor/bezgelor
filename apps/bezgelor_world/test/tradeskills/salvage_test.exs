@@ -1112,6 +1112,25 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
     end
 
+    # The Prestigious Bags of Signs and of Fragments (73833, 73834; sold for Prestige) were refused: no contents.
+    test "the Prestigious Bags give 24 to 30 signs and 10 to 12 Pure Rune Fragments", %{c: c, cid: cid} do
+      for {bag, roll, yield} <- [
+            {73_833, 0.0, [{78_089, 24}]},
+            {73_833, 0.999, [{78_095, 30}]},
+            {73_834, 0.0, [{78_102, 10}]},
+            {73_834, 0.999, [{78_102, 12}]}
+          ] do
+        give(cid, bag)
+        before = for {id, _} <- yield, do: total(cid, id)
+
+        assert {:ok, _packets, ^yield} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, bag), rand: seq([roll]))
+
+        assert count(cid, bag) == 0
+        for {{id, n}, had} <- Enum.zip(yield, before), do: assert(total(cid, id) == had + n)
+      end
+    end
+
     test "a stack of Crafting Material Bags loses one, and full bags and a full satchel keep it", %{c: c, cid: cid} do
       give(cid, 83_634, 3)
       assert {:ok, _packets, [_ | _]} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> 0.0 end)

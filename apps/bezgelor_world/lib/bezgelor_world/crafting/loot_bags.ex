@@ -58,6 +58,10 @@ defmodule BezgelorWorld.Crafting.LootBags do
   Bag of the top step and holds a Superb Runecrafting Bag besides (`@rolled_bags`): a designed guess, no record of its
   contents was found.
 
+  Listed: the Prestigious Bag of Signs (73833) and the Prestigious Bag of Fragments (73834), which vendors sell for
+  Prestige (`@rolled_bags`): 24 to 30 signs, each drawn for itself, and 10 to 12 Pure Rune Fragments, both designed
+  guesses.
+
   Listed: Daily Rewards bags that pay one character currency (`currency_bag/1`), in the amount a player wiki of
   the live game gives. Their tooltips name the currency and no amount.
 
@@ -185,7 +189,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
   # bag => {rule, items}. All of it our guess (designed-values.md, "Loot bags").
   @rolled_bags %{
     # Fruit Basket: three to five crafting materials of the top step (Crafter's Bag 84762), a Superb Runecrafting Bag
-    47_155 => {ChallengeBags.rule(84_762), [{83_760, 1}]}
+    47_155 => {ChallengeBags.rule(84_762), [{83_760, 1}]},
+    # Prestigious Bag of Signs, 1,000 Prestige: signs of every element and of Fusion (without Fusion: 78_089..78_094)
+    73_833 => {{:signs, 24..30, 78_089..78_095}, []},
+    # Prestigious Bag of Fragments, 1,250 Prestige: Pure Rune Fragments, as many as a Pure Runecrafting Bag's
+    73_834 => {{:fragments, 78_102, 10..12}, []}
   }
 
   # The path Upgrade Kits, the PathReward items of path levels 15 and 30, in PathType order (Soldier, Settler,

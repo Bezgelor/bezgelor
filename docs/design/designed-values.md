@@ -23554,6 +23554,14 @@ Nexus Survival Kit, had been salvaged into materials).
   (84762, above). Neither the client nor an archived page gives its contents; it was
   refused and kept before. Where: `Crafting.LootBags` (`@rolled_bags`),
   `Crafting.Salvage`. Status: guess, the owner's choice; retail contents unknown.
+- **The Prestigious Bag of Signs (73833) gives 24 to 30 signs and the
+  Prestigious Bag of Fragments (73834) 10 to 12 Pure Rune Fragments (78102).**
+  Vendors sell them for 1,000 and 1,250 Prestige. Each sign is equally likely
+  among the elemental ones and Fusion (78089-78095). The fragments are as many as
+  in a Pure Runecrafting Bag (83761, above), one basic Pure rune's. The names say what
+  they hold and no source found says how much; they were refused and kept before.
+  Where: `Crafting.LootBags` (`@rolled_bags`), `BezgelorCore.ChallengeBags.roll/2`.
+  Status: guess, the owner's choice; retail contents unknown.
 - **The path Upgrade Kits (49993-50000) give their path's upgrade and a second
   item.** They are the PathReward items of path levels 15 (49993-49996) and 30
   (49997-50000), one per path in PathType order (Soldier, Settler, Scientist,

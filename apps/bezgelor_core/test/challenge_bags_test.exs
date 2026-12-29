@@ -39,6 +39,17 @@ defmodule BezgelorCore.ChallengeBagsTest do
     end
   end
 
+  test "a bag of signs draws each sign for itself, a bag of fragments gives one stack" do
+    signs = {:signs, 24..30, 78_089..78_095}
+    assert ChallengeBags.roll(signs, fn -> 0.0 end) == [{78_089, 24}]
+    assert ChallengeBags.roll(signs, fn -> 1.0 end) == [{78_095, 30}]
+
+    fragments = {:fragments, 78_102, 10..12}
+
+    for {value, n} <- [{0.0, 10}, {0.5, 11}, {1.0, 12}],
+        do: assert(ChallengeBags.roll(fragments, fn -> value end) == [{78_102, n}])
+  end
+
   # Eight Divine bags of a retail recording: fragments, signs of all kinds. Two held a Set Focus.
   @recorded [{13, 12}, {15, 10}, {12, 10}, {12, 15}, {12, 20}, {14, 12}, {13, 13}, {14, 12}]
 
