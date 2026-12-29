@@ -15658,15 +15658,20 @@ defmodule BezgelorWorld.Zone.Instance do
   # A press of a unit that is there names how the client pressed it: with the unit's spell (`cast`) or
   # without (`plain`), which take different ways through the server.
   defp log_press(state, guid, unit_id, mode) do
+    # (a bug report keeps the lines that carry its reporter's id)
+    presser = [character_id: character_id_of(state, guid)]
+
     case Creatures.get(state.zone_creatures, unit_id, now()) do
       nil ->
         Logger.info(
-          "[Activate] #{guid} pressed unit #{unit_id} (#{mode}), which is not in zone #{inspect(state.zone_id)}: ignored"
+          "[Activate] #{guid} pressed unit #{unit_id} (#{mode}), which is not in zone #{inspect(state.zone_id)}: ignored",
+          presser
         )
 
       creature ->
         Logger.info(
-          "[Activate] #{guid} pressed unit #{unit_id} (#{mode}, creature #{creature_id_of(creature)})"
+          "[Activate] #{guid} pressed unit #{unit_id} (#{mode}, creature #{creature_id_of(creature)})",
+          presser
         )
     end
 
@@ -15700,9 +15705,13 @@ defmodule BezgelorWorld.Zone.Instance do
     creature_id = state.zone_creatures |> Creatures.get(unit_id, now()) |> creature_id_of()
 
     Logger.info(
-      "[Activate] player #{guid} used unit #{unit_id} (creature #{creature_id || "unknown"})"
+      "[Activate] player #{guid} used unit #{unit_id} (creature #{creature_id || "unknown"})",
+      character_id: character_id_of(state, guid)
     )
   end
+
+  defp character_id_of(state, guid),
+    do: get_in(state, [:player_info, guid, :character, Access.key(:id)])
 
   # (A thawed animal goes at the end of its 2 s wherever the player is by then: after a teleport out of
   # range in between it would stand there frozen again, and using it would count nothing.)

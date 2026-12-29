@@ -228,8 +228,10 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     with %{spec: spec} = info <- state.player_info[guid],
          %Entity{} = entity <- state.entities[guid] do
       ctx = ctx(state, guid, info, entity)
-      Logger.metadata(character_id: info.character.id, zone_id: state.zone_id)
-      handle(state, guid, info, spec, ctx, request)
+
+      BezgelorWorld.LogPlayer.during([character_id: info.character.id], fn ->
+        handle(state, guid, info, spec, ctx, request)
+      end)
     else
       _ -> state
     end
