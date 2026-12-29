@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Account.GiveBackTest do
   alias BezgelorDb.Storefront, as: StoreDb
   alias BezgelorProtocol.Handler.CharacterListHandler
   alias BezgelorWorld.Account.{GiveBack, Items}
+  alias BezgelorWorld.Inventory
   alias BezgelorWorld.Rewards.{DailyLogin, TrackRules}
   alias BezgelorWorld.Storefront.Commands
   alias BezgelorWorld.Vendor
@@ -163,6 +164,32 @@ defmodule BezgelorWorld.Account.GiveBackTest do
 
     assert GiveBack.once(account.id) == [a, b]
     assert items(account) == [a, b]
+  end
+
+  # The boxes 40691 Omni-Plasmic Threads, 42439 Highwayman's Threads and 75012 Phageform Mount Customization.
+  test "the three boxes: one row an account, given back once, and one copy at a time a character", %{
+    account: account,
+    ctx: ctx
+  } do
+    boxes = for r <- Store.list(:account_items), r.item2Id in [40_691, 42_439, 75_012], do: {r.id, r.item2Id}
+    assert boxes |> Enum.map(&elem(&1, 1)) |> Enum.sort() == [40_691, 42_439, 75_012]
+    ids = boxes |> Enum.map(&elem(&1, 0)) |> Enum.sort()
+
+    # Bought twice each, and one of them still held: no second row of any.
+    purchase(account, %{account_item_ids: ids ++ ids})
+    {:ok, kept} = AccountItems.add(account.id, hd(ids))
+    assert GiveBack.once(account.id) == tl(ids)
+    assert items(account) == ids
+    assert GiveBack.once(account.id) == []
+
+    for %{account_item_id: id} = row <- AccountItems.list(account.id), {^id, item_id} <- boxes do
+      for _ <- 1..2, do: Items.take(ctx, row.id)
+      model = Inventory.load(ctx.character_id)
+      assert [%{quantity: 1, stored: %{bound: true}}] = for(i <- Inventory.items(model), i.item_id == item_id, do: i)
+    end
+
+    assert items(account) == ids
+    assert kept.id in Enum.map(AccountItems.list(account.id), & &1.id)
   end
 
   test "a purchase as the store itself records it", %{account: account, ctx: ctx} do
