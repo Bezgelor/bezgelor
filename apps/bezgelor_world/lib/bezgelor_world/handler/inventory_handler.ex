@@ -11,11 +11,12 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   `ItemDeleteHandler` (ClientItemDelete).
   """
 
+  alias BezgelorData.Tradeskills
   alias BezgelorDb.{Characters, Repo, WriteBehind}
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorProtocol.Packets.World.ServerGenericError
   alias BezgelorProtocol.PacketWriter
-  alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, Vendor}
+  alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, SupplySatchel, Vendor}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
   require Logger
@@ -72,9 +73,9 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
 
     run_operation(state, label, before, on_commit, fn character_id ->
       case vendor_transaction(character_id, operation) do
-        {:ok, {:saved, model, packets, currency_changes}} ->
+        {:ok, {:saved, model, packets, currency_changes, satchel_items}} ->
           Vendor.publish_currency(character_id, currency_changes, currency_reason)
-          EconomyEvents.items(character_id, Inventory.item_deltas(model), item_reason)
+          EconomyEvents.items(character_id, Inventory.item_deltas(model) ++ satchel_items, item_reason)
           {:saved, model, packets}
 
         {:ok, refusal} ->
@@ -152,7 +153,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     # use persisted rows, not the optimistic inventory overlay, for the plan.
     # Keep new loot out of the queue until the exchange has committed.
     Inventory.with_write_lock(character_id, fn ->
-      with :ok <- WriteBehind.flush(character_id, [:inventory, :currency, :paths]) do
+      with :ok <- WriteBehind.flush(character_id, [:inventory, :currency, :paths, :satchel]) do
         Repo.transaction(fn ->
           case Characters.lock_for_write(character_id) do
             :ok -> save_vendor_plan(character_id, operation)
@@ -167,16 +168,32 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
 
   defp save_vendor_plan(character_id, operation) do
     with {:ok, model, deltas, after_packets} <- plan(character_id, operation, true) do
+      {from_satchel, deltas} = Enum.split_with(deltas, &match?({{:satchel, _}, _}, &1))
+
       {rewards, currency_changes} =
         Vendor.stage_currency(character_id, deltas, flush_pending: false)
 
       # Splits and moves can still touch the item rows without taking the
       # character lock. A stale stack rolls back the items and the price.
       case Inventory.commit(model, emit: false, flush_pending: false, check_stack_changes: true) do
-        {:ok, packets} -> {:saved, model, rewards ++ packets ++ after_packets, currency_changes}
-        {:error, reason} -> Repo.rollback(reason)
+        {:ok, packets} ->
+          satchel_packets = pay_from_satchel(character_id, from_satchel)
+          satchel_items = for {{:satchel, id}, n} <- from_satchel, do: {Tradeskills.material(id).item2IdStatRevolution, n}
+          {:saved, model, rewards ++ packets ++ satchel_packets ++ after_packets, currency_changes, satchel_items}
+
+        {:error, reason} ->
+          Repo.rollback(reason)
       end
     end
+  end
+
+  # What a purchase pays from the supply satchel (`Vendor.purchase/5`), in the purchase's transaction.
+  defp pay_from_satchel(_character_id, []), do: []
+
+  defp pay_from_satchel(character_id, deltas) do
+    before = SupplySatchel.stored(character_id)
+    left = Enum.reduce(deltas, before, fn {{:satchel, id}, n}, s -> Map.update!(s, id, &(&1 + n)) end)
+    SupplySatchel.save(character_id, before, left, flush_pending: false)
   end
 
   # CollectItem quest objectives count what's in the bags.

@@ -38,7 +38,8 @@ defmodule BezgelorWorld.Vendor do
     ServerVendorItemsUpdated
   }
 
-  alias BezgelorWorld.{Durability, Inventory, LiveEvents}
+  alias BezgelorWorld.Crafting.Materials
+  alias BezgelorWorld.{Durability, Inventory, LiveEvents, SupplySatchel}
   alias BezgelorWorld.Marketplace.Rules
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Vendor.PathGoods
@@ -521,8 +522,12 @@ defmodule BezgelorWorld.Vendor do
   @doc """
   NexusForever `ClientVendorPurchaseHandler`. Returns `{:ok, model, currency_deltas, []}`,
   `{:error, packet}` or `{:ignore, reason}`.
+
+  A price in items is taken from the supply satchel first, then from the bags, as for a craft (`Crafting.Materials`):
+  the client's vendor window counts both (`GetBackpackCount`, WildStar64 `0x1403ac840`). `satchel` gives its content
+  and is asked for such a price only; what it pays is a delta `{{:satchel, material_id}, -count}`.
   """
-  def purchase(model, money, vendor_index, qty) do
+  def purchase(model, money, vendor_index, qty, satchel \\ fn -> %{} end) do
     with %{} = vendor <- session().vendor || {:ignore, :no_vendor},
          %{} = entry <-
            Enum.find(vendor.items, &(&1.index == vendor_index)) || {:ignore, :no_item},
@@ -531,24 +536,19 @@ defmodule BezgelorWorld.Vendor do
          :ok <- check_prerequisite(model.character_id, entry) do
       {currency, items} = purchase_cost(entry, vendor, qty)
 
-      cond do
-        not affordable?(money, currency) ->
-          {:ignore, :cannot_afford}
+      with true <- affordable?(money, currency) || {:ignore, :cannot_afford},
+           {:ok, paid} <- items_plan(model, items, satchel) do
+        model = Enum.reduce(paid.bags, model, fn {id, n}, m -> Inventory.remove_count(m, id, n) end)
 
-        not Enum.all?(items, fn {id, n} -> Inventory.has_item_count?(model, id, n) end) ->
-          {:ignore, :missing_cost_items}
+        case Inventory.create(model, entry.item_id, qty * buy_stack_count(entry.item_id)) do
+          {:ok, model} ->
+            from_satchel = Enum.map(paid.satchel, fn {material, n} -> {{:satchel, material}, -n} end)
+            {:ok, model, Enum.map(currency, fn {type, cost} -> {type, -cost} end) ++ from_satchel, []}
 
-        true ->
-          model = Enum.reduce(items, model, fn {id, n}, m -> Inventory.remove_count(m, id, n) end)
-
-          case Inventory.create(model, entry.item_id, qty * buy_stack_count(entry.item_id)) do
-            {:ok, model} ->
-              {:ok, model, Enum.map(currency, fn {type, cost} -> {type, -cost} end), []}
-
-            {:error, code} ->
-              {:error,
-               %BezgelorProtocol.Packets.World.ServerItemError{item_guid: 0, error_code: code}}
-          end
+          {:error, code} ->
+            {:error,
+             %BezgelorProtocol.Packets.World.ServerItemError{item_guid: 0, error_code: code}}
+        end
       end
     else
       {:error, reason} when reason in [:path_level_too_low, :prerequisite] ->
@@ -630,6 +630,17 @@ defmodule BezgelorWorld.Vendor do
   end
 
   defp check_prerequisite(_character_id, _entry), do: :ok
+
+  # Where the items of a price come from.
+  defp items_plan(_model, [], _satchel), do: {:ok, %{satchel: %{}, bags: %{}}}
+
+  defp items_plan(model, items, satchel) do
+    needs = Materials.needs(items, 1)
+    bags = Map.new(needs, fn {id, _} -> {id, Inventory.item_count(model, id)} end)
+
+    with {:error, _} <- Materials.plan(needs, bags, satchel.(), &SupplySatchel.material_id/1),
+      do: {:ignore, :missing_cost_items}
+  end
 
   # This vendor's own price (`stock/1`), per quantity
   defp purchase_cost(%{costs: costs}, _vendor, qty) do

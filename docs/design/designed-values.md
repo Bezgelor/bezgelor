@@ -22102,34 +22102,53 @@ Nexus Survival Kit, had been salvaged into materials).
   before (report 3374). Where: `Crafting.LootBags.level_bag/1` and
   `for_level/2`, `Crafting.Salvage`. Status: designed guess (the tier levels
   derived); retail contents unknown.
-- **The other runecrafting bags open by their tier.** No quest, reward track,
-  vendor, loot table or login reward hands out the Pure (83761), Divine (83762)
-  and Gladiator's Superb (85146) Runecrafting Bags, the Runecrafting Starter Bag
-  (29663) or the Runecrafting Bag (85262); they are in Item2 and
+- **The other runecrafting bags open by their tier.** The Pure (83761) and Divine
+  (83762) Runecrafting Bags are sold for Glory (below). No quest, reward track,
+  vendor, loot table or login reward hands out the Gladiator's Superb one (85146),
+  the Runecrafting Starter Bag (29663) or the Runecrafting Bag (85262); they are in Item2 and
   SalvageException only, and their tooltips name no item. The four of Item2Type
   212 were salvaged into crafting materials before, and the Runecrafting Bag
-  (Item2Type 449) was refused. The Pure and Divine bags give 8-10 Pure and 9-12
-  Divine Rune Fragments (78102, 78103) and 10-15 and 12-18 signs drawn as in
-  the Superb bag (78089-78095). That is the Superb bag's share of one basic rune
-  of the tier: a basic Superb, Pure and Divine rune takes 8, 10 and 12 fragments
-  and 16, 20 and 24 signs (TradeskillSchematic2), and the Superb bag gives 3/4
-  to all of its fragments and 1/2 to 3/4 of its signs. Pure and Divine runes
-  require level 50 like Superb ones, at power levels 100 and 120 against 80.
+  (Item2Type 449) was refused. A Divine bag gives 12-15 Divine Rune Fragments
+  (78103), 10-20 signs drawn as in the Superb bag (78089-78095) and, one time in
+  four, a Divine Set Focus, Minor or Major alike (78109, 78115). Basis: eight
+  Divine bags opened in a player's retail recording (#4141), a thin sample: 13, 15,
+  12, 12, 12, 14, 13 and 14 fragments; 12, 10, 10, 15, 20, 12, 13 and 12 signs; one
+  Minor and one Major Set Focus. None of the eight held a Sign of Fusion; ours can
+  give one, as nothing else sells it. A Pure bag gives the same shares of one basic
+  rune of its tier: 10-12 Pure Rune Fragments (78102), 8-17 signs and the Pure Set
+  Focus (78108, 78114). A basic Pure rune takes 10 fragments and 20 signs, a
+  Divine one 12 and 24 (TradeskillSchematic2).
   The Gladiator's Superb bag ("random PvP Runecrafting resources") rolls as the
   Superb bag, since Item2 holds no PvP runecrafting material. The Runecrafting
   Starter Bag comes from the first runecrafting system, whose signs and
   fragments are retired (flag 0x4000), and rolls as the Lesser bag. The
   Runecrafting Bag ("an assortment of Runecrafting components") rolls as the
   Assorted Runecrafting Bag, by the opener's rune tier. Where:
-  `BezgelorCore.ChallengeBags`, `Crafting.LootBags.level_bag/1`. Status:
-  designed guess (the recipe costs and tiers derived); retail contents unknown.
+  `BezgelorCore.ChallengeBags`, `Crafting.LootBags.level_bag/1`. Status: the
+  Divine bag's amounts read from eight openings, the Pure bag's derived from them;
+  the others designed guess (the recipe costs and tiers derived), retail contents unknown.
+- **The Rune Exchangers trade fragments up** (#4141): Runecrafter Darkbrand (72973, Thayd) and Runecrafter Alta
+  (72974, Illium) give a Normal, Greater, Refined, High, Superb, Pure or Divine Rune Fragment for 2, 3, 4, 5, 8, 10 or
+  12 of the fragment one step below, under the heading "Runecrafting". Basis: a retail screenshot of Darkbrand's
+  window from a player; the amounts are the fragments one basic rune of the level costs (TradeskillSchematic2). Alta
+  is the same exchanger on the other side. The trade goes one way. The goods they had before stay below. Where:
+  `priv/data/designed_vendor_stock.json`, `costs`. Status: reference at Darkbrand, derived at Alta.
+- **A vendor's price in items is taken from the supply satchel first, then from the bags**, as for a craft (above).
+  The client counts both when it decides how many can be bought (WildStar64 0x1403ac840, `GetBackpackCount`). Which of
+  the two retail emptied first is unknown. Where: `Vendor.purchase/5`. Status: that both pay is the client's, the order designed.
+- **Two Glory vendors sell the Pure and the Divine Runecrafting Bag** (#4141, #1147): 300 and 500 Glory at Supplier
+  Krystof (70005, Thayd) and Supplier Exina (70006, Illium), under the heading "Runecrafting". Basis: a retail
+  screenshot of Supplier Kruko's window from a player, and the player's recording, in which eight Divine bags take
+  4,000 Glory. Kruko (70009, the client's "Glory Raid Vendor - Thayd") stands nowhere in our world and has no
+  counterpart in Illium, so the Glory dungeon vendors of the two capitals sell the bags. Where:
+  `priv/data/designed_vendor_stock.json`. Status: goods and prices reference, the vendors our choice.
 - **The Renown vendors sell five runecrafting bags, and no vendor buys one** (#1147): Lesser, Normal, Greater,
   Refined and High (83755 to 83759) for 200, 400, 600, 800 and 1,000 Renown, under the heading "Runecrafting"
   (LocalizedText 451464, the tradeskill's name). Basis: a retail screenshot of Sergeant Syrrus's window from a player,
   and the official notes of 21 October 2015: "Runecrafting material bags are now available through Renown and Glory
   vendors" and "Runecrafting Bags can no longer be sold to vendors". Agent Tetch, and the holograms of both at a
   residence, sell the same: the archived pages give the two one list. What a bag holds stays our guess (above). The
-  bags for the higher levels and the Glory vendors' bags are not sold: no source names a price. A sale is refused with
+  Superb bag is not sold: no source names a price. A sale is refused with
   the client's "Item cannot be sold" (GenericError 0x17). The client offers none itself: it gives an item without bit
   0x20 in the flags of its family, category, or type no sale price (WildStar64 0x14040d333). Where:
   `priv/data/designed_vendor_stock.json`, `vendor.ex` `sell/3`. Status: stock and prices reference at Sergeant
