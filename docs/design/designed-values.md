@@ -5375,8 +5375,8 @@ Within each area the most gameplay-relevant entries come first.
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/4`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
-- **Gestures of people nobody recorded:** 848 kinds of people of the open worlds without an entry in
-  `creature_ambient_emotes.json` (1,256 of the 7,381 units without one that are on no round, and 27 we placed ourselves) play the gestures in
+- **Gestures of people nobody recorded:** 850 kinds of people of the open worlds without an entry in
+  `creature_ambient_emotes.json` (1,256 of the 7,381 units without one that are on no round, and 29 we placed ourselves) play the gestures in
   `creature_gestures.json`, on the schedule above. Only what a person makes standing: talk, laugh, nod, shake of the head,
   shrug, point and wave. The weights and the gap are those of the recorded people of the same name who gesture, else of the
   same role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of the
@@ -5398,7 +5398,7 @@ Within each area the most gameplay-relevant entries come first.
   kinds with such a name (17 units: 32007, 34277, 36628) do gesture, as the recorded people of their own series do (`series`:
   the last three parts of Creature2.description are the same, and they stand at the same place, 1 to 19 m from one of those), and
   34277 and 36628 raise a cup with it (Emotes 381, Default_Emote_Drink_Loop), which the recorded ones do most. Of the people we placed
-  ourselves (`designed_spawns.json`) 21 kinds (27 units) gesture by the same rules, among them the givers of the paths' first quests in the
+  ourselves (`designed_spawns.json`) 23 kinds (29 units) gesture by the same rules, among them the givers of the paths' first quests in the
   four starting areas: those of a role `giver`, `receiver` or `talk`, everywhere they stand, with no pose, height, walk or event of their
   own and no weapon in their row (`ours`). Which way one of them should look is not known, so whom they stand beside was read by
   hand; eleven are left out by that. Quest

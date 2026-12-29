@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Quest.SisterSignalTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorData.Store
+  alias BezgelorData.{AmbientEmotes, Store}
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, Relations}
 
@@ -71,6 +71,10 @@ defmodule BezgelorWorld.Quest.SisterSignalTest do
 
       assert abs(x - (seen_x + 0.5)) <= 1.5 and abs(z - (seen_z - 0.5)) <= 1.5,
              "stands at #{inspect(s.position)}, seen at #{inspect(@q.seen)}"
+    end
+
+    test "#{side}: the researcher gestures while it stands, as the other people we placed do" do
+      assert %{within: 80} = AmbientEmotes.get(@q.researcher)
     end
   end
 
