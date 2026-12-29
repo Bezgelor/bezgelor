@@ -260,6 +260,58 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     end
   end
 
+  describe "a ward's rift that was not sealed in its two minutes" do
+    # The ward's own two minutes, over at once: its rift step began that long ago.
+    defp two_minutes_pass({world, instance}, event, step) do
+      :sys.replace_state(GenServer.whereis(Instance.via_tuple(world, instance)), fn state ->
+        update_in(state.public_events.events[event].objectives[step], fn o ->
+          assert %{status: :active, def: %{failure_ms: 120_000}} = o
+          %{o | activated_at: o.activated_at - 120_000}
+        end)
+      end)
+    end
+
+    test "can be sealed after the ward's next run", %{id: id} do
+      {event, rift_step} = {703, 4560}
+      hold(id, 9792, [1, 0, 1, 1, 1, 1])
+      # (half an hour in the game, a second and a half here)
+      rests = %{cooldown_ms: 1_500, untouched_cooldown_ms: 1_500}
+
+      zone =
+        zone(1061, public_events: [Map.merge(Definitions.get(event), rests)], scripts: [])
+
+      guid = join_ward(zone, id, event)
+
+      assert eventually(
+               fn -> match?(%{^event => %{status: :active}}, public_events(zone)) end,
+               5_000
+             )
+
+      {_, {_, rift, [step]}} = List.keyfind(@wards, event, 0)
+      defend(zone, guid, event, rift, step)
+
+      sealable? = fn ->
+        Enum.any?(units(zone, event, rift), &(offer(zone, guid, &1) == :offered))
+      end
+
+      assert eventually(sealable?, 8_000)
+
+      two_minutes_pass(zone, event, rift_step)
+
+      assert eventually(
+               fn -> not match?(%{^event => %{status: :active}}, public_events(zone)) end,
+               8_000
+             )
+
+      refute sealable?.()
+      assert quest(id, 9792).objectives == [1, 0, 1, 1, 1, 1]
+
+      # The next run: the ward is defended once more, and its rift counts.
+      seal(zone, id, guid, event)
+      assert script_errors(zone) == []
+    end
+  end
+
   describe "a new login in the middle" do
     defp relog(zone, id, guid, at, faction \\ @exile) do
       {:ok, _} = Instance.leave(zone, guid)
