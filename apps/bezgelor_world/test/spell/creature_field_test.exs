@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
   use BezgelorDb.DataCase
 
   import BezgelorWorld.CombatCase
+  import ExUnit.CaptureLog, only: [capture_log: 1]
 
   alias BezgelorCore.{AI, Telegraph}
   alias BezgelorData.{CreatureAbilities, Store}
@@ -79,6 +80,12 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
       nil -> false
       caster -> Enum.any?(caster.finishing, fn {_, entry} -> is_map_key(entry, :standing) end)
     end
+  end
+
+  defp held_inside(ctx) do
+    for {_, %{standing: field}} <- zone_state(ctx.zone).creature_casters[ctx.foe].finishing,
+        guid <- field.inside,
+        do: guid
   end
 
   test "who steps out takes nothing more, and who walks in takes the ticks for the time left",
@@ -181,7 +188,8 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
     eventually(fn -> ticks?(ctx, player, @swarm) end, 1_000)
   end
 
-  test "a field whose target has left its circle takes nothing of them, and its creature turns again", ctx do
+  test "a field whose target has left its circle takes nothing of them, and its creature turns again",
+       ctx do
     player = enter(ctx, 23_052, 2.0)
     held = System.monotonic_time(:millisecond) + 60_000
     :ok = Instance.update_creature(ctx.zone, ctx.foe, &Map.put(&1, :facing_release_at, held))
@@ -194,7 +202,8 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
     assert health(ctx, player) == @health
   end
 
-  test "two fields of one spell hurt once, and who leaves the later one is still in the earlier one", ctx do
+  test "two fields of one spell hurt once, and who leaves the later one is still in the earlier one",
+       ctx do
     player = enter(ctx, 23_053, 2.0)
     other = enter(ctx, 23_054, 6.0)
     casts = fn -> for a <- ticks(ctx, player, @bile), do: a.cast_id end
@@ -221,6 +230,78 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
     eventually(fn -> casts.() == [first] end, 1_500, "it stood in the earlier field for nothing")
     move(ctx.zone, player, at(-20.0))
     eventually(fn -> casts.() == [] end, 1_000)
+  end
+
+  test "a player who dies in a field takes nothing more from it while dead", ctx do
+    id = 23_057
+    player = enter(ctx, id, 2.0)
+    outside = enter(ctx, 23_058, 20.0)
+    hurt? = fn packets -> Enum.any?(packets, &match?({:server_combat_log, _}, &1)) end
+
+    lays(ctx, @bile, player)
+    eventually(fn -> hurt?.(collect(100, id)) end, 3_000, "no tick was sent")
+
+    set_player_health(ctx.zone, player, 1)
+
+    eventually(
+      fn -> zone_state(ctx.zone).player_info[player].ghost != nil end,
+      2_500,
+      "the field did not kill"
+    )
+
+    refute ticks?(ctx, player, @bile)
+    eventually(fn -> player not in held_inside(ctx) end, 1_000, "the field still holds the dead")
+
+    flush_sent()
+    refute hurt?.(collect(1_500, id)), "the dead player was hurt again"
+    refute ticks?(ctx, player, @bile)
+    assert health(ctx, player) == 0
+
+    # (the field is still there)
+    move(ctx.zone, outside, at(2.0))
+    eventually(fn -> ticks?(ctx, outside, @bile) end, 1_000, "the field was over")
+    refute ticks?(ctx, player, @bile)
+    assert_consistent(ctx.zone)
+  end
+
+  test "a player who changes world in a field is dropped from it, and the zone logs no error",
+       ctx do
+    player = enter(ctx, 23_059, 2.0)
+    stays = enter(ctx, 23_060, 2.0)
+    pid = zone_pid(ctx.zone)
+    {elsewhere, _} = start_zone()
+
+    log =
+      capture_log(fn ->
+        lays(ctx, @bile, player)
+        eventually(fn -> ticks?(ctx, player, @bile) and ticks?(ctx, stays, @bile) end)
+        {:ok, left} = Instance.leave(ctx.zone, player)
+        assert left.health > 0
+
+        arrived =
+          enter_player(elsewhere, 23_059,
+            level: 10,
+            health: @health,
+            position: at(2.0),
+            luck: false
+          )
+
+        # (two looks and two ticks)
+        eventually(
+          fn -> player not in held_inside(ctx) end,
+          1_000,
+          "the field still holds who has left the world"
+        )
+
+        Process.sleep(2_100)
+        refute ticks?(%{ctx | zone: elsewhere}, arrived, @bile)
+        assert player(elsewhere, arrived).health == @health
+        assert ticks?(ctx, stays, @bile), "the field was over"
+      end)
+
+    refute log =~ "[error]"
+    assert zone_pid(ctx.zone) == pid
+    assert_consistent(ctx.zone)
   end
 
   test "nobody walks into the field of a creature that is hidden from them", ctx do
