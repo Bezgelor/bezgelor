@@ -9018,7 +9018,8 @@ first; everything after them is ours and gives way to any recording of the event
   Each attacker takes a share of the kurg's health a second, read off its plate
   in the recording (9.2k, 8.5k and 8.7k of 9.5k after the fights): **0.3 %**,
   **0.4 %** and Ponteus **1.5 %**, in place of rule 9's 2 %; nothing heals it on
-  the way but the player. An ambush waits until the player is within 25 m of
+  the way but the player. The attackers never bring it below **a tenth** of its
+  health (ours: a slow fight costs time, not the quest). An ambush waits until the player is within 25 m of
   the kurg, ahead or behind. Any player with the quest can inspect the kurg at
   the ranch at once, though its spell keeps the unit busy for 33 s (ours: each
   has a kurg of their own); another's kurg cannot be used once it is more than

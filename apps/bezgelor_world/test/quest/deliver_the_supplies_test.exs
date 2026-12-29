@@ -140,6 +140,14 @@ defmodule BezgelorWorld.Quest.DeliverTheSuppliesTest do
     %{entity: %{health: health, max_health: max}} = creature(zone, walking)
     assert health < max
     assert health > 0.9 * max, "the kurg lost #{max - health} of #{max}"
+
+    # However long the fight takes, a tenth is left.
+    floor = div(max, 10)
+    kurg = walking.entity.guid
+    :ok = Instance.update_creature(zone, kurg, &put_in(&1.entity, %{&1.entity | health: floor + 1}))
+    assert eventually(fn -> creature(zone, walking).entity.health == floor end, 6_000)
+    Process.sleep(2_000)
+    assert creature(zone, walking).entity.health == floor
     assert script_errors(zone) == []
   end
 

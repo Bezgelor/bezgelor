@@ -623,7 +623,12 @@ defmodule BezgelorWorld.Scripts.Escorts do
       share = min(standing * maul(run), Escorts.attacker_maul_cap())
       amount = round(max * share)
 
-      if amount > 0, do: {:set_health, walker_guid(run, ctx), max(health - amount, 0)}
+      # (in a scene the attackers never bring it below a tenth: its ambushes come one after the other and nothing heals
+      # it between them, so a player who fights slowly would lose it at the last one, each time)
+      floor = if run.route[:scene], do: min(health, div(max, 10)), else: 0
+
+      if amount > 0 and health > floor,
+        do: {:set_health, walker_guid(run, ctx), max(health - amount, floor)}
     else
       _ -> nil
     end
