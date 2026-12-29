@@ -56,7 +56,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       for %{position: [cx, cy, cz], rotation: turn} <- of.(20_427),
           %{position: [x, y, z]} = prisoner <- of.(20_426),
           abs(x - cx) + abs(z - cz) < 3.0 do
-        {Enum.map([x - cx, y - cy, z - cz], &Float.round(&1, 2)), yaw(turn), yaw(prisoner.rotation)}
+        {Enum.map([x - cx, y - cy, z - cz], &Float.round(&1, 2)), yaw(turn),
+         yaw(prisoner.rotation)}
       end
 
     assert length(of.(20_426)) == 3

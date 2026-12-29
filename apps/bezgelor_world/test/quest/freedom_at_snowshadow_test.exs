@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
   @moduletag timeout: 180_000
 
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Context
 
@@ -47,7 +48,9 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
   test "each of the three cages counts, and the third does the step", c do
     for {at, done} <- [{@second, 1}, {@third, 2}, {@captured, 3}] do
       assert hack(c, at)
-      assert eventually(fn -> objectives(c.id) == [done] end, @patience), inspect(objectives(c.id))
+
+      assert eventually(fn -> objectives(c.id) == [done] end, @patience),
+             inspect(objectives(c.id))
     end
 
     assert quest(c.id).state == 2
@@ -66,6 +69,9 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
     for at <- [@second, @captured] do
       assert hack(c, at)
       assert eventually(fn -> hidden?(c, caged(c, at)) end, @patience)
+
+      # A spent unit with a look of its own for done goes 2 s later (`Zone.Instance`, `hide_spent_unit/4`).
+      send(pid(c.zone), {:done_look_over, c.guid, cage(c, at)})
       refute hidden?(c, cage(c, at))
       for _ <- 1..2, do: refute(press(c, cage(c, at), 1))
     end
@@ -87,11 +93,12 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
     for {at, i} <- Enum.with_index([@captured, @second]) do
       inside = unit(c, @prisoner, at)
       assert hack(c, at)
-      assert eventually(fn -> length(freed(c)) == i + 1 end, @patience)
-      out = Enum.find(freed(c), &(Context.distance(&1.spawn_position, at) < 5.0))
+      assert eventually(fn -> length(freed(c)) == 1 end, @patience)
+      [out] = freed(c)
 
       # On the platform beside the cage, no longer in it, in the looks of the one who was.
       assert Context.distance(out.spawn_position, at) > 2.0
+      assert Context.distance(out.spawn_position, at) < 5.0
       {_, y, _} = at
       assert_in_delta elem(out.spawn_position, 1), y, 0.2
       assert out.entity.display_info == inside.entity.display_info
@@ -101,27 +108,32 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
       # Down from the platform (1.3 m and more) and away.
       assert eventually(
                fn ->
-                 out = Enum.find(freed(c), &(&1.entity.guid == out.entity.guid))
+                 [out] = freed(c)
                  Context.distance(out.entity.position, at) > 20.0
                end,
                @patience
              )
 
       trigger(c.zone, map_script(c), :on_timer, [{:gone, {:freed, c.guid, cage(c, at)}}, nil])
+      assert eventually(fn -> freed(c) == [] end, @patience)
       # For everybody else the prisoner is in the cage still.
       assert unit(c, @prisoner, at).ai.state != :dead
     end
 
-    assert eventually(fn -> freed(c) == [] end, @patience)
     assert script_errors(c.zone) == []
   end
 
   test "of the third prisoner the player has the line alone", c do
     c = back(c, fn -> accept(c.id, [2], %{0 => 0b101}) end)
-    collect_packets(100)
     assert hack(c, @third)
-    assert said() in Enum.map(@lines, &text/1)
-    assert eventually(fn -> quest(c.id).state == 2 end, @patience)
+    await_packet(:server_chat, @patience)
+    player = c.guid
+
+    assert [%{channel_type: 20, from_name: "Exile Prisoner", text: line}] =
+             for({_, {:packet, ^player, %ServerChat{} = chat}} <- actions(c.zone), do: chat)
+
+    assert line in Enum.map(@lines, &text/1)
+    assert quest(c.id).state == 2
     assert freed(c) == []
   end
 
@@ -176,6 +188,8 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
   defp beside({x, y, z}), do: {x - 3.0, y, z}
 
   defp press(c, unit, answer) do
+    # (the windows of others are told to this player, too)
+    collect_packets(0)
     Instance.activate_unit(c.zone, c.guid, unit, :cast, 1)
     _ = Instance.info(c.zone)
 
@@ -199,14 +213,6 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
     end
   end
 
-  # The next line of an NPC the player reads (ServerChat, NPCSay 20).
-  defp said do
-    payload = await_packet(:server_chat, @patience)
-    Enum.find(Enum.map(@lines, &text/1), &(:binary.match(payload, utf16(&1)) != :nomatch)) || said()
-  end
-
-  defp utf16(text), do: :unicode.characters_to_binary(text, :utf8, {:utf16, :little})
-
   defp text(id) do
     {:ok, text} = BezgelorData.get_text(id)
     text
@@ -218,7 +224,9 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
   end
 
   defp unit(c, creature_id, at) do
-    [u] = for u <- creatures_of(c.zone, creature_id, at, 3.0), u.spawn_def[:only_for] == nil, do: u
+    [u] =
+      for u <- creatures_of(c.zone, creature_id, at, 3.0), u.spawn_def[:only_for] == nil, do: u
+
     u
   end
 
@@ -247,6 +255,6 @@ defmodule BezgelorWorld.Quest.FreedomAtSnowshadowTest do
 
   defp map_script(c), do: script(c.zone, "FreedomAtSnowshadow").name
 
-  defp state({world, instance}),
-    do: :sys.get_state(GenServer.whereis(Instance.via_tuple(world, instance)), @patience)
+  defp state(zone), do: :sys.get_state(pid(zone), @patience)
+  defp pid({world, instance}), do: GenServer.whereis(Instance.via_tuple(world, instance))
 end

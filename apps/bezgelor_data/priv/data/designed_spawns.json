@@ -32309,6 +32309,56 @@
   },
   {
    "world_id": 51,
+   "creature_id": 20426,
+   "entity_type": 0,
+   "position": [
+    5899.946,
+    -951.6928,
+    -144.2052
+   ],
+   "rotation": [
+    -1.500186,
+    0.0,
+    0.0
+   ],
+   "area_id": 1365,
+   "display_info": 25769,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 28,
+   "respawn_time_ms": 60000,
+   "quest_id": 5315,
+   "role": "display",
+   "basis": "WorldLocation2 15161, a point of the client for this unit; corrected by hand: in the cage nearest to that point, standing in it as the captured prisoner stands in his; in a recording of the quest a freed prisoner speaks for each of the three cages (https://www.youtube.com/watch?v=cEjp957jYxA, 14:49, 15:06 and 15:28; #3996)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20426,
+   "entity_type": 0,
+   "position": [
+    5950.851,
+    -949.9298,
+    -175.1962
+   ],
+   "rotation": [
+    -1.500186,
+    0.0,
+    0.0
+   ],
+   "area_id": 1365,
+   "display_info": 25769,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 28,
+   "respawn_time_ms": 60000,
+   "quest_id": 5315,
+   "role": "display",
+   "basis": "WorldLocation2 15162, a point of the client for this unit; corrected by hand: in the cage nearest to that point, standing in it as the captured prisoner stands in his; in a recording of the quest a freed prisoner speaks for each of the three cages (https://www.youtube.com/watch?v=cEjp957jYxA, 14:49, 15:06 and 15:28; #3996)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 20427,
    "entity_type": 10,
    "position": [
@@ -32317,7 +32367,7 @@
     -144.358
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
@@ -32330,7 +32380,9 @@
    "quest_id": 5315,
    "role": "activate",
    "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715); corrected by hand: where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the Snowshadow cave compound (#2597)",
-   "provenance": "reference"
+   "provenance": "reference",
+   "active_prop_id": 970431,
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -32342,7 +32394,7 @@
     -175.349
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
@@ -32355,7 +32407,9 @@
    "quest_id": 5315,
    "role": "activate",
    "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715); corrected by hand: where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the Snowshadow cave compound (#2597)",
-   "provenance": "reference"
+   "provenance": "reference",
+   "active_prop_id": 970432,
+   "keep_height": true
   },
   {
    "world_id": 51,
