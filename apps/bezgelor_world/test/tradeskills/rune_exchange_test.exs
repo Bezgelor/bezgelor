@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeTest do
   alias BezgelorProtocol.Packets.World.{ServerItemError, ServerVendorItemsUpdated}
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.Handler.VendorPurchaseHandler
+  alias BezgelorWorld.Marketplace.Rules
   alias BezgelorWorld.{Crafting, Inventory, SupplySatchel, Tradeskills, Vendor}
 
   @exchangers [72_973, 72_974]
@@ -31,8 +32,9 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeTest do
   }
   @runecrafting 22
 
-  defp open(vendor \\ 72_973) do
-    assert {:ok, %ServerVendorItemsUpdated{} = shop} = Vendor.open(vendor, 1)
+  # (`unit`: the vendor's; without one a trade asks for nobody beside the player)
+  defp open(vendor \\ 72_973, unit \\ nil) do
+    assert {:ok, %ServerVendorItemsUpdated{} = shop} = Vendor.open(vendor, unit)
     shop
   end
 
@@ -66,7 +68,7 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeTest do
           assert %{type: 1, quantity: ^rate, item_or_currency_id: ^below} = entry.extra_cost1
         end
 
-        assert {:ok, _} = ServerVendorItemsUpdated.write(shop, PacketWriter.new())
+        assert {:ok, _} = ServerVendorItemsUpdated.write(open(vendor, 1), PacketWriter.new())
       end
     end
 
@@ -89,11 +91,12 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeTest do
     test "nothing went off sale: the other goods stay, outside the heading" do
       for vendor <- @exchangers do
         {:ok, %{items: items}} = Store.get_vendor_inventory_for_creature(vendor)
-        own = for %{item_id: id} <- items, not is_map_key(@rates, id), do: id
-        assert length(own) == 9
-        shop = open(vendor)
-        %{index: group} = Enum.find(shop.categories, &(&1.localised_text_id == @heading))
-        assert for(%{category_index: at, item_id: id} when at != group <- shop.items, do: id) == own
+        others = for %{item_id: id} <- items, not is_map_key(@rates, id), do: id
+        assert length(others) == 9
+        # (20759 and 20760 are retired items, which no vendor offers: `Vendor.stock/1`)
+        assert Enum.filter(others, &Rules.retired_item?/1) == [20_759, 20_760]
+        own = others -- [20_759, 20_760]
+        assert for(%{category_index: 0, item_id: id} <- open(vendor).items, do: id) == own
       end
     end
 
