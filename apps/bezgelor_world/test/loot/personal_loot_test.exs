@@ -103,7 +103,7 @@ defmodule BezgelorWorld.Loot.PersonalLootTest do
   end
 
   defp join(zone, tag, p \\ nil) do
-    p = p || player(tag |> to_string() |> String.capitalize(), level: 10)
+    p = p || player("Loot#{tag}", level: 10)
     c = p.character
     conn = connection(tag)
 
