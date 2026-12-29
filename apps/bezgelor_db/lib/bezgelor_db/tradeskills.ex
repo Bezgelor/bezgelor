@@ -172,10 +172,15 @@ defmodule BezgelorDb.Tradeskills do
 
   # -- supply satchel ----------------------------------------------------------------
 
-  @doc "A character's supply satchel: `%{material_id => amount}` (amounts above 0)."
-  @spec satchel(integer()) :: %{non_neg_integer() => pos_integer()}
-  def satchel(character_id) do
-    BezgelorDb.WriteBehind.flush(character_id, [:satchel])
+  @doc """
+  A character's supply satchel: `%{material_id => amount}` (amounts above 0).
+
+  Pass `flush_pending: false` if the caller drained its writer before locking the character: a write queued since then
+  may wait for that lock, and waiting for it here would hold both up.
+  """
+  @spec satchel(integer(), keyword()) :: %{non_neg_integer() => pos_integer()}
+  def satchel(character_id, opts \\ []) do
+    if Keyword.get(opts, :flush_pending, true), do: BezgelorDb.WriteBehind.flush(character_id, [:satchel])
 
     CharacterSupplySatchel
     |> where([s], s.character_id == ^character_id and s.amount > 0)
@@ -184,13 +189,14 @@ defmodule BezgelorDb.Tradeskills do
     |> Map.new()
   end
 
-  @doc "Set satchel amounts (absolute): `%{material_id => amount}`."
-  @spec put_satchel(integer(), %{non_neg_integer() => non_neg_integer()}) :: :ok
-  def put_satchel(_character_id, amounts) when map_size(amounts) == 0, do: :ok
+  @doc "Set satchel amounts (absolute): `%{material_id => amount}`. `flush_pending: false` as for `satchel/2`."
+  @spec put_satchel(integer(), %{non_neg_integer() => non_neg_integer()}, keyword()) :: :ok
+  def put_satchel(character_id, amounts, opts \\ [])
+  def put_satchel(_character_id, amounts, _opts) when map_size(amounts) == 0, do: :ok
 
-  def put_satchel(character_id, amounts) do
+  def put_satchel(character_id, amounts, opts) do
     # Absolute amounts: a queued (older) save must not land after this one.
-    BezgelorDb.WriteBehind.flush(character_id, [:satchel])
+    if Keyword.get(opts, :flush_pending, true), do: BezgelorDb.WriteBehind.flush(character_id, [:satchel])
     t = now()
 
     rows =

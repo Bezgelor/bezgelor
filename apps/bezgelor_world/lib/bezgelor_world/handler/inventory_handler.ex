@@ -191,9 +191,9 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   defp pay_from_satchel(_character_id, []), do: []
 
   defp pay_from_satchel(character_id, deltas) do
-    before = SupplySatchel.load(character_id)
+    before = SupplySatchel.stored(character_id)
     left = Enum.reduce(deltas, before, fn {{:satchel, id}, n}, s -> Map.update!(s, id, &(&1 + n)) end)
-    SupplySatchel.save(character_id, before, left)
+    SupplySatchel.save(character_id, before, left, flush_pending: false)
   end
 
   # CollectItem quest objectives count what's in the bags.

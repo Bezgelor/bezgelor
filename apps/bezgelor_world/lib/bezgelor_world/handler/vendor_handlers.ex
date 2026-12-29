@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
       state,
       "ClientVendorPurchase",
       fn model, money ->
-        satchel = fn -> SupplySatchel.load(model.character_id) end
+        satchel = fn -> SupplySatchel.stored(model.character_id) end
         Vendor.purchase(model, money, p.vendor_index, p.vendor_item_qty, satchel)
       end,
       Vendor.expire_buyback(),

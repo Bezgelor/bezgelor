@@ -47,6 +47,13 @@ defmodule BezgelorWorld.SupplySatchel do
     end
   end
 
+  @doc """
+  The satchel as its rows are, for a transaction that drained the character's writer (`:satchel`) before it locked the
+  character. It does not wait for the writer again: what was queued since then may need that lock.
+  """
+  @spec stored(integer()) :: t()
+  def stored(character_id), do: Db.satchel(character_id, flush_pending: false)
+
   @doc "The 512 slot counts ServerPlayerCreate carries (index = material id)."
   @spec slots(t()) :: [non_neg_integer()]
   def slots(satchel), do: for(i <- 0..(@slots - 1), do: Map.get(satchel, i, 0))
@@ -109,6 +116,7 @@ defmodule BezgelorWorld.SupplySatchel do
   With `write_behind: true` (loot), outside a transaction, the packets come
   back at once and the write is queued (`BezgelorDb.WriteBehind`, tag
   `:satchel`); `load/1` returns `now` until it is written.
+  `flush_pending: false` goes with `stored/1`.
   """
   @spec save(integer(), t(), t(), keyword()) :: [struct()]
   def save(character_id, before, now, opts \\ []) do
@@ -127,7 +135,7 @@ defmodule BezgelorWorld.SupplySatchel do
         )
 
       true ->
-        Db.put_satchel(character_id, changed)
+        Db.put_satchel(character_id, changed, Keyword.take(opts, [:flush_pending]))
     end
 
     packets(changed)
