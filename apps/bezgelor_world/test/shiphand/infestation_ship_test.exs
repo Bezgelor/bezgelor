@@ -1,16 +1,29 @@
+defmodule BezgelorWorld.Shiphand.InfestationShipTest.Spawner do
+  @moduledoc false
+  use BezgelorWorld.Script
+
+  # The containers stand from the start (phase 0 of the instance's data), which only a real instance places.
+  @impl true
+  def on_signal(:cargo, places, _ctx),
+    do: for(at <- places, do: {:spawn, 69_877, at, %{faction: 219}})
+
+  def on_signal(_name, _data, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.Shiphand.InfestationShipTest do
   @moduledoc """
   What happens aboard Infestation's cargo ship (`BezgelorWorld.Scripts.InfestationShip`), as a community tester saw it on
   retail: Captain Tolben's warning on entering the Cargo Bay, the hull breaches one after the other five seconds later, each
   with a shiphand that it pulls towards it, sealing a breach drops its shiphand; the Cargo Dock's vent opens with a Lashing
-  Horror when a player passes; the cargo bay patrol; the medical supplies' Administering Medicine, which heals the
-  contaminated shiphands.
+  Horror when a player passes; the cargo bay patrol; the veteran's infested cargo; the medical supplies' Administering
+  Medicine, which heals the contaminated shiphands.
   """
   use BezgelorWorld.ScriptCase, async: false
   import BezgelorWorld.ShiphandHelpers
 
-  alias BezgelorProtocol.Packets.World.ServerEntityCreate
+  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerStoryPanelCustomShow}
   alias BezgelorWorld.Script.Context
+  alias BezgelorData.Instances
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Scripts.{Infestation, InfestationMedicine, InfestationShip}
 
@@ -21,15 +34,18 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
   # 1438 "Find the Medical Bay" completes at its door (measured in the client).
   @medbay_door {-34.41, -522.47, 87.21}
 
-  defp zone,
+  defp zone(opts \\ []),
     do:
       start_zone(
-        scripts: [
-          {:map, :all, Infestation, nil},
-          {:map, :all, InfestationShip, nil},
-          {:public_event, [@event], Infestation.Event, nil},
-          {:spell, [29_487], InfestationMedicine, nil}
-        ]
+        [
+          scripts: [
+            {:map, :all, Infestation, nil},
+            {:map, :all, InfestationShip, nil},
+            {:map, :all, BezgelorWorld.Shiphand.InfestationShipTest.Spawner, nil},
+            {:public_event, [@event], Infestation.Event, nil},
+            {:spell, [29_487], InfestationMedicine, nil}
+          ]
+        ] ++ opts
       )
 
   defp ship(zone, hook, args), do: trigger(zone, "InfestationShip", hook, args)
@@ -45,6 +61,125 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
     advance(zone, @event, 228, 3)
     await_status(zone, @event, 228, :succeeded)
     {zone, player}
+  end
+
+  # The veteran mission with its six Cargo Containers (69877), and a player aboard.
+  defp veteran(sets \\ 1) do
+    zone = zone(instance: %{kind: :expedition, owner: nil, difficulty: 1, defeated: []})
+    player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_724)
+    containers = place_cargo(zone, sets)
+    flush()
+    {zone, player, containers}
+  end
+
+  defp cargo_places do
+    spawns = Instances.spawns(Instances.for_world(1232), :veteran)
+    for %{creature_id: 69_877, position: at} <- spawns, do: at
+  end
+
+  defp place_cargo(zone, sets \\ 1) do
+    assert length(cargo_places()) == 6
+    for _ <- 1..sets, do: :ok = trigger(zone, "Spawner", :on_signal, [:cargo, cargo_places()])
+    assert eventually(fn -> count_of(zone, 69_877) == 6 * sets end, 3_000)
+    creatures_of(zone, 69_877, {0.0, 0.0, 0.0}, 100_000.0)
+  end
+
+  defp tag(zone, player, container) do
+    unit = %{creature_id: 69_877, guid: container.entity.guid}
+    ship(zone, :on_activate, [%{guid: player}, unit, :activate])
+  end
+
+  # The texts of the story panels sent within `ms`.
+  defp panels(ms \\ 300) do
+    receive do
+      {:sent, :server_story_panel_custom_show, data, verdict} ->
+        assert verdict == :ok
+        {:ok, text, _} = PacketReader.read_uint32(PacketReader.new(data))
+        [text | panels(ms)]
+
+      {:sent, _, _, _} ->
+        panels(ms)
+    after
+      ms -> []
+    end
+  end
+
+  test "a tagged Cargo Container says whether it was infested; two parasites come out of an infested one" do
+    # (four sets of the six: the draw is at random, and the test goes on until it has seen both outcomes)
+    {zone, player, containers} = veteran(4)
+
+    seen =
+      Enum.reduce_while(containers, MapSet.new(), fn container, seen ->
+        infested = tag_and_check(zone, player, container)
+        seen = MapSet.put(seen, infested)
+        if MapSet.size(seen) == 2, do: {:halt, seen}, else: {:cont, seen}
+      end)
+
+    assert seen == MapSet.new([true, false]), "#{length(containers)} containers, all the same"
+  end
+
+  # Tags the container and holds what it says and lets out against what was drawn for it.
+  defp tag_and_check(zone, player, container) do
+    flush()
+    {terrors, horrors} = {count_of(zone, 69_023), count_of(zone, 69_021)}
+    tag(zone, player, container)
+    texts = panels()
+    now = {count_of(zone, 69_023), count_of(zone, 69_021)}
+    infested = script_state(zone, "InfestationShip").tagged[container.entity.guid]
+
+    if infested do
+      assert texts == [655_892], "the cargo was infested by a creature"
+      assert now == {terrors + 1, horrors + 1}
+      at = container.entity.position
+      assert [%{entity: %{level: 50}} | _] = creatures_of(zone, 69_023, at, 8.0)
+    else
+      assert texts == [655_891], "cargo successfully tagged for pickup"
+      assert now == {terrors, horrors}
+    end
+
+    infested
+  end
+
+  test "an infested container's two parasites stand at it, a clean one lets nothing out" do
+    for at <- cargo_places() do
+      assert [
+               {:packet, :players, %ServerStoryPanelCustomShow{text_id: 655_892, panel_type: 1}},
+               {:spawn, 69_023, ^at, %{level: 50, faction: 218, aggro: true}},
+               {:spawn, 69_021, horror, %{level: 50, faction: 218, aggro: true}}
+             ] = InfestationShip.cargo_actions(at, true)
+
+      distance = Context.distance(at, horror)
+      assert distance > 3.0 and distance < 5.5, "beside the container"
+
+      assert [{:packet, :players, %ServerStoryPanelCustomShow{text_id: 655_891, panel_type: 1}}] =
+               InfestationShip.cargo_actions(at, false)
+    end
+  end
+
+  test "a container is tagged once: its unit stays on the server, a second use says and brings nothing" do
+    {zone, player, [container | _]} = veteran()
+    flush()
+    tag(zone, player, container)
+    assert [_] = panels()
+    before = {count_of(zone, 69_023), count_of(zone, 69_021)}
+
+    tag(zone, player, container)
+    assert panels() == []
+    assert {count_of(zone, 69_023), count_of(zone, 69_021)} == before
+  end
+
+  test "one container in two is infested, drawn for each" do
+    assert InfestationShip.infested?(fn 2 -> 1 end)
+    refute InfestationShip.infested?(fn 2 -> 2 end)
+  end
+
+  test "the normal mission has no cargo to tag (4699 is the veteran's)" do
+    {zone, player} = aboard()
+    [container | _] = place_cargo(zone)
+    flush()
+    tag(zone, player, container)
+    assert panels() == []
+    assert count_of(zone, 53_820) == 0
   end
 
   test "a shiphand stands about 20 m from its breach, towards the middle of the Cargo Bay" do
