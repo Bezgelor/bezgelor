@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Spell.CastGroups do
   column yet, so the groups of the spells listed here are written down (derived: the client's tables, build 16042).
   They are those aimed at one unit (Spell4TargetMechanics `targetType` 1) that send it away, use it or keep it
   busy, take a share of its maximum health, change its side or open it to a Moment of Opportunity, and whose group
-  names creatures.
+  names creatures. The Charge Retractor (40934), which flies the caster to a Charge Target, is listed as well.
   A challenge's ability has its own rule.
   """
 
@@ -76,6 +76,8 @@ defmodule BezgelorWorld.Spell.CastGroups do
     40_662 => 4646,
     41_663 => 5007,
     43_164 => 5751,
+    # The caster flown to the unit (ForcedMove).
+    40_934 => 4771,
     # A Moment of Opportunity.
     27_862 => 2279,
     29_949 => 2407,

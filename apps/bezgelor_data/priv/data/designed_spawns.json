@@ -77530,31 +77530,6 @@
   },
   {
    "world_id": 1421,
-   "creature_id": 39970,
-   "entity_type": 10,
-   "position": [
-    1403.618,
-    -657.65,
-    -2076.458
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2036,
-   "display_info": 24046,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 8002,
-   "role": "activate",
-   "basis": "objective 14492 marker WorldLocation2 32103 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
    "creature_id": 37917,
    "entity_type": 0,
    "position": [

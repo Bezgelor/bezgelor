@@ -2033,7 +2033,20 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/quest/levelling_blockers_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@climbing",
+     "ids": [
+      14393,
+      14167,
+      14491,
+      14492
+     ],
+     "issue": "#3950",
+     "reason": "The Charge Retractor (Spell4 40934, named \"q7927/8002 - charge retractor\") is granted by no table, and a recording has its button on the line of the climbing step and then of the cache's. The climbing step is an EnterArea, so no rule links the spell to it."
+    }
+   ],
    "next_experiment": "Client test Q1 in the quest audit; read trigger volumes from the map files if they become available.",
    "coverage": "the objective has a map marker that exists, or a questDirectionId whose first entry exists (the designed stand-in)"
   },
