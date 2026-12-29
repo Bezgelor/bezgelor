@@ -28,6 +28,17 @@ defmodule BezgelorWorld.Zone.VisibilityGatesTest do
     assert VisibilityGates.gate(47_687) == 19_523
   end
 
+  # Sergeant Kormak 16664 stands until "He's the Brains" 3765 is achieved, and gives other quests too.
+  test "a saved quest that could not be read hides nobody who stands before it" do
+    gate = VisibilityGates.gate(16_664)
+    assert gate != nil
+    assert VisibilityGates.shown?(gate, QuestLog.new())
+
+    for unread <- [%{3765 => "a row"}, %{all: "all rows"}] do
+      assert VisibilityGates.shown?(gate, %{QuestLog.new() | unread: unread})
+    end
+  end
+
   test "Artemis Zin after The Elder Cube is shown once it is achieved, not before" do
     zala = log(@unlocking_knowledge, :achieved)
     refute VisibilityGates.shown?(19_189, zala)

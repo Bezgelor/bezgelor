@@ -1334,11 +1334,11 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     state = effect.(state, {:reward, guid, actions})
 
-    # The group finder's bonus of the reward rotation, once per rotation (Rewards.Rotations).
-    with %{character: %{account_id: account_id}} when is_integer(account_id) <-
-           state.player_info[guid],
-         {:ok, packets} <- BezgelorWorld.Rewards.Rotations.claim(character_id, account_id, id) do
-      Enum.each(packets, &send_to(state, guid, &1))
+    # The group finder's bonus of the reward rotation, once per rotation (Rewards.Rotations), told when it is saved.
+    with %{character: %{account_id: account_id}, connection: conn} when is_integer(account_id) <-
+           state.player_info[guid] do
+      told = fn packets -> Enum.each(packets, &send_packet(conn, &1)) end
+      BezgelorWorld.Rewards.Rotations.claim_behind(character_id, account_id, id, told)
     end
 
     # A success is "completing the event" for the quest objective that names
@@ -1907,10 +1907,12 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
-  defp send_to(state, guid, %module{} = packet) do
-    with %{connection: conn} <- state.player_info[guid],
-         do: Connection.send_packet(conn, module.opcode(), encode(packet))
+  defp send_to(state, guid, packet) do
+    with %{connection: conn} <- state.player_info[guid], do: send_packet(conn, packet)
   end
+
+  defp send_packet(conn, %module{} = packet),
+    do: Connection.send_packet(conn, module.opcode(), encode(packet))
 
   defp encode(%module{} = packet) do
     {:ok, writer} = module.write(packet, PacketWriter.new())
