@@ -39,7 +39,12 @@ defmodule BezgelorWorld.Zone.KillChains do
          %Entity{} = player <- Map.get(state.entities, killer),
          false <- info[:boost] == true,
          true <-
-           KillExperience.grants?(creature.creature_id, creature.level || 1, player.level || 1) do
+           KillExperience.gives?(
+             creature.creature_id,
+             creature.level || 1,
+             player.level || 1,
+             state.zone_id
+           ) do
       {kills, _} = chain = KillChain.kill(info[:kill_chain], now)
       state = put_in(state.player_info[killer], Map.put(info, :kill_chain, chain))
 
