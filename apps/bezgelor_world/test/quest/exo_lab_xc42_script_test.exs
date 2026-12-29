@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @moduletag timeout: 180_000
 
@@ -62,8 +63,13 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
   @hall %{@race => [553_533, 553_534], @no_time => [553_538, 553_539]}
   @cries %{@race => [553_543, 553_544], @no_time => [553_548, 553_549]}
   @enough 557_533
-  @lines [@enough | Enum.map(@exile_talk ++ @dominion_talk, &elem(&1, 1))] ++
-           Enum.flat_map(Map.values(@hall) ++ Map.values(@cries), & &1)
+  # What a player of each quest may hear (553533 and 553538 are the same words).
+  @lines %{
+    @race => [@enough | @hall[@race] ++ @cries[@race] ++ Enum.map(@exile_talk, &elem(&1, 1))],
+    @no_time => [
+      @enough | @hall[@no_time] ++ @cries[@no_time] ++ Enum.map(@dominion_talk, &elem(&1, 1))
+    ]
+  }
 
   setup do
     zone =
@@ -169,13 +175,17 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
       for _ <- 1..3, do: damage(zone, kevo, p.guid, 10_000_000)
       assert eventually(fn -> progress(p) == [1, 1, 1, 0] end, 3_000)
       packets = packets_so_far(zone, p.guid)
-      assert length(for {:server_chat, d} <- packets, said(d) == @enough, do: d) == 1
+      assert length(for {:server_chat, d} <- packets, said(d, quest) == @enough, do: d) == 1
       refute Enum.any?(packets, &match?({:server_experience_gained, _}, &1))
 
-      assert %{held_stand: {7, 20}, entity: %{health: health, faction: 1064}} =
+      assert %{
+               held_stand: {7, 20},
+               entity: %{health: health, max_health: max_health, faction: 1064}
+             } =
                Instance.get_creature(zone, kevo)
 
-      assert health > 0
+      # (286 of 28.7k in the recording)
+      assert_in_delta health, max_health / 100, 1
 
       # The talk, by the recording's times; the last step as the last of them is gone.
       {talk, told} =
@@ -208,7 +218,18 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
     p = join(zone, @race, [1, 1, 0, 0], marker(@middle))
     kevo = fight(zone, p)
     beat(zone, p, kevo)
+    packets_so_far(zone, p.guid)
     trigger(zone, @script, :on_timer, [:slide, nil])
+
+    # On his knee all the way: carried, with no state of a walk (0), and looking where he goes.
+    states =
+      for {:server_entity_command, data} <- packets_so_far(zone, p.guid),
+          %{guid: ^kevo, commands: commands} <- [SpellPacketDecode.entity_command(data)],
+          {:set_state, state} <- commands,
+          do: state
+
+    assert states == [0]
+    assert %{held_stand: {7, 20}} = Instance.get_creature(zone, kevo)
     assert eventually(fn -> distance(position(zone, kevo), marker(@he_kneels)) < 0.2 end, 6_000)
     assert %{entity: %{health: whole, max_health: whole}} = Instance.get_creature(zone, kevo)
     trigger(zone, @script, :on_timer, [:she_comes, nil])
@@ -435,7 +456,7 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
 
   defp words(p, packets) do
     Enum.flat_map(packets, fn
-      {:server_chat, data} -> for id <- List.wrap(said(data)), do: {:said, p.guid, id}
+      {:server_chat, data} -> for id <- List.wrap(said(data, p.quest)), do: {:said, p.guid, id}
       {:server_story_text_communicator, <<id::little-32, _::binary>>} -> [{:called, p.guid, id}]
       _ -> []
     end)
@@ -531,11 +552,11 @@ defmodule BezgelorWorld.Quest.ExoLabXc42SceneTest do
 
   # -- packets -------------------------------------------------------------------------------------
 
-  # The LocalizedText id of a chat line of the quest's, or nil.
-  defp said(data) do
+  # The LocalizedText id of a chat line of the quest's; any other line as it is.
+  defp said(data, quest) do
     text = chat_text(data)
 
-    Enum.find(@lines, fn id ->
+    Enum.find(@lines[quest], text, fn id ->
       {:ok, line} = BezgelorData.get_text(id)
       line |> String.replace(~r/\$\([^)]*\)/, "") |> String.trim() == text
     end)
