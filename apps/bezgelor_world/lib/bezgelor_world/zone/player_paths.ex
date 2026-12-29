@@ -95,10 +95,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
           | {:ability_slots, [AbilityPackets.learned_slot()], [{atom(), binary()}]}
         ]
 
-  # GenericError
   # PathMission.pathMissionTypeEnum: an Explorer's power map (tracking).
   @power_map 18
 
+  # GenericError
   @ok 0x00
   @path_already_unlocked 0xA2
   @path_insufficient_funds 0xA3

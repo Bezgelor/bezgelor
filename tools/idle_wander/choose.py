@@ -165,6 +165,7 @@ STAYS = frozenset({
     (22, -5949.3, -1486.7), (22, -5922.3, -1499.4), (22, -5918.8, -1629.0), (22, -5925.5, -1520.8), (22, -5799.9, -1636.1),
     (22, -5331.8, -1127.0),                                                 # stir a pot
     (51, 2336.4, -2836.2), (51, 2607.1, -2787.8), (51, 2343.1, -3111.6), (51, 2372.2, -3279.6), (51, 2551.3, -3016.1),     # at a forge, a blade
+    (1421, 3075.0, -6248.0), (2997, -22401.0, -28429.0),                    # their walk comes near where the dead wake at a Holo-Crypt
     # The Kinetic Enhancement Lab's middle room: a recording of the live game (https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=538, 8:58 to
     # 13:26) shows on its minimap who keeps the place. The Augmented of the four corners do:
     (1658, -28745.0, -29640.0), (1658, -28734.0, -29602.0), (1658, -28691.0, -29650.0), (1658, -28692.0, -29601.0),
