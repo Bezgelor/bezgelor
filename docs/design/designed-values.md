@@ -23770,6 +23770,18 @@ stored, the conversation, the tracker, the replies) is our design.
   `bugs.view_report`) and `bugs.manage` (run the sync, audited, `bugs.sync`). Super Admin
   and Admin hold both. Where: `seeds/permissions.exs`, `seeds/roles.exs`. Status: designed.
 
+- **A player may withdraw a report of their own while it is open** (received, with the developers, confirmed);
+  it is marked, not deleted, staff keep it, its bead stays as it is, and it still counts toward the hourly
+  limit. Why: the project owner's call (2026-12-28, #4050). Once staff decided about a report the answer is the
+  retest queue's; and a limit that forgot withdrawn reports could be walked around by filing and withdrawing in turn.
+  Where: `BezgelorDb.BugReports.withdraw/3`, `BezgelorWorld.BugReport.Withdrawal`, docs/design/bug-reports.md
+  ("Withdrawn by the player"). Status: user decision.
+- **Withdrawing: the Field Kit and the website ask once, the typed command does not.** `/c bug withdraw` and
+  `/c bug restore` are commands only with a single number behind them; any other words start a report as
+  before. Why: a button is pressed by mistake, a command with a report's number is not, and it can be undone.
+  "Withdraw button in the guild bank does nothing" is a report. Where: `BezgelorWorld.BugReport.Chat`
+  (`take_back/5`). Status: designed.
+
 ## The Field Kit addon (ICComm requests)
 
 Design: `docs/design/field-kit.md`. ICComm is the client's (docs/research/2026-10-22-addon-channel.md);
