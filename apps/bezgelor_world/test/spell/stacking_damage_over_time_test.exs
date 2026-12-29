@@ -133,7 +133,10 @@ defmodule BezgelorWorld.Spell.StackingDamageOverTimeTest do
     assert [%{multiplier: 0.8, expires_at: 3_500}] = Auras.personal_mods(auras)
   end
 
-  test "two Telekinetic Storms on one creature both damage it for their 7 s" do
+  test "a second Telekinetic Storm on a creature lies beside the first, and both tick" do
+    # The storm's 7 s are the ticks of the tests above. Here it lasts 10 minutes, so that a server process that stands
+    # still for longer than 7 s does not end the first before the second is seen.
+    last_long(32_834)
     {zone, world} = start_zone()
     pos = {1000.0, 10.0, 1000.0}
     player = enter_player(zone, 9_471, position: pos, class: 3, level: 20)
@@ -160,21 +163,27 @@ defmodule BezgelorWorld.Spell.StackingDamageOverTimeTest do
                  client_cast_id: n
                })
 
-      landed? =
-        Enum.any?(1..80, fn _ -> length(storms.()) == n or (Process.sleep(50) && false) end)
-
-      # (a creature that evades drops its auras and is not hit: its state tells)
-      unless landed? do
-        foe = creature(zone, mob)
-
-        flunk(
-          "storm #{n} did not land beside the others: #{inspect({foe.ai.state, foe.entity.health, foe[:auras]})}"
-        )
-      end
+      assert looked_for(fn -> length(storms.()) == n end),
+             "storm #{n} did not land beside the others: #{inspect(storms.())}"
     end
 
-    assert [%{spell4_id: spell, stacks: 1}, %{spell4_id: spell, stacks: 1}] = storms.()
+    assert looked_for(fn -> Enum.all?(storms.(), &(&1.next_tick_at > &1.applied_at + 1_000)) end),
+           "a storm did not tick: #{inspect(storms.())}"
+
+    assert [%{spell4_id: 32_834, stacks: 1}, %{spell4_id: 32_834, stacks: 1}] = storms.()
+    assert creature(zone, mob).entity.health < 1_000_000
     assert_consistent(zone)
+  end
+
+  # Is it so at one of 80 looks, 50 ms apart? By the count and not by the clock: a pause of the whole process costs one.
+  defp looked_for(fun),
+    do: Enum.any?(1..80, fn _ -> fun.() or (Process.sleep(50) && false) end)
+
+  defp last_long(spell4_id) do
+    table = :bezgelor_data_spells
+    [{^spell4_id, spell}] = before = :ets.lookup(table, spell4_id)
+    :ets.insert(table, {spell4_id, %{spell | duration: 600_000}})
+    on_exit(fn -> :ets.insert(table, before) end)
   end
 
   # The aura the real damage row puts on the creature, from cast `cast`.
