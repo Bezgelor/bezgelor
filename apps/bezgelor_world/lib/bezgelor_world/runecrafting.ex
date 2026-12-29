@@ -112,11 +112,12 @@ defmodule BezgelorWorld.Runecrafting do
   @doc """
   The rune state an item takes along to another row (a mail, the guild bank, an auction): its own once it was
   engraved, else its default slots, empty. Those are drawn from the id of its row (`state/2`), so without this the
-  item would have other slots each time it was sent. Nil for an item that carries no runes.
+  item would have other slots each time it was sent. `item` holds its row's id, `item_id`, and the level and quality
+  of its own (`BezgelorData.ScaledItems`), which decide how many slots it has. Nil for an item that carries no runes.
   """
-  @spec kept_runes(integer(), non_neg_integer(), map() | nil) :: map() | nil
-  def kept_runes(db_id, item_id, stored_runes) do
-    case state(%{id: db_id, item_id: item_id}, stored_runes) do
+  @spec kept_runes(map(), map() | nil) :: map() | nil
+  def kept_runes(%{id: _, item_id: _} = item, stored_runes) do
+    case state(item, stored_runes) do
       %{slots: []} -> stored_runes
       %{slots: slots, installed: installed} -> %{"slots" => slots, "installed" => installed}
     end

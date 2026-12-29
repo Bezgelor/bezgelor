@@ -470,6 +470,22 @@ defmodule BezgelorWorld.MarketplaceTest do
       assert Runecrafting.state(taken, taken.runes).slots == slots
     end
 
+    # Item2 61610, a chest piece whose level belongs to the copy. A listing's `item_level` and `item_quality` are what a
+    # search goes by, so a copy without a level of its own must not come back with those.
+    test "an item with a level of its own keeps it, and one without gains none", %{seller: s, buyer: other} do
+      {:ok, own} = BezgelorData.ScaledItems.at_level(61_610, 65)
+      item = s |> give(61_610, 1) |> Ecto.Changeset.change(own) |> Repo.update!()
+      slots = Runecrafting.state(item, item.runes).slots
+
+      for {seller, listed, expected} <- [{s, item, own}, {other, give(other, 61_610, 1), Map.new(own, fn {k, _} -> {k, nil} end)}] do
+        %{auction_id: id, item_id: item_id} = list_item(seller, listed)
+        assert %{result: :ok} = result(Marketplace.cancel_auction(mctx(seller), %{item_id: item_id, auction_id: id}), ServerAuctionCancelResult)
+        taken = take_from_mail(seller)
+        assert Map.take(taken, Map.keys(own)) == expected
+        if expected == own, do: assert(Runecrafting.state(taken, taken.runes).slots == slots)
+      end
+    end
+
     test "the listing shows the item as the bags do, to the seller and in a search", %{seller: s, buyer: b} do
       item = give_crafted(s)
       fields = [:random_circuit_data, :random_glyph_data, :core_item_id, :microchips]

@@ -17855,12 +17855,12 @@ stated.
   Status: client (the restriction), designed (its end with the ride).
 ## Inventory and vendors
 
-- **`/c item add <id> [quantity] [level] [quality]` takes a level from 1 to 200**, and only for an item whose level belongs to each
+- **`/c item add <id> [quantity] [level] [quality]` takes a level from 1 to 140**, and only for an item whose level belongs to each
   copy (Item2 flag 0x100000). The copy gets Prime tier 0 and the item's own quality, or a higher one up to
   Legendary (6). Basis: our
-  choice. The highest level the client's tables give one of these items is 135; 200 leaves room above it and stops a
-  typing mistake. Whether the client has a limit of its own is not known. Where:
-  `BezgelorData.ScaledItems.at_level/3` (`@levels`, `@highest_quality`). Status: designed.
+  choice. The highest level the client's tables give one of these items is 135, and 140 is that of the best items with a
+  fixed one. Whether the client has a limit of its own is not known. Where: `Handler.ClientChatHandler`
+  (`@highest_level`), `BezgelorData.ScaledItems.at_level/3` (`@levels`, `@highest_quality`). Status: designed.
 - **The client's own repeat of a purchase is not bought: the same good again within 100 ms of the first one's end.** For
   a good whose client row names a currency and asks nothing (Item2VendorPrice: 22 of the goods we sell at a price of our own),
   the vendor window fails after it has sent the purchase, as it has no price to show, and handles the click a second

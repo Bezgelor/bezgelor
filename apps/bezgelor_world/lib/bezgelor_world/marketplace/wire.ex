@@ -58,7 +58,8 @@ defmodule BezgelorWorld.Marketplace.Wire do
       item_id: a.item_id,
       quantity: a.quantity
     }
-    |> Map.merge(NetworkItem.state_fields(a))
+    # (By the item's own fields: an auction's `item_level` and `item_quality` are what a search goes by.)
+    |> Map.merge(a |> MarketAuction.attachment() |> NetworkItem.state_fields())
   end
 
   @doc "The auction of a request that matched none (the packets still carry one)."

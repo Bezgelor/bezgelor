@@ -257,6 +257,17 @@ defmodule BezgelorWorld.Guild.BankTest do
       assert Runecrafting.state(taken, taken.runes).slots == slots
     end
 
+    # Item2 61610, a chest piece whose level belongs to the copy.
+    test "an item with a level of its own keeps it, and its rune slots", %{gid: gid, leader: l} do
+      {:ok, own} = BezgelorData.ScaledItems.at_level(61_610, 65)
+      item = l |> give(61_610, 1) |> Ecto.Changeset.change(own) |> BezgelorDb.Repo.update!()
+      slots = Runecrafting.state(item, item.runes).slots
+
+      {_shown, taken} = through_the_bank(gid, l, item)
+      assert Map.take(taken, Map.keys(own)) == own
+      assert Runecrafting.state(taken, taken.runes).slots == slots
+    end
+
     test "the bank shows the item as the bags do", %{gid: gid, leader: l} do
       item = give_crafted(l)
       {shown, _taken} = through_the_bank(gid, l, item)

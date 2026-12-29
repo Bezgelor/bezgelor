@@ -496,6 +496,18 @@ defmodule BezgelorWorld.MailTest do
       assert Runecrafting.state(taken, taken.runes).slots == slots
     end
 
+    # Item2 61610, a chest piece whose level belongs to the copy: it binds only once worn, so it can be mailed.
+    test "an item with a level of its own arrives at that level, with the rune slots it had", %{sender: s, receiver: r} do
+      {:ok, own} = BezgelorData.ScaledItems.at_level(61_610, 65)
+      item = s |> give(61_610, 1) |> Ecto.Changeset.change(own) |> BezgelorDb.Repo.update!()
+      slots = Runecrafting.state(item, item.runes).slots
+      assert length(slots) == 3
+
+      {_mail, taken} = mail_and_take(s, r, item)
+      assert Map.take(taken, Map.keys(own)) == own
+      assert Runecrafting.state(taken, taken.runes).slots == slots
+    end
+
     test "the mailbox shows the item as the bags do", %{sender: s, receiver: r} do
       item = give_crafted(s)
       {mail, _taken} = mail_and_take(s, r, item)

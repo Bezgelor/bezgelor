@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Marketplace do
   """
 
   alias Bezgelor.Events
+  alias BezgelorData.ScaledItems
   alias BezgelorDb.Marketplace
   alias BezgelorProtocol.Packets.World.{
     ServerAuctionBidResult,
@@ -430,8 +431,16 @@ defmodule BezgelorWorld.Marketplace do
       enchant_id: Map.get(stored, :enchant_id),
       gem_ids: Map.get(stored, :gem_ids) || [],
       circuit: Map.get(stored, :circuit),
-      runes: Runecrafting.kept_runes(item.id, item.item_id, Map.get(stored, :runes)),
-      imbuement_progress: Map.get(stored, :imbuement_progress) || 0
+      runes:
+        Runecrafting.kept_runes(
+          Map.merge(ScaledItems.carry(stored), %{id: item.id, item_id: item.item_id}),
+          Map.get(stored, :runes)
+        ),
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0,
+      # (`item_level` and `item_quality` are the listing's search fields.)
+      copy_level: Map.get(stored, :item_level),
+      copy_quality: Map.get(stored, :item_quality),
+      prime_tier: Map.get(stored, :prime_tier)
     }
     |> Map.merge(Rules.search_fields(item.item_id))
   end

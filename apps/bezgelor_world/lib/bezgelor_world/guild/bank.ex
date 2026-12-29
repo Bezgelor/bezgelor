@@ -49,7 +49,7 @@ defmodule BezgelorWorld.Guild.Bank do
   members who have the tab open.
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{ScaledItems, Store}
   alias BezgelorDb.Guilds
   alias BezgelorDb.Schema.GuildBankItem
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
@@ -670,9 +670,14 @@ defmodule BezgelorWorld.Guild.Bank do
       enchant_id: Map.get(stored, :enchant_id),
       gem_ids: Map.get(stored, :gem_ids) || [],
       circuit: Map.get(stored, :circuit),
-      runes: Runecrafting.kept_runes(item.id, item.item_id, Map.get(stored, :runes)),
+      runes:
+        Runecrafting.kept_runes(
+          Map.merge(ScaledItems.carry(stored), %{id: item.id, item_id: item.item_id}),
+          Map.get(stored, :runes)
+        ),
       imbuement_progress: Map.get(stored, :imbuement_progress) || 0
     }
+    |> Map.merge(ScaledItems.carry(stored))
   end
 
   defp clone(row, tab, slot, count) do
@@ -695,6 +700,7 @@ defmodule BezgelorWorld.Guild.Bank do
       runes: row.runes,
       imbuement_progress: row.imbuement_progress
     }
+    |> Map.merge(ScaledItems.carry(row))
   end
 
   # The rows at a slot (zero or one), for the before/after of a change.

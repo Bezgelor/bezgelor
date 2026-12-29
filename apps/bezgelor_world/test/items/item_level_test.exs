@@ -535,9 +535,9 @@ defmodule BezgelorWorld.ItemLevelTest do
 
       assert run(state, "item add 999999999 1 80") =~ "fixed level"
 
-      for bad <- ~w(0 -5 201 80x lots) do
+      for bad <- ~w(0 -5 141 80x lots) do
         assert run(state, "item add #{@claws} 1 #{bad}") ==
-                 "The level must be a number from 1 to 200."
+                 "The level must be a number from 1 to 140."
       end
 
       for bad <- ~w(0 3 7 -5 blue) do

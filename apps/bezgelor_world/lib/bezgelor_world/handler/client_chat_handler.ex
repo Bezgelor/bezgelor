@@ -826,6 +826,9 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   defp effective_level_text(n),
     do: "Scaled to level #{n} until you leave this zone, if below your own (0 ends it)."
 
+  # The highest level of an item that `item add` gives a level (the best items of the table have it).
+  @highest_level 140
+
   defp item(["add", id | rest], state) do
     with [] <- Enum.drop(rest, 3),
          {item_id, ""} <- Integer.parse(id),
@@ -849,7 +852,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
         reply(state, "Item #{id} has a fixed level: leave the level out.")
 
       {:error, :invalid_level} ->
-        reply(state, "The level must be a number from 1 to 200.")
+        reply(state, "The level must be a number from 1 to #{@highest_level}.")
 
       {:error, :invalid_quality} ->
         reply(
@@ -938,14 +941,16 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   defp item(_args, state), do: reply(state, @item_usage)
 
   # A level, and a quality above the item's, for the copy itself, for the items that have no level of their own
-  # (`BezgelorData.ScaledItems`).
+  # (`BezgelorData.ScaledItems`). At most the level of the best items of the table (Item2 powerLevel).
   defp own_level(_item_id, nil, nil), do: {:ok, %{}}
 
   defp own_level(item_id, level, quality) do
     with {:level, {level, ""}} <- {:level, Integer.parse(level)},
          {:quality, {quality, ""}} <-
            {:quality, if(quality, do: Integer.parse(quality), else: {nil, ""})} do
-      BezgelorData.ScaledItems.at_level(item_id, level, quality)
+      if level <= @highest_level,
+        do: BezgelorData.ScaledItems.at_level(item_id, level, quality),
+        else: {:error, :invalid_level}
     else
       {:level, _} -> {:error, :invalid_level}
       {:quality, _} -> {:error, :invalid_quality}
