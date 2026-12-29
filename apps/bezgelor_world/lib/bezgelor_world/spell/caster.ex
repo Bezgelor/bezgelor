@@ -422,8 +422,8 @@ defmodule BezgelorWorld.Spell.Caster do
   its auras are gone, `held` while a threshold window it opened is open, `children` the
   casts it proxied that haven't finished, `impact_results` results that still need the cast
   on the client, `on_hit` proxies waiting for the first landed damage, `parent` the cast
-  that proxied it, `aura_targets` units it put auras on, `outlived` a multiphase cast that waits for them, `over` once it
-  waits for nothing else,
+  that proxied it, `aura_targets` units it put auras on, `outlived` a multiphase cast or a field that waits for them, `over`
+  once it waits for nothing else, `field` it is a ChanneledField (`holds_unit?/1`),
   `standing` a field that takes who walks into it until its time is up (`stand_field/8`),
   `aura_wait` its own effects are over and an aura of it still lasts (set by `Zone.SpellFinish.due/4`).
   """
@@ -437,6 +437,7 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:aura_targets) => [non_neg_integer()],
           optional(:outlived) => boolean(),
           optional(:over) => boolean(),
+          optional(:field) => boolean(),
           optional(:aura_wait) => boolean(),
           optional(:standing) => map()
         }
@@ -2898,7 +2899,8 @@ defmodule BezgelorWorld.Spell.Caster do
         go_actions = go_packet(cast, hit, go)
 
         ended = Map.put(cast, :field_circle_ms, field_circle_ms(cast, proxies))
-        # A multiphase cast's phases put on auras too, before its last execution or at it (Stagger's stun comes first).
+        # A multiphase cast's phases put on auras too, before its last execution or at it (Stagger's stun comes first),
+        # and so do a field's pulses.
         cast_auras = phase_auras(cast, effect_actions)
         ended = Map.put(ended, :phase_auras, cast_auras)
 
@@ -3193,8 +3195,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # opened is still open and the casts its Proxy effects started have finished (a precaution:
   # Leap's press, 0x4000000, keeps the caster's movement-controller flag set while it lasts,
   # 0x14053dd00 / 0x14053ff40, so the chain ends together after the landing). Channels and
-  # multiphase casts wait for the hits still on their way, and multiphase casts for the auras their phases put on
-  # (`finish_after_impacts/4`): with neither they get theirs at their last execution.
+  # multiphase casts wait for the hits still on their way, and multiphase casts and channeled fields for the auras they
+  # put on (`finish_after_impacts/4`): with neither they get theirs at their last execution.
 
   # Effects longer than this (ForcedMove dataBits03 reaches 180,000,000 ms in the tables)
   # don't keep a cast open; an aura of the cast still does (`finish_due/4`).
@@ -3389,6 +3391,14 @@ defmodule BezgelorWorld.Spell.Caster do
   def open_casts?(%__MODULE__{finishing: finishing} = caster),
     do: casting?(caster) or Enum.any?(finishing, fn {_id, entry} -> not over?(entry) end)
 
+  @doc """
+  Has it a cast that keeps a creature due to leave in the world? Not a channeled field that only waits for its
+  auras: such a creature goes at once, and the field's Finish goes out first (`finish_over/1`).
+  """
+  @spec holds_unit?(t()) :: boolean()
+  def holds_unit?(%__MODULE__{finishing: finishing}),
+    do: Enum.any?(finishing, fn {_id, entry} -> not (over?(entry) and Map.get(entry, :field, false)) end)
+
   # Over for the server, with only its packet to come (`let_go/2`)?
   defp over?(entry), do: Map.get(entry, :over, false)
 
@@ -3528,6 +3538,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # listed, and on the retail servers Stagger's debuff stayed for its stun
   # (docs/design/designed-values.md, "A cast ends on the client"). Only the packet waits: for the server the cast is over
   # when its hits have landed (`let_go/2`).
+  # So does a ChanneledField's (Restraint, Tether Mine). A Channeled cast's does not: it is the caster's cast on the
+  # client until its Finish (`CastMethod.finish_waits_for_auras?/1`).
   defp finish_after_impacts(caster, cast_id, cast, count) do
     auras = Map.get(cast, :phase_auras, [])
 
@@ -3548,9 +3560,10 @@ defmodule BezgelorWorld.Spell.Caster do
       if auras == [] do
         finish_if_released(caster, cast_id, entry)
       else
-        entry = Map.merge(entry, %{due: false, outlived: true, aura_targets: auras})
+        entry = Map.merge(entry, %{due: false, outlived: true, field: Map.get(cast, :kind) == :channel, aura_targets: auras})
         {caster, released} = let_go(put_in(caster.finishing[cast_id], entry), cast_id)
-        # (its auras are on their units when the timer fires: no multiphase spell has one that lands later)
+        # (its auras are on their units when the timer fires: no multiphase spell has one that lands later, and of the fields
+        # only 30633's Knockdown, 400 ms after its pulse, which is not waited for)
         {caster, released ++ [{:schedule_finish, 0, cast_id}]}
       end
 
@@ -3558,17 +3571,26 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, finish ++ passives}
   end
 
-  # The units a multiphase cast has put auras on so far: in its earlier phases and in this one.
-  defp phase_auras(%{kind: :multiphase} = cast, actions),
-    do: Enum.uniq(Map.get(cast, :phase_auras, []) ++ for({:apply_aura, target, _aura} <- actions, do: target))
+  # The units a multiphase cast or a channeled field has put auras on so far: in its earlier executions and in this one.
+  defp phase_auras(%{kind: :multiphase} = cast, actions), do: aura_units(cast, actions)
+
+  # (a unit's activation is the caster's cast on the client whatever its method: `use_creature_overrides`, 0x14053dd00)
+  defp phase_auras(%{kind: :channel} = cast, actions) do
+    if CastMethod.finish_waits_for_auras?(cast.spell4) and not activation?(cast),
+      do: aura_units(cast, actions),
+      else: []
+  end
 
   defp phase_auras(_cast, _actions), do: []
+
+  defp aura_units(cast, actions),
+    do: Enum.uniq(Map.get(cast, :phase_auras, []) ++ for({:apply_aura, target, _aura} <- actions, do: target))
 
   defp keep_phase_auras(caster, _cast_id, []), do: caster
   defp keep_phase_auras(caster, cast_id, auras), do: put_in(caster.pending[cast_id][:phase_auras], auras)
 
-  # A multiphase cast whose hits have landed and whose auras go on (`outlived`) is over for the server (`over`): its
-  # caster's facing (`{:cast_over, id}`), the cast that waits for it and its field unit wait no longer. Only its
+  # A multiphase cast or a field whose hits have landed and whose auras go on (`outlived`) is over for the server
+  # (`over`): its caster's facing (`{:cast_over, id}`), the cast that waits for it and its field unit wait no longer. Only its
   # packet is still to come (`{:late_finish, data}`, which ends nothing else).
   defp let_go(caster, cast_id) do
     case caster.finishing[cast_id] do
@@ -3589,8 +3611,12 @@ defmodule BezgelorWorld.Spell.Caster do
   defp announce_cast_id(_cast, cast_id), do: cast_id
 
   # The same for one that stops before its last execution with nothing gone wrong (its node broke, its stacks are spent).
-  defp end_early(caster, cast_id, cast),
-    do: finish_after_impacts(%{caster | pending: Map.delete(caster.pending, cast_id)}, cast_id, cast, 0)
+  # A field's Finish does not wait then: the client lets its visuals go at the last ServerSpellGo it counts on
+  # (0x140541130), and that one never comes.
+  defp end_early(caster, cast_id, cast) do
+    cast = if Map.get(cast, :kind) == :channel, do: Map.delete(cast, :phase_auras), else: cast
+    finish_after_impacts(%{caster | pending: Map.delete(caster.pending, cast_id)}, cast_id, cast, 0)
+  end
 
   @doc false
   def finish_impact_result(caster, cast_id) do

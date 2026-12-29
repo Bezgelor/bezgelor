@@ -1673,14 +1673,23 @@ Within each area the most gameplay-relevant entries come first.
   Only the packet waits. For the server such a cast is over at its last execution, or once its last hit has landed
   (`{:cast_over, id}`): its caster's held facing, its field unit and the cast that proxied it are let go then. A
   creature due to leave waits for it as for a single cast: while a player still has its aura, for at most those 5 s, and
-  not for an aura on another creature (its Finish goes out first either way). A channel's Finish does
-  not wait for its auras: no retail record shows either way. A late hit's result
+  not for an aura on another creature (its Finish goes out first either way). A ChanneledField (castMethod 3: Restraint,
+  Tether Mine's field) waits for the auras its pulses put on in the same way, so their icons last as long as they do. A
+  creature due to leave does not wait for one that is over. Reading the client shows that nothing of a completed field
+  hangs on its Finish: it is never the caster's current cast (0x1407a1820), its visuals go at the last ServerSpellGo the
+  client counts on (0x140541130), and a telegraph with no end time goes when the channel's time is up (0x14054b1b0).
+  The Finish still comes at once for a field that stops before its last pulse, for a unit's activation (the caster's
+  current cast by its Start) and for a field with a telegraph flagged to stay (telegraphDamageFlags 0x1000000 or
+  0x2000000, such as 54394). A Channeled cast (castMethod 1: Blade Dance) does not wait for its auras: with a cast bar it is
+  the caster's current cast until its Finish, which holds the animation and has the client refuse or queue presses. Its
+  buff therefore loses its icon at the last pulse. No retail record shows when either kind finished, and the client was
+  read, not observed. A late hit's result
   is sent as it lands (ServerSpellEffectResultAnnounce), and the client drops one for a cast it no longer has
   (0x140561c30). When the cast is interrupted first, the hit lands with a combat log entry instead. When
   a player leaves the zone, any cast that waits for a hit gets its Finish as they go. That hit then lands only if the
   player is back in the zone under the same unit id by the time it is due, and with a combat log entry. Where:
-  `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `let_go/2`, `landing_results/2`, `leave/4`,
-  `zone/spell_finish.ex`. Status: derived (when), reference (a multiphase cast's auras), guess (cap,
+  `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `let_go/2`, `landing_results/2`, `leave/4`, `holds_unit?/1`,
+  `spell/cast_method.ex` `finish_waits_for_auras?/1`, `zone/spell_finish.ex`. Status: derived (when; a field's auras), reference (a multiphase cast's auras), guess (cap,
   margin, re-check, waiting for proxied casts).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the

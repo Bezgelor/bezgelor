@@ -14819,7 +14819,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp open_casts?(state, guid) do
     case Map.get(state.creature_casters, guid) do
       nil -> false
-      caster -> map_size(Caster.finishing(caster)) > 0
+      caster -> Caster.holds_unit?(caster)
     end
   end
 
