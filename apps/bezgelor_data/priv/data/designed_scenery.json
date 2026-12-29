@@ -3655,6 +3655,262 @@
    "provenance": "reference"
   },
   {
+   "world_id": 1421,
+   "creature_id": 43985,
+   "entity_type": 10,
+   "position": [
+    5896.416,
+    -495.76,
+    -4948.585
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2086,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's Ship to Touchdown Site Bravo (issue 3952), on its marker, WorldLocation2 44177, facing as that row does. Jabbithole's users saw it at (5896, -4949) (https://datacube.nexus/#/creatures/1939). The import of the sightings leaves out units of the type InstancePortal.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 29721,
+   "entity_type": 10,
+   "position": [
+    4435.756,
+    -712.594,
+    -5661.167
+   ],
+   "rotation": [
+    0.6408,
+    0.0,
+    0.0
+   ],
+   "area_id": 1491,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's Ship to Walker's Landing (issue 3952), on its marker, WorldLocation2 37627, facing as that row does. Jabbithole's users saw it at (4435, -5661) (https://datacube.nexus/#/creatures/7247). The import of the sightings leaves out units of the type InstancePortal.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 43850,
+   "entity_type": 10,
+   "position": [
+    5358.342,
+    -495.654,
+    -4554.475
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2087,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's Ship to Sovereign's Landing (issue 3952), on its marker, WorldLocation2 44178, facing as that row does. Jabbithole's users saw it at (5359, -4554) (https://datacube.nexus/#/creatures/2661). The import of the sightings leaves out units of the type InstancePortal.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 29723,
+   "entity_type": 10,
+   "position": [
+    4131.321,
+    -705.334,
+    -5229.746
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1490,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's Ship to Virtue's Landing (issue 3952), on its marker, WorldLocation2 37633, facing as that row does. Jabbithole's users saw it at (4129, -5229) (https://datacube.nexus/#/creatures/5863). The import of the sightings leaves out units of the type InstancePortal.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40487,
+   "entity_type": 10,
+   "position": [
+    2027.242,
+    -723.459,
+    -1205.971
+   ],
+   "rotation": [
+    -2.2912,
+    0.0,
+    0.0
+   ],
+   "area_id": 2038,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2406742,
+   "basis": "The Camp Woodview Teleport Pad (issue 3952), in place of the client's map prop 2406742 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. The archive has only the Dominion's three such pads; this one is the Exiles' of the same place in the mirrored half, by its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40488,
+   "entity_type": 10,
+   "position": [
+    2030.234,
+    -718.355,
+    -1861.62
+   ],
+   "rotation": [
+    2.2236,
+    0.0,
+    0.0
+   ],
+   "area_id": 2039,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2406749,
+   "basis": "The Silvos Overlook Teleport Pad (issue 3952), in place of the client's map prop 2406749 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. Jabbithole's users saw it at (2030, -1861) (https://datacube.nexus/#/creatures/6694).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40489,
+   "entity_type": 10,
+   "position": [
+    3940.299,
+    -721.515,
+    -1222.513
+   ],
+   "rotation": [
+    2.34,
+    0.0,
+    0.0
+   ],
+   "area_id": 2027,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2406736,
+   "basis": "The Shady Ledge Teleport Pad (issue 3952), in place of the client's map prop 2406736 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. The archive has only the Dominion's three such pads; this one is the Exiles' of the same place in the mirrored half, by its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40490,
+   "entity_type": 10,
+   "position": [
+    3953.244,
+    -723.808,
+    -1866.784
+   ],
+   "rotation": [
+    -2.1904,
+    0.0,
+    0.0
+   ],
+   "area_id": 2028,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2406733,
+   "basis": "The Sikabis Station Teleport Pad (issue 3952), in place of the client's map prop 2406733 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. Jabbithole's users saw it at (3953, -1866) (https://datacube.nexus/#/creatures/2657).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38575,
+   "entity_type": 10,
+   "position": [
+    5898.57,
+    -500.646,
+    -4891.78
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 2086,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2317314,
+   "basis": "The Walker's Landing Teleport Pad (issue 3952), in place of the client's map prop 2317314 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. The archive has only the Dominion's three such pads; this one is the Exiles' of the same place in the mirrored half, by its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38577,
+   "entity_type": 10,
+   "position": [
+    5361.481,
+    -501.057,
+    -4503.526
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 2087,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2317297,
+   "basis": "The Sovereign's Landing Teleport Pad (issue 3952), in place of the client's map prop 2317297 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. Jabbithole's users saw it at (5361, -4503) (https://datacube.nexus/#/creatures/2651).",
+   "provenance": "derived"
+  },
+  {
    "world_id": 51,
    "creature_id": 17376,
    "entity_type": 0,

@@ -13347,7 +13347,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> BezgelorWorld.Zone.HousingDoors.used(guid, unit_id)
     |> BezgelorWorld.Zone.HousingProps.used(unit_id)
     |> path_unit(guid, unit_id)
-    |> portal_activated(guid, unit_id)
+    |> portal_cast(guid, unit_id)
     |> BezgelorWorld.Zone.OreWurms.tunnel_used(guid, unit_id)
     |> BezgelorWorld.Zone.RelicLabs.teleporter_used(guid, unit_id)
     |> exit_unit_activated(guid, unit_id, quests)
@@ -13702,6 +13702,17 @@ defmodule BezgelorWorld.Zone.Instance do
       _ ->
         state
     end
+  end
+
+  # The same for a unit used with its activate spell: where that spell teleports by itself (Farside's six
+  # ships, Creature2 43985 among them) it is the whole trip. The portal would be used from where the player
+  # landed, out of reach, and answer a good trip with "instance not found".
+  defp portal_cast(state, guid, unit_id) do
+    creature_id = creature_id_of(Creatures.get(state.zone_creatures, unit_id, now()))
+
+    if is_integer(creature_id) and ObjectiveTeleports.teleport_spell?(creature_id),
+      do: state,
+      else: portal_activated(state, guid, unit_id)
   end
 
   # A clickable instance portal (InstancePortal type 1 or 3) the player used, with its activate

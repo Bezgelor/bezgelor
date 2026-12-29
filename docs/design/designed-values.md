@@ -15255,6 +15255,26 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `eldan_teleporters.json` (`conduit-beta:in`, `:out`, `conduit-gamma:in`, `:out`, rule designed),
   `test/bezgelor_world/zone/conduit_teleport_pads_test.exs`. Status: derived (the pods, the zone) / guess (which pod is
   whose).
+- **The pads of Farside join the domes, the Alpha Complex and the landings** (2026-12-28, issue 3952, report 4348 on
+  "Touchdown Site Bravo" 7946). Of the teleporter pads the client's map has there (prp_floor_pod_teleport_002) only
+  Bio-Dome 3's four moved a player, so no way led from Bio-Dome 4 up, nor from a ledge to the Alpha Complex, nor from
+  there to Walker's Landing or Virtue's Landing. Eight pairs, four on each side of the map: Bio-Dome 4 and Shady Ledge
+  (WorldLocation2 32445, 32443) or Sikabis Station (32441, 32439), and the Alpha Complex with Camp Woodview (41361,
+  41358), Shady Ledge (41359, 41360), Silvos Overlook (41366, 41363), Sikabis Station (41364, 41365), Walker's Landing
+  (44154, 41368) and Virtue's Landing (44179, 41367). QuestDirection 841 to 844, 2142, 2143, 2181 and 2182 name the
+  markers of the six Alpha Complex pairs as the ways between those zones. No direction names a pad of Bio-Dome 4 or the
+  ledge pads over them: these two pairs rest on the markers' places and numbers (guess). Six markers have no facing
+  (41363 to 41366, 44154, 44179); a player faces there as the pad's second marker does, off the pad. Recordings of the
+  live game show [Silvos Overlook to the Alpha Complex and on to Virtue's Landing and
+  back](https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3795s) with a mounted player,
+  [Camp Woodview](https://www.youtube.com/watch?v=ykaQE59X1Jg&t=66s) and
+  [Shady Ledge](https://www.youtube.com/watch?v=CUCrmEn8WC0&t=214s); none was found of Bio-Dome 4's two pairs, of the
+  pads between Sikabis Station and the Alpha Complex, or of Walker's Landing, the mirror of Virtue's. The pads ask for
+  no quest and no faction (our choice: nothing shows either). Six pads have a unit of their own (Creature2 40487 to
+  40490, 38575, 38577; 38577 is named for Sovereign's Landing and stands at Virtue's Landing), placed on the prop
+  (`designed_scenery.json`); three of them were sighted there. Where: `eldan_teleporters.json` (`farside-*`, rule
+  designed), `test/bezgelor_world/zone/farside_ways_test.exs`. Status: derived (the six Alpha Complex pairs, the pad
+  units) / guess (Bio-Dome 4's two pairs).
 - **The Nursery Tower (Blighthaven): its door opens, and its teleporter leads to Scorchwing's Landing and back**
   (2026-12-21, report 1377 on "Scorched Wings" 9229). The step "Use the teleporter in the Nursery Tower" (18150) has its
   marker, WorldLocation2 45553, on a teleporter pod of the client's map (prp_floor_pod_teleport_002, prop 5679191, with the
@@ -15808,9 +15828,19 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   marker, 7.8 m below it, at the same angle to the ship's heading). The Star-Comm Basin transports (70678, 70681)
   have no entry and stay refused. Where: `BezgelorWorld.TransportShips`, `Instances.portal/1`
   (`direction: :travel`).
+  **Farside's ships between a landing and the moon** (2026-12-28, issue 3952, report 4348). Four InstancePortal
+  units (Creature2 43985 and 29721 of the Exiles, 43850 and 29723 of the Dominion) stood nowhere: the import of the
+  sightings leaves that type out. They stand on their map markers (WorldLocation2 44177, 37627, 44178, 37633), where all
+  four were sighted, as the ships home stand: faction 219, level 1 (our choice). Their own activate spells (Spell4
+  43682, 43681, 43562, 43560) name the landings. For their own faction only, as the ships home (derived). A unit whose
+  own spell teleports, as these four and the ships home do, is not used as a portal as well when that spell was cast
+  (`portal_cast/3` of `Zone.Instance`): the player was out of its reach by then and got InstanceNotFound after a good trip. Where: `designed_scenery.json`,
+  `transport_ships.json`, `test/bezgelor_world/zone/farside_ways_test.exs`.
   **Full world change within world 51 (2026-12-06, guess, not client-tested).** Thayd and Whitevale are both
-  world 51, so Thayd's ship to Whitevale (67490) was the only ship moved by the in-world relocate (the player's
-  unit moved under a ServerLoadingScreen, no ServerChangeWorld); every other ship changes worlds. On the test
+  world 51, so Thayd's ship to Whitevale (67490) was moved by the in-world relocate (the player's
+  unit moved under a ServerLoadingScreen, no ServerChangeWorld); the ships to Northern Wastes, Arcterra and
+  Crimson Badlands change worlds. Farside's four ships between a landing and the moon (2026-12-28) stay in world 1421
+  and are moved in-world too. On the test
   server the client dropped 14 s (2026-12-05) and 5 s (2026-12-06) after that arrival, in 2 of 3 trips, while
   the ships to Northern Wastes, Arcterra and Crimson Badlands and back worked in the same session. The created
   units at the landing are all accepted by the client's parser (client oracle). The cause is not proven: the
@@ -19021,7 +19051,8 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   through a portal. A click on a type 1 or 3 portal, with its activate spell (the spell's
   Activate effect, or the client's interaction window answered yes) or without one, sends the
   connection `{:use_portal, unit}`, which runs the same path as 0x24 (`Instances.portal_interact/2`:
-  reach, level, dialog). Where: `Zone.PortalPads.activated/6`, `Zone.Instance` (`portal_activated/3`).
+  reach, level, dialog). A unit whose own activate spell teleports (`ObjectiveTeleports.teleport_spell?/1`) is the
+  exception when that spell was cast: the spell is the whole trip and no portal use is sent (2026-12-28). Where: `Zone.PortalPads.activated/6`, `Zone.Instance` (`portal_activated/3`).
   Status: fixed (bez-42c), tested in `portal_pads_test.exs`; not checked against the game client.
 - **Portal destinations come from the instance data's entrances
   (`creature_id`, `instance_portal_id`); a portal not in the data is refused
