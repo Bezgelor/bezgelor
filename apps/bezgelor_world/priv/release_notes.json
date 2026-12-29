@@ -440,6 +440,11 @@
         "group": "Items"
       },
       {
+        "text": "The Path Hoard-O-Tron 4000 in Thayd and Illium is temporarily closed. You can still sell, buy back, and repair items there.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
         "text": "Unsteady Miasma now lands on your target and hits the enemies around it instead of those around you, and the Artillerybot's Barrage stays where it was aimed instead of following a target that moves away.",
         "group": "Engineer",
         "credit": "Community contribution"

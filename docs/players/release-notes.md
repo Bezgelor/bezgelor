@@ -152,6 +152,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these. D
 
 - Armor and weapons now show their own model and default colors on your character, as in the preview. (Reported by players)
 - Opening the sell list of the commodity exchange with many items no longer disconnects you, and every item shows its price.
+- The Path Hoard-O-Tron 4000 in Thayd and Illium is temporarily closed. You can still sell, buy back, and repair items there. (Reported by players)
 
 **Engineer**
 
