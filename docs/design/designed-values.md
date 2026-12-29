@@ -4593,6 +4593,15 @@ Within each area the most gameplay-relevant entries come first.
   - *It stops* for a fight (and resumes from where the fight began), crowd control, an emote, a script, a use and a tag, and
     for 10 s (ours) when a player targets it, talks to it, uses it or casts at it. Spawn and respawn points do not change; one that comes
     back to life faces as captured.
+  - *A few walk a whole street.* Three people who walked about already walk the street of their village from end to end instead: a dweller in
+    Woodhaven (141 m), an agent in Bloodfire Village (60 m to one side of the square and 80 m to the other, now and then both in one go) and a settler in
+    Elderoot (146 m). `street_walks.json`, drawn by hand in `tools/idle_wander/streets.json` and found by `streets.py` there: at most
+    **150 m** in one go, over the client's floors as all walks, rather on what the map has painted as a road than beside it (a metre beside it counts as
+    **2.5**), and **0.6 m** clear of everybody who is placed there. They count as walkers as before, so there is none more in sight. They
+    stand 5 to 15 s at each end, walk at their model's speed, and stop for a player like all others. Such a walk starts with a player
+    within 100 m of either end of the street, wherever they stand (ours), so nobody is left at the end where no player is. One that was moved off its street goes straight back to the nearest point of
+    it (ours; the way back is not looked at, as after a fight). Without the file they walk their circle. Basis: ours (who, where,
+    all four numbers); derived (the way, and where the roads are). No recording shows such walks; not tried in a client.
   - *Without the file.* A missing or broken `idle_wander.json` is an error in the log when the server starts, and every
     creature stands. The file is read at the start only: a changed one counts after a restart.
   Where: `zone/creature_wander.ex`. Status: derived (which and where, the speeds), designed (the animal list, the list of those that stand though their look has a speed, the small animals and their flight, the half that walks by our choice, the posts, the pace, the 100 m and the

@@ -2786,6 +2786,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       cs
       |> due_walks(ctx, players, range, near, now)
       |> Enum.reduce({cs, CreatureWander.no_starts()}, fn {_at, guid}, {cs, starts} ->
+        cs = wake_on_street(cs, Map.fetch!(cs.creatures, guid), ctx, now)
         c = Map.fetch!(cs.creatures, guid)
         if ctx.seed?, do: :rand.seed(:exsss, {guid, now, 11})
 
@@ -2821,6 +2822,21 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp wander(cs, _ctx, _now), do: cs
+
+  # Who walks a street can be due for a player near its other end while it is too far from everybody to be awake
+  # (`CreatureActivity`). Its walk there, or an emote, has not been ended then, and it would stand there until somebody comes: it
+  # has the idle tick it missed.
+  defp wake_on_street(cs, %{wander: %{street: true}, ai: %{state: state}, entity: %{position: position}} = c, ctx, now)
+       when state in [:idle, :wandering] do
+    if CreatureActivity.awake?(ctx.cells, position, ctx.range) do
+      cs
+    else
+      if ctx.seed?, do: Process.put(:ai_clock, now)
+      idle_tick(cs, c, now, ctx)
+    end
+  end
+
+  defp wake_on_street(cs, _c, _ctx, _now), do: cs
 
   defp due_walks(cs, %{every: nil}, _players, _range, near, now),
     do: CreatureWander.due(cs.wanderers, near, now)

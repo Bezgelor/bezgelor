@@ -4,6 +4,18 @@
 and water and writes `apps/bezgelor_data/priv/data/idle_wander.json`; `stands.json` lists those that stay, each with its reason.
 How to run it is at the top of `generate.py`; what is chosen and why is in `docs/design/designed-values.md`.
 
+## Whole streets
+
+A few people walk a whole street instead of their circle. `streets.json` says who and by which rough points; a person draws those.
+`streets.py` looks for the way, rather on the road than beside it, and writes `apps/bezgelor_data/priv/data/street_walks.json`. To add one: pick
+somebody who walks about already (a row of `idle_wander.json`; nobody who sells, gives quests or guards), draw one or two ends within 150 m, run
+`streets.py --only CREATURE`, then `--check`. Its tests are in `test_streets.py`.
+
+**Where the roads are.** A cell of an area file (32 m) names up to four layers of ground paint, the field with flag `0x2` (rows of `WorldLayer`, whose
+`Description` says what it looks like: a road is a layer with road, path, cobble, street, pave or trail in it). The field with flag `0x20000` (2312
+bytes) is a picture of how much of each layer lies where: DXT1, 68 by 68 dots of half a metre with a border of two. Red, green and blue are the first three layers,
+and what they leave is the fourth. Found by comparing the borders of neighboring cells in three worlds: only read so does the paint go on from one to the next.
+
 ## The sea
 
 Lakes and rivers are in the map files as surfaces (the `WAtG` chunks of an area file). **The sea is not.** The client has it in its code:
