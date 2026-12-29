@@ -25121,7 +25121,8 @@ rules**; everything below is ours.
   `Rewards.DailyLogin.claim/1`.
   Status: designed on client evidence; retail behaviour not confirmed by a capture.
 - **A Multi-Claim account item (AccountItem flags bit 1) stays in the account inventory when a
-  character takes it, with no limit on uses, and is never bound to one character.** Basis: client
+  character takes it, with no limit on uses, and is never bound to one character; the copy a character
+  takes is bound to that character, and does not stack with free ones.** Basis: client
   texts 615280 ("unlimited number of uses for your account ... bind a Multi-Claim item to all of your
   characters") and 758584 (the copy in the account inventory "can be used by your alternate
   characters"). What refuses a second one is the item's own prerequisite: 246 (not held) and the

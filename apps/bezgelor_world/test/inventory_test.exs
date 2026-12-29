@@ -236,6 +236,32 @@ defmodule BezgelorWorld.InventoryTest do
                ])
     end
 
+    test "a bound stack and a free one of the same item swap, and never merge" do
+      bound = %{stored(10, @stackable, :bag, 0, 5) | bound: true}
+      model = tester([bound, stored(11, @stackable, :bag, 1, 7)])
+      assert {:ok, model} = move(model, {1, 0}, {1, 1})
+      assert [%ServerItemSwap{}] = model.packets
+      assert %{id: 11, quantity: 7} = Inventory.get_item(model, 1, 0)
+      assert %{id: 10, quantity: 5} = Inventory.get_item(model, 1, 1)
+
+      # Two bound ones merge as two free ones do.
+      model = tester([bound, %{stored(11, @stackable, :bag, 1, 7) | bound: true}])
+      assert {:ok, model} = move(model, {1, 0}, {1, 1})
+      assert %{id: 11, quantity: 12} = Inventory.get_item(model, 1, 1)
+    end
+
+    test "a new item tops up the stacks of its own kind, bound or free" do
+      model = tester([%{stored(10, @stackable, :bag, 0, 5) | bound: true}, stored(11, @stackable, :bag, 1, 7)])
+
+      assert {:ok, free} = Inventory.create(model, @stackable, 2, :loot)
+      assert %{quantity: 5} = Inventory.get_item(free, 1, 0)
+      assert %{quantity: 9} = Inventory.get_item(free, 1, 1)
+
+      assert {:ok, bound} = Inventory.create(model, @stackable, 2, :account_item, attrs: %{bound: true})
+      assert %{quantity: 7} = Inventory.get_item(bound, 1, 0)
+      assert %{quantity: 7} = Inventory.get_item(bound, 1, 1)
+    end
+
     test "a full inventory still allows swaps" do
       full = for i <- 0..15, do: stored(100 + i, @other_chest, :bag, i)
       assert {:ok, model} = move(tester(full), {1, 0}, {0, 0})

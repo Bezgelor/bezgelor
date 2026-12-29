@@ -38,9 +38,10 @@ defmodule BezgelorWorld.Account.Items do
 
   A **Multi-Claim** item (`multi_claim?/1`, AccountItem flags bit 1) "has an
   unlimited number of uses for your account! This means you can bind a
-  Multi-Claim item to all of your characters" (client text 615280). Three things
+  Multi-Claim item to all of your characters" (client text 615280). Four things
   differ for it:
 
+    * the copy in the bags is bound to the character who claimed it;
     * the row stays, and no removal is sent;
     * it is never one character's: a binding on the row (a store purchase that
       named a character) is neither checked nor sent;
@@ -578,10 +579,12 @@ defmodule BezgelorWorld.Account.Items do
 
   defp bag_plan(%{character_id: nil}, _entry), do: {:error, :generic_fail}
 
-  defp bag_plan(ctx, %{item2Id: item_id}) do
+  # A claimed copy of a Multi-Claim item is its character's own: bound.
+  defp bag_plan(ctx, %{item2Id: item_id} = entry) do
     model = Inventory.load(ctx.character_id)
+    opts = if multi_claim?(entry), do: [attrs: %{bound: true}], else: []
 
-    case Inventory.create(model, item_id, 1, :account_item) do
+    case Inventory.create(model, item_id, 1, :account_item, opts) do
       {:ok, model} -> {:ok, model}
       {:error, :item_inventory_full} -> {:error, :item_inventory_full}
       {:error, _} -> {:error, :generic_fail}

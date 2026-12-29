@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
   alias BezgelorWorld.Account.{Items, Unlocks}
   alias BezgelorWorld.Handler.AccountHandler
   alias BezgelorWorld.Inventory
+  alias BezgelorWorld.Trade.Rules
 
   alias BezgelorProtocol.PacketWriter
 
@@ -268,6 +269,33 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
     assert ids(account) == [stored.id]
   end
 
+  test "the copy a character takes is bound to it, and stacks with bound ones alone", %{
+    account: account,
+    ctx: ctx
+  } do
+    row =
+      find!(
+        "Multi-Claim item that stacks and can be passed on",
+        &(multi?(&1) and plain_item?(&1) and in_items?(&1) and Rules.tradable(%{item_id: &1.item2Id}) == :ok and
+            Inventory.item_info(&1.item2Id).stackable? and conditions(&1.prerequisiteId) == [])
+      )
+
+    # A free one, as somebody passed it on or it was looted.
+    {:ok, model} = Inventory.create(Inventory.load(ctx.character_id), row.item2Id, 1, :loot)
+    {:ok, _} = Inventory.commit(model)
+
+    {:ok, stored} = AccountItems.add(account.id, row.id)
+    for _ <- 1..2, do: Items.take(ctx, stored.id)
+
+    held = ctx.character_id |> Inventory.load() |> Inventory.items() |> Enum.filter(&(&1.item_id == row.item2Id))
+    assert held |> Enum.map(&{&1.stored.bound, &1.quantity}) |> Enum.sort() == [{false, 1}, {true, 2}]
+
+    for item <- held do
+      expected = if item.stored.bound, do: {:error, :soulbound}, else: :ok
+      assert Rules.tradable(%{item_id: item.item_id, bound: item.stored.bound}) == expected
+    end
+  end
+
   test "the second click of a double click is answered AlreadyClaimed", %{
     account: account,
     ctx: ctx
@@ -328,6 +356,7 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
 
     ctx |> state() |> click(stored.id) |> click(stored.id)
     assert held(ctx, row) == 1
+    assert [false] = for(i <- Inventory.items(Inventory.load(ctx.character_id)), i.item_id == row.item2Id, do: i.stored.bound)
     assert ids(account) == []
 
     {:ok, stored} = AccountItems.add(account.id, row.id)

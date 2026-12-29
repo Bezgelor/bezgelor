@@ -373,7 +373,15 @@ defmodule BezgelorWorld.Inventory do
 
   defp slots_needed(item, _location, _incoming), do: item.info.max_stack
 
-  defp stack_merge?(item, dst), do: dst.info.stackable? and item.item_id == dst.item_id
+  @doc """
+  May `item` be put on the stack `dst`? A bound stack and a free one stay apart: put together, all of
+  it would be one or the other.
+  """
+  @spec stack_merge?(map(), map()) :: boolean()
+  def stack_merge?(item, dst),
+    do: dst.info.stackable? and item.item_id == dst.item_id and bound?(item) == bound?(dst)
+
+  defp bound?(item), do: match?(%{stored: %{bound: true}}, item)
 
   # -- NexusForever Inventory.ItemMove ------------------------------------------
 
@@ -710,7 +718,8 @@ defmodule BezgelorWorld.Inventory do
   `location:` (an InventoryLocation, the Inventory by default) puts the item
   elsewhere, e.g. the PlayerBank for a grant by an admin. `attrs:` (a map of
   stored item state: `circuit`, `runes`, ...) goes with each new stack, for
-  crafted gear.
+  crafted gear. With `bound: true` as its only state the item tops up the stacks that
+  are bound, and without any state those that are not.
   """
   @spec create(t(), non_neg_integer(), pos_integer(), atom(), keyword()) ::
           {:ok, t()} | {:error, atom()}
@@ -720,12 +729,14 @@ defmodule BezgelorWorld.Inventory do
     info = item_info(item_id)
     max = if info.stackable?, do: info.max_stack, else: 1
 
+    bound? = Map.get(attrs, :bound, false)
+
     partial =
-      if info.stackable? and attrs == %{} do
+      if info.stackable? and Map.delete(attrs, :bound) == %{} do
         model.bags[location].items
         |> Enum.sort_by(fn {index, _} -> index end)
         |> Enum.map(fn {_, item} -> item end)
-        |> Enum.filter(&(&1.item_id == item_id and &1.quantity < max))
+        |> Enum.filter(&(&1.item_id == item_id and &1.quantity < max and bound?(&1) == bound?))
       else
         []
       end
