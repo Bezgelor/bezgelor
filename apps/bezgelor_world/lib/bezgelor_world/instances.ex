@@ -394,6 +394,17 @@ defmodule BezgelorWorld.Instances do
     {Map.merge(location, %{instance_id: @open_world, instance: nil, clear_return: true}), %{}}
   end
 
+  @doc """
+  Does the player of this session wait for a match (`Matching.Manager.waiting?/1`)? Yes when the queue does not answer:
+  the one who asks would log them out for doing nothing (`BezgelorProtocol.Inactivity`).
+  """
+  def waiting_for_match?(session) do
+    case session[:character_id] || get_in(session, [:character, Access.key(:id)]) do
+      nil -> false
+      cid -> BezgelorWorld.Matching.Manager.waiting?(cid) != false
+    end
+  end
+
   @doc "Forget the instance return once a login at the return point has succeeded."
   def login_admitted(%{spawn_location: %{clear_return: true}, character_id: id}) do
     safe_db(fn -> BezgelorDb.Instances.clear_return(id) end)

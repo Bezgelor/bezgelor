@@ -262,6 +262,18 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
       assert length(bag_item_ids(ctx.character_id)) == 3
     end
 
+    test "many days claimed at once: a reward that comes again joins its new stack", %{ctx: ctx} do
+      DailyLogins.set(ctx.account_id, %{total_days: 60, claimed_through: 0, last_login_on: Date.utc_today()})
+
+      {packets, _} = DailyLogin.claim(ctx)
+      for %module{} = packet <- packets, do: {:ok, _} = module.write(packet, BezgelorProtocol.PacketWriter.new())
+
+      told = for %World.ServerItemAdd{} = p <- packets, do: {p.guid, p.item_id, p.stack_count}
+      stored = for row <- StoredInventory.get_items(ctx.character_id, :bag), do: {row.id, row.item_id, row.quantity}
+      assert Enum.sort(told) == Enum.sort(stored)
+      assert Enum.any?(told, fn {_guid, _item, count} -> count > 1 end)
+    end
+
     test "a multi-redeem milestone stays in the account inventory for any character to take", %{ctx: ctx} do
       DailyLogins.set(ctx.account_id, %{total_days: 10, claimed_through: 9, last_login_on: Date.utc_today()})
 

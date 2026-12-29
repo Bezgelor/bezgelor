@@ -53,6 +53,13 @@ defmodule BezgelorWorld.SupplySatchel do
     end
   end
 
+  @doc """
+  The satchel as its rows are, for a transaction that drained the character's writer (`:satchel`) before it locked the
+  character. It does not wait for the writer again: what was queued since then may need that lock.
+  """
+  @spec stored(integer()) :: t()
+  def stored(character_id), do: Db.stored_satchel(character_id)
+
   @doc "The 512 slot counts ServerPlayerCreate carries (index = material id)."
   @spec slots(t()) :: [non_neg_integer()]
   def slots(satchel), do: for(i <- 0..(@slots - 1), do: Map.get(satchel, i, 0))

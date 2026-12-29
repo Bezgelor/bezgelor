@@ -1,5 +1,5 @@
 {
- "_comment": "Designed moves of captured units (docs/design/designed-values.md, 'Designed spawns'): a captured unit the player cannot reach where the capture put it is moved to where the player can use it. Each entry names the captured spawn (creature and position, matched within 5 cm), where it goes, and the basis. An entry with `one_unit` says something of that unit alone: it is put on the floor under it, or it is a second capture of another and goes. It and the others of its creature walk about by the rules of tools/idle_wander as before; without the mark all of a creature that is named here stand. Hand-written, not generated.",
+ "_comment": "Designed moves of captured units (docs/design/designed-values.md, 'Designed spawns'): a captured unit the player cannot reach where the capture put it is moved to where the player can use it. Each entry names the captured spawn (creature and position, matched within 5 cm), where it goes (or the way it faces, or the pose it stands in), and the basis. An entry with `one_unit` says something of that unit alone: it is put on the floor under it, or it is a second capture of another and goes. It and the others of its creature walk about by the rules of tools/idle_wander as before; without the mark all of a creature that is named here stand. Hand-written, not generated.",
  "moves": [
   {
    "world_id": 870,
@@ -1114,6 +1114,102 @@
    "label": "Grimvault - T4 - Eldan Protector",
    "basis": "designed: the capture has this unit 2.2 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
    "one_unit": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25264,
+   "from": [
+    -2676.64,
+    -880.6394,
+    -1785.201
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25265,
+   "from": [
+    -2686.125,
+    -880.6746,
+    -1751.487
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25265,
+   "from": [
+    -2650.552,
+    -880.4846,
+    -1749.831
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25265,
+   "from": [
+    -2688.037,
+    -880.579,
+    -1774.113
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25266,
+   "from": [
+    -2661.194,
+    -880.3191,
+    -1780.654
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25267,
+   "from": [
+    -2662.846,
+    -880.4644,
+    -1758.086
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25267,
+   "from": [
+    -2681.403,
+    -880.4644,
+    -1745.324
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25267,
+   "from": [
+    -2661.597,
+    -880.5383,
+    -1750.614
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
   }
  ]
 }

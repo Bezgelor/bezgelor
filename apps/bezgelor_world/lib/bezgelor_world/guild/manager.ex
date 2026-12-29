@@ -332,14 +332,15 @@ defmodule BezgelorWorld.Guild.Manager do
         last_online: nil
       }
 
-      Logger.metadata(character_id: cid, character: character.name)
-
       state =
-        state
-        |> put_core(&Core.put_chars(&1, %{cid => facts}))
-        |> monitor(cid, connection)
+        BezgelorWorld.LogPlayer.during([character_id: cid, character: character.name], fn ->
+          state
+          |> put_core(&Core.put_chars(&1, %{cid => facts}))
+          |> monitor(cid, connection)
+          |> run(cid, &Core.login(&1, cid, &2))
+        end)
 
-      {:noreply, run(state, cid, &Core.login(&1, cid, &2))}
+      {:noreply, state}
     end
   end
 

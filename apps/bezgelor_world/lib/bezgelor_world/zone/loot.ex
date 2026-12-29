@@ -1271,19 +1271,28 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp open_trade_windows(_state, _entry, _recipient, _packets, _conn), do: :ok
 
-  # Put what fits of a material in the satchel: `{left_for_bags, packets}`.
+  # Put what fits of a material in the satchel: `{left_for_bags, packets}`. Under the lock of a vendor's exchange
+  # (`Inventory.with_write_lock/2`), which takes from the satchel too: the amount saved here is an absolute one.
   defp to_satchel(cid, item_id, count, source) do
     alias BezgelorWorld.SupplySatchel
 
     # Not a material: no satchel to read.
-    satchel = if SupplySatchel.material_id(item_id), do: SupplySatchel.load(cid), else: %{}
+    stored =
+      if SupplySatchel.material_id(item_id) do
+        BezgelorWorld.Inventory.with_write_lock(cid, fn ->
+          satchel = SupplySatchel.load(cid)
+          {satchel2, added, rest} = SupplySatchel.add(satchel, item_id, count)
+          {added, rest, SupplySatchel.save(cid, satchel, satchel2, write_behind: true)}
+        end)
+      else
+        {0, count, []}
+      end
 
-    case SupplySatchel.add(satchel, item_id, count) do
-      {_, 0, _} ->
+    case stored do
+      {0, _, _} ->
         {count, []}
 
-      {satchel2, added, rest} ->
-        packets = SupplySatchel.save(cid, satchel, satchel2, write_behind: true)
+      {added, rest, packets} ->
         BezgelorWorld.EconomyEvents.items(cid, [{item_id, added}], if(source == :harvest, do: :harvest, else: :loot))
         {rest, packets}
     end

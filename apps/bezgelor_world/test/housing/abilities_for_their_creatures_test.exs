@@ -1,0 +1,65 @@
+defmodule BezgelorWorld.Housing.AbilitiesForTheirCreaturesTest do
+  @moduledoc """
+  The abilities of the Eldan Test Lab and of the Anti-Air Defense Tower take a share of their target's health, a row per
+  kind of target (`Spell4Effects`, damage by the target's maximum health with an IsCreature target prerequisite). Each row
+  counts for its own creature alone: the shares below are the client's, and nobody else loses anything.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorWorld.CombatCase
+
+  @at {1000.0, 10.0, 1000.0}
+  @health 100_000
+
+  # {ability, creature, the shares of its rows together}
+  @shares [
+    # Blink Strike, Dash Damage and Wave of Light: the Standard (47278, 54259) and the Micro Eldan Holoturret (47279, 54260).
+    {45_831, 47_278, 0.30},
+    {45_831, 54_259, 0.30},
+    {45_831, 47_279, 0.40},
+    {45_872, 47_278, 0.35},
+    {45_872, 47_279, 0.55},
+    {45_857, 47_279, 0.55},
+    {45_857, 54_260, 0.55},
+    # The Sidewinder Missile: 40% of the Ivory Glider it is aimed at and 20% of those in its blast, 10% and 5% of a Cerulean.
+    {47_725, 49_701, 0.60},
+    {47_725, 49_702, 0.15}
+  ]
+
+  defp in_front(creature_id) do
+    {world_id, 1} = zone = start_zone()
+    guid = enter(zone, connection(), position: @at, character: [level: 50])
+
+    target =
+      CombatCase.spawn_creature(world_id, CombatCase.ahead(@at, 0.0, 2.0),
+        creature_id: creature_id,
+        health: @health,
+        level: 50
+      )
+
+    collect_packets(200)
+    {zone, guid, target}
+  end
+
+  defp lost(zone, target), do: @health - CombatCase.creature(zone, target).entity.health
+
+  for {spell, creature, share} <- @shares do
+    test "#{spell} takes #{round(share * 100)}% of creature #{creature}" do
+      {zone, guid, target} = in_front(unquote(creature))
+      CombatCase.cast(zone, guid, {:spell4, unquote(spell)}, target)
+      assert eventually(fn -> lost(zone, target) > 0 end, 5_000)
+      # (every row of the cast lands)
+      Process.sleep(500)
+      assert_in_delta lost(zone, target) / @health, unquote(share), 0.02
+    end
+  end
+
+  for spell <- [45_831, 45_872, 45_857, 47_725] do
+    test "#{spell} takes nothing from another creature" do
+      {zone, guid, target} = in_front(11_441)
+      CombatCase.cast(zone, guid, {:spell4, unquote(spell)}, target)
+      Process.sleep(2_000)
+      assert lost(zone, target) == 0
+    end
+  end
+end

@@ -514,7 +514,7 @@ defmodule BezgelorProtocol.CreatureView do
   defp spline_movement(%{ai: ai, entity: entity} = creature_state) do
     case BezgelorCore.AI.spline_progress(ai, now()) do
       {_elapsed, t} ->
-        mode = ServerEntityCreate.movement_mode(creature_state)
+        mode = ServerEntityCreate.route_mode(creature_state)
         commands = CreatureMovement.spline_commands(ai.patrol_spline, t, mode)
         {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
 
@@ -635,11 +635,12 @@ defmodule BezgelorProtocol.CreatureView do
 
       # Only send if we have a valid path
       if length(adjusted_path) >= 2 do
-        # Same commands as CreatureManager.broadcast_creature_movement
+        # Same commands as CreatureManager.broadcast_creature_movement, and the mode the others were told as it set out: that
+        # of the way's first point, not of where it is by now.
         mode =
           if ai.state == :wandering,
-            do: ServerEntityCreate.walk_mode(creature_state),
-            else: ServerEntityCreate.movement_mode(creature_state)
+            do: ServerEntityCreate.idle_mode(creature_state, hd(path)),
+            else: ServerEntityCreate.route_mode(creature_state)
 
         data =
           CreatureMovement.encode(

@@ -18165,6 +18165,32 @@
    "role": "scenery",
    "basis": "A hologram of Supreme Overlord RIX of 'Artificial Mastermind' (7212, Malgrave, the Wreck of the Novus; GitHub #3586). No capture has it. Creature2 34774 ('Supreme Overlord Rix'). It stands in sector 4 in three recordings from 2015 (https://www.youtube.com/watch?v=PsMPumgQ570&t=658, https://www.youtube.com/watch?v=GaL-XsH934c&t=384, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=858). The place is worked out from the second picture by its camera, solved from five props of known place, within about 1 m, checked against the same view in the client, on the floor of the client's geometry; it faces sector 5.",
    "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 55025,
+   "entity_type": 10,
+   "position": [
+    -873.55,
+    -841.786,
+    -618.072
+   ],
+   "rotation": [
+    0.543524,
+    0.0,
+    0.0
+   ],
+   "area_id": 1552,
+   "display_info": 25454,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 9312,
+   "role": "activate",
+   "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
+   "provenance": "derived"
   }
  ]
 }

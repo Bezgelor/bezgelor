@@ -284,10 +284,10 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   defp use_pad(state, guid, info, pad, cast) do
     case info do
       %{connection: connection} when is_pid(connection) ->
-        Logger.metadata(teleporter: pad.id)
-
         Logger.info(
-          "[Teleporter] #{player_name(info, guid)} steps onto #{pad.id} (#{pad.name}) in world #{state.zone_id}"
+          "[Teleporter] #{player_name(info, guid)} steps onto #{pad.id} (#{pad.name}) in world #{state.zone_id}",
+          teleporter: pad.id,
+          character_id: Map.get(info.character || %{}, :id)
         )
 
         :telemetry.execute(

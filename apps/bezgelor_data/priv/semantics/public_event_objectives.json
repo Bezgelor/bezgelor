@@ -2767,6 +2767,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex",
+     "match": "@blitz 4933",
+     "ids": [
+      4933
+     ],
+     "issue": "#224",
+     "reason": "A dungeon or expedition script names objective 4933 (type 5, Challenge) of event 667 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex",
      "match": "@cleanup 4934",
      "ids": [
       4934

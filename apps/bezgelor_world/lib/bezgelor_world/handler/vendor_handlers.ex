@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ClientVendorPurchase
   alias BezgelorWorld.Handler.InventoryHandler
-  alias BezgelorWorld.Vendor
+  alias BezgelorWorld.{SupplySatchel, Vendor}
 
   require Logger
 
@@ -31,7 +31,10 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
     InventoryHandler.run_vendor(
       state,
       "ClientVendorPurchase",
-      fn model, money -> Vendor.purchase(model, money, p.vendor_index, p.vendor_item_qty) end,
+      fn model, money ->
+        satchel = fn -> SupplySatchel.stored(model.character_id) end
+        Vendor.purchase(model, money, p.vendor_index, p.vendor_item_qty, satchel)
+      end,
       Vendor.expire_buyback(),
       purchase_notice(state.session_data, p.vendor_index)
     )

@@ -77,10 +77,11 @@ where the quest says they are, from the client's own tables:
     (SIGHTED_QUEST_PROPS: the Primal Storm Emitters of 6576), provenance reference;
   * units of an activation or kill objective the captures have too few of, where the archive saw them
     (jabbithole_quest_places.json, tools/ground_truth/quest_places.py: the jars of A Farmer's Secret 6198, the units
-    of 38 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
+    of 39 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
     needs for a unit that walks. The marker and the top-up below then add only what is still missing;
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
+  * a unit of a path mission whose places an archived page of Jabbithole shows (SIGHTED_UNITS), provenance reference;
   * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
     with no marker first takes its QuestDirection's location, and no unit is guessed beside a
     giver when its quest has a place of its own in another world, when the giver stands outside
@@ -338,12 +339,6 @@ POINTED_DOWN = {54696: 15.0}
 # until it is hit, unless the correction ends with {'stand_in': False}: that is for a place which is the enemy's own ground.
 # A correction that matches a different number of placed units stops the run. Captured units are moved in
 # designed_spawn_moves.json instead.
-# "I Shall Call Her..." (7668), objective 14229 "Acquire a suitable barrel at the Radiant Beta Down" (the Big Bored
-# Barrel 38720, no capture): the rule stood the barrel on the centre of the marker (WorldLocation2 49372, radius 70 m),
-# 4.9 m from a captured Cinderskin Slitherer (37963) and 3.4 m from a task node, and a creature at the barrel stood
-# inside it (#2082). Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of
-# the centre: it stands at the nearest, beside a captured Ship Debris (37981, 5.6 m), 0.5 m under the stored height.
-BARREL_SEEN = "where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)"
 FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
 CAGE_SEEN = ("where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the "
              "Snowshadow cave compound (#2597)")
@@ -370,6 +365,28 @@ BOTS_SEEN = ("where Jabbithole's users saw it outside Exo-Lab 14 (https://datacu
 WALKWAY = ('on the walkway its marker is on, between the Lugwrench Security 41512: the walkway is 4 m wide, and '
            'the ring put it 9.8 m over the ground beside it')
 SNOWSHADOW_SEEN = "where Jabbithole's users saw it, at (%d, %d, %d) (Jabbithole creature %d): "
+# Units of a path mission that no rule finds and the captures lack, at the places an archived page of Jabbithole shows for
+# them: (world, creature) -> (places, why, page). A page gives x and z in whole metres and no height; each height here is
+# the nearest captured unit's, 2 to 7 m away, or the client's ground where that is under the floor.
+# "Hunt for Gallow's Lost Relic" (713, Algoroc), clue 15: its row names no unit; the page of the Slush Crate names the hunt.
+# Of the page's 13 places six are the captured crates of the same name (37507, "Crowe Crate - Raw Scan", each within 1 m).
+# One of the other seven, (4150, -4751), lies outside the clue's circle (WorldLocation2 16225, radius 116 m); the one at
+# (4065, -4556) is inside a rock of the map, so its crate stands beside the rock, 2.2 m away.
+SIGHTED_UNITS = {
+    (51, 22310): ([(4055.0, -987.107, -4578.0), (4063.0, -978.44, -4634.0), (4067.0, -988.94, -4555.0),
+                   (4082.0, -999.049, -4503.0), (4083.0, -968.587, -4688.0), (4165.0, -983.899, -4607.0)],
+                  "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height "
+                  "is the nearest captured unit's or the ground's",
+                  'https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17'),
+}
+# Units of an Explorer hunt that no capture and no archived page has: (creature, {WorldLocation2 row of the clue's circle:
+# the spot}, why). The client gives the circle to search, not the spot in it: that the unit stands in the middle is a
+# guess. `None` is the middle itself; where that hangs in the air or is under the floor, the spot is the nearest one that
+# `tools/placement_check` finds free.
+CLUE_UNITS = [
+    # "Delaying DRED Disaster!" (3209, Illium; GitHub #3873), clue 516 "a surprise for Malvolio".
+    (61375, {42371: (-3280.84, -896.25, -1147.75)}, 'clue 516 of path mission 3209'),
+]
 CORRECTED_PLACES = {
     # Units that stood in the air in the client's own map. The heights are the floor under them there
     # (tools/placement_check), each checked to be free to stand on.
@@ -575,7 +592,6 @@ CORRECTED_PLACES = {
     # 2016, 38:07 and 38:58) he lies where he lay.
     (22, 30248, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
     (22, 30561, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
-    (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
     # "The Calmwater Ritual" (5853), objective 8895: the rule stood the three Lightning-Chanters (34846) all round the circle.
     # A recording of the retail quest (F2_qgcXwiBA, 2018) shows exactly three, side by side,
     # with the gong players opposite; Jabbithole's users and Datacube have them at (2724, 1177), (2714, 1184) and (2734, 1183)
@@ -900,7 +916,9 @@ PLACED_ELSEWHERE_AT = {
 
 # Elyona the Mad (9017): dead at 2:08 and back at 3:21 of a recording that shows her alive at 0:31
 # (https://www.youtube.com/watch?v=4hUPQHcs774), so 73 to 170 s after her death. Two minutes is a guess in between.
-KILL_RESPAWN_MS = {52295: 120_000}
+# The Dreadwatcher (55019, the last boss of the public event "Siege of the Lightspire", for a group of 20 or more; GitHub #4169):
+# the server does not run the event, and he stands for the Soldier mission that asks for him (3249). An hour is our choice.
+KILL_RESPAWN_MS = {52295: 120_000, 55019: 3_600_000}
 
 # People to speak with who come back when they are killed (NPCs do not otherwise): the six who may lead the band of "Fallen
 # Stars" (9618, 9621), and the camps of the ooze quests (7964, 8044), where Furlo Gre and Vessa take the quest in,
@@ -4271,6 +4289,20 @@ def main():
 
     place_challenge_units()
 
+    # (after the challenges' units: a page's places, one spawn each)
+    for (world, cid), (places, why, page) in sorted(SIGHTED_UNITS.items()):
+        for pos in places:
+            place(world, cid, pos, 0, 0, 'activate', '%s (%s)' % (why, page), RESPAWN_MS, repeat=True,
+                  provenance='reference')
+
+    for cid, marks, why in CLUE_UNITS:
+        for mark, spot in marks.items():
+            m = wl[mark]
+            if not place(m['worldId'], cid, spot or (m['position0'], m['position1'], m['position2']), m['worldZoneId'], 0,
+                         'activate', 'the middle of the circle of %s (WorldLocation2 %d)' % (why, mark), RESPAWN_MS, repeat=True,
+                         provenance='guess'):
+                sys.exit('CLUE_UNITS: creature %d at WorldLocation2 %d stands on another unit' % (cid, mark))
+
     # A receiver that only receives, placed at a hand-in where another receiver of the same
     # quest stands (one a later rule placed as the quest's giver): two copies of one NPC side
     # by side, either of which takes the hand-in. Scout Furlo 10278 gives and receives 3297
@@ -4335,6 +4367,7 @@ def main():
             stand_in = next((x['stand_in'] for x in extra if isinstance(x, dict) and 'stand_in' in x), None)
             turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
+            prop = prop or ACTIVE_PROPS.get(key[:3])
             targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
                     and (len(key) == 3 or math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0)]
@@ -4360,11 +4393,8 @@ def main():
                     e['stand_in'] = stand_in
                 if rotation:
                     e.update(rotation=[round(v, 6) for v in rotation], faced=True)
-                if (world, cid, qid) in ACTIVE_PROPS:
-                    e['active_prop_id'] = ACTIVE_PROPS[world, cid, qid]
                 # (A correction may say so itself, as {'keep_height': True}.)
-                if any(isinstance(x, dict) and x.get('keep_height') for x in extra) or (world, cid, qid) in KEEP_HEIGHT \
-                        or (world, cid, qid) in ACTIVE_PROPS:
+                if any(isinstance(x, dict) and x.get('keep_height') for x in extra) or (world, cid, qid) in KEEP_HEIGHT or prop:
                     e['keep_height'] = True
                 e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
                 # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the

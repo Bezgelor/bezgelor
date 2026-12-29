@@ -105,7 +105,12 @@ defmodule BezgelorWorld.Handler.NpcHandler do
         send(connection_pid, {:send_packet, %ServerDialogStart{dialog_unit_id: packet.unit_id}})
 
       packet.type == ClientEntityInteract.vendor() ->
-        handle_vendor(connection_pid, packet.unit_id, player_zone(session_data))
+        handle_vendor(
+          connection_pid,
+          packet.unit_id,
+          player_zone(session_data),
+          session_data[:character_id]
+        )
 
       packet.type == ClientEntityInteract.mail() ->
         # The client opens the mailbox window itself; send any mail it hasn't had.
@@ -215,17 +220,23 @@ defmodule BezgelorWorld.Handler.NpcHandler do
   Open a vendor (NexusForever `ClientEntityInteractionHandler.HandleVendor`):
   ServerVendorItemsUpdated from the creature's NexusForever vendor data, see
   `BezgelorWorld.Vendor`, then ServerBuybackItems (`BezgelorWorld.Vendor.buyback_list/1`).
-  `zone` is the player's zone instance, where the unit is looked for first.
+  `zone` is the player's zone instance, where the unit is looked for first; `character_id` the buyer, whose
+  unmet requirements the window names.
   """
-  @spec handle_vendor(pid(), non_neg_integer(), {non_neg_integer(), non_neg_integer()} | nil) :: :ok
-  def handle_vendor(connection_pid, npc_guid, zone \\ nil) do
+  @spec handle_vendor(
+          pid(),
+          non_neg_integer(),
+          {non_neg_integer(), non_neg_integer()} | nil,
+          integer() | nil
+        ) :: :ok
+  def handle_vendor(connection_pid, npc_guid, zone \\ nil, character_id \\ nil) do
     creature_id =
       case vendor_unit(npc_guid, zone) do
         %{entity: %{creature_id: id}} when is_integer(id) -> id
         _ -> nil
       end
 
-    case creature_id && BezgelorWorld.Vendor.open(creature_id, npc_guid) do
+    case creature_id && BezgelorWorld.Vendor.open(creature_id, npc_guid, character_id) do
       {:ok, packet} ->
         # As retail: the shop, then the whole buyback list, which the client takes as its own.
         send(connection_pid, {:send_packet, packet})

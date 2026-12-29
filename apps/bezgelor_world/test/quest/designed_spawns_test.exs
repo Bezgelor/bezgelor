@@ -223,7 +223,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   test "designed units keep a metre from other units except for intended scenery pairs" do
     # Check different creature IDs as well as duplicates. The Poxbrew prisoners are
     # deliberately inside their captured cage props, which remain separate cure targets;
-    # Exo-Lab 14's XAS Scientists stand inside their designed Eldan Cages.
+    # Exo-Lab 14's XAS Scientists stand inside their designed Eldan Cages, the Exile Prisoners of Snowshadow in theirs.
     offenders =
       for zone <- Store.get_all_spawn_zones(),
           world = zone.world_id,
@@ -232,6 +232,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           Map.get(a, :designed, false) or Map.get(b, :designed, false),
           not poxbrew_cage_pair?(world, a, b),
           not exo_lab_cage_pair?(world, a, b),
+          not snowshadow_cage_pair?(world, a, b),
           not exo_lab_hologram_pair?(world, a, b),
           not blackheart_hut_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
@@ -277,6 +278,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
        do: exo_lab_cage_pair?(51, cage, scientist)
 
   defp exo_lab_cage_pair?(_world, _a, _b), do: false
+
+  # Freedom at Snowshadow (5315): an Exile Prisoner in each Snowshadow Energy Cage.
+  defp snowshadow_cage_pair?(world, a, b), do: world == 51 and Enum.sort([a.creature_id, b.creature_id]) == [20_426, 20_427]
 
   # Exo-Lab 14's Caretakers come in quest-state copies at one place (Last One In, 4853, handed in or not): the green
   # Caretaker 18409 where the red Security Avatar 23836 stands, and over each console's hologram base (23580, 23581)
