@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeTest do
   @runecrafting 22
 
   defp open(vendor \\ 72_973) do
-    assert {:ok, %ServerVendorItemsUpdated{} = shop} = Vendor.open(vendor, nil)
+    assert {:ok, %ServerVendorItemsUpdated{} = shop} = Vendor.open(vendor, 1)
     shop
   end
 
@@ -91,7 +91,9 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeTest do
         {:ok, %{items: items}} = Store.get_vendor_inventory_for_creature(vendor)
         own = for %{item_id: id} <- items, not is_map_key(@rates, id), do: id
         assert length(own) == 9
-        assert for(%{category_index: 0, item_id: id} <- open(vendor).items, do: id) == own
+        shop = open(vendor)
+        %{index: group} = Enum.find(shop.categories, &(&1.localised_text_id == @heading))
+        assert for(%{category_index: at, item_id: id} when at != group <- shop.items, do: id) == own
       end
     end
 
