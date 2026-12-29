@@ -242,9 +242,9 @@ defmodule BezgelorWorld.Quest.OnToSylvanGladeTest do
     flight = %{splines: [], vehicle: %{}}
     assert VehicleRoutes.as_recorded(flight, wigwalli) == flight
 
-    assert for(%{from_start: true, creature_id: c} <- Store.list(:vehicle_routes), do: c) == [
-             @ridden_kurg
-           ]
+    # (18515: the Stinger of "Getting Out Alive", GettingOutAliveTest)
+    recorded = for %{from_start: true, creature_id: c} <- Store.list(:vehicle_routes), do: c
+    assert Enum.sort(recorded) == [18_515, @ridden_kurg]
   end
 
   defp stand_by(%{zone: zone}, id, objectives) do

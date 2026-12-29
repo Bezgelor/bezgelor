@@ -7408,7 +7408,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   climb to the route's start at `taxi_vertical_speed` (5 u/s), the route at the
   **vehicle's own speed** (the client spline's own node delays kept), then the
   end of the route at its `destination`. The Caravan Kurg starts, runs and ends as its recording shows ("On to
-  Sylvan Glade", above). **The speed** (derived, bez-2m8): the
+  Sylvan Glade", above), and so does the Stinger to Skywatch ("Getting Out Alive", below). **The speed** (derived, bez-2m8): the
   vehicle's model's run speed (Creature2ModelInfo), `runLand` for a route on
   the ground, `runAir` for one in the air (the route's `speed` and `ground`,
   `VehicleRoutes.speed/1`). A route is on the ground when its travelled nodes
@@ -7512,13 +7512,34 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   66 m one beside the Hot Rod to Hycrest. The ship's Creature2 names no model, so it flies at the taxi speed. Only
   these three records were added to `vehicle_routes.json`. Status: derived (the routes), designed (the 40 m and the
   ship's speed), no switch.
+- **"Getting Out Alive": the Stinger flies to Skywatch** (2026-12-28, quest 4930, GitHub #2454). The Stinger at Stormwing
+  Fortress (18515) counted "Ride the Stinger Transport to Skywatch" (8156) as it was boarded, stood still for 5 s and put its
+  rider down where they got in. Spline2 4758, which nothing else uses, starts 1.4 m from it and ends in Skywatch
+  (WorldZone 979), 104 m from the quest's receiver there. The `spline` rule now takes such an end too when no spline ends
+  within `END_RANGE`: in the WorldZone of the receiver's WorldLocation2, read from the zone files. Of all the quest vehicles
+  this gives the Stinger alone a route, and only its record was added to `vehicle_routes.json`. Two recordings
+  (https://www.youtube.com/watch?v=fQDqlfv93uA, 20:27.8 to 21:20.5, and
+  https://www.youtube.com/watch?v=OXIxtCkO2M4, 4:56 to 5:49) have it under way at once (`from_start`), 51.5 s on the
+  way (**15 u/s**, where the model's runAir is 30) and gone as it arrives; the rider drops to the ground from the height
+  the spline ends at, 3.6 m, and the step counts then: the tracker names it through the whole flight. So
+  8156 is a `ride` of `escort_routes.json`, by `counts_at_end` of the vehicle's record. The parked Stinger is out of its
+  rider's view for the ride, as the one they sit in is the one that left; the others still see it. Chosen: a logout on the
+  way saves the destination, as on every ride, and leaves the step open; the Stinger stands at Stormwing Fortress until
+  the quest is handed in (its own Prerequisite 7922), and can be boarded again until then. Not shown: the two Stingers that
+  fly along on both recordings (35528, no spawn of which is known; Spline2 10715 and 10717) and the quarrel of Kara and
+  Durek before the boarding. The Stinger a rider sits in is a new unit to the client, which fades it in over about the
+  first second of the ride; on the recordings it is solid all the way. Where: `tools/vehicle_routes/generate.py`,
+  `tools/escort_routes/generate.py`, `VehicleRoutes.as_recorded/2`, `zone/instance.ex` `ride_route/5` and `unit_done?/4`.
+  Status: reference (the speed, the start, the end, when the step counts), derived (the spline, the 3.6 m), designed (the
+  logout, the parked Stinger's absence), no switch. The ride was checked in the client: 51.5 s, and the step at the
+  landing.
 - **Escorts and tours** (bez-yvb): an objective that asks the player to go with
   a moving unit is done when the unit arrives, and by nothing else. No client
   table says how such an objective is done (the type is ActivateEntity or
   SucceedCSI, the target a TargetGroup or a creature); until bez-ie6 walking
   past the unit credited it, then talking to it. `tools/escort_routes/generate.py`
   finds them and their routes (`priv/data/escort_routes.json`,
-  docs/research/2026-10-22-escort-routes.md): **rides** (9: the tours' "Take
+  docs/research/2026-10-22-escort-routes.md): **rides** (12: the tours' "Take
   the first tour of Thayd", the hoverbikes' "Ride to your destination",
   "Travel with the Greenbough Guardian"), done when the quest vehicle's route
   (above) sets its rider down (`Zone.Instance` `ride_over/3`); **escorts** (12)

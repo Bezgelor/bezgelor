@@ -108,6 +108,7 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
           required(:kind) => kind(),
           optional(:park_ms) => non_neg_integer() | nil,
           optional(:set_down_ms) => non_neg_integer() | nil,
+          optional(:boarded_unit) => non_neg_integer() | nil,
           optional(:landing) => %{position: tuple(), rotation: tuple() | nil}
         }
 
@@ -172,6 +173,8 @@ defmodule BezgelorWorld.Zone.TaxiVehicle do
       kind: Map.get(vehicle, :kind) || :taxi,
       park_ms: Map.get(vehicle, :park_ms),
       set_down_ms: Map.get(vehicle, :set_down_ms),
+      # The parked vehicle this one is to its rider, whose view it has left (Zone.Instance).
+      boarded_unit: Map.get(vehicle, :boarded_unit),
       position: player.position,
       rotation: player.rotation || {0.0, 0.0, 0.0},
       # The takeoff below.

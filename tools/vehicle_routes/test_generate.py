@@ -173,7 +173,7 @@ class StingerToSkywatch(unittest.TestCase):
         route = next(r for r in gen.read_json(gen.OUT)['vehicle_routes'] if r['creature_id'] == 18515)
         self.assertEqual((route['spline_ids'], route['speed'], route['from_start'], route['counts_at_end']),
                          ([4758], 15.0, True, True))
-        # The rider drops from the spline's end to the ground of the motor pool.
+        # The rider drops from the spline's end to the ground of Skywatch.
         self.assertAlmostEqual(route['seat_height'], 3.6, places=1)
         self.assertEqual(route['provenance'], 'derived')
 

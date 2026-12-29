@@ -5267,7 +5267,7 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 453,
+        "event": 452,
         "follows_previous": 5,
         "launch": 2,
         "location": 305,
@@ -5276,7 +5276,7 @@
         "quest_script": 44,
         "redeem": 1,
         "reputation": 3,
-        "ride": 10,
+        "ride": 11,
         "spell_effect": 100,
         "undriven": 72
       },

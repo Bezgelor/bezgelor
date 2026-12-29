@@ -14336,7 +14336,7 @@ defmodule BezgelorWorld.Zone.Instance do
          %{unit_vehicle_id: vehicle_id} <- VehicleSeats.vehicle(vehicle_creature_id),
          %{} = flight <-
            VehicleRoutes.flight(state.zone_id, vehicle_creature_id, vehicle_id, VehicleRoutes.own_look(unit, vehicle_creature_id)) do
-      flight = flight |> VehicleRoutes.as_recorded(route) |> Map.put(:map_entry_ref, info[:map_entry_ref])
+      flight = Map.put(flight, :map_entry_ref, info[:map_entry_ref])
       send(connection, {:vehicle_route, flight})
 
       Logger.info(
@@ -14822,9 +14822,11 @@ defmodule BezgelorWorld.Zone.Instance do
   # Pylon 63094, `Quest.ScanSteps`). So do the two consoles of "Terminated!" (`PlayerQuests.kept_when_used?/1`)
   # and the switch of a pad (`PortalPads.switch?/2`: the Exit Teleporter Panel of "Blinding Light").
   # A discovery indicator the player uncovered is spent for them for its hour (Zone.Discoveries),
-  # whatever its quests.
+  # whatever its quests. A parked vehicle that left with the player in it (`ride_route/5`) is away for the ride.
   defp unit_done?(state, guid, unit_id, creature_id),
-    do: uncovered?(state, guid, unit_id) or used_unit_done?(state, guid, unit_id, creature_id)
+    do:
+      match?(%{taxi: %{boarded_unit: ^unit_id}}, state.player_info[guid]) or
+        uncovered?(state, guid, unit_id) or used_unit_done?(state, guid, unit_id, creature_id)
 
   defp used_unit_done?(state, guid, unit_id, creature_id) do
     with %{} = info <- Map.get(state.player_info, guid),
@@ -15796,6 +15798,7 @@ defmodule BezgelorWorld.Zone.Instance do
       {taxi, outbound} = TaxiVehicle.board(player, vehicle, WorldManager.generate_guid(:vehicle))
       send_mount_outbound(state, guid, outbound)
       state = put_in(state.player_info[guid].taxi, taxi)
+      state = if taxi.boarded_unit, do: hide_spent_unit(state, guid, taxi.boarded_unit, true), else: state
       # A vehicle with an ability shows its bar to its rider (the blimp's Plushie Cannon).
       deliver(state, guid, Mounts.bar_packets(taxi, guid, :mount))
       Logger.info("Player #{guid} boarded taxi #{taxi.guid} (creature #{taxi.creature_id})")
@@ -15962,8 +15965,11 @@ defmodule BezgelorWorld.Zone.Instance do
   # of the vehicle that `board_taxi_vehicle/4` creates where it stands, and sets the rider down at
   # the route's end (`land_taxi_vehicle/5`). Boarding uses the unit as a seat does; the vehicle,
   # a world unit, stays for the others and leaves the rider's view once nothing is left for them
-  # in it (they ride its copy).
+  # in it (they ride its copy). One that is under way at once (`VehicleRoutes.as_recorded/2`: the Stinger of 4930) is
+  # the parked one itself to its rider: out of their view from when its copy is there until they are set down.
   defp ride_route(state, guid, unit_id, creature_id, flight) do
+    flight = if flight.taken_in_air, do: put_in(flight, [:vehicle, :boarded_unit], unit_id), else: flight
+
     with %{connection: connection} = info when is_pid(connection) <- state.player_info[guid] do
       send(connection, {:vehicle_route, Map.put(flight, :map_entry_ref, info[:map_entry_ref])})
     end

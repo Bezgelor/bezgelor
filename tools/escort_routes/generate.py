@@ -20,6 +20,8 @@ The objectives (of a quest of conLevel 1 to MAX_LEVEL):
     Guardian to Woodhaven", 11579). It is done when the ride ends; its route is the vehicle's. A marker does not
     make a ride of a step that names a unit with an activate spell, no Taxi, which the player uses: the Housing Model
     Hologram (18081, 18082) stands where the housing trams stop.
+    The boarding objective itself is one, whatever its quest's level, where a recording of the ride shows it done as
+    the rider is set down (`counts_at_end` of the vehicle's route): "Ride the Stinger Transport to Skywatch" (8156).
   * `escort` and `watch`: an objective whose full or short text says "escort", "follow", "tour" or "travel
     with" (`escort`: the player goes with the unit), "wait for <unit> to" (`watch`: the player waits while it
     goes, 4762), or "protect <unit> as he/she/it ..." (`escort`: the quest's walker dies if the player does not
@@ -279,6 +281,15 @@ def ride_of(t, rides, objectives, i, o, qid):
                     vr.h(loc[1], route['destination']) - vr.MARKER_RADIUS <= END_RANGE:
                 return route, 'its marker (WorldLocation2 %d) is where the route ends' % w
     return None, None
+
+
+def ride_record(route, oid, why):
+    return {
+        'quest_id': route['quest_id'], 'objective_id': oid, 'kind': 'ride', 'world_id': route['world_id'],
+        'vehicle_creature_id': route['creature_id'], 'provenance': route['provenance'],
+        'basis': ('Done when the ride on %d ends: %s; the route is the vehicle\'s (vehicle_routes.json).'
+                  % (route['creature_id'], why)),
+    }
 
 
 def escort_kind(t, o, boarding):
@@ -662,6 +673,10 @@ def build(d, terrain_dir, report=False):
     terrains = {}
     records = []
     for qid in sorted(t.quests):
+        for route in rides.get(qid, []):
+            if route.get('counts_at_end'):
+                records.append(ride_record(route, route['objective_id'], 'a recording of the ride has the boarding '
+                                           'objective itself done as the rider is set down'))
         if not in_band(t, qid, boarding):
             continue
         objectives = t.quest_objectives(qid)
@@ -669,13 +684,8 @@ def build(d, terrain_dir, report=False):
             o = t.objectives[oid]
             route, why = ride_of(t, rides, objectives, i, o, qid)
             if route:
-                records.append({
-                    'quest_id': qid, 'objective_id': oid, 'kind': 'ride', 'world_id': route['world_id'],
-                    'vehicle_creature_id': route['creature_id'], 'provenance': route['provenance'],
-                    'basis': ('Done when the ride on %d ends: the objective comes after its boarding (%d) and %s; '
-                              'the route is the vehicle\'s (vehicle_routes.json).'
-                              % (route['creature_id'], route['objective_id'], why)),
-                })
+                records.append(ride_record(route, oid, 'the objective comes after its boarding (%d) and %s'
+                                           % (route['objective_id'], why)))
                 if report:
                     print('%d/%d ride on %d: %s' % (qid, oid, route['creature_id'], why))
                 continue
