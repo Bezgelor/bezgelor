@@ -52,6 +52,11 @@ client tables and the retail captures do hold is both ends of each door:
     teleporter") lists a room and then a marker for anyone elsewhere: that marker is the door, the room's exit marker
     the pad inside (the Primary Security Matrix rooms of Farside's Bio-Dome 3; issue 3949). Where the client draws
     the unit switched off under a prerequisite, the way in names it (`closed_by`) and carries nobody who meets it.
+  * Rule `lab_floors` (derived): rule 1's door between two floors of one lab. Rule 1 takes a door inside a lab only where
+    its quest names a teleporter, because most of them are doorways of one floor; where the door marker and the exit
+    marker are TWIN_VERTICAL or more apart in height nobody walks from one to the other, so the door is a pad (the
+    upper hall of Exo-Lab 729 and the Kinetic Enhancement Lab below it; issue 3940). An end whose marker has the default
+    facing takes the facing of the marker beside it that has one.
   * Rule `sim_core_pads` (derived): a direction entry for a Sim Core followed by the way in for anyone elsewhere, a
     marker on a captured "Generic Transimulation Core Entrance Teleporter" (Creature2 47375): the door. The pad inside
     is the Sim Core's exit marker, or, where it has none, its own marker at the place the other Sim Cores' exit
@@ -313,6 +318,19 @@ def main():
                           inner['ID'], inner['worldZoneId'], cid, c2[cid]['description'],
                           math.dist(pos3(exit_wl), pos3(inner))))
 
+    def faced_beside(marker):
+        """`marker`, or, where it has the default facing, the nearest marker of the default radius on the same pad that
+        has a facing of its own: the spot a player is set down on (rule `lab_floors`)."""
+        def faced(w):
+            return [w['facing%d' % i] for i in range(4)] != [0, 0, 0, 1]
+        if faced(marker):
+            return marker
+        x, y, z = pos3(marker)
+        beside = [(math.hypot(w['position0'] - x, w['position2'] - z), w['ID']) for w in wl.values()
+                  if w['worldId'] == marker['worldId'] and faced(w) and round(w['radius'], 3) == 1.0
+                  and abs(w['position1'] - y) <= ON_PAD]
+        return wl[min(beside)[1]] if beside and min(beside)[0] <= ON_PAD else marker
+
     open_worlds = {z['world_id'] for z in spawns if z['world_id'] < 5000}
     pairs = {}    # key -> dict(outside, inside, ...)
 
@@ -445,6 +463,44 @@ def main():
             'rule': 'zone_chain', 'world': wl[door_id]['worldId'], 'door_wl': wl[door_id], 'exit_wl': wl[exit_id],
             'interior': room, 'evidence': CHAIN_ZONES[next(z for z in CHAIN_ZONES if z in ancestors(room))][1],
             'quests': set().union(*(direction_quests.get(d, set()) for d in dids)), 'directions': dids})
+
+    # ---- rule 1, two floors of a lab -------------------------------------------------------------
+    # The directions to the Kinetic Enhancement Lab (WorldZone 4037; 180, 183, 184, 195) send a player in the upper hall
+    # of Exo-Lab 729 (1803) to WorldLocation2 26637, and the lab exits at 43408, 147 units lower. Rule 1 leaves the pair
+    # out: the door is inside the lab and none of the quests names a teleporter. The exit marker needs a radius of its
+    # own, as in rule 1: with the default one it can be a doorway (4039's 43409 opens on the next room). A direction may
+    # list another room of the lab between the two (194), so the quests are those of every direction that lists the
+    # floor below and then the door. A door another rule or a hand-written record pairs is left to it.
+    designed = [r for r in (json.load(open(args.out)).get('teleporters', []) if os.path.exists(args.out) else [])
+                if r.get('rule') == 'designed']
+    known_doors = {door for (_, door) in pairs} | {r.get('from_marker') for r in designed}
+    floors = {}    # (exit wl, door wl) -> lower zone
+    for did in sorted(qd):
+        es = entries(did)
+        for a, b in zip(es, es[1:]):
+            za, zb = a['worldZoneId'], b['worldZoneId']
+            door_wl = wl.get(b['worldLocation2Id'])
+            if not za or not zb or related(za, zb) or lab_root(za) is None or lab_root(za) != lab_root(zb):
+                continue
+            interior = next((z for z in ancestors(za) if wl.get(wz[z]['worldLocation2IdExit'], {}).get('radius', 0) > 1.0), None)
+            if interior is None or door_wl is None or door_wl['ID'] in known_doors:
+                continue
+            exit_wl = wl[wz[interior]['worldLocation2IdExit']]
+            if door_wl['worldId'] != exit_wl['worldId'] or zb not in ancestors(door_wl['worldZoneId']):
+                continue
+            if abs(door_wl['position1'] - exit_wl['position1']) >= TWIN_VERTICAL:
+                floors[(exit_wl['ID'], door_wl['ID'])] = interior
+    for (exit_id, door_id), interior in sorted(floors.items()):
+        dids = set()
+        for did in qd:
+            es = entries(did)
+            at = next((i for i, e in enumerate(es) if e['worldLocation2Id'] == door_id), 0)
+            if any(interior in ancestors(e['worldZoneId']) for e in es[:at]):
+                dids.add(did)
+        pairs[(exit_id, door_id)] = {
+            'rule': 'lab_floors', 'world': wl[door_id]['worldId'], 'door_wl': wl[door_id], 'exit_wl': wl[exit_id],
+            'interior': interior, 'quests': set().union(*(direction_quests.get(d, set()) for d in dids)),
+            'directions': dids}
 
     # ---- rule 6: two floors whose directions point at each other's pad ---------------------------
     # A direction's first entry is the zone its target is in; each later entry tells a player in another zone where
@@ -682,6 +738,15 @@ def main():
             if closed_by:
                 basis += (' The client draws the pad with ModelSequence %d for a player who meets prerequisite %d, which we read '
                           'as switched off: the way in carries no such player. No recording shows one on it.' % (AP_STATE0_IDLE, closed_by))
+        door_facing, exit_facing = door_wl, exit_wl
+        if p['rule'] == 'lab_floors':
+            basis += (' Both are in %s and %.0f units apart in height: two floors, so the door is a pad and not a doorway '
+                      '(rule lab_floors).' % (lab_root(p['interior']), abs(door_pos[1] - inner_pos[1])))
+            door_facing, exit_facing = faced_beside(door_wl), faced_beside(exit_wl)
+            for end, marker, w in (('outside', door_wl, door_facing), ('inside', exit_wl, exit_facing)):
+                if w is not marker:
+                    basis += (' The %s marker has the default facing; a player arrives there facing as WorldLocation2 %d '
+                              'beside it does.' % (end, w['ID']))
         if p.get('door_pad'):
             basis += (' The door marker stands on the captured pad unit Creature2 %d "%s", which makes it a door though no '
                       'objective of these directions names a teleporter.' % (p['door_pad'], c2[p['door_pad']]['description']))
@@ -689,9 +754,9 @@ def main():
             basis = basis.replace('exits at WorldLocation2 %d (the pad inside)' % zone_exit_id,
                                   'exits at WorldLocation2 %d' % zone_exit_id) + ' ' + moved
         outside = {'world_id': p['world'], 'zone_id': door_wl['worldZoneId'], 'position': [round(v, 3) for v in pad],
-                   'rotation': [round(yaw([door_wl['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+                   'rotation': [round(yaw([door_facing['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
         inside = {'world_id': p['world'], 'zone_id': exit_wl['worldZoneId'], 'position': [round(v, 3) for v in inner],
-                  'rotation': [round(yaw([exit_wl['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
+                  'rotation': [round(yaw([exit_facing['facing%d' % i] for i in range(4)]), 4), 0.0, 0.0]}
         for e, snapped_end, marker in ((outside, door_snapped, door_pos), (inside, inner_snapped, inner_pos)):
             if not snapped_end:
                 standing[end_key(e)] = ('marker', marker)
