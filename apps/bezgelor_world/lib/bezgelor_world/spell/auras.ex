@@ -268,6 +268,10 @@ defmodule BezgelorWorld.Spell.Auras do
   # A new stack of damage over time gives the caster's earlier ones its own time; each keeps the moments of its ticks.
   # In the retail logs a stack of Devastator Probes that would end at 14 s ticks on until 14 s after the next one
   # landed. A field's aura (no durationTime of its own: Telekinetic Storm, Unsteady Miasma) ends with its field.
+  # A stack that came with a player through a change of world (`Spell.CarriedBuffs`) is not a new one: each has the end
+  # it had, also when two casters put them on, whose stacks all count as the player's own there.
+  defp extend_earlier(auras, _earlier, %{carried: _}, _rule), do: {auras, []}
+
   defp extend_earlier(auras, earlier, %{expires_at: until} = aura, %{group: group})
        when group in @separate_tick_groups and is_integer(until) do
     if own_duration?(aura.effect_id) do

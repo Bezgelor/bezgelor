@@ -1625,6 +1625,8 @@ Within each area the most gameplay-relevant entries come first.
   the caster's earlier ones its end, and each keeps the moments of its ticks: in the logs a first stack of Devastator
   Probes ticked 14 times over 26 s. The client is told with ServerSpellUpdateEffectDuration. A field's aura (Telekinetic Storm 7 s,
   Miasma 3 s) ends with its own field. At the cap the oldest goes.
+  A stack that comes with a player through a change of world or a logout (`Spell.CarriedBuffs`) keeps the end it had and
+  gives the others none.
   Ours: only these groups. 72358 (Static Paroxysm, cap 100), which also has a modifier that counts its stacks, keeps one
   series in the same logs, so a tick and a cap alone do not decide it; other creature spells stay as they were.
   Miasma's Weaken counts once for two fields of one Engineer, because no source says that it doubles.
