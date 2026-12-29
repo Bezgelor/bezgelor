@@ -13158,11 +13158,17 @@ defmodule BezgelorWorld.Zone.Instance do
          %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
            Creatures.get(state.zone_creatures, unit_id, now()),
          true <- PlayerQuests.kept_when_used?(creature_id) do
-      PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id))
+      PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id)) or
+        burned?(info, creature_id, checklist_bit(state, unit_id))
     else
       _ -> false
     end
   end
+
+  # Is the unit's checklist bit set for the player (`Quest.BurnedUnits`), in a quest that is accepted or achieved? The
+  # record of its use lasts some minutes only.
+  defp burned?(info, creature_id, bit),
+    do: creature_id in BezgelorWorld.Quest.BurnedUnits.units() and PlayerQuests.checklist_shown?(info, creature_id, bit)
 
   defp refused_by_script?(state, guid, unit_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
@@ -13308,9 +13314,9 @@ defmodule BezgelorWorld.Zone.Instance do
     |> update_quests(
       guid,
       activated.(fn info, creature_id ->
-        # An open Marauder Cage stays visible even after its usual used-unit timer expires.
-        if TremorRidgeCages.cage?(state.zone_id, creature_id) and
-             TremorRidgeCages.checked?(info.quests, creature_id, bit) do
+        # An open Marauder Cage stays visible even after its usual used-unit timer expires, and so does what burns.
+        if (TremorRidgeCages.cage?(state.zone_id, creature_id) and
+              TremorRidgeCages.checked?(info.quests, creature_id, bit)) or burned?(info, creature_id, bit) do
           {info, []}
         else
           PlayerQuests.activated(

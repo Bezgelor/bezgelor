@@ -1680,6 +1680,23 @@
    ],
    "special_cases": [
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/burned_units.ex",
+     "match": "@fires",
+     "ids": [
+      17397,
+      17398,
+      17399,
+      23342,
+      24312,
+      25264,
+      25265,
+      25266,
+      25267
+     ],
+     "issue": "#3959",
+     "reason": "The units that a step of 4743, 5376, 5609 or 5754 has the player burn, each with the fire unit that shows it. No table joins the two. The pairs are derived from the rows' names and the fires' visibility gates (the unit's checklist bit, or the hidden step whose data is the unit); for 5609 and 4743 recordings of the live game show the fires. Such a unit stays in view and counts once by its checklist bit."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/checklist_index.ex",
      "match": "defp scan_group(709, creature)",
      "ids": [
