@@ -113,6 +113,13 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     eventually(fn -> has?.(near) end, 3_000, "no Beacon on the ally in the field")
     refute has?.(far)
 
+    # (before the two change places: a foe who follows the ally that walks out leaves the field too)
+    eventually(
+      fn -> wound in ids(creature_auras(zone, foe)) end,
+      3_000,
+      "no Wound on the foe in the field"
+    )
+
     # The two change places.
     move(zone, far, ahead(@pos, 0.0, 3.0))
     move(zone, near, ahead(@pos, 0.0, 60.0))
@@ -123,7 +130,6 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
     assert has?.(far), "the ally who stayed in the field lost Beacon"
     assert has?.(medic), "the Medic in the field lost Beacon"
 
-    assert wound in ids(creature_auras(zone, foe))
     refute beacon in ids(creature_auras(zone, foe))
     for guid <- [near, far, medic], do: refute(wound in ids(auras(zone, guid)))
   end
