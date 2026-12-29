@@ -8073,7 +8073,7 @@
     {
      "kind": "observation",
      "note": "36 characters with the tier: the extra damage in 247 of 247 landings on a lone foe with a Multi-Hit, and in none of 160 without one",
-     "source": "wildstarlogs.com, 79 fights (docs/design/designed-values.md)"
+     "source": "wildstarlogs.com, 78 fights (docs/design/designed-values.md)"
     }
    ],
    "hypotheses": [],

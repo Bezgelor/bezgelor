@@ -407,7 +407,7 @@ Within each area the most gameplay-relevant entries come first.
   damage row for the primary target (targetFlags 2) and one for the area (4) gave a primary target that stood in
   the area both. Basis: retail combat logs (wildstarlogs.com, 1,120 fights; Multi-Hits, which the log marks, left
   out). *Bio Shell* of Tier 8 (55347; rows 221376, 1.7765 x Assault Power, and 132051, 1.1629): one damaging hit in
-  all 1,653 landings on a foe. Of 48 landings on three or more creatures of one kind (plain hits), one creature
+  all 1,653 landings on a foe (about 39 of them are in fights uploaded twice). Of 48 landings on three or more creatures of one kind (plain hits), one creature
   stands out in 27, at 1.41 times the others (the rows give about 1.44), none in 21, and two in none: the primary
   target takes the stronger row and the others the weaker. *Target Acquisition* (38093 and its tiers; the two rows
   are equal): one hit in 1,722 of 1,898 landings on a foe. In none of the other 176 are two hits as strong as its
@@ -436,7 +436,7 @@ Within each area the most gameplay-relevant entries come first.
   no rule for the type and let the row pass, so every shot cast it at every foe hit. The type is now read as "this
   execution has landed a Multi-Hit on the unit", from the hit's own roll. Basis: the tooltip ("Landing a Multi-Hit
   deals an additional ... technology damage to the target and N foes", text 491671; 83008's area takes 4 foes within 4 m)
-  and retail combat logs (wildstarlogs.com, 79 fights with the ability, each counted once). The logs mix the spells of
+  and retail combat logs (wildstarlogs.com, 78 fights with the ability, each counted once). The logs mix the spells of
   the ability, so 83008 is told by its strength (0.106 x Assault Power, less than a quarter of the shot's). Each character
   either has it with every Multi-Hit on a lone foe or with none: 36 have it and 27 do not, whose tier is below 4.
   - *One foe*, the 36 characters: the extra damage in 247 of 247 landings with a Multi-Hit (one of them logged as doing
