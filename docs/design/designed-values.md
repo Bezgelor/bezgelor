@@ -5416,6 +5416,19 @@ Within each area the most gameplay-relevant entries come first.
   Basis: the recorded emotes, and the Emotes, ModelSequence, VisualEffect and Creature2Action tables for what each one is;
   who gets them, the range and the bounds are ours. Where: `tools/ambient_gestures/generate.py`, `BezgelorData.AmbientEmotes`, `Zone.Creatures` `stands?/2` and
   `watchers/3`. Status: designed; seen in a client on two people.
+- **People who talk in turns:** two who stand facing each other gesture in turns: one begins, and as its gesture ends (3 s, or half
+  their gap when that is shorter) the other answers. Either may begin the next exchange, 75 to 125 % of their gap after the last one began;
+  the gap is the mean of the two, so they gesture no more often than each alone would. Who: two whose ambient emotes, recorded or
+  ours, are mostly talk, point, wave, nod, shake of the head, shrug, laugh, or a raised cup; who have no route, walk, rest cycle,
+  script, quest scene, or staged fight; within 6.5 m, no more than 2 m higher or lower, each facing the other within 40 degrees
+  (the bounds by which `tools/ambient_gestures` tells who stands in a talk); not enemies; and whose gaps are no more than twice
+  apart, for a miner whose pickaxe goes away for each gesture would be hurried by a quick partner. The nearest pair first, and
+  nobody is in two: about 200 pairs in the open worlds. When the gestures of both are ours, who begins talks, points, waves, or
+  laughs, and who answers nods, shakes the head, shrugs, or laughs; recorded gestures stay as they were recorded. While one of
+  them fights, casts, is moved, dead, or has something else to do, the other gestures at its own pace, and nobody answers it.
+  A player who is not shown one of the two (a quest's state) is not shown the answer to it.
+  Basis: that people gesture is recorded for some of them; that they take turns, and all the numbers, are ours. Where:
+  `Zone.CreatureTalks`, `BezgelorCore.AmbientEmotes` `exchange/3` and `part/2`, `Zone.Creatures` `take_turn/5`. Status: designed; not seen in a client.
 - **Resting creatures:** a creature listed in `creature_rest_cycles.json` is created in its rest pose (StandState 7
   with Emotes 80: Default_Cast_Burrow_Loop, the body in the ground with only the back, or the Whimthorn's neck and
   flower, showing; Default_Sleep is not the pose, because Boulderback.m3 has a second Default_Sleep clip lying on top
