@@ -38,11 +38,15 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
   @sign 24_343
   @bomb 24_424
   @egg 25_416
+  # The Huge Hatcher 15.8 m from the marker.
+  @hatcher 61_917
   @smolder 24_667
   @slime 25_487
   @remains [@smolder, @slime]
   # WorldLocation2 17938, the marker of the step.
   @spot {3823.77, -1065.226, 811.093}
+  # Out of the bomb's circle of 15 m, on the side away from the hatcher.
+  @clear {3803.77, -1065.226, 811.093}
 
   @cast_ms 5_000
   @fuse_ms 6_000
@@ -69,10 +73,11 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
   end
 
   describe "the scene" do
-    test "the sign gives way to the bomb, it burns for 6 s, and the step is done 1 s after the blast, on both sides", c do
+    test "the sign gives way to the bomb, it burns for 6 s, and the step is done 1 s after the blast, on both sides",
+         c do
       both =
         for {quest, faction} <- [{@exile, 167}, {@dominion, 166}] do
-          {id, guid} = player(c.zone, quest: quest, faction: faction)
+          {id, guid} = player(c.zone, quest: quest, faction: faction, at: beside(2.0))
           press(c.zone, guid)
           {quest, id, guid}
         end
@@ -80,19 +85,26 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
       pressed = now()
       sign = sign(c.zone)
 
-      assert eventually(fn -> length(bombs(c.zone)) == 2 end, @cast_ms + 3_000), "no bomb lies in the cave"
+      assert eventually(fn -> length(bombs(c.zone)) == 2 end, @cast_ms + 3_000),
+             "no bomb lies in the cave"
+
       planted = now()
       assert planted - pressed >= @cast_ms - 300
 
+      for {_, _, guid} <- both, do: Instance.player_moved(c.zone, guid, @clear, nil)
       for %{entity: %{position: at}} <- bombs(c.zone), do: assert(at == sign.entity.position)
 
       for {quest, id, guid} <- both do
-        assert sign.entity.guid in Instance.hidden_units(c.zone, guid), "the sign of #{quest} is still there"
+        assert sign.entity.guid in Instance.hidden_units(c.zone, guid),
+               "the sign of #{quest} is still there"
+
         assert progress(id, quest) == @open, "#{quest} was done with the cast"
       end
 
       for {quest, id, guid} <- both do
-        assert eventually(fn -> progress(id, quest) == @done end, @counts_ms + 3_000), "#{quest}: #{inspect(quest(id, quest))}"
+        assert eventually(fn -> progress(id, quest) == @done end, @counts_ms + 3_000),
+               "#{quest}: #{inspect(quest(id, quest))}"
+
         assert_in_delta now() - planted, @counts_ms, 900
         assert quest(id, quest).state == @achieved
 
@@ -106,27 +118,42 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
       assert script_errors(c.zone) == []
     end
 
-    test "the bomb's own cast is the explosion of the client's tables: 6 s and a circle of 15 m" do
+    test "the client is shown the bomb, its cast, the 6 s of the explosion's row, and the blast",
+         c do
       assert {:ok, %{cast_time: @fuse_ms}} = Store.get(:spells, @explosion)
-    end
-
-    test "the client is told of the bomb's cast as the bomb lies there", c do
       {_id, guid} = player(c.zone)
       plant(c.zone, guid)
-      assert [%{entity: %{guid: _bomb}}] = eventually(fn -> some(bombs(c.zone)) end, 2_000) || [], "no bomb"
-      await_spell_start([@explosion])
+      assert eventually(fn -> length(bombs(c.zone)) == 1 end, 2_000), "no bomb"
+      <<cast::little-32, _::binary>> = await_spell_start([@explosion])
+      lit = now()
+      assert blast(cast) == :server_spell_go, "the cast was broken off"
+      assert_in_delta now() - lit, @fuse_ms, 700
     end
   end
 
   describe "the blast" do
-    test "it hurts who stands in the circle by a third of their health, and nobody who ran clear", c do
-      {_, near} = player(c.zone, at: beside(6.0))
-      {_, clear} = player(c.zone, at: beside(19.0))
-      plant(c.zone, near)
+    # In two recordings a hatcher stands at the circle's edge and outlives it (https://www.youtube.com/watch?v=a5wGoCJZEX8&t=1328,
+    # https://www.youtube.com/watch?v=HIdwWEYKnos&t=3335).
+    test "it hurts neither the Huge Hatcher at the circle's edge nor a player of either side",
+         c do
+      both =
+        for {quest, faction} <- [{@exile, 167}, {@dominion, 166}] do
+          {id, guid} = player(c.zone, quest: quest, faction: faction, at: beside(-3.0))
+          {quest, id, guid, health(c.zone, guid)}
+        end
 
-      assert eventually(fn -> health(c.zone, near) < 100_000 end, @fuse_ms + 3_000), "nobody was hurt"
-      assert_in_delta health(c.zone, near), 67_000, 3_000
-      assert health(c.zone, clear) == 100_000
+      [{_, _, first, _}, _] = both
+      plant(c.zone, first)
+      assert eventually(fn -> bombs(c.zone) != [] end, 2_000), "no bomb"
+      assert eventually(fn -> bombs(c.zone) == [] end, @counts_ms + 3_000)
+
+      assert [%{entity: %{health: left, max_health: whole}}] =
+               creatures_of(c.zone, @hatcher, @spot, 25.0)
+
+      assert left == whole, "the hatcher has #{left} of #{whole}"
+
+      for {quest, _, guid, before} <- both,
+          do: assert(health(c.zone, guid) >= before, "the player of #{quest} is hurt")
     end
   end
 
@@ -135,13 +162,15 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
       {id, guid} = player(c.zone)
       plant(c.zone, guid)
       assert eventually(fn -> length(bombs(c.zone)) == 1 end, 2_000), "no bomb"
+      Instance.player_moved(c.zone, guid, beside(2.0), nil)
       press(c.zone, guid)
       assert eventually(fn -> progress(id) == @done end, @counts_ms + 3_000), inspect(quest(id))
       # (the second cast would have ended by now)
       assert planted(c.zone, guid) == 1
     end
 
-    test "two players: each step with its own bomb, and the sign stays for who has not planted", c do
+    test "two players: each step with its own bomb, and the sign stays for who has not planted",
+         c do
       {one, first} = player(c.zone)
       {two, second} = player(c.zone)
       sign = sign(c.zone).entity.guid
@@ -165,7 +194,9 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
       assert eventually(fn -> length(bombs(c.zone)) == 1 end, 2_000), "no bomb"
       {:ok, _} = Instance.leave(c.zone, guid)
       # The bomb goes off without them and does not stay.
-      assert eventually(fn -> bombs(c.zone) == [] end, @counts_ms + 3_000), "the bomb still lies there"
+      assert eventually(fn -> bombs(c.zone) == [] end, @counts_ms + 3_000),
+             "the bomb still lies there"
+
       assert progress(id) == @open
 
       {^id, back} = player(c.zone, id: id)
@@ -184,7 +215,10 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
       plant(c.zone, back)
       assert eventually(fn -> length(bombs(c.zone)) == 2 end, 2_000)
       assert eventually(fn -> progress(id) == @done end, @counts_ms + 3_000), inspect(quest(id))
-      assert eventually(fn -> bombs(c.zone) == [] end, @counts_ms + 3_000), "a bomb still lies there"
+
+      assert eventually(fn -> bombs(c.zone) == [] end, @counts_ms + 3_000),
+             "a bomb still lies there"
+
       assert script_errors(c.zone) == []
     end
 
@@ -197,22 +231,35 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
       assert script_errors(c.zone) == []
     end
 
-    test "a quest dropped meanwhile counts nothing, and the sign is there for the one taken anew", c do
+    test "a quest dropped meanwhile counts nothing, and the sign is there for the one taken anew",
+         c do
       {id, guid} = player(c.zone)
       plant(c.zone, guid)
       Instance.quest_abandon(c.zone, guid, @exile)
       assert eventually(fn -> quest(id)[:state] != @accepted end, 5_000)
-      assert eventually(fn -> planted(c.zone, guid) == 1 and bombs(c.zone) == [] end, @counts_ms + 3_000)
+
+      assert eventually(
+               fn -> planted(c.zone, guid) == 1 and bombs(c.zone) == [] end,
+               @counts_ms + 3_000
+             )
+
       refute quest(id)[:state] in [@accepted, @achieved]
       assert remains_seen(c.zone, guid) == []
 
       # Taken again, up to the munitions.
       assert {:ok, _} = Instance.quest_command(c.zone, guid, {:add, @exile})
       {:ok, %{objectives: objectives}} = BezgelorWorld.Quest.Info.get(@exile)
-      for {%{id: step}, n} <- Enum.zip(objectives, @open), n > 0, do: hand(c.zone, [{:advance_objective, guid, step, n}])
+
+      for {%{id: step}, n} <- Enum.zip(objectives, @open),
+          n > 0,
+          do: hand(c.zone, [{:advance_objective, guid, step, n}])
+
       assert eventually(fn -> progress(id) == @open end, 5_000), inspect(quest(id))
 
-      assert eventually(fn -> sign(c.zone).entity.guid not in Instance.hidden_units(c.zone, guid) end, 2_000),
+      assert eventually(
+               fn -> sign(c.zone).entity.guid not in Instance.hidden_units(c.zone, guid) end,
+               2_000
+             ),
              "the sign is gone for good"
 
       plant(c.zone, guid)
@@ -222,18 +269,25 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
   end
 
   describe "what the blast leaves" do
-    test "the smoldering floor is at the sign and the slime at the queen's egg, and each wears its effect", c do
+    test "the smoldering floor is at the sign and the slime at the queen's egg, and each wears its effect",
+         c do
       spawns = DesignedSpawns.for_world(51)
 
       for {creature, at, effect} <- [{@smolder, @spot, 12_747}, {@slime, egg_at(c.zone), 13_107}] do
-        assert [%{position: position} = spawn] = Enum.filter(spawns, &(&1.creature_id == creature)), "#{creature}"
-        assert distance(List.to_tuple(position), at) < 1.0, "#{creature} is at #{inspect(position)}"
+        assert [%{position: position} = spawn] =
+                 Enum.filter(spawns, &(&1.creature_id == creature)),
+               "#{creature}"
+
+        assert distance(List.to_tuple(position), at) < 1.0,
+               "#{creature} is at #{inspect(position)}"
+
         assert spawn.keep_height, "#{creature}"
         assert CreatureVisualEffects.get(creature) == [effect]
       end
     end
 
-    test "both are there for who has done the step, also after the hand-in, and for nobody else", c do
+    test "both are there for who has done the step, also after the hand-in, and for nobody else",
+         c do
       for quest <- [@exile, @dominion],
           {progress, state, seen} <- [
             {@open, @accepted, []},
@@ -241,7 +295,9 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
             {@done, @completed, @remains}
           ] do
         {_, guid} = player(c.zone, quest: quest, progress: progress, state: state)
-        assert eventually(fn -> remains_seen(c.zone, guid) == seen end, 2_000), "#{quest} #{state}: #{inspect(remains_seen(c.zone, guid))}"
+
+        assert eventually(fn -> remains_seen(c.zone, guid) == seen end, 2_000),
+               "#{quest} #{state}: #{inspect(remains_seen(c.zone, guid))}"
       end
 
       {_, without} = player(c.zone, quest: nil)
@@ -253,7 +309,11 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
 
   # The live bindings of the munitions' cast.
   defp plant_scripts,
-    do: for({module, args} <- BezgelorWorld.Script.Registry.lookup(:spell, @plant), do: {:spell, [@plant], module, args})
+    do:
+      for(
+        {module, args} <- BezgelorWorld.Script.Registry.lookup(:spell, @plant),
+        do: {:spell, [@plant], module, args}
+      )
 
   defp player(zone, opts \\ []) do
     id = opts[:id] || 79_000 + System.unique_integer([:positive])
@@ -277,18 +337,23 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
     guid =
       enter(zone, connection(),
         id: id,
-        position: opts[:at] || beside(2.0),
+        position: opts[:at] || @clear,
         character: [level: 26, faction_id: opts[:faction] || 167],
-        health: 100_000
+        health: 1_000
       )
 
-    Instance.player_moved(zone, guid, opts[:at] || beside(2.0), nil)
+    Instance.player_moved(zone, guid, opts[:at] || @clear, nil)
     {id, guid}
   end
 
   # The button of the tracker row.
   defp press(zone, guid),
-    do: Instance.cast_objective_ability(zone, guid, %{spell4_id: @plant, target_id: 0, client_cast_id: 7})
+    do:
+      Instance.cast_objective_ability(zone, guid, %{
+        spell4_id: @plant,
+        target_id: 0,
+        client_cast_id: 7
+      })
 
   # The munitions planted at once: the cast at its end.
   defp plant(zone, guid) do
@@ -301,9 +366,25 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
     _ = Instance.info(zone)
   end
 
+  # How the cast ends for the client: the blast or its breaking off.
+  defp blast(cast) do
+    receive do
+      {:sent, op, <<^cast::little-32, _::binary>>, verdict}
+      when op in [:server_spell_go, :server_spell_interrupted1, :server_spell_finish] ->
+        assert verdict == :ok
+        op
+    after
+      @fuse_ms + 3_000 -> flunk("nothing of cast #{cast}")
+    end
+  end
+
   # How many bombs the script laid for the player.
   defp planted(zone, guid),
-    do: Enum.count(actions(zone), &match?({_, {:spawn, @bomb, _, [{:tag, {:bomb, ^guid, _}} | _]}}, &1))
+    do:
+      Enum.count(
+        actions(zone),
+        &match?({_, {:spawn, @bomb, _, [{:tag, {:bomb, ^guid, _}} | _]}}, &1)
+      )
 
   defp bombs(zone), do: creatures_of(zone, @bomb, @spot, 30.0)
 
@@ -340,8 +421,6 @@ defmodule BezgelorWorld.Quest.SquirgBombTest do
     {x + metres, y, z}
   end
 
-  defp some([]), do: nil
-  defp some(list), do: list
   defp now, do: System.monotonic_time(:millisecond)
 
   defp distance({x1, y1, z1}, {x2, y2, z2}),
