@@ -93,7 +93,7 @@ defmodule BezgelorWorld.WriteBehind.ChangedMeanwhileTest do
       assert [%ServerAuctionPostResult{result: :item_bad_id} = answer] = packets
       assert {:ok, _} = ServerAuctionPostResult.write(answer, PacketWriter.new())
       {field, value} = change
-      assert %{^field => value} == row |> Repo.one!() |> Map.take([field])
+      assert %{field => value} == row |> Repo.one!() |> Map.take([field])
     end
 
     assert Repo.all(from(a in MarketAuction, where: a.seller_id == ^c.id)) == []
