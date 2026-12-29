@@ -6892,6 +6892,40 @@ first; everything after them is ours and gives way to any recording of the event
   visual or action set of the client's tables names for it. Status: derived, the choices named above designed; client
   check: the quest from the accept to the hand-in, a call and a ride on the finished quest, leaving the shrine.
 
+  **"Firefighting": the rider puts the fires out from the Fire Suppressor** (2026-12-29, quest 6673, GitHub #1296;
+  player reports 588, 1125, 1185, 1763). "Extinguish forest fires in Emberwood" (10462, 18) and "Repair the Fire
+  Suppressor if it overheats" (10426, 3, optional) name no unit, only markers up to 160 m wide, and being inside one
+  counted: the repairs three times beside the parked vehicle, the fires eighteen times within seconds of the boarding.
+  No water fell, the vehicle had no buttons, it flew at 30 u/s and set its rider down 0.27 m under the ground. Two
+  recordings show all of the retail ride (https://www.youtube.com/watch?v=-dg_t2Me-fA, 17:44.3 to 19:18.8, and
+  https://www.youtube.com/watch?v=nzL05sQgl4Y, 27:46.3 to 29:21.0), and `Scripts.Firefighting` does as they do:
+  - *The buttons.* ActionBarShortcutSet 294, whose two spells are tagged Q6673, is the vehicle's bar (`Zone.Mounts`):
+    Repair (35293) and Spray Water (35409), 1 s casts.
+  - *Spray Water* puts out one fire wherever it falls: each of the 13 presses before the last fire counted one, two of
+    them with no captured fire within 60 m.
+  - *The arms* spray all the way (Spell4 34525, cast by the vehicle) and put out the captured fires (31645) as the
+    vehicle passes them: they are 14 groups by their QuestChecklistIdx, 0 to 13 along the route, and in both rides 14
+    counts came without a press or on top of one, 12 and 11 of them before the last fire and the rest as a flash of
+    the tracker (the hidden checklist), each within 0.9 s of a numbered node of Spline2 9066. A group counts one and
+    sets its bit in the hidden checklist (11527), which takes its fires from the player's view. So the arms put out 14
+    and the rider the four that are left, or more, sooner.
+  - *Overheating* comes at the four nodes with eventId 1 (21.5, 34.1, 54.7 and 78.2 s; on the recordings within 0.9 s
+    of that): the text 279288 as an Urgent story panel, and the smoke of Spell4 35315 for its 8 s. Repair counts while
+    it lasts and ends it; at any other time the Datachron says 320930, "There is nothing to repair here.".
+  - *The ride*: 19.7 u/s for the spline's 1,850 m (94 s in both), under way as the rider climbs on; from the end of
+    the spline 8.3 m down in 0.6 s (`descent_speed`, 14 u/s) onto the terrain, the rider off and the vehicle gone at
+    once.
+  Chosen: the water again every **5 s** (its visuals' length) from **2.7 s** on (seen from 2.7 to 3 s after the
+  boarding); which group goes with which node, from the times of the counts; the quest is achieved with the 18th fire
+  and the ride goes on. The recordings, of 2014, have a further step there, "Return to Point Firestorm", done at the
+  landing: the client's tables have its texts (483805, 483806) and no objective with them. A ride that ends with fires
+  left, or a player who logs out on it (they come back at its end), rides again for the rest; a group that is out
+  counts no more. A quest that was achieved before stays so. Not reproduced: a pale blue mist with sparks round the
+  hub, which both recordings have from the boarding until the rider gets off (no spell of the quest shows it and the
+  vehicle's model has no effect of its own); the Camera Shake (35318), which the recordings do not show. The "propped"
+  fires (47662, 53736, 53749 to 53753) burn on. Status: derived, the choices named above designed; client check: the
+  whole ride, with the presses of the first recording at its times.
+
   **Our choice: Skywatch's attackers come for the player on the kill step** (2026-12-14, GitHub #2153). "Skywatch
   Must Hold" (4733, Galeras): "Fall back to Skywatch" (7835), then "Kill the Stormwing Falkrin and Murgh attacking
   Skywatch Outpost" (6538, index 1). No capture has the attackers; their six designed spawns (Creature2 17359, 17361
@@ -8297,8 +8331,9 @@ first; everything after them is ours and gives way to any recording of the event
   Stinger's 5470 69.6 m and the Fire Suppressor's 9066 61.5 m are in the
   air), which gives the hoverbikes and the tour Grinders and Hot Rods (model
   1913, Mount_DefianceSpeeder.m3) 16 u/s where they flew at 30, the
-  Greenbough Guardian (831, the Witch Giant) 10, and the Stinger (3502) and the
-  Fire Suppressor (4518) 30, as before. The ground splines need no terrain
+  Greenbough Guardian (831, the Witch Giant) 10, and the Stinger (3502) 30, as before (the
+  Fire Suppressor's model, 4518, has 30 too; it starts, flies and ends as its recordings show, at
+  19.7: "Firefighting", above). The ground splines need no terrain
   following: their nodes were laid on the ground, through Thayd's streets and
   tunnels the terrain heights do not have (22053 runs up to 476 m under the
   height map), and the vehicle keeps the spline's heights. Still ours: whether
@@ -8321,7 +8356,9 @@ first; everything after them is ours and gives way to any recording of the event
   (`vehicle_route_set_down_ms`) the rider off the platform, out of the seat,
   movement control back; (3) no death state: the copy stays parked, empty, for
   **3 s** (`vehicle_route_park_ms`), then a plain ServerEntityDestroy. Taxis
-  (`Zone.TaxiVehicle`, `kind: :taxi`) keep their landing and exit. No client
+  (`Zone.TaxiVehicle`, `kind: :taxi`) keep their landing and exit. The copy is in use for the client while it is
+  there (ServerUnitInUse), as a piloted vehicle is: the Fire Suppressor offered "Embark" to its own rider and pulsed
+  with the light of a usable object, and its recordings show neither. No client
   field says how a vehicle leaves: UnitVehicle has seats, postures, takeoff
   and landing sounds (none on these vehicles' rows) and water effects;
   Creature2 has no despawn or exit effect for them. How long the client takes
@@ -8358,7 +8395,7 @@ first; everything after them is ours and gives way to any recording of the event
   speed it was driven at (the Spline2 tables have no speed: frameTime is
   distance), where the rider gets off (the spline's last travelled node,
   brought down onto the units standing below when it hovers more than 3 m above
-  them: the Fire Suppressor's ends 8.6 m above the shrine; Ish'amel's Leaky
+  them, never under the terrain: the Fire Suppressor's ends 8.3 m above the ground; Ish'amel's Leaky
   Blimp lets its rider off in the air, at the last but one of its travelled
   nodes, with no turn and no descent: "Places of the Pugilists, the
   Drunkards and Ish'amel's Leaky Blimp"), and that the rider

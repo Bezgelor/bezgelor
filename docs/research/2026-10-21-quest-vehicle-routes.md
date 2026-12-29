@@ -38,7 +38,7 @@ follows), at least 50 m long and without a camera field of view (`fovy`).
 | Vehicle | Quest | Spline2 | From the vehicle | Its end | Length | Ride at 30 u/s |
 |---|---|---|---|---|---|---|
 | The Stinger 20169 | 4767 Pack Your Bags | 5470 | 5.0 m | 22.9 m from 4767's receiver (WL2 12912, Tempest Refuge) | 2,080 m, up to 73 m high | 69 s |
-| Fire Suppressor 30875 | 6673 Firefighting | 9066 | 1.0 m | 4.8 m from 6805's first marker (WL2 24672, the Shrine of the Guardian) | 1,790 m, up to 170 m high, over Emberwood | 60 s |
+| Fire Suppressor 30875 | 6673 Firefighting | 9066 | 1.0 m | 4.8 m from 6805's first marker (WL2 24672, the Shrine of the Guardian) | 1,790 m, up to 170 m high, over Emberwood | 60 s (94 s in recordings: below) |
 | Greenbough Guardian 31734, called to objective 11578's marker | 6805 Journey to Woodhaven | 9447 | 3.7 m | 0.1 m from objective 11579's marker (WL2 24596, Woodhaven) | 676 m | 23 s |
 | Hoverbike 34026 | 6997 Wayfarer's Passage | 10208 | 13.7 m | 0.9 m from objective 12984's marker (WL2 26433, "your destination") | 1,235 m | 41 s |
 | Hoverbike 34027 | 7055 Wayfarer's Passage | 10209 | 4.8 m | 0.6 m from objective 12986's marker (WL2 26432) | 448 m | 15 s |
@@ -73,7 +73,9 @@ Every one is found; none needs the designed fallback. What makes these readings 
   marker of 9905 "Auroria Deployment"'s "Take the Hot Rod to Hycrest".
 * **The Fire Suppressor's spline is the firefight.** 9066 climbs to 170 m over Emberwood and
   passes within 17 m of objective 10462's marker 23819 and 47 m of 23818, with node event 3 at
-  16 of its 40 nodes (the extinguisher's drops?), before it comes back to the shrine.
+  16 of its 40 nodes, before it comes back to the shrine. Two recordings of the ride (2026-12-29,
+  docs/design/designed-values.md, "Firefighting") say what the events are: at the four nodes with event 1 the
+  vehicle overheats, and at ten of those with event 3 a group of the quest's fires, which it passes, goes out.
 * **The tours stop.** Their nodes carry delays (5 to 8 stops, 43-63 s in all) and node events
   1 to 9: the guide's lines at each sight ("What the tours say", below).
 
@@ -112,8 +114,9 @@ standing beside it: the terrain heights agree within 1.5 m). Two exceptions:
 
 * the Stinger's end (-882.3) is 7 m above the terrain (-889.3) but level with Flight Master
   Jacob (-883.1) on Tempest Refuge's platform: it stays;
-* the Fire Suppressor's end hovers 8.6 m above the Shrine of the Guardian, where the Guardian
-  stands: the rider is set down at the Guardian's height (-879.1).
+* the Fire Suppressor's end hovers 8.6 m above the units standing at the Shrine of the Guardian and 8.3 m
+  above the terrain there: the rider is set down on the terrain (-878.8). At the units' height (-879.1)
+  they stood in the ground.
 
 ## The speed, and the ground (2026-10-22)
 
@@ -132,7 +135,8 @@ JumpHeight 3.4 (129) and GravityMultiplier 0.85 (130): units that drive on the g
 
 So a route flies at its model's `runAir` when it is in the air and drives at its `runLand` on the
 ground (`tools/vehicle_routes/generate.py`, `speed`, `ground`): the Stinger and the Fire Suppressor
-stay at 30 u/s (the Stinger's camera shot, 1,521 m in 46 s, is 33 u/s), the Greenbough Guardian
+stay at 30 u/s (the Stinger's camera shot, 1,521 m in 46 s, is 33 u/s; recordings have the Fire Suppressor at
+19.7 u/s since 2026-12-29, 94 s for the ride), the Greenbough Guardian
 walks at 10, and the hoverbikes and tours drive at 16 (a 2,577 m tour of Thayd in 161 s plus its
 63 s of stops, where 30 u/s took 86 s).
 

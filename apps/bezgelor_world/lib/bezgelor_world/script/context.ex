@@ -212,6 +212,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The unit id of the vehicle that flies player `guid` along its route, which is another for each ride, or nil."
+  def riding_guid(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{taxi: %{guid: vehicle}} -> vehicle
+      _ -> nil
+    end
+  end
+
   @doc "The Creature2 id of the mount player `guid` rides (`{:mount, ...}`, or a mount of its own), or nil."
   def mounted(%__MODULE__{z: z}, guid) do
     case z.player_info[guid] do
@@ -634,6 +642,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       target: Map.get(ai, :target_guid),
       # (the residence's plot whose plug it came with; nil for all others)
       plot: get_in(Map.get(c, :spawn_def) || %{}, [:housing, :plot]),
+      # (its QuestChecklistIdx: the bit a checklist objective counts it by)
+      checklist_idx: Map.get(Map.get(c, :spawn_def) || %{}, :quest_checklist_idx),
       # (that plot's world socket, by which the client knows whose residence the unit is in; nil for all others)
       socket_id: Map.get(Map.get(c, :spawn_def) || %{}, :socket_id),
       # (the player whose pet it is; nil for all others)
