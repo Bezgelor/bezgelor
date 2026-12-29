@@ -32874,3 +32874,4 @@ in its target prerequisite): the Bug Bomb of "If It Doesn't Spoil, Nuke It" (612
 |---|---|---|---|
 | Who the row is for | the creatures of its target prerequisite, for a player's cast | `derived` | Spell4Effects 149035: prerequisite 26591, creature 54765 |
 | The Dreadwatcher's return (55019) | 1 hour | `guess` | The last boss of public event 528, "Siege of the Lightspire", for a group of 20 or more. The server does not run that event; he stands for the Soldier mission that asks for him (3249) |
+| What a kill of the Dreadwatcher pays (55019) | a weight of 10 for experience and for the guild's influence at level 50, in place of the 100 of his rank | `guess` | His rank (Creature2Difficulty 18) is a world boss's. Those return after 24 to 48 hours, he after one, and he stands without the event he belongs to. Quests, challenges and kill credit read the client's weight as before. Where: `BezgelorWorld.KillExperience` |
