@@ -42,6 +42,9 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           mix deps.get --only prod --check-locked
           mix compile
+      - name: Verify portal tools
+        if: steps.release.outputs.cache-hit != 'true'
+        run: python -IB deploy/windows/portal_assets.py
       - name: Build the portal
         working-directory: apps/bezgelor_portal
         if: steps.release.outputs.cache-hit != 'true'
@@ -128,6 +131,7 @@ jobs:
         run: |
           mix deps.get --only prod --check-locked
           mix compile
+          python3 -IB deploy/windows/portal_assets.py
           (cd apps/bezgelor_portal && mix assets.setup && mix assets.deploy)
           mix release bezgelor --overwrite
       - name: Assemble with relocatable PostgreSQL
