@@ -112,6 +112,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.DuelHooks
   alias BezgelorWorld.Zone.TradeHooks
   alias BezgelorWorld.Zone.PvpHooks
+  alias BezgelorWorld.Zone.RentedMounts
   alias BezgelorWorld.Zone.ReturningPlayer
   alias BezgelorWorld.Zone.ScriptHooks
   alias BezgelorWorld.Zone.ActivityHooks
@@ -3768,6 +3769,11 @@ defmodule BezgelorWorld.Zone.Instance do
         send(self(), {:carried_buffs, entity.guid, info.monitor, CarriedBuffs.admitted(carried, kind)})
     end
 
+    # The book the client got names every mount: a rented one without a licence goes out of it (Zone.RentedMounts).
+    # After the buffs: a licence may have run out while the client loaded.
+    rented = Map.get(spell_state, :rented_mounts, [])
+    if rented != [], do: send(self(), {:rented_mounts, entity.guid, info.monitor, rented})
+
     state = rally_on_entry(state, entity.guid, connection)
 
     Logger.debug(
@@ -4700,6 +4706,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
       _ -> {:noreply, state}
     end
+  end
+
+  def handle_info({:rented_mounts, guid, visit, mounts}, state) do
+    info = state.player_info[guid]
+    if match?(%{monitor: ^visit}, info), do: RentedMounts.entered(info, mounts)
+    {:noreply, state}
   end
 
   def handle_info({:carried_buffs_on, guid, visit}, state) do
@@ -8568,6 +8580,9 @@ defmodule BezgelorWorld.Zone.Instance do
     # A flask, a licence or a depot's buff went on or off: written down for the next login (Spell.CarriedBuffs).
     lasting? = &(elem(&1, 0) in [:added, :removed] and CarriedBuffs.lasting?(elem(&1, 1)))
     if Enum.any?(Map.get(changes, :events, []), lasting?), do: write_buffs(state, guid)
+
+    # A mount licence began or ran out: the client knows the rented mount, or no longer (Zone.RentedMounts).
+    RentedMounts.aura_events(state.player_info[guid], Map.get(changes, :events, []))
 
     # A Subdue drops the weapon; the last one gone gives it back (Zone.SubdueHooks).
     state = SubdueHooks.aura_events(state, guid, Map.get(changes, :events, []), subdue_ops())
@@ -16118,6 +16133,8 @@ defmodule BezgelorWorld.Zone.Instance do
         send(connection, {:control_unit, nil})
         if Keyword.get(opts, :wreck, false), do: clear_wreck_later(mount.guid)
         state = put_in(state.player_info[guid].mount, nil)
+        # A licence that ran out during the ride: the client keeps the mount until here (Zone.RentedMounts).
+        RentedMounts.dismounted(state.player_info[guid], mount)
 
         # The riding spells' lasting modifiers (Spell.AuraEffects keeps them
         # as until-removed auras) end with the ride, as do the spells the ride's

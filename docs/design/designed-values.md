@@ -16779,6 +16779,15 @@ stated.
   `rental_mount_until`) are still written, with the end by the clock, and read when an older release changed them: a
   server can go back a release and forward again, and the licence goes along. Where: `spell/carried_buffs.ex`,
   `BezgelorDb.CharacterBuffs`. Status: derived.
+- **A Provisionary licence's mount leaves the client's spell book when the licence runs out**, and is in it again with
+  the next licence. Of the client's 221 UnlockMount rows exactly three have a duration, the two hours (77357, 77503) and
+  the one hour (80223) of the licence's own buff; no other spell unlocks these three mounts. While a mount is in the
+  book the client itself refuses its licence ("You've already unlocked this item", cast check 0x1403b1780), so a second
+  licence could not be used before (GitHub #2921, #1484). An entry into the world without a licence, or with one that ran
+  out while the client loaded, takes the mount out as well. Where: `Zone.RentedMounts`,
+  `AbilityPackets.rented_mount_packet/2`. Status: derived. **A licence that runs out during a ride does not end the ride;
+  the mount leaves the book when the player is on foot** (the mount key, which also gets the player off, needs it there).
+  Status: designed.
 - **The mount key is a toggle.** A ClientCastSpell with ButtonPressed clear is a
   press, not a release: the client sends 0x009A only from its cast function
   (0x14039a040), and sets the bit there only when the cvar
