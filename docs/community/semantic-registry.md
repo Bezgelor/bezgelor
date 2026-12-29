@@ -1407,27 +1407,27 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden.ex:438` | event objective id in a content script `{:public_event, :advance, @event, 655, 1},` | 655 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden_bosses.ex:21` | event objective id in a content script `def on_objective_status(482, 3, _ctx), do: [{:signal, :map, "", nil}]` | 482 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/sanctuary_of_the_swordmaiden_bosses.ex:30` | event objective id in a content script `def on_objective_status(678, 1, _ctx), do: [{:signal, :map, "", nil}]` | 678 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:48` | event objective id in a content script `@timer_bonus 3203` | 3203 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:51` | event objective id in a content script `@chasm 339` | 339 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:52` | event objective id in a content script `@cavern 340` | 340 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:53` | event objective id in a content script `@obj_thunderfoot 322` | 322 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:54` | event objective id in a content script `@obj_octog 323` | 323 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:55` | event objective id in a content script `@obj_mordechai 324` | 324 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:56` | event objective id in a content script `@obj_chasm_crossed 329` | 329 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:57` | event objective id in a content script `@obj_escort 328` | 328 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:58` | event objective id in a content script `@obj_jailors 336` | 336 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:59` | event objective id in a content script `@obj_essences 337` | 337 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:60` | event objective id in a content script `@obj_nodes 338` | 338 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:61` | event objective id in a content script `@obj_cavern_heat 838` | 838 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:62` | event objective id in a content script `@obj_laveka 839` | 839 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:63` | event objective id in a content script `@obj_deathless 840` | 840 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:64` | event objective id in a content script `@obj_time 841` | 841 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:65` | event objective id in a content script `@obj_tugga_diet 941` | 941 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:66` | event objective id in a content script `@obj_jump 942` | 942 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:67` | event objective id in a content script `@obj_bosun 943` | 943 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:68` | event objective id in a content script `@obj_starin 944` | 944 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:69` | event objective id in a content script `@obj_kill_enemies 5345` | 5345 | #242 |
-| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:72` | event objective id in a content script `@challenges [838, 839, 840, 841, 941, 942, 943, 944]` | 838, 839, 840, 841, 941, 942, 943, 944 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:46` | event objective id in a content script `@timer_bonus 3203` | 3203 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:49` | event objective id in a content script `@chasm 339` | 339 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:50` | event objective id in a content script `@cavern 340` | 340 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:51` | event objective id in a content script `@obj_thunderfoot 322` | 322 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:52` | event objective id in a content script `@obj_octog 323` | 323 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:53` | event objective id in a content script `@obj_mordechai 324` | 324 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:54` | event objective id in a content script `@obj_chasm_crossed 329` | 329 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:55` | event objective id in a content script `@obj_escort 328` | 328 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:56` | event objective id in a content script `@obj_jailors 336` | 336 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:57` | event objective id in a content script `@obj_essences 337` | 337 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:58` | event objective id in a content script `@obj_nodes 338` | 338 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:59` | event objective id in a content script `@obj_cavern_heat 838` | 838 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:60` | event objective id in a content script `@obj_laveka 839` | 839 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:61` | event objective id in a content script `@obj_deathless 840` | 840 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:62` | event objective id in a content script `@obj_time 841` | 841 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:63` | event objective id in a content script `@obj_tugga_diet 941` | 941 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:64` | event objective id in a content script `@obj_jump 942` | 942 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:65` | event objective id in a content script `@obj_bosun 943` | 943 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:66` | event objective id in a content script `@obj_starin 944` | 944 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:67` | event objective id in a content script `@obj_kill_enemies 5345` | 5345 | #242 |
+| `apps/bezgelor_world/lib/bezgelor_world/scripts/skullcano.ex:70` | event objective id in a content script `@challenges [838, 839, 840, 841, 941, 942, 943, 944]` | 838, 839, 840, 841, 941, 942, 943, 944 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/stormtalons_lair.ex:51` | event objective id in a content script `@obj_blade_wind 312` | 312 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/stormtalons_lair.ex:52` | event objective id in a content script `@obj_aethros 313` | 313 | #242 |
 | `apps/bezgelor_world/lib/bezgelor_world/scripts/stormtalons_lair.ex:53` | event objective id in a content script `@obj_stormtalon 314` | 314 | #242 |
