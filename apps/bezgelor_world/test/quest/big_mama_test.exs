@@ -70,7 +70,11 @@ defmodule BezgelorWorld.Quest.BigMamaTest do
     name = Enum.find(script_list(zone), &(inspect(&1) =~ "Placer")).name
     trigger(zone, name, :on_signal, [:place, {@peep, {x, y, z - 5.0}}])
     assert eventually(fn -> creatures_of(zone, @peep, @at) != [] end, 2_000)
-    [%{entity: %{max_health: health}}] = creatures_of(zone, @peep, @at)
+    [%{entity: %{max_health: health, guid: peep}}] = creatures_of(zone, @peep, @at)
+    # (no lucky deflect: neither the rating's nor the base chance)
+    Instance.update_creature(zone, peep, fn c ->
+      %{c | entity: Map.put(c.entity, :properties, %{33 => 0.0, 101 => 0.0})}
+    end)
 
     id = 74_800 + System.unique_integer([:positive])
     MemoryStore.reset(id)
