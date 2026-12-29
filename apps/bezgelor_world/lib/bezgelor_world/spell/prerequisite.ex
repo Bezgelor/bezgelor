@@ -495,10 +495,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #       twin 38371 has the same row; nothing casts it yet.
   #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
   #     server spares them, as before.
+  #   * 26591 (54765, the Honey Pod of "If It Doesn't Spoil, Nuke It", 9211 and 9174): the target of the Bug Bomb
+  #     61266's damage row 149035, three times the target's maximum health (GitHub #3878). No other row names it.
   @type_is_creature 38
   # (22204 and 38919: on Blitz's damage and Taunt rows)
   @checked_is_creature [
     36_882,
+    26_591,
     26_653,
     16_168,
     26_327,
