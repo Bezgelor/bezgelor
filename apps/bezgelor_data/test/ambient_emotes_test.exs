@@ -8,7 +8,8 @@ defmodule BezgelorData.AmbientEmotesTest do
   alias BezgelorData.AmbientEmotes
 
   # Emotes: talk, laugh, no, shrug, yes, point, wave. All made standing.
-  @gestures [75, 113, 116, 117, 118, 122, 124]
+  # 381: raises a cup, for who has recorded fellows of its own series.
+  @gestures [75, 113, 116, 117, 118, 122, 124, 381]
 
   defp ours, do: Enum.filter(AmbientEmotes.all(), &match?({_, %{within: _}}, &1))
 

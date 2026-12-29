@@ -6,7 +6,9 @@ nod. Most people have no entry and stand still. This gives those the gestures of
 
   * of their own name, when it was recorded gesturing;
   * else of their role: townsfolk, workers and scientists;
-  * else of all people.
+  * else of all people;
+  * and when somebody of their name was recorded at something else (at work, cowering, drinking): only what the recorded people of
+    their own series do, who stand at the same place (`series`), a drink among it.
 
 Only gestures that a person makes standing (GESTURES; the server ends each after 3 s), and of those only what somebody of the same
 race was recorded doing. Nobody gets any who guards or fights (`on_duty`), is dead, hurt, held, asleep, mad, on parade, part of a
@@ -40,6 +42,8 @@ OUT = os.path.join(captured.DATA, 'creature_gestures.json')
 RANGE = 80          # m: a gesture is played only for the players this near (the server sends people up to 200 m)
 # Emotes rows by the animation they play (ModelSequence.description, Default_...): all of them made standing.
 GESTURES = {75: 'Talk', 113: 'Emote_Laugh', 116: 'Emote_No', 117: 'Emote_Shrug', 118: 'Emote_Yes', 122: 'Emote_Point', 124: 'Emote_Wave'}
+# Raises a cup and lowers it, standing (Default_Emote_Drink_Loop, the cup by its VisualEffect): only for who has recorded fellows of its own series.
+DRINK = 381
 # No gesture of ours, but no reason against one either: Default_Stand and Default_Ready, and what is made standing and looks odd without
 # its occasion: cheer, applaud, beckon, bow, shout, salute.
 PLAIN = {50, 43, 53, 137, 125, 126, 127, 257, 67, 74}
@@ -129,21 +133,33 @@ def on_duty(name, words, sells=False):
     return not (role(name) or sells) and bool(ON_DUTY.search(words) or FIGHTS.search(words))
 
 
-def shares(entry):
+def series(row):
+    """What the rows of one writer's people of one place share: the last three parts of the description ("Bar Flavor Vignette - Ellevar T1 -
+    KLW"), before which stand the name, the race and the sex. None when the row says less."""
+    parts = [p.strip() for p in (row.get('description') or '').split(' - ')]
+    return tuple(parts[-3:]) if len(parts) > 3 and all(parts[-3:]) else None
+
+
+def shares(entry, gestures=frozenset(GESTURES)):
     """({gesture: its share of all the entry's plays}, the share of these and what is PLAIN, that of these and what STANDS)."""
     total = sum(n for _, n in entry['emotes'])
-    some = {e: n / total for e, n in entry['emotes'] if e in GESTURES}
+    some = {e: n / total for e, n in entry['emotes'] if e in gestures}
     plain, stands = (sum(n for e, n in entry['emotes'] if e in which) / total for which in (PLAIN, STANDS))
     return some, sum(some.values()) + plain, sum(some.values()) + stands
 
 
 class Pools:
-    """What the recorded people do: `kinds` is [(name, race, entry of creature_ambient_emotes.json)], one per creature."""
+    """What the recorded people do: `kinds` is [(name, race, entry of creature_ambient_emotes.json, its `series`)], one per creature."""
 
     def __init__(self, kinds):
         self.good, self.other = [], set()
         self.races = collections.defaultdict(collections.Counter)
-        for name, race, entry in kinds:
+        self.series = collections.defaultdict(list)
+        for name, race, entry, group in kinds:
+            some, clean, _ = shares(entry, {*GESTURES, DRINK})
+            if group and clean >= CLEAN and sum(n for e, n in entry['emotes'] if e in some) >= PLAYS:
+                self.series[group].append((name, None, some, entry['gap_ms'] / sum(some.values())))
+            self.races[race][DRINK] += DRINK in some
             some, clean, stands = shares(entry)
             for e in some:
                 self.races[race][e] += 1
@@ -163,16 +179,20 @@ class Pools:
         gap = statistics.median(gap for *_, gap in some)
         return dict(weights), int(round(min(max(gap, GAPS[0]), GAPS[1]), -2))
 
-    def like(self, name, race):
-        """(which pool, {gap_ms, emotes}) for a person without a recording, or None."""
+    def like(self, name, race, group=None):
+        """(which pool, {gap_ms, emotes}) for a person of the series `group` without a recording, or None."""
         if name in self.other:
-            return None
+            return self.given('series ' + ' - '.join(group), self.series[group], race) if self.series.get(group) else None
         mine = role(name)
         of_name = [g for g in self.good if g[0] == name]
         of_role = [g for g in self.good if mine and g[1] == mine]
         what, some = ('name ' + name, of_name) if of_name else (mine, of_role) if len(of_role) >= KINDS else ('people', self.good)
         if not of_name and len(some) < KINDS:
             return None
+        return self.given(what, some, race)
+
+    def given(self, what, some, race):
+        """What people of `race` do of what the recorded kinds `some` do, as `like` returns it."""
         weights, gap = self.pool(some)
         weights = {e: w for e, w in weights.items() if self.races[race][e] >= SEEN}
         if not weights:
@@ -334,14 +354,14 @@ def build(table, units, objects, recorded):
     """The file's contents and the figures for the summary."""
     rules = choose.Rules(table, units, objects)
     people = [u for u in units if u['race'] in choose.PEOPLE and u['name']]
-    kinds = {u['creature']: (u['name'], u['race'], recorded[u['creature']]) for u in people if u['creature'] in recorded}
+    kinds = {u['creature']: (u['name'], u['race'], recorded[u['creature']], series(table[u['creature']])) for u in people if u['creature'] in recorded}
     pools = Pools([kinds[i] for i in sorted(kinds)])
     # Only who stands in the open worlds; one that also stands in an instance is judged by those units too.
     outside = {u['creature'] for u in people if u['world'] in choose.OPEN_WORLDS}
     who, why = Who(rules, posed(effects(table), shown()), units, objects).may([u for u in people if u['creature'] in outside and u['creature'] not in recorded])
     out, used, holding = {}, {}, armed(table)
     for creature, u in who.items():
-        like = pools.like(u['name'], u['race'])
+        like = pools.like(u['name'], u['race'], series(table[creature]))
         if like is None:
             why['nobody like it was recorded gesturing'] += sum(v['creature'] == creature for v in people)
             continue
@@ -359,11 +379,11 @@ def seldom(like):
 
 
 def unnamed(out):
-    """{pool: its key in the file}. The file carries ids and numbers, no text of the game: a name's own pool goes by the first creature in it."""
+    """{pool: its key in the file}. The file carries ids and numbers, no text of the game: the pool of a name or a series goes by the first creature in it."""
     first = {}
     for creature, pool in out.items():
         first[pool] = min(int(creature), first.get(pool, int(creature)))
-    return {pool: 'creature %d' % i if pool.startswith('name ') else pool for pool, i in first.items()}
+    return {pool: 'creature %d' % i if pool.startswith(('name ', 'series ')) else pool for pool, i in first.items()}
 
 
 def text(data):

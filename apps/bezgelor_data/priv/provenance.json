@@ -442,7 +442,7 @@
   "creature_gestures.json": {
    "area": "Open world and spawns: Creature ambient emotes",
    "provenance": "guess",
-   "basis": "Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave) for 824 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json (tools/ambient_gestures/generate.py). Our choice, not a record of what they did on retail: each has the weights and the gap of the recorded people of its name, else of its role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of its race did. Who guards or fights has none. The bounds of the gap (8 to 30 s), the 45 s of who has a weapon or a tool in the hand, and the range (80 m) are ours. Ids and numbers only."
+   "basis": "Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave; for two kinds a drink) for 827 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json (tools/ambient_gestures/generate.py). Our choice, not a record of what they did on retail: each has the weights and the gap of the recorded people of its name, else of its role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of its race did. Three kinds whose name was recorded at something else do as the recorded people of their own series, at the same place, do. Who guards or fights has none. The bounds of the gap (8 to 30 s), the 45 s of who has a weapon or a tool in the hand, and the range (80 m) are ours. Ids and numbers only."
   },
   "creature_visual_effects.json": {
    "area": "Open world and spawns: Creature visual effects",

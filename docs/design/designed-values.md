@@ -5375,8 +5375,8 @@ Within each area the most gameplay-relevant entries come first.
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/4`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
-- **Gestures of people nobody recorded:** 824 kinds of people of the open worlds without an entry in
-  `creature_ambient_emotes.json` (1,239 of the 7,381 units without one that are on no round) play the gestures in
+- **Gestures of people nobody recorded:** 827 kinds of people of the open worlds without an entry in
+  `creature_ambient_emotes.json` (1,256 of the 7,381 units without one that are on no round) play the gestures in
   `creature_gestures.json`, on the schedule above. Only what a person makes standing: talk, laugh, nod, shake of the head,
   shrug, point and wave. The weights and the gap are those of the recorded people of the same name who gesture, else of the
   same role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of the
@@ -5394,7 +5394,10 @@ Within each area the most gameplay-relevant entries come first.
   part of a staged fight or a quest's scene, a boss or a group's, named by a script, read by hand as out of place (on trial, at
   a grave, in a cage, beside the wounded, at a meal), used by players, held in a pose, given something to hold or veiled by its
   row or by an effect (`creature_visual_effects.json`, what the client plays by itself, Creature2.creature2ActionSetId, and
-  what is attached, spell4VisualGroupIdAttached), or whose name was recorded at work, sitting, cowering or shouting. Quest
+  what is attached, spell4VisualGroupIdAttached), or whose name was recorded at work, sitting, cowering or shouting. Three
+  kinds with such a name (17 units: 32007, 34277, 36628) do gesture, as the recorded people of their own series do (`series`:
+  the last three parts of Creature2.description are the same, and they stand at the same place, 1 to 19 m from one of those), and
+  34277 and 36628 raise a cup with it (Emotes 381, Default_Emote_Drink_Loop), which the recorded ones do most. Quest
   givers and vendors gesture too: of the 46 and 20 recorded kinds of them 28 and 9 do. No reasons to stand still (2026-12-28), for
   recorded kinds of each gesture: a vignette (14 of 18 do), a refugee or a vagrant (all 14), a line that waits for a quest (19 of
   33), and facing a person who only has a quest, wares or a line to say (45 of 51). Two of

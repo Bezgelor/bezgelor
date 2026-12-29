@@ -20,7 +20,8 @@ gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gen)
 choose = gen.choose
 
-TALK, LAUGH, NO, WAVE, WORK, KNEEL, READY = 75, 113, 116, 124, 35, 42, 43
+TALK, LAUGH, NO, WAVE, WORK, KNEEL, READY, DRINK = 75, 113, 116, 124, 35, 42, 43, 381
+BAR = ('Bar Flavor Vignette', 'Ellevar T1', 'KLW')
 
 
 def entry(*emotes, gap=9000):
@@ -29,8 +30,8 @@ def entry(*emotes, gap=9000):
 
 def pools(*more):
     """Ten recorded people of race 69 who talk and ten townsfolk of race 70 who talk and laugh, and `more`."""
-    return gen.Pools([('Camp Trader', 69, entry((TALK, 50))) for _ in range(10)] +
-                     [('Camp Citizen', 70, entry((TALK, 50), (LAUGH, 50), gap=12000)) for _ in range(10)] + list(more))
+    return gen.Pools([(*kind, None)[:4] for kind in [('Camp Trader', 69, entry((TALK, 50))) for _ in range(10)] +
+                     [('Camp Citizen', 70, entry((TALK, 50), (LAUGH, 50), gap=12000)) for _ in range(10)] + list(more)])
 
 
 class Roles(unittest.TestCase):
@@ -89,6 +90,24 @@ class Like(unittest.TestCase):
     def test_never_an_emote_that_is_no_standing_gesture(self):
         some = pools(('X', 69, entry((TALK, 90), (WORK, 5), (KNEEL, 5))))
         self.assertEqual(some.like('X', 69)[1]['emotes'], [[TALK, 100]])
+
+    def test_a_name_that_drinks_does_as_the_recorded_of_its_own_series(self):
+        drinks = entry((DRINK, 90), (TALK, 10))
+        some = pools(('Bar Patron', 69, drinks, BAR), ('Bar Patron', 70, entry((DRINK, 9)), None), ('Elsewhere', 70, entry((DRINK, 9)), None))
+        self.assertEqual(some.like('Bar Patron', 70, BAR), ('series %s, race 70' % ' - '.join(BAR), {'gap_ms': 9000, 'emotes': [[DRINK, 90], [TALK, 10]]}))
+        self.assertEqual(some.like('Bar Patron', 69, BAR)[1]['emotes'], [[TALK, 100]], 'one recorded kind of the race that drinks is not enough')
+        for group in (('Bar', 'Whitevale', 'KLW'), None):
+            self.assertIsNone(some.like('Bar Patron', 70, group), group)
+        self.assertEqual(some.like('Thayd Citizen', 70, BAR)[0], 'folk, race 70', 'only for a name recorded at something else')
+
+    def test_a_series_that_works_or_was_hardly_recorded_gives_nothing(self):
+        for kind in (entry((WORK, 90), (TALK, 40)), entry((TALK, 19))):
+            self.assertIsNone(pools(('Bar Patron', 69, kind, BAR), ('Bar Patron', 69, entry((WORK, 90)))).like('Bar Patron', 69, BAR), kind)
+
+    def test_the_series_is_the_end_of_the_description(self):
+        for words, group in (('Lightreach Patron - Human Female - Bar Flavor Vignette - Ellevar T1 - KLW', BAR), ('Bar Flavor Vignette - Ellevar T1 - KLW', None),
+                             ('XAS Researcher Male - Thayd', None), (None, None)):
+            self.assertEqual(gen.series({'description': words}), group, words)
 
 
 def row(**more):
@@ -244,8 +263,8 @@ class TheFile(unittest.TestCase):
     KEY = r'(folk|people), race \d+(, armed)?|creature \d+'
 
     def test_no_key_holds_a_name(self):
-        keys = gen.unnamed({'31': 'name Hill Watchman, race 69', '7': 'name Hill Watchman, race 69', '5': 'folk, race 70'})
-        self.assertEqual(keys, {'name Hill Watchman, race 69': 'creature 7', 'folk, race 70': 'folk, race 70'})
+        keys = gen.unnamed({'31': 'name Hill Watchman, race 69', '7': 'name Hill Watchman, race 69', '5': 'folk, race 70', '9': 'series Bar - KLW, race 69'})
+        self.assertEqual(keys, {'name Hill Watchman, race 69': 'creature 7', 'folk, race 70': 'folk, race 70', 'series Bar - KLW, race 69': 'creature 9'})
         with open(gen.OUT) as f:
             text = f.read()
         for key in json.loads(text)['pools']:
@@ -298,8 +317,10 @@ class TheFile(unittest.TestCase):
         self.assertEqual(set(data['pools']), set(data['creatures']))
         ids = [i for some in data['creatures'].values() for i in some]
         self.assertEqual(len(ids), len(set(ids)))
+        drink = {i for name, some in data['creatures'].items() if any(e == DRINK for e, _ in data['pools'][name]['emotes']) for i in some}
+        self.assertEqual(drink, {34277, 36628}, 'archaeologists in Celestion, women at the bar of Lightreach')
         for name, pool in data['pools'].items():
-            self.assertLessEqual({e for e, _ in pool['emotes']}, set(gen.GESTURES), name)
+            self.assertLessEqual({e for e, _ in pool['emotes']}, {*gen.GESTURES, DRINK}, name)
             self.assertAlmostEqual(sum(w for _, w in pool['emotes']), 100, delta=3, msg=name)
         recorded = gen.captured.load('creature_ambient_emotes.json')['creature_ambient_emotes']
         self.assertFalse({str(i) for i in ids} & set(recorded))
