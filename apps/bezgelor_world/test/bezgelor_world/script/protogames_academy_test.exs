@@ -2815,6 +2815,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         {zone, player, guid} = wrathbone_fight(abilities: ["Ground and Pound"], player_at: unquote(Macro.escape(at)))
         assert eventually(fn -> 76_742 in casts(zone) end, 4_000), "no Ground and Pound"
         Process.sleep(300)
+        # (facing him: Grapple's lane is 2.5 m to each side and runs straight ahead)
+        facing = BezgelorCore.Telegraph.angle_to(unquote(Macro.escape(at)), boss_at(zone, guid))
+        :ok = Instance.update_entity(zone, player, &%{&1 | rotation: {facing, 0.0, 0.0}})
         :ok = Instance.update_creature(zone, guid, &Map.put(&1, :interrupt_armor, 0))
         Instance.cast_spell(zone, player, %{spell4_id: unquote(spell), target_id: guid, client_cast_id: 2})
         cc = fn -> for(%{cc_state: s} <- Map.values(Map.get(Instance.get_creature(zone, guid), :auras, %{})), s != nil, do: s) end
