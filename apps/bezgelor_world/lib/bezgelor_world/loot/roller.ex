@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Loot.Roller do
   """
 
   alias BezgelorData.{DungeonLoot, Loot, ScaledItems}
-  alias BezgelorWorld.Loot.{Config, DecorFinds, Place, Profile}
+  alias BezgelorWorld.Loot.{Config, DecorFinds, Place, PrimeCopy, Profile}
 
   # The lowest quality of the gear pool (Good).
   @lowest_gear 3
@@ -111,7 +111,8 @@ defmodule BezgelorWorld.Loot.Roller do
 
   @doc """
   The item a boss of a veteran dungeon gives one player for themselves (`BezgelorData.DungeonLoot`): one of its share that
-  the looter (`looter/1`) can equip, each as likely, with the level of its copy in `attrs`. Always one, whatever the realm
+  the looter (`looter/1`) can equip, each as likely, with the level of its copy in `attrs`, a quarter of them
+  Eldan Prime (`BezgelorWorld.Loot.PrimeCopy`). Always one, whatever the realm
   gear multiplier; none from any other creature, and none for a player whose class is not known.
   """
   @spec own(Profile.t(), Loot.looter(), (-> float())) :: [drop()]
@@ -120,7 +121,7 @@ defmodule BezgelorWorld.Loot.Roller do
   def own(%Profile{dungeon: world, creature_id: creature_id}, looter, rand) do
     with [_ | _] = items <- DungeonLoot.items_for(world, creature_id, looter),
          item = pick(items, rand),
-         {:ok, attrs} <- ScaledItems.at_level(item.id, @dungeon_level) do
+         {:ok, attrs} <- PrimeCopy.attrs(item.id, @dungeon_level, rand) do
       [%{id: item.id, q: attrs.item_quality} |> item_drop(1, :personal) |> Map.put(:attrs, attrs)]
     else
       _ -> []

@@ -6307,6 +6307,7 @@ table or NF data has drop rates) and **to tune**.
   decor stay the group's; the normal dungeons, ordinary creatures and the medal's reward stay as they were.
   - *The level.* 80 at Prime level 0, from the same spreadsheet as the expeditions' 65. Prime levels and upgrades are
     off for now, as for the expeditions.
+  - *A quarter of the copies are Eldan Prime*, purple at the same item level, as the expeditions' are.
   - *One each.* In recordings the five players of a group get five items from Gurka
     (https://youtu.be/XyrFcrqm9V4?t=621) and from Harizog (https://youtu.be/gQBavkS0h4w?t=1443), apart from what they
     roll for. The realm gear multiplier does not change it.
@@ -6342,7 +6343,7 @@ table or NF data has drop rates) and **to tune**.
 
   Where: `BezgelorData.DungeonLoot`, `Loot.Roller.own/3`, `Zone.Loot` `gives_own/2`. Status: reference (80, the
   accessories' dungeon, the bosses the recordings show), derived (the item sources), designed (the other bosses, equal
-  chances, 80 at every Prime level).
+  chances, 80 at every Prime level, the 25%).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many

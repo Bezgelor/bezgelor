@@ -386,6 +386,27 @@ defmodule BezgelorWorld.Loot.DungeonLootTest do
     end
   end
 
+  test "a quarter of the copies are purple, at the same item level, and none is orange" do
+    copies =
+      for step <- 0..99 do
+        # The first draw picks the item, the second its quality.
+        draws = :counters.new(1, [])
+
+        rand = fn ->
+          :counters.add(draws, 1, 1)
+          if :counters.get(draws, 1) == 1, do: 0.0, else: step / 100
+        end
+
+        [%{quality: quality, attrs: attrs}] =
+          Roller.own(profile(@lair, @stormtalon), @warrior, rand)
+
+        assert %{item_level: 80, prime_tier: 0, item_quality: ^quality} = attrs
+        quality
+      end
+
+    assert Enum.frequencies(copies) == %{4 => 75, 5 => 25}
+  end
+
   test "each item of the class's share is as likely" do
     ids = Enum.map(DungeonLoot.items_for(@lair, @stormtalon, @warrior), & &1.id)
     n = length(ids)
