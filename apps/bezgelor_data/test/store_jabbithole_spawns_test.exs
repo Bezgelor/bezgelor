@@ -212,6 +212,29 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  # "Moodie Mash" (7083 and 7084) counts the Risen Aurin (33988) as it does the Risen Granok (33978), and recordings show
+  # about as many of one as of the other. A Released Granok (34133) or Aurin (34134) is the ghost a Risen leaves for some
+  # seconds as it dies (BezgelorWorld.Scripts.ReleasedExiles), so neither has a spawn.
+  test "the Risen Aurin stand in the Ghostpyre Plains, and no Released one does" do
+    assert {:ok, zone} = Store.get_creature_spawns(@northern_wastes)
+    aurins = Enum.filter(zone.creature_spawns, &(&1.creature_id == 33_988))
+    assert length(aurins) == 14
+    assert Enum.count(zone.creature_spawns, &(&1.creature_id == 33_978)) == 14
+    refute Enum.any?(zone.creature_spawns, &(&1.creature_id in [34_133, 34_134]))
+
+    # In the client's own looks, hostile, and nobody in another.
+    {:ok, looks} = Store.get(:creature_display_groups, 28_470)
+    displays = for [display, _weight] <- looks.entries, do: display
+    assert Enum.all?(aurins, &(&1.display_info in displays and &1.faction1 == 1079))
+
+    for %{position: [x, _, z]} = a <- aurins,
+        %{position: [x2, _, z2]} = o <- zone.creature_spawns,
+        o != a do
+      assert :math.sqrt(:math.pow(x - x2, 2) + :math.pow(z - z2, 2)) > 1.0,
+             "#{o.creature_id} stands in the Risen Aurin at #{x}, #{z}"
+    end
+  end
+
   # The robots of the lab (Eldan Eradication, 7077 and 7078, TargetGroup 4085) had the same fault: 68 units, two or three to
   # a corner of the middle room. The recording above names them with their distance: a KE-42 Guardian by itself, KE-19
   # Watchers in threes, or two about a KE-73 Enhancer, and one robot beside the Augmented of each corner.
