@@ -114,7 +114,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Path.Settler
   alias BezgelorWorld.Spell.AoeTargets
-  alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
+  alias BezgelorWorld.Spell.{CCResilience, DiminishingReturns, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
   alias BezgelorWorld.Spell.{DesignedLinks, ForcedAction, PersonalSpellModifiers, SpellModification}
   alias BezgelorWorld.Spell.{Auras, ThreatControl, Transfusion}
 
@@ -190,7 +190,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_personal_dmg_heal_mod 0x97
   @effect_modify_spell_cooldown 0x49
 
-  @cc_stun 0
   @cc_daze 23
   # Spell4Group of the spells whose holder can't be Dazed (`daze_immune?/1`).
   @daze_immunity_group 338
@@ -488,11 +487,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
             acc
 
           aura ->
-            # The client starts Stun breakout using this effect's SpellGo duration.
-            duration = if cc == @cc_stun, do: aura.duration
+            # Every state is listed with the time it holds, not its row's: the client times the buff's icon, the
+            # crowd-control bar and the Stun breakout by this effect's SpellGo time, which replaces its own table's
+            # (0x1405d6880), and no later message shortens the icon (ServerSpellUpdateEffectDuration, 0x14053f620,
+            # keeps the longer time). A Taunt or Detaunt the zone will shorten or refuse as it lands
+            # (Spell.DiminishingReturns, `cc_next`) is listed shortened, or not at all.
+            acc =
+              case DiminishingReturns.expected(aura, t.unit) do
+                :refused -> acc
+                duration -> listed(acc, t, index, effect, effect_id, duration)
+              end
 
             acc
-            |> listed(t, index, effect, effect_id, duration)
             |> add_action({:apply_aura, t.unit.guid, aura})
             |> cc_move(cc, effect, effect_id, t, spell4)
         end

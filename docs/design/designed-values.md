@@ -1444,10 +1444,14 @@ Within each area the most gameplay-relevant entries come first.
   1 ms (0: maximum resilience with every modifier that lowers it) puts no state
   on, because an aura of 0 ms lasts until removed; every CC state is scaled,
   DisableCinematic (26) and AbilityRestriction (27) included (the client's text
-  531940 says every crowd control; retail is not known for those two); the
-  SpellGo still shows the table's duration as the time remaining. Where:
+  531940 says every crowd control; retail is not known for those two). The
+  SpellGo states the time the state holds, for every state: the client times
+  the buff's icon, the crowd-control bar and the Stun breakout by it
+  (0x1405d6880), and ServerSpellUpdateEffectDuration cannot shorten the icon
+  afterwards (0x14053f620 keeps the longer time). Where:
   `Spell.CCResilience`, `Spell.AuraEffects` (CCStateSet). Status: client
-  formula; the zero case and states 26 and 27 designed. First proposed in #450.
+  formula and the use of the time; the zero case and states 26 and 27
+  designed. First proposed in #450.
 - **Sleep breaks on damage, other crowd control does not:** a hit or a
   damage-over-time tick that takes health off a unit (player or creature)
   under Sleep (CCState 1) removes that Sleep effect, and only it: the cast's
@@ -2535,10 +2539,13 @@ Within each area the most gameplay-relevant entries come first.
   in any rolling 10 s, each 25% shorter (100%, 75%, 50%); a 4th is refused.
   The only published DR rule (patch notes 07/31/2014, reference); the other
   CC categories have no DR (their curve was never published). The window
-  applies per target and state, on creatures and players. Where:
-  `spell/diminishing_returns.ex`, `zone/creatures.ex`, `zone/player_auras.ex`.
-  Status: reference (rule), designed
-  (scope).
+  applies per target and state, on creatures and players. The SpellGo states
+  the shortened time, and leaves out a refused application, as it does one
+  that interrupt armor blocked. A Taunt on a missile is listed by what the
+  unit's window says at the Go, not when it arrives. Where:
+  `spell/diminishing_returns.ex`, `spell/aura_effects.ex`,
+  `zone/creatures.ex`, `zone/player_auras.ex`. Status: reference (rule),
+  designed (scope, the refused application's listing).
 - **Taunt and Intimidate (CCState 13):** the creature attacks the source while
   the control lasts. Intimidate (build 16042 CCStateAdditionalData 171) also
   matches the highest threat among living players still in the zone when the

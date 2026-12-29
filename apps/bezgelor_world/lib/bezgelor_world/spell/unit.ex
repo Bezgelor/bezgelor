@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.HeldHazards
-  alias BezgelorWorld.Spell.{Auras, CooldownModifier, ForcedAction, PlayerProperties, ThreatControl}
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, DiminishingReturns, ForcedAction, PlayerProperties, ThreatControl}
   alias BezgelorWorld.Zone.CreatureShield
 
   @entity_type_non_player 0
@@ -347,6 +347,8 @@ defmodule BezgelorWorld.Spell.Unit do
       # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
       # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
+      # The share of its time the next Taunt and Detaunt on it keep (`cc_next/1`).
+      cc_next: cc_next(creature_state),
       # A script's `teleport_to` (Spell4 id => :location or position): the Teleports that move it (Spell.Caster).
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
@@ -375,6 +377,17 @@ defmodule BezgelorWorld.Spell.Unit do
         ),
       class: nil
     }
+  end
+
+  # As `Zone.Creatures.apply_aura/5` will treat them: a script's `taunt_immune` creature refuses every Taunt.
+  @cc_taunt 13
+  defp cc_next(creature_state) do
+    next =
+      DiminishingReturns.next(Map.get(creature_state, :cc_dr, %{}), System.monotonic_time(:millisecond))
+
+    if get_in(creature_state, [Access.key(:script_flags, %{}), :taunt_immune]) == true,
+      do: Map.put(next, @cc_taunt, :refused),
+      else: next
   end
 
   defp spawn_stat(spawn_def, stat) do
