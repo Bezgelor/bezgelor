@@ -50,7 +50,8 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeRaceTest do
   defp in_satchel(id), do: Map.get(Satchel.satchel(id), SupplySatchel.material_id(@lesser), 0)
   defp in_bags(id), do: Enum.sum(for(i <- Db.get_items(id), i.item_id == @normal, do: i.quantity))
 
-  # The client's purchase of one Normal Rune Fragment, on a connection process of its own.
+  # The client's purchase of one Normal Rune Fragment, on a connection process of its own. One that went through answers
+  # with packets (`:reply_multi_world_encrypted`), any other with `{:ok, state}`.
   defp purchase(id, name) do
     Task.async(fn ->
       {:ok, %ServerVendorItemsUpdated{items: items}} = Vendor.open(@darkbrand, nil)
@@ -114,7 +115,7 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeRaceTest do
     trade = purchase(id, name)
     waiting(1)
     let_go(craft)
-    assert {:ok, _} = Task.await(trade, @wait)
+    assert {:reply_multi_world_encrypted, _, _} = Task.await(trade, @wait)
     assert {in_satchel(id), in_bags(id)} == {0, 1}
   end
 
@@ -144,7 +145,7 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeRaceTest do
     {_, log} =
       with_log(fn ->
         let_go(first)
-        assert {:ok, _} = Task.await(trade, 8_000)
+        assert {:reply_multi_world_encrypted, _, _} = Task.await(trade, 8_000)
       end)
 
     refute log =~ "inside a transaction"
@@ -173,7 +174,7 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeRaceTest do
     assert {in_satchel(id), in_bags(id)} == {5, 0}
 
     # and the next press trades
-    assert {:ok, _} = id |> purchase(name) |> Task.await(@wait)
+    assert {:reply_multi_world_encrypted, _, _} = id |> purchase(name) |> Task.await(@wait)
     assert {in_satchel(id), in_bags(id)} == {3, 1}
   end
 end

@@ -44,6 +44,8 @@ defmodule BezgelorWorld.Quest.BugBombTest do
         character: [level: 50, faction_id: faction]
       )
 
+    # Enough to outlive the test: who is hit fights back, and heals on its way home once the player is dead.
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 2_000_000, max_health: 2_000_000})
     collect_packets(200)
     {zone, world_id, guid}
   end
