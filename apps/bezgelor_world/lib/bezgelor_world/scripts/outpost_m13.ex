@@ -19,6 +19,15 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   the surface sees `Cinematic.OutpostM13Arrival` once, and the shuttle's ladder
   shows `Cinematic.OutpostM13Departure` before it takes its player home
   (retail: https://www.youtube.com/watch?v=UXxj9Q5NgyA&t=234s and &t=1002s).
+
+  ## The way back to the group
+
+  No walk leads from the Steady Traveler to the asteroid: the Exit Panel moves the group there
+  once, and a dead player is not moved. Whoever is alive on the ship after that (one who was dead or
+  still loading then, one who joins late) is taken after the group, to the last place it has reached
+  (`routes.holocrypts` of the instance data). Those who die wake at the nearest of the same places
+  (`BezgelorWorld.HoloCrypt`). On veteran the gathering outside the mine (4701) waits for every member,
+  so one left behind on the ship held up the whole group.
   """
   use BezgelorWorld.Script, map: 1319
 
@@ -60,9 +69,11 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
     end
   end
 
-  # The Door Controls by the barracks (41221, phase 8: they appear when "search the mine", 1439, opens)
+  # The Door Controls by the barracks (41221, phase 8: they appear when the ten datachrons, 656, are in)
   # open the barracks gate (41224, on map prop 2502137), which stands closed until then (retail, a
-  # community tester). It stays open: nothing in the run closes it again (designed).
+  # community tester). On normal "search the mine" (1439) opens in the same moment; on veteran the gathering
+  # (4701) and the raiders' camp come first, and both lie beyond the gate, so the controls cannot wait for 1439.
+  # It stays open: nothing in the run closes it again (designed).
   def on_activate(_player, %{creature_id: @door_controls}, _kind, _ctx),
     do: [{:door, {:creature_id, @barracks_gate}, :open}]
 
@@ -124,6 +135,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   def on_timer({:rescued_run, tag, out}, _data, _ctx), do: [{:move_to, {:spawned, tag}, out, @jog_speed}]
   def on_timer({:rescued_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer({:departed, player}, _data, ctx), do: departed(player, ctx)
+  def on_timer(:stragglers, _data, ctx), do: stragglers(ctx)
   def on_timer(_name, _data, _ctx), do: :ok
 
   # The shuttle's ladder (36660, the only exit portal here): its player sees the departure first, and leaves when
@@ -188,6 +200,15 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   # The surface's auras (`Event`): the mission's flashlight helmet (34077) and the asteroid's low gravity (30398).
   @surface_auras [34_077, 30_398]
 
+  # The way back to the group (designed). The event itself moves the group at 262; stragglers are looked for only
+  # after that, every @look_ms, and taken when two looks in a row find them on the ship (their client is in the
+  # world by then), each at most once in @again_ms (a slow client is still loading).
+  @settle_ms 10_000
+  @look_ms 2_000
+  @again_ms 15_000
+  # The ship lies ten kilometres east of the asteroid (x 9680 to 9810; the asteroid's x is below -100).
+  @ship_x 5_000.0
+
   # A player who comes into the map once the group is on the surface gets the surface's auras. The teleport down
   # takes each player out of the map and back in, which drops the auras `Event` gave just before it (a community
   # tester saw neither the helmet nor the low gravity), so they are given again here, on arrival.
@@ -227,15 +248,60 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
 
   # "Go to the asteroid surface" (262) done: the group is taken down (`Event`, phase 2), and from now on every
   # player who comes into the map (the teleport down, a rejoin) wears the mission's helmet in the low gravity.
+  # From here on stragglers are looked for on the ship.
   def on_public_event_objective(@public_event, @surface, :succeeded, _count, ctx) do
-    {[], Map.put(Context.state(ctx) || %{}, :surface, true)}
+    state =
+      Map.merge(Context.state(ctx) || %{}, %{surface: true, place: reached(@surface), aboard: []})
+
+    {[{:timer, :stragglers, @settle_ms}], state}
   end
 
   def on_public_event_objective(@public_event, objective, :active, _count, ctx) when objective in @veteran_only do
     if veteran?(ctx), do: :ok, else: [{:public_event, :succeed, @public_event, objective}]
   end
 
+  # The group has reached a further place of the asteroid: stragglers are taken there.
+  def on_public_event_objective(@public_event, objective, :succeeded, _count, ctx) do
+    case reached(objective) do
+      nil -> :ok
+      place -> {[], Map.put(Context.state(ctx) || %{}, :place, place)}
+    end
+  end
+
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
+
+  # The living players on the ship once the group has left it: those seen there at the last look too are taken
+  # to the place the group has reached.
+  defp stragglers(ctx) do
+    state = Context.state(ctx) || %{}
+    now = Context.now(ctx)
+    sent = Map.reject(state[:sent] || %{}, fn {_guid, at} -> now - at >= @again_ms end)
+
+    aboard =
+      for %{guid: guid, alive?: true, position: {x, _, _}} <- Context.players(ctx),
+          x > @ship_x,
+          not is_map_key(sent, guid),
+          do: guid
+
+    late = for guid <- aboard, guid in (state[:aboard] || []), do: guid
+
+    {for(guid <- late, do: {:teleport, guid, state.place}) ++ [{:timer, :stragglers, @look_ms}],
+     Map.merge(state, %{aboard: aboard -- late, sent: Map.merge(sent, Map.new(late, &{&1, now}))})}
+  end
+
+  # The place on the asteroid an objective reaches (`routes.holocrypts` of the instance data, `after`), or nil.
+  defp reached(objective) do
+    stations =
+      get_in(BezgelorData.Instances.for_world(1319) || %{}, ["routes", "holocrypts", "stations"])
+
+    Enum.find_value(stations || [], fn
+      %{"after" => ^objective, "position" => [x, y, z], "yaw" => yaw} ->
+        %{world_id: 1319, position: {x / 1, y / 1, z / 1}, rotation: {yaw / 1, 0.0, 0.0}}
+
+      _ ->
+        nil
+    end)
+  end
 end
 
 defmodule BezgelorWorld.Scripts.OutpostM13.Event do
@@ -266,10 +332,15 @@ defmodule BezgelorWorld.Scripts.OutpostM13.Event do
 
   @impl true
   def on_public_event_phase(phase, ctx) when phase in @veteran_phases do
-    if BezgelorWorld.Scripts.OutpostM13.veteran?(ctx), do: Expedition.phase_actions(@world, phase), else: []
+    if BezgelorWorld.Scripts.OutpostM13.veteran?(ctx),
+      do: Expedition.phase_actions(@world, phase, :veteran),
+      else: []
   end
 
-  def on_public_event_phase(phase, ctx), do: scatter(Expedition.phase_actions(@world, phase)) ++ special(phase, ctx)
+  def on_public_event_phase(phase, ctx),
+    do:
+      scatter(Expedition.phase_actions(@world, phase, Expedition.difficulty(ctx))) ++
+        special(phase, ctx)
 
   # The Accelerite Shards lie a little differently each run: up to 1.5 m from their places in the
   # instance document, never closer than 2.5 m to another shard (designed; the places follow

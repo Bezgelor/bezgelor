@@ -28,7 +28,8 @@ The server's rule follows: the mission completes when the map is fully revealed 
 `Lore.ZoneMap.complete?/2`), the moment the client's tracker reaches 100%. The progress tracker, which holds the
 zone map, tells the zone `{:zone_map_complete, map}` when the map becomes complete and again at each zone entry
 into a zone of that map; `PathHooks.map_completed/4` completes the open cartography missions of that map
-(`Explorer.map_zone/1`). The ClientPathExplorerProgressReport for a cartography mission still completes it.
+(`Explorer.map_zone/1`). The client sends ClientPathExplorerProgressReport for areas, vistas and scout caches (types 3,
+15 and 27: `0x56fc9c`, `0x57017e`) and none for a cartography mission, so the server takes none for it.
 
 Known limits:
 
@@ -36,7 +37,6 @@ Known limits:
   subzone of its episode's zone (2047, whose one subzone is 2048) completes the mission, as it did before
   (`Explorer.explored_by_entering?/2`, designed). What retail did with it is not known.
 * That retail completed the mission at the full map is inferred from the tracker; no capture shows it.
-* Whether the client sends ClientPathExplorerProgressReport for a cartography mission is not known.
 
 The day-one bot walks, for each group not revealed yet, to a spawn of the world that stands within a hex of it, or
 to the group's hex nearest a spawn (`DayOne.ExplorerPlan.cartography_plan/3`), until the map is complete. In the

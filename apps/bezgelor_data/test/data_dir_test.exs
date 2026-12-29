@@ -6,6 +6,8 @@ defmodule BezgelorData.DataDirTest do
   """
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureLog
+
   alias BezgelorData.DataDir
 
   # Needs no client data: the directories are scratch ones.
@@ -183,6 +185,47 @@ defmodule BezgelorData.DataDirTest do
 
     write_extraction()
     assert DataDir.missing_required() == []
+  end
+
+  test "outdated_extracted/0 names an attack table an older extractor made, and the start logs it" do
+    isolate_designed()
+    previous = System.get_env("BEZGELOR_NO_CLIENT_DATA")
+    on_exit(fn -> restore_env("BEZGELOR_NO_CLIENT_DATA", previous) end)
+    System.delete_env("BEZGELOR_NO_CLIENT_DATA")
+
+    write = fn key, id, spell ->
+      rows = [%{ID: 2, spell4Id: 5960}, %{ID: id, spell4Id: spell}]
+      File.write!(Path.join(@tmp, key <> ".json"), Jason.encode!(%{key => rows}))
+    end
+
+    # The old rule's attack (2605), and no client data around it: nothing is expected.
+    write.("creature_auto_attacks", 227, 2605)
+    write.("creature_display_attacks", 21_480, 2605)
+    assert DataDir.outdated_extracted() == []
+
+    write_extraction()
+
+    assert [{"creature_auto_attacks.json", consequence}, {"creature_display_attacks.json", consequence}] =
+             DataDir.outdated_extracted()
+
+    # (the server's log formatter is bezgelor_core's, which this app has not got when its tests run alone: a captured line needs
+    # a format of its own)
+    log = capture_log([format: "$message\n"], fn -> assert DataDir.report_outdated_extracted() == :ok end)
+    assert log =~ "creature_auto_attacks.json"
+    assert log =~ "attack table older than this build, creatures keep their usual attack"
+
+    # One of the two extracted again
+    write.("creature_auto_attacks", 227, 6916)
+    assert [{"creature_display_attacks.json", _}] = DataDir.outdated_extracted()
+
+    write.("creature_display_attacks", 21_480, 6916)
+    assert DataDir.outdated_extracted() == []
+    assert capture_log([format: "$message\n"], fn -> DataDir.report_outdated_extracted() end) == ""
+
+    # Absent or unreadable: not this check's
+    File.rm!(Path.join(@tmp, "creature_auto_attacks.json"))
+    File.write!(Path.join(@tmp, "creature_display_attacks.json"), "{")
+    assert DataDir.outdated_extracted() == []
   end
 
   # Restores an environment variable to what it was before the test.

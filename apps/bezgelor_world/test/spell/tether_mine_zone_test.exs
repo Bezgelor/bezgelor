@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorCore.{AI, Entity, EntityId}
+  alias BezgelorCore.{Entity, EntityId}
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.Traps
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
@@ -290,7 +290,14 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
 
     # It goes after the player, 14 m west of it: no farther than 3 m from the mine while tethered.
     # (Looked at after 2 s, well before the Tether's 7.5 s are up.)
-    :ok = Instance.update_creature(zone, foe, &%{&1 | ai: AI.enter_combat(&1.ai, guid)})
+    # By the zone's own function: it stops a creature that is on a stroll where it is (a stroll's end is
+    # its position from the start, so a fight set by hand would leave it there, out of the hold).
+    :sys.replace_state(via(zone), fn state ->
+      now = System.monotonic_time(:millisecond)
+      %{state | zone_creatures: Creatures.enter_combat(state.zone_creatures, foe, guid, now)}
+    end)
+
+    assert %{ai: %{state: :combat}} = Instance.get_creature(zone, foe)
     collect_for(2_000)
     {x, _, _} = position = Instance.get_creature(zone, foe).entity.position
     assert distance(position, @point) <= 3.0 + 0.01

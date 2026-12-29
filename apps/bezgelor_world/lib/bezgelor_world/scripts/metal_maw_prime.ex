@@ -70,8 +70,9 @@ defmodule BezgelorWorld.Scripts.MetalMawPrime do
   @bomb_start_ms 2_400
   @bomb_ms 15_500
   @crash_ms 3_100
-  # The adds hit as hard as the boss's tuning (designed: the encounter's damage scale).
-  @add_scale 0.35
+  # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
+  # (lower while the boss is held: `Script.HeldHazards`)
+  @add_scale BezgelorWorld.Script.HeldHazards.adds(26_190)
 
   @flight_spells [@missile, @astro_drop]
 
@@ -209,7 +210,7 @@ defmodule BezgelorWorld.Scripts.MetalMawPrime do
             delay_ms: @tri_cast_ms,
             ms: @tri_ms,
             tick_ms: 1_000,
-            power: 4.0,
+            power: {66_459, 4.0},
             school: BossKit.tech(),
             turn_every_ms: 10_000,
             turn: :math.pi() / 2
