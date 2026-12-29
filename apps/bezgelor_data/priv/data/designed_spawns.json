@@ -75380,31 +75380,6 @@
   },
   {
    "world_id": 1421,
-   "creature_id": 28108,
-   "entity_type": 0,
-   "position": [
-    3966.254,
-    -746.534,
-    -6093.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1476,
-   "display_info": 24356,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 32,
-   "respawn_time_ms": 60000,
-   "quest_id": 6182,
-   "role": "activate",
-   "basis": "objective 9828 marker WorldLocation2 21577 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
    "creature_id": 29360,
    "entity_type": 0,
    "position": [
@@ -79305,6 +79280,18 @@
    "role": "giver",
    "quest_id": 6005,
    "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (26654) within 5 m of where a rule placed it"
+  },
+  {
+   "creature_id": 28108,
+   "role": "activate",
+   "quest_id": 6182,
+   "reason": "BezgelorWorld.Scripts.BringingBackTheBounty walks him to Spigo for each player on the quest"
+  },
+  {
+   "creature_id": 28483,
+   "role": "kill",
+   "quest_id": 6182,
+   "reason": "BezgelorWorld.Scripts.BringingBackTheBounty spawns it at the seventh Smack"
   },
   {
    "creature_id": 28944,

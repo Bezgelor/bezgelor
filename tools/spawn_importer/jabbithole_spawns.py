@@ -869,6 +869,15 @@ WRONG_ROWS = [
     (1421, 44497, None, None, "\"M1570 M1572 - Derelict Squirg Boss\": the boss of the same, all eight round the two beacons"),
     (1421, 28903, None, (-11971.5, -11970.5), "the Exiles' beacon of 1570 at the place of the Dominion's (28904, 1572): its own "
      "is at (5644, -11970), and its burrows are 130 m from this one"),
+    (1421, 27986, None, (-6110.0, -6030.0), "Vicious Vlogg on his way to Spigo (6182 and 6472): the archive saw the escort's "
+     "unit 28108 under the name of 6180's hostile one, at the stops of the two ways, Spline2 7817 and 8062; "
+     "BezgelorWorld.Scripts.BringingBackTheBounty walks him"),
+    (1421, 28119, None, None, "\"Darkspur Doubledealer\" at the same stops: the escort's ambushes, which its script brings"),
+    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the caves stay"),
+    (1421, 28309, None, (-6100.0, -5970.0), "\"Multi Explosive Trap\" at the same stops: the escort's; those of 6178 stay"),
+    (1421, 28483, None, None, "\"Darkspur Destroyerbot\", the escort's boss, which its script brings"),
+    (1421, 28493, None, None, "\"Battlebot Trap - Q6182\": the boss's traps, the same"),
+    (1421, 28494, None, None, "\"Battlebot Flamethrower\" at the second stop of each way: the escort's, the same"),
     (2997, 36353, None, None, "\"Q7464 Target - Holdout\": an attacker of the wave defence of 7464, which brings it"),
     (2997, 36360, None, None, "\"Q7464 Target - Holdout\": the same"),
     (2997, 36361, None, None, "\"Q7464 Target - Holdout\": the same"),

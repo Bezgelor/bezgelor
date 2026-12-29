@@ -56,7 +56,7 @@ defmodule BezgelorWorld.TalkingHeads do
   """
 
   alias BezgelorData.Store
-  alias BezgelorProtocol.Packets.World.{ServerCommunicatorMessage, ServerStoryTextCommunicator}
+  alias BezgelorProtocol.Packets.World.{ServerCommunicatorMessage, ServerStoryPanelCustomShow, ServerStoryTextCommunicator}
   alias BezgelorWorld.Spell.Prerequisite
 
   @file_name "talking_heads.json"
@@ -182,7 +182,8 @@ defmodule BezgelorWorld.TalkingHeads do
   lines' prerequisite (18 or 19) is read from its `:faction`. A CommunicatorMessages
   row is skipped when the row is unknown, is not server-started (Flags & 1) or
   that prerequisite is not met; a row with another prerequisite is sent with
-  CheckConditions for the client to judge.
+  CheckConditions for the client to judge. A `{:text, ...}` line that speaks to the
+  player (`$(player.name)`) carries them, by `player`'s `:guid` and `:name`.
   """
   @spec packets([tuple()], map()) :: [struct()]
   def packets(lines, player) do
@@ -213,13 +214,23 @@ defmodule BezgelorWorld.TalkingHeads do
             duration_ms: Map.get(opts, :duration_ms, 8_000),
             portrait_placement: Map.get(opts, :placement, 0),
             overlay: Map.get(opts, :overlay, 0),
-            background: Map.get(opts, :background, 0)
+            background: Map.get(opts, :background, 0),
+            actors: actors(id, player)
           }
         ]
     end)
   rescue
     _ -> []
   end
+
+  # The player, for a line with a `$(player...)` token: the client fills it from the actor of that name.
+  defp actors(text_id, %{guid: _} = player) do
+    if String.contains?(BezgelorData.Names.text(text_id) || "", "$(player."),
+      do: [ServerStoryPanelCustomShow.player_actor(player, "player")],
+      else: []
+  end
+
+  defp actors(_text_id, _player), do: []
 
   # A prerequisite the server can judge from the faction alone (none, or only
   # Faction 243 / BaseFaction 250 conditions).

@@ -121,6 +121,15 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "I can't tell"
   end
 
+  test "the walk of Bringing Back the Bounty, whose script owns the step, says to smack Vlogg and not to kill him" do
+    for quest <- [6182, 6472] do
+      {:ok, result} = Objective.explain(quest, 0, snap(%{log: in_progress(quest)}))
+      counts = inspect(first_step(result), printable_limit: :infinity)
+      assert counts =~ "use Smack on the action bar"
+      refute counts =~ "I can't tell"
+    end
+  end
+
   test "the step of somebody eaten says what to defeat, though its script owns it" do
     for {quest, step, objectives, beast, which} <- [
           {7964, 0, [0, 3], 48_126, "fifteenth"},

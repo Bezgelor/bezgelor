@@ -814,6 +814,9 @@ SCRIPT_SPAWNED = {
     (20479, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (20480, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
     (20481, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
+    # Vicious Vlogg on his way to Spigo, and the Destroyerbot at its last stop (a retail recording, GitHub #3907).
+    (28108, 6182): 'BezgelorWorld.Scripts.BringingBackTheBounty walks him to Spigo for each player on the quest',
+    (28483, 6182): 'BezgelorWorld.Scripts.BringingBackTheBounty spawns it at the seventh Smack',
     # Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used, one after the other (a retail
     # recording and a client test).
     (21009, 4828): 'BezgelorWorld.Scripts.ExoLab14Purifiers spawns it once the Avatar Control Panel is used',

@@ -5467,14 +5467,13 @@ Within each area the most gameplay-relevant entries come first.
   (for the two), designed (for every creature).
 - **One rare at a time (2026-12-23):** the archive that Farside, the Northern Wastes, Star-Comm Basin and the Crimson
   Badlands come from keeps the places where a creature was seen, without a time, and the importer puts one unit for each:
-  Bugwit stood 22 times over. 28 rares and 18 quest bosses (`single_units.json`) are one unit each (Rotter the Undying
+  Bugwit stood 22 times over. 28 rares and 17 quest bosses (`single_units.json`) are one unit each (Rotter the Undying
   was so already; its entry sets the 60 s). A rare stands at one
   of its places, drawn when a zone loads, and comes back after a kill at another one, not at one with a player within
   15 m (the furthest a creature notices a player) while another is free, the old one included. Its time is its rank's as
   before: 45-75 s for the weakest, 90-150 s, 4-6 minutes for group targets. A quest boss stands at the place closest to
   the quest's marker and comes back there after 60 s. Exceptions: Toxic Empress moves between the three spots her quest
-  marks; Darkspur Destroyerbot is two units, because the two factions' quests mark areas 200 m apart (the Dominion's
-  moves between its two); the three targets of the Star-Comm Basin Hit List and SCS Prime keep 4-6 minutes, being for
+  marks; the three targets of the Star-Comm Basin Hit List and SCS Prime keep 4-6 minutes, being for
   five or more with good drops; the Bio-Dome 3 Custodian stays twice, one in each faction's matrix. Rotter the Undying,
   Palehusk Dreglord and the Rime Hide God stand where the quest's arrow points (QuestDirection), their map marker being
   the way in. Keyuri's Kurg has neither, and the point is ours: the mound of the step before. Six places of five rares
@@ -5483,7 +5482,7 @@ Within each area the most gameplay-relevant entries come first.
   zone where a moving unit is.
   Nothing is kept over a restart of the server: every zone draws again and starts with the unit alive. A kill credits all
   who hit the unit and their groups nearby, as any kill does. Loot follows the tagging rule: for the 13 meant for groups
-  (Creature2Difficulty above 6) only the first tagger's party loots, for the other 34 every party that helped. No quest
+  (Creature2Difficulty above 6) only the first tagger's party loots, for the other 32 every party that helped. No quest
   or challenge hangs on a moving rare alone.
   Basis: 165 of the 175 units tagged as rare in the captured zones stand in exactly one place (derived); that it holds for
   these, the moving, the 15 m and the 60 s are ours. Where: `Zone.SingleUnits`, `Zone.Creatures` `respawn/3`,
@@ -9043,6 +9042,30 @@ first; everything after them is ours and gives way to any recording of the event
   Status: guess (the start, wait, fail and park values, a protect escort's
   groups, points, fixate and dug-up truffles, and the damage its attackers do
   its walker; one copy per player), derived (the routes, the speeds).
+- **Bringing Back the Bounty (6182, Exile; 6472, Dominion; GitHub #3907).** "Escort Vicious Vlogg to Spigo" is an escort
+  of its own script, not one of the routes above: Vlogg kneels at stops and goes on when his player smacks him.
+  - From the client's tables: the Smack (Spell4 32744, the one button of ActionBarShortcutSet 263, which Spell4 32749 "Farside Quest
+    Action Bar - Q6182" sets and nothing grants), the ways (Spline2 7817 and 8062) with their stops (the nodes' `eventId` 1 to 7),
+    the units at them with their spells, and every line — derived
+  - From a retail recording of the Exile quest (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=266): what happens at each stop
+    and which line goes with it; he sets off **2 s** after the accept at **4.6 m/s** and runs at **10 m/s** from then on; he gets up
+    **0.5 s** after a Smack's cast and is off **1.5 s** after it (the delay of the Smack's own effect); four Battlebot Flamethrowers in
+    two pairs, **6 m** to each side of the way, at him and **5 m** behind him, whose flames start without their 3 s cast time and are over
+    after **6.5 s**; two Swindlers and a Doubledealer **12 m** ahead, waiting at stop 3 and coming at stop 4; **4** traps under the
+    player's feet, the first after **1 s**, then one every **2.5 s**; at stop 7 the first step is done by the Smack and the Destroyerbot
+    comes **3 s** after it, **18 m** ahead, with **6** traps in a ring of **12 m** — reference (times read to 0.25 s, distances judged by eye, to 2 m or so)
+  - The Dominion quest goes the same way: no recording of it is known; its way has the same eight events, and the archive's sightings of
+    the same units lie at the same stops — derived
+  - The bar is shown from the quest's start to its end while he is within **100 m**, in the FloatingSpellBar slot — reference (the bar), designed (the reach)
+  - Each player has a Vlogg of their own, whom no one else sees and no one can hurt; the traps, the Darkspur and the Destroyerbot are
+    there for everybody. The Smack does nothing to another player's Vlogg — designed
+  - A player who comes back finds him where the steps done say: at the start (within **40 m** of it), or at stop 7 (within **60 m** of it or of
+    the end), with the Destroyerbot if it is still to be killed. He waits while the player is away or dead, and is gone after **3 minutes**
+    beyond **100 m**; **20 s** after the hand-in he goes — designed
+  - A Destroyerbot that dies without the player's credit comes again after **10 s**; one of its traps goes off (Spell4 32913) when a player comes within
+    **4 m** of it. In the recording none went off — designed
+  - Where: `Scripts.BringingBackTheBounty`, `Zone.StepBars`, test/quest/bringing_back_the_bounty_test.exs. The archive's sightings of these
+    units along the two ways are no spawns any more: `tools/spawn_importer/jabbithole_spawns.py` `WRONG_ROWS`.
 - **A datacube's objectives count when it is pressed** (bez-c57): a unit with a
   `datacubeId` or `datacubeVolumeId` and no activate spell is used with
   ClientActivateUnit like a unit with a prompt (`ObjectiveRules.spell_less?/1`):

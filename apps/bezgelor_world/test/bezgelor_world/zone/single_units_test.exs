@@ -17,7 +17,6 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   @farside 1_421
   @bugwit 56_901
   @matron 34_314
-  @destroyerbot 28_483
   @empress 35_974
   @dreglord 36_155
   @kurg 45_662
@@ -164,7 +163,7 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   describe "the list" do
     test "each entry is one spawn of its world" do
       units = BezgelorData.SingleUnits.all()
-      assert units |> Map.values() |> List.flatten() |> length() == 47
+      assert units |> Map.values() |> List.flatten() |> length() == 45
 
       for {world_id, entries} <- units do
         {:ok, defs, _designed} = Creatures.world_spawn_defs(world_id)
@@ -229,9 +228,8 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
       assert unit_places(@farside, @kurg) == [closest]
     end
 
-    # A rare moves and is away for minutes: no step may hang on it alone. The two quest bosses that move (the
-    # Destroyerbot of the Dominion's quest, the Toxic Empress) are the only target of theirs: they are back
-    # within a minute, at a spot the quest marks (the test above).
+    # A rare moves and is away for minutes: no step may hang on it alone. The quest boss that moves, the Toxic
+    # Empress, is the only target of its step: it is back within a minute, at a spot the quest marks (the test above).
     test "what a quest or a challenge asks for is always to be found: a moving unit is its only target only when it is back at a marker in 60 s" do
       steps = kill_steps()
 
@@ -248,7 +246,7 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
 
         for %{creature_id: id, places: [_, _ | _]} = unit <- defs do
           name = Enum.find(entries, &(&1.creature_id == id)).name
-          boss? = id in [@destroyerbot, @empress]
+          boss? = id == @empress
           if boss?, do: assert(Enum.all?(unit.places, &(&1.respawn_time_ms == 60_000)), name)
 
           for {quest, objective, targets} <- steps, id in targets do
