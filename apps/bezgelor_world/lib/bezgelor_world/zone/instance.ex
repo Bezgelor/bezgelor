@@ -7929,6 +7929,13 @@ defmodule BezgelorWorld.Zone.Instance do
               )
         }
 
+      # ... and so it does when the field its cast laid took nobody, whose Finish comes with the field's end.
+      {:cast_settled, _cast_id}, state ->
+        creatures =
+          Creatures.update(state.zone_creatures, guid, &BezgelorWorld.Zone.CreatureCombat.cast_finished(&1, now()))
+
+        %{state | zone_creatures: creatures}
+
       {:to_all, opcode, data}, state ->
         send_near_creature(state, guid, opcode, data)
         state
@@ -12159,6 +12166,16 @@ defmodule BezgelorWorld.Zone.Instance do
       world_id: state.zone_id,
       # Is a player in mid-air, swimming, or carried by a unit (Spell.Traps.point_ahead/4)?
       footing: &BezgelorWorld.Zone.FallDamage.footing(state, &1),
+      # The players that have a creature standing there in view (`introduce_creature/3`), but for those a taxi or another
+      # vehicle carries: the field a creature lays takes in only who walks into it (`Spell.Caster`, `stand_field/10`).
+      in_view: fn position ->
+        for {guid, info} <- state.player_info,
+            info[:taxi] == nil and info[:vehicle] == nil,
+            %Entity{position: at} <- [Map.get(state.entities, guid)],
+            distance(at, position) <= @view_range,
+            into: MapSet.new(),
+            do: guid
+      end,
       # Every player in the instance (a script's `all_players` cast).
       players: fn ->
         for {guid, info} <- state.player_info,

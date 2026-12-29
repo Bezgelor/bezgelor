@@ -1,0 +1,294 @@
+defmodule BezgelorWorld.Spell.CreatureFieldTest do
+  @moduledoc """
+  GitHub #2304: a player who had left a creature's circle on the ground went on taking its damage for as long as the spell
+  lasts, and one who walked in later took none. The field that a creature's own ability lays (`own_ability`,
+  `Spell.GroundField`) hurts whoever stands in it, where the client draws it (`Spell.Caster`, `stand_field/10`). In a real
+  zone, with spells of the client's tables.
+  """
+  use BezgelorDb.DataCase
+
+  import BezgelorWorld.CombatCase
+
+  alias BezgelorCore.{AI, Telegraph}
+  alias BezgelorData.{CreatureAbilities, Store}
+  alias BezgelorWorld.Spell.GroundField
+  alias BezgelorWorld.Zone.{CreatureCombat, Instance}
+
+  @pos {1000.0, 10.0, 1000.0}
+  @health 1_000_000
+  # Bilge Bile: a 4 m circle that stays where it was laid, 7 s, a tick a second.
+  @bile 54_731
+  # Contamination Cloud: 5 m round its creature and going with it, 5 s, a tick every 0.5 s.
+  @cloud 57_396
+  # Angry Swarm: 2 s of a circle on the ground, then the swarm in it (its Proxy spell, 5 m, 10 s).
+  @angry_swarm 56_074
+  @swarm 56_075
+  # Ice Breath of a Yeti Snowstalker.
+  @ice_breath 55_635
+  @snowstalker 51_126
+
+  setup do
+    {zone, world_id} = start_zone()
+    foe = spawn_creature(world_id, @pos, level: 10, health: @health)
+    # (it stands where it is and does nothing of its own)
+    :ok =
+      Instance.update_creature(
+        zone,
+        foe,
+        &Map.put(&1, :script_flags, %{passive: true, stationary: true})
+      )
+
+    {:ok, zone: zone, world_id: world_id, foe: foe}
+  end
+
+  defp at(distance), do: ahead(@pos, 0.0, distance)
+
+  defp enter(ctx, id, distance),
+    do:
+      enter_player(ctx.zone, id, level: 10, health: @health, position: at(distance), luck: false)
+
+  defp lays(ctx, spell4_id, target, opts \\ %{own_ability: true}) do
+    request = %{
+      spell4_id: spell4_id,
+      target_id: target,
+      target_position: position(ctx, target),
+      user_initiated: false
+    }
+
+    send(zone_pid(ctx.zone), {:creature_delayed_cast, ctx.foe, Map.merge(request, opts)})
+  end
+
+  defp position(%{foe: foe}, foe), do: @pos
+  defp position(ctx, player), do: player(ctx.zone, player).position
+
+  defp zone_pid({world_id, instance}),
+    do: GenServer.whereis(Instance.via_tuple(world_id, instance))
+
+  defp health(ctx, player), do: player(ctx.zone, player).health
+
+  defp ticks(ctx, player, spell4_id) do
+    for {_, %{spell4_id: ^spell4_id, periodic: %{}} = aura} <-
+          zone_state(ctx.zone).player_info[player].auras,
+        do: aura
+  end
+
+  defp ticks?(ctx, player, spell4_id), do: ticks(ctx, player, spell4_id) != []
+
+  defp lies?(ctx) do
+    case zone_state(ctx.zone).creature_casters[ctx.foe] do
+      nil -> false
+      caster -> Enum.any?(caster.finishing, fn {_, entry} -> is_map_key(entry, :standing) end)
+    end
+  end
+
+  test "who steps out takes nothing more, and who walks in takes the ticks for the time left",
+       ctx do
+    inside = enter(ctx, 23_041, 2.0)
+    outside = enter(ctx, 23_042, 20.0)
+    lays(ctx, @bile, inside)
+    eventually(fn -> health(ctx, inside) < @health end)
+    refute ticks?(ctx, outside, @bile)
+
+    move(ctx.zone, inside, at(20.0))
+    eventually(fn -> not ticks?(ctx, inside, @bile) end, 1_000, "still ticks outside the field")
+    left_with = health(ctx, inside)
+    assert lies?(ctx), "the field was over before the player had left it"
+
+    move(ctx.zone, outside, at(2.0))
+    eventually(fn -> ticks?(ctx, outside, @bile) end, 1_000, "nothing happens to who walks in")
+    assert Enum.all?(ticks(ctx, outside, @bile), &(&1.duration > 0 and &1.duration < 7_000))
+    eventually(fn -> health(ctx, outside) < @health end, 2_000)
+
+    eventually(fn -> not lies?(ctx) and not ticks?(ctx, outside, @bile) end, 9_000)
+    assert health(ctx, inside) >= left_with
+    assert_consistent(ctx.zone)
+  end
+
+  test "who stands still in it to the end takes as many ticks as before", ctx do
+    still = enter(ctx, 23_043, 2.0)
+
+    # The aura is the one the press gave them: its effect and its end do not change while they stand there.
+    given = fn opts ->
+      lays(ctx, @bile, still, opts)
+      eventually(fn -> ticks?(ctx, still, @bile) end)
+      [first] = ticks(ctx, still, @bile)
+
+      seen =
+        for _ <- 1..60, reduce: [] do
+          seen ->
+            Process.sleep(100)
+            for(a <- ticks(ctx, still, @bile), do: {a.effect_unique_id, a.expires_at}) ++ seen
+        end
+
+      assert Enum.uniq(seen) == [{first.effect_unique_id, first.expires_at}]
+      eventually(fn -> not ticks?(ctx, still, @bile) end, 3_000)
+      first.duration
+    end
+
+    assert given.(%{}) == given.(%{own_ability: true})
+  end
+
+  test "a cast that is not a creature's own ability is as it was", ctx do
+    player = enter(ctx, 23_044, 2.0)
+    lays(ctx, @bile, player, %{})
+    eventually(fn -> ticks?(ctx, player, @bile) end)
+    refute lies?(ctx)
+    move(ctx.zone, player, at(20.0))
+    Process.sleep(1_000)
+    assert ticks?(ctx, player, @bile)
+  end
+
+  test "a field that goes with its creature lies where the creature stands", ctx do
+    player = enter(ctx, 23_045, 2.0)
+    lays(ctx, @cloud, ctx.foe)
+    eventually(fn -> ticks?(ctx, player, @cloud) end)
+
+    away = ahead(@pos, :math.pi(), 20.0)
+
+    :ok =
+      Instance.update_creature(
+        ctx.zone,
+        ctx.foe,
+        &put_in(&1, [Access.key(:entity), Access.key(:position)], away)
+      )
+
+    eventually(
+      fn -> not ticks?(ctx, player, @cloud) end,
+      1_000,
+      "it stayed where its creature had stood"
+    )
+
+    move(ctx.zone, player, away)
+    eventually(fn -> ticks?(ctx, player, @cloud) end, 1_000, "it did not come along")
+  end
+
+  test "the field an ability casts with its Proxy row is one as well, and a player who has left before it lands is free",
+       ctx do
+    player = enter(ctx, 23_046, 6.0)
+    lays(ctx, @angry_swarm, player)
+    # (its circle is on the ground for 2 s)
+    Process.sleep(500)
+    move(ctx.zone, player, at(20.0))
+    eventually(fn -> lies?(ctx) end, 4_000)
+    Process.sleep(600)
+    refute ticks?(ctx, player, @swarm)
+    left_with = health(ctx, player)
+    Process.sleep(2_500)
+    assert health(ctx, player) == left_with
+
+    move(ctx.zone, player, at(6.0))
+    eventually(fn -> ticks?(ctx, player, @swarm) end, 1_000)
+  end
+
+  test "nobody walks into a field their client was not sent, or from a taxi's seat", ctx do
+    first = enter(ctx, 23_047, 2.0)
+    rider = enter(ctx, 23_048, 20.0)
+    lays(ctx, @bile, first)
+    eventually(fn -> lies?(ctx) end)
+
+    late = enter(ctx, 23_049, 2.0)
+    pid = zone_pid(ctx.zone)
+    :sys.replace_state(pid, &put_in(&1.player_info[rider].taxi, %{guid: 1}))
+
+    :sys.replace_state(
+      pid,
+      &put_in(&1.entities[rider], %{&1.entities[rider] | position: at(2.0)})
+    )
+
+    Process.sleep(700)
+    refute ticks?(ctx, late, @bile)
+    refute ticks?(ctx, rider, @bile)
+    assert ticks?(ctx, first, @bile)
+    :sys.replace_state(pid, &put_in(&1.player_info[rider].taxi, nil))
+  end
+
+  test "a dead creature's field takes in nobody new, and who leaves it is still rid of it", ctx do
+    inside = enter(ctx, 23_050, 2.0)
+    outside = enter(ctx, 23_051, 20.0)
+    lays(ctx, @bile, inside)
+    eventually(fn -> ticks?(ctx, inside, @bile) end)
+
+    :ok =
+      Instance.update_creature(
+        ctx.zone,
+        ctx.foe,
+        &%{&1 | ai: AI.set_dead(&1.ai), entity: %{&1.entity | health: 0}}
+      )
+
+    move(ctx.zone, outside, at(2.0))
+    Process.sleep(700)
+    assert ticks?(ctx, inside, @bile), "it goes on for who was in it, as before"
+    refute ticks?(ctx, outside, @bile)
+
+    move(ctx.zone, inside, at(20.0))
+    eventually(fn -> not ticks?(ctx, inside, @bile) end, 1_000)
+  end
+
+  test "which spells lay such a field, and when the client draws it" do
+    field? = fn id ->
+      {:ok, spell4} = Store.get(:spells, id)
+      GroundField.field?(spell4)
+    end
+
+    for id <- [@bile, @cloud, @swarm, 60_894, 70_633, 58_593, 28_869, 70_291, 75_793, 65_456],
+        do: assert(field?.(id), "#{id}")
+
+    # A breath, an ability that only casts one, and Autonomous Support, which goes with its target.
+    for id <- [@ice_breath, @angry_swarm, 56_509], do: refute(field?.(id), "#{id}")
+
+    row = fn td -> %Telegraph{telegraph_damage: td, position: @pos} end
+    always = row.(%{telegraphDamageFlags: 0x5000, telegraphTimeStartMs: 0, telegraphTimeEndMs: 0})
+    hidden = row.(%{telegraphDamageFlags: 0x40, telegraphTimeStartMs: 0, telegraphTimeEndMs: 0})
+    late = row.(%{telegraphDamageFlags: 0, telegraphTimeStartMs: 800, telegraphTimeEndMs: 2_000})
+    assert GroundField.drawn([always, hidden, late], 0) == [always]
+    assert GroundField.drawn([always, hidden, late], 800) == [always, late]
+    assert GroundField.drawn([always, hidden, late], 2_000) == [always]
+  end
+
+  test "a creature's own ability says so above level 6 in the open world only", ctx do
+    CreatureAbilities.put_index(%{@snowstalker => {:designed, [@ice_breath]}})
+    on_exit(&CreatureAbilities.reload/0)
+
+    guid =
+      spawn_creature(ctx.world_id, ahead(@pos, :math.pi(), 60.0),
+        creature_id: @snowstalker,
+        level: 10
+      )
+
+    {x, y, z} = at = creature(ctx.zone, guid).entity.position
+    c = %{creature(ctx.zone, guid) | ai: AI.enter_combat(AI.new(at, wander_enabled: false), 10)}
+
+    says = fn level, world_id ->
+      target = %{
+        position: {x, y, z + 2.0},
+        hit_radius: 1.0,
+        faction: 166,
+        alive?: true,
+        level: level,
+        connection: nil,
+        world_id: world_id,
+        unseen: MapSet.new()
+      }
+
+      now = System.monotonic_time(:millisecond)
+
+      c =
+        %{c | entity: %{c.entity | level: level}}
+        |> Map.merge(%{
+          ability_ready: %{@ice_breath => now},
+          ability_last_at: nil,
+          next_attack_at: now
+        })
+        |> Map.delete(:casting_until)
+
+      assert {_, [{^guid, %{spell4_id: @ice_breath} = request}]} =
+               CreatureCombat.tick(c, %{10 => target}, now)
+
+      Map.get(request, :own_ability, false)
+    end
+
+    assert says.(7, 22)
+    refute says.(6, 22)
+    refute says.(20, 382)
+  end
+end

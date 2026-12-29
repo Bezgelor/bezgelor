@@ -1180,6 +1180,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
               do: Map.put(request, :place_tether_anchor, true),
               else: request
 
+          # The field it lays hurts who stands in it (`Spell.Caster`, `stand_field/10`).
+          request = if fights_as_before?(c, target), do: request, else: Map.put(request, :own_ability, true)
+
           {c, [{guid(c), request}]}
       end
     else
@@ -1217,12 +1220,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # world, a creature without a row. Designed (docs/design/designed-values.md, Combat: creatures).
   @group_boss ~r/\[BAM\]|Group Boss|Duo Boss|Group Quest/i
   @last_solo_rank 6
-  defp long_cooldown?(c, target) do
+  defp long_cooldown?(c, target),
+    do: fights_as_before?(c, target) or for_a_group?(Store.get_creature_full(c.entity.creature_id))
+
+  # Does the creature stand where fights stay as they are: a new player meets it, or it is in an instance (or nobody
+  # knows where)?
+  defp fights_as_before?(c, target) do
     world_id = Map.get(target, :world_id)
 
-    (c.entity.level || 1) <= @beginner_level or is_nil(world_id) or
-      BezgelorWorld.Instances.Rules.instanced?(world_id) or
-      for_a_group?(Store.get_creature_full(c.entity.creature_id))
+    (c.entity.level || 1) <= @beginner_level or is_nil(world_id) or BezgelorWorld.Instances.Rules.instanced?(world_id)
   end
 
   defp for_a_group?({:ok, row}) do

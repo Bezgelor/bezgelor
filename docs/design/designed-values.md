@@ -1049,7 +1049,7 @@ Within each area the most gameplay-relevant entries come first.
   foes inside at one time: who is inside keeps their place, and the place of one who dies or leaves goes to another. The
   hole stays where it opened when the foe it opened on walks off. The mark from tier 4 (Proc rows 231493 to 231497)
   follows the same rules and ends with the hole. An Engineer who dies ends the looks, as with Defense Grid. Where:
-  `Spell.Caster` `@fields_at_target`, `stand_field/8`, `check_field/6`. Status: derived (the damage, its second, the 6 s,
+  `Spell.Caster` `@fields_at_target`, `stand_field/10`, `check_field/6`. Status: derived (the damage, its second, the 6 s,
   the 6 m and the four from the tables; that foes in the hole take it from the text); designed (the 250 ms, the first
   tick after a second in the hole, the loss on leaving, the places kept and the hole that stays), not checked in a client.
 - **Tier 8 Whirlwind opens with a hit and a pull** (2026-12-22, issue 2911). Text 516891 links damage row 127215 and
@@ -1703,7 +1703,8 @@ Within each area the most gameplay-relevant entries come first.
   damage-over-time aura on each unit the field hit when it was cast; read
   without a durationTime they were taken for an instant hit and struck once.
   A unit that walks into the field later is not hit (the field does not pick
-  its targets again each tick). A spell of endless duration (0xFFFFFFFF,
+  its targets again each tick), but for the fields of a creature's own
+  abilities ("Stepping out of a creature's field", Combat: creatures). A spell of endless duration (0xFFFFFFFF,
   158 such rows) keeps its single hit. Where: `spell/caster.ex`
   `bound_periodic_damage/2`. Status: designed.
 - **A player's Proxy waits out its delayTime** (beyond the earliest effect
@@ -2707,7 +2708,7 @@ Within each area the most gameplay-relevant entries come first.
   both are our choice. Only this field (`@fields_at_caster`) and the Esper's
   Locus of Power (`@proxied_fields_at_caster`, below) work so. A
   Warrior who dies ends the looks: who is inside then keeps the Defense to its
-  end. Where: `spell/caster.ex` `stand_field/8`, `check_field/6`,
+  end. Where: `spell/caster.ex` `stand_field/10`, `check_field/6`,
   `@field_check_ms`. Status: derived (the tooltips and rows); the interval, the
   loss on leaving and the second restore are designed.
 - **The Esper's Locus of Power is a place to stand in, for the Esper alone**
@@ -3189,6 +3190,22 @@ Within each area the most gameplay-relevant entries come first.
   no player. The recordings show it in the staged fights with the Crash Survivors. In a fight with a player the yeti
   uses Ice Breath (55635), with its cones on the ground. Where: `CreatureAbilityRotation` `@held_by_name`. Status:
   designed (that retail's yeti never cast it at a player is not known).
+- **Stepping out of a creature's field (2026-12-28, issue 2304).** A creature's ability can leave a circle on the ground that
+  hurts who stands in it for some seconds (Bilge Bile 54731, Ancient Spores 60894, Angry Swarm 56075: Aura spells with a
+  duration and a row that ticks on the units in their telegraphs). Its ticks were given once, to who stood in it as it
+  landed: they went on wherever that player ran, and who walked in later took nothing. Now such a field looks who is in
+  it every 250 ms, as Defense Grid's does. Who has left it is rid of its ticks at the next look, also the target it was
+  cast at who had left before it landed; who comes in takes them for the time left, the first tick one tickTime after
+  coming in, and coming back is coming in again. Who stands in it from its start to its end takes what they took before,
+  no more and no less. It takes in only players whose client was sent the cast and only while and where the client draws
+  it (telegraphDamageFlags 0x40, telegraphTimeStartMs, telegraphTimeEndMs), nobody on a taxi or in a vehicle, and nobody
+  new once its creature is dead or has given up the fight. A field whose rows lie at the caster without a flag that fixes
+  them (0x1000, 0x4000) goes with the creature, as the client draws it (Contamination Cloud 57396, Inner Fire 75793, Shock
+  Ring 65456). Autonomous Support (56509), which goes with its target, is as before. Only the fields that unscripted
+  creatures above level 6 lay in the open world: creatures up to level 6, instances and scripted encounters are as
+  before. Where: `Spell.GroundField`, `spell/caster.ex` `stand_field/10`, `check_field/6`; `zone/creature_combat.ex`
+  `own_ability`. Status: derived (the field, its ticks and where it is drawn, from the client's tables); designed (the
+  250 ms, the loss at the next look, the first tick after coming in, the limits), not checked in a client.
 - **A creature held by crowd control stops turning (2026-12-07).** A creature that has been told to
   face its target (SetRotationFaceUnit) and is then stunned, put to sleep, polymorphed, feared, held,
   knocked down, made vulnerable, disabled or subdued (the CCStates that stop it acting) is sent one
