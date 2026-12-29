@@ -2068,6 +2068,7 @@
   "dust-stalker": {"name":{"text_id":153161},"kind":"micro","world_id":1138},
   "evil-from-the-ether": {"name":{"text_id":758268},"kind":"expedition","world_id":3404,"level":"1 to 2"},
   "exile-arkship": {"name":{"text_id":28270,"note":"Exile arkship tutorial"},"kind":"tutorial","world_id":1537},
+  "exo-lab-xc42": {"name":{"text_id":342052},"kind":"micro","world_id":1833},
   "fragment-zero": {"name":{"text_id":630262},"kind":"expedition","world_id":3180,"level":"2"},
   "genetic-archives": {"name":{"text_id":226114},"kind":"raid","world_id":1462,"level":"2","creature_levels":{"experiment_x89":"3","fetid_miscreation":"1","genetic_monstrosity":"1","gravitron_operator":"1","hideously_malformed_mutant":"1","kuralak":"3","malfunctioning_battery":"1","malfunctioning_dynamo":"1","malfunctioning_gear":"1","malfunctioning_piston":"1","phage_maw":"3","phageborn_convergence":"3","phagetech_guardian_c148":"1","phagetech_guardian_c432":"1","phagetech_prototypes":"3"}},
   "halls-of-the-bloodsworn": {"name":{"text_id":314018},"kind":"pvp","world_id":3449},
