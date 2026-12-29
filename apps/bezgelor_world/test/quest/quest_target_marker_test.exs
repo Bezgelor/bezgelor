@@ -34,8 +34,10 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
 
   # A step that is done only after a later one, and that later one: "The Sunken Temple" (6794) powers its generator when
   # the circuit is whole (`BezgelorWorld.Quest.TempleCircuit`). A log with the generator done and the circuit open is one
-  # from before the circuit was counted, which the server mends as it reads it.
-  @done_after %{11_491 => 11_509}
+  # from before the circuit was counted, which the server mends as it reads it. The same for a hidden step that counts
+  # together with a visible one before it (`ObjectiveRules.counted_with/1`): "Strange Skeech" (7720) and "The Prime Skeech"
+  # (7721), the five Skeech Remains.
+  @done_after %{11_491 => 11_509, 14_074 => 14_170, 14_075 => 14_169}
 
   defp init_flags(log) do
     [%{flags: flags}] = QuestLog.init_packet(log).active

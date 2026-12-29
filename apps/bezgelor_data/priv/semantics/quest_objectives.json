@@ -1360,6 +1360,16 @@
      "reason": "Firebomb the Forges 7911: the hidden 'Invisible Script checklist for Forge destroyed state' has neither data, TargetGroup nor marker, the shape of a step the server finishes by itself. Its units are known: the Kel Ulgar Forges 38061, whose destroyed look reads their bit of it (prerequisite 15935). A recording of the live game has the quest done with the fourth explosion, not with the fourth bomb."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@remains_of_step",
+     "ids": [
+      14170,
+      14169
+     ],
+     "issue": "#2930",
+     "reason": "Strange Skeech 7720 and The Prime Skeech 7721: the hidden steps have neither data, TargetGroup nor marker, the shape of a step the server finishes by itself with the others, and the sequential steps after them waited for them. Their units are known: the Skeech Remains 38413, in view while their bit of the step is clear (prerequisite 14897), as many as the visible steps 14074 and 14075 ask for. Derived from the client's tables; a rule for every such row of this type would touch seven other quests, not looked at here."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/temple_circuit.ex",
      "match": "@parts",
      "ids": [

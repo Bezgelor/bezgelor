@@ -783,7 +783,8 @@ defmodule BezgelorWorld.Quest.Info do
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
       completed these. Not one whose units are known (`ObjectiveRules.designed_use_units/1`: the forges of "Firebomb
-      the Forges" 7911, 14311; the circuit of "The Sunken Temple" 6794, 11509), which do it;
+      the Forges" 7911, 14311; the circuit of "The Sunken Temple" 6794, 11509; the remains of "Strange Skeech" 7720,
+      14170), which do it;
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
