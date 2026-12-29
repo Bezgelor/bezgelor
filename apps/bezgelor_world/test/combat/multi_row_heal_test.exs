@@ -81,11 +81,13 @@ defmodule BezgelorWorld.Combat.MultiRowHealTest do
   defp primary_heals(packets, ally) do
     heal_rows = for %{effectType: 10, id: id} <- Store.get_spell4_effects(@extricate), do: id
 
-    for {:server_spell_go, payload} <- packets,
-        %{unit_id: ^ally, effects: effects} <- SpellPacketDecode.go(payload).targets,
-        %{spell4_effect_id: row, damage: %{adjusted: healed, overkill: overheal}} <- effects,
+    # Both rows wait 500 ms (their delayTime), so their results come when they land, not in the ServerSpellGo.
+    for {:server_spell_effect_result_announce, payload} <- packets,
+        %{target_id: ^ally, spell4_effect_id: row, results: [result]} <- [
+          SpellPacketDecode.effect_result_announce(payload)
+        ],
         row in heal_rows do
-      {healed, overheal}
+      {result.adjusted_damage, result.overkill_amount}
     end
   end
 

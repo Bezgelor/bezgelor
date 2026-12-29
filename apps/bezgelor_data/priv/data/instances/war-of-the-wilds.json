@@ -2657,7 +2657,7 @@
    },
    "notes": "Frost giant at the middle shrine ([AW], [TTH]): Rock Throw, Unearthing Smash, Devastation (interrupt it). Killing him opens the shrine of Battle (the melee line of the Skeech upgrades).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/lord-hoarfrost-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The shrine bosses have no phases and rotate three abilities, one of which must always be interrupted ([AW]). Devastation unanswered is built as the cast landing; the 5 s snaring telegraph that follows him is not (#316). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/lord-hoarfrost-32 (health 255850, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/lord-hoarfrost-32-veteran (health 1176680, Drop 5 snapshot 20170902)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/lord-hoarfrost-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The shrine bosses have no phases and rotate three abilities, one of which must always be interrupted ([AW]). Devastation unanswered is built as the cast landing; the 5 s snaring telegraph that follows him is not (#316). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/lord-hoarfrost-32 (health 255850, Drop 5 snapshot 20170902); http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/lord-hoarfrost-32-veteran (health 1176680, Drop 5 snapshot 20170902)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": [
@@ -2680,7 +2680,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 69192 \"Witch Giant - Rock Throw - Proxy\": range 50) / reference ([AW]: he puts a telegraph on a player's last place and throws a rock; the archived page lists it) / guess (cadence); A rock thrown at a player",
        "provenance": "guess"
@@ -2717,7 +2717,7 @@
      "tuning": {
       "normal": {
        "health": 255850,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1176680
@@ -2740,7 +2740,7 @@
    },
    "notes": "The spider ravager at Icefury Canyon ([AW], [TTH]): a double smash, Strain Overgrowth on everyone, Call of Darkness (interrupt it). Killing it opens the Ancient Shrine (the hunter line).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/the-frozen-corrupter-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Three abilities in rotation, one of which must be interrupted ([AW]). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/the-frozen-corrupter-32 (health 242850, Drop 5 snapshot 20170902); http://web.archive.org/web/20200109/http://www.jabbithole.com/npcs/the-frozen-corrupter-32-veteran (health 1118140, Drop 5 snapshot 20200109)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/the-frozen-corrupter-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Three abilities in rotation, one of which must be interrupted ([AW]). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/the-frozen-corrupter-32 (health 242850, Drop 5 snapshot 20170902); http://web.archive.org/web/20200109/http://www.jabbithole.com/npcs/the-frozen-corrupter-32-veteran (health 1118140, Drop 5 snapshot 20200109)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": [
@@ -2773,7 +2773,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 62882 \"NWADV - Strain Overgrowth - Single Target\": 2 s cast, circle r2 -> 62883 damage -> 62884 Stun 4 s) / reference ([AW]: a telegraph on every member of the group that follows them until the cast is done, then roots stun whoever steps on them for 5 s); A circle on every player that bursts after 2 s and stuns (the follow is not built)",
        "provenance": "derived"
@@ -2800,7 +2800,7 @@
      "tuning": {
       "normal": {
        "health": 242850,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1118140
@@ -2833,7 +2833,7 @@
    },
    "notes": "The crystal guardian at Glaciax's Rise ([AW], [TTH]): Ground Slam, Heavy Rain, Maelstrom (interrupt it). Killing him opens the shrine of Magic (the caster line).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/glaciax-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Three abilities in rotation, one of which must be interrupted ([AW]). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/glaciax-32 (health 264520, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/glaciax-32-veteran (health 1176680, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/glaciax-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Three abilities in rotation, one of which must be interrupted ([AW]). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/glaciax-32 (health 264520, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/glaciax-32-veteran (health 1176680, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": [
@@ -2866,7 +2866,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 66167 \"Gronyx - 2x Scale - Heavy Rain - Melee Progressive\": 1 s cast, two circles r8 that grow) / reference ([AW]: he leaps onto a player's place, the telegraph grows twice, two knockbacks) / guess (cadence); A leap onto a player: two growing rings",
        "provenance": "guess"
@@ -2893,7 +2893,7 @@
      "tuning": {
       "normal": {
        "health": 264520,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1176680
@@ -2915,7 +2915,7 @@
    },
    "notes": "The shaman who stands on the Giant Moodie Totem ([AW], [TTH]): Dark Energy, weaker with every totem the group holds.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/samu-samu-chieftain-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). A stationary caster: players cannot rush the Totem until the army has grown ([AW]). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/samu-samu-chieftain-32 (health 115114, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/samu-samu-chieftain-32-veteran (health 331184, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/samu-samu-chieftain-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). A stationary caster: players cannot rush the Totem until the army has grown ([AW]). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/samu-samu-chieftain-32 (health 115114, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/samu-samu-chieftain-32-veteran (health 331184, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": false,
@@ -2942,7 +2942,7 @@
      "tuning": {
       "normal": {
        "health": 115114,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 331184
@@ -3055,7 +3055,7 @@
    },
    "notes": "Tank Warrior: Whirlwind (static, avoid or interrupt), Leap onto a group member, Grapple (the Plasma Whip pulls someone back) ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/panzera-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole panzera-32 41912; veteran panzera-32-veteran 115855). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/panzera-32 (health 33300-41912, Drop 5 snapshot 20170915); http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/panzera-32-veteran (health 33300-115855, Drop 5 snapshot 20160419)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/panzera-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole panzera-32 41912; veteran panzera-32-veteran 115855). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/panzera-32 (health 33300-41912, Drop 5 snapshot 20170915); http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/panzera-32-veteran (health 33300-115855, Drop 5 snapshot 20160419)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": true,
@@ -3122,7 +3122,7 @@
      "tuning": {
       "normal": {
        "health": 41912,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 115855
@@ -3166,7 +3166,7 @@
    },
    "notes": "Tank Warrior: Whirlwind (static, avoid or interrupt), Leap onto a group member, Grapple (the Plasma Whip pulls someone back) ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/flint-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole flint-32 42944; veteran flint-32-veteran 113265). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/flint-32 (health 19203-42944, Drop 5 snapshot 20160419); http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/flint-32-veteran (health 46872-113265, Drop 5 snapshot 20160419)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/flint-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole flint-32 42944; veteran flint-32-veteran 113265). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/flint-32 (health 19203-42944, Drop 5 snapshot 20160419); http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/flint-32-veteran (health 46872-113265, Drop 5 snapshot 20160419)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": true,
@@ -3233,7 +3233,7 @@
      "tuning": {
       "normal": {
        "health": 42944,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 113265
@@ -3278,7 +3278,7 @@
    },
    "notes": "Healer Medic: heals the champions, Paddle Shock, Damage Probe ([AW]: at least two of the five can heal)",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/healos-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole healos-32 32508; veteran healos-32-veteran 110590). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/healos-32 (health 32100-32508, Drop 5 snapshot 20160419); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/healos-32-veteran (health 106540-110590, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/healos-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole healos-32 32508; veteran healos-32-veteran 110590). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/healos-32 (health 32100-32508, Drop 5 snapshot 20160419); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/healos-32-veteran (health 106540-110590, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -3312,7 +3312,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -3338,7 +3338,7 @@
      "tuning": {
       "normal": {
        "health": 32508,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 110590
@@ -3382,7 +3382,7 @@
    },
    "notes": "Healer Medic: heals the champions, Paddle Shock, Damage Probe ([AW]: at least two of the five can heal)",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/doctor-mendwell-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole doctor-mendwell-32 32508; veteran doctor-mendwell-32-veteran 111940). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/doctor-mendwell-32 (health 32100-32508, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/doctor-mendwell-32-veteran (health 106540-111940, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/doctor-mendwell-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole doctor-mendwell-32 32508; veteran doctor-mendwell-32-veteran 111940). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/doctor-mendwell-32 (health 32100-32508, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/doctor-mendwell-32-veteran (health 106540-111940, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -3422,7 +3422,7 @@
      "tuning": {
       "normal": {
        "health": 32508,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 111940
@@ -3467,7 +3467,7 @@
    },
    "notes": "CC Esper: Telekinetic Strike (hard hit with a snare), a targeted Telekinetic Storm, Delusional turns you into a Jabbit for 4 s ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/empirius-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole empirius-32 32330; veteran empirius-32-veteran 120040). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/empirius-32 (health 32330, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/empirius-32-veteran (health 106540-120040, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/empirius-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole empirius-32 32330; veteran empirius-32-veteran 120040). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/empirius-32 (health 32330, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/empirius-32-veteran (health 106540-120040, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -3509,7 +3509,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 45156-45160 \"CC Esper - Telekinetic Storm - Proxy 1-5\": 7 s channel, circle r8 on a player) / reference ([AW]: a targeted area attack, avoid it) / guess (cadence); A targeted area attack on a player",
        "provenance": "guess"
@@ -3536,7 +3536,7 @@
      "tuning": {
       "normal": {
        "health": 32330,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 120040
@@ -3580,7 +3580,7 @@
    },
    "notes": "CC Esper: Telekinetic Strike (hard hit with a snare), a targeted Telekinetic Storm, Delusional turns you into a Jabbit for 4 s ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150416/http://www.jabbithole.com/npcs/syke-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole syke-32 36002; veteran syke-32-veteran 118690). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150416/http://www.jabbithole.com/npcs/syke-32 (health 32330-36002, Drop 4 snapshot 20150416); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/syke-32-veteran (health 106540-118690, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150416/http://www.jabbithole.com/npcs/syke-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole syke-32 36002; veteran syke-32-veteran 118690). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150416/http://www.jabbithole.com/npcs/syke-32 (health 32330-36002, Drop 4 snapshot 20150416); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/syke-32-veteran (health 106540-118690, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -3622,7 +3622,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 45156-45160 \"CC Esper - Telekinetic Storm - Proxy 1-5\": 7 s channel, circle r8 on a player) / reference ([AW]: a targeted area attack, avoid it) / guess (cadence); A targeted area attack on a player",
        "provenance": "guess"
@@ -3649,7 +3649,7 @@
      "tuning": {
       "normal": {
        "health": 36002,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 118690
@@ -3694,7 +3694,7 @@
    },
    "notes": "DPS Esper: Shadow Decoy, Blade Dance (moving AoE round her), Spectral Frenzy (frontal) ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sarabella-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole sarabella-32 33582; veteran sarabella-32-veteran 111540). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sarabella-32 (health 32330-33582, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sarabella-32-veteran (health 106540-111540, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sarabella-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole sarabella-32 33582; veteran sarabella-32-veteran 111540). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sarabella-32 (health 32330-33582, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sarabella-32-veteran (health 106540-111540, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -3752,7 +3752,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 45209 \"DPS Esper - Haunt - Field Proxy\": 7 s channel, circle r8 on a player) / guess (cadence, that she uses it); A haunting field on a player",
        "provenance": "guess"
@@ -3779,7 +3779,7 @@
      "tuning": {
       "normal": {
        "health": 33582,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 111540
@@ -3823,7 +3823,7 @@
    },
    "notes": "DPS Esper: Shadow Decoy, Blade Dance (moving AoE round her), Spectral Frenzy (frontal) ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/masterson-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole masterson-32 34521; veteran masterson-32-veteran 109540). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/masterson-32 (health 32330-34521, Drop 5 snapshot 20170915); http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/masterson-32-veteran (health 106540-109540, Drop 5 snapshot 20160419)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/masterson-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole masterson-32 34521; veteran masterson-32-veteran 109540). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/masterson-32 (health 32330-34521, Drop 5 snapshot 20170915); http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/masterson-32-veteran (health 106540-109540, Drop 5 snapshot 20160419)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -3881,7 +3881,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 45209 \"DPS Esper - Haunt - Field Proxy\": 7 s channel, circle r8 on a player) / guess (cadence, that she uses it); A haunting field on a player",
        "provenance": "guess"
@@ -3908,7 +3908,7 @@
      "tuning": {
       "normal": {
        "health": 34521,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 109540
@@ -3953,7 +3953,7 @@
    },
    "notes": "Bot Engineer: Shock Pulse (a linear telegraph that hurts), bots ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/lectro-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole lectro-32 41000; veteran lectro-32-veteran 110280). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/lectro-32 (health 41000, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/lectro-32-veteran (health 106540-110280, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/lectro-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole lectro-32 41000; veteran lectro-32-veteran 110280). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/lectro-32 (health 41000, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/lectro-32-veteran (health 106540-110280, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -4006,7 +4006,7 @@
      "tuning": {
       "normal": {
        "health": 41000,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 110280
@@ -4050,7 +4050,7 @@
    },
    "notes": "Bot Engineer: Shock Pulse (a linear telegraph that hurts), bots ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/mekka-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole mekka-32 42440; veteran mekka-32-veteran 110280). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/mekka-32 (health 41000-42440, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/mekka-32-veteran (health 106540-110280, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/mekka-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole mekka-32 42440; veteran mekka-32-veteran 110280). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/mekka-32 (health 41000-42440, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/mekka-32-veteran (health 106540-110280, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -4103,7 +4103,7 @@
      "tuning": {
       "normal": {
        "health": 42440,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 110280
@@ -4148,7 +4148,7 @@
    },
    "notes": "Pyro Engineer: Incendiary Grenade (fast: avoid), Pulse Blast (frontal), Cannon Blast (frontal flamethrower) ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ignacio-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole ignacio-32 32974; veteran ignacio-32-veteran 108260). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ignacio-32 (health 32830-32974, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ignacio-32-veteran (health 103710-108260, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ignacio-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole ignacio-32 32974; veteran ignacio-32-veteran 108260). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ignacio-32 (health 32830-32974, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ignacio-32-veteran (health 103710-108260, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -4200,7 +4200,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 31405 \"Pyromaniac - Incendiary Grenade Base\": 1 s cast, circle r5 on a player, a field that burns) / reference ([AW]: a targeted area grenade with a fast cast: avoid it, do not try to interrupt) / guess (cadence; the field lasts 5 s here, the spell says 60); A grenade on a player",
        "provenance": "guess"
@@ -4227,7 +4227,7 @@
      "tuning": {
       "normal": {
        "health": 32974,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 108260
@@ -4271,7 +4271,7 @@
    },
    "notes": "Pyro Engineer: Incendiary Grenade (fast: avoid), Pulse Blast (frontal), Cannon Blast (frontal flamethrower) ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ardent-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole ardent-32 33694; veteran ardent-32-veteran 105985). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ardent-32 (health 32830-33694, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ardent-32-veteran (health 103710-105985, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ardent-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole ardent-32 33694; veteran ardent-32-veteran 105985). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ardent-32 (health 32830-33694, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/ardent-32-veteran (health 103710-105985, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -4323,7 +4323,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 31405 \"Pyromaniac - Incendiary Grenade Base\": 1 s cast, circle r5 on a player, a field that burns) / reference ([AW]: a targeted area grenade with a fast cast: avoid it, do not try to interrupt) / guess (cadence; the field lasts 5 s here, the spell says 60); A grenade on a player",
        "provenance": "guess"
@@ -4350,7 +4350,7 @@
      "tuning": {
       "normal": {
        "health": 33694,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 105985
@@ -4395,7 +4395,7 @@
    },
    "notes": "DPS Spellslinger: Gate (teleports forward and stuns), Frozen Bolt (slows), Burn, Mobile Fire, Wild Barrage ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sagittaurus-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole sagittaurus-32 33006; veteran sagittaurus-32-veteran 117640). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sagittaurus-32 (health 32330-33006, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sagittaurus-32-veteran (health 106540-117640, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sagittaurus-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole sagittaurus-32 33006; veteran sagittaurus-32-veteran 117640). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sagittaurus-32 (health 32330-33006, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/sagittaurus-32-veteran (health 106540-117640, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -4475,7 +4475,7 @@
      "tuning": {
       "normal": {
        "health": 33006,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 117640
@@ -4519,7 +4519,7 @@
    },
    "notes": "DPS Spellslinger: Gate (teleports forward and stuns), Frozen Bolt (slows), Burn, Mobile Fire, Wild Barrage ([AW])",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/greenshoots-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole greenshoots-32 35710; veteran greenshoots-32-veteran 114310). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/greenshoots-32 (health 32330-35710, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/greenshoots-32-veteran (health 106540-114310, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/greenshoots-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole greenshoots-32 35710; veteran greenshoots-32-veteran 114310). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/greenshoots-32 (health 32330-35710, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/greenshoots-32-veteran (health 106540-114310, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -4599,7 +4599,7 @@
      "tuning": {
       "normal": {
        "health": 35710,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 114310
@@ -4644,7 +4644,7 @@
    },
    "notes": "Healer Spellslinger: Dual Fire and heals ([AW] lists the pair without abilities)",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/zappo-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole zappo-32 21000; veteran zappo-32-veteran 71490). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/zappo-32 (health 21000, Drop 5 snapshot 20160419); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/zappo-32-veteran (health 70130-71490, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/zappo-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole zappo-32 21000; veteran zappo-32-veteran 71490). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/zappo-32 (health 21000, Drop 5 snapshot 20160419); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/zappo-32-veteran (health 70130-71490, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": true,
@@ -4681,7 +4681,7 @@
      "tuning": {
       "normal": {
        "health": 21000,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 71490
@@ -4725,7 +4725,7 @@
    },
    "notes": "Healer Spellslinger: Dual Fire and heals ([AW] lists the pair without abilities)",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/adora-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole adora-32 21000; veteran zappo-32-veteran 71490, the counterpart's page: this champion's own veteran page was not archived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/adora-32 (health 21000, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/adora-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole adora-32 21000; veteran zappo-32-veteran 71490, the counterpart's page: this champion's own veteran page was not archived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/adora-32 (health 21000, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": true,
@@ -4762,7 +4762,7 @@
      "tuning": {
       "normal": {
        "health": 21000,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 71490
@@ -4807,7 +4807,7 @@
    },
    "notes": "Berserker Stalker: Pounce, Whiplash, Vortex Sweep, Frenzy (the page lists them; not in the guide)",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/krule-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole krule-32 38800; veteran krule-32-veteran 113804). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/krule-32 (health 38800, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/krule-32-veteran (health 108390-113804, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/krule-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole krule-32 38800; veteran krule-32-veteran 113804). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/krule-32 (health 38800, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/krule-32-veteran (health 108390-113804, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -4867,7 +4867,7 @@
      "tuning": {
       "normal": {
        "health": 38800,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 113804
@@ -4911,7 +4911,7 @@
    },
    "notes": "Berserker Stalker: Pounce, Whiplash, Vortex Sweep, Frenzy (the page lists them; not in the guide)",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/raizar-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole raizar-32 39088; veteran krule-32-veteran 113804, the counterpart's page: this champion's own veteran page was not archived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/raizar-32 (health 38800-39088, Drop 5 snapshot 20160419)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/raizar-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole raizar-32 39088; veteran krule-32-veteran 113804, the counterpart's page: this champion's own veteran page was not archived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160419/http://www.jabbithole.com/npcs/raizar-32 (health 38800-39088, Drop 5 snapshot 20160419)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -4971,7 +4971,7 @@
      "tuning": {
       "normal": {
        "health": 39088,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 113804
@@ -5016,7 +5016,7 @@
    },
    "notes": "Ganker Stalker: decoys and stuns ([AW]: should be focused when no healer is around)",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/umbra-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole umbra-32 32762; veteran umbra-32-veteran 104996). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/umbra-32 (health 32330-32762, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/umbra-32-veteran (health 102260-104996, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/umbra-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole umbra-32 32762; veteran umbra-32-veteran 104996). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/umbra-32 (health 32330-32762, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/umbra-32-veteran (health 102260-104996, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -5087,7 +5087,7 @@
      "tuning": {
       "normal": {
        "health": 32762,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 104996
@@ -5131,7 +5131,7 @@
    },
    "notes": "Ganker Stalker: decoys and stuns ([AW]: should be focused when no healer is around)",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/shadovin-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole shadovin-32 32330; veteran shadovin-32-veteran 104084). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/shadovin-32 (health 32330, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/shadovin-32-veteran (health 102260-104084, Drop 5 snapshot 20170915)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/shadovin-32 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). One of the ten champions of the Moodies' team ([AW]: five of them in a run, Flint or Panzera always, at least two healers). Every champion can be interrupted but has interrupt armor ([AW]): built as 2 (guess). Casts, telegraphs and cooldowns are the spells' own; the cadences are ours. Health: reference (archived Jabbithole shadovin-32 32330; veteran shadovin-32-veteran 104084). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/shadovin-32 (health 32330, Drop 5 snapshot 20170915); http://web.archive.org/web/20170915/http://www.jabbithole.com/npcs/shadovin-32-veteran (health 102260-104084, Drop 5 snapshot 20170915)",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": [
@@ -5202,7 +5202,7 @@
      "tuning": {
       "normal": {
        "health": 32330,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 104084
@@ -5303,7 +5303,7 @@
      "tuning": {
       "normal": {
        "health": 19432,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 55129
@@ -5354,7 +5354,7 @@
      "tuning": {
       "normal": {
        "health": 27264,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 77234
@@ -5404,7 +5404,7 @@
      "tuning": {
       "normal": {
        "health": 17281,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 55129
@@ -5454,7 +5454,7 @@
      "tuning": {
       "normal": {
        "health": 21768,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 67312
@@ -5505,7 +5505,7 @@
      "tuning": {
       "normal": {
        "health": 42467,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 120480
@@ -5555,7 +5555,7 @@
      "tuning": {
       "normal": {
        "health": 42467,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 120480
@@ -5605,7 +5605,7 @@
      "tuning": {
       "normal": {
        "health": 31982,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 90735
@@ -5657,7 +5657,7 @@
      "tuning": {
       "normal": {
        "health": 28725,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 326590
@@ -5754,7 +5754,7 @@
      "tuning": {
       "normal": {
        "health": 62488,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 177280
@@ -5794,7 +5794,7 @@
      "tuning": {
       "normal": {
        "health": 3794,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 10869
@@ -5865,7 +5865,7 @@
      "tuning": {
       "normal": {
        "health": 39250,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 73380
@@ -5935,7 +5935,7 @@
      "tuning": {
       "normal": {
        "health": 39250,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 73380
@@ -5983,7 +5983,7 @@
      "tuning": {
       "normal": {
        "health": 32330,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 91721
@@ -6031,7 +6031,7 @@
      "tuning": {
       "normal": {
        "health": 32330,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 91721
@@ -6205,7 +6205,7 @@
      "tuning": {
       "normal": {
        "health": 41912,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 115855
@@ -6303,7 +6303,7 @@
      "tuning": {
       "normal": {
        "health": 42944,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 113265

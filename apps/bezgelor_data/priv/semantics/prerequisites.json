@@ -6786,7 +6786,9 @@
    "tests": []
   },
   "24": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6813,9 +6815,21 @@
    "meaning": "Unknown (generic failure text 'You cannot do that').",
    "name": "InPhase",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
-   "special_cases": [],
+   "special_cases": [
+    {
+     "ids": [
+      36548
+     ],
+     "issue": "#374",
+     "match": "@checked_in_phase",
+     "reason": "Prerequisite 36548 (phase 2 and WorldZone 4427) is checked, its phase as held: it is the target persistence of Logic Buff 77359, the Coherence Fragment a player carries at the Ward of the Weaver (public event 702). Unhandled, the buff was removed on the next tick and no fragment could be returned. The server runs no world phases, so the type stays out of the handled types; an evaluator for phases would remove the entry. No other row names it.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "unknown",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/bezgelor_world/scripts/weaver_ward_test.exs"
+   ]
   },
   "240": {
    "consumers": [
@@ -7988,7 +8002,9 @@
    ]
   },
   "270": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -8009,24 +8025,22 @@
      "kind": "data-correlation",
      "note": "56 conditions; comparisons {4: 54, 5: 2}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 270"
-     ],
-     "statement": "The condition tests what the failure text names ('Loyalty requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "40 of the 41 distinct values are the points at which a step of the Cosmic Rewards tracks is reached (rewardPointCost of the eight tracks of type 2, one after another), and the rows stand on the rewards of that step: sky 228 asks for 122000, the step of track 13 that gives its unlock item 81243, sky 229 for 180000, the step of track 14 that gives 81242. objectId is 0 on all rows but one (39771)",
+     "source": "Prerequisite.tbl, RewardTrack.tbl, RewardTrackRewards.tbl, HousingWallpaperInfo.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Loyalty requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The account's Cosmic Reward Points (account currency 8) compared with `value`; `objectId` is not read. False for a unit that is not a player.",
    "name": "LoyaltyRewards",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "An account below and above a step's points in the client: the goods of the step in the Cosmic Rewards window and the sky 228 in the Remodel window lock and open at the same number.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/spell/prerequisite_test.exs"
+   ]
   },
   "271": {
    "consumers": [],
@@ -9323,7 +9337,7 @@
      ],
      "issue": "#864",
      "match": "@checked_is_creature",
-     "reason": "Prerequisite 36882 (68096 or 71209, Super-Invulnotron) is checked: it gates Electrical Field 78985's Proxy row, Pillar Explosion 76981, which despawns the Energized Generator; unchecked, any unit in the 8 m field set it off (bot run D3, vm1 r32c). Type 38 stays out of the handled types (919 prerequisites named by 982 damage, proxy and aura rows); checking the type everywhere would remove the entry.",
+     "reason": "Prerequisite 36882 (68096 or 71209, Super-Invulnotron) is checked: it gates Electrical Field 78985's Proxy row, Pillar Explosion 76981, which despawns the Energized Generator; unchecked, any unit in the 8 m field set it off (bot run D3, vm1 r32c). 17795 and 17796 (44232 or 69107, Rage Logic's Overseerbots) pick the Damage row of the speeders' weapons: 180% of the maximum health for a Ragebot, 2.5 to 20% for an Overseerbot; unchecked, both rows landed and one shot destroyed an Overseerbot. Type 38 stays out of the handled types (919 prerequisites named by 982 damage, proxy and aura rows); checking the type everywhere would remove the entry.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     },
     {
@@ -11329,7 +11343,9 @@
    "tests": []
   },
   "83": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11362,7 +11378,7 @@
      "statement": "The condition tests what the failure text names ('Vehicle conditions not met'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Vehicle conditions not met'.",
+   "meaning": "Probably what the client's failure text says: 'Vehicle conditions not met'. One form is read: NotEqual with object 0 and value -1 holds for a player in no vehicle. The other forms are not read.",
    "name": "Vehicle",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],
@@ -11370,7 +11386,9 @@
    "tests": []
   },
   "84": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -11403,7 +11421,7 @@
      "statement": "The condition tests what the failure text names ('Mount conditions not met'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Mount conditions not met'.",
+   "meaning": "Probably what the client's failure text says: 'Mount conditions not met'. One form is read: NotEqual with object 0 and value -1 holds for a player on no mount. The other forms are not read.",
    "name": "Mount",
    "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
    "special_cases": [],

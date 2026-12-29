@@ -337,7 +337,7 @@ def check_level(entry):
 
 
 def issue_cell(entry):
-    return '[#%d](https://github.com/jrimmer/bezgelor/issues/%d) (client test); %s' % (
+    return '[#%d](https://github.com/Bezgelor/bezgelor/issues/%d) (client test); %s' % (
         entry['client_test'], entry['client_test'],
         ', '.join('#%d %s' % (n, t) for n, t in entry['issues']))
 
@@ -489,14 +489,15 @@ def render_section():
     w('* **Health (data)** and **Damage scale**: the `tuning` of the encounter in the data file, normal '
       'difficulty. "(formula)" means no override: the server\'s creature formula (the final build\'s tables, '
       'BaseHealth\' + 14 x Stamina\'; [semantic registry](semantic-registry.md)) at the instance\'s normal level. '
-      'A damage scale of 0.08 means a boss deals 8% of the damage the client formula gives (see how tuning is done).')
+      'A damage scale of 1.0 is the client formula unscaled (retail); 0.1 means a boss deals 10% of it (see how tuning is done). A place or a boss listed in '
+      '`held_attacks.json` still hits at the lower scale it had before.')
     w('* **Simulated kill**: median and range over the simulator runs of the newest report, and how many '
       'of the runs killed the boss. The bots are not players: read it as a relative measure, '
       'not a prediction.')
     w('* **Wipes / deaths**: totals over all runs.')
     w('* At Level 2 (not simulated), health is the published figure where a guide gives one and an estimate '
       'otherwise (Sanctuary of the Swordmaiden: only the Ravager\'s veteran health is published), and the '
-      'damage scale is the 0.08 of Stormtalon\'s Lair; no simulation has tuned either for these dungeons.')
+      'damage scale in the data file is the retail 1.0; no simulation has tuned either for these dungeons.')
     w('* **Retail reference (label)**: what the report compares against. Always **guess**: see '
       '"How we compare with retail".')
     w('')
@@ -513,7 +514,7 @@ def render_section():
         if e['group'] == 'World bosses':
             instance_section(e, sims, w)
     w('Doomthorn the Ancient is retired in the final game: the client keeps his corpse and no fight, so there is nothing to '
-      'build and he has no row (Level 1 is Level 2 for him; [#288](https://github.com/jrimmer/bezgelor/issues/288), '
+      'build and he has no row (Level 1 is Level 2 for him; [#288](https://github.com/Bezgelor/bezgelor/issues/288), '
       '`docs/world-bosses/doomthorn-the-ancient.md`).')
     w('')
     w('## Everything else')

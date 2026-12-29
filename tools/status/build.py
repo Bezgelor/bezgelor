@@ -199,7 +199,7 @@ def build():
     w('')
     w('The tests only find what they know to look for. If something in the game does not work as you remember '
       'it, or as the quest text says, please open an issue on '
-      '[GitHub](https://github.com/jrimmer/bezgelor/issues): where you were, what you did and what happened. '
+      '[GitHub](https://github.com/Bezgelor/bezgelor/issues): where you were, what you did and what happened. '
       'Every report helps.')
     w('')
     w('For the release bar, the platforms and how to help test, see [testing status](testing-status.md).')

@@ -7,26 +7,37 @@ remains. Last audit: 2026-12-29.
 ## Fixed by upgrading on 2026-12-29
 
 Only `mix.lock` changed; no constraint in any `mix.exs` did. Fixed versions come from
-the osv.dev records.
+the osv.dev records. "From" is what release 1.2.12 had.
 
 | Package | From | To | Advisories fixed |
 |---|---|---|---|
-| phoenix | 1.8.17 | 1.8.19 | EEF-CVE-2026-121807 (memory used to decode a socket message) |
-| phoenix_live_view | 1.1.33 | 1.1.36 | EEF-CVE-2026-126334 (a join that skips the `on_mount` hooks), -134907, -144442, -144882 |
-| plug | 1.20.4 | 1.21.0 | EEF-CVE-2026-130409 (memory used by nested parameter keys), -135639, -155471 |
+| plug | 1.20.5 | 1.21.0 | EEF-CVE-2026-155471 (the directory of uploaded files) |
 | decimal | 3.2.0 | 3.2.1 | EEF-CVE-2026-137152 |
 | postgrex | 0.22.4 | 0.23.1 | EEF-CVE-2026-139965 |
 | hpax | 1.1.0 | 1.1.1 | EEF-CVE-2026-129527, -139970, -144493 |
 | mint | 1.11.0 | 1.12.2 | EEF-CVE-2026-134902, -140329, -142018, -143856, -144881, -144982, -155482 |
 | hackney | 4.10.2 | 4.15.0 | EEF-CVE-2026-141131, -147783, -150083 (only used by swoosh in production) |
 | idna | 7.1.0 | 8.0.0 | EEF-CVE-2026-117678 |
+| phoenix | 1.8.18 | 1.8.19 | none listed; has the updated JavaScript files that 1.8.18 left out |
 | swoosh | 1.29.0 | 1.32.0 | none listed; releases before 1.30 do not accept idna 8 |
 | certifi, h2, quic, webtransport | 2.18.0, 0.15.1, 2.6.1, 0.5.5 | 2.20.0, 0.20.0, 3.4.0, 0.5.16 | none listed; hackney 4.15 needs them |
 
-Two defaults change with plug 1.21 and phoenix 1.8.18. A JSON body, and the part of a multipart
-body kept in memory, may be 1 MB instead of 8 MB; the one route that takes more, the client's
-crash reports (`BezgelorPortalWeb.Plugs.CrashReport`), reads the body itself with its own limit.
-Decoding one message on a page's socket may take 32 MB of memory (`:max_parse_heap_size`).
+One default changes with plug 1.21. A JSON body, and the part of a multipart body kept in memory,
+may be 1 MB instead of 8 MB; the one route that takes more, the client's crash reports
+(`BezgelorPortalWeb.Plugs.CrashReport`), reads the body itself with its own limit.
+
+## Fixed by upgrading on 2026-12-28
+
+In release 1.2.12, the lock lines of these three only.
+
+| Package | From | To | Advisories fixed |
+|---|---|---|---|
+| phoenix | 1.8.17 | 1.8.18 | EEF-CVE-2026-121807 (memory used to decode a socket message) |
+| phoenix_live_view | 1.1.33 | 1.1.36 | EEF-CVE-2026-126334 (a join that skips the `on_mount` hooks), -134907, -144442, -144882 |
+| plug | 1.20.4 | 1.20.5 | EEF-CVE-2026-130409 (memory used by nested parameter keys), -135639 |
+
+One default changes with phoenix 1.8.18: decoding one message on a page's socket may take 32 MB of
+memory (`:max_parse_heap_size`).
 
 ## Fixed by upgrading on 2026-10-12
 
