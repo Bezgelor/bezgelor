@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Spell.CarriedInWaterTest do
     id
   end
 
-  defp move_step(zone, guid, {x, y, z}, n, step), do: move(zone, guid, {x + n * step, y, z})
+  defp move_step(zone, guid, {x, y, z}, n, step \\ @step), do: move(zone, guid, {x + n * step, y, z})
 
   defp run_steps(zone, guid, pos, from, to, step \\ @step) do
     for n <- from..to do

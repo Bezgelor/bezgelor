@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
 
   defp ticks(ctx, player, spell4_id) do
     for {_, %{spell4_id: ^spell4_id, periodic: %{}} = aura} <-
-          zone_state(ctx.zone).player_info[player].auras,
+          Map.get(zone_state(ctx.zone).player_info[player], :auras) || %{},
         do: aura
   end
 
