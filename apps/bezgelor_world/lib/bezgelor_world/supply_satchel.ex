@@ -10,7 +10,8 @@ defmodule BezgelorWorld.SupplySatchel do
 
   Unlike NexusForever, which keeps the satchel in memory and saves it
   periodically, the database is the source of truth: the pure functions work
-  on a `%{material_id => amount}` map, `save/2` writes the slots that changed.
+  on a `%{material_id => amount}` map, `save/4` writes what was added to or
+  taken from each slot.
   Harvested and looted materials go to the satchel first when it has room
   (retail: gathering fills the satchel), crafting takes from it first.
   """
@@ -37,12 +38,17 @@ defmodule BezgelorWorld.SupplySatchel do
 
   @doc """
   A character's satchel: from the database, or, while a write-behind save is
-  queued (`save/4` with `write_behind: true`), as that save left it.
+  queued (`save/4` with `write_behind: true`), as that save left it. Inside a
+  transaction (flush first, `BezgelorDb.WriteBehind.transaction/3`) always from
+  the database: only what is stored can be taken.
   """
   @spec load(integer()) :: t()
   def load(character_id) do
-    case WriteBehind.overlay(character_id, :satchel) do
-      {:ok, satchel} -> satchel
+    with false <- BezgelorDb.Repo.in_transaction?(),
+         {:ok, satchel} <- WriteBehind.overlay(character_id, :satchel) do
+      satchel
+    else
+      true -> Db.stored_satchel(character_id)
       :error -> Db.satchel(character_id)
     end
   end
@@ -105,32 +111,55 @@ defmodule BezgelorWorld.SupplySatchel do
   end
 
   @doc """
-  Write the changed slots and return their ServerSupplySatchelUpdate packets.
+  Write what changed in each slot and return the ServerSupplySatchelUpdate packets.
   With `write_behind: true` (loot), outside a transaction, the packets come
   back at once and the write is queued (`BezgelorDb.WriteBehind`, tag
   `:satchel`); `load/1` returns `now` until it is written.
+
+  The difference is written, not `now`: loot and a craft that both planned from `before` both
+  count. The packets carry the stored amounts; when a queued write ends at another amount than
+  the client was told, the writer sends the stored one.
   """
   @spec save(integer(), t(), t(), keyword()) :: [struct()]
   def save(character_id, before, now, opts \\ []) do
     changed = changes(before, now)
 
+    write = fn ->
+      Db.change_satchel(
+        character_id,
+        Map.new(changed, fn {id, n} -> {id, n - Map.get(before, id, 0)} end)
+      )
+    end
+
     cond do
       changed == %{} ->
-        :ok
+        []
 
       Keyword.get(opts, :write_behind, false) and WriteBehind.enabled?() and not BezgelorDb.Repo.in_transaction?() ->
         token = WriteBehind.put_overlay(character_id, :satchel, now)
 
-        WriteBehind.enqueue(character_id, :satchel, fn -> Db.put_satchel(character_id, changed) end,
+        WriteBehind.enqueue(
+          character_id,
+          :satchel,
+          fn -> if write.() != changed, do: tell_stored(character_id, changed) end,
           what: "supply satchel",
           after: fn _ -> WriteBehind.clear_overlay(character_id, :satchel, token) end
         )
 
-      true ->
-        Db.put_satchel(character_id, changed)
-    end
+        packets(changed)
 
-    packets(changed)
+      true ->
+        packets(write.())
+    end
+  end
+
+  # Once the writer has committed.
+  defp tell_stored(character_id, changed) do
+    BezgelorDb.Repo.after_transaction(fn ->
+      stored = Db.stored_satchel(character_id)
+      amounts = Map.new(changed, fn {id, _} -> {id, Map.get(stored, id, 0)} end)
+      for packet <- packets(amounts), do: BezgelorWorld.Social.send_to(character_id, packet)
+    end)
   end
 
   @doc "ServerSupplySatchelUpdate for each changed slot."

@@ -1106,6 +1106,10 @@ defmodule BezgelorWorld.Inventory do
   write is done here, after the queued ones, and `{:error, reason}` means
   nothing changed. A caller that flushed before taking its own row lock
   can pass `flush_pending: false` to avoid waiting on a writer behind it.
+  A stack count is written as this commit's change to it, so loot planned from
+  the same count is neither lost nor doubled (`Db.write_changes/2`). A stack
+  that ends at another count than planned gets a packet with the stored one,
+  after the others here, or from the writer when the write was queued.
   Confirmed transactions can pass `check_stack_changes: true` to reject
   mismatches on existing stacks they resize or remove.
 
@@ -1119,7 +1123,7 @@ defmodule BezgelorWorld.Inventory do
   def commit(%__MODULE__{} = model, opts \\ []) do
     with {:ok, ids} <- reserve_ids(model),
          changes = check_stack_changes(changes(model, ids), opts),
-         :ok <- persist(model, changes, ids, opts) do
+         {:ok, corrections} <- persist(model, changes, ids, opts) do
       rows = new_rows(changes)
 
       packets =
@@ -1144,7 +1148,7 @@ defmodule BezgelorWorld.Inventory do
         )
       end
 
-      {:ok, packets}
+      {:ok, packets ++ corrections}
     end
   end
 
@@ -1163,7 +1167,8 @@ defmodule BezgelorWorld.Inventory do
     end
   end
 
-  defp persist(_model, [], _ids, _opts), do: :ok
+  # `{:ok, packets}` with the counts that ended differently than planned (none yet when queued).
+  defp persist(_model, [], _ids, _opts), do: {:ok, []}
 
   defp persist(%{character_id: cid} = model, changes, ids, opts) do
     cond do
@@ -1173,17 +1178,15 @@ defmodule BezgelorWorld.Inventory do
           do: WriteBehind.flush(cid, [:inventory])
 
         # `apply_changes/1` drops the session cache once the transaction has ended.
-        case Db.apply_changes(changes) do
-          {:ok, _rows} -> :ok
-          {:error, reason} -> {:error, reason}
-        end
+        with {:ok, _rows, shifts} <- Db.write_changes(changes),
+             do: {:ok, stored_counts(cid, shifts)}
 
       WriteBehind.session?(cid) ->
         # The cache holds what the client is told now; the job leaves it alone when it commits
         # (`session: :keep`), and a job that is dropped (the database never got it) forgets it.
         WriteBehind.session_put(cid, :inventory, model.cache_version, settled(model, ids))
 
-        WriteBehind.enqueue(cid, :inventory, fn -> Db.apply_changes(changes, session: :keep) end,
+        WriteBehind.enqueue(cid, :inventory, fn -> write_queued(cid, changes, session: :keep) end,
           what: "inventory (#{length(changes)} changes)",
           after: fn
             :ok -> :ok
@@ -1191,14 +1194,41 @@ defmodule BezgelorWorld.Inventory do
           end
         )
 
+        {:ok, []}
+
       true ->
         token = WriteBehind.put_overlay(cid, :inventory, settled(model, ids))
 
-        WriteBehind.enqueue(cid, :inventory, fn -> Db.apply_changes(changes) end,
+        WriteBehind.enqueue(cid, :inventory, fn -> write_queued(cid, changes, []) end,
           what: "inventory (#{length(changes)} changes)",
           after: fn _ -> WriteBehind.clear_overlay(cid, :inventory, token) end
         )
+
+        {:ok, []}
     end
+  end
+
+  # On the character's writer: the packets are with the client already.
+  defp write_queued(cid, changes, opts) do
+    with {:ok, _rows, [_ | _] = shifts} <- Db.write_changes(changes, opts) do
+      BezgelorDb.Repo.after_transaction(fn ->
+        Enum.each(stored_counts(cid, shifts), &BezgelorWorld.Social.send_to(cid, &1))
+      end)
+    end
+  end
+
+  # Another process changed these stacks as well, so they ended at another count than the
+  # packets say (`planned`, 0 when they deleted it): packets with the stored one.
+  defp stored_counts(cid, shifts) do
+    Enum.flat_map(shifts, fn {guid, planned} ->
+      case Db.get_item(cid, guid) do
+        %{quantity: ^planned} -> []
+        nil when planned == 0 -> []
+        nil -> [%ServerItemDelete{guid: guid, reason: :no_reason}]
+        item when planned == 0 -> [ServerItemAdd.from_db(item, :no_reason)]
+        item -> [%ServerItemStackCountUpdate{guid: guid, stack_count: item.quantity}]
+      end
+    end)
   end
 
   defp write_behind?(cid, opts) do

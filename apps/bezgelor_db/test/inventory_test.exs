@@ -354,6 +354,66 @@ defmodule BezgelorDb.InventoryTest do
       end
     end
 
+    # Loot does not wait for a craft, so both may plan from the same count. Each writes its own change.
+    test "two plans made from the same count both change the stack", %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+
+      for order <- [[10, 53], [53, 10]] do
+        for n <- order, do: assert({:ok, []} = Inventory.apply_changes([{:quantity, item, n}]))
+        assert %{quantity: 13} = Inventory.get_item(character.id, item.id)
+        item |> Repo.reload!() |> Ecto.Changeset.change(quantity: 50) |> Repo.update!()
+      end
+    end
+
+    test "deleting a stack leaves what came to it since the plan", %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, item, 53}])
+
+      assert {:ok, []} = Inventory.apply_changes([{:delete, item}])
+      assert %{quantity: 3, slot: 0} = Inventory.get_item(character.id, item.id)
+    end
+
+    test "a plan that takes the last units of a stack removes it", %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, item, 10}])
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, item, 40}])
+      assert Inventory.get_items(character.id) == []
+    end
+
+    test "a plan that takes more than the stack still holds is refused and changes nothing",
+         %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+      other = insert!(character, %{item_id: 4, slot: 1})
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, item, 10}])
+
+      # all of it for a mail; 20 of it for a craft
+      for change <- [{:delete, item}, {:quantity, item, 30}] do
+        assert {:error, :stale_stack} = Inventory.apply_changes([{:delete, other}, change])
+        assert [%{quantity: 10}, %{quantity: 1}] = Inventory.get_items(character.id)
+      end
+    end
+
+    test "write_changes names the stacks that ended at another count than planned",
+         %{character: character} do
+      %{id: id} = item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+
+      %{id: other} =
+        second = insert!(character, %{item_id: 4, slot: 1, quantity: 9, max_stack: 250})
+
+      assert {:ok, [], []} = Inventory.write_changes([{:quantity, item, 53}])
+
+      assert {:ok, [], [{^id, 10}]} =
+               Inventory.write_changes([{:quantity, item, 10}, {:quantity, second, 5}])
+
+      assert {:ok, [], [{^id, 0}, {^other, 9}]} =
+               Inventory.write_changes([
+                 {:delete, %{item | quantity: 12}},
+                 {:quantity, %{second | quantity: 8}, 9}
+               ])
+
+      assert [%{quantity: 1}, %{quantity: 6}] = Inventory.get_items(character.id)
+    end
+
     test "money maps currency columns to CurrencyType ids", %{character: character} do
       assert Inventory.money(character.id) == %{}
       {:ok, _} = Inventory.modify_currency(character.id, :gold, 1234)

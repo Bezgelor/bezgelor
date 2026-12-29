@@ -472,6 +472,13 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
   end
 
   describe "supply satchel moves" do
+    test "the admin tool sets a slot to the amount, up or down", %{cid: cid} do
+      for amount <- [40, 5, 0] do
+        assert :ok = Tradeskills.Admin.set_satchel(cid, 81_821, amount)
+        assert Map.get(SupplySatchel.load(cid), 165, 0) == amount
+      end
+    end
+
     test "to the satchel and back", %{character: c, cid: cid} do
       give(cid, 81_821, 30)
       [item] = cid |> Inventory.load() |> Inventory.items() |> Enum.filter(&(&1.item_id == 81_821))

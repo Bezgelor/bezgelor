@@ -504,6 +504,12 @@ defmodule BezgelorDb.Inventory do
   :stale_item}` and nothing is written (a trade that committed since the plan was made has moved
   the row to another character under the same id).
 
+  A stack count is written as the plan's change to the count it read, not as the plan's result:
+  `{:quantity, item, n}` adds `n - item.quantity` and `{:delete, item}` takes `item.quantity`, so
+  loot and a craft that both planned from the same stack both count. A stack that holds less than
+  the plan takes makes the whole call `{:error, :stale_stack}`. `write_changes/2` also names the
+  stacks that ended at another count than planned.
+
   Placements may form cycles (swaps), so every placed item is first parked at
   a unique negative slot and the location index never sees a transient
   duplicate. Returns `{:ok, inserted_items}` in insert order.
@@ -515,6 +521,17 @@ defmodule BezgelorDb.Inventory do
   """
   @spec apply_changes([tuple()], keyword()) :: {:ok, [InventoryItem.t()]} | {:error, term()}
   def apply_changes(changes, opts \\ []) do
+    with {:ok, items, _shifts} <- write_changes(changes, opts), do: {:ok, items}
+  end
+
+  @doc """
+  As `apply_changes/2`, but `{:ok, inserted_items, shifts}`: `shifts` is `[{item_id, planned}]`,
+  the stacks another writer changed as well, so that they hold another count than the plan's
+  (`planned`, 0 for a delete).
+  """
+  @spec write_changes([tuple()], keyword()) ::
+          {:ok, [InventoryItem.t()], [{integer(), non_neg_integer()}]} | {:error, term()}
+  def write_changes(changes, opts \\ []) do
     {checks, changes} = Enum.split_with(changes, &match?({:check_stack, _}, &1))
 
     result =
@@ -526,21 +543,13 @@ defmodule BezgelorDb.Inventory do
         end
 
         changes
-        |> Enum.reduce([], fn
+        |> Enum.reduce({[], []}, fn
           {:place, item, container_type, slot}, acc ->
             set_location!(item, container_type, slot)
             acc
 
           {:quantity, item, n}, acc ->
-            # Locked as the update would lock it, so the row read is the row written.
-            with %InventoryItem{} = row <-
-                   item |> planned_row() |> lock("FOR NO KEY UPDATE") |> Repo.one(),
-                 {:ok, _} <- row |> InventoryItem.stack_changeset(%{quantity: n}) |> Repo.update() do
-              acc
-            else
-              nil -> Repo.rollback(:stale_item)
-              {:error, reason} -> Repo.rollback(reason)
-            end
+            item |> change_stack!(n - item.quantity) |> note_shift(item, n, acc)
 
           {:max_stack, item, n}, acc ->
             item |> planned_row() |> Repo.update_all(set: [max_stack: n]) |> one_row!()
@@ -555,19 +564,17 @@ defmodule BezgelorDb.Inventory do
             acc
 
           {:delete, item}, acc ->
-            item |> planned_row() |> Repo.delete_all() |> one_row!()
-            acc
+            item |> take_stack!() |> note_shift(item, 0, acc)
 
           # `id` when the caller reserved it (`reserve_item_ids/1`): the client already has it.
-          {:insert, attrs}, acc ->
+          {:insert, attrs}, {items, shifts} ->
             case %InventoryItem{id: Map.get(attrs, :id)}
                  |> InventoryItem.changeset(attrs)
                  |> Repo.insert() do
-              {:ok, item} -> [item | acc]
+              {:ok, item} -> {[item | items], shifts}
               {:error, reason} -> Repo.rollback(reason)
             end
         end)
-        |> Enum.reverse()
       end)
 
     for character_id <- changes |> Enum.map(&wearer/1) |> Enum.uniq(),
@@ -576,7 +583,7 @@ defmodule BezgelorDb.Inventory do
     if Keyword.get(opts, :session) != :keep,
       do: session_changed(changes |> Enum.map(&owner/1) |> Enum.uniq())
 
-    result
+    with {:ok, {items, shifts}} <- result, do: {:ok, Enum.reverse(items), Enum.reverse(shifts)}
   end
 
   # The character whose items a change of `apply_changes/1` touches, or nil.
@@ -707,6 +714,45 @@ defmodule BezgelorDb.Inventory do
   # id alone would let a plan made before the trade change the new owner's item.
   defp planned_row(%{id: id, character_id: character_id}) when is_integer(character_id),
     do: where(InventoryItem, [i], i.id == ^id and i.character_id == ^character_id)
+
+  # Add `delta` to the stack as it is now, in one statement; returns the new count.
+  defp change_stack!(item, delta) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    item
+    |> planned_row()
+    |> where([i], i.quantity + ^delta > 0)
+    |> select([i], i.quantity)
+    |> Repo.update_all(inc: [quantity: delta], set: [updated_at: now])
+    |> case do
+      {1, [count]} -> count
+      {0, _} -> empty_stack!(item, delta)
+    end
+  end
+
+  # A delete takes the count the plan read; what came to the stack since then stays.
+  defp take_stack!(item) do
+    case item |> planned_row() |> where([i], i.quantity == ^item.quantity) |> Repo.delete_all() do
+      {1, _} -> 0
+      {0, _} -> change_stack!(item, -item.quantity)
+    end
+  end
+
+  # `delta` leaves nothing of the stack: it is gone, or it holds less than the plan takes.
+  defp empty_stack!(item, delta) do
+    case item |> planned_row() |> where([i], i.quantity == ^(-delta)) |> Repo.delete_all() do
+      {1, _} ->
+        0
+
+      {0, _} ->
+        Repo.rollback(if Repo.exists?(planned_row(item)), do: :stale_stack, else: :stale_item)
+    end
+  end
+
+  defp note_shift(planned, _item, planned, acc), do: acc
+
+  defp note_shift(_count, item, planned, {items, shifts}),
+    do: {items, [{item.id, planned} | shifts]}
 
   # The row is gone or is another character's now: the plan is stale and nothing of it is written.
   defp one_row!({1, _}), do: :ok

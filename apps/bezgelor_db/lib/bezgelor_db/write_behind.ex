@@ -26,6 +26,10 @@ defmodule BezgelorDb.WriteBehind do
       in-memory state (login, a zone change, the quest log) flush first, and so
       do the synchronous writers that must see every earlier change (trade,
       mail credits, spending currency).
+    * A queued gain is written as an addition to the row as it is then (credits, a
+      stack of items, a satchel slot), never as the total the client was told: the
+      zone does not wait for the character's other writers, so one of them may
+      change the row between the zone's read and the queued write.
     * While a write is queued, the state the client was told is kept in an
       **overlay** (`put_overlay/3`, `overlay/2`), so that a reader gets the state
       as it will be, not as the database has it yet. The job that writes it
