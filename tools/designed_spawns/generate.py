@@ -77,7 +77,7 @@ where the quest says they are, from the client's own tables:
     (SIGHTED_QUEST_PROPS: the Primal Storm Emitters of 6576), provenance reference;
   * units of an activation or kill objective the captures have too few of, where the archive saw them
     (jabbithole_quest_places.json, tools/ground_truth/quest_places.py: the jars of A Farmer's Secret 6198, the units
-    of 38 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
+    of 39 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
     needs for a unit that walks. The marker and the top-up below then add only what is still missing;
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
@@ -332,12 +332,6 @@ POINTED_DOWN = {54696: 15.0}
 # a creature the rules placed several times for the quest, with an optional rotation (a yaw alone, or yaw, pitch and roll)
 # and an optional provenance ('reference' for a retail sighting). A correction that matches a different number of placed
 # units stops the run. Captured units are moved in designed_spawn_moves.json instead.
-# "I Shall Call Her..." (7668), objective 14229 "Acquire a suitable barrel at the Radiant Beta Down" (the Big Bored
-# Barrel 38720, no capture): the rule stood the barrel on the centre of the marker (WorldLocation2 49372, radius 70 m),
-# 4.9 m from a captured Cinderskin Slitherer (37963) and 3.4 m from a task node, and a creature at the barrel stood
-# inside it (#2082). Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of
-# the centre: it stands at the nearest, beside a captured Ship Debris (37981, 5.6 m), 0.5 m under the stored height.
-BARREL_SEEN = "where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)"
 FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
 CAGE_SEEN = ("where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the "
              "Snowshadow cave compound (#2597)")
@@ -508,7 +502,6 @@ CORRECTED_PLACES = {
     # 2016, 38:07 and 38:58) he lies where he lay.
     (22, 30248, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
     (22, 30561, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
-    (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
     # "The Calmwater Ritual" (5853), objective 8895: the rule stood the three Lightning-Chanters (34846) all round the circle.
     # A recording of the retail quest (F2_qgcXwiBA, 2018) shows exactly three, side by side,
     # with the gong players opposite; Jabbithole's users and Datacube have them at (2724, 1177), (2714, 1184) and (2734, 1183)
@@ -543,9 +536,11 @@ CORRECTED_PLACES = {
     # player stood 1 m from the captured one). Jabbithole's users saw the cage at three places: the captured one's and
     # these two, each with an Exile Prisoner beside it at (5900, -146). Each stands on the origin of the cage prop the
     # client's map has there, as the captured one does to the millimetre; the sightings, stored without fractions, are
-    # within 1 m of them. Provenance reference.
-    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, 'reference'),
-    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, 'reference'),
+    # within 1 m of them. Provenance reference. The captured unit is bound to its prop (970429), which is turned as these
+    # two are, and faces -3.141593: so both are bound to theirs (ACTIVE_PROPS) and face as it does (#3996). Their
+    # prisoners stand in designed_scenery.json.
+    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, -3.141593, 'reference'),
+    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, -3.141593, 'reference'),
     # "Striking at the Snake" (5111): WorldLocation2 14910, where the direction of objective 7334 leads, is inside the edge of
     # the bunker's landing pad (PRP_LandingPad_Imperium_001, 1.6 to 2.6 m over the floor there in the client's collision mesh).
     (51, 19903, 5111): ((6366.57, -891.058, -96.052),
@@ -810,8 +805,11 @@ PATROLS = {
 KEEP_HEIGHT = {(51, 35249, 5261), (51, 16838, 5500), (1061, 70247, 9958), (1061, 70248, 9958), (1061, 70249, 9958)}
 # Units of CORRECTED_PLACES bound to a prop of the client's map (`active_prop_id`, the prop's id): the client draws the
 # unit in place of that prop (BezgelorWorld.PropBindings). The correction gives the prop's own place and turn, so the unit
-# is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it).
+# is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it). A key with a place, as in
+# CORRECTED_PLACES, picks one of several units of a creature.
 ACTIVE_PROPS = {
+    (51, 20427, 5315, (5912.052, -151.832)): 970431,
+    (51, 20427, 5315, (5930.052, -162.224)): 970432,
     (1061, 52589, 9014): 7090994534983,
     (1061, 56101, 9183): 6066913,
     (1061, 56102, 9183): 6066973,
@@ -4179,7 +4177,7 @@ def main():
         WorldZone it moves the unit to as {'area': id}, the entity type to create it as {'type': n}, and the StandState it
         rests in as {'stand_state': n} (1 sits).
         A unit named in ACTIVE_PROPS is bound to that prop of the map."""
-        if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES}:
+        if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES} - set(CORRECTED_PLACES):
             sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
         for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
             how = [x for x in extra if isinstance(x, str)]
@@ -4188,6 +4186,7 @@ def main():
             stand = next((x['stand_state'] for x in extra if isinstance(x, dict) and 'stand_state' in x), None)
             turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
+            prop = ACTIVE_PROPS.get(key) or ACTIVE_PROPS.get(key[:3])
             targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
                     and (len(key) == 3 or math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0)]
@@ -4209,9 +4208,9 @@ def main():
                     e['stand_state'] = stand
                 if rotation:
                     e.update(rotation=[round(v, 6) for v in rotation], faced=True)
-                if (world, cid, qid) in ACTIVE_PROPS:
-                    e['active_prop_id'] = ACTIVE_PROPS[world, cid, qid]
-                if (world, cid, qid) in KEEP_HEIGHT or (world, cid, qid) in ACTIVE_PROPS:
+                if prop:
+                    e['active_prop_id'] = prop
+                if (world, cid, qid) in KEEP_HEIGHT or prop:
                     e['keep_height'] = True
                 e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
                 # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the
