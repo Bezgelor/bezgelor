@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Quest.TimelyObservationsTest do
   @world 1658
   @aurin 34_083
   @sample 38_090
+  @lasting 100_000_000
   # The middle of its two rooms; every Augmented the archive has here stands within 210 m of it.
   @lab {-28_730.0, -848.0, -29_570.0}
 
@@ -38,16 +39,22 @@ defmodule BezgelorWorld.Quest.TimelyObservationsTest do
         enter(zone, connection(),
           id: id,
           position: aurin.position,
-          health: 1_000_000,
           character: [level: 50, faction_id: unquote(faction)]
         )
+
+      # The others of the room attack, as they should, and can kill a player of 10,000 health in the two seconds the
+      # sample takes. The zone works a player's health out itself as they enter; one that lasts is set here.
+      :ok = Instance.update_entity(zone, guid, &%{&1 | health: @lasting, max_health: @lasting})
 
       damage(zone, aurin.guid, guid, 10_000_000)
       assert eventually(fn -> dead?(zone, aurin.guid) end, 3_000)
 
       take_sample(aurin, %{world_id: @world, instance_id: instance, entity_guid: guid})
       progress = fn -> get_in(MemoryStore.dump(id), [:quests, quest, :objectives]) end
-      assert eventually(fn -> progress.() == [1] end, 10_000), "#{inspect(progress.())}, not [1]"
+      counted? = eventually(fn -> progress.() == [1] end, 10_000)
+      {:ok, %{health: health}} = Instance.get_entity(zone, guid)
+      assert health > 0, "the lab killed the player before the sample was taken"
+      assert counted?, "#{inspect(progress.())}, not [1]"
       assert script_errors(zone) == []
     end
   end
