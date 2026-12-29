@@ -26,8 +26,11 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   Which CC states interrupt is designed (the client's CCState enum names them,
   not which ones armor blocks): the ones that take control or stop casting.
   Root, Snare, Daze, Disarm, Taunt, Detaunt, Vulnerability, Tether, Grounded
-  and the cinematic/ability restrictions don't use armor.
+  and the cinematic/ability restrictions don't use armor. A Blind uses armor, but
+  one that lands stops few casts (`stops?/2`).
   """
+
+  alias BezgelorData.Store
 
   # Stun 0, Sleep 1, Silence 4, Polymorph 5, Fear 6, Hold 7, Knockdown 8,
   # Disorient 11, Disable 12, Blind 15, Knockback 16, Pushback 17, Pull 18,
@@ -40,6 +43,25 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   @doc "Does crowd-control state `cc` interrupt (use up interrupt armor)?"
   @spec interrupt?(non_neg_integer()) :: boolean()
   def interrupt?(cc), do: cc in @interrupts
+
+  # Blind.
+  @cc_blind 15
+
+  @doc """
+  Does crowd-control state `cc`, once past the armor, stop a cast of `spell4`? A Blind stops only a spell whose
+  Spell4CCConditions row (the states it can't be cast under) names the Blind: row 14, four spells. Every other
+  interrupting state stops every cast, whatever the row says: in the retail combat logs a Stun, a Knockdown and an
+  Interrupt stopped casts whose row names none of them (designed-values.md). `nil`: no crowd control did it.
+  """
+  @spec stops?(non_neg_integer() | nil, map()) :: boolean()
+  def stops?(@cc_blind, spell4) do
+    case Store.get_spell4_cc_conditions(Map.get(spell4, :caster_cc_conditions_id) || 0) do
+      {:ok, %{ccStateMask: mask}} when is_integer(mask) -> Bitwise.band(mask, Bitwise.bsl(1, @cc_blind)) != 0
+      _ -> false
+    end
+  end
+
+  def stops?(_cc, _spell4), do: true
 
   @doc "The CC states that interrupt."
   def interrupts, do: @interrupts

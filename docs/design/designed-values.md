@@ -2083,6 +2083,31 @@ Within each area the most gameplay-relevant entries come first.
   Where: `spell/interrupt_armor.ex` `points/1`, `hit/3`. Status: derived (the
   count, and 0 for those two states), designed (0 for the others, -1 and the
   overflow).
+- **A Blind that lands stops only the casts whose row names it** (2026-12-29). It
+  takes interrupt armor and is blocked by it as before, but stops a cast or a
+  charge only when the spell's Spell4CCConditions row lists the Blind: row 14,
+  four spells (Skash's Moldwood Essence Siphon 42080 and 63491, Mechathorn's
+  fields 69066 and 82951). Before, it stopped every cast. Basis: the retail combat logs
+  (994 pulls). Of 284 Blinds that landed on a creature without armor 4
+  interrupted, all four of them 63491; after 43 others another ability interrupted
+  the creature within 400 ms, so it was still casting, always a spell whose row
+  does not name the Blind; none of 606 on a player interrupted, where 187 of 879
+  Knockdowns that landed alone did. The tooltips say what a Blind does (it hinders
+  vision and raises the chance to be deflected) and name no interrupt. Where:
+  `spell/interrupt_armor.ex` `stops?/2`. Status: derived.
+- **The other interrupting states stop every cast, whatever its row names**
+  (looked into 2026-12-29, not changed). Spell4CCConditions says which states a
+  spell can't be started under; it does not say which states stop it once it runs.
+  In the same logs, by states that landed alone on a creature without armor: the
+  Interrupt stopped 146 casts under row 1, which does not name it (only rows 10 and
+  14 do), and under rows 0 and 2, which name nothing, the Stun stopped 44, the
+  Interrupt 21, the Knockdown 17, the Pull 14 and the Subdue 8. Players' casts
+  under row 2 were stopped by a Stun, Knockdown, Disable, Knockback and Subdue too.
+  Open: the Disorient. No row names it, and it landed alone 54 times (11 on
+  creatures, 43 on players) without an interrupt, but how many of them were casting
+  is not known; it still stops every cast. For the Silence, Sleep, Polymorph and
+  Fear the logs show nothing; a Hold landed alone 13 times on players without an
+  interrupt, too few to tell. Status: designed.
 - **Each cast of a stacking interrupt armor spell adds its points.** Stack
   group 1756 (cap 999) holds the three such spells: 76766, 76767 and 79875. A
   repeated cast adds to what the same caster's earlier casts have left, a

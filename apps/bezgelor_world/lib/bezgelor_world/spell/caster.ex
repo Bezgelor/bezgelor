@@ -188,6 +188,7 @@ defmodule BezgelorWorld.Spell.Caster do
     FusionProbe,
     ForcedAction,
     HitTiming,
+    InterruptArmor,
     LinearProxy,
     MentalBoon,
     Missile,
@@ -4434,12 +4435,15 @@ defmodule BezgelorWorld.Spell.Caster do
   ground, no longer the player's cast.
 
   `foe?`: another unit did it, so a charge that it ends starts its cooldown (GitHub #2868).
+  `cc`: its crowd-control state; only the casts and charges it stops end (`InterruptArmor.stops?/2`).
   """
-  @spec interrupt_controlled(t(), non_neg_integer(), map(), integer(), boolean()) :: {t(), [action()]}
-  def interrupt_controlled(%__MODULE__{} = caster, cast_result, unit, now, foe? \\ false) do
-    {down, rest} = Map.split_with(caster.pending, fn {_id, cast} -> field_down?(cast) end)
-    {caster, close} = cancel_charges(%{caster | pending: rest}, unit, now, cast_result, fn _open -> true end, foe?)
-    {caster, actions} = interrupt(caster, cast_result, unit, now)
+  @spec interrupt_controlled(t(), non_neg_integer(), map(), integer(), boolean(), non_neg_integer() | nil) ::
+          {t(), [action()]}
+  def interrupt_controlled(%__MODULE__{} = caster, cast_result, unit, now, foe? \\ false, cc \\ nil) do
+    stops? = &InterruptArmor.stops?(cc, &1.spell4)
+    {down, rest} = Map.split_with(caster.pending, fn {_id, cast} -> field_down?(cast) or not stops?.(cast) end)
+    {caster, close} = cancel_charges(%{caster | pending: rest}, unit, now, cast_result, stops?, foe?)
+    {caster, actions} = interrupt_pending(caster, caster.pending, %{}, cast_result, unit.guid)
     {%{caster | pending: Map.merge(caster.pending, down)}, actions ++ close}
   end
 
@@ -4481,7 +4485,8 @@ defmodule BezgelorWorld.Spell.Caster do
   bar or a channel, `CastMethod.duration/1` above 0) are interrupted as by `interrupt/3`;
   instant casts that only wait for their execution go on, since there is nothing left to
   interrupt, and so does a field that went off (`field: true`), which is on the ground now.
-  Returns the casts stopped (`%{cast_id => cast}`) as well.
+  Returns the casts stopped (`%{cast_id => cast}`) as well. `cc`: the crowd-control state that landed;
+  a cast it does not stop goes on (`InterruptArmor.stops?/2`).
 
   That keeps the Moment of Opportunity an interrupt starts (an instant self cast, executed
   a moment later) from being cancelled by the next interrupting effect of the same
@@ -4489,12 +4494,12 @@ defmodule BezgelorWorld.Spell.Caster do
   the Medic's Paralytic Surge stunned the second NPE Sim-Turret twice and the second stun
   dropped its Moment of Opportunity (bug report 54).
   """
-  @spec interrupt_under_way(t(), non_neg_integer(), non_neg_integer() | nil) ::
+  @spec interrupt_under_way(t(), non_neg_integer(), non_neg_integer() | nil, non_neg_integer() | nil) ::
           {t(), [action()], map()}
-  def interrupt_under_way(%__MODULE__{} = caster, cast_result, guid \\ nil) do
+  def interrupt_under_way(%__MODULE__{} = caster, cast_result, guid \\ nil, cc \\ nil) do
     # (a field that went off is on the ground, no longer the caster's cast bar: `field_step/2`)
     {down, rest} = Map.split_with(caster.pending, fn {_id, cast} -> field_down?(cast) end)
-    under_way? = &(CastMethod.duration(&1) > 0)
+    under_way? = &(CastMethod.duration(&1) > 0 and InterruptArmor.stops?(cc, &1))
 
     {caster, actions, stopped} =
       interrupt_matching(%{caster | pending: rest}, under_way?, cast_result, guid)
