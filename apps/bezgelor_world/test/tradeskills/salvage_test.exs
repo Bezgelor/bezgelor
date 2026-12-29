@@ -587,12 +587,12 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     # A Pure Runecrafting Bag (Item2Type 212) was salvaged into crafting materials and the Runecrafting Bag
-    # (85262) refused. With every roll at 0: the Pure bag's fewest Pure Rune Fragments (8) and signs (10), and
-    # the Runecrafting Bag at level 30 the Refined bag's (4 and 5).
+    # (85262) refused. With every roll at 0: the Pure bag's fewest Pure Rune Fragments (10) and signs (8) with a
+    # Minor Set Focus, and the Runecrafting Bag at level 30 the Refined bag's (4 and 5).
     test "a Pure Runecrafting Bag and a Runecrafting Bag give rune fragments and signs",
          %{c: c, cid: cid} do
       for {bag, level, yield} <- [
-            {83_761, 50, [{78_102, 8}, {78_089, 10}]},
+            {83_761, 50, [{78_102, 10}, {78_089, 8}, {78_108, 1}]},
             {85_262, 30, [{78_099, 4}, {78_089, 5}]}
           ] do
         give(cid, bag)
