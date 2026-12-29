@@ -50878,12 +50878,12 @@
    "creature_id": 12484,
    "entity_type": 0,
    "position": [
-    4801.809,
-    -710.664,
-    -5651.879
+    4800.97,
+    -710.4,
+    -5651.67
    ],
    "rotation": [
-    0.0,
+    0.5,
     0.0,
     0.0
    ],
@@ -50895,8 +50895,9 @@
    "respawn_time_ms": 0,
    "quest_id": 3668,
    "role": "talk",
-   "basis": "objective 4744 marker WorldLocation2 8857 (talk of 1)",
-   "provenance": "derived"
+   "basis": "objective 4744 marker WorldLocation2 8857 (talk of 1); corrected by hand: where Jabbithole's users saw Scientist Lusk, in the soup of the captured Skeech Pot (18686, by its row's name the scientist's), head and shoulders above it: place, height and turn matched in the client against two recordings of the quest (https://www.youtube.com/watch?v=GVFRAFZiURI&t=1110, https://www.youtube.com/watch?v=SJpYBvc5Npw&t=445; #1341)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 426,

@@ -494,6 +494,13 @@ CORRECTED_PLACES = {
     (51, 21844, 4806): ((5293.542, -820.443, -3503.491),
                         "faces as WorldLocation2 16053 says, down the ramp to who comes up to him, as a recording "
                         "of \"Striking Morale\" shows (#1741)", -2.748515),
+    # "Indigenous Intelligence" (3668; GitHub #1341): Scientist Lusk sits in the soup of the Skeech Pot. His marker is 0.9 m off the
+    # pot's middle, in its wall, so the client set him on top of it.
+    (426, 12484, 3668): ((4800.97, -710.4, -5651.67),
+                         "where Jabbithole's users saw Scientist Lusk, in the soup of the captured Skeech Pot (18686, by its row's name the "
+                         "scientist's), head and shoulders above it: place, height and turn matched in the client against two recordings of the "
+                         "quest (https://www.youtube.com/watch?v=GVFRAFZiURI&t=1110, https://www.youtube.com/watch?v=SJpYBvc5Npw&t=445; #1341)",
+                         0.5, 'reference', {'keep_height': True}),
     # "Deadly Gas" (4801), after "Leave No Man Behind" (4799): Kendra Fellrock, free, stands on her marker beside Corporal
     # Fellrock (17766) and faces as he was captured facing, to who comes up to them (#3035).
     (51, 17800, 4801): ((4706.394, -870.989, -3001.623),
@@ -4293,7 +4300,9 @@ def main():
                     e.update(rotation=[round(v, 6) for v in rotation], faced=True)
                 if (world, cid, qid) in ACTIVE_PROPS:
                     e['active_prop_id'] = ACTIVE_PROPS[world, cid, qid]
-                if (world, cid, qid) in KEEP_HEIGHT or (world, cid, qid) in ACTIVE_PROPS:
+                # (A correction may say so itself, as {'keep_height': True}.)
+                if any(isinstance(x, dict) and x.get('keep_height') for x in extra) or (world, cid, qid) in KEEP_HEIGHT \
+                        or (world, cid, qid) in ACTIVE_PROPS:
                     e['keep_height'] = True
                 e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
                 # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the
