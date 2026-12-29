@@ -8,7 +8,7 @@ doors came back unsupported and one activate checklist (3205) stuck; counts belo
 each mission in the world of its episode, from `ExplorerPlan` (tests in `explorer_plan_test.exs`). A hunt is counted
 under the first gap the plan meets (start creature, then clues in order), so its other gaps are not in the counts.
 
-## Scavenger hunts (13): 42 of 56 can be played
+## Scavenger hunts (13): 43 of 56 can be played
 
 The server starts a hunt on activating its start creature and solves a clue on a kill (CreatureDrop, type 0), an
 activation (ActivateCreature, type 1) or a search within the clue's radius (Dig, type 2) (`Zone.PathHooks.hunt_unit/7`,
@@ -36,6 +36,9 @@ stand inside the clue's circle, and 713 can be played.
 **Farside (counted 2026-12-23).** World 1421 has its units since 2026-12-14 (`creature_spawns_jabbithole.json`), but this
 note still listed its five hunts as without a start creature. They can be played: 1583, 2274, 2310, 2356 and 2959.
 
+**The Chua Stink Bomb (2026-12-28, GitHub #3873).** The third clue of 3209 "Delaying DRED Disaster!" gets its unit; no capture
+and no archived page has it, so it stands on the free ground nearest to the middle of its clue's circle.
+
 **A started hunt stays started (2026-12-15).** The client reads a hunt as Started from state flag bit 30 of the mission
 (GetMissionState `0x14056b410`), fires PlayerPathExplorerScavengerHuntStarted when the bit comes on (`0x14056b690`), and shows the
 clue list, the clues' proximity and the dig button only for a started hunt. The server sent no such bit and forgot the hunt when
@@ -52,7 +55,7 @@ The rest cannot be finished, each counted under its first gap:
 * **Clues that name no creature (3 hunts):** 796, 2536, 3135. 796 has an activate clue with creature 0 and target
   group 0 whose unit stands nowhere in its world. 2536 and 3135 have a kill clue whose target group names a faction
   (type 3), which `target_group_creatures/1` does not read.
-* **Clue creatures without a spawn (5 hunts):** 2204, 2335, 2382, 3094, 3209.
+* **Clue creatures without a spawn (4 hunts):** 2204, 2335, 2382, 3094.
 
 ## Doors (12): 19 of 36 can be played
 

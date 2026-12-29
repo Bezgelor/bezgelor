@@ -361,17 +361,26 @@ BOTS_SEEN = ("where Jabbithole's users saw it outside Exo-Lab 14 (https://datacu
              "that metre and how it is turned: matched in the client against a recording of the quest (#3602)")
 # Units of a path mission that no rule finds and the captures lack, at the places an archived page of Jabbithole shows for
 # them: (world, creature) -> (places, why, page). A page gives x and z in whole metres and no height; each height here is
-# the nearest captured unit's, 2 to 7 m away.
+# the nearest captured unit's, 2 to 7 m away, or the client's ground where that is under the floor.
 # "Hunt for Gallow's Lost Relic" (713, Algoroc), clue 15: its row names no unit; the page of the Slush Crate names the hunt.
 # Of the page's 13 places six are the captured crates of the same name (37507, "Crowe Crate - Raw Scan", each within 1 m).
-# One of the other seven, (4150, -4751), lies outside the clue's circle (WorldLocation2 16225, radius 116 m).
+# One of the other seven, (4150, -4751), lies outside the clue's circle (WorldLocation2 16225, radius 116 m); the one at
+# (4065, -4556) is inside a rock of the map, so its crate stands beside the rock, 2.2 m away.
 SIGHTED_UNITS = {
-    (51, 22310): ([(4055.0, -987.107, -4578.0), (4063.0, -978.881, -4634.0), (4065.0, -988.968, -4556.0),
+    (51, 22310): ([(4055.0, -987.107, -4578.0), (4063.0, -978.44, -4634.0), (4067.0, -988.94, -4555.0),
                    (4082.0, -999.049, -4503.0), (4083.0, -968.587, -4688.0), (4165.0, -983.899, -4607.0)],
                   "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height "
-                  "is the nearest captured unit's",
+                  "is the nearest captured unit's or the ground's",
                   'https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17'),
 }
+# Units of an Explorer hunt that no capture and no archived page has: (creature, {WorldLocation2 row of the clue's circle:
+# the spot}, why). The client gives the circle to search, not the spot in it: that the unit stands in the middle is a
+# guess. `None` is the middle itself; where that hangs in the air or is under the floor, the spot is the nearest one that
+# `tools/placement_check` finds free.
+CLUE_UNITS = [
+    # "Delaying DRED Disaster!" (3209, Illium; GitHub #3873), clue 516 "a surprise for Malvolio".
+    (61375, {42371: (-3280.84, -896.25, -1147.75)}, 'clue 516 of path mission 3209'),
+]
 CORRECTED_PLACES = {
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
     # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
@@ -4146,6 +4155,14 @@ def main():
         for pos in places:
             place(world, cid, pos, 0, 0, 'activate', '%s (%s)' % (why, page), RESPAWN_MS, repeat=True,
                   provenance='reference')
+
+    for cid, marks, why in CLUE_UNITS:
+        for mark, spot in marks.items():
+            m = wl[mark]
+            if not place(m['worldId'], cid, spot or (m['position0'], m['position1'], m['position2']), m['worldZoneId'], 0,
+                         'activate', 'the middle of the circle of %s (WorldLocation2 %d)' % (why, mark), RESPAWN_MS, repeat=True,
+                         provenance='guess'):
+                sys.exit('CLUE_UNITS: creature %d at WorldLocation2 %d stands on another unit' % (cid, mark))
 
     # A receiver that only receives, placed at a hand-in where another receiver of the same
     # quest stands (one a later rule placed as the quest's giver): two copies of one NPC side

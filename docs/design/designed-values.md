@@ -14569,7 +14569,12 @@ messages; everything below is ours.
   (WorldLocation2 16225, 116 m): Slush Crate 22310 stands there, one spawn per place, back after 60 s
   (`SIGHTED_UNITS` in `tools/designed_spawns/generate.py`). Status: **reference** for x and z (whole metres) and for the
   name; **derived** that these are 22310 (its description names mission 713, the page goes by the name) and the heights
-  (the nearest captured unit's, 2 to 7 m away: the page has none); the 60 s are ours.
+  (the nearest captured unit's, 2 to 7 m away, or the client's ground: the page has none); the 60 s are ours. One crate
+  stands 2.2 m from its place, which is inside a rock of the map.
+- **The Chua Stink Bomb of "Delaying DRED Disaster!"** (2026-12-28, GitHub #3873). The unit of the third clue (61375, path
+  mission 3209, Illium) is in no capture and on no archived page. It stands on the free ground nearest to the middle of the
+  clue's circle (WorldLocation2 42371; `CLUE_UNITS` in `tools/designed_spawns/generate.py`), the client's own search area.
+  Where in it the bomb stood is a **guess**.
 - **Quest steps done by a scan** (#1205, report 1394): the scanbot also scans
   the units of an open quest step whose scan info
   (PathScientistCreatureInfo.prerequisiteIdRawScan) asks for the unit's clear
