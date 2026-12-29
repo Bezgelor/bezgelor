@@ -5493,9 +5493,10 @@ Within each area the most gameplay-relevant entries come first.
   packet captures; the captures and the script are not published, so we have not checked them. One delay per
   creature, applied every time (retail used ranges). Those of Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from
   a recording (Quests, "Kill clusters"). The Power Core 33721 (10 s) is ours (Quests, "Caretaker
-  Showdown"), and so is the 60 s of 59647 and 63526 in Star-Comm Basin: without the elementals of the Ikthian Vents fewer
-  of the units that "Ikthian Deviled Eggs" (9387) counts stand there. Where: `zone/respawn.ex` `for_creature/4`. Status:
-  reference (on the contributor's account; the two agents' from the recording), designed (the Power Core's and those two).
+  Showdown"), and so is the 60 s of the Purewater Sentinel 63526 in Star-Comm Basin: without the elementals of the Ikthian
+  Vents fewer of the units that "Ikthian Deviled Eggs" (9387) counts stand there. Where: `zone/respawn.ex`
+  `for_creature/4`. Status: reference (on the contributor's account; the two agents' from the recording), designed (the
+  Power Core's and the Sentinel's).
 - **Creature unit flags** (ServerUnitFlags 0x0889): a living creature listed in `creature_unit_flags.json` is sent
   its two flag words right after its create: the client's `Creature2` columns with the listed bits added or removed.
   Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked. Two bits'
