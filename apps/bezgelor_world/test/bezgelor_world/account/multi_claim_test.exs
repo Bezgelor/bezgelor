@@ -12,10 +12,11 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorDb.AccountItems
+  alias BezgelorDb.{AccountCurrencies, AccountItems}
   alias BezgelorWorld.Account.{Items, Unlocks}
   alias BezgelorWorld.Handler.AccountHandler
   alias BezgelorWorld.Inventory
+  alias BezgelorWorld.Rewards.Tracks
   alias BezgelorWorld.Trade.Rules
 
   alias BezgelorProtocol.PacketWriter
@@ -317,6 +318,9 @@ defmodule BezgelorWorld.Account.MultiClaimTest do
     row = find!("Multi-Claim entitlement", &(multi?(&1) and &1.entitlementId > 0))
     {:ok, %{maxCount: max}} = Store.get_entitlement(row.entitlementId)
     {:ok, stored} = AccountItems.add(account.id, row.id)
+
+    # (the row's prerequisite names a tier of the Cosmic Rewards; this many points are the highest's)
+    {:ok, _} = AccountCurrencies.add(account.id, Tracks.loyalty_currency(), 1_200_000, "test")
 
     for _ <- 1..div(max, row.entitlementCount)//1 do
       {packets, _} = Items.take(ctx, stored.id)

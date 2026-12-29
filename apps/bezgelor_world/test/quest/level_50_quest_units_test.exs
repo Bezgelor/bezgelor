@@ -287,13 +287,14 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
       zone = zone(2997)
       [first, second | _] = creatures_of(zone, 36_211, at, radius)
       guid = join(zone, id, beside(first.entity.position))
-      press(zone, guid, first)
-      assert eventually(fn -> counted(id, 7463, 0) == 1 end, 8_000), inspect(quest(id, 7463))
+      :ok = lasting(zone, guid)
+      take(zone, guid, id, 7463, first)
+      taken = counted(id, 7463, 0)
 
       guid = relog(zone, id, guid, beside(second.entity.position))
-      assert counted(id, 7463, 0) == 1
-      press(zone, guid, second)
-      assert eventually(fn -> counted(id, 7463, 0) == 2 end, 8_000), inspect(quest(id, 7463))
+      :ok = lasting(zone, guid)
+      assert counted(id, 7463, 0) == taken
+      take(zone, guid, id, 7463, second)
       assert script_errors(zone) == []
     end
   end
