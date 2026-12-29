@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Marketplace do
   alias Bezgelor.Events
   alias BezgelorDb.Marketplace
   alias BezgelorProtocol.Packets.World.{
+    MarketplaceWire,
     ServerAuctionBidResult,
     ServerAuctionCancelResult,
     ServerAuctionPostResult,
@@ -642,10 +643,10 @@ defmodule BezgelorWorld.Marketplace do
   defp check_item(true), do: :ok
   defp check_item(false), do: {:error, :item_bad_id}
 
-  # A database refusal as the client's result code.
+  # A database refusal as the client's result code; one it has no code for (a stack that changed
+  # while the order was placed, say) is a DbFailure.
   defp error_code({:escrow, reason}), do: error_code(reason)
-  defp error_code(reason) when is_atom(reason), do: reason
-  defp error_code(_), do: :db_failure
+  defp error_code(reason), do: if(reason in MarketplaceWire.atoms(), do: reason, else: :db_failure)
 
   defp refuse(ctx, op, reason, detail) do
     Logger.warning("[Marketplace] #{ctx.character_name} #{op} refused: #{inspect(reason)} (#{detail})")

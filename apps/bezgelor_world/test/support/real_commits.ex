@@ -14,6 +14,7 @@ defmodule BezgelorWorld.RealCommits do
   alias BezgelorDb.{Characters, Repo, WriteBehind}
   alias Ecto.Adapters.SQL.Sandbox
 
+  import ExUnit.Assertions
   import ExUnit.Callbacks, only: [on_exit: 1]
 
   @word __MODULE__.Word
@@ -93,6 +94,49 @@ defmodule BezgelorWorld.RealCommits do
 
     undo(fn -> Repo.query!("DROP FUNCTION IF EXISTS #{name}() CASCADE") end)
     :ok
+  end
+
+  @doc """
+  The result of `action`, which meets the rows of a transaction that is not committed yet: `work` is done in a
+  transaction on another connection, `action` runs until it waits for a lock, then `meanwhile`, then the commit.
+  """
+  def while_uncommitted(work, action, meanwhile \\ fn -> :ok end) do
+    test = self()
+
+    holder =
+      Task.async(fn ->
+        Repo.transaction(fn ->
+          work.()
+          send(test, :uncommitted)
+
+          receive do
+            :commit -> :ok
+          after
+            30_000 -> Repo.rollback(:timeout)
+          end
+        end)
+      end)
+
+    assert_receive :uncommitted, 10_000
+    action = Task.async(action)
+    await_lock_wait(System.monotonic_time(:millisecond) + 10_000)
+    meanwhile.()
+    send(holder.pid, :commit)
+    assert {:ok, :ok} = Task.await(holder, 30_000)
+    Task.await(action, 30_000)
+  end
+
+  defp await_lock_wait(deadline) do
+    %{rows: [[n]]} =
+      Repo.query!(
+        "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+      )
+
+    cond do
+      n > 0 -> :ok
+      System.monotonic_time(:millisecond) > deadline -> flunk("nothing waited for the transaction")
+      true -> Process.sleep(10) && await_lock_wait(deadline)
+    end
   end
 
   # -- lost answers -------------------------------------------------------------------

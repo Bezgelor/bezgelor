@@ -23474,7 +23474,10 @@ as choices; only what we picked is here.
   Where: `Account.Items.evaluable?/2`. Status: designed, to revisit when those
   prerequisite types are decoded.
 - **A full bag refuses an account item with GenericFail and keeps it**; NF has
-  no account items. Where: `Account.Items`. Status: designed.
+  no account items. Where: `Account.Items`. Status: designed. When the bags fill
+  up only while it is being taken, the item comes by mail (sender "Account
+  Items"); so does a decor item that could not be put in the crate (sender
+  "Housing", `Housing.add_item_to_crate_packets/2`).
 - **Gifting and returning account items are refused** (NoGifting, CannotReturn).
   Status: designed gap.
 - **Unlocking a costume item costs 75 copper per `powerLevel`** (client formula

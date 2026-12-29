@@ -59,7 +59,7 @@ defmodule BezgelorWorld.Account.Items do
   }
 
   alias BezgelorWorld.Account.{Currencies, Entitlements, Unlocks}
-  alias BezgelorWorld.{Bank, Inventory}
+  alias BezgelorWorld.{Bank, Inventory, Mail}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Storefront
 
@@ -426,22 +426,45 @@ defmodule BezgelorWorld.Account.Items do
     empty = %{packets: [], items_changed?: false}
 
     empty
-    |> grant_item(plan.bags)
+    |> grant_item(plan.bags, ctx, entry)
     |> grant_entitlement(ctx, entry)
     |> grant_currency(ctx, entry)
     |> grant_unlock(ctx, entry)
   end
 
-  defp grant_item(acc, nil), do: acc
+  defp grant_item(acc, nil, _ctx, _entry), do: acc
 
-  defp grant_item(acc, model) do
+  defp grant_item(acc, model, ctx, %{item2Id: item_id}) do
     case Inventory.commit(model) do
       {:ok, packets} ->
         %{acc | packets: acc.packets ++ packets, items_changed?: true}
 
+      # The bags filled up since `bag_plan/2`; the account item is taken by now.
       {:error, reason} ->
-        Logger.error("[AccountItem] could not save the item grant: #{inspect(reason)}")
-        acc
+        Logger.warning("[AccountItem] item #{item_id} not in the bags, mailing it: #{inspect(reason)}",
+          character_id: ctx.character_id
+        )
+
+        mail_item(ctx.character_id, item_id)
+        %{acc | items_changed?: true}
+    end
+  end
+
+  defp mail_item(character_id, item_id) do
+    case Mail.send_system(character_id,
+           sender: {:name, "Account Items"},
+           subject: "Your account item",
+           message: "Your bags were full, so your item was sent to you by mail.",
+           items: [{item_id, 1}],
+           source: "account_item"
+         ) do
+      {:ok, _mail} ->
+        :ok
+
+      {:error, reason} ->
+        Logger.error("[AccountItem] could not grant item #{item_id}: #{inspect(reason)}",
+          character_id: character_id
+        )
     end
   end
 
