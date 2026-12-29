@@ -12,7 +12,12 @@ defmodule BezgelorWorld.Cinematic.ElyonaTheMadIntro do
       (Fog). Their models share one origin and one timeline of 13.333 s with five sequences back to back,
       Cinematic_Misc_01 to 05 (ModelSequence 5645 to 5649);
     * the camera model carries a camera for each sequence, numbered from 7 as in the other models of the kind;
-    * the sound is VisualEffect 42650, with 21853 muting the game's audio as in the other cinematics;
+    * the sounds are VisualEffect 42650 and the music is 42649 (type 8: SoundZoneKit 1047, SoundMusicSet 268), with 21853
+      muting the game's audio as in the other cinematics;
+    * her voice comes with her line, text 558142: no VisualEffect has it. The client plays a text's own sound event when
+      a cinematic shows the text (WildStar64.exe 0x1405cecb0), here 61454, 4.73 s long;
+    * the line starts at 6.333 s, just after the cut to the third take. There the loud and quiet parts of the voice's file
+      fit the movement of her model's jaw best (6.32 s), and the text stays for as long as the voice;
     * the origin is WorldLocation2 47308, her own place in the chamber, which no table names.
 
   From the recording: the fades, and that nothing on the screen offers to skip it. Its cuts come where the sequences start, within a tenth of a second.
@@ -38,8 +43,14 @@ defmodule BezgelorWorld.Cinematic.ElyonaTheMadIntro do
   @fade_ms 1_500
   @fade_in_ms 1_000
 
-  @sound 42_650
+  @sounds 42_650
+  @music 42_649
   @mute_game_audio 21_853
+
+  # Her line brings its own voice (SoundEvent 61454): a VisualEffect for it would play it twice.
+  @line 558_142
+  @line_at 6_333
+  @line_ms 4_730
 
   @doc "How long the scene is (ms)."
   def duration_ms, do: @duration
@@ -62,9 +73,11 @@ defmodule BezgelorWorld.Cinematic.ElyonaTheMadIntro do
       for({start, _effect, camera} <- @takes, do: {camera, start}),
       @fade_in_ms
     )
+    |> add_text(@line, @line_at, @line_at + @line_ms)
     |> add_keyframes([
       visual_effect(@mute_game_audio, viewer.guid),
-      visual_effect(@sound, viewer.guid)
+      visual_effect(@music, viewer.guid),
+      visual_effect(@sounds, viewer.guid)
     ])
   end
 end

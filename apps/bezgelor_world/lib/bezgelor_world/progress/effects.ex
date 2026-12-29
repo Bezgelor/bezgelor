@@ -69,6 +69,16 @@ defmodule BezgelorWorld.Progress.Effects do
 
   defp effect({:zone_title, _title_id}, _ctx), do: :ok
 
+  # The zone completes the path missions that are this zone map (an Explorer's cartography).
+  defp effect({:zone_map_complete, map_zone}, %{zone: zone, guid: guid})
+       when not is_nil(zone) and is_integer(guid) do
+    Instance.map_completed(zone, guid, map_zone)
+  catch
+    :exit, _ -> :ok
+  end
+
+  defp effect({:zone_map_complete, _map_zone}, _ctx), do: :ok
+
   # Realm First: announce to everyone, once, when nobody completed it before.
   defp effect({:realm_first, achievement_id}, ctx) do
     unless Store.impl().completed_by_others?(ctx.character_id, achievement_id) do

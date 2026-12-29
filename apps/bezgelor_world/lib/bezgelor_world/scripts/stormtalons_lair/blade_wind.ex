@@ -324,6 +324,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.BladeWind do
     Encounter.chain(super(killer, ctx), ctx, fn ctx -> {despawn_wisps(ctx), fresh(state(ctx))} end)
   end
 
+  # (The four that stand here from the start give their experience; one that fills a post again is his add and gives none.)
   defp respawn_missing(ctx) do
     live = live_channelers(ctx)
     id = @channeler[Encounter.difficulty(ctx)]

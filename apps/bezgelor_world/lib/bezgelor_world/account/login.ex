@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Account.Login do
   }
 
   alias BezgelorWorld.Account.{Currencies, Entitlements, Items, Rewards, Tier}
+  alias BezgelorWorld.Bank
 
   @doc "Packets sent just before ServerPlayerCreate."
   @spec before_player_create(map()) :: [struct()]
@@ -69,8 +70,18 @@ defmodule BezgelorWorld.Account.Login do
   def character_entitlements(character_id) do
     character_id
     |> BezgelorDb.Entitlements.list_character()
+    |> put_bank_slots(character_id)
     |> Map.merge(@full_character_entitlements, fn _id, stored, full -> max(stored, full) end)
     |> Enum.sort()
+  end
+
+  # The client is told one count of bank slots for the character: those from the store and those
+  # it bought with credits.
+  defp put_bank_slots(counts, character_id) do
+    case Bank.Slots.client_count(character_id) do
+      count when count > 0 -> Map.put(counts, Bank.entitlement(), count)
+      _ -> counts
+    end
   end
 
   @doc "ServerPetCustomisationList for a character."

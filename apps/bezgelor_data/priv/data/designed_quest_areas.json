@@ -1,5 +1,5 @@
 {
- "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). A record with `\"replace\": true` takes the place of markers the objective does have, for a marker that counts the step somewhere it is not done. On such a record `\"radius\"` and `\"height\"` (metres) are how far from, and above and below, its places it reaches. A record with `\"place\": true` is for a step whose `data` is not what the step is about: it is done at the place, not by a unit. A record with `\"skipped\": true` is for an optional step: being at the place completes it for a player who did not do it. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
+ "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). A record with `\"replace\": true` takes the place of markers the objective does have, for a marker that counts the step somewhere it is not done. On such a record `\"radius\"` and `\"height\"` (metres) are how far from, and above and below, its places it reaches. On an ActivateEntity that names nothing to use, `replace` does the same; `/c tp next` still knows the objective's own markers. A record with `\"place\": true` is for a step whose `data` is not what the step is about: it is done at the place, not by a unit. A record with `\"skipped\": true` is for an optional step: being at the place completes it for a player who did not do it. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
  "areas": [
   {
    "objective_id": 10202,
@@ -25,6 +25,14 @@
    "radius": 35.0,
    "provenance": "guess",
    "basis": "A Rose Forgotten (Dominion), the twin of 18397: the same markers, trigger volume and cave; no recording of the Dominion's quest is known."
+  },
+  {
+   "objective_id": 16393,
+   "quest_id": 7006,
+   "zones": [300],
+   "also": true,
+   "provenance": "reference",
+   "basis": "On to Sylvan Glade (Exile, level 9; GitHub #3740): 'Travel to Sylvan Glade' (EnterArea, data TriggerVolume2 6772) has one marker, WorldLocation2 49466, at the end of the Kurg's road. A recording of the retail quest (https://www.youtube.com/watch?v=2usHgeVfuPU, 1:37) has the step done on the way, just past the bridge into the glade, 15 s before the ride ends. The road enters WorldZone 300 'Sylvan Glade' there (692 m along Spline2 10473, 46 s at the ride's 15 u/s), so the zone is read as the volume."
   },
   {
    "objective_id": 13714,
@@ -259,6 +267,31 @@
    "basis": "Saving Captain Sabes (Dominion, level 48): 'Use a Beam Tether Anchor to jump to the lower deck aboard the Fist of Azrion' carries the marker of the ship's door outside (32779), where it was done on walking up. WorldLocation2 34064 is on the lower deck where Captain Sabes waits for the next step (Jabbithole's users saw him in the same metre). The Exile twin's step (15841) has its marker there, on the Widowmaker's lower deck."
   },
   {
+   "objective_id": 11479,
+   "quest_id": 6785,
+   "world_locations": [
+    24295,
+    24707
+   ],
+   "travel_locations": [
+    24566
+   ],
+   "stand_in": true,
+   "provenance": "reference",
+   "basis": "Boon of Hydris (Dominion, level 6; GitHub #3715): the only step (text 272099; ActivateEntity with no data) names the Rusty Frame (31371, TargetGroup 7620) round the temple's door, which nobody uses: it is a scan target of the Scientist's mission 1693. In two recordings on the retail servers (youtube sS__6KsjlCk, 0:57.5; jI__2rhHVUw, 2:23:05) the step is done as the player arrives in the temple through the door. WorldLocation2 24295 is where they arrive. Designed: 24707, where Artemis Zin stands, for a player who was in the temple before the step counted. The travel hints point at the step's own marker 24566 before the door."
+  },
+  {
+   "objective_id": 11518,
+   "quest_id": 6794,
+   "world_locations": [
+    24445
+   ],
+   "radius": 5.25,
+   "replace": true,
+   "provenance": "reference",
+   "basis": "The Sunken Temple (Dominion, level 9; GitHub #3715): the step of the transporter (text 279420; EnterArea, data = TriggerVolume2 3826) carries the marker of the temple's door on the lake bed (WorldLocation2 24552), the way there from outside, where it was done on coming out through the drain. Its QuestDirection (2214) puts it at WorldLocation2 24445, on the Eldan Teleporter (31897) in the main room. A recording on the retail servers (youtube sS__6KsjlCk, 3:06) has the player walk onto that pad, be carried to the other one and the step done with it. The radius is the pad's trigger (eldan_teleporters.json)."
+  },
+  {
    "objective_id": 14634,
    "quest_id": 8102,
    "world_locations": [
@@ -267,6 +300,22 @@
    "replace": true,
    "provenance": "derived",
    "basis": "Beneath, Between, and Behind (Exile, level 48): 'Find Department 5150' (EnterArea, data TriggerVolume2 4815) has no marker, and its QuestDirection's place is the entry console in the sick bay (WorldLocation2 42002), where the step was done on walking up. A recording of the live game (iut8KFnDgkQ at 0:44 to 0:52) shows it still open for a player on the console's pad. WorldLocation2 38045 is where the console sets the player down, inside the department."
+  },
+  {
+   "objective_id": 19313,
+   "quest_id": 10096,
+   "world_locations": [50555],
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Step 19313 (Thayd, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50601 at the portal 71609, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
+  },
+  {
+   "objective_id": 19318,
+   "quest_id": 10097,
+   "world_locations": [50555],
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Step 19318 (Illium, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50602 at the portal 71610, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
   }
  ]
 }

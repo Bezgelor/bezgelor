@@ -447,7 +447,7 @@
   "creature_respawns.json": {
    "area": "Open world and spawns: Respawn delays",
    "provenance": "reference",
-   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters)."
+   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters). The Power Core 33721 (10 s) is chosen (docs/design/designed-values.md, Caretaker Showdown)."
   },
   "jabbithole_positions.json": {
    "area": "Open world and spawns: Quest spawns",
@@ -459,6 +459,11 @@
    "provenance": "reference",
    "basis": "Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300 units of the challenge's indicator, one per object; written by tools/ground_truth/jabbithole_challenge_units.py."
   },
+  "jabbithole_quest_places.json": {
+   "area": "Open world and spawns: Quest spawns",
+   "provenance": "reference",
+   "basis": "Where Jabbithole's users saw the units of quests no capture has enough of (its public copy, Datacube, https://datacube.nexus): whole metres of x and z. The heights are derived: the client's surface in that square metre, where it is settled which; written by tools/ground_truth/quest_places.py."
+  },
   "loot/families.json": {
    "area": "Economy: Loot",
    "provenance": "guess",
@@ -467,7 +472,7 @@
   "loot/imbuements.json": {
    "area": "Economy: Loot",
    "provenance": "reference",
-   "basis": "Who dropped the items that carry an imbuement, as Jabbithole's users recorded it (its archive read through Datacube, https://datacube.nexus): the items many creatures dropped, and the lists of rare and world bosses with the recorded counts. The counts are weights within a list, not chances per kill; how many pieces a kill gives is designed (docs/design/designed-values.md, Loot). Written by tools/loot/imbuement_drops.py."
+   "basis": "Who dropped the items that carry an imbuement, as Jabbithole's users recorded it (its archive read through Datacube, https://datacube.nexus): the items many creatures dropped, and the lists of rare and world bosses with the recorded counts. The counts are weights within a list, not chances per kill; how many pieces a kill gives is designed (docs/design/designed-values.md, Loot). Written by tools/loot/imbuement_drops.py; the pieces of veteran creatures come from the archived pages themselves (tools/loot/veteran_imbuements.py)."
   },
   "loot/gear.json": {
    "area": "Economy: Loot",

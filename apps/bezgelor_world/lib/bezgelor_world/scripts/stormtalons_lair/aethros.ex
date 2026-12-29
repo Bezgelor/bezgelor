@@ -183,7 +183,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
 
     {transition ++
        [
-         {:spawn, id, {:around, :self, 15.0}, %{count: @gusts, tag: tag, aggro: true}},
+         # (two Air Shifts a fight: those Gusts give experience, once in a run)
+         {:spawn, id, {:around, :self, 15.0}, %{count: @gusts, tag: tag, aggro: true, experience: 2 * @gusts}},
          {:signal, :map, :gusts_spawned, nil}
        ], %{state(ctx) | stage: :gusts}}
   end

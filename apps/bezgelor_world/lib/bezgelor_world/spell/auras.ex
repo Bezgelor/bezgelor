@@ -83,12 +83,15 @@ defmodule BezgelorWorld.Spell.Auras do
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
   `reward_bonus`: the experience or reputation boost of a Flask of Experience, 4 hours, a Settler's
   Experience Station or a store boost). GitHub #1828: a used Flask of Experience was gone after the
-  player died. Designed (docs/design/designed-values.md, "Auras at death"); a lasting-until-removed aura
-  stays, as before.
+  player died. Nor does it end a Provisionary mount licence (`CarriedBuffs.licence?/1`): a death used to take
+  its buff off until the next zone entry. Designed (docs/design/designed-values.md, "Auras at death"); a
+  lasting-until-removed aura stays, as before.
   """
   @spec ends_on_death?(aura()) :: boolean()
-  def ends_on_death?(aura),
-    do: is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus)
+  def ends_on_death?(aura) do
+    is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus) and
+      not BezgelorWorld.Spell.CarriedBuffs.licence?(aura[:spell4_id])
+  end
 
   @doc "An empty container."
   @spec new() :: t()
@@ -370,6 +373,29 @@ defmodule BezgelorWorld.Spell.Auras do
       shared:
         type in [1, 3] and group not in @per_caster_groups and spell4_id not in @per_caster_spells
     }
+  end
+
+  @doc """
+  Of the spells `spells`, cast in that order, the ones that hold the stack groups of the spells `of`: as many as a
+  group's cap allows, the highest priorities first and of equal ones the last cast (`add/4`). Spells of other
+  groups, and of none, are left out.
+  """
+  @spec stack_winners([non_neg_integer()], [non_neg_integer()]) :: [non_neg_integer()]
+  def stack_winners(spells, of) do
+    groups =
+      for spell <- of, %{grouped: true, group: group} <- [rule(spell)], uniq: true, do: group
+
+    spells
+    |> Enum.map(&{&1, rule(&1)})
+    |> Enum.with_index()
+    |> Enum.filter(fn {{_spell, rule}, _index} -> rule.group in groups end)
+    |> Enum.group_by(fn {{_spell, rule}, _index} -> rule.group end)
+    |> Enum.flat_map(fn {_group, [{{_, %{cap: cap}}, _} | _] = held} ->
+      held
+      |> Enum.sort_by(fn {{_spell, rule}, index} -> {rule.priority, index} end, :desc)
+      |> Enum.take(max(cap, 1))
+      |> Enum.map(fn {{spell, _rule}, _index} -> spell end)
+    end)
   end
 
   # SpellEffectType Scale.

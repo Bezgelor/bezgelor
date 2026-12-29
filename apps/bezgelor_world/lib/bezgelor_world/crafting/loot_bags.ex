@@ -232,7 +232,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
           credits: non_neg_integer(),
           tokens: non_neg_integer(),
           currencies: [{pos_integer(), pos_integer()}],
-          dye: nil | :any | {:named, [pos_integer()]} | {:cost, float()}
+          dye: nil | {:item, pos_integer()} | {:named, [pos_integer()]} | {:cost, float()}
         }
 
   @doc "Is this Item2Type a loot bag type (a bag, a dye bag or a decor chest)?"
@@ -635,11 +635,13 @@ defmodule BezgelorWorld.Crafting.LootBags do
       collection: Black Beetle, Lava, Chrome, or Sunset.") gives one of those dyes. The names are the
       client's DyeColorRamp names, so the choice is data-backed; one that names a dye the ramp table does
       not have is not read, and the box stays shut.
-    * Any other dye bag (Item2Type 450 Dye Loot Bag, or a name such as "Common Dye Bag" or "Dye Pack")
-      rolls over every learnable dye. How often a rare one comes is not in the client: designed, weighted by
-      the dye's price multiplier (the owner's call).
+    * Any other dye bag (Item2Type 450 Dye Loot Bag, or a name such as "Common Dye Bag" or "Dye Pack") puts
+      a tradeable dye item into the bags ("Contains a tradeable dye, with a good chance of a rare dye.", the
+      Duffel Bag of Distinguished Dyes), one of `Unlocks.crate_dyes/1`: the dyes of a lower quality than the
+      crate's. The player learns it by using it, or passes it on. How often a rare one comes is not in the
+      client: designed, weighted by the dye's price multiplier (the owner's call).
 
-  Returns the contents (`dye: {:named, ramp_ids}` or `dye: :any`) or nil.
+  Returns the contents (`dye: {:named, ramp_ids}` or `dye: {:item, crate_quality}`) or nil.
   """
   @spec dye_bag(non_neg_integer()) :: contents() | nil
   def dye_bag(item_id) do
@@ -655,7 +657,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
           end
 
         type == 450 or name =~ ~r/\bdye\s?(bag|crate|pack)\b/i ->
-          dye_contents(:any)
+          dye_contents({:item, item.quality_id})
 
         true ->
           nil

@@ -17,6 +17,7 @@ defmodule BezgelorProtocol.ClientOracle.SpellPacketsTest do
     ServerSpellGo,
     ServerSpellInterrupted1,
     ServerSpellStart,
+    ServerSpellEffectExecute,
     ServerSpellThresholdClear,
     ServerSpellThresholdStart,
     ServerSpellThresholdUpdate
@@ -219,6 +220,13 @@ defmodule BezgelorProtocol.ClientOracle.SpellPacketsTest do
                :server_spell_threshold_clear,
                ServerSpellThresholdClear,
                %ServerSpellThresholdClear{spell4_id: 32078, process_cooldown: true}
+             )
+
+    assert :ok =
+             accepts(
+               :server_spell_effect_execute,
+               ServerSpellEffectExecute,
+               %ServerSpellEffectExecute{server_unique_id: 42, unit_id: 7, effect_unique_id: 9}
              )
 
     # A truncated update (no CurrentThreshold byte) is rejected.

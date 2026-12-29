@@ -273,13 +273,33 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # Such an ActivateEntity whose own marker counts it somewhere it is not done (`"replace": true`): "Make your
+  # way through" (Alpha Sanctum Expedition, 19313 and 19318) has only the marker of the portal, in the city, that
+  # the step before it uses. `/c tp next` knows both: in the city it goes to the portal, inside to the place.
+  defp put_designed_area(
+         %{type: @activate_entity, data: 0, target_group: 0, locations: [_ | _] = locations} = o
+       ) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{replace: true} = area ->
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(locations ++ area.world_locations)
+
+      _ ->
+        o
+    end
+  end
+
   # An ActivateEntity with a TargetGroup that the designed place also does (`"stand_in": true`): being at
   # the place counts, as it does for one with only a marker (`ObjectiveRules.location_objective?/1`); using
   # or defeating its units still counts.
   defp put_designed_area(%{type: @activate_entity, target_group: group} = o) when group != 0 do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
       %{stand_in: true} = area ->
-        o |> Map.put(:locations, area.world_locations) |> Map.put(:stand_in, true)
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(area.travel_locations)
+        |> Map.put(:stand_in, true)
 
       _ ->
         o
@@ -762,7 +782,8 @@ defmodule BezgelorWorld.Quest.Info do
 
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
-      completed these;
+      completed these. Not 14311 of "Firebomb the Forges" (7911): its units are known, the forges
+      (`ObjectiveRules`' designed credit units), and do it;
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
@@ -779,13 +800,19 @@ defmodule BezgelorWorld.Quest.Info do
       Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
       18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
       count it too (#2010), and it still finishes with the visible steps. Our reading (docs/design/designed-values.md, Quests).
+
+  Not one a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`): the hidden step of Anti-Air Support
+  (4761, 7821) comes two seconds after the visible one.
   """
+  def undriven?(%{id: 14_311}), do: false
+
   def undriven?(objective) do
-    (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
-       Map.get(objective, :locations, []) == [] and
-       (objective.data == 0 or unsourced_virtual_collect?(objective))) or
-      unitless_virtual_collect?(objective) or
-      BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective)
+    not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      ((hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
+          Map.get(objective, :locations, []) == [] and
+          (objective.data == 0 or unsourced_virtual_collect?(objective))) or
+         unitless_virtual_collect?(objective) or
+         BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective))
   end
 
   @virtual_collect 32

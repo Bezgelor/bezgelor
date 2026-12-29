@@ -194,7 +194,7 @@
       "vendor_type": "ranged_weapons",
       "name": "Doc Murtaugh",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -273,11 +273,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -504,7 +499,7 @@
       "vendor_type": "arcane_weapons",
       "name": "Melvin",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -583,11 +578,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -1686,7 +1676,7 @@
       "creature_id": 1950,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -1765,11 +1755,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -2249,7 +2234,7 @@
       "creature_id": 1952,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -2328,11 +2313,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -2758,7 +2738,7 @@
       "creature_id": 1953,
       "vendor_type": "arcane_weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -2837,11 +2817,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -5306,7 +5281,7 @@
       "creature_id": 6456,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -5385,11 +5360,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -5815,7 +5785,7 @@
       "creature_id": 6457,
       "vendor_type": "ranged_weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -5894,11 +5864,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -6996,7 +6961,7 @@
       "creature_id": 6461,
       "vendor_type": "arcane_weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -7075,11 +7040,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -7467,7 +7427,7 @@
       "creature_id": 6465,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -7546,11 +7506,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -7976,7 +7931,7 @@
       "creature_id": 6466,
       "vendor_type": "ranged_weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -8055,11 +8010,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -8285,7 +8235,7 @@
       "creature_id": 6467,
       "vendor_type": "arcane_weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -8364,11 +8314,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -20694,7 +20639,7 @@
       "vendor_type": "weapons",
       "name": "Lee",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -20773,11 +20718,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -21614,7 +21554,7 @@
       "vendor_type": "weapons",
       "name": "Vincent",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -21693,11 +21633,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -22123,7 +22058,7 @@
       "creature_id": 9009,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -22202,11 +22137,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -23450,7 +23380,7 @@
       "creature_id": 9508,
       "vendor_type": "arcane_weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -23529,11 +23459,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -25040,7 +24965,7 @@
       "creature_id": 9924,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -25119,11 +25044,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -25549,7 +25469,7 @@
       "creature_id": 9925,
       "vendor_type": "ranged_weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -25628,11 +25548,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -26651,7 +26566,7 @@
       "vendor_type": "arcane_weapons",
       "name": "Lenak, Weapons Vendor",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -26730,11 +26645,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -26961,7 +26871,7 @@
       "vendor_type": "weapons",
       "name": "Twi, Apprentice Weapons Vendor",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -27040,11 +26950,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -27981,7 +27886,7 @@
       "vendor_type": "weapons",
       "name": "Zwi, Apprentice Weapons Vendor",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -28060,11 +27965,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -29766,7 +29666,7 @@
       "vendor_type": "weapons",
       "name": "Thad Redforge",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -29845,11 +29745,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -31671,7 +31566,7 @@
       "vendor_type": "weapons",
       "name": "Demyan Zelharina",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -31750,11 +31645,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -46267,7 +46157,7 @@
       "vendor_type": "weapons",
       "name": "Marcus",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -46346,11 +46236,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -46777,7 +46662,7 @@
       "vendor_type": "weapons",
       "name": "Khal",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -46856,11 +46741,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -54419,7 +54299,7 @@
       "creature_id": 35315,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -54498,11 +54378,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -56852,7 +56727,7 @@
       "creature_id": 35475,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -56931,11 +56806,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -57361,7 +57231,7 @@
       "creature_id": 35476,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -57440,11 +57310,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -57870,7 +57735,7 @@
       "creature_id": 35477,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -57949,11 +57814,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -58379,7 +58239,7 @@
       "creature_id": 35478,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -58458,11 +58318,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -58888,7 +58743,7 @@
       "creature_id": 35479,
       "vendor_type": "weapons",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -58967,11 +58822,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -76527,12 +76377,24 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 250000
+            }
+          ]
         },
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 15000
+            }
+          ]
         },
         {
           "item_id": 50464,
@@ -76587,7 +76449,13 @@
         {
           "item_id": 37107,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 500
+            }
+          ]
         },
         {
           "item_id": 49781,
@@ -76607,7 +76475,13 @@
         {
           "item_id": 37106,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 2000
+            }
+          ]
         },
         {
           "item_id": 41732,
@@ -79628,7 +79502,7 @@
       "vendor_type": "weapons",
       "name": "Inventor Pazi",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -79707,11 +79581,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -84914,7 +84783,7 @@
       "vendor_type": "weapons",
       "name": "Merchant Slater",
       "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors. Last Resort: Stalker 13954 is left out: nothing confirms that retail sold it at this vendor.",
       "items": [
         {
           "item_id": 1154,
@@ -84993,11 +84862,6 @@
         },
         {
           "item_id": 13377,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 13954,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -97008,12 +96872,24 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 250000
+            }
+          ]
         },
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 15000
+            }
+          ]
         },
         {
           "item_id": 50503,
@@ -97083,7 +96959,13 @@
         {
           "item_id": 37107,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 500
+            }
+          ]
         },
         {
           "item_id": 49781,
@@ -97108,7 +96990,13 @@
         {
           "item_id": 37106,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 2000
+            }
+          ]
         },
         {
           "item_id": 50420,
@@ -126964,7 +126852,13 @@
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 3,
+              "amount": 30
+            }
+          ]
         },
         {
           "item_id": 44838,
@@ -126994,7 +126888,13 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 3,
+              "amount": 450
+            }
+          ]
         },
         {
           "item_id": 71869,
@@ -127809,7 +127709,13 @@
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 3,
+              "amount": 30
+            }
+          ]
         },
         {
           "item_id": 44838,
@@ -127839,7 +127745,13 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 3,
+              "amount": 450
+            }
+          ]
         },
         {
           "item_id": 71865,
@@ -152247,12 +152159,24 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 250000
+            }
+          ]
         },
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 15000
+            }
+          ]
         },
         {
           "item_id": 50503,
@@ -152322,7 +152246,13 @@
         {
           "item_id": 37107,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 500
+            }
+          ]
         },
         {
           "item_id": 49781,
@@ -152347,7 +152277,13 @@
         {
           "item_id": 37106,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 2000
+            }
+          ]
         },
         {
           "item_id": 50420,
@@ -153792,12 +153728,24 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 250000
+            }
+          ]
         },
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 15000
+            }
+          ]
         },
         {
           "item_id": 50464,
@@ -153852,7 +153800,13 @@
         {
           "item_id": 37107,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 500
+            }
+          ]
         },
         {
           "item_id": 49781,
@@ -153872,7 +153826,13 @@
         {
           "item_id": 37106,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 2,
+              "amount": 2000
+            }
+          ]
         },
         {
           "item_id": 41732,
@@ -164091,7 +164051,13 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 3,
+              "amount": 450
+            }
+          ]
         },
         {
           "item_id": 71869,
@@ -164211,7 +164177,13 @@
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 3,
+              "amount": 30
+            }
+          ]
         },
         {
           "item_id": 41467,
@@ -164291,7 +164263,13 @@
         {
           "item_id": 37097,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 3,
+              "amount": 30
+            }
+          ]
         },
         {
           "item_id": 41262,
@@ -164396,7 +164374,13 @@
         {
           "item_id": 37108,
           "quantity": -1,
-          "price_multiplier": 1.0
+          "price_multiplier": 1.0,
+          "retail_costs": [
+            {
+              "currency": 3,
+              "amount": 450
+            }
+          ]
         },
         {
           "item_id": 40464,

@@ -18,10 +18,11 @@ defmodule BezgelorWorld.Zone.Hazards do
   The Exile Mine (24251, spell 30674) is left out: a trigger on proximity also catches the player
   who is disarming it (quest 5593), and how close retail let a player come is not known.
 
-  A hazard with a fuse (`:arm`, `:fuse_ms`) has a spell of its own for the warning: it casts that one when a
-  player comes in reach and its blast when the fuse has run out, whoever is near by then. While a player is using
-  it (its activate spell is being cast: disarming it) the fuse stands still; it goes on if that is broken off, and
-  one that is disarmed (SetBusy, its use) does not go off. A hazard someone is using does not arm either.
+  A hazard with a fuse (`:arm`, `:fuse_ms`) has a spell of its own for the warning: it casts that one, for its picture
+  alone (none of its effects runs), when a player comes in reach and its blast when the fuse has run out, whoever is
+  near by then. While a player is using it (its activate spell is being cast: disarming it) the fuse stands still; it
+  goes on if that is broken off, and one that is disarmed (SetBusy, its use) does not go off. A hazard someone is using
+  does not arm either.
   A fuse nobody saw run out goes out: the zone does not tick without players, and whoever came in next would be
   hit with no warning (`@fuse_late_ms`; so does one held by a player who is gone).
 
@@ -74,8 +75,8 @@ defmodule BezgelorWorld.Zone.Hazards do
     # (Creature2ModelInfo hitRadius 1.0 at modelScale 1.4), and the player's own hit radius is added, as for
     # every hazard. Not a recorded ability: the spell's base is named for the trap, no table links them. It is
     # ready again 25 s after it sprang, but not for the player it caught before they have left it (`once`): who
-    # is away from the keyboard would die in it. It is a plant drawn as an attached effect: the unit itself is an
-    # invisible box with no pose of its own.
+    # is away from the keyboard would die in it. Its open plant is a picture attached to an invisible box, which no
+    # pose reaches: the plant that closes is a second unit (`Scripts.SprungTraps`).
     49_808 => %{spell: 47_818, reach: 1.4, every_ms: 25_000, once: true},
     # Strain Mine (Western Grimvault, Boiling Cauldron; the Demolition Expert challenge 658, "Set off
     # Strain Mines without getting hit"; GitHub #2067): coming near one sets off Strain Mine - C658
@@ -110,13 +111,15 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Mine Explosion (29856: instant, 5 m telegraph, 30% of the maximum health and a knock). Not a recorded
     # ability: the spell's base is named for the mine, no table links them. With the player's own hit radius
     # it is set off at 1.5 m, half the distance it is disarmed from (3 m), so whoever stops there stays safe.
-    # The client's Proximity Mine Arming (72840: a 5 m circle that fills for 2 s, no damage) comes first. The
-    # Exiles laid the mines and both quests are the Dominion's (166): an Exile is safe from them.
+    # Its warning comes first: the picture alone (`warning/2`) of the client's Asteroid Environmental Hazard (34072: a
+    # 5 m circle, red for everybody, for a cast of 2 s; it grows to that size in the first). Proximity Mine Arming
+    # (72840) is a player's own mine: the client draws its circle green for everybody, whoever casts it. The Exiles laid
+    # the mines and both quests are the Dominion's (166): an Exile is safe from them.
     23_151 => %{
       spell: 29_856,
       reach: 0.5,
       every_ms: 10_000,
-      arm: 72_840,
+      arm: 34_072,
       fuse_ms: 2_000,
       foe: 166,
       respite_ms: 3_000
@@ -204,7 +207,7 @@ defmodule BezgelorWorld.Zone.Hazards do
         if user(creature_state, players),
           do: {creature_state, []},
           else:
-            {Map.put(creature_state, :hazard_fuse, now + ms), [at_itself(creature_state, arm)]}
+            {Map.put(creature_state, :hazard_fuse, now + ms), [warning(creature_state, arm)]}
 
       {{guid, player}, _} ->
         {creature_state
@@ -290,6 +293,14 @@ defmodule BezgelorWorld.Zone.Hazards do
 
   defp at_itself(%{entity: %{guid: guid}}, spell),
     do: {guid, %{spell4_id: spell, target_id: guid, user_initiated: false}}
+
+  # A warning is a circle and nothing else: whatever its spell does in the client's rows stays out, and does not keep
+  # the cast open either (34072 has a DespawnUnit 5 s after its Go: a mine disarmed meanwhile would leave the client's view
+  # with its own cast still open there).
+  defp warning(creature_state, spell) do
+    {guid, request} = at_itself(creature_state, spell)
+    {guid, Map.merge(request, %{visual_only: true, ends_at_go: true})}
+  end
 
   defp ready?(c, now) do
     hazard?(c) and c.ai.state not in [:combat, :evade, :dead] and (c.entity.health || 0) > 0 and

@@ -2,6 +2,8 @@
 
 This page is rebuilt from our automated tests each time they are published, so it says what the tests saw, not what we hope. It covers levels 1 to 15, the end-to-end tested part of release 1.0: both factions, every class and every path. What exists beyond, and how well it is tested, is on the [roadmap](roadmap.md).
 
+**How old the numbers are.** The play-through below is of 2026-10-17 and the data check of 2026-10-24. Releases after those dates have repaired quests that this page still counts as open: see the [release notes](../players/release-notes.md).
+
 Two kinds of test feed it:
 
 * **The data check** reads every quest in these zones and asks whether the server has everything the quest needs: the person who gives it, the creatures and objects of each objective, a rule for each kind of objective and the spell effects it uses.

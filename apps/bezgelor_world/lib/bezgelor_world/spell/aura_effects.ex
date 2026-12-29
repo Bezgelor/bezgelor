@@ -710,7 +710,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # DisguiseOutfit (112): the Creature2OutfitInfo in dataBits00 is worn over the unit's gear while the aura lasts (on a player:
   # `Zone.OutfitAuras`, Fragment Zero's Space Helmet), and the ItemDisplay in dataBits01 in the main weapon's place (the
-  # Bone Pit's Spirit Zapper, the Galeras rocket launchers).
+  # Bone Pit's Spirit Zapper, the Galeras rocket launchers). dataBits02 is an ItemDisplay too, worn in its own slot (the
+  # Engineer's ExoSuit). A creature's viewers are shown the outfit and the weapon (`CreatureView.worn/1`), but
+  # not of a row of its own activate spell that lasts until removed, as with a Disguise row (`used_look/4`): nothing would
+  # take the healed one's clothes off the Wounded Alchemists (66484, quest 6412) and Researchers (66599, 8841) again.
   defp run(@effect_disguise_outfit, effect, effect_id, t, index, spell4, caster, acc),
     do:
       lasting(
@@ -721,12 +724,17 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         spell4,
         caster,
         acc,
-        Map.merge(
-          %{
-            outfit_info: Map.get(effect, :dataBits00, 0),
-            weapon_display: Map.get(effect, :dataBits01, 0)
-          },
-          weapon_bar(spell4.id)
+        if((Map.get(effect, :durationTime) || 0) == 0 and used_unit?(t, effect, spell4, caster),
+          do: %{},
+          else:
+            Map.merge(
+              %{
+                outfit_info: Map.get(effect, :dataBits00, 0),
+                weapon_display: Map.get(effect, :dataBits01, 0),
+                body_display: Map.get(effect, :dataBits02, 0)
+              },
+              weapon_bar(spell4.id)
+            )
         )
       )
 
@@ -964,7 +972,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # FactionSet (9): while it lasts the unit is of Faction2 dataBits00 (`faction_set`): a quest's
   # disguise ("Q893 - Item - Crowe Bandit Disguise"), "Make player neutral to pumera", a
-  # brawl's faction change. The zone applies it to players (`Zone.PlayerAuras.faction/1`).
+  # brawl's faction change. The zone applies it to players (`Zone.PlayerAuras.faction/1`)
+  # and, with a duration, to creatures (`Zone.CreatureFactions`).
   defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc) do
     case Map.get(effect, :dataBits00, 0) do
       faction when faction > 0 ->
@@ -1480,25 +1489,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       Map.get(caster, :type) == :player and t.unit.guid != caster.guid and
         Bitwise.band(Map.get(effect, :targetFlags) || 0, 4) != 0 and Map.get(t.unit, :alive?, true) and
         AoeTargets.in_group?(Map.get(spell4, :id), t.unit)
-
-  @doc """
-  Does the activate spell `spell4_id` hold its player caster (`own_cc?/4`: a timed CCState row aimed
-  at the caster alone, named by its state) when a row of the spell falls due `delay_ms` after the
-  cast? The row's window is its `delayTime` to `delayTime + durationTime`. A held unit's own client
-  does not make the ForcedMove of a row due in that window (the XAS cannon's launch, 108600, at
-  7000 ms in the Disable of 100 to 7600 ms), so the zone moves the player (`Spell.SupportEffects`).
-  """
-  @spec holds_caster_at?(term(), non_neg_integer()) :: boolean()
-  def holds_caster_at?(spell4_id, delay_ms) do
-    activate_spell?(spell4_id) and
-      Enum.any?(BezgelorData.Store.get_spell4_effects(spell4_id), fn row ->
-        from = Map.get(row, :delayTime) || 0
-        lasts = Map.get(row, :durationTime) || 0
-
-        Map.get(row, :effectType) == 4 and Map.get(row, :targetFlags) == 1 and
-          Map.has_key?(row, :dataBits00) and lasts > 0 and delay_ms >= from and delay_ms < from + lasts
-      end)
-  end
 
   @doc """
   Is `spell4_id` the activate spell (`spell4IdActivate00` to `03`) of some Creature2? The set is

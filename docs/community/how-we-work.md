@@ -31,13 +31,14 @@ the development machine or a game anyone is playing.
 ![A circle of nine steps: play and reports, triage, a written spec, building on an isolated branch, testing with the suites and the client oracle, independent review, merge, automated checks, published reports, and back to play](diagrams/how-we-work-loop.svg)
 
 Everything starts with somebody playing. Maintainers and players test together in the real client, and anything that
-looks wrong is reported from inside the game, with `/c bug` or the Report a Bug window (see
-[reporting a bug](../players/reporting-bugs.md)). Those reports land in a tracker.
+looks wrong is reported from inside the game, with `/c bug`, the Field Kit, or the Report a Bug window (see
+[reporting a bug](../players/reporting-bugs.md)). `/c idea` takes suggestions, and `/c remember` takes what you remember
+of the original. Those reports land in a tracker.
 
 Triage turns reports into issues and decides what each one is really about. The scope follows the
 [roadmap](roadmap.md): release 1.0 was tested end to end from level 1 to 15 for both factions, every class and
-every path, and the work now is levels 16 to 30, with PvP in parallel. Higher levels come after that, and nothing
-is sped up to get there sooner. A bug at level 40 is written down, not forgotten, but it waits.
+every path. Since that release, systematic testing goes band by band, levels 16 to 30 first, with PvP in parallel. Reports do not
+wait for their band: players are at every level, and each release repairs quests, instances, and zones up to level 50.
 
 An issue then goes through a written spec and an isolated branch. Before anyone reviews it, the change has to pass
 its tests: the test suites, including the new tests the spec named, and the client oracle, which runs every packet
@@ -104,8 +105,8 @@ Each layer catches things the one above it cannot, and costs more to run.
 5. **Headless clients over the real network listeners.** End-to-end tests, the levelling bot and the coverage
    sweep connect the way a player's client does, through the auth, realm and world servers.
 6. **The static coverage audit.** Every level 1 to 15 quest, path mission and quest item is checked against the
-   server's code paths and data, without playing anything. The latest is
-   [the coverage audit of 2026-10-16](test-reports/coverage-audit-2026-10-16.md).
+   server's code paths and data, without playing anything. The newest one published
+   by release 1.2.11 is [the coverage audit of 2026-10-24](test-reports/coverage-audit-2026-10-24.md).
 7. **Playing in the real client, together.** Nothing replaces it, and it is where the loop starts again.
 
 `scripts/test_all.sh` runs every app in order and prints a table, then says whether the two optional parts

@@ -73,7 +73,8 @@ defmodule BezgelorWorld.Zone.Loot do
   }
 
   alias BezgelorWorld.Group.Manager, as: Groups
-  alias BezgelorWorld.Loot.{Config, DropLog, Profile, Roller, Rules, Seed}
+  alias BezgelorWorld.Guild.Manager, as: Guilds
+  alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   require Logger
@@ -213,10 +214,13 @@ defmodule BezgelorWorld.Zone.Loot do
     case Map.get(state.zone_creatures.creatures, guid) do
       %{script_flags: %{^flag => true}} -> true
       %{spawn_def: %{^flag => true}} -> true
-      %{} = c -> CreatureCombat.training_dummy?(c)
+      %{} = c -> CreatureCombat.training_dummy?(c) or run_over?(c)
       nil -> false
     end
   end
+
+  # (nor does one a hoverbike of Road Kill ran over)
+  defp run_over?(creature), do: BezgelorWorld.Zone.RunOver.run_over?(creature, System.monotonic_time(:millisecond))
 
   defp forget(state, guid) do
     l = loot(state)
@@ -228,7 +232,7 @@ defmodule BezgelorWorld.Zone.Loot do
     tag = Map.get(loot(state).tags, creature.guid)
     state = forget(state, creature.guid)
     config = Config.get()
-    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
+    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state) |> placed(state)
 
     if Profile.lootable?(profile) and not summoned_add?(state, creature) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
@@ -254,9 +258,50 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
+  @doc """
+  Does a creature that has just died give kill experience, as far as it is a boss's add? With the zone's state, which
+  keeps count.
+
+  An add that a boss of the instance put into the world (its summoner, `summon` or `add_of`, is a boss the instance names,
+  and it is none itself) gives none, as it drops no loot: a boss can bring such adds for as long as the fight lasts. Where
+  a fight brings a fixed number of them, its script says how many (`experience: n` on the spawn, `"experience": n` in the
+  instance's file): the first n of that creature give theirs in one run of the instance, however often the fight begins
+  again. An add whose summoner is gone, and one of a creature that is no boss, pays as before. Designed:
+  docs/design/designed-values.md ("Loot").
+  """
+  @spec add_experience(map(), Entity.t()) :: {boolean(), map()}
+  def add_experience(state, %Entity{guid: guid, creature_id: id} = creature) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{spawn_def: %{experience: most}} when is_integer(most) ->
+        paid = Map.get(state, :paid_adds, %{})
+        n = Map.get(paid, id, 0)
+        if n < most, do: {true, Map.put(state, :paid_adds, Map.put(paid, id, n + 1))}, else: {false, state}
+
+      _ ->
+        {not boss_add?(state, creature), state}
+    end
+  end
+
+  defp boss_add?(state, %Entity{guid: guid, creature_id: id}) do
+    creatures = state.zone_creatures.creatures
+
+    with %{spawn_def: def} <- Map.get(creatures, guid),
+         owner when not is_nil(owner) <- Map.get(def, :summon) || Map.get(def, :add_of),
+         %{entity: %{creature_id: owner_id}} <- Map.get(creatures, owner) do
+      instance_boss?(state, owner_id) and not instance_boss?(state, id)
+    else
+      _ -> false
+    end
+  end
+
+  defp placed(nil, _state), do: nil
+
+  defp placed(profile, state),
+    do: %{profile | place: Place.of_kill(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]), profile)}
+
   defp instance_boss?(state, id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
-      %{} = doc -> MapSet.member?(instance_bosses(doc), id)
+      %{} = doc -> MapSet.member?(Place.bosses(doc), id)
       _ -> false
     end
   end
@@ -306,7 +351,7 @@ defmodule BezgelorWorld.Zone.Loot do
   defp instance_add_tier(%Profile{tier: tier, creature_id: id} = profile, doc) when is_map_key(@add_tiers, tier) do
     case doc do
       %{"kind" => kind} when kind != "world_boss" ->
-        bosses = instance_bosses(doc)
+        bosses = Place.bosses(doc)
         if bosses == MapSet.new() or MapSet.member?(bosses, id), do: profile, else: %{profile | tier: @add_tiers[tier]}
 
       _ ->
@@ -315,17 +360,6 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   defp instance_add_tier(profile, _doc), do: profile
-
-  defp instance_bosses(doc) do
-    named =
-      for %{"role" => role, "creature_id" => c} <- doc["spawns"] || [],
-          role in ["boss", "miniboss"],
-          id <- if(is_map(c), do: Map.values(c), else: [c]),
-          is_integer(id),
-          do: id
-
-    doc |> BezgelorData.Instances.encounter_creatures() |> Map.keys() |> Enum.concat(named) |> MapSet.new()
-  end
 
   # The looting parties: `%{members: [guid], group_id, settings}`.
   defp parties(state, profile, tag, contributors, position, config) do
@@ -1182,14 +1216,19 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp give_credits(_state, _guid, 0, _entry, _how), do: :ok
 
-  defp give_credits(state, guid, amount, entry, how) do
+  # A guild with taxes on keeps its share back: the player is given, told and logged the rest.
+  defp give_credits(state, guid, looted, entry, how) do
     with %{character: %{id: cid} = character, connection: conn} <- state.player_info[guid] do
+      {tax, guild_id} = Guilds.loot_tax(cid, looted)
+      amount = looted - tax
+
       # The new total is told now; the credits are written behind (bez-7pn).
       case BezgelorDb.Inventory.add_currency_behind(cid, :gold, amount) do
         {:ok, gold} ->
           BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, gold, :loot)
           send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
           send_packet(conn, ServerCombatReward.currency(@currency_credits, gold))
+          collect_tax(guild_id, tax)
           record_credits(state, character, amount, entry, how)
 
         # Queued, but the total could not be read: the loot line without a new total.
@@ -1200,6 +1239,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
           BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, nil, :loot)
           send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
+          collect_tax(guild_id, tax)
           record_credits(state, character, amount, entry, how)
 
         error ->
@@ -1209,6 +1249,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
     :ok
   end
+
+  defp collect_tax(_guild_id, 0), do: :ok
+  defp collect_tax(guild_id, tax), do: Guilds.collect_tax(guild_id, tax)
 
   defp record_credits(state, character, amount, entry, how) do
     DropLog.record(%{

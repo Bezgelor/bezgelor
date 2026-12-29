@@ -3,7 +3,8 @@ defmodule BezgelorWorld.Quest.TravelRideArrivalTest do
   Reports 1660, 1936, 1977: "On to Sylvan Glade" (7006), "Travel to Sylvan Glade" (QuestObjective
   16393, EnterArea) gave no credit to a player who got there without riding the Caravan Kurg to the
   end of its route. The objective is a ride in escort_routes.json, and a ride was the only thing that
-  counted it; an EnterArea ride is also done by being at its marker (WorldLocation2 49466).
+  counted it; an EnterArea ride is also done by being at its marker (WorldLocation2 49466), and this one by
+  entering WorldZone 300 "Sylvan Glade" (GitHub #3740).
   """
   use BezgelorWorld.ScriptCase, async: false
 

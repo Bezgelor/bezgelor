@@ -285,6 +285,49 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert alive(zone, @wisp) == []
   end
 
+  # Did the kill of `guid` give its killer experience?
+  defp pays?(zone, player, guid) do
+    packets_so_far(zone, player)
+    {:ok, :killed, _} = kill(zone, guid, player)
+    Enum.any?(packets_so_far(zone, player), &match?({:server_experience_gained, _}, &1))
+  end
+
+  # The first `how_many` Channelers that live, each killed once the transfer has opened them: which gave experience.
+  defp channelers_paid(zone, player, how_many) do
+    await_transfer(zone)
+    for c <- zone |> alive(@channeler) |> Enum.take(how_many), do: pays?(zone, player, c.entity.guid)
+  end
+
+  test "Blade-Wind: the four Channelers of the room give experience, those that fill their posts after a wipe give none" do
+    zone = start_lair()
+    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    bw = one!(zone, @blade_wind).entity.guid
+
+    fight = fn how_many ->
+      {:ok, :damaged, _} = damage(zone, bw, player, 1)
+      health_to(zone, bw, player, 59)
+      assert eventually(fn -> state_of(zone, bw).phase == 2 end, 2_000)
+      channelers_paid(zone, player, how_many)
+    end
+
+    assert fight.(2) == [true, true]
+    # A wipe as players see it: nobody is left near him, so he gives up, is whole again and fills the posts.
+    wipe = fn ->
+      Instance.player_moved(zone, player, {-80.0, -11.5, 2_123.0}, {0.0, 0.0, 0.0})
+      whole? = &(&1.ai.state not in [:combat, :evade] and &1.entity.health == &1.entity.max_health)
+      assert eventually(fn -> whole?.(Instance.get_creature(zone, bw)) end, 5_000), "he fights on"
+      assert eventually(fn -> length(alive(zone, @channeler)) == 4 end, 3_000), "empty posts"
+      Instance.player_moved(zone, player, {-80.0, -11.5, 123.0}, {0.0, 0.0, 0.0})
+    end
+
+    wipe.()
+    # Two that stand here from the start and two that filled a post again.
+    assert Enum.sort(fight.(4)) == [false, false, true, true]
+    wipe.()
+    assert fight.(4) == [false, false, false, false]
+    assert pays?(zone, player, bw)
+  end
+
   # Fails if the wipe restores only the invulnerable flag: the struck Channeler would keep showing
   # the opening (63171) and no Sonic Barrier (26613) for the rest of its 8.5 s.
   test "a wipe puts a struck Channeler's barrier aura back and takes its opening away" do
@@ -436,7 +479,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
     for g <- alive(zone, @gust, aethros_at) do
       assert g.entity.max_health == 60_759
-      kill(zone, g.entity.guid, p1)
+      {:ok, :killed, _} = kill(zone, g.entity.guid, p1)
     end
 
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 4_000)
@@ -447,6 +490,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
            ) < 0.1
 
     assert eventually(fn -> length(alive(zone, 31_592, aethros_at)) >= 2 end, 2_000)
+    assert_action(zone, {:cast, :self, 39_682, _, _})
     assert_action(zone, {:push, _, _})
 
     # Three Kicks: two take his interrupt armor (2), the third interrupts.
@@ -460,7 +504,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert state_of(zone, a).stage == :fight
     health_to(zone, a, p1, 34)
     assert eventually(fn -> state_of(zone, a).stage == :gusts end, 4_000)
-    for g <- alive(zone, @gust, aethros_at), do: kill(zone, g.entity.guid, p1)
+    gusts = eventually(fn -> match(alive(zone, @gust, aethros_at)) end, 2_000)
+    for g <- gusts, do: {:ok, :killed, _} = kill(zone, g.entity.guid, p1)
     assert eventually(fn -> state_of(zone, a).stage == :tempest end, 4_000)
 
     assert Context.distance(
@@ -473,10 +518,14 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     assert eventually(fn -> state_of(zone, a).phase == 5 end, 3_000)
     assert eventually(fn -> length(alive(zone, 31_592, aethros_at)) >= 2 end, 2_000)
 
+    before_his_death = mark_packets(zone, p1)
     {:ok, :killed, _} = kill(zone, a, p1)
     assert eventually(fn -> alive(zone, 31_592, aethros_at) == [] end, 2_000)
     assert eventually(fn -> objective(zone, 313) == :succeeded end, 2_000)
     assert script_state(zone, "StormtalonsLair").aethros_dead
+
+    # The Gusts give experience: six of them, in two Air Shifts. (Read last: Tempest would not wait for the test.)
+    assert Enum.count(packets_before(before_his_death), &match?({:server_experience_gained, _}, &1)) == 6
   end
 
   # Stormtalon's Thunder Call: `:timer` fires the "Thunder Call / Static Wave"

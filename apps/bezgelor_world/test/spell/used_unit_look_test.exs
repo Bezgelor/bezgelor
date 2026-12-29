@@ -59,6 +59,21 @@ defmodule BezgelorWorld.Spell.UsedUnitLookTest do
     assert [{nil, 0}] = looks(34_867, unit(30_839))
   end
 
+  test "a used unit does not keep the outfit of a row that lasts until removed; another cast at it dresses it" do
+    outfits = fn spell4_id, target ->
+      for %{effectType: 112} = row <- BezgelorData.Store.get_spell4_effects(spell4_id),
+          t = %{flags: 2, unit: target, effects: []},
+          {_, actions, _} = AuraEffects.apply(row, row.id, t, 0, %{id: spell4_id}, player(), {[t], [], []}),
+          {:apply_aura, _, aura} <- actions,
+          do: aura[:outfit_info]
+    end
+
+    # The Wounded Alchemist (6412) and the Wounded Researcher (8841), healed; the squirg's helm.
+    assert outfits.(66_484, unit(28_572)) == [nil]
+    assert outfits.(66_599, unit(47_444)) == [nil]
+    assert outfits.(45_290, unit(28_572)) == [9_486]
+  end
+
   test "no look for a unit in a fight, another creature or a player" do
     assert looks(39_242, unit(22_362, %{fighting?: true})) == [{nil, 3_000}]
     assert looks(39_242, unit(@drunkard)) == [{nil, 3_000}]

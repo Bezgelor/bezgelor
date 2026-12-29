@@ -2000,13 +2000,23 @@
       "special_cases": [
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@retrorockets",
+          "ids": [
+            40471
+          ],
+          "issue": "#3778",
+          "reason": "Fire Retrorockets (40471) is used in the flight out of the XAS cannon, for which the client names no position: a move of the server's copy would start at the cannon (a client test showed it). The client flies its kind 4 row; the other kind 4 rows on their caster are moved as before. A server that follows a client-flown move would replace the entry"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
           "match": "@thrown_away",
           "ids": [
             39279,
-            70394
+            70394,
+            41355
           ],
           "issue": "#3265",
-          "reason": "The kind 4 rows of Land Mine Proximity (39279) and the Crumbling Floor's Knockback (70394) are flown by the player's client; a recording shows the first, the second is read from its name and row. No column read so far tells them from the other kind 4 rows"
+          "reason": "The kind 4 rows of Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) are flown by the player's client; a recording shows the first, the other two are read from their names and rows. No column read so far tells them from the other kind 4 rows"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
@@ -3078,8 +3088,11 @@
          "ids": [40935], "issue": "#2936",
          "reason": "Fatal Wounds' proxy 40935 deals its first tick as it lands (WildStar Logs; its row's delayTime is 0)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
-         "ids": [29487, 40784], "issue": "#1240",
-         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733)."},
+         "ids": [29487, 40784, 64892], "issue": "#1240",
+         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733). Insta-Gib (64892, Get Along Little Dawngrazer 7191) has a Damage row of 300 % of the maximum health and the target mechanic of a spell for an ally (4): it kills the grazer the Friendmaker tazer has made a friend (#3750)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@own_burns",
+         "ids": [40706], "issue": "#3778",
+         "reason": "Powder Burns (40706), which the XAS Retrofitted Cannon's row 108602 puts on the player it fires, takes 5 % of that player's maximum health a second for 10 s; a retail recording shows its icon and its ticks. 41 spells have a Damage row with a tickTime aimed at their own caster, and no recording read so far shows another of them on a player, so the others still do no damage. A rule for all of them would replace the list."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@pet_sparing_spells",
          "ids": [47271], "issue": "#2911",
          "reason": "Experiment X-89's Shattering Shockwave (47271) does the class pets that can be hurt, an Engineer's bots and an Esper's Geist, no damage: the patch notes of 2014-07-31 say that it no longer damages pets. No client row says so, so the Damage row leaves them out for the spells in this list."},
@@ -3322,9 +3335,22 @@
         },
         "dataBits06": {
           "name": "dataBits06",
-          "meaning": "Not established.",
-          "status": "unknown",
-          "hypotheses": [],
+          "meaning": "10000: the hit is always critical. The other ten values (1 to 28273, 31 rows) are not established.",
+          "status": "hypothesis",
+          "hypotheses": [
+            {
+              "statement": "The chance of a critical hit that the row itself brings, of 10000: a row with 10000 always crits.",
+              "confidence": "medium",
+              "evidence": [
+                "25 of the 26 rows with 10000 take 110 % or more of the target's maximum health, and their 24 spells are named for bursting it (Gib Death, Generic Target Gib, Road Kill)",
+                "The client bursts a body only for a killing blow that is critical and above 5 % of the maximum health (its check at 0x1405d7f3a, GameFormula 487)",
+                "Retail recordings of quest 7191 show all three grazers killed by 64892 burst, under 114855 to 144771 damage: 1.9 to 2.5 times 300 % of the grazer's health"
+              ],
+              "counter_evidence": [
+                "The other ten values (1 to 28273) do not read as such a chance, and nothing says what they are."
+              ]
+            }
+          ],
           "evidence": [
             {
               "kind": "data-correlation",
@@ -3332,10 +3358,14 @@
               "note": "57 of 29445 rows non-zero, 11 distinct values, 0 look like floats; top values: 10000 x26, 3 x16, 5 x3, 10 x3, 11 x2"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.DamageCalculator.calculate/4"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/damage_calculator_test.exs"
+          ],
           "special_cases": [],
-          "next_experiment": ""
+          "next_experiment": "Find a retail recording of a spell with one of the other values (71666, 48032) and count its critical hits."
         },
         "dataBits07": {
           "name": "dataBits07",
@@ -4549,9 +4579,13 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@laid_fields",
          "ids": [22866], "issue": "#2911",
          "reason": "Restrictor's field (38287 and its ranks) is laid where the Medic stood before the blink, and its periodic Proxy row casts the Snare at the foes in it at each tick (text 306769, \"leave behind a field\"); other spells with a periodic Proxy are not shown to be fields laid this way."},
-        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@ally_fields",
-         "ids": [25601], "issue": "#2911",
-         "reason": "Field Probes' field for allies (41404 and its tiers) casts Beacon at the allies in it at each tick of its periodic Proxy row for its 10 s (its tooltip, \"Create a field\"); other fields with a periodic Proxy still tick on the units they took at the cast."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@probe_fields",
+         "ids": [25601, 35779], "issue": "#2911",
+         "reason": "Field Probes' fields for allies (41404 and its tiers) and for foes (55046 and its tiers) cast Beacon and Wound at the units in them at each tick of their periodic Proxy rows for their 10 s (its tooltip, \"Create a field\"); other fields with a periodic Proxy still tick on the units they took at the cast."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@shows_its_wait",
+         "ids": [28343],
+         "issue": "#3742",
+         "reason": "The Covert-A-Tron waits half a second for its Proxy row on the player, and three recordings have the spell's icon over the player's health for about that long; the Go lists the row with that time. Other spells with a delayed Proxy on their caster are not shown to have it."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex", "match": "@self_links",
          "ids": [60002, 70662], "issue": "#2588",
          "reason": "Triage Tier 8 (60002) grants the Efficiency of 70662 per its tier text; no live row casts 70662 (only the deprecated 76734 does), so it is cast with the caster as its target (designed)."},
@@ -6655,6 +6689,8 @@
           77226,
           19028,
           55281,
+          19778,
+          79695,
           25579,
           41385,
           47793,
@@ -6665,7 +6701,7 @@
           79268
          ],
           "issue": "#2911",
-          "reason": "Arcane Missiles, Rapid Fire, True Shot, Meditate, Crisis Wave, Collider, Dematerialize and Quantum Cascade put on the Tier 4 and Tier 8 passives that no client row of theirs casts; a rule would need the client's link from an ability's tier to its passive"
+          "reason": "Arcane Missiles, Rapid Fire, True Shot, Meditate, Crisis Wave, Collider, Dematerialize and Quantum Cascade put on the Tier 4 and Tier 8 passives that no client row of theirs casts, and Whirlwind (19778) its Swiftness (79695) at every tier (texts 251682, 452850 to 452860); a rule would need the client's link from an ability's tier to its passive"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6673,10 +6709,11 @@
           "ids": [
             55281,
             79268,
-            42872
+            42872,
+            79695
           ],
           "issue": "#2911",
-          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel. Quantum Cascade's Tier 8 Empower (79268, until removed) ends with its channel too, as its tooltip says (514901, \"while channeling\"), and so does Tier 8 Frenzy's Defense (42872, until removed; 514857)"
+          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel. Quantum Cascade's Tier 8 Empower (79268, until removed) ends with its channel too, as its tooltip says (514901, \"while channeling\"), and so do Tier 8 Frenzy's Defense (42872, until removed; 514857) and Whirlwind's Swiftness (79695, 3 s against a channel of 2.5 s)"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -8807,10 +8844,22 @@
             "match": "@fighting_vehicles",
             "ids": [
               38378,
-              40233
+              40233,
+              24340,
+              46129
             ],
             "issue": "#963",
-            "reason": "The Flank Tanks of Gates of Fire (7664, 8054) take the hits meant for their pilot, as recordings of both quests show, and fight with the stats of their Creature2 rows, which is derived; no client table says either of a vehicle."
+            "reason": "The Flank Tanks of Gates of Fire (7664, 8054) and the hoverbikes of Road Kill (5535, 5722; #3729) take the hits meant for their pilot, as recordings of the quests show, and fight with the stats of their Creature2 rows, which is derived; no client table says either of a vehicle."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@rented_vehicles",
+            "ids": [
+              24340,
+              46129
+            ],
+            "issue": "#3729",
+            "reason": "The hoverbikes of Road Kill (5535, 5722) can be left by the exit on their bar, are gone without a wreck when their health is, and leave their parking place empty, as recordings of both quests show; no client table tells them from the Flank Tanks, which do none of it."
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
@@ -13238,9 +13287,9 @@
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "@round_player_spells",
-          "ids": [32900],
+          "ids": [32900, 42792],
           "issue": "#3209",
-          "reason": "Derived: Detonate's area (constraints 169) lies round the player who presses it, whatever they have targeted."
+          "reason": "Derived: the area of Detonate (constraints 169) and of the tool of quest 8214 lies round the player who presses it, whatever they have targeted."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",

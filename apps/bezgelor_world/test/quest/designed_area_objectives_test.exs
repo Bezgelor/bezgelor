@@ -131,18 +131,23 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
     test "the file has one record per objective, each labelled with its evidence" do
       areas = DesignedAreas.all()
       # (6570, 6571: The Final Showdown's chamber and lair, in place of the quest's marker in the mine.)
+      # (19313, 19318: Alpha Sanctum Expedition's last chamber, in place of the portal's marker in the city.)
       # (16621, 17645, 17874, 17877: the Exanite Resonance Tower of The Game's Afoot and Endgame, #2742.)
       # (14634, 15120: the crashed ships of Western Grimvault, #3267.)
       # (12591: the Webwood Queen's marker of Better, Faster, Stronger, d87daa83f.)
       # (17909, 17910: the hidden alcoves of Light at the End, #2548.)
       # (18397, 18401: the mouth of Doctor Rose's cave, A Rose Forgotten, #3574.)
+      # (11479, 11518: the arrival in the Water Temple and its transporter, #3715.)
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
+      # (16393: Sylvan Glade, On to Sylvan Glade, #3740.)
       assert Enum.sort(Map.keys(areas)) ==
                [
                  6570,
                  6571,
                  7536,
                  10202,
+                 11479,
+                 11518,
                  12591,
                  12734,
                  13147,
@@ -154,6 +159,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  15016,
                  15096,
                  15120,
+                 16393,
                  16550,
                  16551,
                  16621,
@@ -168,7 +174,9 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  18401,
                  18773,
                  18799,
-                 18801
+                 18801,
+                 19313,
+                 19318
                ]
 
       for {id, a} <- areas do

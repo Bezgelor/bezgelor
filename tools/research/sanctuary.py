@@ -149,7 +149,7 @@ def sig_self(name, **data):
     return {'signal': 'self', 'name': name, 'data': data}
 
 
-def spawn(creature, count=1, radius=5.0, tag=None, attack=False, faction=HOSTILE, at=None, cast=None):
+def spawn(creature, count=1, radius=5.0, tag=None, attack=False, faction=HOSTILE, at=None, cast=None, experience=None):
     a = {'spawn': creature, 'count': count, 'radius': radius, 'faction': faction, 'level': LEVEL}
     if tag:
         a['tag'] = tag
@@ -159,6 +159,8 @@ def spawn(creature, count=1, radius=5.0, tag=None, attack=False, faction=HOSTILE
         a['at'] = at
     if cast:
         a['cast'] = cast
+    if experience:
+        a['experience'] = experience
     return a
 
 
@@ -407,7 +409,7 @@ def rayna():
 
 def selene():
     effigy_points = {'spawn': nv(41238, 56936), 'at': nv(SELENE_EFFIGIES[:2], SELENE_EFFIGIES[:3]), 'tag': 'effigies', 'attack': True,
-                     'faction': ZEALOT, 'level': LEVEL}
+                     'faction': ZEALOT, 'level': LEVEL, 'experience': nv(4, 6)}
     meld = lambda pid, below, nxt: ph(  # noqa: E731
         pid, below, 'Shadow Meld (42791): she is immune and the room goes dark, the light zones (Luminous Sanctuary 56010, 6 m) fade and move, Shadow Whip grips (' + W + ')',
         'reference', [INVULNERABLE, {'cast': 42791, 'target': 'self'}, sig_self('dark', on=True), {'set_phase_after': 30000, 'phase': nxt}])
@@ -498,9 +500,9 @@ def minibosses():
     ], 2, 'Khalee: objective 494 (' + W + ')', oid=494, phases=[
         ph(1, 100, 'Phase 1', 'reference'),
         ph(2, 66, 'At 66% and 33% she summons a Void Elemental (Immoral Collusion 43251: ' + W + ')', 'reference',
-           [{'cast': 43251, 'target': 'self'}, spawn(nv(43372, 57067), 1, 6.0, tag='elementals', attack=True)]),
+           [{'cast': 43251, 'target': 'self'}, spawn(nv(43372, 57067), 1, 6.0, tag='elementals', attack=True, experience=2)]),
         ph(3, 33, 'At 33% a second Void Elemental', 'reference',
-           [{'cast': 43251, 'target': 'self'}, spawn(nv(43372, 57067), 1, 6.0, tag='elementals', attack=True)]),
+           [{'cast': 43251, 'target': 'self'}, spawn(nv(43372, 57067), 1, 6.0, tag='elementals', attack=True, experience=2)]),
     ], extra={'on_reset': [sig_map('boss_reset', 'khalee'), {'despawn': 'elementals'}], 'on_death': [sig_map('boss_down', 'khalee'), {'despawn': 'elementals'}]}))
     out.append(mini('dareia', 'Corrupted Deathbringer Dareia', nv(28995, 28996), 600000, [
         ab('Wicked Slash', 43226, 6000, 14000, 'target', extra='her Encore: a 120 degree cone and a 45 degree cone, 8 m'),
