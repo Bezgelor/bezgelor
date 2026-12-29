@@ -14753,30 +14753,62 @@ defmodule BezgelorWorld.Zone.Instance do
   # such step is filled without the player (`QuestLog.add/2`: "Ride Far-Trader Jo's kurg", 8437, is the
   # only step of "Convoy to Wigwalli" 5669, which is Achieved as it is taken), so its ride stays open
   # until the quest is handed in. A script's `{:ride_from, player, unit}` comes here too: its unit is no twin.
+  # A ride that is due and does not start leaves the player standing with the use counted, so it is logged with
+  # its reason (never with the player's name).
   defp twin_vehicle_ride(state, guid, unit_id, quests) do
-    with %{ghost: nil, taxi: nil, connection: connection} = info when is_pid(connection) <-
-           state.player_info[guid],
-         nil <- Map.get(info, :vehicle),
+    with %{} = info <- state.player_info[guid],
          %{entity: %Entity{creature_id: creature_id} = unit} <-
            Creatures.get(state.zone_creatures, unit_id, now()),
-         {:ok, %{creature_id: vehicle_creature_id} = route} <-
-           VehicleRoutes.boarded_from(creature_id, state.zone_id),
-         true <- ride_open?(quests, route),
-         %{unit_vehicle_id: vehicle_id} <- VehicleSeats.vehicle(vehicle_creature_id),
+         {:ok, route} <- VehicleRoutes.boarded_from(creature_id, state.zone_id),
+         true <- ride_open?(quests, route) do
+      case ride_from(state, info, unit, route) do
+        {:ok, connection, flight} ->
+          send(connection, {:vehicle_route, flight})
+
+          Logger.info(
+            "Player #{guid} used #{unit_id} (creature #{creature_id}): flying the route of #{route.creature_id}"
+          )
+
+        {:error, reason} ->
+          Logger.warning(
+            "[Ride] zone #{state.zone_id}/#{state.instance_id}: the ride of #{route.creature_id} from creature " <>
+              "#{creature_id} (spell #{unit_activate_spell(state, unit_id) || "none"}) did not start: #{reason}",
+            zone_id: state.zone_id
+          )
+      end
+    end
+
+    state
+  end
+
+  defp ride_from(_state, %{ghost: ghost}, _unit, _route) when ghost != nil,
+    do: {:error, "the player is dead"}
+
+  defp ride_from(_state, %{taxi: taxi}, _unit, _route) when taxi != nil,
+    do: {:error, "the player is on a taxi"}
+
+  defp ride_from(_state, %{vehicle: vehicle}, _unit, _route) when vehicle != nil,
+    do: {:error, "the player is on a vehicle"}
+
+  defp ride_from(state, %{connection: connection} = info, unit, %{creature_id: creature_id})
+       when is_pid(connection) do
+    with %{unit_vehicle_id: vehicle_id} <- VehicleSeats.vehicle(creature_id),
          %{} = flight <-
-           VehicleRoutes.flight(state.zone_id, vehicle_creature_id, vehicle_id, VehicleRoutes.own_look(unit, vehicle_creature_id)) do
+           VehicleRoutes.flight(
+             state.zone_id,
+             creature_id,
+             vehicle_id,
+             VehicleRoutes.own_look(unit, creature_id)
+           ) do
       flight = Map.put(flight, :map_entry_ref, info[:map_entry_ref])
-      send(connection, {:vehicle_route, flight})
 
-      Logger.info(
-        "Player #{guid} used #{unit_id} (creature #{creature_id}): flying the route of #{vehicle_creature_id}"
-      )
-
-      state
+      {:ok, connection, flight}
     else
-      _ -> state
+      _ -> {:error, "no route starts where the unit stands"}
     end
   end
+
+  defp ride_from(_state, _info, _unit, _route), do: {:error, "the player has no connection"}
 
   defp ride_open?(%QuestLog{} = quests, %{quest_id: quest_id, objective_id: boarding} = route) do
     rides = BezgelorWorld.Escorts.rides(route.creature_id)

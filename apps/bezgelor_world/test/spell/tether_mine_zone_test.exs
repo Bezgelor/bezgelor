@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorCore.{AI, Entity, EntityId}
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.Traps
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
@@ -312,6 +312,29 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
 
   defp distance({x1, _, z1}, {x2, _, z2}),
     do: :math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2))
+
+  test "a foe on a stroll that the mine catches before a fight stops there", %{zone: zone} do
+    guid = enter(zone)
+    _ = collect()
+    _ = place(zone, guid)
+    foe = spawn_foe(zone, {114.0, 0.0, 100.0})
+    goal = {104.5, 0.0, 100.0}
+
+    # It walks past the mine to 7.5 m beyond it, 2 m a second (a stroll's end is its position from the start).
+    :ok =
+      Instance.update_creature(zone, foe, fn c ->
+        now = System.monotonic_time(:millisecond)
+        path = [{114.0, 0.0, 100.0}, goal]
+        ai = AI.start_wander(%{c.ai | wander_enabled: false}, path, 4_750, now)
+        %{c | ai: ai, entity: %{c.entity | position: goal}}
+      end)
+
+    collect_for(5_500)
+    c = Instance.get_creature(zone, foe)
+    assert Enum.any?(c.auras, fn {_, aura} -> aura.cc_state == @cc_tether end)
+    assert c.ai.state != :combat
+    assert distance(c.entity.position, @point) <= 3.0 + 0.01
+  end
 
   test "the mine goes when its 30 s are up" do
     cs = Creatures.new(1)
