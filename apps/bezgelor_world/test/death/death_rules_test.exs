@@ -137,8 +137,14 @@ defmodule BezgelorWorld.DeathRulesTest do
       woken_at.(second, at, rotation)
     end
 
-    test "the Holo-Crypt units of the world's spawns (Auroria has two in the retail capture)" do
-      assert {:ok, _, "the Holo-Crypt"} = HoloCrypt.open_world(%{world_id: 22, position: {2290.0, -774.0, -2500.0}, faction_id: 167, terminals: []})
+    test "the Holo-Crypt units of the world's spawns are their side's (two of the Dominion's in Wilderrun)" do
+      %{creature_spawns: spawns} = BezgelorData.Store.get_creature_spawns(22) |> elem(1)
+      %{position: [x, y, z]} = Enum.find(spawns, &(&1.creature_id == 47_882))
+      ctx = %{world_id: 22, position: {x, y, z}, terminals: [], player_zone: nil}
+      assert {:ok, %{position: at}, "the Holo-Crypt"} = HoloCrypt.open_world(Map.put(ctx, :faction_id, 166))
+      assert at == {x, y, z}
+      assert {:ok, %{position: at}, "the Holo-Crypt"} = HoloCrypt.open_world(Map.put(ctx, :faction_id, 167))
+      assert at != {x, y, z}
     end
   end
 

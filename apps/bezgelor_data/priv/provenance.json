@@ -144,6 +144,12 @@
     "spawns"
    ]
   },
+  "holo_crypts.json": {
+   "area": "Open world and spawns: Holo-Crypts",
+   "sections": [
+    "crypts"
+   ]
+  },
   "designed_lifts.json": {
    "area": "Open world and spawns: Quest spawns",
    "sections": [

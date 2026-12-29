@@ -130,8 +130,8 @@ The rows say what and where, never when: retail's scripts chose the moment.
 
 ### Holo-Crypts (`BezgelorWorld.HoloCrypt`)
 
-Open world: the nearest Holo-Crypt unit of the world's spawns, else the nearest Transmat Terminal
-the faction may use (they stand in the camps where retail's Holo-Crypts stood). Instances: the
+Open world: the nearest Holo-Crypt the player's side may use, a structure of the client's maps (since 2026-12-28,
+`holo_crypts.json`) or a unit of the world's spawns; the Transmat Terminals only in a region without one. Instances: the
 start, the Holo-Crypts an objective names once it succeeded, and the place of every defeated boss.
 No place at all: the `!stuck` fallbacks (bind point, zone entry). **`!stuck` now uses
 `HoloCrypt.open_world/1` as its first tier** (#100's comment).
