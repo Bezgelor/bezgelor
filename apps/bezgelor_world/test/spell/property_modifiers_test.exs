@@ -243,7 +243,7 @@ defmodule BezgelorWorld.Spell.ClassStackPropertyModifiersTest do
     assert_in_delta result[159], :math.pow(0.75, 6), 0.0001
   end
 
-  # Melt Armor (50233, cast by 50 kinds of creature) and Acid Etched (73181): "Armor reduced by 12%. Stacks up to 4 times."
+  # Melt Armor (50233, a creature's spell) and Acid Etched (73181): "Armor reduced by 12%. Stacks up to 4 times."
   for {name, row} <- [{"Melt Armor", 119_509}, {"Acid Etched", 189_470}] do
     test "four stacks of #{name} leave 60% of the armor" do
       armor = PropertyModifiers.apply(%{42 => 1000.0}, [modifier(unquote(row), 4)], 50)[42]
