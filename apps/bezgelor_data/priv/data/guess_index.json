@@ -7466,6 +7466,7 @@
   "49214": {"instance":"the-gauntlet","guesses":[{"what":"the fight as a whole","basis":"the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at 3 s, one special every 3.5 s)"},{"what":{"text_id":440422},"basis":"the order and the timing are ours (guess)"}],"placed":[1,1],"name":{"text_id":445033}},
   "49281": {"guesses":[{"what":"drops"}]},
   "49282": {"guesses":[{"what":"drops"}]},
+  "49290": {"guesses":[{"what":"it appears in the public event \"The Strain (Straining to be Heard, world 2189)\"","basis":"Designed: that the whole instance shares one run (docs/design/designed-values.md, Straining to be Heard)"}]},
   "49341": {"guesses":[{"what":"drops"}]},
   "49369": {"guesses":[{"what":"drops"}]},
   "49372": {"guesses":[{"what":"drops"}]},

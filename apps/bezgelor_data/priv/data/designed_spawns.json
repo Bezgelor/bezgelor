@@ -15626,7 +15626,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8870,
    "role": "entrance",
-   "basis": "quest 8870 shows this instance entrance (Creature2 prerequisiteIdVisibility 20634); its objective 15939 has QuestDirection 2099, whose location in world 22 (WorldLocation2 40027) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 8870, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40027)",
    "provenance": "derived"
   },
   {
@@ -15651,7 +15651,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8873,
    "role": "entrance",
-   "basis": "quest 8873 shows this instance entrance (Creature2 prerequisiteIdVisibility 20645); its objective 15942 has QuestDirection 2180, whose location in world 22 (WorldLocation2 40027) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 8873, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40027)",
    "provenance": "derived"
   },
   {
@@ -15901,7 +15901,7 @@
    "respawn_time_ms": 0,
    "quest_id": 9085,
    "role": "entrance",
-   "basis": "quest 9085 shows this instance entrance (Creature2 prerequisiteIdVisibility 23605); its objective 16417 has QuestDirection 2316, whose location in world 22 (WorldLocation2 40027) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 9085, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40027)",
    "provenance": "derived"
   },
   {
@@ -48486,7 +48486,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8869,
    "role": "entrance",
-   "basis": "quest 8869 shows this instance entrance (Creature2 prerequisiteIdVisibility 20634); its objective 15936 has QuestDirection 2099, whose location in world 51 (WorldLocation2 40023) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 8869, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40023)",
    "provenance": "derived"
   },
   {
@@ -48511,7 +48511,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8872,
    "role": "entrance",
-   "basis": "quest 8872 shows this instance entrance (Creature2 prerequisiteIdVisibility 20645); its objective 15945 has QuestDirection 2180, whose location in world 51 (WorldLocation2 40023) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 8872, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40023)",
    "provenance": "derived"
   },
   {
@@ -48886,7 +48886,7 @@
    "respawn_time_ms": 0,
    "quest_id": 9084,
    "role": "entrance",
-   "basis": "quest 9084 shows this instance entrance (Creature2 prerequisiteIdVisibility 23605); its objective 16411 has QuestDirection 2316, whose location in world 51 (WorldLocation2 40023) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 9084, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40023)",
    "provenance": "derived"
   },
   {
