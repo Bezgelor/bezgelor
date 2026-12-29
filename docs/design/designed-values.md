@@ -4378,7 +4378,7 @@ Within each area the most gameplay-relevant entries come first.
   patrol and 2.0 for wandering. Where: `bezgelor_core/ai.ex` `new/2`,
   `should_wander?/2`; `zone/creatures.ex` `build_ai_options/3`,
   `patrol_opts/4`. Status: reference (walkLand), designed (the rest).
-- **Idle creatures walk about, by kind and by our choice (#1291):** 15,881 captured creatures of the seven open worlds take short walks round
+- **Idle creatures walk about, by kind and by our choice (#1291):** 16,299 captured creatures of the seven open worlds take short walks round
   the spot they were captured at (the places that came later are counted by themselves, below; `idle_wander.json`, `BezgelorData.IdleWander`, `Zone.CreatureWander`).
   - *Which.* The archived Jabbithole NPC pages list where each NPC was seen. Of a kind that keeps still nearly every place
     is one captured spot; of a kind that walks, few are. `tools/idle_wander/kinds.py` measures that share (`home`) for 355
@@ -4390,7 +4390,7 @@ Within each area the most gameplay-relevant entries come first.
     seldom as the kinds that moved (0.12, their median); those of the three races below that count by half, and the few whose own
     kind has another figure below 0.35, keep that. In place of a picked one that has no way to go
     the nearest other of its camp is asked, until one can walk or nobody is left (`neighbors`; ours; nobody is asked where 80
-    walkers are within 200 m already). **2,220 of the 15,881 are of such kinds.** Of these kinds stand, besides
+    walkers are within 200 m already). **2,222 of the 16,299 are of such kinds.** Of these kinds stand, besides
     those below: effects and invisible units, burrowers, the skug queens, whoever has a rank or a town's trade in the name, and
     the people who fight for the Dominion or the Exiles (`Rules.keeps`, ours: they keep a post like the guards); and who is busy at its spot (`Rules.occupied`, ours): the client gives
     it an animation of its own in place of plain standing (`modelSequenceIdAnimationPriority00` to `04`: the Lopp Treasure
@@ -4413,14 +4413,14 @@ Within each area the most gameplay-relevant entries come first.
     walk only when more of its units moved than stood, each by its own name's figures: of races 153, 183 and 150 (0.31 to 0.34)
     a part walks for that. Nearest to the limit among those that walk as a whole are race 115 (0.34; 22 units moved, 15 stood),
     race 149 (0.33; 90 and 67) and race 35, the skugs and creepers (0.33; 17 and 14). A creature known only by its race has the
-    share of its own few sightings (1 to 5 units) when that is higher. **6,826 of the 15,881 walk because others of their race did;
+    share of its own few sightings (1 to 5 units) when that is higher. **7,115 of the 16,299 walk because others of their race did;
     no page shows their own name.** Another
-    884 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
+    969 have a few sightings of their own and go by their race too; each entry says which it is. Basis: derived (the shares), ours (the limits, the pick and the exclusions), designed (the animal list).
   - *Guards, soldiers and the others that stood: our choice, not retail's.* The archive shows guards, soldiers and miners at
     their posts 90 to 100 % of the time, and nothing about many kinds. Of all of these **half** are to walk here so that the
     world looks alive (`Rules.may`, `ours`): of each camp of a name every second one, or its neighbor as above. Of the plain monsters and
     animals nobody recorded (no watch by name or row, no people, none whose kind was seen standing, or whose race was in all of 6 units or more, as the vulcarrions and gribbons; `Rules.wild`)
-    half of those that are left are picked too, so **three quarters** of a camp (1,101 of these 1,822 creatures walk; most of the others have no way to go); of a camp of two or three one always stands. **4,205 walk so**;
+    half of those that are left are picked too, so **three quarters** of a camp (1,117 of these 1,822 creatures walk; most of the others have no way to go); of a camp of two or three one always stands. **4,240 walk so**;
     where a whole camp stands on platforms or between crates fewer than half do. They are marked `ours` in the file with the kinds `our choice: post` and `our choice: part`. Every reason to stand in the paragraph above holds for them
     but four: what their kind did, a name of the watch, `Rules.keeps` as far as it goes by rank, trade or side, and a gossip set
     (`gossipSetId`): a line or two, said when a player comes near or clicks (which of the two is not settled for most sets). A
@@ -4519,8 +4519,18 @@ Within each area the most gameplay-relevant entries come first.
     Not tried in a client.
   - *The Crimson Badlands, the Northern Wastes and the Star-Comm Basin* (worlds 2997, 1658 and 2979), which nobody captured either: **692 creatures walk** (Crimson Badlands 326, Northern Wastes 203, Star-Comm Basin 163; 622 animals and monsters, 70 people),
     chosen as on Farside; 105 more were chosen and have no way to go. The fullest place has 109 walkers in sight. More stand by hand (`LATE_STANDS`): ghosts, a herald, a hologram. Not tried in a client.
-  - *In the water.* What can swim (Creature2 flag 0x200) and was captured on land walks there like the others. **Sea
-    creatures** whose models have no walk (`FISH`) stand where the map files hold no water, as in the sea of world 1387. Captured in the water it
+  - *In the sea.* **418 sea creatures** whose models have no walk (`FISH`: Longsnouts, Hookjaws, Coastal Hunters, Shellarks, Chaars, Medusas and
+    Piranhas) swim: 182 in world 1387, 113 on the eastern continent, 93 on the western one, 30 in world 1061. They stood before, for the sea is in
+    no map file. The client has it in its code: its surface lies at y = -1000, and a cell of the map is in the sea unless its byte for that
+    (field 21) says 0 (`tools/idle_wander/README.md`). All of them were captured in cells of the sea, 2 to 51 m under the surface. They swim as described in
+    "In the water", but stay **2 m** below the surface, or as deep as they were captured if that is less, and never leave the cells of the sea. Circle
+    and pace are those of all others: 12 m, 10 m for who starts fights, 6.2 m for the Silversnow Medusa, seen in a smaller space; 2.5 m a second, the Piranhas 3, their models' walk speed, for the
+    client's rows name none for swimming. The Coastal Hunters and the Shellarks go by three quarters like the plain monsters nobody recorded; most live alone, and three quarters of
+    a camp of one are nobody, so of the sea creatures all of a name in a world count as one camp (`shoals`). 12 more were chosen and stand: 9 sit inside a rock, 3 have no
+    way to go. The fullest place has 70 walkers in sight (200 m), 10 before. Who has a captured route keeps it (29 Shellarks, 2 Longsnouts).
+    All are in the client's Swim mode ("Fish and deep swimmers are in Swim mode in the water"). Basis: derived (the
+    height of the sea and its cells, from the client), ours (that they swim about, the 2 m, the shares). Not tried in a client.
+  - *In the water.* What can swim (Creature2 flag 0x200) and was captured on land walks there like the others. Captured in the water it
     swims (`Swim`): more than 1 m over the bed level, at least 0.5 m clear of it; nearer to the bed at its own height over it, along its
     bumps. It stays **0.5 m** below the surface, or as deep as it was captured if that is less, and takes no way where the water ends.
     These are sent at their own height, like those on a prop, for the client would take them down to the bed by up to 2 m. Who was
@@ -4565,7 +4575,7 @@ Within each area the most gameplay-relevant entries come first.
     A creature that starts fights keeps **15 m** (ours) from everyone players come to: quest givers, vendors, trainers, taxis,
     mailboxes, Holo-Crypts; one captured nearer comes no nearer. It notices a player at 12 m, and people stand a step round a
     vendor. Where the map cannot be read, or home is in a prop, it stands: `tools/idle_wander/stands.json` lists the
-    3,196 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
+    2,778 units that were chosen and stand, each with the reason. Basis: derived, the limits ours.
   - *The pace is ours.* It stands 5 to 15 s (one at a post 8 to 25 s), walks one leg at its model's walkLand and stands again (736 of them, burrowers and
     the like, have 6 m/s there and dash for a second or two: the client's number, taken as it is); a creature nobody has been
     near for 25 s starts at a random point of its longest pause. No recording gives the pauses. How often it is home has a basis: from
@@ -29946,6 +29956,25 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   of which 530 ids are referenced by our spawn data (4,514 spawn records); a ground model flagged 0x1000 falls back
   from the hover sequences to its ground ones (ModelSequence `FallBackID`), but it loses the client's Walk-mode
   ground correction (up to 2 m): watch for 0x1000 units that now hang slightly above the ground.
+- **Fish and deep swimmers are in Swim mode in the water** (2026-12-28, issue 1291; `ServerEntityCreate.walk_mode/2` and `rest_mode/2`):
+  SetMode 1 in the ServerEntityCreate and with each way and stop (state 0x282 on the way), SetMode 0 with those that leave the
+  water. Why: the models of fish (`long_snout.m3`, `piranha.m3`, `shellark.m3`, `sunfish_group1.m3`, `jellbolli.m3`) have
+  swimming animations and hardly any others. In Walk mode they glide in their standing pose, and most bite, flinch, and
+  die without a movement; in Swim mode the client plays Swim_Attack, Swim_Wound, and for the death Swim_Drown (read from the
+  models' sequence tables, ModelSequenceByMode, and ModelSequence `FallBackID`). Who:
+  - the 20 placed swimmers (Creature2 flag 0x200) all of whose models lack a walk and a run and have Default_Swim_Walk
+    (`tools/idle_wander/fish.py`, `fish.json`, `BezgelorData.Fish`), also those that stand still;
+  - of the other swimmers those whose home and all whose walks lie at least **1.0 m** under water (`SWUM` in
+    `tools/idle_wander/generate.py`; a 2 behind the row in `idle_wander.json`): ours.
+
+  One with a route swims along it (34 fish; the test checks that every route stays under water). Where: on idle ways
+  everywhere; in a fight, thrown, dead, or on the way home from a fight where every end and bend of the way is not over the
+  surface and has **1.0 m** of water over the terrain (`@shallow`; ours), else on foot, so that nobody swims over land. One
+  left on land with nobody to fight (thrown there, or its foes became friends) is on foot too, until it is in the water again
+  or within 2 m of a place of its own. The surface is the one over its home, looked up once when it is made: the map's
+  (`BezgelorData.Water`), or for a fish outside of that the open sea at -1000, which the client draws in every cell of a map
+  that does not turn it off (all homes of the listed fish are in such cells). In Swim mode the client does not take a unit
+  down to the ground, so it stays at the height it is sent at. Status: designed; retail's mode for them is not captured.
 - **A hovering creature keeps that mode when it sets out on a client spline** (2026-12-23; `CreatureMovement.spline_commands/3`,
   `ServerEntityCreate.movement_mode/1`). The launch follows NexusForever's SplineAI, SetMode Walk then the spline, and
   did so for every creature, so a hovering patroller lost its hover animations for good. In the spawn data 820

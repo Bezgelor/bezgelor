@@ -933,7 +933,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :creature_row,
     :max_shield,
     :shield,
-    :held_casts
+    :held_casts,
+    :spawn_position
   ]
   @view_entity_keys [
     :guid,
@@ -979,6 +980,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :scale,
     :socket_id,
     :stat_overrides,
+    :swims,
     :unit_vehicle_id,
     :vendor,
     :visible_items,
@@ -1937,7 +1939,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         creature_state.entity.creature_id,
         died_at,
         own_floor(creature_state),
-        mode(creature_state)
+        ServerEntityCreate.movement_mode(creature_state)
       )
 
     position =
@@ -2057,7 +2059,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         fall_ms,
         CreatureCombat.death_rotation(creature_state, died_at),
         surface,
-        mode(creature_state)
+        ServerEntityCreate.movement_mode(creature_state)
       )
     )
 
@@ -2647,19 +2649,18 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       %{ai: %{state: state}} = c when state != :dead ->
         c = CreatureCombat.held(c, now)
+        mode = ServerEntityCreate.rest_mode(c, position)
 
         commands =
           if Keyword.get(opts, :blend, true),
-            do:
-              CreatureMovement.stop_commands(
-                position,
-                ServerEntityCreate.rest_mode(c, position)
-              ),
-            else: [
-              %{type: :set_state_default},
-              %{type: :set_move_defaults, blend: false},
-              %{type: :set_position, position: position, blend: false}
-            ]
+            do: CreatureMovement.stop_commands(position, mode),
+            else:
+              CreatureMovement.mode_commands(mode) ++
+                [
+                  %{type: :set_state_default},
+                  %{type: :set_move_defaults, blend: false},
+                  %{type: :set_position, position: position, blend: false}
+                ]
 
         broadcast_entity_commands(guid, commands)
         put(cs, %{c | entity: %{c.entity | position: position}})
@@ -2684,7 +2685,10 @@ defmodule BezgelorWorld.Zone.Creatures do
       do:
         broadcast_entity_commands(
           creature_state.entity.guid,
-          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(creature_state))
+          CreatureMovement.stop_commands(
+            position,
+            ServerEntityCreate.idle_mode(creature_state, position)
+          )
         )
 
     %{
@@ -2799,7 +2803,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               CreatureMovement.path_commands(
                 path,
                 c.ai.wander_speed,
-                ServerEntityCreate.walk_mode(c)
+                ServerEntityCreate.idle_mode(c, hd(path))
               )
             )
 
@@ -3288,8 +3292,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp watching(guid, :all), do: CreatureViewers.viewers(guid)
   defp watching(guid, pids), do: Enum.filter(CreatureViewers.viewers(guid), &is_map_key(pids, &1))
 
-  # The mode a creature moves and falls in (`CreatureMovement.path_commands/3`).
-  defp mode(creature_state), do: ServerEntityCreate.movement_mode(creature_state)
+  # The mode a creature takes its idle ways in (`CreatureMovement.path_commands/3`, `spline_commands/3`).
+  defp mode(creature_state), do: ServerEntityCreate.route_mode(creature_state)
 
   # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
   defp rest(cs, guid, now) do
@@ -3436,7 +3440,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp stand_where_it_is(%{ai: ai, entity: entity} = creature_state, now) do
     if is_integer(ai.movement_start_time) and ai.state in [:patrol, :wandering] do
       position = CreatureCombat.current_position(creature_state, now)
-      mode = ServerEntityCreate.walk_mode(creature_state)
+      mode = ServerEntityCreate.idle_mode(creature_state, position)
       broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position, mode))
 
       # A patrol stays a patrol with no leg under way (its next leg starts from here, to the waypoint it was
@@ -3493,7 +3497,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_spline_patrol, new_ai, position} ->
         # One command; the client follows the whole spline from here on.
         {_elapsed, t} = AI.spline_progress(new_ai, now)
-        mode = ServerEntityCreate.movement_mode(creature_state)
+        mode = mode(creature_state)
 
         broadcast_entity_commands(
           entity.guid,

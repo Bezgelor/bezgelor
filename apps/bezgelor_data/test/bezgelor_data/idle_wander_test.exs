@@ -65,6 +65,7 @@ defmodule BezgelorData.IdleWanderTest do
              fly: false,
              quick: false,
              raised: false,
+             swims: false,
              radius: 6.5,
              speed: nil,
              places: {100, 0, 50},
@@ -79,6 +80,7 @@ defmodule BezgelorData.IdleWanderTest do
              fly: false,
              quick: false,
              raised: false,
+             swims: false,
              radius: 5.0,
              speed: nil,
              places: {100, 0, 0},
@@ -105,10 +107,16 @@ defmodule BezgelorData.IdleWanderTest do
   test "a walk on a prop of the map has a 1 behind its legs", %{tmp_dir: dir} do
     path = write(dir, put_in(@file_ok, ["worlds", "51"], [@row ++ [1]]))
     assert %{51 => units} = IdleWander.load(path)
-    assert [%{raised: true, places: {100, 0, 50}}] = Map.values(units)
+    assert [%{raised: true, swims: false, places: {100, 0, 50}}] = Map.values(units)
+
+    # A 2: its ways are in deep water.
+    assert %{51 => units} =
+             IdleWander.load(write(dir, put_in(@file_ok, ["worlds", "51"], [@row ++ [2]])))
+
+    assert [%{raised: true, swims: true}] = Map.values(units)
 
     assert {:error, "a broken entry" <> _} =
-             IdleWander.read(write(dir, put_in(@file_ok, ["worlds", "51"], [@row ++ [2]])))
+             IdleWander.read(write(dir, put_in(@file_ok, ["worlds", "51"], [@row ++ [3]])))
   end
 
   test "a missing file is one error in the log, and nobody walks", %{tmp_dir: dir} do

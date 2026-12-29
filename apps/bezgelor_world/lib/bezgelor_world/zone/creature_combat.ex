@@ -2203,7 +2203,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     health = kept || Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
 
     # (A training dummy never left its place nor turned, and stays at the height it was put at.)
-    stop = CreatureMovement.stop_commands(home, ServerEntityCreate.walk_mode(c))
+    stop = CreatureMovement.stop_commands(home, ServerEntityCreate.idle_mode(c, home))
     if not training_dummy?(c), do: send_commands(c, stop ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})
     {shield, max_shield} = CreatureShield.values(c)
@@ -2559,7 +2559,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       end
 
     # (The way home ends on the prop of one that walks there: with the ground bit it would go through the prop and come up at the end.)
-    points = if c.ai.state == :evade, do: nil, else: path
+    # (One that swims goes home as the way is: in the water, or over land.)
+    points = if c.ai.state == :evade and not ServerEntityCreate.swims?(c), do: nil, else: path
 
     send_commands(
       c,
