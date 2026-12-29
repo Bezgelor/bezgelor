@@ -6,9 +6,9 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorData.{Paths, Store}
+  alias BezgelorData.{Names, Paths, Store}
   alias BezgelorWorld.Challenge
-  alias BezgelorWorld.Quest.{Foes, Info}
+  alias BezgelorWorld.Quest.{Foes, Info, QuestLog, Relations, TaskHandIn}
   alias BezgelorWorld.{DesignedSpawns, TeleportShortcuts}
   alias BezgelorWorld.Zone.{Creatures, InstanceSupervisor, SingleUnits}
 
@@ -25,6 +25,8 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   @dirt_mound 45_667
   # QuestObjective type KillCreature.
   @kill_creature 2
+  # Quest2 type of a task, which the client offers without a giver.
+  @task 11
   # "Welcome Gifts" (7098): the marker of the Rime Hide Matron, WorldLocation2 26716.
   @marker {-28_025.5, -730.1, -29_238.3}
 
@@ -62,13 +64,24 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
 
   defp entries, do: BezgelorData.SingleUnits.all() |> Map.values() |> List.flatten()
 
-  # The kill steps of all quests: `{quest id, objective, creature ids}`.
+  # The kill steps of all quests somebody can take: `{quest id, objective, creature ids}`.
   defp kill_steps do
     for row <- Store.list(:quests),
         {:ok, info} <- [Info.get(Map.get(row, :id) || Map.get(row, :ID))],
+        not cut?(info),
         %{type: type} = objective <- info.objectives,
         type in Foes.kill_types(),
         do: {info.id, objective, Foes.targets(objective)}
+  end
+
+  # A quest that was cut from the game: no creature gives it or takes it in, no call and no item brings it, the server
+  # does not hand it out as a task, and the client has no title for it. Nobody can take one, so its steps say nothing
+  # about what must stand in the world.
+  defp cut?(info) do
+    Relations.givers(info.id) == [] and Relations.receivers(info.id) == [] and
+      not QuestLog.call_quest?(info.id) and Info.starter_items(info) == [] and
+      not (Info.field(info, :type) == @task and TaskHandIn.offered?(info)) and
+      Names.text(Info.field(info, :localizedTextIdTitle)) == nil
   end
 
   # A map marker of the client: its point and how far around it the client draws it.
