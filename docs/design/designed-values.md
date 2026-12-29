@@ -19753,10 +19753,18 @@ are not listed.
   client names the room, its WorldZone id, in the entry's flags and shows the option there only. The option is bought
   once for the residence, so it is free in the other rooms. Crate All and removing a plug leave the options in place,
   and a reset that keeps the decor drops them: in the crate, their HousingWallpaperInfo ids would be read as
-  HousingDecorInfo ids. An option stored before the room was (zone 0) shows in no room; it is removed by the next
-  change of its slot, in any room, and stays bought. A room that is no WorldZone row is refused with
-  Decor_CouldNotValidate (24). Where: `Housing.Residence.set_wallpaper/4`, `interior_option?/1`,
-  `BezgelorDb.Housing.reset/4`. Status: the room: client; one price for all rooms, Crate All and the reset: designed.
+  HousingDecorInfo ids. An option stored under no room of a house (zone 0, from before the room was, or the sky plot's
+  1136) shows in no room; it is removed by the next change of its slot, in any room, and stays bought. A room that is no
+  WorldZone row is refused with Decor_CouldNotValidate (24). Where: `Housing.Residence.set_wallpaper/4`,
+  `interior_option?/1`, `BezgelorDb.Housing.reset/4`. Status: the room: client; one price for all rooms, Crate All and the
+  reset: designed.
+- **Inside the house, an option for no room is for the room behind the front door.** The client names the zone of the
+  spot the player stands on. Where no room reaches, that is 0 or the sky plot's 1136, and every option chosen there was
+  refused or shown nowhere. A room is a WorldZone under "Indoors" (1799). The room behind the door is the zone of the
+  door's place in the house's HousingResidenceInfo row (412 without one); in a house of several rooms it may not be the
+  one the player is in. Outside the house an option for no room is still refused. Where:
+  `Housing.Exterior.entrance_room/1`, `room?/1`, `Zone.HousingHooks`. Status: the zones: client; the choice of the
+  room: designed.
 - **The last choice for a room and slot in one interior change wins.** Empty entries leave the slot alone.
   An explicit removal clears it. Only the final choices are priced and unlocked, so a single change cannot
   buy an option it immediately replaces. `Zone.HousingHooks` applies this designed rule before saving the rooms.

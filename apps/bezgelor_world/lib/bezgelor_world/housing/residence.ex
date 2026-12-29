@@ -513,8 +513,8 @@ defmodule BezgelorWorld.Housing.Residence do
   (0x1, 0x4, 0x8, 0x10, 0x20 or 0x80, the masks the client's
   `HousingLib.GetRemodelWallpaperInteriorList` lists by slot type), priced by its cost. Returns
   `{:ok, r, removed_ids, new_decor | nil, price}` (the new decor has no id yet)
-  or `{:error, result}`. An option kept without a room (`zone_id` 0, from before
-  rooms were kept) goes with the first change of its slot.
+  or `{:error, result}`. An option kept under no room of a house (`Exterior.room?/1`: `zone_id` 0 from before
+  rooms were kept, or the sky plot's), which the client shows nowhere, goes with the first change of its slot.
   """
   @spec set_wallpaper(t(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
           {:ok, t(), [integer()], map() | nil, {pos_integer(), pos_integer()} | nil}
@@ -524,7 +524,8 @@ defmodule BezgelorWorld.Housing.Residence do
       for d <- placed(r),
           interior_option?(d),
           Map.get(d, :hook_index, 0) == hook,
-          Map.get(d, :zone_id, 0) in [zone_id, 0],
+          kept = Map.get(d, :zone_id, 0),
+          kept == zone_id or not Exterior.room?(kept),
           do: d.id
 
     r2 = %{r | decor: Map.drop(r.decor, old)}
