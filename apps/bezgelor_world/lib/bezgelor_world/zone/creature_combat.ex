@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   alias BezgelorCore.AI
   alias BezgelorData.{CreatureAbilities, Store}
-  alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
+  alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter, Teleport}
   alias BezgelorData.Tradeskills
   alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
   alias BezgelorWorld.Loot.Profile
@@ -2451,6 +2451,20 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     # (`posed`: a creature in combat is not stopped on its way, `posed?/2`)
     |> Map.put(:move, if(travel == [], do: nil, else: move))
     |> then(&%{&1 | entity: %{&1.entity | position: to, rotation: final}})
+  end
+
+  @doc """
+  Throw a creature to `to` along an arc `flight.height` metres high in `flight.ms`, falling, as NexusForever's forced
+  movement throws a unit (`BezgelorProtocol.Teleport.flight_commands/3`; a script's `{:push, who, to, flight: flight}`).
+  """
+  @spec script_flight(map(), {float(), float(), float()}, map(), integer()) :: map()
+  def script_flight(c, to, %{ms: ms} = flight, now) do
+    from = current_position(c, now)
+    send_commands(c, Teleport.flight_commands(from, to, Map.put(flight, :clock, BezgelorCore.EntityClock.now())))
+
+    c
+    |> Map.put(:move, %{from: from, to: to, started_at: now, arrives_at: now + ms, posed: true})
+    |> then(&%{&1 | entity: %{&1.entity | position: to}})
   end
 
   defp path_state(still: true), do: [%{type: :set_state, state: 0}]

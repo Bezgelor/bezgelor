@@ -438,7 +438,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # Components for Life (8994) and Perfect Blemishes (9002): the hole 52619, used for the step before. The samples come
   # from the Grimwort and its parasites (`BezgelorWorld.Scripts.TerrainTremors`): in a retail recording the tracker stands
   # at 0 after two holes (docs/design/designed-values.md, Terrain Tremors; GitHub #3428).
-  @uncovering_units %{13_216 => 34_794, 16_322 => 52_619, 16_512 => 52_619}
+  # Aqua Hysteria (9374): the Ikthian Vent 59001, which throws its opener past the Aquaplasm Sample the step wants
+  # (`BezgelorWorld.Scripts.AquaHysteria`): in a retail recording the tracker rises as the sample is taken, 1.5 s or more
+  # after each opening (docs/design/designed-values.md, Ikthian Vents).
+  @uncovering_units %{13_216 => 34_794, 16_322 => 52_619, 16_512 => 52_619, 17_881 => 59_001}
 
   defp passed_over?(objective_id, {:kill, creature_id}),
     do: Map.get(@sole_kill_units, objective_id, creature_id) != creature_id

@@ -77,7 +77,9 @@ defmodule BezgelorWorld.Zone.Summons do
         entity_type: entity_type(summon.creature_id),
         stat_overrides: [%{stat_id: 10, value: (Keyword.get(opts, :level) || 1) / 1}],
         respawn_time_ms: 0,
-        summon: owner
+        summon: owner,
+        # One that hangs in the air stays there (`Spell.Summons`), not set down on the terrain.
+        keep_height: Map.get(summon, :keep_height, false)
       }
       |> then(&if(faction, do: Map.merge(&1, %{faction1: faction, faction2: faction}), else: &1))
 

@@ -139,6 +139,13 @@ class RightRows(unittest.TestCase):
         self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, None, None, "")]), [(500, None, 2)])
         self.assertEqual(zone["creature_spawns"], [])
 
+    def test_the_committed_file_has_none_of_what_is_left_out(self):
+        left_out = {(world, unit) for world, unit, right, _part, _why in js.WRONG_ROWS if right is None}
+        self.assertIn((2979, 59013), left_out)  # what an Ikthian Vent lets out does not stand there for good
+        for zone in js.json.loads(js.OUT.read_text())["zone_spawns"]:
+            stand = {(zone["world_id"], s["creature_id"]) for s in zone["creature_spawns"] + zone["object_spawns"]}
+            self.assertEqual(stand & left_out, set())
+
     def test_the_right_units_are_step_7s_to_place(self):
         wrong = [(1421, 500, 600, (0.0, 50.0), ""), (1421, 500, None, None, ""), (22, 500, 700, None, ""),
                  (1421, 501, [(601, (1.0, 2.0, 3.0)), (602, (4.0, 5.0, 6.0))], None, "")]

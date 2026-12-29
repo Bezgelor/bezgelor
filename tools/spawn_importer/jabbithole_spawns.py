@@ -894,6 +894,11 @@ WRONG_ROWS = [
                               "(BezgelorWorld.Scripts.LightTheSky)"),
     (1421, 28239, None, (-6200.0, -6050.0), "the ship that gives 6181 and 6518: these eight sightings lie in the air "
      "along Spline2 7888; recordings (see BezgelorWorld.Scripts.LightTheSky) show one, on the ground at the ninth"),
+    (2979, 59013, None, None, "\"Enraged Elemental - Q9374\": what a player's opening of an Ikthian Vent lets out "
+                              "(BezgelorWorld.Scripts.AquaHysteria); a recording shows none standing round the vents"),
+    (2979, 59003, None, None, "the Aquaplasm Sample, which the vent's spell (69530) puts over it for 6 s: all 18 were seen "
+                              "over vents, 22.5 to 24 m up"),
+    (2979, 59007, None, None, "the Ikthian Geyser, which the same spell puts on the vent for 30 s"),
     (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
                               "markers, where the archive saw them; 53480 is the Thayd sim core's"),
     (2979, 58865, None, None, "the Eldan Support Construct a Scientist's scan of a bay (58829) brings for five seconds "

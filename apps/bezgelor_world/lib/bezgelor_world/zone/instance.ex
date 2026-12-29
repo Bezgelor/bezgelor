@@ -11384,6 +11384,14 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     {state, guids} = Summons.summon(state, owner, summon, [now: now] ++ opts)
+
+    # (one taken by touch: a vent's Aquaplasm Sample)
+    state =
+      Enum.reduce(guids, state, fn guid, state ->
+        at = Creatures.get(state.zone_creatures, guid, now).entity.position
+        PassThrough.index_spawned(state, guid, summon.creature_id, at)
+      end)
+
     Enum.each(guids, &introduce_creature(state, &1))
     state
   end
@@ -14032,7 +14040,7 @@ defmodule BezgelorWorld.Zone.Instance do
           from,
           to
         ) and
-        touch_credited?(state, guid, creature_id) and
+        touch_credited?(state, guid, unit_id, creature_id) and
         not inert_unit_spent?(state, guid, unit_id, creature_id)
     end)
     |> Enum.reduce(state, fn {unit_position, {unit_id, creature_id, _}}, state ->
@@ -14100,10 +14108,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A unit taken by touch that is `PassThrough.gated?/1` counts only while a public event objective
   # or a challenge credits it for the player (the Golden Plushies of the Bargain Basement, while
-  # their count is open); every other unit is not asked.
-  defp touch_credited?(state, guid, creature_id) do
+  # their count is open), or an open step of their quests (the Aquaplasm Sample of "Aqua Hysteria"); every other
+  # unit is not asked.
+  defp touch_credited?(state, guid, unit_id, creature_id) do
     not PassThrough.gated?(creature_id) or
-      ActivityHooks.crediting(state, guid, :activate, creature_id) != []
+      ActivityHooks.crediting(state, guid, :activate, creature_id) != [] or
+      PlayerQuests.unit_usable?(state.player_info[guid], creature_id, unit_key(state, unit_id, creature_id))
   end
 
   # The square index of the zone's pass-through units (`PassThrough.index/1`), built with the list at load.
@@ -16518,6 +16528,18 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp script_effect(state, {:quest_advance, player, objective_id, amount}),
     do: update_quests(state, player, &PlayerQuests.objective_advanced(&1, objective_id, amount))
+
+  # A unit leaves loot for one player (`{:leave_loot, player, unit, drops}`), where it now is.
+  defp script_effect(state, {:leave_loot, player, unit_id, drops}) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      %{entity: entity} = unit ->
+        at = BezgelorWorld.Zone.CreatureCombat.current_position(unit, now())
+        Loot.left(state, player, %{entity | position: at}, drops)
+
+      nil ->
+        state
+    end
+  end
 
   # A script gives a player an item (`{:give_item, player, item_id, count}`), as GiveItemToPlayer does.
   defp script_effect(state, {:give_item, player, item_id, count}),
