@@ -100,7 +100,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these. D
 **Everyone**
 
 - Cooldown reduction now shortens only Assault, Support, and Utility abilities, as in the original game. Gadgets, potions, innate abilities, and path abilities keep their full cooldown.
-- Abilities that strike a target and the area around it, such as Flash Bang, no longer apply the same effect to the main target twice. Flash Bang now removes one Interrupt Armor, as its tooltip says. (Community contribution)
+- Some abilities that strike a target and the area around it, such as Flash Bang, no longer apply the same effect to the main target twice. Flash Bang now removes one Interrupt Armor, as its tooltip says. (Community contribution)
 - Two-factor sign-in now holds its limit of wrong codes more strictly. (Community contribution)
 - Charged Shot, Vitality Burst, Sustain, and Soothe fire when you release the key or tap it again, with any casting option. Canceling the charge yourself no longer starts the cooldown; an interrupt by an enemy does. (Reported by players, community contribution)
 - With continuous casting on, a tap during the global cooldown no longer leaves a charged ability charging. (Reported by players, community contribution)

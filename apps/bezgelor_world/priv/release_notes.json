@@ -246,7 +246,7 @@
         "group": "Everyone"
       },
       {
-        "text": "Abilities that strike a target and the area around it, such as Flash Bang, no longer apply the same effect to the main target twice. Flash Bang now removes one Interrupt Armor, as its tooltip says.",
+        "text": "Some abilities that strike a target and the area around it, such as Flash Bang, no longer apply the same effect to the main target twice. Flash Bang now removes one Interrupt Armor, as its tooltip says.",
         "group": "Everyone",
         "credit": "Community contribution"
       },
