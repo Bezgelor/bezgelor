@@ -32,6 +32,8 @@ defmodule BezgelorWorld.Scripts.PanelDoorsTest do
      [{65_772, {4785.5, -1306.0, -4943.1}}, {65_772, {4777.9, -1305.9, -4943.2}}]}
   ]
 
+  @lasting 100_000_000
+
   defp open?(zone, door), do: Instance.get_creature(zone, door)[:door_open] == true
 
   defp unit(zone, creature_id, at) do
@@ -51,9 +53,21 @@ defmodule BezgelorWorld.Scripts.PanelDoorsTest do
         scripts: [{:map, :all, PanelDoors, nil}]
       )
 
-    guid = enter(zone, connection(), id: id, position: {x + 1.0, y, z}, health: 100_000)
+    guid = enter(zone, connection(), id: id, position: {x + 1.0, y, z})
+
+    # A creature on patrol (22271) passes switch 28555 and attacks, as it should: two or three hits kill this player of 600
+    # health before the four seconds of the use are over. The zone works a player's health out itself as they enter; it is set here.
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: @lasting, max_health: @lasting})
     collect_packets(200)
     {zone, guid}
+  end
+
+  # Waits for `opened?`; a player who was killed uses no switch, and the test says so.
+  defp assert_used(zone, guid, opened?) do
+    used? = eventually(opened?, 6_000)
+    {:ok, %{health: health}} = Instance.get_entity(zone, guid)
+    assert health > 0, "the player was killed at the switch"
+    assert used?, "the switch was used and nothing opened"
   end
 
   for {{world, door, at, prop, switches}, n} <- Enum.with_index(@captured),
@@ -68,7 +82,7 @@ defmodule BezgelorWorld.Scripts.PanelDoorsTest do
       refute open?(zone, door)
 
       Instance.activate_unit(zone, guid, unit(zone, unquote(switch), switch_at))
-      assert eventually(fn -> open?(zone, door) end, 6_000)
+      assert_used(zone, guid, fn -> open?(zone, door) end)
 
       # No other door of that kind opened with it.
       for %{entity: %{guid: other}} <- creatures_of(zone, door_id, at, 300.0), other != door do
@@ -88,7 +102,7 @@ defmodule BezgelorWorld.Scripts.PanelDoorsTest do
 
     for n <- 1..2 do
       Instance.activate_unit(zone, guid, panel, :plain)
-      assert eventually(fn -> script_state(zone, "PanelDoors").uses[door] == n end, 6_000)
+      assert_used(zone, guid, fn -> script_state(zone, "PanelDoors").uses[door] == n end)
     end
 
     trigger(zone, "PanelDoors", :on_timer, [{:close, door}, 1])

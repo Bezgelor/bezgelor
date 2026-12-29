@@ -87,7 +87,9 @@ defmodule BezgelorWorld.CombatCase do
 
   @doc """
   Enter player `id` into `zone`. Options: `:class` (1 Warrior), `:level` (3),
-  `:position`, `:yaw`, `:health`, `:faction` (166), `:connection`.
+  `:position`, `:yaw`, `:health`, `:faction` (166), `:connection`, `:equipped`
+  (`%{item_id, slot}` maps: the gear its properties and health come from), `:luck` (false: no deflect, which a player
+  has a 5% chance of at every hit).
   Returns the player's guid.
   """
   def enter_player(zone, id, opts \\ []) do
@@ -107,6 +109,12 @@ defmodule BezgelorWorld.CombatCase do
       max_health: health
     }
 
+    # (the avoid rating and base avoid chance)
+    player =
+      if Keyword.get(opts, :luck, true),
+        do: player,
+        else: Map.put(player, :properties, %{33 => 0.0, 101 => 0.0})
+
     character = %{
       id: id,
       name: "Fighter#{id}",
@@ -118,6 +126,9 @@ defmodule BezgelorWorld.CombatCase do
       level: level,
       faction_id: Keyword.get(opts, :faction, 166)
     }
+
+    character =
+      if gear = opts[:equipped], do: Map.put(character, :equipped, gear), else: character
 
     :ok = Instance.enter(zone, player, character, conn)
     player.guid
@@ -167,6 +178,9 @@ defmodule BezgelorWorld.CombatCase do
         |> Map.put(:spawn_position, position)
         |> Map.put(:spawn_def, %{faction1: faction, faction2: faction, entity_type: Keyword.get(opts, :entity_type, 0), stat_overrides: stats})
         |> Map.delete(:profile)
+        # (the shield is the new creature's, not the spawned one's)
+        |> Map.delete(:max_shield)
+        |> BezgelorWorld.Zone.CreatureShield.spawned()
       end)
 
     guid

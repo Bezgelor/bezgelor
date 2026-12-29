@@ -34,6 +34,13 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       designed spawn) take the lowest bits that no other unit of any objective they serve
       holds.
 
+  A public event objective that counts one bit per unit (types 4 and 18, `BezgelorWorld.PublicEvent.credit/6`) has the
+  same need where the capture numbers none of its units: the 17 Voreth Cage Doors (31496) of the Assault on Kel
+  Voreth's "Release Voreth prisoners" (objective 733, count 12) all read 0, so one opened cage counted for all of
+  them, and the client drew all 17 open. They get a bit each. It counts as an objective here (`{:event, objective_id}`)
+  only then: a unit without an index of its own (an instance document's, a script's) stays without
+  (`event_unit/1`), and one numbered unit leaves the whole objective to the data.
+
   A spawn already numbered for another objective keeps its index; with no bit below 32 free a spawn
   gets 255, "none". A spawn only scan checklists count shares a bit instead (the client offers no
   checklist scan of a unit without one): "Heroes of the Osun" (1745) has more units (262) than bits.
@@ -45,7 +52,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, Relations}
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules, Relations, TempleCircuit}
 
   # QuestObjectiveType: Unknown10, ActivateTargetGroupChecklist, TalkToTargetGroup.
   # (13, SpellSuccess2, names a spell, not units.)
@@ -85,6 +92,9 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
         |> Enum.sort_by(fn {objective_id, _} -> objective_id end)
         |> Enum.map(fn {objective_id, positions} ->
           {objective_id, Enum.sort_by(positions, &sort_key(by_pos[&1], &1))}
+        end)
+        |> Enum.reject(fn {objective_id, positions} ->
+          match?({:event, _}, objective_id) and Enum.any?(positions, &(index_of(by_pos[&1]) != 0))
         end)
 
       # The positions no quest objective and no activation mission counts.
@@ -140,7 +150,19 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
 
       if assigned == %{},
         do: defs,
-        else: Enum.map(indexed, fn {d, pos} -> maybe_put(d, Map.get(assigned, pos)) end)
+        else: indexed |> Enum.map(fn {d, pos} -> maybe_put(d, Map.get(assigned, pos)) end) |> light_parts()
+    end
+  end
+
+  # The parts between the pieces of the Water Temple's circuit, which no objective counts, are lit with the piece before
+  # them (`TempleCircuit.piece_of/1`).
+  defp light_parts(defs) do
+    if Enum.any?(defs, &TempleCircuit.piece_of/1) do
+      units = ObjectiveRules.designed_use_units(TempleCircuit.objective())
+      index = for %{creature_id: c} = d <- defs, c in units, into: %{}, do: {Map.get(d, :id) || 0, index_of(d)}
+      Enum.map(defs, &maybe_put(&1, index[TempleCircuit.piece_of(&1)]))
+    else
+      defs
     end
   end
 
@@ -262,6 +284,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       |> Enum.reduce(acc, fn key, acc -> Map.update(acc, key, [o.id], &[o.id | &1]) end)
     end)
     |> add_path_missions()
+    |> add_event_objectives()
   rescue
     _ -> %{}
   end
@@ -291,6 +314,24 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
     end)
   rescue
     # path data that fails to read leaves the quest checklists numbered as before
+    _ -> keys
+  end
+
+  # PublicEventObjectiveType ActivateTargetGroupChecklist and TalkToChecklist: their `objectId` is a TargetGroup.
+  @event_checklists [4, 18]
+
+  defp add_event_objectives(keys) do
+    :public_event_objectives
+    |> Store.list()
+    |> Enum.reduce(keys, fn row, acc ->
+      group = Map.get(row, :objectId, 0)
+
+      if Map.get(row, :publicEventObjectiveTypeEnum, 0) in @event_checklists and group > 0,
+        do: Map.update(acc, {:group, group}, [{:event, row.id}], &[{:event, row.id} | &1]),
+        else: acc
+    end)
+  rescue
+    # event data that fails to read leaves the quest checklists numbered as before
     _ -> keys
   end
 
@@ -325,7 +366,8 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
       tg > 0 ->
         [{:group, tg}]
 
-      # (the units our rules give it: the forges of "Firebomb the Forges", 14311)
+      # (the units our rules give it: the forges of "Firebomb the Forges", 14311, and the circuit of "The Sunken
+      # Temple", 11509)
       true ->
         o |> Map.get(:id) |> ObjectiveRules.designed_use_units() |> Enum.map(&{:creature, &1})
     end

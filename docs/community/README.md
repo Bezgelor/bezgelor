@@ -54,6 +54,8 @@ have not opened issues or pull requests anywhere ourselves.
   fits together, why it is written in Elixir, and the words used on these pages.
 - [engineering-notes.md](engineering-notes.md): short, dated results of engineering and testing work.
 - [test-reports/](test-reports/README.md): published, reproducible test runs.
+- [investigations/](investigations/shrinking-in-elderoot-refuge.md): player reports examined in detail, with the
+  measurements. Shrinking in Elderoot Refuge: why everyone looked tiny in one screenshot.
 - [how-we-work.md](how-we-work.md): how a change travels from a player's report through a written spec,
   isolated branch, independent review and layered testing to a published result.
 - [self-hosting/](self-hosting/README.md): running a Bezgelor server of your own, and the
