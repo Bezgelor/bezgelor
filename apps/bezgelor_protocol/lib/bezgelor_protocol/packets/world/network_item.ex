@@ -235,6 +235,19 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     |> mark_circuit_present()
   end
 
+  @doc """
+  The circuit and rune fields of an item stored outside an inventory (a mail attachment, a guild bank item, an auction),
+  as `from_db/1` gives them for one in the bags. None for an item without a circuit whose rune slots are not stored:
+  what they would be depends on the row it gets once it is taken.
+  """
+  @spec state_fields(map()) :: map()
+  def state_fields(%{item_id: item_id, circuit: circuit, runes: runes} = item) do
+    %{item_id: item_id}
+    |> Map.merge(circuit_fields(circuit))
+    |> Map.merge(if(runes, do: rune_fields(item), else: %{}))
+    |> mark_circuit_present()
+  end
+
   # The client keeps an item's rune slots only if the item's circuit data counts as present: the top
   # byte (bits 56-63) of RandomCircuitData is at least 1. It starts at 0 for armour and weapons
   # (Item2 family 1 and 2) that carry no circuit, and then the client clears the item's slot types

@@ -27,6 +27,9 @@ defmodule BezgelorDb.Schema.MarketAuction do
     field :random_seed, :integer
     field :enchant_id, :integer
     field :gem_ids, {:array, :integer}, default: []
+    field :circuit, :map
+    field :runes, :map
+    field :imbuement_progress, :integer, default: 0
 
     field :item_family, :integer, default: 0
     field :item_category, :integer, default: 0
@@ -51,7 +54,8 @@ defmodule BezgelorDb.Schema.MarketAuction do
 
   @fields [
     :seller_id, :item_id, :quantity, :max_stack, :durability, :max_durability, :bound, :charges,
-    :random_seed, :enchant_id, :gem_ids, :item_family, :item_category, :item_type, :item_quality,
+    :random_seed, :enchant_id, :gem_ids, :circuit, :runes, :imbuement_progress,
+    :item_family, :item_category, :item_type, :item_quality,
     :item_level, :min_bid, :buyout, :current_bid, :top_bidder_id, :bid_count, :fee_paid, :status,
     :listed_at, :expires_at, :closed_at
   ]
@@ -79,7 +83,10 @@ defmodule BezgelorDb.Schema.MarketAuction do
       charges: a.charges,
       random_seed: a.random_seed,
       enchant_id: a.enchant_id,
-      gem_ids: a.gem_ids || []
+      gem_ids: a.gem_ids || [],
+      circuit: a.circuit,
+      runes: a.runes,
+      imbuement_progress: a.imbuement_progress
     }
   end
 end

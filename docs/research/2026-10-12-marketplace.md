@@ -106,8 +106,11 @@ default (the Lua refuses "guest" accounts without it).
   NotFound 0x60, BidTooLow 0x61, OwnItem 0x62, BidTooHigh 0x63,
   AlreadyHasBid 0x64, ItemAuctionDisabled 0x7B, CommodityDisabled 0x7C,
   TooManyBids 0x92.
-* An AuctionInfo's item instance data (circuit, glyph, threshold data, extra
-  words) is zero: our items have none yet.
+* An AuctionInfo carries its item's circuit, power core (the 18 bits after the
+  quantity), stat multipliers (the counted words) and rune slot types: the
+  auction window (`0x1406a1530`) works the item's stats out of them. It has no
+  place for the runes in the slots, so a listing shows them empty. The
+  threshold data is sent as zero.
 * The windows open by themselves on interaction (0x4B commodity, 0x4C
   auction); the server answers requests (`docs/community/lua-api/server-feature-guide.md`,
   Marketplace). The Listings window opens from the menu anywhere, so the
@@ -268,9 +271,8 @@ makes them fail.
   the account-currency layer and the storefront; its Lua is in
   `MarketplaceCREDD`. Filed as a follow-up.
 * A GM command to fill the books with test orders (use two accounts).
-* Auction-house sorting by a property uses the item's *base* properties;
-  random properties, runes and imbuements are not modelled (the AuctionInfo
-  carries no instance data).
+* Auction-house sorting by a property uses the item's *base* properties, not
+  its circuit, runes or imbuements.
 
 ## Client test checklist
 
