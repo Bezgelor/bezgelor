@@ -82,9 +82,11 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   }
 
   alias BezgelorWorld.Ability.{Loadout, Persistence}
+  alias BezgelorWorld.Account.Currencies
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.{EconomyEvents, Inventory}
   alias BezgelorWorld.Path.{Missions, Store}
+  alias BezgelorWorld.Storefront.Mode
   alias BezgelorWorld.SupplySatchel
 
   @type outbound :: [
@@ -101,7 +103,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   @path_change_on_cooldown 0xA6
   @path_change_requested 0xA7
 
-  # GameFormula: path change cooldown (s) / bypass cost, unlock cost (service tokens)
+  # GameFormula: unlock cost (service tokens); path change cooldown (s) / bypass cost (service
+  # tokens). The client's GetPathUnlockCost (FUN_1406f1310) and GetPathChangeCooldownBypassCost
+  # (FUN_1406f11f0) show the same fields in the prompt the player agrees to.
+  @formula_unlock 2365
   @formula_change 2366
 
   # ---------------------------------------------------------------------------
@@ -900,9 +905,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   # Path change and unlock
 
   @doc """
-  ClientPathChangeRequest (NexusForever `ClientPathChangeRequestHandler`): the
-  change cooldown (GameFormula 2366: seconds, token cost) can only be skipped
-  with service tokens, which nobody has here. `force: true` (GM command)
+  ClientPathChangeRequest (NexusForever `ClientPathChangeRequestHandler`): while the
+  change cooldown runs (GameFormula 2366: seconds, token cost) only a request with
+  `use_tokens` changes the path, for service tokens; once it is over the change is free
+  whatever the request says. `force: true` (GM command)
   skips the checks (to the path already active it does nothing), and sends no ServerPathChangeResult: no
   request is being answered, and the client's PlayerPath addon reads that result into
   the Mission Log window it opened to ask (`OnPathChangeResult`), which is not there
@@ -913,7 +919,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     info = ensure_loaded(info)
     now = Keyword.get(opts, :now, DateTime.utc_now())
     force = Keyword.get(opts, :force, false)
-    {cooldown, _cost} = change_cooldown()
+    {cooldown, cost} = change_cooldown()
 
     on_cooldown =
       case info.path.activated_at do
@@ -929,28 +935,50 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         path == info.path.active -> @path_change_requested
         force -> @ok
         on_cooldown and not use_tokens -> @path_change_on_cooldown
-        on_cooldown -> @path_change_insufficient_funds
         not info.path.entries[path].unlocked -> @path_change_not_unlocked
+        on_cooldown -> :for_tokens
         true -> @ok
       end
 
-    cond do
-      result == @ok -> activate_path(info, path, now, not force)
-      result == :unchanged -> {info, []}
-      true -> {info, [player(%ServerPathChangeResult{result: result})]}
+    # The path left behind is saved with the change: until it has a row of its own, only being
+    # the active path makes it unlocked (`BezgelorDb.Paths.entries/2`).
+    left = info.path.entries[info.path.active]
+
+    save = fn id ->
+      with :ok <- Store.impl().save_entry(id, left), do: Store.impl().set_active_path(id, path, now)
+    end
+
+    case result do
+      @ok ->
+        store(info, save)
+        activate_path(info, path, now, not force)
+
+      :unchanged ->
+        {info, []}
+
+      :for_tokens ->
+        case buy(info, cost, "path_change", save) do
+          {:ok, charged} ->
+            {info, out} = activate_path(info, path, now, true)
+            {info, charged ++ out}
+
+          {:error, _reason} ->
+            {info, [player(%ServerPathChangeResult{result: @path_change_insufficient_funds})]}
+        end
+
+      refused ->
+        {info, [player(%ServerPathChangeResult{result: refused})]}
     end
   end
 
   # NexusForever PathManager.ActivatePath: result, unit path type to everyone,
   # the path log; then the new path's episodes the client doesn't hold yet (the
   # path log keeps those it has) and its abilities. `reply?`: answer a
-  # ClientPathChangeRequest.
+  # ClientPathChangeRequest. The caller has saved the change.
   defp activate_path(info, path, now, reply?) do
     old_path = info.path.active
     Logger.info("[Path] Character #{character_id(info)} changed path to #{path}")
     emit(info, :path_changed, %{path: path, from: old_path})
-    store(info, &Store.impl().set_active_path(&1, path, now))
-
     entries = Map.update!(info.path.entries, path, &%{&1 | unlocked: true})
     character = info.character |> Map.put(:active_path, path) |> Map.put(:path_activated_at, now)
 
@@ -977,35 +1005,88 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
   @doc """
   ClientPathUnlockRequest (NexusForever `ClientPathUnlockHandler`): costs
-  service tokens (GameFormula 2365), which nobody has here. `force: true`
-  (GM command) unlocks for free.
+  service tokens (GameFormula 2365). `force: true` (GM command) unlocks for free.
   """
   @spec unlock_path(map(), 0..3, keyword()) :: {map(), outbound()}
   def unlock_path(info, path, opts \\ []) do
     info = ensure_loaded(info)
 
+    cond do
+      path not in 0..3 ->
+        {info, [unlock_result(info, @path_insufficient_funds)]}
+
+      info.path.entries[path].unlocked ->
+        {info, [unlock_result(info, @path_already_unlocked)]}
+
+      true ->
+        entry = %{info.path.entries[path] | unlocked: true}
+        save = &Store.impl().save_entry(&1, entry)
+
+        paid =
+          if Keyword.get(opts, :force, false),
+            do: {store(info, save), []},
+            else: buy(info, unlock_cost(), "path_unlock", save)
+
+        case paid do
+          {:ok, charged} ->
+            Logger.info("[Path] Character #{character_id(info)} unlocked path #{path}")
+            {info, out} = unlocked(put_in(info.path.entries[path], entry))
+            {info, charged ++ out}
+
+          {:error, _reason} ->
+            {info, [unlock_result(info, @path_insufficient_funds)]}
+        end
+    end
+  end
+
+  # The path log with the new path, and the episodes it gives.
+  defp unlocked(info) do
+    log = PathPackets.initialise(info.path.active, info.path.entries, info.path.activated_at)
+    {info, cleared} = clear_shortcuts(info)
+    {info, episode_out} = episodes(info, info.path.zone_id)
+    {info, cleared ++ [unlock_result(info, @ok), player(log)] ++ episode_out}
+  end
+
+  defp unlock_result(info, result),
+    do: player(%ServerPathUnlockResult{result: result, unlocked_path_mask: unlocked_mask(info)})
+
+  # Takes `cost` service tokens from the player's account and saves what they pay for (`save`, a
+  # `BezgelorWorld.Path.Store` write given the character id) in one transaction: `{:ok, packets}`
+  # with the new balance, or `{:error, reason}` with nothing taken and nothing saved. A free
+  # store takes no tokens (`BezgelorWorld.Storefront.Mode`), as for costume dyes and the stylist.
+  # This runs in the zone's process, so a database that fails must not take the zone down.
+  defp buy(info, cost, reason, save) do
+    character_id = character_id(info)
+    account_id = Map.get(info.character, :account_id)
+
     result =
       cond do
-        path not in 0..3 -> @path_insufficient_funds
-        info.path.entries[path].unlocked -> @path_already_unlocked
-        Keyword.get(opts, :force, false) -> @ok
-        true -> @path_insufficient_funds
+        character_id == nil or not is_integer(account_id) ->
+          {:error, :no_account}
+
+        Mode.free?() ->
+          with :ok <- save.(character_id), do: {:ok, []}
+
+        true ->
+          opts = [actor: "character #{character_id}", write: fn -> save.(character_id) end]
+
+          with {:ok, _balance, packets} <-
+                 Currencies.spend(account_id, Currencies.service_token(), cost, reason, opts),
+               do: {:ok, Enum.map(packets, &player/1)}
       end
 
-    if result == @ok do
-      info = put_in(info.path.entries[path].unlocked, true)
-      store(info, &Store.impl().save_entry(&1, info.path.entries[path]))
-      log = PathPackets.initialise(info.path.active, info.path.entries, info.path.activated_at)
-      {info, cleared} = clear_shortcuts(info)
-      {info, episode_out} = episodes(info, info.path.zone_id)
-
-      {info,
-       cleared ++
-         [player(%ServerPathUnlockResult{result: @ok, unlocked_path_mask: unlocked_mask(info)}), player(log)] ++
-         episode_out}
-    else
-      {info, [player(%ServerPathUnlockResult{result: result, unlocked_path_mask: unlocked_mask(info)})]}
+    with {:error, why} <- result do
+      Logger.info("[Path] Character #{character_id} #{reason} for #{cost} service tokens refused: #{inspect(why)}")
+      result
     end
+  rescue
+    error ->
+      Logger.error("[Path] Character #{character_id(info)} #{reason} failed: #{Exception.message(error)}")
+      {:error, :failed}
+  catch
+    :exit, why ->
+      Logger.error("[Path] Character #{character_id(info)} #{reason} failed: #{inspect(why, limit: 3)}")
+      {:error, :failed}
   end
 
   # ---------------------------------------------------------------------------
@@ -1133,6 +1214,13 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     Enum.reduce(info.path.entries, 0, fn {path, entry}, mask ->
       if entry.unlocked, do: bor(mask, bsl(1, path)), else: mask
     end)
+  end
+
+  defp unlock_cost do
+    case DataStore.get_game_formula(@formula_unlock) do
+      {:ok, %{dataint0: cost}} -> cost
+      _ -> 60
+    end
   end
 
   defp change_cooldown do
