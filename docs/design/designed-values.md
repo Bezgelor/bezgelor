@@ -6226,8 +6226,10 @@ table or NF data has drop rates) and **to tune**.
   a stack lands on its Esper. No other trigger-27 row fires. Where: `BezgelorWorld.Spell.EsperProcs`. Status: designed (trigger reading), client (stacks, point).
 - **Mental Overflow is used when a finisher executes** (2026-12-08). The AMP's proc (41594) names proc trigger 10,
   read as "the holder's cast executed", for this proc only, with the spell group the row names (236, the finishers).
-  It is fired after the finisher has paid its Psi Points (tooltip text 364214). Where:
-  `BezgelorWorld.Spell.EsperProcs`. Status: designed
+  It is fired after the finisher has paid its Psi Points (tooltip text 364214). Blade Dance pays on base
+  19163. Its damage channel (19166) and tier 8 closing hit (35491) also belong to group 236 but do not
+  spend points, so neither requests another refund. Where:
+  `BezgelorWorld.Spell.EsperProcs`, `Spell.Procs`. Status: designed
   (trigger reading and moment), client (stacks, points).
 - **"Interrupted" for the interrupt AMPs (proc triggers 236 and 206: Concerted Effort, Payback, Shock & Awe) means a cast with
   a duration was stopped, on a player as on a creature.** An instant cast that only waits for its execution does not count.

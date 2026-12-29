@@ -774,7 +774,13 @@ defmodule BezgelorWorld.Spell.Procs do
   # Whirlwind's Empower tooltip excludes Whirlwind itself from the direct
   # hits that consume it. The cast and its ordinary damage proxy have
   # separate bases, and that proxy also belongs to direct-hit group 333.
-  @proc_excluded_source_bases %{210_797 => [19_778, 37_163]}
+  # Mental Overflow counts casting a finisher (364214). Blade Dance's paid cast
+  # already belongs to group 236. Its channel and closing hit are in it too:
+  # the first pulse can ask for the same stacks before 83102 has removed them.
+  @proc_excluded_source_bases %{
+    210_797 => [19_778, 37_163],
+    210_264 => [19_166, 35_491]
+  }
 
   # Flame Burst's fourth tier (the listener 59598) counts a cast only when a foe took one of its effect
   # rows (`:cast_landed`): "Landing a magic attack reduces Flame Burst's cooldown" (text 506166).

@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Spell.MentalOverflowTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @pos {1000.0, 10.0, 1000.0}
@@ -26,7 +27,7 @@ defmodule BezgelorWorld.Spell.MentalOverflowTest do
     {zone, world_id} = start_zone()
 
     player =
-      enter_player(zone, 1, position: @pos, health: 100_000, class: 3, level: 50, report: false)
+      enter_player(zone, 1, position: @pos, health: 100_000, class: 3, level: 50)
 
     mob = spawn_creature(world_id, ahead(@pos, 0.0, 4.0), health: 1_000_000, level: 50)
     {:ok, zone: zone, player: player, mob: mob}
@@ -61,6 +62,33 @@ defmodule BezgelorWorld.Spell.MentalOverflowTest do
   test "a point gained at five becomes a Mental Overflow", ctx do
     overflow_once(ctx)
     assert {psi(ctx), stacks(ctx)} == {5.0, 1}
+  end
+
+  test "Blade Dance consumes one stack once across its cast and damage pulses", ctx do
+    take_amp(ctx)
+    Instance.change_vital(ctx.zone, ctx.player, @psi_points, 5)
+    cast(ctx.zone, ctx.player, {:spell4, @overflow}, ctx.player, 1)
+    eventually(fn -> stacks(ctx) == 1 end)
+    cast(ctx.zone, ctx.player, {:spell4, 32_999}, ctx.mob, 2)
+    assert refunds_through_channel(nil, 0) == 1
+    assert {psi(ctx), stacks(ctx)} == {1.0, 0}
+  end
+
+  # Count the AMP's requests even if the first removal beat the second request.
+  defp refunds_through_channel(channel, count) do
+    receive do
+      {:sent, 1, :server_spell_start, bin} ->
+        case SpellPacketDecode.start(bin) do
+          %{spell4_id: 33_009, server_unique_id: id} -> refunds_through_channel(id, count)
+          %{spell4_id: 77_117} -> refunds_through_channel(channel, count + 1)
+          _ -> refunds_through_channel(channel, count)
+        end
+
+      {:sent, 1, :server_spell_finish, <<^channel::little-32>>} when channel != nil ->
+        count
+    after
+      15_000 -> flunk("Blade Dance did not finish")
+    end
   end
 
   test "the next finisher uses the Mental Overflow and gives its point back", ctx do
