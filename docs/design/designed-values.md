@@ -22295,6 +22295,18 @@ Nexus Survival Kit, had been salvaged into materials).
   `Crafting.Salvage`. Status: items and weights reference (archived Jabbithole
   pages); one item per open a designed guess.
 
+- **The size a Harehollow mushroom gives ends on leaving the cavern** (#989).
+  The Shrink Shroom's 35458 (half size) and the Growth Shroom's 35703 (double)
+  have no duration in the client's tables and end only by eating the other
+  mushroom; no table names an end outside the cavern. Ours: once a second, a
+  player with either size who is outside a box about the cavern (x 655 to 755,
+  y -985 to -945, z -2545 to -2400 in Celestion) gets their own size back. The
+  box holds the eight mushrooms with 15 m to spare and the cavern's captured
+  creatures. The map's WorldZone 312 "Harehollow" is only the 30 m around the
+  Shrink Shrooms, so it is not the measure. Logging out and a change of world
+  end the size as before; Recall within the world (Celestion and Thayd are one) keeps the player's unit and
+  the size with it, so there too the box ends it. Where: `Scripts.HarehollowShrooms`. Status: designed; the sizes and
+  that they last are client data.
 - **Protostar's Revolutionary Rucksack 1-10 (80875-80884) each give the next
   rucksack and 25 x the bag's required level squared copper** (225 copper at
   level 3, 6 gold 25 silver at level 50: twenty kills of the bag's level at
