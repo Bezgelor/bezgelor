@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Spell.GroundField do
 
   # Spell4Base castMethod Aura.
   @cast_method_aura 10
-  # Spell4Effects types that hurt at their ticks: Transference, Damage, and Proxy (a spell cast at each tick).
+  # Spell4Effects types that hurt: Transference and Damage at their ticks, and Proxy (a spell cast on who comes in,
+  # dataBits00, or at each tick, dataBits01).
   @harm_effects [0x05, 0x08, 0x1A]
   @target_telegraph 0x4
   @until_removed 0x2

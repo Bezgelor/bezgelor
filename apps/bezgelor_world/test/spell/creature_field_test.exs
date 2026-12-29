@@ -92,6 +92,16 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
     end
   end
 
+  # `enter/3` left the living above their maximum.
+  defp assert_zone_consistent(ctx) do
+    for guid <- Map.keys(zone_state(ctx.zone).player_info) do
+      raised = &%{&1 | max_health: max(&1.max_health, &1.health)}
+      :ok = Instance.update_entity(ctx.zone, guid, raised)
+    end
+
+    assert_consistent(ctx.zone)
+  end
+
   defp held_inside(ctx) do
     for {_, %{standing: field}} <- zone_state(ctx.zone).creature_casters[ctx.foe].finishing,
         guid <- field.inside,
@@ -118,7 +128,7 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
 
     eventually(fn -> not lies?(ctx) and not ticks?(ctx, outside, @bile) end, 9_000)
     assert health(ctx, inside) >= left_with
-    assert_consistent(ctx.zone)
+    assert_zone_consistent(ctx)
   end
 
   test "who stands still in it to the end takes as many ticks as before", ctx do
@@ -201,12 +211,16 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
   test "a field whose target has left its circle takes nothing of them, and its creature turns again",
        ctx do
     player = enter(ctx, 23_052, 2.0)
-    held = System.monotonic_time(:millisecond) + 60_000
-    :ok = Instance.update_creature(ctx.zone, ctx.foe, &Map.put(&1, :facing_release_at, held))
+    laid = System.monotonic_time(:millisecond)
+
+    # (as after a cast bar: it stood for this cast, so it holds its facing until the cast has settled)
+    :ok = Instance.update_creature(ctx.zone, ctx.foe, &Map.put(&1, :casting_until, laid))
 
     lays(ctx, @bile, player, %{own_ability: true, target_position: at(15.0)})
-    eventually(fn -> lies?(ctx) end)
-    eventually(fn -> Map.get(creature(ctx.zone, ctx.foe), :facing_release_at) != held end, 1_000)
+    release = fn -> Map.get(creature(ctx.zone, ctx.foe), :facing_release_at) end
+    turns_at = eventually(fn -> is_integer(release.()) and release.() end, 2_000)
+    assert turns_at < laid + 1_500, "it waits for the end of a field that took nobody"
+    assert lies?(ctx)
     Process.sleep(1_300)
     refute ticks?(ctx, player, @bile)
     assert health(ctx, player) == @health
@@ -263,6 +277,13 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
       end
 
     assert Enum.uniq(seen) == [[first]]
+
+    # And so for each that comes after it.
+    lays(ctx, @bile, player, %{own_ability: true, target_position: at(15.0)})
+    eventually(fn -> Enum.count(fields.(), fn {_, e} -> is_map_key(e, :standing) end) == 3 end)
+    eventually(fn -> casts.() == [first] end, 1_000, "the third field took it off for good")
+    Process.sleep(500)
+    assert casts.() == [first]
   end
 
   test "another creature's field of the same spell keeps nobody out of this one's", ctx do
@@ -332,7 +353,7 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
     move(ctx.zone, outside, at(2.0))
     eventually(fn -> ticks?(ctx, outside, @bile) end, 1_000, "the field was over")
     refute ticks?(ctx, player, @bile)
-    assert_consistent(ctx.zone)
+    assert_zone_consistent(ctx)
   end
 
   test "a player who changes world in a field is dropped from it, and the zone logs no error",
@@ -359,11 +380,13 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
 
         Process.sleep(2_100)
         assert ticks?(ctx, stays, @bile), "the field was over"
+        refute ticks?(%{ctx | zone: elsewhere}, player, @bile)
+        assert health(%{ctx | zone: elsewhere}, player) == @health
       end)
 
     refute log =~ "[error]"
     assert zone_pid(ctx.zone) == pid
-    assert_consistent(ctx.zone)
+    assert_zone_consistent(ctx)
   end
 
   test "nobody walks into the field of a creature that is hidden from them", ctx do

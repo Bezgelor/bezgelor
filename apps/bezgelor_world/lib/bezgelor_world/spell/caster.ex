@@ -1982,7 +1982,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # Two fields of one spell share one aura on a unit: the later one's takes the earlier one's off (`Auras`), so nobody takes
   # both. Who still stands in this field once the other's is gone is taken in again, however it went; who lost this field's
   # own aura (a cleanse) is not. A target who had left the other field's circle before it landed has its look alone, which
-  # took this field's ticks off as well: they are given back, once (the two would take turns on a unit no tick can be on).
+  # took this field's ticks off as well: who had them at the last look gets them back (`ticked`; two fields would take turns
+  # on a unit no tick can be on, so one just given back counts only once its ticks are seen).
   defp taken_back(%{shown: _, cast: cast, inside: inside} = field, cast_id, unit_guid, world) do
     held =
       case Map.get(world, :aura_casts) do
@@ -1991,21 +1992,25 @@ defmodule BezgelorWorld.Spell.Caster do
       end
 
     was_yielded = Map.get(field, :yielded, [])
-    given_back = Map.get(field, :given_back, [])
+    had = was_yielded ++ Map.get(field, :ticked, inside)
     gone = for guid <- was_yielded, held[guid] == [], do: guid
 
     look_alone =
       for {guid, [_ | _] = auras} <- held,
-          guid not in given_back,
+          guid in had,
           Enum.all?(auras, &(not &1.ticks? and &1.cast_id != cast_id)),
           do: guid
 
+    ticked = for {guid, auras} <- held, Enum.any?(auras, &(&1.ticks? and &1.cast_id == cast_id)), do: guid
     yielded = for {guid, auras} <- held, Enum.any?(auras, & &1.ticks?), Enum.all?(auras, &(&1.cast_id != cast_id)), do: guid
 
-    Map.merge(field, %{yielded: yielded, given_back: given_back ++ look_alone, inside: inside -- (gone ++ look_alone)})
+    Map.merge(field, %{yielded: yielded, ticked: ticked, given_back: look_alone, inside: inside -- (gone ++ look_alone)})
   end
 
   defp taken_back(field, _cast_id, _unit_guid, _world), do: field
+
+  defp ticks_given(%{ticked: ticked, given_back: back} = field, came), do: %{field | ticked: ticked ++ (came -- back)}
+  defp ticks_given(field, _came), do: field
 
   # When a field looks again, nil for never. A creature's field looks once more just before its end, so that who has left
   # it is spared the last tick, and no more when nobody is in it and nobody can come.
@@ -2075,7 +2080,7 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, on} = enter_field(caster, cast_id, lasting, entered, unit, now, world)
     came = Enum.map(entered, & &1.unit.guid)
 
-    field = %{field | inside: stayed ++ came}
+    field = ticks_given(%{field | inside: stayed ++ came}, came)
 
     caster =
       update_in(caster.finishing[cast_id], fn entry ->

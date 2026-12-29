@@ -3190,27 +3190,29 @@ Within each area the most gameplay-relevant entries come first.
   no player. The recordings show it in the staged fights with the Crash Survivors. In a fight with a player the yeti
   uses Ice Breath (55635), with its cones on the ground. Where: `CreatureAbilityRotation` `@held_by_name`. Status:
   designed (that retail's yeti never cast it at a player is not known).
-- **Stepping out of a creature's field (2026-12-28, issue 2304).** A creature's ability can leave a circle on the ground that
-  hurts who stands in it for some seconds (Bilge Bile 54731, Ancient Spores 60894, Angry Swarm 56075: Aura spells with a
-  duration and a row that ticks on the units in their telegraphs). Its ticks were given once, to who stood in it as it
-  landed: they went on wherever that player ran, and who walked in later took nothing. Now such a field looks who is in
+- **Stepping out of a creature's field (2026-12-28, issue 2304).** A creature's ability can leave a circle on the ground
+  that hurts who stands in it for some seconds (Bilge Bile 54731, Ancient Spores 60894, Angry Swarm 56075: Aura spells
+  with a duration and a row that ticks on the units in their telegraphs). Its ticks were given once, to who stood in it as
+  it landed: they went on wherever that player ran, and who walked in later took nothing. Now such a field looks who is in
   it every 250 ms, as Defense Grid's does, and once more 20 ms before its end. Who has left it is rid of its ticks at the
   next look; who comes in takes them for the time left, the first tick one tickTime after coming in, and coming back is
-  coming in again. What such a tick casts on them with a time of its own (Angry Swarm's 56442, 5 s) runs that time out,
-  also outside. Who stands in it from its start to its end takes what they took before, no more and no less. A field laid by
-  a cast that showed a circle lies in that circle, not where its target has run to since (Angry Swarm: 2 s), and a target
-  who has left it by then takes nothing but the look its row for the target alone gives them. Two fields of one spell on one
-  unit hurt once, the later one, as before (two of one creature, or of any two when the spell's stack group is shared); who
-  steps out of the later one and still stands in the earlier one takes that one's ticks again. It takes in only players whose
-  client was sent the cast and only while and where the client draws
-  it (telegraphDamageFlags 0x40, telegraphTimeStartMs, telegraphTimeEndMs), nobody on a taxi or in a vehicle, and nobody
-  new once its creature is dead or has given up the fight. A field whose rows lie at the caster without a flag that fixes
-  them (0x1000, 0x4000) goes with the creature, as the client draws it (Contamination Cloud 57396, Inner Fire 75793, Shock
-  Ring 65456). Autonomous Support (56509), which goes with its target, is as before. Only the fields that unscripted
-  creatures above level 6 lay in the open world: creatures up to level 6, instances and scripted encounters are as
-  before. Where: `Spell.GroundField`, `spell/caster.ex` `stand_field/10`, `check_field/6`; `zone/creature_combat.ex`
-  `own_ability`. Status: derived (the field, its ticks and where it is drawn, from the client's tables); designed (the
-  250 ms, the loss at the next look, the first tick after coming in, the limits), not checked in a client.
+  coming in again. What the field casts on who comes in (a Proxy row's dataBits00: Angry Swarm's 56442, 5 s) is cast again
+  at each coming in and runs its own time out, also outside. Who stands in it from its start to its end takes what they
+  took before, no more and no less. A field laid by a cast that showed a circle lies in that circle, not where its target
+  has run to since (Angry Swarm: 2 s), and a target who has left it by then takes nothing but the look its row for the
+  target alone gives them. Two fields of one spell on one unit hurt once, the later one, as before (two of one creature,
+  or of any two when the spell's stack group is shared); who steps out of the later one and still stands in the earlier
+  one takes that one's ticks again, unless its creature is dead or has given up the fight. Another spell of the same stack
+  group takes a field's ticks off for good, as before. It takes in only players whose client was sent the cast and only
+  while and where the client draws it (telegraphDamageFlags 0x40, telegraphTimeStartMs, telegraphTimeEndMs), nobody on a
+  taxi or in a vehicle, and nobody new once its creature is dead or has given up the fight. A field whose rows lie at the
+  caster without a flag that fixes them (0x1000, 0x4000) goes with the creature, as the client draws it (Contamination
+  Cloud 57396, Inner Fire 75793, Shock Ring 65456). Autonomous Support (56509), which goes with its target, is as before.
+  Only the fields that unscripted creatures above level 6 lay in the open world: creatures up to level 6, instances and
+  scripted encounters are as before. Where: `Spell.GroundField`, `spell/caster.ex` `stand_field/10`, `check_field/6`;
+  `zone/creature_combat.ex` `own_ability`. Status: derived (the field, its ticks and where it is drawn, from the client's
+  tables); designed (the 250 ms, the loss at the next look, the first tick after coming in, the limits), not checked in a
+  client.
 - **A creature held by crowd control stops turning (2026-12-07).** A creature that has been told to
   face its target (SetRotationFaceUnit) and is then stunned, put to sleep, polymorphed, feared, held,
   knocked down, made vulnerable, disabled or subdued (the CCStates that stop it acting) is sent one
