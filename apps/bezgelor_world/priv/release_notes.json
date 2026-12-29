@@ -227,6 +227,16 @@
         "credit": "Reported by players"
       },
       {
+        "text": "Leaving a challenge's area after reaching a medal now completes the challenge with that medal and its reward.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The banner of a finished challenge keeps its medal and points after a teleport.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
         "text": "The housing achievements count: plugs and houses placed, decor bought, neighbors, and visitors. The plugs, the house, and the neighbors you already have count at your next login.",
         "group": "Housing",
         "credit": "Community contribution"

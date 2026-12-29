@@ -90,6 +90,8 @@ Kit's News tab and the `/c news` command in the game show the latest of these. D
 - The ships over Thermock Hold, Thayd, Illium, Whitevale, Deradune, and Galeras fly their rounds at full speed and can be seen from afar. They used to crawl along or hang still. (Community contribution)
 - Exiles leaving the Mind of the Globellum, and anyone leaving Deadrock Prison, now land on open ground instead of a spot with no way out on foot.
 - The banner of a finished or failed challenge now closes after 15 seconds, unless another challenge is still running. (Reported by players)
+- Leaving a challenge's area after reaching a medal now completes the challenge with that medal and its reward. (Reported by players)
+- The banner of a finished challenge keeps its medal and points after a teleport. (Reported by players)
 
 **Housing**
 
