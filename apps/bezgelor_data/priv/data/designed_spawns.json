@@ -17587,6 +17587,110 @@
   },
   {
    "world_id": 51,
+   "creature_id": 19770,
+   "entity_type": 0,
+   "position": [
+    3925.36,
+    -842.875,
+    -1794.92
+   ],
+   "rotation": [
+    0.8394,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 27523,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 14,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 8330
+  },
+  {
+   "world_id": 51,
+   "creature_id": 19770,
+   "entity_type": 0,
+   "position": [
+    4233.59,
+    -814.875,
+    -2438.77
+   ],
+   "rotation": [
+    0.3739,
+    0.0,
+    0.0
+   ],
+   "area_id": 2546,
+   "display_info": 26095,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 14,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 8330
+  },
+  {
+   "world_id": 51,
+   "creature_id": 19772,
+   "entity_type": 0,
+   "position": [
+    3939.22,
+    -842.761,
+    -1748.18
+   ],
+   "rotation": [
+    0.0424,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 25755,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 14,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 8332
+  },
+  {
+   "world_id": 51,
+   "creature_id": 19772,
+   "entity_type": 0,
+   "position": [
+    4228.42,
+    -803.5,
+    -2336.26
+   ],
+   "rotation": [
+    -2.3226,
+    0.0,
+    0.0
+   ],
+   "area_id": 122,
+   "display_info": 31262,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 14,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 8332
+  },
+  {
+   "world_id": 51,
    "creature_id": 23104,
    "entity_type": 10,
    "position": [
@@ -20061,6 +20165,422 @@
    "role": "beacon",
    "basis": "path mission 3048 beacon at the mission location (WorldLocation2 37862)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47975,
+   "entity_type": 0,
+   "position": [
+    4232.97,
+    -814.875,
+    -2440.35
+   ],
+   "rotation": [
+    -2.7677,
+    0.0,
+    0.0
+   ],
+   "area_id": 2546,
+   "display_info": 26198,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 16,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9001
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47977,
+   "entity_type": 0,
+   "position": [
+    3923.58,
+    -842.875,
+    -1795.29
+   ],
+   "rotation": [
+    -1.252,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 33534,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 35,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9855
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47977,
+   "entity_type": 0,
+   "position": [
+    4360.17,
+    -788.125,
+    -2292.2
+   ],
+   "rotation": [
+    -1.8073,
+    0.0,
+    0.0
+   ],
+   "area_id": 122,
+   "display_info": 30697,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 48,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9184
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47978,
+   "entity_type": 0,
+   "position": [
+    3867.31,
+    -842.875,
+    -1852.39
+   ],
+   "rotation": [
+    1.1751,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 30154,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 28,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9757
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47978,
+   "entity_type": 0,
+   "position": [
+    3924.8,
+    -842.875,
+    -1796.65
+   ],
+   "rotation": [
+    2.9312,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 31418,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 16,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9751
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47978,
+   "entity_type": 0,
+   "position": [
+    3940.26,
+    -842.875,
+    -1714.02
+   ],
+   "rotation": [
+    -1.8076,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 33539,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 12,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9184
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47978,
+   "entity_type": 0,
+   "position": [
+    4331.94,
+    -788.125,
+    -2289.78
+   ],
+   "rotation": [
+    1.0084,
+    0.0,
+    0.0
+   ],
+   "area_id": 122,
+   "display_info": 30154,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 28,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9757
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47978,
+   "entity_type": 0,
+   "position": [
+    4361.83,
+    -788.125,
+    -2291.8
+   ],
+   "rotation": [
+    1.3343,
+    0.0,
+    0.0
+   ],
+   "area_id": 122,
+   "display_info": 33539,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 12,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9184
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47979,
+   "entity_type": 0,
+   "position": [
+    4199.88,
+    -814.773,
+    -2402.48
+   ],
+   "rotation": [
+    -0.0136,
+    0.0,
+    0.0
+   ],
+   "area_id": 2546,
+   "display_info": 29239,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 45,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9494
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47980,
+   "entity_type": 0,
+   "position": [
+    3867.38,
+    -842.875,
+    -1860.34
+   ],
+   "rotation": [
+    -1.2496,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 30996,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 7829
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47980,
+   "entity_type": 0,
+   "position": [
+    4302.26,
+    -803.434,
+    -2329.06
+   ],
+   "rotation": [
+    2.1834,
+    0.0,
+    0.0
+   ],
+   "area_id": 2546,
+   "display_info": 30996,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9482
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47981,
+   "entity_type": 0,
+   "position": [
+    3883.34,
+    -842.875,
+    -1845.1
+   ],
+   "rotation": [
+    -1.0496,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 25987,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9020
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47982,
+   "entity_type": 0,
+   "position": [
+    3831.72,
+    -842.26,
+    -1724.16
+   ],
+   "rotation": [
+    0.9804,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 29840,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9737
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47983,
+   "entity_type": 0,
+   "position": [
+    4014.34,
+    -826.421,
+    -1717.62
+   ],
+   "rotation": [
+    -0.7296,
+    0.0,
+    0.0
+   ],
+   "area_id": 122,
+   "display_info": 33535,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 16,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9845
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48013,
+   "entity_type": 0,
+   "position": [
+    3865.73,
+    -842.875,
+    -1853.05
+   ],
+   "rotation": [
+    -1.9665,
+    0.0,
+    0.0
+   ],
+   "area_id": 2554,
+   "display_info": 27196,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "talker",
+   "basis": "a citizen who stands in a talk, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9020
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48013,
+   "entity_type": 0,
+   "position": [
+    4236.56,
+    -804.423,
+    -2284.68
+   ],
+   "rotation": [
+    1.0654,
+    0.0,
+    0.0
+   ],
+   "area_id": 122,
+   "display_info": 31465,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "citizen",
+   "basis": "a citizen who strolls, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
+   "provenance": "guess",
+   "outfit_info": 9020
   },
   {
    "world_id": 51,
@@ -30875,56 +31395,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 19935,
-   "entity_type": 0,
-   "position": [
-    4534.357,
-    -946.875,
-    -630.253
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 240,
-   "display_info": 23187,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 5078,
-   "role": "giver",
-   "basis": "quest 5078 giver at the receiver location of the quest it follows, 5074 (WorldLocation2 15286)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 20767,
-   "entity_type": 0,
-   "position": [
-    4513.92,
-    -912.824,
-    -773.542
-   ],
-   "rotation": [
-    -0.281767,
-    0.0,
-    0.0
-   ],
-   "area_id": 240,
-   "display_info": 23187,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 5078,
-   "role": "receiver",
-   "basis": "quest 5078 receiver location (WorldLocation2 15040)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 2366,
    "entity_type": 0,
    "position": [
@@ -31095,7 +31565,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5079,
    "role": "kill",
-   "basis": "objective 7781 has no marker: around the quest giver 19935: guess",
+   "basis": "objective 7781 has no marker: around the place the rules give the quest giver 19935, who is not placed: guess",
    "provenance": "guess"
   },
   {
@@ -31120,7 +31590,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5079,
    "role": "kill",
-   "basis": "objective 7781 has no marker: around the quest giver 19935: guess",
+   "basis": "objective 7781 has no marker: around the place the rules give the quest giver 19935, who is not placed: guess",
    "provenance": "guess"
   },
   {
@@ -31145,7 +31615,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5079,
    "role": "kill",
-   "basis": "objective 7781 has no marker: around the quest giver 19935: guess",
+   "basis": "objective 7781 has no marker: around the place the rules give the quest giver 19935, who is not placed: guess",
    "provenance": "guess"
   },
   {

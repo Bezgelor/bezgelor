@@ -825,7 +825,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # SpellForceRemoveChanneled (51): the target's casts under way of a Spell4 (dataBits00 2) or a
   # Spell4Base (3), dataBits01, stop (Quantum Cascade rank 2 ends the target's earlier Quantum
   # Cascade). The spell carrying the effect is left out: Locus of Power names its own base and
-  # runs its full duration.
+  # runs its full duration (a new one ends the earlier field: `Spell.Caster.end_earlier_fields/3`).
   # ponytail: left out by Spell4 id, so an earlier cast of that very Spell4 also goes on; pass the
   # cast id if a spell needs its own older casts stopped.
   defp run(@effect_spell_force_remove_channeled, effect, effect_id, t, index, spell4, _caster, acc) do

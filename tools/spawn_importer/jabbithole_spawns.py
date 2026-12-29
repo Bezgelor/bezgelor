@@ -109,6 +109,9 @@ units per captured spawn there):
   8. The archive has a creature where players saw it, also where they had led it. `EMPTY_PLACES` names the places where
      recordings of the live game show nobody standing, with what does stand there; `clear_places` leaves out the rest.
 
+  9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
+     of a floor is that floor's. Run it after a new import.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).

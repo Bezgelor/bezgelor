@@ -18,11 +18,11 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       end
     end
 
-    test "links to no Reddit, Twitter or YouTube, and to the repository on the maintainer's own account", %{conn: conn} do
+    test "links to no Reddit, Twitter or YouTube, and not to the repository's old address", %{conn: conn} do
       for path <- @pages do
         html = conn |> get(path) |> html_response(200)
         refute html =~ ~r/reddit\.com\/r\/bezgelor|twitter\.com|youtube\.com\/@bezgelor/i, path
-        refute html =~ ~r/github\.com\/bezgelor/i, path
+        refute html =~ ~r/github\.com\/jrimmer\/bezgelor(?![\w-])/i, path
       end
     end
 
@@ -202,6 +202,12 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       assert by_name["Human"] == ["Warrior", "Engineer", "Esper", "Medic", "Stalker", "Spellslinger"]
       assert by_name["Cassian"] == by_name["Human"]
     end
+
+    test "the pairs that need the add-on (BezgelorData.AddedCreations) are not on the page" do
+      by_name = Map.new(Races.all(), &{&1.name, &1.classes})
+      assert by_name["Chua"] == ["Warrior", "Engineer", "Esper", "Medic", "Spellslinger"]
+      assert by_name["Draken"] == ["Warrior", "Stalker", "Spellslinger"]
+    end
   end
 
   describe "dungeons page" do
@@ -343,7 +349,7 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
     test "community offers Discord and GitHub, not forums or other networks", %{conn: conn} do
       html = conn |> get("/community") |> html_response(200)
       assert html =~ "https://discord.gg/test-invite"
-      assert html =~ "https://github.com/jrimmer/bezgelor"
+      assert html =~ "https://github.com/Bezgelor/bezgelor"
       assert html =~ ~s(id="chat")
       assert html =~ "help us get it right"
     end

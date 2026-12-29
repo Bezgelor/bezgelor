@@ -62,13 +62,14 @@ defmodule BezgelorWorld.WhyFixtures do
 
   defp field(q, key), do: Map.get(q, key, 0)
 
-  @doc "First quest satisfying `fun.(row, info)`, with a title, that is handed out (`Quest.TaskHandIn`)."
+  @doc "First quest satisfying `fun.(row, info)`, with a title, that is handed out (`Quest.TaskHandIn`, `Quest.UncountedSteps`)."
   def find_quest(fun) do
     Enum.find_value(quests(), fn q ->
       id = Map.get(q, :id) || Map.get(q, :ID)
 
       with {:ok, info} <- Info.get(id),
            title when is_binary(title) <- BezgelorWorld.BugReport.Context.quest_title(id),
+           true <- BezgelorWorld.Quest.UncountedSteps.offered?(info),
            true <- BezgelorWorld.Quest.TaskHandIn.offered?(info),
            true <- fun.(q, info) do
         {id, title, info}

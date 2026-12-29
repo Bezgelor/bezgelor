@@ -40,6 +40,11 @@ UNDERGROUND = 10.0
 SUNK = 0.4
 SLAB = 0.6
 NEAR_SPOT = 0.35
+# A unit bound to a map prop and this close to the prop's own origin stands where the client itself puts the model.
+ON_PROP = 0.1
+# A unit at a height seen in retail may hang this far over the floor (the highest rightful one hangs 3.19 m up, in Outpost
+# M-13). Anything higher is more likely a slip of the pen.
+RETAIL_UP = 3.5
 # Units that are not meant to stand on anything, by the words of their Creature2 description.
 # "Failed Delivery" of quests 10418 (Illium) and 10432 (Thayd): "The returns heading to the SuperMall-in-the-Sky are
 # floating listlessly around Fate's Landing."
@@ -139,9 +144,16 @@ def check_world(geo, world, todo, names):
                 why = '%s: %s' % (bad[0].name, bad[0].why) if bad else 'empty'
                 out.append(dict(r, verdict='unknown', why='no geometry read: %s' % why))
                 continue
+            origin = geo.origins.get(u['prop']) if u.get('prop') else None
+            if origin and math.dist(origin, u['pos']) <= ON_PROP:
+                out.append(dict(r, verdict='fine', why="in the place of the map's own %s"
+                                                       % sources[u['prop']].split('/')[-1]))
+                continue
             x, _, z = u['pos']
             near = ((scene.low[:, 0] <= x + R) & (scene.high[:, 0] >= x - R)
                     & (scene.low[:, 2] <= z + R) & (scene.high[:, 2] >= z - R))
+            if u.get('prop'):  # the unit is drawn in place of this prop or set into it, so it is not inside it
+                near &= scene.ids != u['prop']
             if not near.any():
                 out.append(dict(r, verdict='unknown', why='no geometry within %.0f m' % R))
                 continue
@@ -152,6 +164,8 @@ def check_world(geo, world, todo, names):
                 found = spots(patch, u['pos'])
                 spot = found[0] if found else None
             v, why = verdict(u, seen, spot)
+            if v == 'floating' and u.get('retail') and u['pos'][1] - seen['floor'] <= RETAIL_UP:
+                v, why = 'fine', '%s, at the height it had in retail' % why
             missing = [b for b in bad if b.near(x, z)]
             if missing and (v in ('floating', 'sunk', 'no surface') or 'the client lowers it' in why):
                 # a piece near the unit could not be read: the floor under it may be the missing one
@@ -316,7 +330,7 @@ def main(argv=None):
     scope.add_argument('--world', type=int, nargs='+', help='the worlds to check')
     scope.add_argument('--all', action='store_true', help='every world we place units in')
     scope.add_argument('--changed-since', metavar='REF',
-                       help='only the units added or moved since git commit REF (a batch: the main it started from)')
+                       help='only the units added, moved or bound to another prop since git commit REF (a batch: the main it started from)')
     ap.add_argument('--controls', default=os.path.join(HERE, 'controls.json'))
     ap.add_argument('--out', default='.', help='directory for report.md and report.json')
     ap.add_argument('--jobs', type=int, default=1, help='worlds checked at once, one process each (default 1)')
@@ -337,9 +351,8 @@ def main(argv=None):
     started = time.monotonic()
     every = placed.collect(placed.working_tree())
     if args.changed_since:
-        before = {placed.key(u) for u in placed.collect(placed.at_commit(args.changed_since))}
-        todo = [u for u in every if placed.key(u) not in before]
-        scope_text = 'units added or moved since %s' % args.changed_since
+        todo = placed.changed(every, placed.collect(placed.at_commit(args.changed_since)))
+        scope_text = 'units added, moved or bound to another prop since %s' % args.changed_since
     elif args.all:
         todo, scope_text = every, 'every unit we place'
     else:
