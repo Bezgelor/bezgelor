@@ -130,6 +130,53 @@ defmodule BezgelorWorld.FactionTest do
       assert Faction.units_hostile?(@player, %{type: :creature, faction: 219, creature_id: 37_224})
     end
 
+    # Exact Change 3.0 (46483, veteran 69204; Friendly To All), the last wave of Space Madness's lab, could be hurt by
+    # nobody and the mission stopped there. The units are read from the documents as their scripts spawn them
+    # (`Scripts.Shiphand`): of the faction the block names, else of their row's.
+    test "whoever a wave of an expedition sends can be fought, by both factions, on normal and on veteran" do
+      sent =
+        for %{"shiphand" => shiphand, "slug" => slug} <- BezgelorData.Instances.all(),
+            {creature, faction} <- expedition_waves(shiphand),
+            id <- if(is_map(creature), do: Map.values(creature), else: [creature]) do
+          {:ok, row} = BezgelorData.Store.get_creature_full(id)
+          {slug, id, faction || row.factionId}
+        end
+
+      assert {"space-madness", 46_483, 219} in sent
+      assert {"space-madness", 69_204, 219} in sent
+      assert length(Enum.uniq(sent)) > 60
+
+      at_peace =
+        for {slug, id, faction} <- Enum.uniq(sent),
+            side <- [@dominion, @exile],
+            not Faction.units_hostile?(%{@player | faction: side}, %{
+              type: :creature,
+              faction: faction,
+              creature_id: id
+            }),
+            do: {slug, id, side}
+
+      assert at_peace == []
+    end
+
+    test "the crew and the friends of an expedition cannot be fought" do
+      # Space Madness's Panicked and Hallucinating Workers (219, like Exact Change 3.0) and Captain Hugo, whom the waves
+      # of Fragment Zero attack (466).
+      friends =
+        for(id <- [46_062, 46_063, 45_903, 45_904], do: {id, 219}) ++
+          [{68_860, 466}, {69_695, 466}]
+
+      for {id, faction} <- friends, side <- [@dominion, @exile] do
+        refute Faction.kill_target?(id), "creature #{id} is a kill target"
+
+        refute Faction.units_hostile?(%{@player | faction: side}, %{
+                 type: :creature,
+                 faction: faction,
+                 creature_id: id
+               })
+      end
+    end
+
     # Reports 84 and 168 (damage also in 73 and 81): captives the player is sent to free took
     # damage and died, and the kill counted. They are Friendly To All units with an activate
     # spell, named by an ActivateEntity (5) objective, whose kill-or-use rule made them kill
@@ -257,5 +304,20 @@ defmodule BezgelorWorld.FactionTest do
       refute Faction.can_attack?(586, 586)
       refute Faction.units_hostile?(%{type: :creature, faction: 586}, %{type: :creature, faction: 586})
     end
+  end
+
+  # `{creature, faction}` of a document's `shiphand` block: the units of its `waves` and of its `holdouts` (`waves`, or the
+  # waves of each of its `variants`); a creature is an id or a normal and a veteran one.
+  defp expedition_waves(shiphand) do
+    packs = for w <- shiphand["waves"] || [], c <- w["creatures"], do: {c, w["faction"]}
+
+    holdouts =
+      for h <- shiphand["holdouts"] || [],
+          waves <- h["variants"] || [h["waves"]],
+          wave <- waves,
+          %{"creature" => c} <- wave,
+          do: {c, h["faction"]}
+
+    packs ++ holdouts
   end
 end
