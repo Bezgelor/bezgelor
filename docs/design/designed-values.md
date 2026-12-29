@@ -21738,9 +21738,17 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   (the client asks the server for the cost; the table gives one per tier), in
   Crafting Vouchers (see "Work orders"). Where: `Tradeskills.Rules.reset_talents/2`.
   Status: derived.
-- **A talent pick's tier is the one holding the picked bonus**; the
-  message's tier number is not trusted. Where:
-  `Tradeskills.Rules.pick_talent/2`. Status: designed.
+- **A talent is picked in the tier the message names**, counted from 0 in the
+  order of `pointsToUnlock`; a tier that does not offer the bonus is refused.
+  Basis: the client sends `nTalentTier - 1` (`PickTradeskillTalent`,
+  `FUN_14059a900`), numbers the tiers in the order of the TradeskillTalentTier
+  table (`FUN_1405bcf90`), the same order, and keeps one pick per tier. Where:
+  `Tradeskills.Rules.pick_talent/3`. Status: reference.
+- **A talent picked in several tiers counts once per pick**: Superconductivity
+  (failure chance -10%) in three tiers gives -30%. Basis: the client's
+  ServerProfessionModifiers handler adds the value of a repeated modifier to
+  the one it holds (`FUN_14079e250`). Where: `Modifiers.bonus_ids/2`. Status:
+  reference.
 - **Tradeskill achievement rewards go to the tradeskill whose TradeskillTier
   (or Tradeskill) row has the achievement's category.** Where:
   `BezgelorData.Tradeskills.achievement_reward/1`. Status: derived.
