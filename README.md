@@ -58,14 +58,14 @@ No zone is rated Complete yet. Known gaps, from the [roadmap](https://bezgelor.c
 * 16 quests on the level 1 to 15 path have been attempted by test characters and none has completed them (Exile 7,
   Dominion 9; runs up to 4 November 2026). Quest audits for levels 16 to 30 still fail some quests, and no class has
   head armor at levels 16 to 22.
-* Not built as of release 1.2.11: community plots, warplots, the second arena, the battleground Daggerstone Pass, rated
+* Not built as of release 1.2.12: community plots, warplots, the second arena, the battleground Daggerstone Pass, rated
   PvP, contracts, Riot in the Void, and Coldblood Citadel. Some housing plugs are still scenery.
 * The effects of AMPs are applied, among them those that change another ability and those that act during a fight; a
   few AMPs still have no effect.
 
-Beyond leveling and instances, release 1.2.11 has housing with working plugs and decor, gathering and crafting, the
-store and daily rewards, groups, guilds, and whispers across the factions, world bosses on a schedule, and Winterfest
-(16 December 2026 through 1 January 2027). The fidelity map rates most of them.
+Beyond leveling and instances, release 1.2.12 has creatures and people that walk about in the open world, housing with
+working plugs and decor, gathering and crafting, the store and daily rewards, groups, guilds, and whispers across the
+factions, world bosses on a schedule, and Winterfest (16 December 2026 through 1 January 2027). The fidelity map rates most of them.
 
 The live pages are rebuilt from the published test reports:
 [roadmap](https://bezgelor.com/community/docs/roadmap),
@@ -106,7 +106,7 @@ You need:
 The steps:
 
 ```bash
-git clone https://github.com/jrimmer/bezgelor.git
+git clone https://github.com/Bezgelor/bezgelor.git
 cd bezgelor
 mise install && eval "$(mise env -s bash)"
 
@@ -240,7 +240,7 @@ thanks the people whose work is in the project.
 * **In the game:** type `/c bug` in chat and answer the questions, or use the Field Kit's report window. The
   [reporting page](https://bezgelor.com/help/reporting-bugs) explains what to include.
 * **On Discord:** the community talks there; the current invite is on the [Community page](https://bezgelor.com/community).
-* **On GitHub:** open an [issue](https://github.com/jrimmer/bezgelor/issues) with what you did, what you expected
+* **On GitHub:** open an [issue](https://github.com/Bezgelor/bezgelor/issues) with what you did, what you expected
   and what happened. Name the character, zone or quest if you can.
 
 ## License and credits

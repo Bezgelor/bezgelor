@@ -338,6 +338,10 @@ defmodule BezgelorWorld.Combat.SpellslingerTierPassivesTest do
         %{c | entity: %{c.entity | health: @health}}
       end)
 
+    # Entering gives the health of the level (not the million of the setup): the creature's swings would kill the
+    # Spellslinger in the longer tests.
+    :ok = Instance.update_entity(ctx.zone, ctx.player, &%{&1 | health: &1.max_health})
+
     flush_sent()
     cast(ctx.zone, ctx.player, base, ctx.creature, n)
     player = ctx.player

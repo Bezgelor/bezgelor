@@ -189,7 +189,7 @@ player achievements are in implemented types.
 | 92 | 3 | guild: guild path levels |
 | 94 | 20 | pvp: personal arena rating |
 | 96 | 120 | pvp: battleground match statistics |
-| 97 | 3 | pvp: duels fought (duels are not on main yet) |
+| 97 | 3 | pvp: duels fought (`duel.finished` does not feed the counter yet) |
 | 98 | 3 | pvp: duels won |
 | 101 | 2 | implemented: taxi (checklist) |
 | 102 | 16 | pvp: team arena rating |
@@ -199,11 +199,11 @@ player achievements are in implemented types.
 | 106 | 2 | guild: joined a guild or circle |
 | 107 | 1 | implemented: group_joined (count) |
 | 108 | 1 | social: added a friend (friends are not on main yet) |
-| 109 | 1 | housing: set a neighbour |
-| 111 | 4 | housing: placed plugs |
-| 112 | 4 | housing: visitors |
-| 113 | 4 | housing: decor purchases |
-| 114 | 2 | housing: house types |
+| 109 | 1 | implemented (2026-12-26): housing_neighbour (count) |
+| 111 | 4 | implemented (2026-12-26): housing_plugs (reach; the different plugs placed; 4802 is withdrawn) |
+| 112 | 4 | implemented (2026-12-26): housing_visitors (reach) |
+| 113 | 4 | implemented (2026-12-26): housing_decor_bought (count) |
+| 114 | 2 | implemented (2026-12-26): house_type (count; objectId = HousingPlotType) |
 | 116 | 86 | instances: realm firsts (dungeon and raid kills) |
 | 118 | 1 | misc: two-step verification |
 | 121 | 24 | challenges: bronze or better per zone |
@@ -212,7 +212,7 @@ player achievements are in implemented types.
 | 131 | 2 | contracts: contracts by kind |
 | 133 | 7 | contracts: contracts |
 | 137 | 20 | implemented: currency (count) |
-| 140 | 1 | items: premium fabkits owned |
+| 140 | 1 | implemented (2026-12-26): plug_kit (checklist of HousingPlugItem ids) |
 | 141 | 10 | items: costume sets owned |
 | 143 | 22 | instances: boss kills in later content |
 | 152 | 3 | misc: primal essences collected |

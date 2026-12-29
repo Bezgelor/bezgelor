@@ -7,7 +7,7 @@ had to meet, and how to help. The figures are rebuilt from the published test re
 gives the date of its runs.
 
 **Since 1.0.** The test characters have also played levels 16 to 30 in runs of five levels each (1 to 5 November 2026),
-for every class on both factions. As of release 1.2.11 (27 December 2026), no newer round has been published, and players have finished Protogames Academy,
+for every class on both factions. As of release 1.2.12 (29 December 2026), no newer round has been published, and players have finished Protogames Academy,
 Stormtalon's Lair, the Ruins of Kel Voreth, They Came from Fragment Zero!, and Infestation on the live server. What each
 later release repaired is in the [release notes](../players/release-notes.md).
 
@@ -172,7 +172,7 @@ are wanted. **Untested** means the platform has not yet been run.
 
 1. **Play, and report what you find.** In the game, use the Field Kit's Report a problem, or type `/c bug` in chat and
    follow the questions ([how reporting works](/help/reporting-bugs)). You can also open a
-   [GitHub issue](https://github.com/jrimmer/bezgelor/issues).
+   [GitHub issue](https://github.com/Bezgelor/bezgelor/issues).
 2. **Test a platform.** If you have a Steam Deck, a Mac, or a Linux system other than Arch, follow its guide in the
    table above and report the result, including the steps that did not work.
 3. **Check a fix.** When a problem you reported is fixed on the server you play on, the game asks you to try it again.
