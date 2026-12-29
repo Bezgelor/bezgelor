@@ -164,7 +164,17 @@ STAYS = frozenset({
     (22, 1005.4, -4010.2),                                                  # its only ways lead more than 4 m down from its rock
     (22, -5949.3, -1486.7), (22, -5922.3, -1499.4), (22, -5918.8, -1629.0), (22, -5925.5, -1520.8), (22, -5799.9, -1636.1),
     (22, -5331.8, -1127.0),                                                 # stir a pot
-    (51, 2336.4, -2836.2), (51, 2607.1, -2787.8), (51, 2343.1, -3111.6), (51, 2372.2, -3279.6), (51, 2551.3, -3016.1)})     # at a forge, a blade
+    (51, 2336.4, -2836.2), (51, 2607.1, -2787.8), (51, 2343.1, -3111.6), (51, 2372.2, -3279.6), (51, 2551.3, -3016.1),     # at a forge, a blade
+    # The Kinetic Enhancement Lab's middle room: a recording of the live game (https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=538, 8:58 to
+    # 13:26) shows on its minimap who keeps the place. The Augmented of the four corners do:
+    (1658, -28745.0, -29640.0), (1658, -28734.0, -29602.0), (1658, -28691.0, -29650.0), (1658, -28692.0, -29601.0),
+    # and so do the robot beside each of them, the Watchers and the Enhancer in the south, and six of the eight Guardians, by the walls.
+    # (The other two walk: (-28747, -29576) in the south-west, (-28675, -29590) in the east.)
+    (1658, -28742.0, -29646.0), (1658, -28736.0, -29600.0), (1658, -28695.0, -29653.0), (1658, -28696.0, -29602.0),
+    (1658, -28775.0, -29568.0), (1658, -28773.0, -29571.0), (1658, -28772.0, -29569.0), (1658, -28719.0, -29570.0), (1658, -28714.0, -29565.0),
+    (1658, -28714.0, -29559.0), (1658, -28674.0, -29558.0), (1658, -28672.0, -29564.0), (1658, -28671.0, -29555.0),
+    (1658, -28786.0, -29596.0), (1658, -28786.0, -29631.0), (1658, -28774.0, -29676.0), (1658, -28667.0, -29668.0), (1658, -28653.0, -29630.0),
+    (1658, -28650.0, -29591.0)})
 # The capital cities, Illium and Thayd: world, the middle (x, z) and how far they reach. All of the plain people in them who may walk do (`citizens`).
 CITIES = ((22, -3185.0, -948.0, 640.0), (51, 4080.0, -2010.0, 560.0))
 # A number of four to six digits in a script (4000 or 40_000), but no part of a decimal, as in a coordinate; or a range of two such numbers.

@@ -5358,6 +5358,30 @@ Within each area the most gameplay-relevant entries come first.
   30 m. Its cog and its prompt go as the cast ends. It goes for everybody; the quest's twelve bots come back after the respawn time of their rank
   (ours: no recording waits for one). Where: `Scripts.BotsCantSwim`. Status: reference (line, times, speed),
   derived (the 30 m), designed (that it goes for everybody, the return).
+- **The bays and support constructs of Star-Comm Basin** ("Station Optimization" 9396, the Scientist's daily). No Eldan
+  Maintenance Construct Bay (58829) stood anywhere, and an Eldan Support Construct (58865) stood on eight of their places for
+  good. The bays stand on 19 of the archive's 20 places; the last, (0, 0), is the top of a tower.
+  - The scan: the client offers a Scientist on the quest the scan of a bay (PathScientistCreatureInfo 771), and nobody its use.
+    In a recording of the live game (https://www.youtube.com/watch?v=27IZASXYfq4&t=5150, ten scans) the scanbot flies to the
+    bay, and its beam and the bar of the bay's Spell4 70263 begin together. So the scan of a unit whose scan info asks for a
+    taken quest with a SucceedCSI step on it opens that unit's bar (the client data has this one), and the beam lasts the
+    scanbot's scan time from then on. Where: `Quest.ScanSteps.bar/1`, `Zone.PathHooks`. Status: reference (the bay), derived
+    (the rule).
+  - A missed bar counts the bay as a hit does. Basis: the client's Spell4 70012 "Q9396 - Hacking Specialist CSI Fail" advances
+    the step by one and has the hit's four visuals and its DespawnUnit. No recording shows a miss. Status: derived; that the
+    construct comes then too is designed.
+  - A bay that waits is red, its model's State1. Status: reference.
+  - The bay goes 9.5 s after the scan (the DespawnUnit of its spell), and a new one is there **0.3 s** later
+    (`creature_respawns.json`), red and with the scan icon: in the recording (&t=5361) the new one fades in as the old one is
+    gone, within 0.2 to 0.6 s. As with every unit that comes back, the new one counts again for the same player. Status:
+    reference (the time), derived (that it counts again).
+  - The construct: in the recording it appears about 3 s after the bar has closed, says a line in a bubble, stands there for
+    5.2 s and shoots straight up. Ours comes 2.0 s after the scan has counted (the client shows it 1 s later, when its
+    teleport is through), starts up 6.2 s after that and climbs for 1 s at the runAir of its Creature2ModelInfo, 30 m a
+    second. Where: `Scripts.StationOptimization`; places: `PLURAL_NAMES`, `EMPTY_PLACES` and `WRONG_ROWS` of
+    `tools/spawn_importer/jabbithole_spawns.py`. Status: reference (times, bubble, two of the three lines), derived (places,
+    the climb's speed, the third line, which the client has beside the two), designed (the 1 s of the climb, that everybody
+    near sees the construct, that each line is as likely).
 
 ## Death, corpses, respawn
 
@@ -11989,6 +12013,13 @@ first; everything after them is ours and gives way to any recording of the event
   a Garr of 2, four of 1 and a last one with one bone still missing; [the second](https://www.youtube.com/watch?v=fZus69NxEDw&t=18), of the beta, three piles of 3,
   1 and 2 and three pairs of Bonecallers of 4, 4 and 3. **Our choice** (guess): every number of a range is as likely.
   Where: `collected` and `amount` in `designed_virtual_kill_drops.json`, `BezgelorWorld.Quest.KillDrops`.
+- **The crates of "Guarding the Front"** (7463, objective 13496, and 7467, objective 13504; 2026-12-28). A crate of Stolen
+  Munitions (36211) counts two to four munitions as its bar ends. Basis (reference):
+  [a recording](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=204) of both sides, whose tracker counts to 20 in steps of 5 %.
+  The Exile takes seven crates: 2, 4, 2, 2, 4, 4 and a last one with two still missing; the Dominion player
+  [eight](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=1212): 2, 2, 2, 2, 4, 3, 4 and a last one with one still missing.
+  **Our choice** (guess): every number of the range is as likely, 3 on average where the thirteen readings have 2.8.
+  Where: `collected` in `designed_virtual_kill_drops.json`, `BezgelorWorld.Quest.KillDrops`.
 - **A collected object's virtual item flies to the player** (2026-12-26, GitHub #2964): a gold orb, as the pile goes and
   just after the tracker has moved. Basis: both recordings above for this quest (reference); for the other steps derived
   from the client, which flies the orb only from a CollectableUnit (Creature2 CreationTypeEnum 8;
@@ -12629,9 +12660,11 @@ In Megatech Station (2997) the same goes for the stairs before the World Destroy
 ground below them, 24 m round -22782 -28485: a recording ([Kaos Sverige,
 2015](https://www.youtube.com/watch?v=vJ6zW65HGVA&t=251), 4:11, 4:20 and 4:29 to 4:41) shows it empty before the panel of
 "Electrical Disturbance" (7488) is used, and the archive's spawns there are the attackers of its wave defence and what
-players had set up (campfires, a lantern, a supply drop); the electrified puddle stays. On the quest's two overlooks, 8 m
-round their mounds, nothing else stands either (2:58 and 3:26). All derived; the radii are by eye. The Surge Beacons
-(36379) stand nowhere until they are placed (#3592).
+players had set up (campfires, a lantern, a supply drop); the electrified puddle stays, and so does a crate of the Stolen
+Munitions of "Guarding the Front" at the foot of the stairs, which the same recording shows (4:32), as does
+[another](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=296) before the panel is used (4:56) and after the defence (5:55).
+On the quest's two overlooks, 8 m round their mounds, nothing else stands either (2:58 and 3:26). All derived; the radii
+are by eye. The Surge Beacons (36379) stand nowhere until they are placed (#3592).
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s
@@ -13493,6 +13526,103 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   their facing (of 285 captured mines of the same model a third face exactly half round and the rest every way). Status:
   reference (the places), derived (that they stood at once, the heights), guess (the facing of a unit without a prop,
   and the level where several floors lie over one another).
+- **19 Shards of Aggregor stand in Aggregor's Gulch** (Crimson Badlands, Creature2 36138; 2026-12-28, GitHub #3892).
+  "Boulders to Pebbles" (7572 Exile, 7573 Dominion) wants 22 Dusty Chips from them, and none stood anywhere: the client
+  writes the name with its plural ("Shard of Aggregor{p:Shards of Aggregor}"), the archive's extract compared whole names,
+  and the import left the unit out. Step 10 of `tools/spawn_importer/jabbithole_spawns.py` (`PLURAL_NAMES`) places it.
+  Basis: 111 retail sightings ([Datacube creatures/3042](https://datacube.nexus/#/creatures/3042), whole metres), of which
+  the import's own rule keeps one for every 25 m; 16 of the 19 lie in the quest's three markers. Recordings of the live game
+  show the Shards along the gulch, several in one view
+  ([2015](https://www.youtube.com/watch?v=vJ6zW65HGVA&t=786), 13:06 to 16:08;
+  [2014](https://www.youtube.com/watch?v=rqEOnaL9mio&t=305), 5:05 to 6:15). Height is the client's terrain, because Datacube
+  gives none; of 137 units already in the gulch 129 stand within 1 m of it. The chips a Shard leaves need no row of their own:
+  in the 2015 recording the step moves in thirtieths and 14 Shards gave 28 chips, 2.0 each, where the general draw's mean for
+  a count of 30 is 1.95. The last client's count is 22, which makes it 1.43 a Shard, about 16 Shards for the step. They come
+  back by the general rule for their rank, 45 to 75 s ("Respawn by rank"). Eleven of the 19 walk about, as the rules for idle
+  creatures (`tools/idle_wander`) pick them; the recordings show idle Shards for 4 to 8 s at a time, too short to tell who
+  walked. Status: reference (the places), derived (how many stand at once, the heights), guess (the facing, 0, as for every
+  sighted unit without a prop).
+- **60 Stolen Munitions stand in the two Dreg camps of the Crimson Badlands** (Creature2 36211; 2026-12-28). "Guarding the
+  Front" (7463 Exile, 7467 Dominion) wants 20 from them, and none stood anywhere, for the reason the Shards of Aggregor did
+  not: the client's name is "Stolen Munitions{p:Stolen Munitions}". Step 10 of `tools/spawn_importer/jabbithole_spawns.py`
+  places them, 29 in Megatech Station and 31 at the Megatech Shield Generator. Basis: 63 retail sightings
+  ([Datacube creatures/7569](https://datacube.nexus/#/creatures/7569), whole metres), 16 m and more apart. A crate stands
+  still, so each sighting is a place, as for the 374 above, and not one for every 35 m.
+  [A recording](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=1212) shows the player's coordinates: the eight crates a
+  Dominion player takes within 80 s are eight of these places, five of them nearer than 35 m to another. Height is the
+  client's floor, because Datacube gives none. The recording settles it where a floor lies over the ground: one crate on
+  the eastern landing pad (3:30), one on the walkway by Control Panel Beta (4:21), one by the Radar Dish Control Panel
+  (22:14), and one on the ground under the tower of Panel Beta (4:32). The western landing pad is taken as the eastern one:
+  its ground lies inside a rock. Three sightings are left out, (-22803, -28502), (-22704, -28487) and (-22620, -28407): a
+  platform or walkway lies 6 to 19 m over the ground there and nothing tells which of the two it was. A crate is used up for
+  the player who took it and is back after a minute, as every object whose spawn names no respawn time; the recording shows
+  it go and does not show it return. Status: reference (the places), derived (that they stood at once, the heights), guess
+  (the facing, 0, and the return). What a crate counts: "The crates of "Guarding the Front"", above.
+- **20 Augmented stand in the Kinetic Enhancement Lab, one or two at a place** (Northern Wastes; 2026-12-28, GitHub #3940).
+  The client names four kinds for "Timely Observations" (7090 Dominion, 7091 Exile; TargetGroup 4075): Human 34081, Granok
+  34082, Aurin 34083 and Mordesh 34084. The import gave each kind its own places, and each once for every one of the lab's
+  three zone names: 82 units, 58 of them with two to eight others within 5 m. The Aurin stood nowhere, for the reason the
+  Shards of Aggregor did not: the client's name is "Augmented Aurin{p:Augmented Aurin}" (step 10 of
+  `tools/spawn_importer/jabbithole_spawns.py`). Step 11 (`SHARED_PLACES`) leaves 20: 11 in the west room, 4 in the middle
+  one and 5 in the east one; 7 Human, 5 Mordesh, 4 Granok and 4 Aurin. Basis: the archive saw all four kinds on the same
+  places of the west room, and Human and Mordesh on those of the middle one, so the kinds share them. Its 691 places of
+  any kind (Datacube creatures [20491](https://datacube.nexus/#/creatures/20491),
+  [20486](https://datacube.nexus/#/creatures/20486), [20498](https://datacube.nexus/#/creatures/20498),
+  [20461](https://datacube.nexus/#/creatures/20461) and their twins under the other two zone names) give 16 places by the
+  import's own rule, one for every 25 m: seven, four and five. [A recording](https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=751)
+  bears this out for the west room: its unit markers name nine Augmented there (12:31 to 12:34), by their directions two on
+  each of three places and one on each of three more, and the red dots of its minimap at 12:51 lie within 8 m of all seven
+  places. The three with two are among the four with more than 100 sightings, so those four have two and every other place
+  has one. Which kind stands where follows the kinds' shares of the room's sightings. On the live servers it was most
+  likely drawn anew each time; here a place keeps its kind. The four of the middle room's corners stand, because the same
+  recording's minimap shows them keep their place (8:58 to 13:26; `STAYS` in `tools/idle_wander/choose.py`); in the west and
+  the east room, where it does not show who stands and who walks, some walk about by the rules for idle creatures
+  (`tools/idle_wander`). Status: reference (the places, who stands in the middle room), derived (how many stand on
+  one), guess (which kind has which place, who walks in the other rooms, and the facing, 0, as for every sighted unit without
+  a prop).
+- **42 robots and one Augmentor KEL stand in the Kinetic Enhancement Lab** (Northern Wastes; 2026-12-28, "Eldan
+  Eradication", 7077 and 7078, and "Extra Investigations", 7100 and 7101): 17 KE-42 Guardian (33986), 15 KE-19 Watcher
+  (50043) and 10 KE-73 Enhancer (33987), where the import had 35, 20 and 13, for the reason of the entry above: each of
+  them once for every zone name of the lab (`SHARED_PLACES`, step 11 of `tools/spawn_importer/jabbithole_spawns.py`).
+  Basis for the middle room: [a recording](https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=538) goes round it (8:58 to
+  13:26). Its name plates carry the distance, its markers name the robots until 11:54, and the red dots of its minimap,
+  laid over each other from 540 frames, show who stands and who walks. A Guardian stands by itself: six by the walls and
+  two that walk, on eight of the nine places the import's own rule gives for the sightings of all zone names together
+  (the ninth, a single sighting, is a corner; Datacube creatures [20516](https://datacube.nexus/#/creatures/20516),
+  [26146](https://datacube.nexus/#/creatures/26146) and [27411](https://datacube.nexus/#/creatures/27411)). Watchers
+  come in threes (9:36, 10:10), or two about an Enhancer (9:36, 11:37). In each of the four corners one robot stands by
+  the Augmented, eight times of eight: a Watcher six times and an Enhancer twice, in two corners once the one and once
+  the other. Here those two have the Enhancer and the other two a Watcher. The outer rooms are not in the recording: the
+  Guardians there follow the rule alone (nine places, five of them with a single sighting), and the Watchers and
+  Enhancers are as many as before. Watchers that stood a metre apart are on sightings 3 m or more from each other, and
+  what stood half a metre in the floor stands on it. Augmentor KEL is one unit, in the room its quest's marker points at
+  (QuestDirection 183, WorldLocation2 26569); it stood there four times and twice on the surface (rule e, `ONE_PLACE`).
+  Who the recording shows standing stands: the six Guardians by the walls, the robot of each corner, and the Watchers and
+  the Enhancer in the south (`STAYS` in `tools/idle_wander/choose.py`). The Guardian by the east wall is the least sure of
+  them: it kept its place from 11:01 to 11:16, while the other one there walked, and was not there from 9:00 to 9:24.
+  Of the two that walk in the recording the one in the south-west does here too; the one in the east stands, because the rules
+  for idle creatures (`tools/idle_wander`) let only a part of its kind walk. In the outer rooms, which the recording does not
+  show, those rules say who walks.
+  Status: reference (the middle room's places, how many stand on one and who stands, KEL), derived (the outer rooms, the
+  heights), guess (which of the two kinds has which corner, who walks in the outer rooms, and the facing, 0).
+- **The Risen and the Released of the Ghostpyre Plains** (Northern Wastes, "Moodie Mash", 7083 Dominion and 7084 Exile;
+  2026-12-29). The quest counts the Risen Granok (33978) and the Risen Aurin (33988). The Aurin stood nowhere, for the
+  reason the Shards of Aggregor did not: the client's name is "Risen Aurin{p:Risen Aurin}". They have 14 places now (step
+  10 of `tools/spawn_importer/jabbithole_spawns.py`), as many as the Granok. Basis: 140 retail sightings
+  ([Datacube creatures/20509](https://datacube.nexus/#/creatures/20509), whole metres), of which the import's own rule
+  keeps one for every 25 m; height is the client's floor. Both kinds stand while they wait: the two recordings named below show
+  four pairs of a Granok and an Aurin before they notice the player, each on one spot beside a campfire, a stump, crystals or
+  a trunk for the 1.3 to 5.5 s it is seen (2014: 19:42, 21:05, 21:34; 2015: 16:27), and `tools/idle_wander` gives no walk to
+  who a script names. Fifteen Released Granok (34133) stood about the plains for good and are gone (`WRONG_ROWS`): a Released
+  Granok or Aurin (34134) is the ghost a Risen leaves as it dies. Two recordings of
+  the live game ([2014](https://www.youtube.com/watch?v=fDv2jhiOCh0&t=1201), 19:50 to 21:50;
+  [2015](https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=962), 15:57 to 18:20) show 18, one for each Risen that dies on the
+  screen: 10 Granok and 8 Aurin. The ghost stands over the body 0.3 to 0.65 s after the last hit, says a line in the chat
+  and over its head, and is gone 5.9 to 6.1 s after that hit. The Granok said LocalizedText 305566 seven times and 305567
+  three times, the Aurin 305578 five times and 305577 three times. Ours comes **0.5 s** after the death, stays **5.5 s** and
+  says one of its two lines, each as likely. Where: `Scripts.ReleasedExiles`. Status: reference (the places, the times
+  within the recorded span, the lines), derived (how many Risen Aurin stand at once, the heights), designed (that each line
+  is as likely), guess (the facing of a Risen, 0, as for every sighted unit without a prop).
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver

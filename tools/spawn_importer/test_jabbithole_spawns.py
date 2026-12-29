@@ -217,6 +217,105 @@ class ClearPlaces(unittest.TestCase):
         self.assertEqual(js.clear_places(zone, self.PLACES), 0)
 
 
+class PluralNames(unittest.TestCase):
+    """A unit whose client name carries its plural has no row in the extract (step 10, #3892)."""
+    PLURAL = {(9, 600): ((40, 41), [(10.0, -1.0, 10.0), (50.0, -2.0, 10.0)])}
+    CRATES = {(9, 602): ((43,), [(10.0, -1.0, 10.0), (26.0, -2.0, 10.0)])}
+    TABLES = {"creatures": {600: {"factionId": 310}, 602: {"CreationTypeEnum": 8, "factionId": 219}},
+              "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
+
+    def zone(self, world=9):
+        return {"world_id": world, "object_spawns": [], "creature_spawns": [
+            {"id": 4, "creature_id": 600, "position": [10.0, -1.5, 11.0]},
+            {"id": 7, "creature_id": 601, "position": [50.0, -2.0, 10.0]}]}
+
+    def test_each_place_without_the_unit_gets_one(self):
+        zone = self.zone()
+        self.assertEqual(js.add_plural_names(zone, self.TABLES, self.PLURAL), [(600, 1)])
+        [new] = zone["creature_spawns"][2:]
+        self.assertEqual(new, {
+            "id": 8, "entity_type": 0, "creature_id": 600, "quest_checklist_idx": 0, "position": [50.0, -2.0, 10.0],
+            "rotation": [0.0, 0.0, 0.0], "area_id": 0, "display_info": 6, "outfit_info": 0, "faction1": 310,
+            "faction2": 310, "respawn_time_ms": js.RESPAWN_MS, "patrol_path_id": None})
+
+    def test_an_object_goes_to_the_objects(self):
+        # As the Stolen Munitions of 7463: the client's table says CreationTypeEnum 8, a collectable.
+        zone = self.zone()
+        self.assertEqual(js.add_plural_names(zone, self.TABLES, self.CRATES), [(602, 2)])
+        self.assertEqual(len(zone["creature_spawns"]), 2)
+        self.assertEqual(zone["object_spawns"], [
+            {"creature_id": 602, "position": [x, y, 10.0], "rotation": [0.0, 0.0, 0.0], "display_info": 6,
+             "entity_type": 8} for x, y in ((10.0, -1.0), (26.0, -2.0))])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone()
+        for plural in (self.PLURAL, self.CRATES):
+            js.add_plural_names(zone, self.TABLES, plural)
+            self.assertEqual(js.add_plural_names(zone, self.TABLES, plural), [])
+
+    def test_another_world_is_left_alone(self):
+        self.assertEqual(js.add_plural_names(self.zone(world=8), self.TABLES, self.PLURAL), [])
+
+    def test_its_archive_rows_are_no_longer_left_out_in_that_world(self):
+        rows = [{"jh_id": 40, "world_id": 9}, {"jh_id": 41, "world_id": 9}, {"jh_id": 42, "world_id": 9},
+                {"jh_id": 40, "world_id": 8}, {"jh_id": 40}]
+        self.assertEqual(js.still_left_out(rows, self.PLURAL), rows[2:])
+
+    def test_the_places_keep_the_spacing_of_their_kind(self):
+        # Creatures step 2's; objects that stand still may be nearer (step 6), but two sightings of one are one.
+        objects = {(2997, 36211): 2.5}
+        for key, (_archive, spots) in js.PLURAL_NAMES.items():
+            for i, p in enumerate(spots):
+                for q in spots[:i]:
+                    self.assertGreater(js.d2(p, q), objects.get(key, js.SPACING) ** 2, (key, p, q))
+
+    def test_the_committed_file_has_every_place_and_leaves_none_of_them_out(self):
+        doc = js.json.loads(js.OUT.read_text())
+        self.assertEqual(js.still_left_out(doc["skipped"]), doc["skipped"])
+        zones = {z["world_id"]: z["creature_spawns"] + z["object_spawns"] for z in doc["zone_spawns"]}
+        for (world, unit), (_archive, spots) in js.PLURAL_NAMES.items():
+            have = sorted(tuple(s["position"]) for s in zones[world] if s["creature_id"] == unit)
+            self.assertEqual(have, sorted(spots), (world, unit))
+
+
+class SharedPlaces(unittest.TestCase):
+    """Units that stood at the same places one at a time, each imported for itself (step 11)."""
+    SHARED = {(9, (5, 6)): [(5, 0.0, 0.0), (6, 40.0, 0.0)]}
+
+    def zone(self, world=9):
+        return {"world_id": world, "creature_spawns": [
+            {"creature_id": c, "position": [x, 3.0, 0.0]}
+            for c, x in ((5, 0.0), (5, 2.0), (6, 0.0), (6, 40.0), (5, 40.0), (7, 0.0))]}
+
+    def test_only_the_unit_named_for_a_place_stays(self):
+        zone = self.zone()
+        self.assertEqual(js.share_places(zone, self.SHARED), [((5, 6), 3, 0)])
+        self.assertEqual([(s["creature_id"], s["position"][0]) for s in zone["creature_spawns"]],
+                         [(5, 0.0), (6, 40.0), (7, 0.0)])
+        self.assertEqual(js.share_places(zone, self.SHARED), [])
+
+    def test_another_world_is_left_alone(self):
+        self.assertEqual(js.share_places(self.zone(world=8), self.SHARED), [])
+
+    def test_a_unit_beside_its_spot_is_put_on_it(self):
+        zone, shared = self.zone(), {(9, (5, 6)): [(5, 0.0, 0.0), (5, 3.0, 1.0, 2.5), (6, 40.0, 0.0)]}
+        self.assertEqual(js.share_places(zone, shared), [((5, 6), 2, 1)])
+        self.assertEqual([(s["creature_id"], s["position"]) for s in zone["creature_spawns"]],
+                         [(5, [0.0, 3.0, 0.0]), (5, [3.0, 2.5, 1.0]), (6, [40.0, 3.0, 0.0]), (7, [0.0, 3.0, 0.0])])
+        self.assertEqual(js.share_places(zone, shared), [])
+
+    def test_a_spot_without_a_unit_near_it_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "5 .*100"):
+            js.share_places(self.zone(), {(9, (5, 6)): [(5, 100.0, 0.0)]})
+
+    def test_the_committed_file_has_every_place_and_no_other(self):
+        zones = {z["world_id"]: z["creature_spawns"] for z in js.json.loads(js.OUT.read_text())["zone_spawns"]}
+        for (world, units), stay in js.SHARED_PLACES.items():
+            have = sorted((s["creature_id"], s["position"][0], s["position"][2])
+                          for s in zones[world] if s["creature_id"] in units)
+            self.assertEqual(have, sorted(spot[:3] for spot in stay), (world, units))
+
+
 class Share(unittest.TestCase):
     """Two units of one name: the first has every sighting (step 5)."""
 
