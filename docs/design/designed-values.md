@@ -549,7 +549,8 @@ Within each area the most gameplay-relevant entries come first.
     (`SupportEffects.self_move`), and the client alone knows where the blink stopped. The client blinks half a round trip
     after the press goes off and its report takes the other half, so only a report within the 140 ms cuts the path: from a
     round trip of about 140 ms on, a foe behind the wall is stunned. A wall within 5.5 m does not cut it either. A run
-    of more than 5.5 m in one single report (a client that hung, not a slow link) is taken for a blink. The time
+    of more than 5.5 m in one single report (a client that hung, not a slow link), or a
+    jump pad or knockback along the path, is taken for a blink. The time
     since the last report does not tell the two apart: a player who stood still has not reported for long either.
   - *Basis:* recorded fights (public WildStar combat logs, 2014 to 2017): 647 stuns by Gate in 538 presses, one stun
     uploaded twice counted once. Of the 470 with a speed for the caster, 237 (203 presses) landed on the run (3 m/s or

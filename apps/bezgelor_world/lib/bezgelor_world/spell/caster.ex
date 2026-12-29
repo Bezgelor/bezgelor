@@ -10929,7 +10929,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # the dash, so a blink that stopped at a wall stuns nothing past the wall. The path stays whole for a caster whose
   # client has not reported a blink since (a run is none: cut to a step of it, Gate stunned nobody when it was
   # pressed on the move, GitHub #1230), and for one who landed beside it: turned just before the blink, the client
-  # went another way, which says nothing about a wall on this one.
+  # went another way, which says nothing about a wall on this one. So does one who is hardly ahead of the press: the
+  # server moved the player meanwhile (a pull), and the next report is a long step back.
   defp pre_move_telegraphs(spell4, unit, %{position: origin, yaw: origin_yaw, at: pressed}, ground, blinked) do
     placed =
       unit
@@ -10937,7 +10938,7 @@ defmodule BezgelorWorld.Spell.Caster do
       |> then(&telegraphs(spell4, &1, ground))
 
     with {at, landing} when at >= pressed <- blinked,
-         {ahead, beside} when ahead > 0 and abs(beside) <= @beside_path <- along(origin, origin_yaw, landing) do
+         {ahead, beside} when ahead > @walked_at_most and abs(beside) <= @beside_path <- along(origin, origin_yaw, landing) do
       Enum.map(placed, &clamp_to_traveled(&1, ahead))
     else
       _ -> placed
