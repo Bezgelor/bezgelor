@@ -9617,10 +9617,10 @@ defmodule BezgelorWorld.Spell.Caster do
     # The hit's spell, for the procs that name the spells setting them off (Spell.Procs).
     source = %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
 
-    # Gamma Rays' three beams have different spell and cast IDs but share one activation.
+    # One activation for Gamma Rays' three beams or all the foes of a Psychic Frenzy blade.
     source =
       case {caster_unit, opts[:cast_root]} do
-        {%{class: 4}, root} when is_integer(root) -> Map.put(source, :cast_root, root)
+        {%{class: class}, root} when class in [3, 4] and is_integer(root) -> Map.put(source, :cast_root, root)
         _ -> source
       end
 
@@ -9891,7 +9891,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     damage_source =
       if dealt == 0 and not periodic? and is_map_key(source, :cast_root) and
-           match?(%{type: :player}, victim) and match?(%{type: :player}, caster_unit) and
+           match?(%{type: :player}, victim) and match?(%{type: :player, class: 4}, caster_unit) and
            absorbed + multi_absorbed + shielded > 0,
          do: Map.put(source, :defense_only?, true),
          else: source

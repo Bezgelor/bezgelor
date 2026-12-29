@@ -6220,6 +6220,11 @@ table or NF data has drop rates) and **to tune**.
     unread, since many carry values no tooltip states.
     Where: `spell/damage_calculator.ex`. Status: derived (amounts), designed (the tooltip-backed list).
 
+- **Psychic Frenzy grants one Psi Point per blade that hits** (2026-12-29). Texts 293671 and 488750–488757
+  say each blade generates a point and swings once per cast. All use the same cap token (36009.lasdata08);
+  its number is absent from the extracted tables. Row 74544 has no time window. Count the first qualifying
+  hit per activation on its owner's proc, as for Gamma Rays. Tier 8 Psi Charge remains separate. Where:
+  `Spell.Caster`, `Spell.Procs`. Status: derived from the wording; the cap is inferred.
 - **Psi Charge's point comes when the third stack lands** (2026-12-08). The proc of the tier 8 Telekinetic Strike and
   Psychic Frenzy (51963) names proc trigger 27, whose meaning no source gives. Its condition (22150) is three stacks of
   Psi Charge (51964) and its tooltip (text 507478) says "at 3 stacks gain an additional Psi Point", so it is fired when
