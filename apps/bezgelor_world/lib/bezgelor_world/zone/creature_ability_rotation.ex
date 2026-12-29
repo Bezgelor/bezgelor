@@ -70,6 +70,13 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   # Spell4Effects targetFlags: the primary target (0x2) and the units in a telegraph (0x4).
   @hits_others 0x6
+  # Abilities held back by name, per Creature2.
+  @held_by_name %{
+    # The Yeti Snowstalker of the Landing Site: Freeze Breath, of the staged fights the recordings show it in ("[Flavor]").
+    # Its cast bar runs 3 s, and it has no telegraph and hurts no player. Its Ice Breath (55635) is the breath of a fight.
+    51_126 => [47_146]
+  }
+
   # NpcExecutionDelay: a wait, not a hit.
   @effect_npc_execution_delay 0x23
 
@@ -104,8 +111,8 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   @doc """
   The abilities a Creature2 casts, from its listed spells
   (`BezgelorData.CreatureAbilities`), without the spells in `swings` (its
-  auto-attacks), those `usable?/1` refuses and those held back because they give
-  no warning (`unwarned?/1`). [] when it has none.
+  auto-attacks), those `usable?/1` refuses and those held back (`held_back/2`). [] when it
+  has none.
   """
   @spec for_creature(term(), [pos_integer()]) :: [ability()]
   def for_creature(creature_id, swings) do
@@ -117,15 +124,19 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   end
 
   @doc """
-  The Spell4 ids of a Creature2's list held back: for want of a warning (`unwarned?/1`), or
-  because their tether's anchor is a unit the server does not place (`anchor_missing?/1`).
+  The Spell4 ids of a Creature2's list held back: for want of a warning (`unwarned?/1`),
+  because their tether's anchor is a unit the server does not place (`anchor_missing?/1`), or by
+  name (`@held_by_name`).
   """
   @spec held_back(term(), [pos_integer()]) :: [pos_integer()]
   def held_back(creature_id, swings),
     do: for(spell <- listed(creature_id, swings), held?(creature_id, spell), do: spell.id)
 
   defp held?(creature_id, spell),
-    do: (unwarned?(spell) and spell.id not in CreatureAbilities.unwarned(creature_id)) or anchor_missing?(spell)
+    do:
+      (unwarned?(spell) and spell.id not in CreatureAbilities.unwarned(creature_id)) or
+        anchor_missing?(spell) or
+        spell.id in Map.get(@held_by_name, creature_id, [])
 
   @doc """
   Does `spell4` put a Tether (CCStateSet, CCState 20) whose anchor is a unit of its own that the
