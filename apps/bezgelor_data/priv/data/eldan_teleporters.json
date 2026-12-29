@@ -993,6 +993,108 @@
    "to_marker": 19426
   },
   {
+   "basis": "QuestDirection 53, 58, 509, 510, 2027, 2028 lists a door (WorldLocation2 21036, zone 1424 Ravenous Ravine) after the entries of Derelict Silo E23; WorldZone 1430 exits at WorldLocation2 21001 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 1195363 outside, prop 1190383 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     4455.539,
+     -596.169,
+     -7207.727
+    ],
+    "rotation": [
+     0.6301,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 1424
+   },
+   "from_marker": 21036,
+   "id": "wl21036-wl21001:in",
+   "name": "Derelict Silo E23: in",
+   "provenance": "derived",
+   "quests": [
+    6152,
+    6156,
+    6157,
+    6456,
+    6460,
+    6461
+   ],
+   "reverse": "wl21036-wl21001:out",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     5579.933,
+     -455.392,
+     -12065.568
+    ],
+    "position": [
+     5579.933,
+     -455.392,
+     -12065.568
+    ],
+    "rotation": [
+     -3.1386,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 1430
+   },
+   "to_marker": 21001
+  },
+  {
+   "basis": "QuestDirection 53, 58, 509, 510, 2027, 2028 lists a door (WorldLocation2 21036, zone 1424 Ravenous Ravine) after the entries of Derelict Silo E23; WorldZone 1430 exits at WorldLocation2 21001 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 1195363 outside, prop 1190383 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     5579.933,
+     -455.392,
+     -12065.568
+    ],
+    "rotation": [
+     -3.1386,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 1430
+   },
+   "from_marker": 21001,
+   "id": "wl21036-wl21001:out",
+   "name": "Derelict Silo E23: out",
+   "provenance": "derived",
+   "quests": [
+    6152,
+    6156,
+    6157,
+    6456,
+    6460,
+    6461
+   ],
+   "reverse": "wl21036-wl21001:in",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     4455.539,
+     -596.169,
+     -7207.727
+    ],
+    "position": [
+     4455.539,
+     -596.169,
+     -7207.727
+    ],
+    "rotation": [
+     0.6301,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 1424
+   },
+   "to_marker": 21036
+  },
+  {
    "basis": "QuestDirection 600 lists a door (WorldLocation2 21761, zone 1415 Mystwood Forest) after the entries of Exo-Lab 71: The Arboretum; WorldZone 2569 exits at WorldLocation2 21760 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 4 units from the marker. A player arrives on the map marker of the pad.",
    "from": {
     "position": [
