@@ -2956,6 +2956,12 @@ Within each area the most gameplay-relevant entries come first.
   `shown_to_caster?/2`; `sight.ex` `in_view?/4`; `zone/creatures.ex` `forget/2`; `zone/hazards.ex` `foes/3`;
   `zone/instance.ex` `in_plane?/5`. Status: from player reports (into the Void, damage over time; out of the Void, one
   player's memory alone), designed (the rest).
+- **Void Slip's second press** (2026-12-29, GitHub #1039): it ends the Void at once. From the client: the spell is a
+  RapidTap (Spell4Base 37920, castMethod 6) and its second tap is "Escape" (Spell4Thresholds 955-963, spell 58429),
+  whose one row takes every aura of the base off (SpellForceRemove 80). The cooldown starts, and is sent, as the window
+  closes: at the second press, or when the window runs out; as for the other tap chains (Rapid Fire). A press
+  within the global cooldown of the first waits for its end. Where: `spell/caster.ex` (tap chains). Status: from
+  the client (what it does), designed (when the cooldown starts).
 - **Into the Void (ChangePlane 133, dataBits00 4, with a duration)** (2026-12-13,
   GitHub #1989, report 2559): the holder is dropped from every creature's threat
   list as the row lands, and no creature starts a fight with it while it lasts
