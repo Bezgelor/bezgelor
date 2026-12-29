@@ -18183,8 +18183,8 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   writer is given), then logs how many writes are left. Where:
   `BezgelorDb.WriteBehind.Writer` (`reason_of/1`, `failed/4`, `run_all/2`).
   Status: designed.
-- **An idle writer stops after 30 s; a flush waits at most 15 s** (then logs
-  and goes on). Where: `config :bezgelor_db, :write_behind` (`idle_ms`,
+- **An idle writer stops after 30 s; a flush waits at most 15 s** (then logs,
+  and most callers go on; a character selection and a change of world are refused). Where: `config :bezgelor_db, :write_behind` (`idle_ms`,
   `flush_timeout`). Status: designed.
 - **Write-behind can be switched off** (`config :bezgelor_db, :write_behind,
   enabled: false`, or `WRITE_BEHIND=off` in a release): every write is then
@@ -22299,6 +22299,21 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   right now. Try again in a moment." Basis: a compromise between that wait and how long gathering stays off once the
   database answers again. Where: `Zone.Harvest:@database_retry_ms`, config `:bezgelor_world,
   :harvest_database_retry_ms`. Status: designed; to tune.
+- **After a read of a character that could not reach the database, a zone makes no other for 10 s.** A quest's items
+  are counted again after that. An arrival does not wait for the 10 s: the player's connection first asks the database,
+  each second for 8 s, and makes an entry that failed for a read once more. An answer that takes over 250 ms counts as
+  none, since an arrival asks more than once. Each try waits up to 5 s for what is still being written of its character, and the character selection
+  up to 15 s, after which it is refused and the player can choose again. A player whose progress still
+  could not be read is not let in: the client is told that it lost the world server, the connection ends, and a new
+  login tries again. Basis: as for the gathering above. Where:
+  `Zone.Stored:@retry_ms`, `@ask_for_ms`, `@ask_again_ms`, `@slow_ms`, and `@flush_ms`, config `:bezgelor_world,
+  :database_retry_ms`, `:database_ask_for_ms`, and `:database_slow_ms`. Status: designed; to tune.
+- **A saved quest that cannot be read is left out, and the character plays without it.** When the database answers and a
+  quest's row holds something the server does not understand, that quest is not in the log, not offered or taken again, and
+  not written until a later entry reads it; a try to take it says so in chat, and one line in the server's log names the
+  character and the quests. When the rows cannot be read at all, the same holds for every quest. The client is not told: it
+  still shows such a quest at its giver, and the accept is refused. Where: `Quest.DbStore.load/1`, `QuestLog.loaded?/2`,
+  `Zone.PlayerQuests.report_unread/2`. Status: designed.
 - **A dug-in node's stone gets smaller as it is hit, and it breaks without dying**
   (`BezgelorData.BurrowedNodes`, `Zone.Creatures`). An ore or relic node steps to its
   next smaller display (its model's displays in id order) at 1/3, 2/3 and 80 % of its

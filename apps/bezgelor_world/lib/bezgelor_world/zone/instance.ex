@@ -113,6 +113,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.TradeHooks
   alias BezgelorWorld.Zone.PvpHooks
   alias BezgelorWorld.Zone.ReturningPlayer
+  alias BezgelorWorld.Zone.Stored
   alias BezgelorWorld.Zone.ScriptHooks
   alias BezgelorWorld.Zone.ActivityHooks
   alias BezgelorWorld.Zone.CommandHooks
@@ -358,8 +359,11 @@ defmodule BezgelorWorld.Zone.Instance do
   `character` is the character record used to describe the player to others
   (name, race, class, appearance, gear). Other players are sent this player's
   ServerEntityCreate and this player is sent theirs.
+
+  `{:error, :progress_unread}` when the database did not answer with the player's quests and paths: they are not in the
+  zone then, and can try again (`BezgelorWorld.Zone.Stored`).
   """
-  @spec enter({non_neg_integer(), instance_id()}, Entity.t(), map(), pid()) :: :ok
+  @spec enter({non_neg_integer(), instance_id()}, Entity.t(), map(), pid()) :: :ok | {:error, :progress_unread}
   def enter({_, _} = zone, %Entity{type: :player} = entity, character, connection) do
     call_when_loaded(zone, {:enter, entity, character, connection})
   end
@@ -384,6 +388,13 @@ defmodule BezgelorWorld.Zone.Instance do
       zone,
       {:enter, entity, character, connection, cooldowns, map_entry_ref, spell_state}
     )
+  end
+
+  @doc "`enter/7` from the player's own connection, once the database answers (`Stored.arrive/2`)."
+  def arrive(zone, entity, character, connection, cooldowns, map_entry_ref, spell_state) do
+    Stored.arrive(fn ->
+      enter(zone, entity, character, connection, cooldowns, map_entry_ref, Stored.fresh(spell_state))
+    end)
   end
 
   @doc """
@@ -471,7 +482,13 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @doc "Admit a login on the exact ready PID, sharing the call budget across both zones."
   def login(zone, key, entity, character, session, spells) do
-    Admission.enter(zone, key, entity, character, session, spells, @call_timeout)
+    Stored.arrive(fn ->
+      # What the outage has held up is written first, here and not in the zone.
+      case BezgelorDb.WriteBehind.flush(Map.get(character, :id), :all, Stored.flush_ms()) do
+        :ok -> Admission.enter(zone, key, entity, character, session, Stored.fresh(spells), @call_timeout)
+        {:error, :timeout} -> {:error, :unavailable}
+      end
+    end)
   end
 
   @doc """
@@ -3480,9 +3497,22 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  def handle_call({:enter, entity, character, connection, _, _, _} = request, from, state) do
+    # The unit the character still has here goes for the new one only when the new one can come in. Else it stays until
+    # its own connection ends, and leaves the zone as at any other logout.
+    here? = is_map_key(state.player_info, entity.guid) or ReturningPlayer.still_here(state, entity.guid) != nil
+
+    cond do
+      # (gave up while the request waited in the queue)
+      not Process.alive?(connection) -> {:reply, {:error, :login_cancelled}, state}
+      not here? or match?({:ok, _}, stored_progress(character, [])) -> handle_call({:replace_player, request}, from, state)
+      true -> {:reply, {:error, :progress_unread}, state}
+    end
+  end
+
   def handle_call(
-        {:enter, entity, character, connection, cooldowns, map_entry_ref, spell_state},
-        _from,
+        {:replace_player, {:enter, entity, character, connection, cooldowns, map_entry_ref, spell_state}},
+        from,
         state
       ) do
     {login_calls, character} = Map.pop(character, :login_calls)
@@ -3519,6 +3549,28 @@ defmodule BezgelorWorld.Zone.Instance do
     # Whatever changed its equipment while it was away is read again.
     BezgelorDb.WornCache.invalidate(Map.get(character, :id))
 
+    # The timer has passed its check. Only now apply the communicator
+    # actions sent during login, to the very log the entry hooks will use.
+    case stored_progress(character, login_calls || []) do
+      {:ok, {path, quests}} ->
+        PlayerQuests.report_unread(elem(quests, 0), Map.get(character, :id))
+        character = if login_calls, do: Map.put(character, :login_tracker, tracker), else: character
+        entry = {entity, character, connection, cooldowns, map_entry_ref, spell_state}
+        handle_call({:install_player, entry, path, quests}, from, state)
+
+      # (An entry has the saved log, or is refused.)
+      # What the zone keeps for the player is under this id by now (`returned/2`), for their next try.
+      {:error, :unavailable} ->
+        {:reply, {:error, :progress_unread}, ReturningPlayer.left(state, entity.guid)}
+    end
+  end
+
+  # The rest of `:enter`, with the player's paths and quests read.
+  def handle_call({:install_player, entry, path, {quests, changes}}, _from, state) do
+    {entity, character, connection, cooldowns, map_entry_ref, spell_state} = entry
+    # (Only a login has one.)
+    {tracker, character} = Map.pop(character, :login_tracker)
+
     others = Map.to_list(state.player_info)
     {spec, spec_spells} = SpecHooks.enter(character)
     now = System.monotonic_time(:millisecond)
@@ -3543,10 +3595,6 @@ defmodule BezgelorWorld.Zone.Instance do
     # below; ServerEntityCreate only had a placeholder.
     max_health = player_max_health(properties, entity)
     entity = %{entity | health: max_health, max_health: max_health}
-
-    # The timer has passed its check. Only now apply the communicator
-    # actions sent during login, to the very log the entry hooks will use.
-    {quests, changes} = PlayerQuests.load(character, login_calls || [])
 
     info = %{
       connection: connection,
@@ -3593,7 +3641,7 @@ defmodule BezgelorWorld.Zone.Instance do
       # The quest log (NexusForever QuestManager), from the quest store.
       quests: quests,
       # Paths, path XP and path missions (PlayerPaths), from the path store.
-      path: PlayerPaths.load(character)
+      path: path
     }
 
     # A client that just loaded the world (`:arriving`, from the world entry) is left alone
@@ -3628,7 +3676,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # Entry hooks below publish progress and read its reputation cache.
     # Transfers already have a tracker and direct zone calls have none.
     reply =
-      if login_calls do
+      if tracker do
         {pid, gate} = tracker
         Progress.follow_login(pid, connection, gate)
         Progress.send_initial(character.id)
@@ -4557,6 +4605,10 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The player's bags could not be read when they changed (PlayerQuests): count them now.
+  def handle_info({:recount_items, guid}, state),
+    do: handle_cast({:quest_event, guid, {:items_changed, :all}}, state)
+
   # A cast's effects ran their course: ServerSpellFinish once its auras are gone (Zone.SpellFinish).
   def handle_info({:spell_finish, guid, cast_id}, state),
     do:
@@ -5003,6 +5055,17 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_info(_msg, state), do: {:noreply, state}
+
+  # The paths and quests an arriving player has saved, with the communicator actions of its login applied.
+  defp stored_progress(character, login_calls) do
+    read = fn ->
+      path = PlayerPaths.load(character)
+      {path, PlayerQuests.load(character, login_calls)}
+    end
+
+    # (its connection asked the database just before: `Stored.arrive/2`)
+    Stored.read("quests and paths", Map.get(character, :id), read, pause: false)
+  end
 
   # Once retired, the incumbent can no longer play. Let its own connection
   # check the outcome after the account lock is released, even on caller death.
