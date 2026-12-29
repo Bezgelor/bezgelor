@@ -593,6 +593,10 @@ defmodule BezgelorWorld.Housing.RulesTest do
       # So does one kept under the sky plot's zone, which is no room either.
       old = residence(decor: %{1 => option.(1, 1136), 2 => option.(2, 434)})
       assert {:ok, _, [1], %{zone_id: 412}, _} = Residence.set_wallpaper(old, 412, 2, 4)
+
+      # A place under a plot (the Underground Casino 6015) is not one of the house's rooms, but keeps its own.
+      casino = residence(decor: %{1 => option.(1, 6015), 2 => option.(2, 434)})
+      assert {:ok, _, [], %{zone_id: 412}, _} = Residence.set_wallpaper(casino, 412, 2, 4)
     end
 
     test "the room behind a house's door" do

@@ -45,7 +45,7 @@ defmodule BezgelorWorld.Account.Items do
 
   alias BezgelorData.Store
   alias BezgelorDb.AccountItems, as: Db
-  alias BezgelorDb.{Characters, Repo, WriteBehind}
+  alias BezgelorDb.{Characters, Repo}
   alias BezgelorProtocol.AbilityPackets
   alias BezgelorProtocol.Packets.World.PendingAccountItem
   alias BezgelorWorld.Spell.Unit
@@ -207,18 +207,13 @@ defmodule BezgelorWorld.Account.Items do
   end
 
   # An item goes into the bags, which the zone fills too: like a vendor's exchange, it waits for the
-  # loot that is queued and keeps new loot out until it has committed. The queued writes come before
-  # the transaction, as they need the character's row.
+  # loot that is queued and keeps new loot out until it has committed (`Inventory.exchange/2`).
   defp in_turn(%{character_id: character_id}, %{item2Id: item_id}, save)
        when is_integer(character_id) and item_id != 0 do
-    Inventory.with_write_lock(character_id, fn ->
-      with :ok <- WriteBehind.flush(character_id, [:inventory]) do
-        Repo.transaction(fn ->
-          case Characters.lock_for_write(character_id) do
-            :ok -> save.()
-            {:error, reason} -> Repo.rollback(reason)
-          end
-        end)
+    Inventory.exchange(character_id, fn ->
+      case Characters.lock_for_write(character_id) do
+        :ok -> save.()
+        {:error, reason} -> Repo.rollback(reason)
       end
     end)
   end
