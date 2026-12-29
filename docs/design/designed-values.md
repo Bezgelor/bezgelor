@@ -2360,8 +2360,10 @@ Within each area the most gameplay-relevant entries come first.
   anchor is the trap that set the cast off (Tether Mine's mine, 3 m), else the caster, at its
   position **when the tether lands**; the tethered player is sent ServerEntityCCTetherUnit; a
   tethered creature's combat, evade and scripted moves end at the circle (measured on the ground),
-  so one caught outside it can only move inwards. Basis: `spell/tether.ex`'s evidence. Where:
-  `spell/tether.ex`, `zone/creature_combat.ex` `move/5`, `zone/player_auras.ex`. Status: designed.
+  so one caught outside it can only move inwards. A creature on a stroll or a patrol, not in a fight, stops
+  where it is while it is tethered or rooted, as under a stun. Basis: `spell/tether.ex`'s evidence. Where:
+  `spell/tether.ex`, `zone/creature_combat.ex` `move/5`, `zone/creatures.ex` `process_creature_ai/2`,
+  `zone/player_auras.ex`. Status: designed.
 - **A Subdue drops the player's weapon 10 m away, away from the caster within a 90 degree arc; walking
   to within 2 m of it ends every Subdue on the player.** From the client: a Subdue ends early once the
   weapon is recovered (Incapacitate's tooltip, text 246916); the weapon is Creature2 60075 "Disarmed
