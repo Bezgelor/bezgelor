@@ -6598,6 +6598,19 @@ defmodule BezgelorWorld.Spell.Caster do
         do: telegraphed,
         else: Enum.uniq_by(telegraphed, fn {_t, guid, _target} -> guid end)
 
+    # The dash has already moved the caster. Check from the lane's start in every
+    # phase, before a blocked ally can take a place or earn a cooldown reduction.
+    telegraphed =
+      if once_per_cast_line?(cast.spell4) do
+        from = line_start(unit, cast.spell4, cast).position
+
+        Enum.filter(telegraphed, fn {_t, guid, target} ->
+          guid == unit.guid or BezgelorWorld.Sight.clear?(world[:world_id], from, target.unit.position)
+        end)
+      else
+        telegraphed
+      end
+
     telegraphed = Enum.map(telegraphed, fn {_t, _guid, target} -> target end)
     in_hit_areas = MapSet.new(telegraphed, & &1.unit.guid)
 

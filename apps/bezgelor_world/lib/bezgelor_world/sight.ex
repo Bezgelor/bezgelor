@@ -30,8 +30,8 @@ defmodule BezgelorWorld.Sight do
       player's cast does not land on a creature out of its range either. A spell with no
       range is held to the view range.
 
-  Telegraphs are not changed: a telegraph hits what is inside its shape, as the client
-  draws it.
+  Telegraphs normally hit what is inside their shape. Projected Spirit also checks
+  terrain from the start of the dash.
   """
 
   alias BezgelorData.Terrain

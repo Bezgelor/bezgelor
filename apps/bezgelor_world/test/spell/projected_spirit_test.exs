@@ -70,8 +70,8 @@ defmodule BezgelorWorld.Spell.ProjectedSpiritTest do
   # left on the ability's cooldown at the start. `%{heals, cooldown, moved, line_gos}`: the guid of each heal, sorted, when the
   # cooldown ends, how far the Esper went, and the Go packets of the line. `turn`: how far (radians) the Esper has
   # turned round from the first phase on.
-  defp run(spell4_id, others, turn \\ 0.0) do
-    esper = player_unit(@esper, @pos)
+  defp run(spell4_id, others, turn \\ 0.0, world_id \\ nil) do
+    esper = Map.put(player_unit(@esper, @pos), :world_id, world_id)
     request = %{spell4_id: spell4_id, user_initiated: false}
     {state, actions} = Caster.cast(Caster.new(), request, esper, 0)
     state = %{state | cooldowns: %{spell4_id => 30_000}}
@@ -101,6 +101,7 @@ defmodule BezgelorWorld.Spell.ProjectedSpiritTest do
     units = [esper | others]
 
     world = %{
+      world_id: esper.world_id,
       units_near: fn _position, _radius -> units end,
       unit: fn guid -> Enum.find(units, &(&1.guid == guid)) end,
       # (no critical and no multi-hit, which would add a heal of its own)
@@ -171,6 +172,29 @@ defmodule BezgelorWorld.Spell.ProjectedSpiritTest do
 
       assert run(unquote(dash), allies).heals == Enum.sort([@esper | guids(allies)])
     end
+  end
+
+  @tag :tmp_dir
+  test "a ridge cuts off both the hidden segments and the final lane", %{tmp_dir: dir} do
+    previous = Application.get_env(:bezgelor_data, :terrain_dir)
+
+    on_exit(fn ->
+      if previous,
+        do: Application.put_env(:bezgelor_data, :terrain_dir, previous),
+        else: Application.delete_env(:bezgelor_data, :terrain_dir)
+    end)
+
+    BezgelorWorld.FloorsFixture.write_map(dir, "Eastern", 64, 64, fn x, z ->
+      if max(abs(x - 100), abs(z - 100)) in 10..14, do: 6, else: 0
+    end)
+
+    Application.put_env(:bezgelor_data, :terrain_dir, dir)
+    near = ally(1, 4.0)
+    far = ally(2, 22.0)
+    refute BezgelorWorld.Sight.clear?(51, @pos, far.position)
+    result = run(@dash_t4, [near, far], 0.0, 51)
+    assert result.heals == [@esper, near.guid]
+    assert result.cooldown == run(@dash_t4, [near]).cooldown
   end
 
   test "the path is the one the dash began on, for an Esper who turns round once under way" do
