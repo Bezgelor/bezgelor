@@ -29,7 +29,8 @@ defmodule BezgelorProtocol.Teleport do
   ServerLoadingScreen (the client's loading screen for the world it is in, without
   the world change), and gives control back (`relocate/2`). A location with
   `loading_screen: false` goes without ServerLoadingScreen (an entry of
-  `BezgelorWorld.ObjectiveTeleports` can ask for it). The client's movement is
+  `BezgelorWorld.ObjectiveTeleports` can ask for it), and with `turn_camera: true` the camera still goes behind the
+  player (a script that has made the screen black). The client's movement is
   then ignored until it acknowledges that control (0x0635,
   `BezgelorProtocol.Handler.MovementControlAckHandler`): what it sent before came from
   where it stood. Instanced worlds and a mounted player keep the full world change.
@@ -488,7 +489,7 @@ defmodule BezgelorProtocol.Teleport do
     # The camera goes behind the player, as in a recording of the live game (docs/design/designed-values.md);
     # without this it kept the way it looked before.
     turned =
-      if screen != [] and location[:rotation] != nil,
+      if (screen != [] or location[:turn_camera] == true) and location[:rotation] != nil,
         do: [
           {:server_game_camera_rotation,
            encode(%ServerGameCameraRotation{yaw: elem(rotation, 0) / 1, pitch: @arrival_pitch})}

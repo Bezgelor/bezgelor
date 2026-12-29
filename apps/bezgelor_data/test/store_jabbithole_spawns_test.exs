@@ -7,7 +7,7 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
   """
   use ExUnit.Case
 
-  alias BezgelorData.Store
+  alias BezgelorData.{IdleWander, Store}
 
   @farside 1421
   @star_comm_basin 2979
@@ -178,6 +178,11 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
 
     assert rooms == %{west: 11, middle: 4, east: 5}
     assert Enum.frequencies_by(lab, & &1.creature_id) == %{a => 7, b => 4, aurin => 4, c => 5}
+
+    # Those in the corners of the middle room keep their place in the recording (8:58 to 13:26): none has a walk.
+    for %{creature_id: id, position: [x, y, z]} <- lab, x > -28_800 and x < -28_640 do
+      assert IdleWander.get(@northern_wastes, id, {x, y, z}) == nil, "#{id} walks from #{x}, #{z}"
+    end
 
     aurins = Enum.filter(lab, &(&1.creature_id == aurin))
     assert Enum.uniq(for s <- aurins, do: {s.faction1, s.faction2}) == [{1067, 1067}]

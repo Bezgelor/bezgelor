@@ -109,7 +109,7 @@ SIGNAL_MAP = lambda name, boss: {'signal': 'map', 'name': name, 'data': {'boss':
 LEVEL = 50               # the instance is level 50 only (the client only queues it as Prime; creatures exist once)
 HOSTILE = 691            # Creature2 faction of the invisible hazard casters of Kel Voreth (hostile to players)
 HAZARD = 56572           # "Suppression Field" invisible unit: a caster that stands where a telegraph must be
-DAMAGE_SCALE = 0.08      # GitHub #169: the client's CreatureLevel x Group Prime damage kills a level-appropriate group in seconds
+DAMAGE_SCALE = 1.0       # the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169)
 ENRAGE_MIN = 10          # guess (see enrage())
 
 # Jabbithole health (archived creature pages through the Wayback Machine, level 50, Group; the fact store:
@@ -145,7 +145,7 @@ def tuning(key, health=None):
 
 
 def tuning_basis(key):
-    return ('health %d (reference, archived Jabbithole creature page %s%s, level 50, Group); damage scale %s (GitHub #169; the retail damage is not in any table)'
+    return ('health %d (reference, archived Jabbithole creature page %s%s, level 50, Group); damage scale %s, the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169)'
             % (HP[key], JH, HP_PAGE[key], DAMAGE_SCALE))
 
 

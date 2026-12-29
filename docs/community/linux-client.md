@@ -222,7 +222,7 @@ have not been run on those systems.
 **Help us test.** Linux is a varied platform. Reports from other distributions, graphics cards and drivers are
 what move it from "In testing" to "Supported". Please report whether the installer and the game worked, from the
 game with the Field Kit's Report a problem or `/c bug`, or as a
-[GitHub issue](https://github.com/jrimmer/bezgelor/issues). Include:
+[GitHub issue](https://github.com/Bezgelor/bezgelor/issues). Include:
 
 * the distribution and version,
 * the graphics card and driver,
