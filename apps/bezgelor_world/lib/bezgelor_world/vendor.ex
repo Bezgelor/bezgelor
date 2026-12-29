@@ -526,9 +526,12 @@ defmodule BezgelorWorld.Vendor do
   A price in items is taken from the supply satchel first, then from the bags, as for a craft (`Crafting.Materials`):
   the client's vendor window counts both (`GetBackpackCount`, WildStar64 `0x1403ac840`). `satchel` gives its content
   and is asked for such a price only; what it pays is a delta `{{:satchel, material_id}, -count}`.
+
+  A purchase names at least one item. The vendor window never asks for none.
   """
   def purchase(model, money, vendor_index, qty, satchel \\ fn -> %{} end) do
-    with %{} = vendor <- session().vendor || {:ignore, :no_vendor},
+    with true <- (is_integer(qty) and qty >= 1) || {:ignore, :no_quantity},
+         %{} = vendor <- session().vendor || {:ignore, :no_vendor},
          %{} = entry <-
            Enum.find(vendor.items, &(&1.index == vendor_index)) || {:ignore, :no_item},
          {:ok, _item} <- Store.get(:items, entry.item_id),

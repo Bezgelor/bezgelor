@@ -225,6 +225,29 @@ defmodule BezgelorWorld.Tradeskills.RuneExchangeTest do
       assert {in_satchel(ctx.cid, 78_102), in_bags(ctx.cid, 78_103)} == {11, 1}
     end
 
+    test "a trade names at least one fragment, and no more than there is a price for", ctx do
+      put_satchel(ctx.cid, [{@lesser, 5}])
+
+      for count <- [0, 3, 4_294_967_295] do
+        trade(ctx, @normal, count)
+        assert {in_satchel(ctx.cid, @lesser), in_bags(ctx.cid, @normal)} == {5, 0}
+        assert Db.get_items(ctx.cid) |> Enum.filter(&(&1.quantity < 1)) == []
+      end
+
+      satchel = fn -> satchel_of([{@lesser, 5}]) end
+      open()
+
+      for count <- [0, -1, -5],
+          do:
+            assert(
+              {:ignore, :no_quantity} =
+                Vendor.purchase(with_items([{@lesser, 5}]), %{}, index(@normal), count, satchel)
+            )
+
+      trade(ctx, @normal, 1)
+      assert {in_satchel(ctx.cid, @lesser), in_bags(ctx.cid, @normal)} == {3, 1}
+    end
+
     test "with full bags the satchel keeps its fragments", ctx do
       model =
         Enum.reduce_while(1..500, Inventory.load(ctx.cid), fn _, model ->
