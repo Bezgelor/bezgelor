@@ -13918,11 +13918,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # An exit unit with no activate spell but an activation prompt (the Prosperity Caverns 'Tunnel',
   # Creature2 45987): the client uses it with ClientActivateUnit, so its move runs here. A unit with
-  # an activate spell moves the player from exit_unit_activated/3 on its cast, never twice.
+  # an activate spell moves the player from exit_unit_activated/3 on its cast, never twice. An Explorer door's
+  # entrance without a prompt (the hatch 23183) gets the path's own click: it does what walking in does.
   defp plain_exit_unit(state, guid, unit_id, quests) do
     with %Entity{} = entity <- state.entities[guid],
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
-         true <- BezgelorWorld.Quest.ObjectiveRules.spell_less?(creature_id) do
+         true <-
+           BezgelorWorld.Quest.ObjectiveRules.spell_less?(creature_id) or
+             (BezgelorWorld.Path.Explorer.entrance?(creature_id) and PortalPads.walk_in_door?(creature_id)) do
       exit_unit_activated(state, guid, unit_id, quests)
     else
       _ -> state

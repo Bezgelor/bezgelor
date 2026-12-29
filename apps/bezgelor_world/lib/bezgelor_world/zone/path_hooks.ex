@@ -54,6 +54,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       datacubes: %{},
       experiments: %{},
       stacks: %{},
+      # Explorer => {where they first moved inside a door (nil: not yet), the open door missions of that zone}.
+      behind_door: %{},
       settler: %{
         spawned: MapSet.new(),
         resource_nodes: %{},
@@ -76,7 +78,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   @doc """
   A player entered the zone or a WorldZone in it, or took up a path there, once the episode of that place is
   the current one: settler spawns, build status, and for an Explorer the open clues of the scavenger hunts it
-  has started and the cartography whose map has nothing to reveal.
+  has started, the cartography whose map has nothing to reveal and the doors in whose inside zone the player is.
   """
   def entered(state, guid, effect) do
     with %{path: %{active: 1, episode: episode}} = info when is_integer(episode) <-
@@ -85,8 +87,59 @@ defmodule BezgelorWorld.Zone.PathHooks do
       send_build_statuses(state, guid, episode, info)
       state
     else
-      %{path: %{active: 3}} = info -> state |> resume_hunts(guid, info) |> explore(guid, info, effect)
-      _ -> state
+      %{path: %{active: 3}} = info ->
+        state |> resume_hunts(guid, info) |> explore(guid, info, effect) |> behind_door(guid, info, effect)
+
+      _ ->
+        state
+    end
+  end
+
+  # The open door missions whose inside zone the player is in (`Explorer.door_inside?/2`): done now, or once they
+  # have walked a little way in there (`Explorer.door_walk/1`, `through_door/4`).
+  defp behind_door(state, guid, info, effect) do
+    {later, now} =
+      for {row, _} <- PlayerPaths.open_missions(info, [Explorer.door_type()]),
+          Explorer.door_inside?(row, Map.get(info.path, :zone_id) || 0) do
+        row.id
+      end
+      |> Enum.split_with(&(Explorer.door_walk(&1) > 0))
+
+    state = Enum.reduce(now, state, &effect.(&2, {:path_mission, guid, &1, :complete}))
+    known = Map.get(hooks(state), :behind_door, %{})
+
+    case {later, known[guid]} do
+      {[], nil} -> state
+      {[], _} -> put_behind(state, Map.delete(known, guid))
+      {_, {_from, ^later}} -> state
+      _ -> put_behind(state, Map.put(known, guid, {nil, later}))
+    end
+  end
+
+  defp put_behind(state, known), do: put(state, Map.put(hooks(state), :behind_door, known))
+
+  # The player walks behind a door: from the first position there each mission is done at its own distance.
+  defp through_door(state, guid, {x, _, z} = position, effect) do
+    known = Map.get(hooks(state), :behind_door, %{})
+
+    case known do
+      %{^guid => {nil, missions}} ->
+        put_behind(state, Map.put(known, guid, {position, missions}))
+
+      %{^guid => {{fx, _, fz} = from, missions}} ->
+        walked = :math.sqrt((x - fx) ** 2 + (z - fz) ** 2)
+
+        case Enum.split_with(missions, &(walked >= Explorer.door_walk(&1))) do
+          {[], _} ->
+            state
+
+          {done, left} ->
+            known = if left == [], do: Map.delete(known, guid), else: Map.put(known, guid, {from, left})
+            Enum.reduce(done, put_behind(state, known), &effect.(&2, {:path_mission, guid, &1, :complete}))
+        end
+
+      _ ->
+        state
     end
   end
 
@@ -115,10 +168,13 @@ defmodule BezgelorWorld.Zone.PathHooks do
         experiments: Map.delete(h.experiments, guid),
         stacks: Map.delete(h.stacks, guid)
     })
+    |> then(&put(&1, Map.put(hooks(&1), :behind_door, Map.delete(Map.get(hooks(&1), :behind_door, %{}), guid))))
   end
 
-  @doc "The player moved: explorer and scout nodes it reached."
+  @doc "The player moved: the door it has come through, explorer and scout nodes it reached."
   def moved(state, guid, position, effect) do
+    state = through_door(state, guid, position, effect)
+
     case node_cache(state, guid) do
       {state, []} ->
         state
@@ -1819,7 +1875,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   defp door(state, guid, info, creature_id, effect) do
     Enum.reduce(PlayerPaths.open_missions(info, [Explorer.door_type()]), state, fn {row, _},
                                                                                    state ->
-      if creature_id in Explorer.door_creatures(row),
+      if creature_id in Explorer.door_creatures(row) and Explorer.door_by_entrance?(row, creature_id),
         do: effect.(state, {:path_mission, guid, row.id, :complete}),
         else: state
     end)

@@ -9,8 +9,9 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
   server cannot credit from its data is a gap, returned with the reason (`describe_gap/2` words it for the
   report) and never played around:
 
-    * **Door** (12): activating or killing one of its creatures completes it. A door row that names none
-      (`PathExplorerDoor` with no target group and entrances with creature 0) has nothing to use.
+    * **Door** (12): activating or killing one of its targets completes it; a door without targets completes at its
+      entrance or in its inside zone (`Explorer.door_by_entrance?/2`, `door_inside?/2`). A door row that names no
+      creature (`PathExplorerDoor` with no target group and entrances with creature 0) has nothing to use.
     * **Scavenger hunt** (13): activate the start creature, then solve every clue: an ActivateCreature clue by
       activating a unit of its creatures, a CreatureDrop clue by killing one, a Dig clue by searching within
       its radius of its place. A clue that names no creature (creature and group 0), or a
@@ -269,7 +270,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
   def describe_gap(id, :no_door_creature) do
     door = PathData.mission(id) |> Map.get(:objectId)
 
-    "path mission #{id} (door): server gap, PathExplorerDoor #{door} names no activate or kill creature and its entrances have no surface creature; the server credits a door only by a creature"
+    "path mission #{id} (door): server gap, PathExplorerDoor #{door} names no activate or kill creature and its entrances have no surface creature; no use or kill can complete it"
   end
 
   def describe_gap(id, {:door_no_spawn, ids}),

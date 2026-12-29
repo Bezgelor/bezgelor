@@ -3240,11 +3240,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
-  # `rail:` the spawned unit runs that spline of the client's once (`Zone.Platforms.start/4`).
+  # `rail:` the spawned unit runs that spline of the client's (`Zone.Platforms.start/5`).
   defp send_off(state, _guid, nil), do: state
+  defp send_off(state, guid, spline_id) when is_integer(spline_id), do: send_off(state, guid, {spline_id, :once})
 
-  defp send_off(state, guid, spline_id) do
-    case Platforms.start(state, guid, spline_id, now()) do
+  defp send_off(state, guid, {spline_id, how}) do
+    case Platforms.start(state, guid, spline_id, now(), how) do
       {:ok, state} ->
         state
 
