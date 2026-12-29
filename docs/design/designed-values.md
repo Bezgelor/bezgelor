@@ -2043,7 +2043,7 @@ Within each area the most gameplay-relevant entries come first.
   69 fields of tier 8, 104 hits on foes and 102 heals on other players all lay within
   18 m of the Medic. The Medic was healed by the first tick of 64 of them, though the
   field begins 1 m ahead, so the Medic counts with their whole hit radius and 0.1 m
-  (`own_hit_radius/2`; that they are taken: reference; how: designed). As with Restrictor's, crowd control on the Medic
+  for rounding, as the field begins exactly that far from them (`own_hit_radius/2`; that they are taken: reference; how: designed). As with Restrictor's, crowd control on the Medic
   leaves them standing, and death or leaving the zone ends them. Where:
   `spell/caster.ex` `@probe_fields`, `field_step/2`. Status: derived (the Aura cast
   method, positional unit, duration and tick, the same as Restrictor's field, the

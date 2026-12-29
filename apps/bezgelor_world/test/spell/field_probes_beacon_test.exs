@@ -250,6 +250,17 @@ defmodule BezgelorWorld.Spell.FieldProbesBeaconTest do
       assert beacons(play(fn _ms -> [ally(@outside)] end), @ally) == []
     end
 
+    # The field begins exactly the Medic's hit radius ahead of them: a rounding error must not put them out of it.
+    test "the Medic is in it wherever they stand and face" do
+      for at <- [@pos, {-7_681.13, -944.7, -664.39}, {4_026.37, -841.2, -2_354.71}],
+          degrees <- 0..350//10 do
+        log = play(fn _ms -> [] end, medic: fn _ms -> {at, degrees * :math.pi() / 180} end)
+
+        assert 0 in beacons(log, @medic),
+               "no Beacon on the Medic at #{inspect(at)} facing #{degrees} degrees"
+      end
+    end
+
     test "an ally who walks in gets it from the next tick, and one who walks out no more" do
       walks_in = fn ms -> [ally(if(ms < 1_200, do: @outside, else: @in_field))] end
       assert beacons(play(walks_in), @ally) == Enum.to_list(1_500..9_500//500)
