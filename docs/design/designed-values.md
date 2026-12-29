@@ -13942,9 +13942,42 @@ Exiles: Kirsti (nZ_U3bXY6eY, from 6:34), Ghost Ravenstorm (J6nSoJ-Dwog, from 2:1
   WorldLocation2 32704, for each player alone. Basis: the second recording, where the ramp hides her figure: her place is
   good to 5 m. Status: the lines and their times reference, the place a guess.
 - **The cube room**: she waits on WorldLocation2 44783 and Kevo on 29497 for a player with "Catch up" open; the step is done
-  within 5 m of 32765, the middle of the room, where the retail scene began (4 m from it in the second recording). The scene
-  itself is not modelled: Kevo attacks at once. Kevo has Artemis' faction (170) as he waits, a guess: no recording shows how
-  a Dominion player saw him. Status: derived.
+  with the scene that begins within 5 m of 32765, the middle of the room (4 m from it in the second recording). Kevo has
+  Artemis' faction (170) as he waits, a guess: no recording shows how a Dominion player saw him. Status: derived.
+- **The scene is "GC086 - Elder Cube Activation", Cinematic 86** (`Cinematic.ExoLabElderCube`). Basis: the creatures,
+  sequences, cameras, texts and sounds the client names for it; the cuts are the starts of the camera model's sequences, and
+  the recordings cut there. Its origin is WorldLocation2 45773: with it the scene's ring is over the stage and everybody's feet
+  are on the floor (derived). Read off the recordings: when each line shows (to 0.1 s), and when each sound begins
+  (the client's own files, found in the third recording's sound to 0.01 s; four more of Artemis', 30456 and 30461 to 30463, are
+  nowhere in it and not played). The player's copy stands at (23.3, -0.08, -19.0) and faces the cube, measured in
+  two shots through the client's own cameras to 0.1 m. Status: reference. The Dominion's scene is the same: one row, one set of
+  texts; no recording shows it (guess).
+- **Into the scene and out of it**: the screen darkens for 1.4 s, the interface with it, is black for 1.2 s and comes back
+  within 1.5 s; at the end it goes black within 1.5 s and comes back within 1.5 s. Basis: two recordings, to 0.2 s. The first
+  darkening is the client's own fade, which takes 0.8 s: its length cannot be set. The models are there from the start of the
+  black and begin to move at its end: told to begin with the scene, they were 0.3 to 0.8 s behind its cuts in the client; so they
+  keep to the recording within 0.05 s in every shot. Status: reference; that the live game did it for this reason is a guess.
+- **The ring on the stage (36278) is hidden from who watches the scene**, which has a copy of it. Basis: a client draws the
+  world's units in a scene's picture, and the recordings show one ring. Status: derived.
+- **"Catch up" is done as the player's own scene ends**, 0.7 s before its last picture by the server's clock, or as they skip it.
+  Basis: in the second recording the ring is empty when the world comes back, and a client draws the cube in it as long as the step
+  is open; "(Completed)" shows then in two recordings. So who leaves in the middle of it has it again, and who dies in the
+  fight after it has not: no recording shows either. Status: reference; what follows from it is derived.
+- **Kevo and Artemis are on the stage as the world comes back**, and he attacks when the client reports the scene's end, 1.5 s
+  after its last picture. In the recordings he runs about that much earlier. Status: the place reference; the wait designed, so
+  that nobody is attacked while their client still shows the scene.
+- **The cube's guard is Creature2 60368, not 60369.** Basis: the outfit both recordings show on him, with green parts, is that of
+  60368 (9478), while 60369 wears the plain one's (10302). Against it: the client describes 60368 as "Old Augmented Kevo" and
+  60369 as "Augmented Kevo". Status: reference.
+- **In the fight Kevo has Spell4 70797**, "Elder Cube Posession - w1833 - Malgrave", from the stage on until the hit that ends the
+  fight. Basis: its outfit (9149) is what he wears in both recordings, which also show an effect without an end on him that goes with
+  that hit; it is the one spell the client names for this world. A creature that breaks off a chase loses its auras: back on the
+  stage he has it again (designed). Status: derived.
+- **The scene in a group** plays for everybody in the cube room (north of z 50) who has yet to see it, once one of them is in
+  the middle, and for whoever comes to the middle while it plays. Kevo comes when nobody watches any more, for a client that shows
+  a scene cannot fight back; for the same reason it does not begin for a player in combat. Who comes in the fight joins it and
+  goes without the scene; who comes in the talk has the scene and the fight after it. A client that never reports the end is
+  through 5 s after it. Basis: none, the recordings are of one player each. Status: designed.
 - **The Elder Cube Holder (36278), the ring on the stage, stands at (17.2, 8.0, -56.0).** No table names its place. Basis: the
   client beside the second recording (from 2:18:40), its height by how much of the lower claws shows over the platform, to
   about half a metre. The cube in it is the client's own doing, by the player's quest. Status: derived.
