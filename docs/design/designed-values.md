@@ -22076,6 +22076,17 @@ Nexus Survival Kit, had been salvaged into materials).
   Assorted Runecrafting Bag, by the opener's rune tier. Where:
   `BezgelorCore.ChallengeBags`, `Crafting.LootBags.level_bag/1`. Status:
   designed guess (the recipe costs and tiers derived); retail contents unknown.
+- **The Renown vendors sell five runecrafting bags, and no vendor buys one** (#1147): Lesser, Normal, Greater,
+  Refined and High (83755 to 83759) for 200, 400, 600, 800 and 1,000 Renown, under the heading "Runecrafting"
+  (LocalizedText 451464, the tradeskill's name). Basis: a retail screenshot of Sergeant Syrrus's window from a player,
+  and the official notes of 21 October 2015: "Runecrafting material bags are now available through Renown and Glory
+  vendors" and "Runecrafting Bags can no longer be sold to vendors". Agent Tetch, and the holograms of both at a
+  residence, sell the same: the archived pages give the two one list. What a bag holds stays our guess (above). The
+  bags for the higher levels and the Glory vendors' bags are not sold: no source names a price. A sale is refused with
+  the client's "Item cannot be sold" (GenericError 0x17). The client offers none itself: it gives an item without bit
+  0x20 in the flags of its family, category, or type no sale price (WildStar64 0x14040d333). Where:
+  `priv/data/designed_vendor_stock.json`, `vendor.ex` `sell/3`. Status: stock and prices reference at Sergeant
+  Syrrus, derived at the others.
 - **The Daily Rewards vouchers pay the amounts of a player wiki of the live
   game.** Their tooltips name a currency and no amount ("Redeemable for Elder
   Gems."), so they were refused and kept before (report 3964). The WildStar Wiki

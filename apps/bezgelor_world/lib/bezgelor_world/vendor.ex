@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Vendor do
   list is used.
   """
 
+  alias BezgelorCore.ChallengeBags
   alias BezgelorData.{Paths, Store}
   alias BezgelorDb.Inventory, as: Db
   alias BezgelorDb.Paths, as: DbPaths
@@ -359,10 +360,10 @@ defmodule BezgelorWorld.Vendor do
   another currency or in items (`retail_costs`), carries that as `:costs`: it is what this vendor sells it for.
   Two vendors may ask different prices for one good (Renown at one, Elder Gems at the other).
 
-  The housing decor of `BezgelorData.DecorSources` may name more: a `:group`, the LocalizedText id of the
-  heading it is listed under (the vendor's categories, 1-based, in the order of its goods); a
-  `:prerequisite_id`, the standing it asks for (`purchase/4` checks it as the client does); an `:event`,
-  the live event it is sold in.
+  A good of `designed_vendor_stock.json` or of the housing decor (`BezgelorData.DecorSources`) may name a `:group`,
+  the LocalizedText id of the heading it is listed under (the vendor's categories, 1-based, in the order of its
+  goods). The decor may name more: a `:prerequisite_id`, the standing it asks for (`purchase/4` checks it as the
+  client does); an `:event`, the live event it is sold in.
   """
   @spec stock(non_neg_integer()) :: {:ok, map()} | :error
   def stock(creature_id) do
@@ -676,11 +677,15 @@ defmodule BezgelorWorld.Vendor do
   twice), and selling part of a stack reduces the stack instead of deleting
   all of it. The amount follows the client's own price (`sale_currency/3`):
   a damaged item fetches less by its repair cost.
+
+  A runecrafting bag is refused with the client's "Item cannot be sold" and stays in the bags ("Runecrafting
+  Bags can no longer be sold to vendors", the update of 21 October 2015). The client gives them no sale price.
   """
   def sell(model, location, quantity) do
     with %{} = vendor <- session().vendor || {:ignore, :no_vendor},
          %{} = item <-
-           Inventory.get_item(model, location.location, location.bag_index) || {:ignore, :no_item} do
+           Inventory.get_item(model, location.location, location.bag_index) || {:ignore, :no_item},
+         false <- ChallengeBags.runecrafting?(item.item_id) do
       quantity = if quantity == 0 or quantity > item.quantity, do: item.quantity, else: quantity
       currency = sale_currency(item, vendor.sell_price_multiplier, quantity)
 
@@ -720,6 +725,7 @@ defmodule BezgelorWorld.Vendor do
       put_session(%{s | buyback: s.buyback ++ [buyback], next_id: s.next_id + 1})
       {:ok, model, currency, [%ServerBuybackItemUpdated{item: buyback}]}
     else
+      true -> {:error, %ServerGenericError{error: ServerGenericError.vendor_i_wont_buy_that()}}
       {:ignore, _} = ignore -> ignore
     end
   end
