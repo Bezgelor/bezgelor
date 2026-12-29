@@ -1421,9 +1421,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
       # (a spawn's own `scale`: a stand-in drawn at another creature's size, Scripts.InfestationShip's sealed breach)
       scale: spawn_def[:scale] || 1.0,
-      # A spell its spawn makes it wear (`BezgelorProtocol.StandingSpells`), except on a corpse.
+      # A spell its spawn makes it wear (`BezgelorProtocol.StandingSpells`), except on a corpse and on one that thawed.
       spell_inits:
-        if(Map.get(Map.get(creature_state, :ai, %{}), :state) == :dead,
+        if(Map.get(Map.get(creature_state, :ai, %{}), :state) == :dead or Map.get(creature_state, :thawed) == true,
           do: [],
           else: StandingSpells.spell_inits(creature_id, entity.guid)
         )

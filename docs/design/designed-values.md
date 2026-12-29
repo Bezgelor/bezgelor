@@ -9759,7 +9759,27 @@ first; everything after them is ours and gives way to any recording of the event
   as the thawed animal leaves only that player's view. The other four animals are those of Finding Frozen Fuzzies
   5367 (objective 7854): its Chua Thawing Laser 29633 has the same shape but also gives the caster a look (effect
   112), so it is linked by hand (`BY_HAND`). The two animals quest 5056 asks for with a click (objectives 7222 and
-  7223: 19950 and 19968) thaw, run, and go after 2 s in the same way. Status: derived link, client check pending.
+  7223: 19950 and 19968) thaw, run, and go after 2 s in the same way. What else an animal thawed by the Aurin Frost Melter
+  can do is the next entry. Status: derived link, client check pending.
+- **What the Aurin Frost Melter does (#1236): "Thawing Out the Wildlife" (5061, step 7231, Whitevale, Exile).** An animal thawed by
+  Spell4 28356 (19950, 19968, 19969, 19970) dies, attacks or runs. Source: a recording with seven thaws
+  ([Kirsti, 2014](https://www.youtube.com/watch?v=t2PDOLE3u0E&t=1130), 19:02 to 29:11). No recording shows the outcomes of a click (5056) or of
+  the laser (5367): those animals run, as above.
+  Where: `Scripts.FrostMelter`, `Zone.Thaw`, test/quest/thawing_out_the_wildlife_test.exs.
+  - `A panel of 5 s says what comes` — LocalizedText 175184 to 175186, as the cast ends — reference. That the panel is ServerStoryPanelCustomShow of the
+    Default type — derived: no StoryPanel row has the texts
+  - `It dies, attacks or runs, one in three each` — three, two and two of the seven — derived from these few. That a Jabbit can attack or run too — designed: the
+    only one recorded died
+  - `One that dies gives no experience and no loot; one killed in a fight gives both` — the experience bar and the chat of the recording — reference
+  - `It dies for the player who thawed it alone` — as it runs for them alone; no recording shows a second player — designed. `Its body stays 30 s`, as any other's; it lies
+    there for at least 3 s in all three — designed
+  - `It turns hostile 0.7 s after the thaw` — read at 3 frames a second, twice — reference. By faction 218, as other foes a script turns — designed
+  - `One that attacks is out of its ice for everybody, and in view again of who had thawed it before` — the fight is the zone's, and a foe the player does not
+    see would attack them — designed
+  - `A foe nobody fights any more goes within 5 s` — or it would stand there hostile and without its ice; it is back in its ice after the respawn time of its rank — designed
+  - `Another player's cast that was under way as the animal turned counts for them too, and starts nothing anew` — designed
+  - The run is the one above. The two recorded ones stand for about 1 s, run at about 7 m/s and are gone 4.2 s after the thaw: ours sets off at once and is gone after
+    2 s — known difference
 
 - **What the chat says at a hand-in** (2026-12-23). Recordings of the retail servers have "Quest Completed", the experience,
   then the money (for example "You receive 74 Silver, 84 Copper"): seven hand-ins of one player
