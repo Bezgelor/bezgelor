@@ -607,6 +607,54 @@ def sighted_bindings(index_path, zones):
     return out
 
 
+# -- the Transmat Terminals of a world without a capture ---------------------------------------------
+#
+# A Transmat Terminal (entity type 19, kept among the objects) is drawn over the Eldan gate of the client's map,
+# another model: every captured one is bound to the gate nearest to it (checked below). Farside's four are
+# sightings; the importer puts them on their gates (WRONG_ROWS), and here they are bound and turned as the gates are.
+TERMINAL = 19
+GATE = 'PRP_RezStone_EldanGate_000.m3'
+
+
+def terminal_bindings(index_path, zones):
+    """zones: {world id: the world's captured spawn block}."""
+    index = unpack.Index(index_path)
+    archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
+    maps = map_of_world(index, archive)
+
+    def gates(world, units):
+        records = area_records(index, archive, tiles(maps[world], [s['position'] for s in units]))
+        return {pid: r for pid, r in records.items() if r[1] == GATE}
+
+    def nearest(props, s):
+        return min((math.dist(r[0], s['position']), pid) for pid, r in props.items())
+
+    captured = 0
+    for world, z in sorted(zones.items()):
+        units = [s for s in z.get('object_spawns') or [] if s['entity_type'] == TERMINAL and world in maps]
+        props = gates(world, units) if units else {}
+        for s in units:
+            if s.get('active_prop_id') in props:
+                captured += 1
+                if nearest(props, s)[1] != s['active_prop_id']:
+                    sys.exit('captured terminal %d in world %d is bound to another gate than the nearest' % (s['creature_id'], world))
+    out = []
+    for z in json.load(open(SIGHTED))['zone_spawns']:
+        units = [s for s in z.get('object_spawns') or [] if s['entity_type'] == TERMINAL and z['world_id'] in maps]
+        props = gates(z['world_id'], units) if units else {}
+        for s in sorted(units, key=lambda s: s['creature_id']):
+            d, pid = nearest(props, s) if props else (math.inf, None)
+            if d > 1.0:
+                continue
+            pos, model, _dressing, y, _q = props[pid]
+            out.append({'world_id': z['world_id'], 'creature_id': s['creature_id'], 'position': s['position'],
+                        'active_prop_id': pid, 'prop': pid, 'prop_model': model,
+                        'move_to': [round(v, 3) for v in pos], 'yaw': y, 'provenance': 'derived',
+                        'basis': 'Transmat Terminal on the Eldan gate %d of the map (%s): bound to it and turned as it '
+                                 'is, as the %d captured terminals on such a gate are' % (pid, model, captured)})
+    return out
+
+
 # Exile Express (5181): four units stood unbound at objective markers and drew extra
 # furniture. The client's Eastern.3b48.area places these props beside the markers,
 # in the delivery locations named by the quest. Two markers have no nearby Pell
@@ -658,7 +706,8 @@ def main():
     area, undrawn = read_area_props(a.index), undrawn_props(a.index)
     found = (bindings(read_layout(a.index, LAYOUT), spawns, placement(area, LAYOUT)) + area_bindings(area, spawns, undrawn)
              + pad_bindings(a.index) + arrival_bindings(a.index, zones, undrawn) + prop_unit_bindings(a.index)
-             + exile_express_bindings(a.index) + sighted_bindings(a.index, zones))
+             + exile_express_bindings(a.index) + sighted_bindings(a.index, zones)
+             + terminal_bindings(a.index, zones_all))
     doc = {'generated_by': 'tools/research/npe/prop_bindings.py', 'bindings': found,
            'designed_units': designed_screens(a.index, area) + designed_mailboxes(a.index, zones_all)}
     text = json.dumps(doc, indent=1) + '\n'
