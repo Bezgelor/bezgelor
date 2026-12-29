@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Script.SulakTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Script.{HeldHazards, Registry}
   alias BezgelorWorld.Scripts.{Sulak, WorldBoss}
 
   @boss 44_661
@@ -32,7 +32,8 @@ defmodule BezgelorWorld.Script.SulakTest do
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [84_334, 84_155, 84_164, 84_157, 84_172]
     assert [%{spell4_id: 84_157, first_ms: 3_600_000, target: :all_players, hazard: %{creature: @hazard}}] = Enum.filter(boss.encounter.abilities, & &1.hazard)
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    # 1.0 in its document, lower while it is held
+    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
     assert [{Sulak, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
     assert [{WorldBoss, %{slug: @slug}}] = Registry.lookup(:map, 1068)
 
@@ -161,7 +162,7 @@ defmodule BezgelorWorld.Script.SulakTest do
     assert_action(zone, {:cast, {:spawned, :captain}, 84_291, _})
     # Captain's Orders: the crew's scale is the add scale x 1.5
     assert Enum.any?(actions(zone), fn
-             {_, {:set_damage_scale, {:spawned, :crew}, scale}} -> abs(scale - 0.525) < 0.001
+             {_, {:set_damage_scale, {:spawned, :crew}, scale}} -> abs(scale - 1.5 * HeldHazards.adds(@boss)) < 0.001
              _ -> false
            end)
 

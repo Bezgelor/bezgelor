@@ -82,7 +82,6 @@ defmodule BezgelorPortalWeb.RegisterLive do
           type="password"
           label="Password"
           placeholder={"8 to #{max_password_length()} characters"}
-          maxlength={max_password_length()}
           required
           autocomplete="new-password"
           phx-debounce="300"
@@ -366,10 +365,11 @@ defmodule BezgelorPortalWeb.RegisterLive do
       min: @min_password_length,
       message: "must be at least #{@min_password_length} characters"
     )
-    |> Ecto.Changeset.validate_length(:password,
-      max: @max_password_length,
-      message: "must be at most #{@max_password_length} characters (the game client takes no more)"
-    )
+    |> Ecto.Changeset.validate_change(:password, fn :password, password ->
+      if BezgelorDb.Accounts.client_password(password) == password,
+        do: [],
+        else: [password: "must be at most #{@max_password_length} characters (the game client takes no more)"]
+    end)
     |> validate_password_confirmation()
     |> validate_terms_accepted()
   end

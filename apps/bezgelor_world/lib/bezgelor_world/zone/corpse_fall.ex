@@ -54,14 +54,15 @@ defmodule BezgelorWorld.Zone.CorpseFall do
 
   ## How
 
-  When the corpse is more than 2 m above the terrain (less is the client's own
-  correction), or more than half a metre above a floor, it is sent along a
-  straight path to that surface at free-fall pace (time sqrt(2h/g), g 9.8 m/s²),
+  A corpse falls from more than 2 m over terrain in Walk and from more than
+  0.1 m in other modes. Over a floor it falls from more than half a metre.
+  It follows a straight path to the surface at free-fall pace (time sqrt(2h/g), g 9.8 m/s²),
   turning to its spawn facing (as a creature does after a fight,
   `CreatureCombat.facing_commands/2`; a corpse would otherwise keep turning to
   its last target, and a vertical path gives no direction to face along). On the
-  terrain its state has the ground bit 0x100, so that the client puts it on its
-  own ground at the end. On a floor it does not: the client's correction knows the
+  terrain a walking unit has the ground bit 0x100, so that the client puts it on its
+  own ground at the end. Hovering units keep their resting state.
+  On a floor a walking unit has no ground bit because the client's correction knows the
   terrain only, and drew a corpse on a floor 1.6 m over it that much too low, with
   only its top above the floor (seen in the client 2026-12-23). The entity's
   position is the landing point at once: a player who comes into view later and
@@ -72,6 +73,7 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   import Bitwise
 
   alias BezgelorData.{Floors, Store, Terrain}
+  alias BezgelorProtocol.CreatureMovement
 
   # Creature2.flags
   @flag_flying 0x20
@@ -80,8 +82,10 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   # Creature2ArcheType 29: objects (BezgelorWorld.Zone.SceneProps)
   @object_archetype 29
 
-  # The client lowers a unit with state bit 0x100 by up to 2 m itself.
+  # The client lowers a unit in Walk (state bit 0x100) by up to 2 m itself.
   @min_drop 2.0
+  # In the other modes it lowers none, so the whole way down is the server's.
+  @min_drop_unlowered 0.1
   # Over a floor the server does not rely on that: only the file's own error is left out.
   @min_floor_drop 0.5
   # How far a floor of the file may lie over the feet of a unit that stands on it (`geometry.STEP`).
@@ -91,8 +95,6 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   @inside_hill 5.0
   @gravity 9.8
   @min_fall_ms 250
-  # NexusForever StateFlags.Unknown100: the client's ground bit
-  @state_on_ground 0x100
 
   @typedoc "What a corpse lands on."
   @type surface :: :terrain | :floor
@@ -126,31 +128,33 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   `{:fall, landing, fall_ms, surface}` for a flyer above a surface, else `:stay`.
   The surface is the highest of the world's floors and its terrain; where the floors' files know nothing it is
   `spawn_floor`, the height its script spawned it on, when there is one.
+  The movement mode determines whether the client lowers the unit to terrain.
   """
   @spec landing(
           non_neg_integer() | nil,
           non_neg_integer() | nil,
           {number(), number(), number()},
-          number() | nil
+          number() | nil,
+          non_neg_integer()
         ) :: fall() | :stay
-  def landing(world_id, creature_id, position, spawn_floor \\ nil)
+  def landing(world_id, creature_id, position, spawn_floor \\ nil, mode \\ 0)
 
-  def landing(world_id, creature_id, {x, y, z}, spawn_floor)
+  def landing(world_id, creature_id, {x, y, z}, spawn_floor, mode)
       when is_number(x) and is_number(y) and is_number(z) do
     if world_id && flyer?(creature_id) do
       case Floors.at(world_id, x, z) do
-        :unknown when is_number(spawn_floor) -> fall_to(spawn_floor, {x, y, z}, :floor)
-        :unknown -> fall_among([], world_id, {x, y, z})
-        surfaces -> fall_among(surfaces, world_id, {x, y, z})
+        :unknown when is_number(spawn_floor) -> fall_to(spawn_floor, {x, y, z}, :floor, mode)
+        :unknown -> fall_among([], world_id, {x, y, z}, mode)
+        surfaces -> fall_among(surfaces, world_id, {x, y, z}, mode)
       end
     else
       :stay
     end
   end
 
-  def landing(_world_id, _creature_id, _position, _spawn_floor), do: :stay
+  def landing(_world_id, _creature_id, _position, _spawn_floor, _mode), do: :stay
 
-  defp fall_among(surfaces, world_id, {x, y, z} = position) do
+  defp fall_among(surfaces, world_id, {x, y, z} = position, mode) do
     floor = highest(surfaces, :floor, y + @step)
 
     # (The terrain's own file is finer than the floors' and goes first.)
@@ -158,8 +162,8 @@ defmodule BezgelorWorld.Zone.CorpseFall do
     ground = if ground && ground <= y + @inside_hill, do: ground
 
     if floor && (ground == nil or floor > ground),
-      do: fall_to(floor, position, :floor),
-      else: fall_to(ground, position)
+      do: fall_to(floor, position, :floor, mode),
+      else: fall_to(ground, position, :terrain, mode)
   end
 
   defp highest(surfaces, kind, limit) do
@@ -170,19 +174,21 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   The fall from `{x, y, z}` to a surface at height `ground` (nil: none known), the terrain or a floor, when it is
   far enough down.
   """
-  @spec fall_to(number() | nil, {number(), number(), number()}, surface()) :: fall() | :stay
-  def fall_to(ground, position, surface \\ :terrain)
+  @spec fall_to(number() | nil, {number(), number(), number()}, surface(), non_neg_integer()) ::
+          fall() | :stay
+  def fall_to(ground, position, surface \\ :terrain, mode \\ 0)
 
-  def fall_to(ground, {x, y, z}, surface)
+  def fall_to(ground, {x, y, z}, surface, mode)
       when is_number(ground) and
-             ((surface == :terrain and y - ground > @min_drop) or
+             ((surface == :terrain and mode == 0 and y - ground > @min_drop) or
+                (surface == :terrain and mode != 0 and y - ground > @min_drop_unlowered) or
                 (surface == :floor and y - ground > @min_floor_drop)) do
     drop = y - ground
     fall_ms = max(round(:math.sqrt(2 * drop / @gravity) * 1000), @min_fall_ms)
     {:fall, {x / 1, ground / 1, z / 1}, fall_ms, surface}
   end
 
-  def fall_to(_ground, _position, _surface), do: :stay
+  def fall_to(_ground, _position, _surface, _mode), do: :stay
 
   @doc """
   The ServerEntityCommand payload of the fall: face `rotation` (`{yaw, pitch,
@@ -194,12 +200,17 @@ defmodule BezgelorWorld.Zone.CorpseFall do
           {number(), number(), number()},
           pos_integer(),
           {number(), number(), number()},
-          surface()
+          surface(),
+          non_neg_integer()
         ) ::
           [map()]
-  def commands({_, fy, _} = from, {_, ty, _} = to, fall_ms, rotation, surface) do
+  def commands({_, fy, _} = from, {_, ty, _} = to, fall_ms, rotation, surface, mode \\ 0) do
     [
-      %{type: :set_state, state: if(surface == :terrain, do: @state_on_ground, else: 0)},
+      %{
+        type: :set_state,
+        state:
+          if(surface == :floor and mode == 0, do: 0, else: CreatureMovement.resting_state(mode))
+      },
       %{type: :set_move_defaults, blend: false},
       %{type: :set_rotation, rotation: rotation, blend: true},
       %{

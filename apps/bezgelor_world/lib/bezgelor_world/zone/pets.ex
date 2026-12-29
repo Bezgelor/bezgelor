@@ -64,7 +64,8 @@ defmodule BezgelorWorld.Zone.Pets do
           2 "Bot Command (Despawn)": dismissed; from slot 2 or 3, only that bar's bot.
         * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
-          `@stances`): Assist (the default) attacks the owner's target; Stay as Assist, from
+          `@stances`): Assist (the default) attacks the owner's target once the two fight
+          (`joined?/4`), not when it is only selected (GitHub #3551); Stay as Assist, from
           the spot where it was given; Passive attacks nothing; Defensive the owner's target
           when it fights the owner, else the nearest creature that does (30 m); Aggressive
           the owner's target, else the nearest hostile creature (15 m). The client names the
@@ -73,7 +74,7 @@ defmodule BezgelorWorld.Zone.Pets do
       Despawn order and by GM action (`dismiss_all/2`). The owner's client is told
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
-      A bot also goes when its summon leaves the active action set or ability book.
+      A bot also goes when its summon leaves the active action set or ability book, or changes rank in the set.
       The buff a Tier 4 bot gives its owner (`Spell.DesignedLinks.bot_buff/1`) goes with it.
     * **On-death effects** (`death_effects/1`, `Zone.Instance` `hold_pet_death/3`): a pet that
       is killed holding a mode 2 DelayDeath casts its spell (Self-Destruct, Spectral Swarm
@@ -803,7 +804,12 @@ defmodule BezgelorWorld.Zone.Pets do
   def dismiss_spell(state, owner, spell4_id),
     do: dismiss_where(state, owner, fn _guid, pet -> pet.spell4_id == spell4_id end)
 
-  @doc "Dismiss Engineer bots whose summon bases left the owner's active build."
+  @doc """
+  Dismiss Engineer bots whose summon bases left the owner's active build, or changed rank in it. The client's
+  button casts a bot's ability only while a pet of its present rank's summon is out (`Spell.Caster` `pet_switch/3`);
+  otherwise it is the summon, which the client refuses by itself while two bots are out (prerequisite 23199, the sum of
+  the limiter's stacks on the player, WildStar64.exe 0x1404a4f60).
+  """
   @spec dismiss_bots(map(), non_neg_integer(), [non_neg_integer()]) :: map()
   def dismiss_bots(state, _owner, []), do: state
 
@@ -1189,8 +1195,18 @@ defmodule BezgelorWorld.Zone.Pets do
         owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
 
       _assist_or_stay ->
-        owners
+        if owners && joined?(state, owners.guid, owner, pet), do: owners
     end
+  end
+
+  # May an Assist or Stay bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
+  # the owner selected). A unit that never fights back (an object to destroy) is on nobody's threat list: it counts once it
+  # is hurt. A pet that is no bot (the Esper's Phantoms) has no stance to choose, and attacks the target it was summoned at.
+  defp joined?(state, guid, owner, pet) do
+    c = Map.get(state.zone_creatures.creatures, guid)
+
+    not bot?(pet) or fighting?(state, guid, owner) or
+      (not Creatures.fights?(c) and c.entity.health < c.entity.max_health)
   end
 
   # A creature in combat with `owner` on its threat list.
@@ -1241,11 +1257,14 @@ defmodule BezgelorWorld.Zone.Pets do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
+         owner = owner || owner_unit(info),
+         # Not a unit that is there for another player alone.
+         true <- CreatureView.shown_to?(c, owner.guid),
          # Not the whole unit: a pet asks this of the creatures around it four times a second.
          unit = c |> BezgelorWorld.Spell.Unit.target_fields() |> with_owner_side(state.player_info),
          # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
-         true <- owner_may_hurt?(owner || owner_unit(info), unit) do
+         true <- owner_may_hurt?(owner, unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
     else
       _ -> nil

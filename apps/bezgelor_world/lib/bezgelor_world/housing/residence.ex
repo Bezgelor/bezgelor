@@ -36,7 +36,8 @@ defmodule BezgelorWorld.Housing.Residence do
     :garden_sharing,
     :garden,
     :unlocked_wallpapers,
-    :unlocked_decor
+    :unlocked_decor,
+    :placed_plugs
   ]
 
   @type t :: map()

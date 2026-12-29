@@ -107,10 +107,10 @@ defmodule BezgelorWorld.Zone.QuestPortalsTest do
     end
   end
 
-  # {faction, its id, quest, where the portal returns it (the way-out step's marker)}
+  # {faction, its id, quest, where the portal returns it (the way-out step's marker, or open floor beside it)}
   for {name, faction, quest, home} <- [
         {"Dominion", @dominion, 9063, 41_667},
-        {"Exile", @exile, 9122, 42_126}
+        {"Exile", @exile, 9122, 42_125}
       ] do
     test "the Psionic Portal in the Mind returns the #{name} quest to its own dynamo", %{id: id} do
       quest(id, unquote(quest), [1, 1, 9, 9, 0])

@@ -41,7 +41,7 @@ TABLE_CONFIG = {
     'Item2.tbl': {
         'output': 'items.json',
         'key': 'items',
-        'transform': lambda records: [transform_item(r) for r in records if should_include_item(r)]
+        'transform': lambda records: transform_items(records)
     },
     # Raw client tables (uppercase ID, loaded with Store.load_client_table)
     'SpellCoolDown.tbl': {
@@ -314,13 +314,22 @@ TABLE_CONFIG = {
             for r in records],
         'compact': True
     },
-    # ItemDisplay rows that have dye channels (bit n = channel n can be dyed)
+    # The default colours of an item's model (Item2.itemColorSetId): one DyeColorRamp per dye channel
+    'ItemColorSet.tbl': {
+        'output': 'ItemColorSet.json',
+        'key': 'itemcolorset',
+        'transform': lambda records: [
+            select_fields(r, ['ID', 'dyeColorRampId00', 'dyeColorRampId01', 'dyeColorRampId02'])
+            for r in records],
+        'compact': True
+    },
+    # ItemDisplay rows that have dye channels (bit n = channel n can be dyed), and their default colours
     'ItemDisplayDye': {
         'source': 'ItemDisplay.tbl',
         'output': 'ItemDisplayDye.json',
         'key': 'itemdisplaydye',
         'transform': lambda records: [
-            {'ID': r['ID'], 'dyeChannelFlags': r['dyeChannelFlags']}
+            select_fields(r, ['ID', 'dyeChannelFlags', 'itemColorSetId'])
             for r in records if r.get('dyeChannelFlags')],
         'compact': True
     },
@@ -1635,7 +1644,10 @@ def spell4_aura(record: dict) -> dict:
         v = record.get(f, 0)
         if v and v != defaults.get(f):
             out[f] = v
-    if any(record.get(f"spellCoolDownId0{i}") for i in range(3)):
+    if (
+        any(record.get(f"spellCoolDownId0{i}") for i in range(3))
+        or (record.get("spellCoolDown") or 0) > 0
+    ):
         # False is known untagged. An omitted flag means an older export.
         out["sharedCooldownUsesReduction"] = any(
             record.get(f"spell4TagId0{i}") in (1, 2, 7) for i in range(5)
@@ -1754,12 +1766,24 @@ TBL_DIR = None
 # names with the English text table). Defaults to the committed data directory.
 TEXTS_PATH = Path(__file__).parent / '../../apps/bezgelor_data/priv/data/texts.json'
 
-# Creature model families whose folder name is spelled differently in the
-# spell descriptions.
+# Creature model folders whose attacks have another name in the spell
+# descriptions: spelled differently, or called what the creatures are called.
+# The pairs from 'vulcarrion' to 'imperiumwarbot' are named by the archived
+# ability lists of some creatures with the model (creature_abilities.json), and
+# the model they are drawn with has an animation for it (ModelEvents.json).
 AUTO_ATTACK_FAMILY_ALIASES = {
     'skeetch': 'skeech', 'skeetchhag': 'skeech', 'girok': 'girrok', 'snolug': 'snoglug',
     'skugs': 'skug', 'falkrin': 'falkrinmale', 'eeklu': 'eeklu', 'jellbolli': 'jelibolli',
     'nerrid': 'nerid', 'harvestingworm': 'harvestworm', 'cragwolf': 'canimid',
+    'vulcarrion': 'gribbonvulcarrion', 'treeelemental': 'stumpkin', 'krocorus': 'walatusk',
+    'longsnout': 'longfishpiranhasunfishshellark', 'piranha': 'longfishpiranhasunfishshellark',
+    'sunfish': 'longfishpiranhasunfishshellark', 'raptaruk': 'ravenok', 'meomoth': 'mammodin',
+    'agressorbot': 'aggressor', 'eldanprotectorbot': 'eldanprotector',
+    'eldanaugmentorbot': 'eldanaugmentor', 'fluxcreature': 'fraz', 'fluxcritter': 'frizlet',
+    'gorgonoth': 'gorganoth', 'imperiumwarbot': 'warbot',
+    # The female Falkrin: the attack's name and the animation; the archived
+    # lists of female Falkrin name the shared 2H Staff (65849, 65995) instead.
+    'falkrinf': 'falkrinfemale',
 }
 
 # Fallbacks for models without a family match: creature models get the shared
@@ -1874,7 +1898,9 @@ def transform_creature_auto_attacks(records: list) -> list:
     its asset folder (Art\\Creature\\Yeti\\Yeti.M3). This joins the two:
     #1 attacks only, deprecated/test/quest spells excluded, the standardized
     "(ct)" spells preferred, then the lowest id; a family's variants
-    ("Ikthian Claws") count when the family itself has none. Unmatched
+    ("Ikthian Claws") count when the family itself has none. A variant with a
+    folder and an attack of its own (Skugs\\SkugQueen_01, "Skug Queen") takes
+    that one, not its family's. Unmatched
     creature models get FALLBACK_AUTO_ATTACK, character models (humanoid NPCs)
     HUMANOID_AUTO_ATTACK, and objects (props, effects...) and the invisible
     model (INVISIBLE_MODEL_ASSETS) 0: they never attack.
@@ -1927,8 +1953,10 @@ def transform_creature_auto_attacks(records: list) -> list:
             continue
         family = norm(parts[2]) if len(parts) > 3 else ''
         family = AUTO_ATTACK_FAMILY_ALIASES.get(family, family)
-        # Exact family, else a family variant ("Ikthian Claws" for Ikthian).
-        match = index.get(family) or min(
+        variant = norm(parts[3]) if len(parts) > 4 else ''
+        variant = AUTO_ATTACK_FAMILY_ALIASES.get(variant, variant)
+        # The variant's own, the family's, else another variant's ("Ikthian Claws" for Ikthian).
+        match = index.get(variant) or index.get(family) or min(
             (v for k, v in index.items() if len(family) >= 4 and k.startswith(family)),
             default=None)
         if match is not None and match[1] not in damaging:
@@ -2163,7 +2191,13 @@ def should_include_item(record: dict) -> bool:
     return record.get('ID', 0) > 0
 
 
-def transform_item(record: dict) -> dict:
+def transform_items(records: list) -> list:
+    """Item2 rows with the item2TypeId of their own display (some name a display made for another slot)."""
+    display_types = {d['ID']: d['item2TypeId'] for d in TblExtractor(str(TBL_DIR / 'ItemDisplay.tbl')).extract()}
+    return [transform_item(r, display_types) for r in records if should_include_item(r)]
+
+
+def transform_item(record: dict, display_types: dict = {}) -> dict:
     """Transform item record to Bezgelor format.
 
     Actual fields from Item2.tbl:
@@ -2197,6 +2231,8 @@ def transform_item(record: dict) -> dict:
         'stat_id': record.get('itemStatId', 0),
         'budget_id': record.get('itemBudgetId', 0),
         'item_source_id': record.get('itemSourceId', 0),
+        'color_set_id': record.get('itemColorSetId', 0),
+        'display_type_id': display_types.get(record.get('itemDisplayId', 0), 0),
     }
 
 

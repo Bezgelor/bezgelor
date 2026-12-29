@@ -88,4 +88,12 @@ defmodule BezgelorProtocol.Handler.CastSpellHandlerTest do
     refute CastSpellHandler.keeps_held_keys?(%{options: %{0 => 0x2}})
     refute CastSpellHandler.keeps_held_keys?(%{options: %{0 => 0x8}})
   end
+
+  # "Press and hold a key rather than double-tapping" (0x8), on until the client says.
+  test "a charge's ClientCastSpells are a press and a release with flag 0x8, a tap each without" do
+    assert CastSpellHandler.charge_key(%{}) == :hold
+    assert CastSpellHandler.charge_key(%{options: %{0 => 0x8}}) == :hold
+    assert CastSpellHandler.charge_key(%{options: %{0 => 0}}) == :toggle
+    assert CastSpellHandler.charge_key(%{options: %{0 => 0x2}}) == :toggle
+  end
 end

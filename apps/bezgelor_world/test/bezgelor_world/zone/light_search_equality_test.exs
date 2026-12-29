@@ -111,5 +111,23 @@ defmodule BezgelorWorld.Zone.LightSearchEqualityTest do
 
     assert Enum.any?(answers, &is_integer/1)
     assert Enum.any?(answers, &is_nil/1)
+
+    # A foe that is there for one player alone sets off that player's trap, and nobody else's.
+    {guid, position} =
+      Enum.find_value(cs.creatures, fn {guid, c} ->
+        {x, y, z} = c.entity.position
+        at = {x + 0.5, y, z}
+        if Instance.trap_foe(state, @owner, at, 1.0, 0) == guid, do: {guid, at}
+      end)
+
+    for {player, found?} <- [{@owner, true}, {@owner + 1, false}] do
+      private =
+        update_in(
+          state.zone_creatures.creatures[guid].spawn_def,
+          &Map.put(&1 || %{}, :only_for, player)
+        )
+
+      assert Instance.trap_foe(private, @owner, position, 1.0, 0) == guid == found?
+    end
   end
 end

@@ -6,7 +6,7 @@ defmodule BezgelorApi.HealthTest do
   import Plug.Test
 
   alias BezgelorApi.{Health, Router}
-  alias BezgelorWorld.Telemetry.Store
+  alias BezgelorWorld.Telemetry.{Abuse, Alerts, Store}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @opts Router.init([])
@@ -18,6 +18,10 @@ defmodule BezgelorApi.HealthTest do
 
   setup do
     Store.reset()
+    # Other tests of this app open more than 30 connections from one address within a minute, and the
+    # alarm for that would still be on here: the report would rightly say "degraded".
+    Abuse.reset()
+    Alerts.check_now()
     :ok
   end
 
@@ -196,10 +200,10 @@ defmodule BezgelorApi.HealthTest do
 
     on_exit(fn ->
       BezgelorDb.WriteBehind.Stats.reset()
-      BezgelorWorld.Telemetry.Alerts.check_now()
+      Alerts.check_now()
     end)
 
-    BezgelorWorld.Telemetry.Alerts.check_now()
+    Alerts.check_now()
     {_conn, body} = get_health()
 
     assert %{"queued" => 0, "oldest_ms" => 0, "dropped" => 0, "retried" => 0} =
@@ -214,7 +218,7 @@ defmodule BezgelorApi.HealthTest do
       reason: :disk_full
     })
 
-    BezgelorWorld.Telemetry.Alerts.check_now()
+    Alerts.check_now()
     {conn, body} = get_health()
 
     assert conn.status == 200

@@ -100,7 +100,11 @@ defmodule BezgelorWorld.Housing.WarplotPlugsTest do
     assert %{plug_facing: 3} = plot(home, 2)
 
     {opcode, payload} =
-      BezgelorWorld.Housing.encode(%G.InfluenceAndMoney{id: home.guild.id, war_coins: 16})
+      BezgelorWorld.Housing.encode(%G.InfluenceAndMoney{
+        id: home.guild.id,
+        bonus_influence: BezgelorWorld.Guild.Types.daily_bonus(),
+        war_coins: 16
+      })
 
     assert_receive {:"$gen_cast", {:send_packet, ^opcode, ^payload}}, 2_000
 
@@ -116,6 +120,20 @@ defmodule BezgelorWorld.Housing.WarplotPlugsTest do
     assert Db.war_coins(home.guild.id) == 10
     refute_received {:"$gen_cast", {:send_packet, :server_housing_result, _}}
     assert leader.id == session(home)[:character].id
+  end
+
+  test "a plug of the warplot is the warparty's: it does not count for the home of the member who places it", %{
+    home: home,
+    leader: %{id: leader_id}
+  } do
+    Bezgelor.Events.TestHelpers.subscribe([:housing_plug_placed])
+    coins(home, 100)
+    plug(home, session(home), 2, @warbots)
+
+    assert_receive {:event, :housing_plug_placed, %{plug_item_id: @warbots, character_id: ^leader_id} = placed}
+    assert placed.source == :warparty
+    assert BezgelorWorld.Progress.Feed.translate(:housing_plug_placed, placed) == []
+    assert Housing.load(home.residence_id).placed_plugs == []
   end
 
   test "without enough War Coins nothing is placed and none are taken", %{

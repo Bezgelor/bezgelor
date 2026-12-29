@@ -167,6 +167,13 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   from being applied. Only one faction can have each quest, so the quest's condition alone is their gate here: 26366 for
   7442 and 26367 for 7443, the wave defence won or the quest done, as for the pile of rations beside them (26368).
 
+  Camp Viridian (Celestion) after "Caretaker Showdown" (6972): the Safety Avatar (52479, "Q6972 Complete") on the display
+  module where the Augmentation Avatar (32994) stood, with Tomas (52483) and Ashella (52484, both "Q6972 Achieved"). Their
+  rows have no gate; Jabbithole's users saw both Avatars on that spot. The gate is prerequisite 12096, 6972 achieved or
+  completed, which the client's rows of 34350, 34351, 34382 and 34383 on the silo have; that these units use it is our
+  reading (GitHub #2502). The parked taxi there (34343) is put under it too: its own gate, 12883, joins 12096 with a
+  condition of type 85 and so is not applied.
+
   A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
   At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
@@ -252,7 +259,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   `BezgelorWorld.Quest.LiveEventGivers.giver_gate/1`). The client draws the offer mark over it from its
   own tables, so an offer that must not be made means a giver out of view. The gate answers with the
   events as they are when it is asked: the zone asks again for everyone when one starts or ends
-  (`Zone.Instance`, `:live_events_changed`).
+  (`Zone.Instance`, `:live_events_changed`). The crowd that stands in Thayd all year for Shade's Eve has the same gate
+  (`LiveEventGivers.crowd_gate/1`), in place of the client's own: the Revelers' (31361) holds for every player.
 
   A step gate is about the step itself, so the unit does not stand in for an open objective that names it
   (`stand_ins/3`): Bohumir's kill is open from the meeting on.
@@ -272,9 +280,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     Decontamination,
     Info,
     LiveEventGivers,
-    ObjectiveRules,
     QuestLog,
-    Relations
+    Relations,
+    StepUnits
   }
 
   alias BezgelorWorld.Spell.Prerequisite
@@ -340,7 +348,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     42_367 => 13_626,
     42_368 => 13_627,
     34_774 => 29_855,
-    34_791 => 28_860
+    34_791 => 28_860,
+    # Camp Viridian once Caretaker Showdown (6972) is achieved: the Safety Avatar at the display module, in place of the
+    # Augmentation Avatar, with Tomas and Ashella.
+    52_479 => 12_096,
+    52_483 => 12_096,
+    52_484 => 12_096,
+    32_994 => {:not, 12_096},
+    # The parked taxi on Annihilator Silo N22, after the same quest: its client gate 12883 is not applied.
+    34_343 => 12_096
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
@@ -376,6 +392,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # the quest is achieved. The gate of his own row (16469) also asks that none of the three quests before it is
     # completed, which 7176 needs, so nobody would ever see him.
     41_904 => {:not, 16_476},
+    # The Odd Squirg who takes "The Squirg and I" (8811, 8817) in: for who has done the step. A recording shows the giver
+    # alone in the pond (https://www.youtube.com/watch?v=uueIsInCGe8&t=1120).
+    46_670 =>
+      {:any,
+       [
+         {:all, [{:quest_held, 8811}, {:not, {:objective_active, 8811, 0}}]},
+         {:all, [{:quest_held, 8817}, {:not, {:objective_active, 8817, 0}}]}
+       ]},
     # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
     47_368 => {:objective_active, 8833, 4},
     47_371 => {:objective_active, 8833, 4},
@@ -514,7 +538,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def gate(creature_id) when is_integer(creature_id),
-    do: client_gate(creature_id) || LiveEventGivers.giver_gate(creature_id)
+    do:
+      LiveEventGivers.crowd_gate(creature_id) || client_gate(creature_id) ||
+        LiveEventGivers.giver_gate(creature_id)
 
   def gate(_creature_id), do: nil
 
@@ -583,7 +609,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Defense Breach: visibility prerequisite 26535 reads the hidden checklist (17804),
   # which names no units. Each entrance and its drill share the entrance's assigned bit.
   defp owns_bit?(%{id: 17_804}, creature_id) when creature_id in [17_549, 20_414], do: true
-  defp owns_bit?(objective, creature_id), do: names?(objective, creature_id)
+  defp owns_bit?(objective, creature_id), do: StepUnits.names?(objective, creature_id)
 
   # A visibility prerequisite whose checklist bits must all be clear (type 94, NotEqual, read
   # through plain AND references) and whose other conditions the server reads from the quest log:
@@ -704,7 +730,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # when each of them has such a unit within @follow_radius; else none.
   defp follow(creatures, ids, creature_id, gate) do
     {_id, objectives} = bit_gate(creature_id)
-    counted = for id <- ids, Enum.all?(objectives, &names?(&1, id)), into: MapSet.new(), do: id
+
+    counted =
+      for id <- ids, Enum.all?(objectives, &StepUnits.names?(&1, id)), into: MapSet.new(), do: id
+
     leaders = for {_u, c} <- creatures, MapSet.member?(counted, creature_id(c)), do: c
 
     pairs =
@@ -959,14 +988,23 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           MapSet.member?(hidden_ids, id),
           do: id
 
-    targets =
+    # (What a step names stays the same while the server runs: `Quest.StepUnits` asks each creature once.)
+    StepUnits.note(:hidden, hidden_ids)
+
+    open =
       for %{id: quest_id, state: @accepted} <- active,
           {:ok, info} <- [Info.get(quest_id)],
           {objective, index} <- Enum.with_index(info.objectives),
           QuestLog.objective_active?(log, quest_id, index),
-          needed = Enum.filter(hidden_ids, &names?(objective, &1)),
+          needed = StepUnits.named(objective, hidden_ids),
           needed != [],
-          not Enum.any?(shown_ids, &names?(objective, &1)),
+          do: {objective, needed}
+
+    if open != [], do: StepUnits.note(:shown, shown_ids)
+
+    targets =
+      for {objective, needed} <- open,
+          not StepUnits.served?(objective, shown_ids),
           id <- needed,
           do: id
 
@@ -981,15 +1019,6 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   defp checklist_objective(_quest, _quest_id, _index), do: nil
-
-  defp names?(objective, creature_id) do
-    groups = Relations.target_groups(creature_id)
-
-    Enum.any?(
-      [:kill, :activate, :interact],
-      &ObjectiveRules.matches?(objective, {&1, creature_id}, groups)
-    )
-  end
 
   defp quest_only?(_id, 0), do: false
 

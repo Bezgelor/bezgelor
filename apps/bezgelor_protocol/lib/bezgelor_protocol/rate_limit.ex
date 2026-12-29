@@ -27,6 +27,14 @@ defmodule BezgelorProtocol.RateLimit do
   floor is dropped quietly, over the hard bound as the families' over-limit messages
   are. `:off` and `:log` count it in its family, as before.
 
+  ClientRequestCommodityInfo, which the client sends once per item in the exchange's
+  lists, has its own allowance in `:reject` (`commodity_info/3`) and is counted in no
+  family there: 400 a second and 2,000 at once reach the handler, what is over that is
+  dropped (logged once per connection). A hard bound of 800 a second and 4,000 at once
+  counts every request and drops what is over it as the families' over-limit messages
+  are (telemetry family `:commodity_info`), and a flood of drops disconnects. `:off` and
+  `:log` count it in its family, as before.
+
   Over a family's limit:
 
     * `:log`: logged (the first time, then a summary per period), nothing else;
@@ -60,6 +68,16 @@ defmodule BezgelorProtocol.RateLimit do
   # The last forwarded report per residence and decor id; a client naming ever new
   # ids starts the memory again rather than growing it (as LootHandler's does).
   @decor_last_max 256
+
+  # ClientRequestCommodityInfo's own allowance in :reject, apart from the families.
+  # A buy list holds at most 50 items and a sell list about 400 (bags and supply
+  # satchel), and the client draws the whole list again after every order it is told
+  # has gone through: a full sell list at a sale a second fits, with several lists at
+  # once on top. Both buckets are per connection, on the monotonic clock.
+  @commodity_info_soft_rate 400
+  @commodity_info_soft_burst 2_000
+  @commodity_info_hard_rate 800
+  @commodity_info_hard_burst 4_000
 
   # How many wrappers deep a message may be (docs/design/designed-values.md, "Trust checks").
   @max_wrapper_depth 8
@@ -129,6 +147,9 @@ defmodule BezgelorProtocol.RateLimit do
     cond do
       opcode == :client_housing_place_decor ->
         decor(state, payload, handler)
+
+      opcode == :client_request_commodity_info ->
+        commodity_info(state, payload, handler)
 
       function_exported?(handler, :repeat?, 2) and handler.repeat?(payload, state) ->
         {:ok, state}
@@ -398,6 +419,70 @@ defmodule BezgelorProtocol.RateLimit do
   defp position(%{floats: [x, y, z | _]}), do: {x, y, z}
   defp position(_report), do: nil
 
+  # ClientRequestCommodityInfo: `:off` and `:log` take the families' path unchanged.
+  # In `:reject` it is in no family. Every request is held to the hard bound; what
+  # passes it is held to the soft bound. Over the soft bound it is dropped, with one
+  # line in the log per connection (the client hides an item without its answer); over
+  # the hard bound it is dropped as a family's over-limit message is and the same flood
+  # count disconnects.
+  defp commodity_info(state, payload, handler) do
+    config = TrustChecks.rate_limit()
+    session = state.session_data || %{}
+
+    cond do
+      config.mode != :reject ->
+        guard(state, :client_request_commodity_info, &handler.handle(payload, &1))
+
+      session[:packet_flood] ->
+        {:ok, state}
+
+      true ->
+        now = System.monotonic_time(:millisecond)
+        hard = bucket(session[:commodity_hard], now, @commodity_info_hard_burst)
+
+        case TokenBucket.take(hard, now, @commodity_info_hard_rate, @commodity_info_hard_burst) do
+          {:empty, hard} ->
+            state = put_in(state.session_data[:commodity_hard], hard)
+
+            case hard_over(
+                   state,
+                   config,
+                   now,
+                   :commodity_info,
+                   :commodity_stats,
+                   :client_request_commodity_info,
+                   "commodity info requests"
+                 ) do
+              {:drop, state} ->
+                {:ok, state}
+
+              {:disconnect, state} ->
+                send(self(), {:disconnect, :packet_flood})
+                {:ok, state}
+            end
+
+          {:ok, hard} ->
+            state = put_in(state.session_data[:commodity_hard], hard)
+            soft = bucket(session[:commodity_soft], now, @commodity_info_soft_burst)
+
+            case TokenBucket.take(soft, now, @commodity_info_soft_rate, @commodity_info_soft_burst) do
+              {:ok, soft} ->
+                handler.handle(payload, put_in(state.session_data[:commodity_soft], soft))
+
+              {:empty, soft} ->
+                {:ok, commodity_dropped(put_in(state.session_data[:commodity_soft], soft))}
+            end
+        end
+    end
+  end
+
+  defp commodity_dropped(%{session_data: %{commodity_dropped: true}} = state), do: state
+
+  defp commodity_dropped(state) do
+    Logger.warning("[RateLimit] #{who(state)}: commodity info requests over their allowance; dropped")
+    put_in(state.session_data[:commodity_dropped], true)
+  end
+
   # A bucket left by an earlier session (or none): a full one at `now`.
   defp bucket(%{tokens: tokens, at: at} = bucket, _now, _burst)
        when is_number(tokens) and is_integer(at),
@@ -407,8 +492,11 @@ defmodule BezgelorProtocol.RateLimit do
 
   # Over the hard bound: dropped as a family's over-limit message is, and the same
   # flood count disconnects. Nothing of the report (residence, decor id) is logged.
-  defp decor_over(state, config, now) do
-    stats = state.session_data[:decor_stats] || %{total: 0, window_at: now, window: 0}
+  defp decor_over(state, config, now),
+    do: hard_over(state, config, now, :decor, :decor_stats, :client_housing_place_decor, "decor reports")
+
+  defp hard_over(state, config, now, family, stats_key, opcode, what) do
+    stats = state.session_data[stats_key] || %{total: 0, window_at: now, window: 0}
 
     s =
       if now - stats.window_at >= config.flood_window_ms,
@@ -416,18 +504,18 @@ defmodule BezgelorProtocol.RateLimit do
         else: %{stats | window: stats.window + 1}
 
     s = %{s | total: s.total + 1}
-    state = put_in(state.session_data[:decor_stats], s)
+    state = put_in(state.session_data[stats_key], s)
 
     :telemetry.execute([:bezgelor, :trust, :rate_limited], %{count: 1}, %{
-      family: :decor,
-      opcode: :client_housing_place_decor,
+      family: family,
+      opcode: opcode,
       mode: config.mode,
       dropped: true
     })
 
     if s.window >= config.flood_drops do
       Logger.warning(
-        "[RateLimit] #{who(state)}: #{s.window} decor reports dropped within " <>
+        "[RateLimit] #{who(state)}: #{s.window} #{what} dropped within " <>
           "#{config.flood_window_ms} ms; disconnecting (packet flood)"
       )
 

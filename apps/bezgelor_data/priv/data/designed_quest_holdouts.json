@@ -1395,6 +1395,57 @@
    "basis": "Recording of the retail quest, BezScemy, Wildstar F2P MMO - Chua Medic Gameplay Part 9 (2016), https://www.youtube.com/watch?v=witCtMjHAUY&t=2288 (38:08 to 39:07), read at 4 frames a second: examining the poisoned spirit-walker starts it with a cutscene (BezgelorWorld.Cinematic.TreacherousTerritory); the attackers of each of the four waves, 6.9 to 7.1 s from a wave's last kill to the next wave (7 s here), the High Priest's two lines 0.4 s and 5 s after the victory, and his vanishing in blue 9.1 s after it. He stands at WorldLocation2 23423, a row no other table names: Jabbithole's users saw him 1 m from it (-2924, -3642, https://datacube.nexus/#/creatures/4114), and the cutscene's camera ends looking at it. The attackers come from the three rows beside him, 23424, 23425 and 23426, which no other table names either: the recording shows them come from his side; which of them comes from which point is our choice. That he goes at once when the holdout is lost is our choice too. The blue is VisualEffect 14956, 14954 and 14952, the \"Vanish\" of his own Creature2ActionSet 867. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 7425,
+   "quest_id": 5078,
+   "name": "Breaking and Entering",
+   "start": {
+    "on": "use",
+    "creature_id": 20025
+   },
+   "ring": 16585,
+   "clear_pause_ms": 10000,
+   "vigor": true,
+   "levels": [23, 23],
+   "loot": false,
+   "through": [4519.0, -913.0, -789.5],
+   "points": {
+    "door": [4515.44, -915.32, -798.27]
+   },
+   "waves": [
+    [[22128, 2, "door"]],
+    [[22128, 2, "door"]],
+    [[22128, 2, "door"]]
+   ],
+   "cries": [
+    {"on": "fight", "creature_ids": [22128], "text_ids": [314950, 314951, 314952, 314953], "chance": 40},
+    {"on": "death", "creature_ids": [22128], "text_ids": [314954, 314955, 314956], "chance": 50},
+    {"on": "kill", "creature_ids": [22128], "text_ids": [314958, 314959, 314960], "chance": 60}
+   ],
+   "lines": [
+    {
+     "creature_id": 19935,
+     "text_id": 408302,
+     "at_ms": 0,
+     "talking_head": true
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "levels": "reference",
+    "loot": "reference",
+    "through": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "vigor": "reference",
+    "cries": "reference",
+    "lines": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Three recordings of the live game: Kirsti, https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=593 (2014-11-10, alone), Kaos Sverige, https://www.youtube.com/watch?v=pMD7xT6GlF4&t=2192 (2015-03-07, a group of two) and Menelamdir, https://www.youtube.com/watch?v=hVUE_kVAb2I&t=956 (November 2018, alone), read at 4 to 6 frames a second. Using the Data Terminal (20025) does its own step and starts the holdout at once: in the same frame Avra Darkos calls (text 408302, a datachron window with her portrait and a [Datachron] line) and the player has the holdout's Vigor (Spell4 33794), then the golden ring fades in. The first wave comes 1 s after the start (the event's), each next one 10 s after the last kill (four times), the victory with the last kill. Each of the three waves is two Snowshadow Saboteurs, for the group of two as well. They are 22128: Minions of level 23 with 7.9k health and no shield, which is this row's 7911; the other rows of that name and rank have 5.9k and a shield. All that were seen are of level 23, though the row goes to 25. Their kills give experience (181 at level 23 in the first recording, shown in the second too) and no loot: no loot line follows any of them in the first and the third, while the saboteurs of the quest before leave some in the first. They run in through the house's door, each time seen first at its western jamb 0.5 to 0.75 s after the announcement; the point is WorldLocation2 15368, the middle one of three rows in line before the house (15039, 15368, 15470) that no table names and where nobody stands, and `through` is the open doorway, at both of which the client looked as the recordings do. The cries are Creature2ActionText 310 with its chances; its fourth line at a death (314957) has no text and is left out."
+  },
+  {
    "objective_id": 8314,
    "quest_id": 5630,
    "name": "Gruesome Secrets",
