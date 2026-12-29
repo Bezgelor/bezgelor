@@ -17748,6 +17748,32 @@
    "role": "scenery",
    "basis": "The Exile Prisoner in one of the Snowshadow Energy Cages of 'Freedom at Snowshadow' (5315, Whitevale; GitHub #3996). The capture has one of the three cages with its prisoner; Jabbithole's users saw an Exile Prisoner by each. This one stands in the cage of map prop 970432 as the captured one stands in the cage of prop 970429, with the same place in the cage, facing, look, and level: the two props are the same model, turned alike, and the place is on the cage's floor in the client's geometry in both. Which way this one faced is not recorded.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 55025,
+   "entity_type": 10,
+   "position": [
+    -873.55,
+    -841.786,
+    -618.072
+   ],
+   "rotation": [
+    0.543524,
+    0.0,
+    0.0
+   ],
+   "area_id": 1552,
+   "display_info": 25454,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 9312,
+   "role": "activate",
+   "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
+   "provenance": "derived"
   }
  ]
 }
