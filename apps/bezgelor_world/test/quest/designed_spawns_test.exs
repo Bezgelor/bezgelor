@@ -753,6 +753,10 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
             # Units stood by hand where a recording of the live quest has them (the Eldan Energy Shards, #2483).
             e["basis"] =~ ~r/corrected by hand: .*where a recording of the quest has the five/ -> "reference"
+            # The crates of an Explorer hunt's clue whose row names no unit: the page of the crate names the hunt (#3873).
+            e["basis"] =~ ~r/in clue \d+ of path mission \d+, where Jabbithole's users saw one;/ -> "reference"
+            # A unit of a hunt that no capture and no archived page has (#3873).
+            e["basis"] =~ ~r/^the middle of the circle of clue \d+ of path mission \d+ \(WorldLocation2 \d+\)$/ -> "guess"
             e["basis"] =~ ~r/: guess$/ -> "guess"
             true -> "derived"
           end
@@ -839,11 +843,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
     assert units["provenance"] == "reference"
 
-    # (The units of a path mission are sighted too: `BezgelorWorld.Path.MissionUnitsTest`.)
+    # (The units of a path mission are sighted too: `BezgelorWorld.Path.MissionUnitsTest`. The Slush Crates of an Explorer
+    # hunt's clue come from the crate's own page; `PathExplorerHuntTest` has one in the clue's circle.)
     for e <- designed_entries(),
         e["provenance"] == "reference",
         e["quest_id"] == 0,
-        not (e["basis"] =~ "this unit path mission") do
+        not (e["basis"] =~ ~r/this unit path mission|in clue \d+ of path mission/) do
       assert Enum.any?(
                units["units"],
                &(&1["creature_id"] == e["creature_id"] and &1["world_id"] == e["world_id"] and
