@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
   @moduletag timeout: 300_000
 
   @olyssia 22
+  @levian_bay 1387
   @swimmer 0x200
   @player 7_702
   @step_ms 250
@@ -153,6 +154,15 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
     {cs, _now} = until(cs, now, guid, c.spawn_position, &(&1.ai.state == :idle))
     assert Enum.all?(told(guid), &match?({@swim, _}, &1))
     assert %{mode: @swim} = ServerEntityCreate.from_creature(cs.creatures[guid])
+  end
+
+  test "a fish of another world's sea has its surface, and swims" do
+    # Levian Longsnout, in the sea off Levian Bay
+    {_count, cs} = Creatures.load_spawns(Creatures.new(@levian_bay))
+    fish = for c <- Creatures.list(cs), c.entity.creature_id == 50_812, do: c
+    assert Enum.count(fish, &match?(%{wander: %{swims: true}}, &1)) > 100
+    assert fish |> Enum.map(& &1.spawn_def[:swims]) |> Enum.uniq() == [-1000.0]
+    assert Enum.all?(fish, &(ServerEntityCreate.from_creature(&1).mode == @swim))
   end
 
   describe "at the shore" do
