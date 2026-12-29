@@ -38,6 +38,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     CreatureIndex,
     CreatureRest,
     CreatureShield,
+    CreatureTalks,
     CreatureWander,
     Hazards,
     PlayerResources,
@@ -3023,7 +3024,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         before = creature_state.ai.state
         creature_state =
           creature_state
-          |> Map.drop([:next_emote_at, :emote_ends_at, :emote_for])
+          |> Map.drop([:next_emote_at, :emote_ends_at, :emote_for, :reply])
           |> CreatureRest.disturbed()
           |> recharge_armor(now)
 
@@ -3227,7 +3228,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Only after a gesture of our choice: many who hold something were recorded emoting every ten seconds or so, and
         # a weapon that goes and comes back so often looks wrong.
-        if watchers != :all and stands?(c, now) and weapon_out?(c),
+        if ours?(c) and stands?(c, now) and weapon_out?(c),
           do: draw_weapon(guid, watchers)
 
         put(cs, Map.drop(c, [:emote_ends_at, :emote_for]))
@@ -3236,6 +3237,10 @@ defmodule BezgelorWorld.Zone.Creatures do
         cs
     end
   end
+
+  # Are its gestures our choice?
+  defp ours?(%{entity: %{creature_id: id}}),
+    do: match?(%{within: _}, BezgelorData.AmbientEmotes.get(id))
 
   defp play_ambient_emote(cs, guid, players, now) do
     with %{ai: %{state: state}, entity: %{creature_id: creature_id}} = c when state in [:idle, :patrol, :wandering] <-
@@ -3247,9 +3252,17 @@ defmodule BezgelorWorld.Zone.Creatures do
          # One that walks about emotes when it stands: an emote sets its stand state, and it would slide along.
          false <- state == :wandering and Map.has_key?(c, :wander),
          true <- not Map.has_key?(entry, :within) or stands?(c, now) do
-      {what, next_at} = BezgelorCore.AmbientEmotes.step(Map.get(c, :next_emote_at), gap, now)
+      step = BezgelorCore.AmbientEmotes.step(Map.get(c, :next_emote_at), gap, now)
+      {what, next_at, entry, cs} = take_turn(step, entry, c, cs, now)
 
-      watchers = if what == :play, do: watchers(entry, c, players), else: %{}
+      watchers =
+        case what do
+          :play -> watchers(entry, c, players)
+          {:answer, other} -> entry |> watchers(c, players) |> who_have(other)
+          :wait -> %{}
+        end
+
+      c = Map.delete(c, :reply)
 
       c =
         if watchers == %{} do
@@ -3260,13 +3273,40 @@ defmodule BezgelorWorld.Zone.Creatures do
           if watchers == :all, do: c, else: Map.put(c, :emote_for, watchers)
         end
 
-      if next_at == Map.get(c, :next_emote_at) and what != :play,
+      if next_at == Map.get(c, :next_emote_at) and what == :wait,
         do: cs,
         else: put(cs, Map.put(c, :next_emote_at, next_at))
     else
       _ -> cs
     end
   end
+
+  # Two who talk (`Zone.CreatureTalks`) take turns: whose gesture comes first opens, and the other answers as it ends. While one
+  # of them has something else to do, the other gestures at its own pace, and an answer to somebody who is gone is left out.
+  # A player who doesn't have the one it answers (hidden for them by a quest's state, say) isn't shown the answer (`who_have/2`).
+  @late_answer_ms 2_000
+  defp take_turn({:play, alone_at}, entry, %{talk: %{gap: gap, with: other} = talk} = c, cs, now) do
+    partner = Map.get(cs.creatures, other)
+    # (One that was busy when it was to answer lets it be.)
+    reply = if now - c.next_emote_at <= @late_answer_ms, do: Map.get(c, :reply)
+    free? = &(&1 != nil and stands?(&1, now) and may_emote?(&1, now))
+
+    cond do
+      not (free?.(c) and free?.(partner) and CreatureTalks.near?(c, partner)) ->
+        {if(reply, do: :wait, else: :play), alone_at, entry, cs}
+
+      reply != nil ->
+        next_at = if reply > now, do: reply, else: alone_at
+        {{:answer, other}, next_at, CreatureTalks.part(entry, talk, :answers), cs}
+
+      true ->
+        {answer_at, mine, theirs} = BezgelorCore.AmbientEmotes.exchange(gap, now)
+        partner = Map.merge(partner, %{next_emote_at: answer_at, reply: theirs})
+        {:play, mine, CreatureTalks.part(entry, talk, :opens), put(cs, partner)}
+    end
+  end
+
+  defp take_turn({what, next_at}, entry, _c, cs, _now), do: {what, next_at, entry, cs}
 
   # Does it stand, with nothing else to do: no walk, no patrol, no move, no pose a script holds it in, no cast, and nobody
   # who fought it (the loot tag)?
@@ -3288,6 +3328,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp watchers(_entry, _c, _players), do: :all
+
+  # Those of them who have creature `guid` too.
+  defp who_have(watchers, guid) do
+    have = CreatureViewers.viewers(guid)
+    if watchers == :all, do: Map.new(have, &{&1, true}), else: Map.take(watchers, have)
+  end
 
   defp watching(guid, :all), do: CreatureViewers.viewers(guid)
   defp watching(guid, pids), do: Enum.filter(CreatureViewers.viewers(guid), &is_map_key(pids, &1))
