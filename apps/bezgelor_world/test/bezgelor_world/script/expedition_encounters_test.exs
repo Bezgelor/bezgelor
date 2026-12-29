@@ -475,6 +475,29 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       assert byte_size(await_packet(:server_spell_start, 60_000)) > 20
     end
 
+    # Issue 2559: interrupting the Security Sweep did not stop it. The whirlwind (87230, 9 s) and the slide
+    # (87232) are auras on him; the generic Moment of Opportunity (30334) leaves them, his own (88376)
+    # force-removes both.
+    test "an interrupt ends the Security Sweep: his Moment of Opportunity (88376) takes the whirlwind off" do
+      spec = spec(@kondovich, every: 60_000)
+      {zone, player, guid} = fight(@kondovich, spec, {0.0, 0.0, 0.0}, {5.0, 0.0, 0.0}) |> pull()
+      held = fn ->
+        auras = Map.get(Instance.get_creature(zone, guid), :auras) || %{}
+        BezgelorWorld.Spell.Auras.spell_ids(auras)
+      end
+
+      assert_action(zone, {:cast, :self, 87_229, _}, 15_000)
+      assert eventually(fn -> 87_230 in held.() end, 3_000),
+             "the whirlwind is an aura on him: #{inspect(held.())}"
+
+      Instance.set_target(zone, player, guid)
+      assert :ok = eventually(fn -> Instance.scripts(zone, {:interrupt_target, player}) == :ok and :ok end, 2_000)
+      assert eventually(fn -> 87_230 not in held.() and 87_232 not in held.() end, 3_000),
+             "the whirlwind goes on after the interrupt: #{inspect(held.())}"
+
+      assert spec.moo_spell == 88_376
+    end
+
     test "he cries out when he is pulled and when he dies (the Ravenous Mordesh texts, Creature2ActionText 1099)" do
       spec = spec(@kondovich, abilities: [])
       {zone, player, guid} = fight(@kondovich, spec, {0.0, 0.0, 0.0}, {5.0, 0.0, 0.0})

@@ -49,6 +49,11 @@ On the same OAuth2 page, add `https://<PHX_HOST>/settings/discord/callback` unde
 unset: the settings page has no Discord section. One without the other stops the server at start.
 See [design/discord-link.md](design/discord-link.md).
 
+### Optional - Signing in to another site
+
+`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_NAME`, `OIDC_REDIRECT_URI`, `OIDC_CLIENT_SECRET_SHA256` and
+`OIDC_SIGNING_KEY`, all or none. [design/openid-provider.md](design/openid-provider.md) says what they are and how to make them.
+
 ### Email (#25)
 
 Production mail goes through Resend (`Swoosh.Adapters.Resend`, config/prod.exs) with `RESEND_API_KEY`

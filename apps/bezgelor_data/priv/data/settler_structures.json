@@ -1,5 +1,5 @@
 {
- "_comment": "The structures of Settler improvements the client data does not name (BezgelorWorld.Path.SettlerStructures): where an improvement's display spell (PathSettlerImprovement.spell4IdDisplay) is the activation spell of no 'Settler Template - Improvement' creature, or of a creature the rule does not pick. 'display_spells' names the units for every improvement with that display spell, 'groups' for one improvement group (it goes first). Each unit stands at its offset (x, z, units) from the improvement's place. Researched for a NexusForever server with the client data and recordings of the Settler path.",
+ "_comment": "The structures of Settler improvements the client data does not name (BezgelorWorld.Path.SettlerStructures): where an improvement's display spell (PathSettlerImprovement.spell4IdDisplay) is the activation spell of no 'Settler Template - Improvement' creature, or of a creature the rule does not pick. 'display_spells' names the units for every improvement with that display spell, 'groups' for one improvement group (it goes first). Each unit stands at its offset (x, z, units) from the improvement's place. Researched for a NexusForever server with the client data and recordings of the Settler path. 'places' puts a group's structure at a chosen position beside one depot (world, depot position) where no one saw it and the ring round the depot put it in a prop. 'corrections' moves a recorded unit whose rounded point is above or below the client's floor or inside a prop; the generator of settler_structure_sightings.json applies them there and keeps the recorded point as 'sighted_at'.",
  "display_spells": [
   {
    "spell4_id": 40755,
@@ -9,6 +9,19 @@
    "units": [
     [
      18838,
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "spell4_id": 40752,
+   "name": "Mailbox (every hub)",
+   "provenance": "derived",
+   "basis": "Spell4 40752 'Mailbox - Settler Improvemnt' is the display spell of the mailbox improvements, and has no effect; Creature2 18829 'Settler Template - Improvement - Settler Mailbox' is the template's mailbox (CreationTypeEnum 12, faction 219). The template's Aurin, Granok, Draken and Chua mailboxes (59636 to 59639) are not used: nothing says which hub had which",
+   "units": [
+    [
+     18829,
      0,
      0
     ]
@@ -125,6 +138,227 @@
      4.5
     ]
    ]
+  }
+ ],
+ "places": [
+  {
+   "group_id": 2147,
+   "world_id": 22,
+   "depot": [
+    1248.222,
+    -717.2263,
+    -1967.276
+   ],
+   "position": [
+    1242.24,
+    -717.26,
+    -1966.66
+   ],
+   "name": "Tradeskill Harvest Guide (Fort Vigilance, Wilderrun)",
+   "provenance": "designed",
+   "basis": "No sighting; on the ring it stood inside a crate the server does not know of. A place a community tester chose in game."
+  },
+  {
+   "group_id": 2149,
+   "world_id": 22,
+   "depot": [
+    1248.222,
+    -717.2263,
+    -1967.276
+   ],
+   "position": [
+    1245.29,
+    -717.23,
+    -1970.2
+   ],
+   "name": "Travel Speed Booster (Fort Vigilance, Wilderrun)",
+   "provenance": "designed",
+   "basis": "No sighting; on the ring it stood past the platform's edge and hung below it. A place a community tester chose in game."
+  }
+ ],
+ "corrections": [
+  {
+   "group_ids": [
+    18
+   ],
+   "world_id": 51,
+   "creature_ids": [
+    14226
+   ],
+   "sighted_at": [
+    3536.5,
+    -1025.0,
+    -4495.5
+   ],
+   "position": [
+    3536.5,
+    -1027.3,
+    -4495.5
+   ],
+   "name": "Guard Outpost (Algoroc)",
+   "provenance": "derived",
+   "basis": "The recorded height is 2.3 units above the client's terrain at this point, and no prop or platform is there: the unit stands on the ground under its recorded point."
+  },
+  {
+   "group_ids": [
+    127
+   ],
+   "world_id": 51,
+   "creature_ids": [
+    18829
+   ],
+   "sighted_at": [
+    2249.0,
+    -980.0,
+    107.5
+   ],
+   "position": [
+    2249.0,
+    -982.1,
+    107.5
+   ],
+   "name": "Camp Virtue Mailbox",
+   "provenance": "derived",
+   "basis": "The recorded height is 2.1 units above the client's terrain at this point, and no prop or platform is there: the unit stands on the ground under its recorded point."
+  },
+  {
+   "group_ids": [
+    709
+   ],
+   "world_id": 22,
+   "creature_ids": [
+    25931
+   ],
+   "sighted_at": [
+    -2025.0,
+    -873.0,
+    -2015.0
+   ],
+   "position": [
+    -2025.0,
+    -876.1,
+    -2015.0
+   ],
+   "name": "Tech-Totem Vendor (Auroria)",
+   "provenance": "derived",
+   "basis": "The recorded height is 3.1 units above the client's terrain at this point, and no prop or platform is there: the unit stands on the ground under its recorded point."
+  },
+  {
+   "group_ids": [
+    710
+   ],
+   "world_id": 22,
+   "creature_ids": [
+    25931
+   ],
+   "sighted_at": [
+    -1533.0,
+    -920.0,
+    -1991.0
+   ],
+   "position": [
+    -1533.0,
+    -922.9,
+    -1991.0
+   ],
+   "name": "Tech-Totem Vendor (Auroria)",
+   "provenance": "derived",
+   "basis": "The recorded height is 2.9 units above the client's terrain at this point, and no prop or platform is there: the unit stands on the ground under its recorded point."
+  },
+  {
+   "group_ids": [
+    1581
+   ],
+   "world_id": 22,
+   "creature_ids": [
+    38662
+   ],
+   "sighted_at": [
+    -963.0,
+    -831.5,
+    -2353.0
+   ],
+   "position": [
+    -963.0,
+    -834.3,
+    -2353.0
+   ],
+   "name": "Guards for Mondo Zax (Auroria)",
+   "provenance": "derived",
+   "basis": "The recorded height is 2.8 units above the client's terrain at this point, and no prop or platform is there: the unit stands on the ground under its recorded point."
+  },
+  {
+   "group_ids": [
+    1182
+   ],
+   "world_id": 51,
+   "creature_ids": [
+    34486
+   ],
+   "sighted_at": [
+    2552.0,
+    -790.0,
+    -3115.0
+   ],
+   "position": [
+    2552.0,
+    -795.4,
+    -3115.0
+   ],
+   "name": "Taxi (Celestion)",
+   "provenance": "derived",
+   "basis": "The recorded height is 5.4 units above the client's terrain at this point, and no prop or platform is there: the unit stands on the ground under its recorded point. Other taxis have a platform beside them; none was recorded here, so none is put up."
+  },
+  {
+   "group_ids": [
+    596,
+    640
+   ],
+   "world_id": 51,
+   "creature_ids": [
+    26610,
+    26612,
+    26615,
+    26616,
+    26617,
+    26618
+   ],
+   "sighted_at": [
+    2444.5,
+    -1039.0,
+    424.5
+   ],
+   "position": [
+    2444.5,
+    -1038.45,
+    425.5
+   ],
+   "name": "Eldan Tech Vendor (both depots, every tier)",
+   "provenance": "derived",
+   "basis": "The recorded point is 0.5 units below the top of the floor the client has there; the nearest free point of that floor, 1.1 units away."
+  },
+  {
+   "group_ids": [
+    1325
+   ],
+   "world_id": 51,
+   "creature_ids": [
+    24832,
+    24835
+   ],
+   "sighted_at": [
+    3981.5,
+    -912.0,
+    -959.0
+   ],
+   "position": [
+    3982.5,
+    -912.6,
+    -956.0
+   ],
+   "name": "Potions Vendbot (Whitevale, both tiers)",
+   "provenance": "derived",
+   "basis": "The recorded point is inside a rock of the client's map; the nearest free point on the ground, 3.2 units away."
   }
  ]
 }

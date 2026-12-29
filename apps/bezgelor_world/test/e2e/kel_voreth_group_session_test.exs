@@ -5,8 +5,8 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
   by `!instance enter` and once through the group finder (matching map 11, type 1 dungeon, one tank,
   one healer, three damage dealers):
 
-    * the three packs of the Blood Pit fall (objective 445), Grond arrives, is pulled (phase 1, the
-      cages) and dies through his frenzy (objective 444, the Act 2 gate);
+    * the three packs of the Blood Pit fall (objective 445; the cages stand in the pit from the start), Grond
+      arrives, is pulled (phase 1) and dies through his frenzy (objective 444, the Act 2 gate);
     * the optional Darkwitch Gurka, Slavemaster Drokk (the door behind the group, the forcefield after
       him) and Forgemaster Trogun (invulnerable through the Exanite Weapon cast) fall;
     * Trogun's death completes public event 161: every client gets ServerPublicEventEnd and
@@ -22,7 +22,7 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
   alias BezgelorWorld.{GroupRun, Instances, TestClient}
   alias BezgelorWorld.Zone.Instance
 
-  import GroupRun, only: [damage: 3, move: 2, until: 2, wait_alive: 2, wait_alive: 3]
+  import GroupRun, only: [damage: 3, move: 2, until: 2, until: 3, wait_alive: 2, wait_alive: 3]
 
   @moduletag timeout: 900_000
 
@@ -96,14 +96,19 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
 
     [grond] = wait_alive(zone, [@grond])
     grond_guid = grond.entity.guid
+    # (he waited behind his gate; now he walks into the arena and is a boss there)
+    until(fn -> get_in(Instance.get_creature(zone, grond_guid), [:script_flags, :passive]) == false end, "Grond in the arena", 300)
+    grond = Instance.get_creature(zone, grond_guid)
     clients = walk([leader | members], grond.entity.position)
     [leader | members] = clients
     leader = damage(leader, grond_guid, 5)
     until(fn -> state_of(zone, grond_guid, "Grond").phase == 1 end, "Grond's phase 1")
 
+    cages = length(BezgelorWorld.Scripts.RuinsOfKelVoreth.cage_points())
+
     until(
-      fn -> length(creatures_near(zone, @cage, grond.entity.position)) == 8 end,
-      "eight Bone Cages"
+      fn -> length(creatures_near(zone, @cage, grond.entity.position)) == cages end,
+      "the Bone Cages"
     )
 
     leader = damage(leader, grond_guid, 60)
@@ -111,9 +116,10 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     leader = damage(leader, grond_guid, 100)
     until(fn -> GroupRun.objective_status(zone, @event, 444) == :succeeded end, "objective 444")
 
+    # (the cages stand in the Blood Pit for the whole run)
     until(
-      fn -> creatures_near(zone, @cage, grond.entity.position) == [] end,
-      "the cages are gone"
+      fn -> length(creatures_near(zone, @cage, grond.entity.position)) == cages end,
+      "the cages still stand"
     )
 
     # -- Gurka (optional), Drokk.
@@ -135,6 +141,14 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     for c <- GroupRun.alive(zone, kill_ids),
         do: Instance.damage_creature(zone, c.entity.guid, killer, 1_000_000_000)
 
+    # ... and the objectives of units that are used (the War Supplies, the forges, the data storage) are advanced
+    # to their counts, as the GM command `/c event advance` does. (Using the
+    # units needs the players at each of them; the zone tests count that the instance spawns enough.)
+    counts = BezgelorData.PublicEvents.template(@event).objectives |> Map.new(&{&1.id, &1.count})
+
+    for {id, %{activate: [_ | _]}} <- credit,
+        do: :ok = Instance.activity(zone, {:advance, @event, id, max(counts[id], 1)})
+
     # -- Trogun: invulnerable while the opening runs (Exanite Weapon, 17.6 s), then he can be killed.
     [leader | members] = walk([leader | members], @trogun_at)
     [tr] = wait_alive(zone, [@trogun])
@@ -150,19 +164,51 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     final = %{guid: trogun_guid, level: tr.entity.level, levels: levels, gold: gold}
     leader = damage(leader, trogun_guid, 100)
 
+    # (the opening's Rock Show throws whoever stands in its circle 20 m away from the forge, twice for a group at
+    # @trogun_at: the group walks back to the body, as players do to loot it; an item is taken within 30 m of it)
+    at =
+      case Instance.get_creature(zone, trogun_guid) do
+        %{entity: %{position: position}} -> position
+        _ -> @trogun_at
+      end
+
+    [leader | members] = walk([leader | members], at)
+
     {[leader | members], final}
   end
 
   defp alive(zone, id), do: GroupRun.alive(zone, id)
 
-  # The 40-minute timer bonus (3202) is earned on top of the bosses and the trash objectives the sweep reached: silver for all five.
-  # (Before the map script advanced the bonus ahead of Trogun's objective, which ends the event by itself, the bonus was lost: bronze.)
-  defp assert_silver(zone) do
+  # The medal by points: bosses, every optional objective the sweep reached, the 40-minute timer bonus (3202) and the
+  # challenges still held at the end. Silver at least (6750); the tier is the points against the thresholds.
+  # (Before the map script advanced the bonus ahead of Trogun's objective, which ends the event by itself, the bonus
+  # was lost: bronze.)
+  defp assert_medal(zone) do
     assert GroupRun.objective_status(zone, @event, 3202) == :succeeded, "the timer bonus"
     assert GroupRun.objective_status(zone, @event, 449) == :succeeded
 
-    assert Enum.all?(Map.values(GroupRun.public_event(zone, @event).medals), &(&1 == 2)),
-           "silver for all five"
+    # (on normal: 447 and 448 are veteran's objectives, though their creatures stand; a community tester's report of retail)
+    for id <- [450, 451, 453, 456, 461],
+        do: assert(GroupRun.objective_status(zone, @event, id) == :succeeded, "optional objective #{id}")
+
+    for id <- [447, 448], do: assert(GroupRun.objective_status(zone, @event, id) == :inactive, "veteran objective #{id}")
+
+    event = GroupRun.public_event(zone, @event)
+    points = event.medal_points
+    [_bronze, silver, gold] = event.thresholds
+    expected =
+      cond do
+        points >= gold -> 3
+        points >= silver -> 2
+        true -> 1
+      end
+
+    # (gold can always be had: a community tester, retail; on normal the thresholds leave out 447 and 448)
+    assert event.thresholds == [3500, 6000, 7600]
+    assert expected >= 2, "silver at least: #{points} points"
+
+    assert Enum.all?(Map.values(event.medals), &(&1 == expected)),
+           "medal #{expected} for all five: #{inspect(GroupRun.public_event(zone, @event).medals)}"
   end
 
   defp run(ctx, enter) do
@@ -181,11 +227,10 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
     GroupRun.loot_seed!(20_261_111)
     GroupRun.db_store!()
     {zone, clients, final} = run(ctx, &GroupRun.enter_by_command(&1, @world))
+    assert_medal(zone)
     clients = GroupRun.assert_paid(zone, @event, clients, ctx.players)
 
-    assert_silver(zone)
-
-    # The rewards: the event's credits and gear for the silver medal, then Trogun's own loot, rolled for and taken.
+    # The rewards: the event's credits and gear for the medal, then Trogun's own loot, rolled for and taken.
     medals = GroupRun.public_event(zone, @event).medals
 
     {clients, paid} =
@@ -213,8 +258,8 @@ defmodule BezgelorWorld.E2E.KelVorethGroupSessionTest do
         GroupRun.enter_by_finder(clients, ctx.players, 1, @map, @world)
       end)
 
+    assert_medal(zone)
     clients = GroupRun.assert_paid(zone, @event, clients, ctx.players, finder: true)
-    assert_silver(zone)
     clients = GroupRun.leave_by_finder(clients)
     Enum.each(clients, &TestClient.close/1)
   end

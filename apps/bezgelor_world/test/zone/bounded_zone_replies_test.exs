@@ -7,15 +7,20 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     * the creatures a view sync sends (`CreatureManager.view_diff/7`) and those a world entry sends
       (`CreatureManager.get_creatures_in_range/4`) carry what their packets need, not a patrol's
       whole waypoint list (16,060 words for one creature);
+    * a pet that wears its owner's look (`Zone.Pets.mimic/2`: the Stalker's Clone) takes the
+      owner's visuals and face bones along, and stays within the bound;
     * `/c guess`, `/c why` for a quest (with the creature index of `TeleportShortcuts` not yet
       built, as after a restart) and a view sync finish in a process capped at 32 MB.
   """
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorProtocol.CreatureView
+  alias BezgelorData.Store
+  alias BezgelorDb.Characters
+  alias BezgelorProtocol.{CreatureView, Customization, PacketReader, StarterCharacters}
+  alias BezgelorProtocol.Packets.World.ServerEntityVisualUpdate
   alias BezgelorWorld.CreatureManager
-  alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor}
+  alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor, Pets}
 
   @moduletag timeout: 600_000
 
@@ -27,6 +32,16 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
   @quest 7759
   # A creature's state as a view needs it, in words: a few hundred, whatever its patrol.
   @max_creature_words 1_000
+  # The Stalker's Clone (Spell4Base 23337: Creature2 35141), the copy of GitHub #1258, whose only
+  # model is the InvisibleMan; its look is its owner's (`Zone.Pets.mimic/2`).
+  @clone 35_141
+  # The Engineer's Artillerybot, a bot with a model of its own: it copies nothing.
+  @bot 42_682
+  # The InvisibleMan, the only display of the clone's display group (Creature2DisplayInfo 21780).
+  @invisible_man 21_780
+  # The client's default limit for a message with no entry in its size table (0x1FFFE, see
+  # `BezgelorProtocol.ConnectionLimits`): it drops a message over it.
+  @client_message_limit 131_070
   # 32 MB on a 64-bit node, a quarter of a connection's limit.
   @cap_words 4_000_000
 
@@ -41,8 +56,20 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
     on_exit(fn -> if started, do: InstanceSupervisor.stop_instance(@world, 1) end)
 
     all = Instance.creatures_in_range(@zone, {0.0, 0.0, 0.0}, 100_000.0, true)
-    heaviest = Enum.max_by(all, &:erts_debug.flat_size/1)
-    {:ok, all: all, heaviest: heaviest}
+    # (A unit on a route of the client's table may be a ship that never stands still: those are looked at apart.)
+    {routed, others} = Enum.split_with(all, & &1.ai.patrol_spline)
+    walker = others |> Enum.filter(&(length(&1.ai.patrol_waypoints) > 1)) |> Enum.max_by(&:erts_debug.flat_size/1)
+    # The world's longest patrols are routes of the client's table now, so the heaviest that is left walks its own round
+    # over and over: as many waypoints as the longest had.
+    guid = walker.entity.guid
+    rounds = ceil(1_500 / length(walker.ai.patrol_waypoints))
+
+    :ok =
+      Instance.update_creature(@zone, guid, fn c ->
+        %{c | ai: %{c.ai | patrol_waypoints: c.ai.patrol_waypoints |> List.duplicate(rounds) |> Enum.concat()}}
+      end)
+
+    {:ok, all: all, heaviest: Instance.get_creature(@zone, guid), routed: routed}
   end
 
   setup do
@@ -111,6 +138,25 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
       assert_bounded(creatures)
     end
 
+    test "a unit on a route of the client's table comes without the route's points", ctx do
+      assert Enum.any?(ctx.routed, &(:erts_debug.flat_size(&1) > 10 * @max_creature_words)),
+             "world 22 should have a ship on a long route"
+
+      assert_bounded(Enum.map(ctx.routed, &Creatures.view_state/1))
+
+      for unit <- ctx.routed do
+        under_way = %{unit | ai: BezgelorCore.AI.under_way(unit.ai, System.monotonic_time(:millisecond) - 5_000)}
+
+        {slim, full} =
+          same_millisecond(fn ->
+            {CreatureView.packets_for(Creatures.view_state(under_way)), CreatureView.packets_for(under_way)}
+          end)
+
+        assert slim == full
+        assert Enum.any?(slim, &match?({:server_entity_command, _}, &1))
+      end
+    end
+
     test "the packets of a creature's view state are the packets of the creature", ctx do
       creature = ctx.heaviest
       {x, y, z} = creature.entity.position
@@ -126,12 +172,26 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
           }
       }
 
+      riding = %{platform: creature.entity.guid + 1, relative: {1.0, 2.0, 3.0}, yaw: 0.5}
+
       variants = [
         creature,
         patrolling,
+        Map.put(creature, :held_stand, {4, 0}),
+        Map.put(creature, :held_stand, {7, 42}),
+        Map.put(creature, :mimic, %{race: 1, sex: 0, item_visuals: [], bones: []}),
         %{creature | ai: %{creature.ai | state: :dead}},
-        Map.put(creature, :tag, {EntityId.player(1), 0})
+        Map.put(creature, :tag, {EntityId.player(1), 0}),
+        # A unit that rides a platform (the Caretaker on the drop ship) and one a script holds in a pose.
+        Map.put(creature, :spawn_def, Map.put(creature.spawn_def || %{}, :riding, riding)),
+        Map.put(creature, :held_stand, {7, 157})
       ]
+
+      # (each of the last two is told differently, so a field the view state leaves out shows below)
+      for told <- Enum.take(variants, -2) do
+        {more, plain} = same_millisecond(fn -> {CreatureView.packets_for(told), CreatureView.packets_for(creature)} end)
+        assert more != plain
+      end
 
       for variant <- variants do
         {slim, full} =
@@ -142,6 +202,114 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
 
         assert slim == full
       end
+    end
+  end
+
+  describe "a pet that wears its owner's look" do
+    test "a copy's look is the owner's, from the character the database holds" do
+      {character, mimic} = owner_look()
+
+      # The record the copy is made for: a creature with nothing to show of its own.
+      assert {:ok, %{id: @clone, display_group_id: group}} = Store.get(:creatures, @clone)
+
+      assert {:ok, %{entries: [[@invisible_man, _weight]]}} =
+               Store.get(:creature_display_groups, group)
+
+      assert mimic.race == character.race and mimic.sex == character.sex
+
+      # The owner's body and gear visuals, each within the fields the packets carry it in
+      # (ServerEntityVisualUpdate: slot 7 bits, display 15, colour set 14, dye 32).
+      assert length(mimic.item_visuals) >= 6
+
+      for {slot, display, colour, dye} <- mimic.item_visuals do
+        assert slot in 0..127 and display in 0..32_767 and colour in 0..16_383
+        assert is_integer(dye) and dye in 0..0xFFFFFFFF
+      end
+
+      # ...and its face, as many sliders as the client's creation asked for (46 to 48 a character).
+      assert length(mimic.bones) >= 40
+      assert Enum.all?(mimic.bones, &is_float/1)
+
+      # A bot has a model of its own, so it takes no look.
+      assert Pets.mimic(@bot, %{character: character}) == nil
+    end
+
+    test "its packets are those of its view state, and the look is what they add", ctx do
+      {_character, mimic} = owner_look()
+      pet = Map.put(ctx.heaviest, :mimic, mimic)
+
+      {slim, full, plain} =
+        same_millisecond(fn ->
+          {CreatureView.packets_for(Creatures.view_state(pet)), CreatureView.packets_for(pet),
+           CreatureView.packets_for(ctx.heaviest)}
+        end)
+
+      assert slim == full
+      # (the look is told, so the create alone is not all a late viewer gets)
+      assert full != plain
+
+      # Right after the create, as a player's own look is: the owner's race, sex and visuals, then
+      # its face bones.
+      assert [
+               {:server_entity_create, _},
+               {:server_entity_visual_update, visual},
+               {:server_entity_bone_update, bones} | _
+             ] = full
+
+      assert {:ok, update, _} = ServerEntityVisualUpdate.read(PacketReader.new(visual))
+
+      assert {update.unit_id, update.race, update.sex, update.display_info} ==
+               {ctx.heaviest.entity.guid, mimic.race, mimic.sex, 0}
+
+      assert update.item_visuals == mimic.item_visuals
+
+      assert {:ok, unit_id, reader} = PacketReader.read_uint32(PacketReader.new(bones))
+      assert {:ok, count, reader} = PacketReader.read_uint32(reader)
+      assert unit_id == ctx.heaviest.entity.guid
+      assert {:ok, read_bones} = read_floats(reader, count, [])
+      assert read_bones == mimic.bones
+    end
+
+    test "a real look stays within the bound, and each packet within one message", ctx do
+      {_character, mimic} = owner_look()
+
+      # The creatures a view sync here sends, each with the copy's look attached.
+      {entering, _} =
+        CreatureManager.view_diff(
+          @zone,
+          ctx.heaviest.entity.position,
+          200.0,
+          220.0,
+          MapSet.new(),
+          MapSet.new(),
+          nil
+        )
+
+      with_look =
+        for {_guid, creature} <- entering,
+            do: Map.put(Creatures.view_state(creature), :mimic, mimic)
+
+      assert with_look != []
+      words = Enum.map(with_look, &:erts_debug.flat_size/1)
+
+      IO.puts(
+        "a pet with its owner's look (#{length(mimic.bones)} bones, " <>
+          "#{length(mimic.item_visuals)} visuals): largest view state #{Enum.max(words)} words, " <>
+          "of #{@max_creature_words}"
+      )
+
+      assert_bounded(with_look)
+
+      sizes =
+        for creature <- with_look,
+            {_opcode, data} <- CreatureView.packets_for(creature),
+            do: byte_size(data)
+
+      largest = Enum.max(sizes, fn -> 0 end)
+      IO.puts("its largest packet: #{largest} bytes, of #{@client_message_limit}")
+
+      assert largest < @client_message_limit,
+             "a pet's packet is #{largest} bytes; the client drops one over #{@client_message_limit}"
     end
   end
 
@@ -291,6 +459,31 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
 
     assert largest < @max_creature_words,
            "a creature's view state is #{largest} words (#{length(sizes)} creatures, #{Enum.sum(sizes)} in all)"
+  end
+
+  # A character as the database holds one: the look its creation gives it (the client's labels,
+  # values, visuals and bone sliders for its race and sex), and the copy the clone of @clone takes
+  # of it (`Zone.Pets.mimic/2`).
+  defp owner_look(race \\ 3, sex \\ 0) do
+    account = create_account("look")
+    {labels, values, bones} = StarterCharacters.appearance(race, sex, 167)
+    visuals = Customization.visuals(race, sex, 167, labels, values)
+
+    {:ok, character} =
+      Characters.create_character(
+        account.id,
+        character_attrs(%{race: race, sex: sex, class: 5}),
+        %{labels: labels, values: values, bones: bones, visuals: visuals}
+      )
+
+    {character, Pets.mimic(@clone, %{character: character})}
+  end
+
+  defp read_floats(_reader, 0, acc), do: {:ok, Enum.reverse(acc)}
+
+  defp read_floats(reader, count, acc) do
+    with {:ok, value, reader} <- PacketReader.read_float32(reader),
+         do: read_floats(reader, count - 1, [value | acc])
   end
 
   # Runs `fun` in a process that the VM kills past @cap_words, as it kills a connection past its limit.

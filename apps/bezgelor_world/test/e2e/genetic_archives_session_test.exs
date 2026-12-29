@@ -386,7 +386,6 @@ defmodule BezgelorWorld.E2E.GeneticArchivesSessionTest do
 
   test "a raider sees the first floor on entry, each second-floor room as it is entered and the Malfunctioning four after the Convergence", ctx do
     [p | _] = ctx.players
-    guid = BezgelorCore.EntityId.player(p.character.id)
     client = enter(ctx.port, p)
     client = chat(client, "!instance enter #{@world} veteran")
     {client, @world} = change_world(client)
@@ -396,6 +395,8 @@ defmodule BezgelorWorld.E2E.GeneticArchivesSessionTest do
     {client, _} = TestClient.expect(client, :server_player_entered_world, 120_000)
 
     zone = Enum.find_value(Instances.list(), &(Map.has_key?(&1.occupants, p.character.id) && &1.key))
+    # (after the world change, which gives the player's unit its other id)
+    guid = BezgelorCore.EntityId.player(p.character.id)
     :ok = Instance.update_entity(zone, guid, &%{&1 | health: 500_000_000, max_health: 500_000_000})
     assert until(fn -> match?(%{159 => %{status: :active}}, Instance.scripts(zone, :public_events)) end, "event 159")
 

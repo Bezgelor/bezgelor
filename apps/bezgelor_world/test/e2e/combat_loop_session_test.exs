@@ -126,26 +126,6 @@ defmodule BezgelorWorld.E2E.CombatLoopSessionTest do
   end
 
   # ClientCastSpell: client cast id, bag index, target, button pressed.
-  # Until the client is shown a hit on `target`: a direct hit's result rides in its ServerSpellGo, a damage
-  # tick has a ServerCombatLog entry (BossWire.hits/1).
-  defp expect_hit(client, target, timeout) do
-    hit_on(client, target, System.monotonic_time(:millisecond) + timeout)
-  end
-
-  defp hit_on(client, target, deadline) do
-    cond do
-      Enum.any?(BossWire.hits(client.inbox), &match?({_, ^target, _, _}, &1)) ->
-        client
-
-      System.monotonic_time(:millisecond) > deadline ->
-        flunk("the client was shown no hit on #{target}")
-
-      true ->
-        {client, _} = TestClient.collect(client, 250)
-        hit_on(client, target, deadline)
-    end
-  end
-
   defp cast(client, n, bag_index, target) do
     payload =
       PacketWriter.new()
@@ -214,8 +194,12 @@ defmodule BezgelorWorld.E2E.CombatLoopSessionTest do
     # 1. Pull.
     yeti = yeti_in_front(p.character, 4.0, 400)
     client = TestClient.send_packet(client, :client_entity_select, <<yeti::little-32>>)
-    client = cast(client, 1, bag_index, yeti)
-    client = expect_hit(client, yeti, 60_000)
+    # (It deflects one attack in twenty: then the builder is cast again. 2 to 12 are the casts below.)
+    client =
+      BossWire.attack_until_hit(client, guid, yeti, 60_000, fn client, n ->
+        cast(client, if(n == 1, do: 1, else: 100 + n), bag_index, yeti)
+      end)
+
     {client, _} = TestClient.expect(client, :server_entity_aggro_switch, 60_000)
 
     # 2. Fight it down (a builder every 1.6 s) and kill it.

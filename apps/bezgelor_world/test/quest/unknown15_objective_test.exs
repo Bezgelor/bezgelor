@@ -1,8 +1,7 @@
 defmodule BezgelorWorld.Quest.Unknown15ObjectiveTest do
   @moduledoc """
-  Objective type 15 ("kill named creatures"): when `data` is a deleted or
-  "[TEMPLATE]" creature, the objective's own TargetGroup names the targets
-  ("What Must Be Done" 5922, found by the Dominion day-one run of #308).
+  Objective type 15 (a kill cluster, `BezgelorWorld.Quest.KillClusters`): the objective's TargetGroup and text name the
+  targets, not `data` ("What Must Be Done" 5922, found by the Dominion day-one run of #308).
   """
   use ExUnit.Case, async: true
 

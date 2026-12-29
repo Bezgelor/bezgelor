@@ -80,6 +80,17 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
   end
 
   describe "Soldier holdouts" do
+    test "an attacker with several points gets one of them, no two of a wave the same while there are enough" do
+      points = [{1.0, 1.0}, {2.0, 2.0}, {3.0, 0.0, 3.0}]
+      draws = for _ <- 1..200, do: Holdout.draw_points([{7, {:any, points}}, {8, {:any, points}}])
+      for [{7, one}, {8, other}] <- draws, do: assert(one != other and one in points and other in points)
+      assert draws |> Enum.map(fn [{_, one}, _] -> one end) |> Enum.uniq() |> length() == 3
+
+      # (more attackers than points: shared, none left out)
+      assert length(Holdout.draw_points(for _ <- 1..5, do: {7, {:any, Enum.take(points, 2)}})) == 5
+      assert Holdout.draw_points([{1, nil}, {2, {1.0, 2.0}}]) == [{1, nil}, {2, {1.0, 2.0}}]
+    end
+
     test "the Northern Wilds holdouts have beacons and waves; the last has the boss" do
       plan = PathData.holdout(156)
       assert plan.event == 2 and plan.type == 0
@@ -165,7 +176,7 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
     # GitHub #1823 (Death from Below, 663) and #1501 (Fire in the Sky): the client keeps the status's
     # `delay_time` as time already run (WildStar64.exe 0x1406163a0, 0x140682f40), so a timed holdout's
     # window showed maxEventTime less the time to the next wave, restarting at each wave, apart from
-    # the real end. `wave_index` is the last released wave's index from 0 (0x140616cf0).
+    # the real end. `wave_index` is the last released wave's number in its event's table (0x140616cf0).
     test "the status gives a timed holdout's time run since its start, so its window reaches zero at the end" do
       plan = PathData.holdout(663)
       assert Holdout.timed?(plan) and plan.max_event_time == 180_000
@@ -193,6 +204,90 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
                BezgelorWorld.Scripts.PathHoldout.on_signal({:join, 7}, nil, ctx)
 
       assert {status.delay_time, status.wave_index, status.start_time_offset} == {10_000, 0, 40_000}
+    end
+
+    # The client counts the different PathSoldierEventWave numbers up to the one it is sent (0x140616cf0): for an event
+    # whose waves are numbered from 1, the place in the list left that count one wave behind.
+    test "a wave is sent with the number its event's table gives it" do
+      for mission <- [1336, 1536, 1604, 2279] do
+        plan = PathData.holdout(mission)
+        assert plan, "mission #{mission}"
+        count = Holdout.wave_count(plan)
+        assert Enum.map(1..count, &Holdout.wave_number(plan, &1)) == Enum.to_list(1..count), "mission #{mission}"
+      end
+
+      plan = PathData.holdout(256)
+      count = Holdout.wave_count(plan)
+      assert Enum.map(1..count, &Holdout.wave_number(plan, &1)) == Enum.to_list(0..(count - 1))
+      assert Holdout.wave_number(plan, 0) == 0
+    end
+
+    test "the next wave comes 3 s after a clear, or when the wave clock runs out if that is sooner" do
+      plan = PathData.holdout(256)
+      refute Holdout.timed?(plan)
+
+      for {cleared_at, pause} <- [{10_000, 3_000}, {29_000, 1_000}] do
+        running = %{
+          plan: plan,
+          participants: MapSet.new([7]),
+          killed: MapSet.new(),
+          yielding: MapSet.new(),
+          wave: 1,
+          next_wave_at: 30_000,
+          done: false
+        }
+
+        ctx =
+          BezgelorWorld.Script.Context.new(
+            %{zone_id: 51, instance_id: 0},
+            {:path_holdout, 256},
+            nil,
+            running,
+            %{beacon: 99},
+            %{wave: [5]},
+            cleared_at
+          )
+
+        assert {[{:timer, :wave, ^pause}], %{next_wave_at: next}} =
+                 BezgelorWorld.Scripts.PathHoldout.on_unit_death(%{guid: 5}, nil, ctx)
+
+        assert next == cleared_at + pause
+      end
+    end
+
+    # ("Trial of Strength": who won in the last seconds lost by the clock, 10 s before the victory)
+    test "the last attacker to give up stops the limit" do
+      plan = BezgelorData.QuestHoldouts.get(9747)
+
+      run = fn wave, yielding ->
+        running = %{
+          plan: plan,
+          killed: MapSet.new(),
+          yielding: MapSet.new(yielding),
+          yields: length(yielding),
+          coming: 0,
+          wave: wave,
+          done: false
+        }
+
+        ctx =
+          BezgelorWorld.Script.Context.new(
+            %{zone_id: 22, instance_id: 0},
+            {:quest_holdout, 9747},
+            nil,
+            running,
+            %{},
+            %{wave: [5, 6]},
+            1_000
+          )
+
+        {actions, _} = BezgelorWorld.Scripts.PathHoldout.on_unit_yield(%{guid: 5, creature_id: 28_301}, 7, ctx)
+        {:cancel_timer, :time_up} in actions
+      end
+
+      assert run.(4, [6])
+      refute run.(4, [])
+      refute run.(3, [6])
     end
 
     test "waves appear on a ring around the holdout" do
@@ -283,22 +378,26 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Explorer.reached(vista, done, {x, y, z}) == []
     end
 
-    test "cartography completes after three quarters of the subzones" do
-      carto = row(1254)
-      subzones = Explorer.subzones(carto)
-      assert length(subzones) >= 4
+    test "cartography is the zone map its objectId names, and every such map but Halon Ring's has hex groups" do
+      cartography =
+        for m <- BezgelorData.Store.list(:path_missions),
+            m.pathMissionTypeEnum == Explorer.explore_zone_type(),
+            do: m
 
-      {p, steps} =
-        Enum.reduce(subzones, {Missions.new(carto), []}, fn zone, {p, steps} ->
-          case Explorer.explore_step(carto, p, zone) do
-            {:flags, f} -> {%{p | objective_flags: f}, [:flags | steps]}
-            :complete -> {p, [:complete | steps]}
-            nil -> {p, steps}
-          end
-        end)
+      assert length(cartography) == 20
+      assert Explorer.map_zone(row(1254)) == 1
 
-      assert :complete in steps
-      assert p.objective_flags > 0
+      for m <- cartography do
+        assert Explorer.map_zone(m) == m.objectId
+        assert %{} = BezgelorData.Lore.map_zone(m.objectId),
+               "mission #{m.id}: no MapZone #{m.objectId}"
+      end
+
+      # Halon Ring (2414, MapZone 48) has none: the client's tracker reads 0% there, and entering its subzone completes it.
+      no_groups =
+        for m <- cartography, BezgelorData.Lore.hex_groups(Explorer.map_zone(m)) == %{}, do: m.id
+
+      assert no_groups == [2414]
     end
 
     test "scavenger hunt clues and kinds" do
@@ -358,6 +457,44 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert second.bundles == 2 and second.expires_at == 601_000
       assert second.owners == ["Other", "Tester"]
       assert Settler.tier(group, 3) == nil
+    end
+
+    # The depot window's sum (WildStar64.exe 0x140684a40): the chosen tier and the lower ones above
+    # the standing one. Items 14411, 14410, 14409: tiers of group 552 cost 8/6/0, 9/6/1, 10/6/2.
+    test "a tier costs itself and every lower tier that does not stand" do
+      group = PathData.row(:improvement_group, 552)
+      hub = PathData.row(:settler_hub, group.pathSettlerHubId)
+
+      for {tier, standing, cost} <- [
+            {0, nil, [{14_411, 8}, {14_410, 6}]},
+            {1, nil, [{14_411, 17}, {14_410, 12}, {14_409, 1}]},
+            {2, nil, [{14_411, 27}, {14_410, 18}, {14_409, 3}]},
+            {1, 0, [{14_411, 9}, {14_410, 6}, {14_409, 1}]},
+            {2, 0, [{14_411, 19}, {14_410, 12}, {14_409, 3}]},
+            {2, 1, [{14_411, 10}, {14_410, 6}, {14_409, 2}]},
+            # The standing tier again, and a lower one: that tier alone.
+            {2, 2, [{14_411, 10}, {14_410, 6}, {14_409, 2}]},
+            {0, 2, [{14_411, 8}, {14_410, 6}]}
+          ] do
+        assert Settler.price(hub, group, tier, standing) == cost,
+               "#{tier} over #{inspect(standing)}"
+      end
+    end
+
+    # countRecontributionResource00-02 holds for every tier of the sum: 17/4/3 for 14/3/2 in group
+    # 1361's first tier, and nothing at all for group 2215.
+    test "the second price of a hub that is done is the client's other column, summed the same way" do
+      price = fn group_id, tier, standing, set ->
+        group = PathData.row(:improvement_group, group_id)
+        hub = PathData.row(:settler_hub, group.pathSettlerHubId)
+        for {_item, n} <- Settler.price(hub, group, tier, standing, set), do: n
+      end
+
+      assert price.(1361, 1, nil, :first) == [30, 7, 4]
+      assert price.(1361, 1, nil, :again) == [33, 8, 5]
+      assert price.(1361, 1, 0, :again) == [16, 4, 2]
+      assert price.(2215, 1, nil, :first) == [46, 10, 2]
+      assert price.(2215, 1, nil, :again) == []
     end
 
     test "civil service tasks at a depot, public safety quests" do

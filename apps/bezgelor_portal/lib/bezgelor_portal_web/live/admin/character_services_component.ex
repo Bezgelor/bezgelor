@@ -114,13 +114,13 @@ defmodule BezgelorPortalWeb.Admin.CharacterServicesComponent do
         <div class="stat">
           <div class="stat-title">Bag slots</div>
           <div class="stat-value text-2xl" id="bank-bag-slots">{@data.bag_slots}</div>
-          <div class="stat-desc">{@data.base_slots} free + {@data.bought} bought</div>
+          <div class="stat-desc">{@data.base_slots} free + {@data.bought} bought + {@data.account_slots} from the store</div>
         </div>
         <div class="stat">
           <div class="stat-title">Next slot</div>
           <div class="stat-value text-2xl" id="bank-next-price">
             {if @data.next_price == :none,
-              do: "all bought",
+              do: "all open",
               else: MailView.format_credits(@data.next_price)}
           </div>
         </div>

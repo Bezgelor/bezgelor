@@ -25,6 +25,13 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
     def not_found(conn, _opts), do: conn |> send_resp(404, "") |> halt()
   end
 
+  # The same with limits a test can reach.
+  defmodule SmallSite do
+    @moduledoc false
+    use Plug.Builder
+    plug BezgelorPortalWeb.Plugs.CrashReport, max_bytes: 300_000, upload_ms: 700
+  end
+
   @boundary "----WildStarCrashBoundary7d1"
   @id "Program=WildStar64\r\nBuild=16042\r\nType=FatalError\r\nAddress=0x1400\r\nHash=EF56\r\nMachine=X\r\n"
 
@@ -149,5 +156,161 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
 
     refute File.exists?(Path.join(dir, "dump.dmp"))
     refute File.exists?(Path.join(dir, "log.txt"))
+  end
+
+  # `Plug.Parsers` writes a file part to the temporary folder as it arrived, password and all, readable by every
+  # account, and deletes it when the connection ends.
+  test "no copy of an upload is left in the temporary folder, also while its connection is open", %{port: port} do
+    marker = "marker-#{System.unique_integer([:positive])}"
+
+    body =
+      part("Id", nil, @id) <>
+        part("Info", "info.txt", "  C:\\W.exe /password #{marker} /lang en\r\n") <>
+        part("Dump", "crash.dmp", "MDMP") <> "--#{@boundary}--\r\n"
+
+    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false])
+
+    :ok =
+      :gen_tcp.send(
+        socket,
+        "POST /errors.php HTTP/1.1\r\nHost: crash.na.wildstar-online.com\r\n" <>
+          "Content-Type: multipart/form-data; boundary=#{@boundary}\r\n" <>
+          "Content-Length: #{byte_size(body)}\r\nConnection: Keep-Alive\r\n\r\n" <> body
+      )
+
+    assert {:ok, "HTTP/1.1 200" <> _} = :gen_tcp.recv(socket, 0, 5_000)
+
+    copies =
+      for file <- Path.wildcard(Path.join(System.tmp_dir!(), "plug-*/*")),
+          match?({:ok, _}, File.read(file)) and File.read!(file) =~ marker,
+          do: {Path.basename(file), Integer.to_string(File.stat!(file).mode, 8)}
+
+    assert copies == []
+    assert File.read!(Path.join(kept(), "info.txt")) == "  C:\\W.exe /password [removed] /lang en\r\n"
+    :gen_tcp.close(socket)
+  end
+
+  defp small_site do
+    server =
+      start_supervised!({Bandit, plug: SmallSite, ip: :loopback, port: 0, startup_log: false}, id: :small)
+
+    {:ok, {_ip, port}} = ThousandIsland.listener_info(server)
+    port
+  end
+
+  defp head(length) do
+    "POST /errors.php HTTP/1.1\r\nHost: crash.na.wildstar-online.com\r\n" <>
+      "Content-Type: multipart/form-data; boundary=#{@boundary}\r\n" <>
+      length <> "Connection: Keep-Alive\r\n\r\n"
+  end
+
+  # An upload that has sent its headers and `sent`, and waits.
+  defp begin(port, sent, declared) do
+    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false])
+    :ok = :gen_tcp.send(socket, head("Content-Length: #{declared}\r\n") <> sent)
+    socket
+  end
+
+  defp status(socket, wait \\ 5_000) do
+    with {:ok, "HTTP/1.1 " <> <<status::binary-3, _::binary>>} <- :gen_tcp.recv(socket, 0, wait), do: status
+  end
+
+  # How many places are taken (`BezgelorPortal.CrashUploads`).
+  defp taken?(n, left \\ 5_000) do
+    cond do
+      MapSet.size(:sys.get_state(BezgelorPortal.CrashUploads)) == n ->
+        true
+
+      left <= 0 ->
+        false
+
+      true ->
+        Process.sleep(10)
+        taken?(n, left - 10)
+    end
+  end
+
+  test "two uploads at most are read at once: a third is answered 503 before it sends its body", %{port: port} do
+    body = body()
+    half = binary_part(body, 0, 100_000)
+    rest = binary_part(body, 100_000, byte_size(body) - 100_000)
+    assert taken?(0)
+
+    [first, second] = for _ <- 1..2, do: begin(port, half, byte_size(body))
+    assert taken?(2)
+    assert status(begin(port, "", byte_size(body))) == "503"
+    assert crash_reports() == []
+
+    # A finished upload gives its place back, and so does one whose connection drops.
+    :ok = :gen_tcp.send(first, rest)
+    assert status(first) == "200"
+    assert taken?(1)
+    :gen_tcp.close(second)
+    assert taken?(0)
+    assert {:ok, "HTTP/1.1 200" <> _} = upload(port, body, byte_size(body))
+  end
+
+  test "an upload that cannot be read gives its place back", %{port: port} do
+    for body <- ["", "no boundary at all", "--#{@boundary}", "--#{@boundary}\r\n\r\n--#{@boundary}--"] do
+      assert {:ok, "HTTP/1.1 200" <> _} = upload(port, body, byte_size(body))
+      assert taken?(0)
+    end
+
+    assert crash_reports() == []
+  end
+
+  test "a slow upload is ended after its time, though it keeps sending, and its whole parts are kept" do
+    body = body()
+    {cut, _} = :binary.match(body, "MDMP")
+    # Some of the dump goes too: the read the end cuts short loses its kilobyte.
+    socket = begin(small_site(), binary_part(body, 0, cut + 50_000), byte_size(body))
+    assert taken?(1)
+
+    # A byte every 20 ms: no single read waits long.
+    sender =
+      spawn_link(fn ->
+        for _ <- 1..400 do
+          :gen_tcp.send(socket, "M")
+          Process.sleep(20)
+        end
+      end)
+
+    started = System.monotonic_time(:millisecond)
+    assert taken?(0)
+    assert System.monotonic_time(:millisecond) - started < 2_500
+    Process.unlink(sender)
+    Process.exit(sender, :kill)
+
+    assert [_] = filed()
+    assert Enum.sort(File.ls!(kept())) == ["id.txt", "info.txt"]
+  end
+
+  test "the size limit counts all parts together, and one over it is refused unread" do
+    port = small_site()
+
+    over =
+      part("Id", nil, @id) <>
+        part("Dump", "crash.dmp", :binary.copy("x", 160_000)) <>
+        part("Log", "log.txt", :binary.copy("y", 160_000)) <> "--#{@boundary}--\r\n"
+
+    # Only the headers are sent: an answer within the time limit means that nothing was waited for.
+    assert status(begin(port, "", byte_size(over)), 500) == "200"
+    assert taken?(0)
+
+    # Without a length the limits could not hold, so such an upload is refused too.
+    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false])
+    chunk = part("Id", nil, @id) <> "--#{@boundary}--\r\n"
+
+    :ok =
+      :gen_tcp.send(
+        socket,
+        head("Transfer-Encoding: chunked\r\n") <>
+          Integer.to_string(byte_size(chunk), 16) <> "\r\n" <> chunk <> "\r\n0\r\n\r\n"
+      )
+
+    assert status(socket) == "200"
+    assert taken?(0)
+    assert crash_reports() == []
+    refute File.exists?(ClientFiles.crash_reports_dir())
   end
 end

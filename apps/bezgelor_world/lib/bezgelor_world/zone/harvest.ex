@@ -109,7 +109,7 @@ defmodule BezgelorWorld.Zone.Harvest do
          %Entity{position: position, health: h} when is_integer(h) and h > 0 <- state.entities[guid] || {:error, :dead},
          true <- (state.player_info[guid][:ghost] == nil) || {:error, :dead},
          true <- Interaction.distance(position, node.position) <= Interaction.range() || {:error, :out_of_range},
-         :ok <- press_check(info, cid, character),
+         :ok <- press_check(info, cid, character, quests(state, guid)),
          :ok <- HousingPlugs.permit(state, guid, spawn_def) do
       state = credit.(state, guid, node.guid)
       gather(state, guid, cid, character, conn, node, spawn_def, info)
@@ -143,7 +143,7 @@ defmodule BezgelorWorld.Zone.Harvest do
         companion_guid -> Creatures.remove(zone_creatures, companion_guid)
       end
 
-    state = %{state | zone_creatures: zone_creatures}
+    state = HousingPlugs.gathered(%{state | zone_creatures: zone_creatures}, spawn_def)
 
     # A wurm (`OreWurms`) and an active relic node (`ActiveRelicNodes`) do not come back (the plain
     # node they came from does), and the nodes of a Wurm Tunnel or an Omniplasm Laboratory are there
@@ -360,12 +360,14 @@ defmodule BezgelorWorld.Zone.Harvest do
   defp level(_entity, character), do: Map.get(character, :level) || 1
 
   # Who may gather a node at all: its tradeskill, tier and level (`can_harvest?/3`), with the reason when not.
-  # This gates every way of gathering, a hit as much as a press.
-  defp may_gather(info, cid, character) do
+  # This gates every way of gathering, a hit as much as a press. A quest object of this unit type has no
+  # tradeskill, but may have a condition that reads the player's quests (`quests`).
+  defp may_gather(info, cid, character, quests \\ nil) do
     tiers = Tradeskills.tiers(cid)
 
     cond do
-      can_harvest?(info, character, tiers) -> :ok
+      can_harvest?(info, character, tiers, quests) -> :ok
+      info.tradeskill_id == nil -> {:error, :quest_object}
       not Map.has_key?(tiers, info.tradeskill_id) -> {:error, :tradeskill}
       tiers[info.tradeskill_id] < (info.tier || 1) -> {:error, :tradeskill_tier}
       true -> {:error, :level}
@@ -373,9 +375,11 @@ defmodule BezgelorWorld.Zone.Harvest do
   end
 
   # A press (F) also needs the node's tool (`tool_check/2`); breaking a node never does.
-  defp press_check(info, cid, character) do
-    with :ok <- may_gather(info, cid, character), do: tool_check(cid, info)
+  defp press_check(info, cid, character, quests) do
+    with :ok <- may_gather(info, cid, character, quests), do: tool_check(cid, info)
   end
+
+  defp quests(state, guid), do: state.player_info |> Map.get(guid, %{}) |> Map.get(:quests)
 
   # The tool in the Tool slot must be one for the node's tradeskill, of its tier
   # (BezgelorWorld.Harvest.Tools).
@@ -399,7 +403,7 @@ defmodule BezgelorWorld.Zone.Harvest do
          %Entity{position: position, health: h} when is_integer(h) and h > 0 <- state.entities[guid] || {:error, :dead},
          true <- state.player_info[guid][:ghost] == nil || {:error, :dead},
          true <- Interaction.distance(position, node.position) <= Interaction.range() || {:error, :out_of_range},
-         :ok <- press_check(info, cid, character),
+         :ok <- press_check(info, cid, character, quests(state, guid)),
          :ok <- HousingPlugs.permit(state, guid, spawn_def) do
       {:ok, info}
     else
@@ -550,14 +554,18 @@ defmodule BezgelorWorld.Zone.Harvest do
   @doc """
   Can a character (`%{level}`) with these tradeskill tiers gather a node
   (`BezgelorData.Tradeskills.harvest_node/1`, nil for a node without harvesting
-  info)? Pure.
+  info)? Pure. `quests` is the player's quest log: the Osun Ore Deposits of Exanite Examination (6733)
+  ask for that quest's step (Prerequisite 10971) and no tradeskill.
   """
-  @spec can_harvest?(map() | nil, map(), %{non_neg_integer() => non_neg_integer()}) :: boolean()
-  def can_harvest?(nil, _character, _tiers), do: true
-  def can_harvest?(%{prerequisite_id: 0}, _character, _tiers), do: true
+  @spec can_harvest?(map() | nil, map(), %{non_neg_integer() => non_neg_integer()}, map() | nil) :: boolean()
+  def can_harvest?(node, character, tiers, quests \\ nil)
+  def can_harvest?(nil, _character, _tiers, _quests), do: true
+  def can_harvest?(%{prerequisite_id: 0}, _character, _tiers, _quests), do: true
 
-  def can_harvest?(%{prerequisite_id: id}, character, tiers),
-    do: Prerequisite.met?(id, %{level: Map.get(character, :level, 1), tradeskills: tiers})
+  def can_harvest?(%{prerequisite_id: id}, character, tiers, quests) do
+    unit = %{level: Map.get(character, :level, 1), tradeskills: tiers}
+    Prerequisite.met?(id, if(quests, do: Map.put(unit, :quests, quests), else: unit))
+  end
 
   @doc "A gathered node comes back (the `{:harvest_respawn, spawn_def}` timer)."
   @spec respawn(map(), map()) :: map()

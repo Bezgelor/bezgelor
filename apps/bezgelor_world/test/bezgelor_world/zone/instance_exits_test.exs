@@ -57,7 +57,9 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     # Scripts.InitializationCoreY83: from the start, and the third Operant's death in the boss room
     3040 => 70_392,
     # Scripts.Shiphand.exit_ship/1 (the world's `shiphand.exit` block): the end of the expedition
-    3180 => 69_013
+    3180 => 69_013,
+    # Scripts.RuinsOfKelVoreth: Trogun's death (a community tester, retail: not before)
+    1336 => 40_771
   }
 
   defp instances, do: Enum.filter(BezgelorData.Instances.all(), &(&1["kind"] in @kinds))
@@ -223,7 +225,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
           length(worlds) > 1,
           do: i
 
-    assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() == [1232, 1319, 3094, 3180, 3406]
+    assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() ==
+             [1232, 1319, 3023, 3094, 3180, 3391, 3406]
 
     wrong =
       for i <- split,
@@ -238,7 +241,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert %{world_id: 22, position: {-3497.18, -884.964, -991.757}} =
              Instances.default_return(3094, %{faction_id: 166})
 
-    assert %{world_id: 51, position: {3717.78, -834.297, -1650.86}} =
+    # (Thayd's on the city's ground, not at its marker's height 5.4 m over it: a player sent there would drop)
+    assert %{world_id: 51, position: {3717.78, -839.71, -1650.86}} =
              Instances.default_return(3094, %{faction_id: 167})
   end
 
@@ -456,6 +460,37 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
              5_000
            ),
            "no exit #{exit["creature_id"]} by Laveka's room after her death: #{inspect(script_errors(zone), limit: 3)}"
+  end
+
+  test "the Ruins of Kel Voreth's exit stands where the data puts it once Trogun is down, not before" do
+    alias BezgelorWorld.Scripts.RuinsOfKelVoreth
+
+    exit = script_exit(1336)
+
+    zone =
+      start_zone(
+        scripts: [{:map, :all, RuinsOfKelVoreth, nil}, {:public_event, [161], RuinsOfKelVoreth.Event, nil}],
+        instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []}
+      )
+
+    _player = player_in(zone, vec(exit["position"]))
+
+    assert eventually(fn -> public_events(zone)[161] end, 5_000),
+           "event 161 did not start: #{inspect(script_errors(zone), limit: 3)}"
+
+    Process.sleep(500)
+    assert creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) == [],
+           "#{exit["creature_id"]} stands before Trogun is down"
+
+    fire(zone, RuinsOfKelVoreth, :on_signal, [:boss_down, %{boss: "trogun"}])
+
+    assert eventually(
+             fn ->
+               creatures_of(zone, exit["creature_id"], vec(exit["position"]), @placed_within) != []
+             end,
+             5_000
+           ),
+           "no exit #{exit["creature_id"]} at #{inspect(exit["position"])} after Trogun: #{inspect(script_errors(zone), limit: 3)}"
   end
 
   test "Fragment Zero's exit ship stands where the data puts it when the expedition ends" do

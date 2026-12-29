@@ -6,6 +6,8 @@ defmodule BezgelorWorld.Account.Tier do
   (`BezgelorWorld.Account.Rewards`) are chosen by it.
   """
 
+  require Logger
+
   alias BezgelorDb.Authorization
 
   @doc "0 (Basic) or 1 (Signature)."
@@ -13,6 +15,12 @@ defmodule BezgelorWorld.Account.Tier do
   def of(account_id) do
     if Authorization.has_permission?(account_id, "account.signature"), do: 1, else: 0
   rescue
-    _ -> 0
+    error ->
+      # The tier is read as Basic when the permission cannot be read; the log says so.
+      Logger.warning(
+        "[Account] Tier of account #{inspect(account_id)} read as Basic: #{Exception.message(error)}"
+      )
+
+      0
   end
 end

@@ -19,11 +19,16 @@ defmodule BezgelorWorld.Spell.Summons do
       row's creature is put in, round the spot the row lands on;
     * the row's `targetFlags`: where (1 the caster, 1,268 rows; 2 the primary target, 580: the
       Fetish at its cast's field unit, `Spell.FieldUnit`; 4 the telegraph's targets);
-    * `durationTime`: how long it stays (60 s in 560 rows, 10 s in 187; none in 197).
+    * `durationTime`: how long it stays (60 s in 560 rows, 10 s in 187; none in 197);
+    * `dataBits06`: a TelegraphDamage of the row's own spell, whose spot the creature comes out of. In 70 of the 92 rows
+      that have a value it is one of the spell's own (Spell4Telegraph), over 30 spells, a different one for each row of a
+      spell with several: Divide and Conquer (57345) has 8362 to 8364, 6 m ahead of the caster and 6 m to either side,
+      Release Drones (63374) six circles 20 to 23 m off. A recording on the retail servers (youtube ruuZRgLYlWQ, 15:38 to
+      15:40) shows the first: the circles, then a Spawnling out of each.
 
   Not read (no meaning found in the client or the tables): `dataBits01` (164 values, 1 to 636;
   the Fetish's 17; the same value across unrelated creatures, perhaps a behaviour of the retail
-  server's own), `dataBits06` (68 rows: some name a Spline2, some do not), `dataBits07`
+  server's own), `dataBits06` in the other 22 rows (15 spells: 8663 in six Settler spells, 8 in five), `dataBits07`
   (4294967293 in 33 rows), `dataBits08` (6 rows, Spell4-like ids), `dataBits09` (18 rows).
 
   ## What the server does
@@ -34,7 +39,7 @@ defmodule BezgelorWorld.Spell.Summons do
   ServerSpellFinish (Fear Fetish Mojo's 10 s, as before).
 
   **Designed** (docs/design/designed-values.md, "Spells: auras and effects"): each creature is put
-  `dataBits03`..`dataBits04` m (a random distance between them) from the spot in the direction
+  `dataBits03`..`dataBits04` m (a random distance between them) from the spot (its telegraph's, where the row names one) in the direction
   `dataBits05` degrees round from the caster's facing, facing as the caster; on the caster's
   faction and level; a player's creature only fights back, a creature's joins its summoner's fight;
   a row with no duration lasts `undated_ms/0`.
@@ -51,7 +56,16 @@ defmodule BezgelorWorld.Spell.Summons do
   effects"); the data gives no path or speed, and retail moved it from a server script.
   """
 
+  alias BezgelorCore.Telegraph
+  alias BezgelorData.Store
+
   @effect_summon_creature 0x15
+  # "Create Portal - Capital City" (Spell4Base 38229) puts "Scientist - Invis Unit - Portal to Illium" (68264,
+  # Dominion) or "Scientist -Invis unit - Portal to Thayd" (68259, Exile); neither has an activate spell, so nobody
+  # could use the portal (GitHub #2589, #2574). The zones' portal abilities put the usable portals of the same
+  # capitals, "Scientist - Portal to Illium" (53899, activate 58846 "Portal CSI Teleport - Illium") and "Scientist -
+  # Portal to Thayd" (53902, 58851): the capital ability puts those. Designed (docs/design/designed-values.md).
+  @usable_portals %{68_264 => 53_899, 68_259 => 53_902}
   # A row with no durationTime: designed (none in the data says how long).
   @undated_ms 300_000
 
@@ -82,29 +96,50 @@ defmodule BezgelorWorld.Spell.Summons do
 
   @doc """
   The `{:summon_creature, caster_guid, summon}` actions of a SummonCreature `effect` of `spell4`
-  cast by `caster`: one for each target whose flags match the row's targetFlags. Pure.
+  cast by `caster`: one for each target whose flags match the row's targetFlags. `target_position` is where the
+  cast was aimed, for a telegraph that lies there. Pure.
   """
-  @spec actions(map(), [map()], map(), map()) :: [{:summon_creature, non_neg_integer(), t()}]
-  def actions(effect, targets, caster, spell4) do
+  @spec actions(map(), [map()], map(), map(), {number(), number(), number()} | nil) :: [
+          {:summon_creature, non_neg_integer(), t()}
+        ]
+  def actions(effect, targets, caster, spell4, target_position \\ nil) do
     flags = Map.get(effect, :targetFlags, 0) || 0
 
     for t <- targets,
         Bitwise.band(t.flags, flags) != 0,
         (Map.get(effect, :dataBits00) || 0) > 0,
-        do: {:summon_creature, caster.guid, summon(effect, t.unit, caster, spell4)}
+        do: {:summon_creature, caster.guid, summon(effect, t.unit, caster, spell4, target_position)}
+  end
+
+  @doc """
+  Whether an instance of `world_id` at `difficulty` (0 normal, 1 veteran) puts no `creature_id` for a
+  SummonCreature row: its instance data's `skip_summons` (`{"normal": [creature2 ids], "veteran": [...]}`).
+  Opt-in: an instance without the key skips none. The Ruins of Kel Voreth's normal Bloodsucker Flea casts the
+  same Bloodburst 63099 as the veteran one, whose row summons the veteran Bloodspawn 56575 (about 170,000
+  health at level 25); retail had Bloodspawn on veteran only.
+  """
+  @spec skipped?(integer(), integer(), integer()) :: boolean()
+  def skipped?(world_id, difficulty, creature_id) do
+    case BezgelorData.Instances.for_world(world_id) do
+      %{"skip_summons" => %{} = skip} ->
+        creature_id in List.wrap(skip[if(difficulty == 1, do: "veteran", else: "normal")])
+
+      _ ->
+        false
+    end
   end
 
   @doc "What a SummonCreature `effect` of `spell4` puts at `at` (a Spell.Unit) for `caster`."
-  @spec summon(map(), map(), map(), map()) :: t()
-  def summon(effect, at, caster, spell4) do
+  @spec summon(map(), map(), map(), map(), {number(), number(), number()} | nil) :: t()
+  def summon(effect, at, caster, spell4, target_position \\ nil) do
     {near, far} =
       Enum.min_max([Map.get(effect, :dataBits03) || 0, Map.get(effect, :dataBits04) || 0])
 
     %{
-      creature_id: Map.get(effect, :dataBits00),
+      creature_id: Map.get(@usable_portals, Map.get(effect, :dataBits00), Map.get(effect, :dataBits00)),
       source_spell4_id: Map.get(spell4, :id, 0),
       count: max(Map.get(effect, :dataBits02) || 1, 1),
-      position: at.position,
+      position: spot(effect, at.position, target_position, yaw(caster), spell4),
       yaw: yaw(caster),
       angle: (Map.get(effect, :dataBits05) || 0) / 1,
       min_distance: near / 1,
@@ -159,6 +194,19 @@ defmodule BezgelorWorld.Spell.Summons do
     for _ <- 1..summon.count do
       d = summon.min_distance + (summon.max_distance - summon.min_distance) * random.()
       {x - :math.sin(heading) * d, y / 1, z - :math.cos(heading) * d}
+    end
+  end
+
+  # Where the row's own telegraph lies when `dataBits06` names one of its spell's, else where the row lands.
+  # (a telegraph with targetTypeFlags 0x2 lies at the target: `Spell.Caster`'s telegraphs)
+  @telegraph_at_target 0x02
+  defp spot(effect, position, target_position, yaw, spell4) do
+    with id when is_integer(id) and id > 0 <- Map.get(effect, :dataBits06),
+         %{} = telegraph <- Enum.find(Store.get_spell4_telegraphs(Map.get(spell4, :id, 0)), &(&1.id == id)) do
+      at_target? = Bitwise.band(Map.get(telegraph, :targetTypeFlags) || 0, @telegraph_at_target) != 0
+      Telegraph.new(telegraph, (at_target? && target_position) || position, yaw).position
+    else
+      _ -> position
     end
   end
 

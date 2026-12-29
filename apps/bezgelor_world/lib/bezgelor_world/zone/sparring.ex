@@ -35,6 +35,13 @@ defmodule BezgelorWorld.Zone.Sparring do
 
   `config :bezgelor_world, :sparring, false` turns it off (off in the test config, so zone tests
   that watch spell packets see only their own).
+
+  An instance can place a staged fight itself (opt-in): its spawns with `"spar": true` pair with
+  each other by place and facing alone (within #{6.0} m, facing the partner within #{35}
+  degrees: the gladiator its slave in front, the slaves at its sides the gladiator), whatever their factions, descriptions or scripts, and whether or not the setting is
+  on (Ruins of Kel Voreth: the Blood Pit's gladiators and their slaves, a show fight with no
+  damage); they swing every 1.5 to 2.5 s and their swings go to the players within #{100.0} m. A fighter that a script walks away
+  (`{:move_to, ...}`) stops.
   """
 
   alias BezgelorCore.AI
@@ -55,12 +62,17 @@ defmodule BezgelorWorld.Zone.Sparring do
   @drift 2.0
   @player_factions [166, 167]
   @interval 3_000..5_000
+  # An instance's own staged fight is a busy one (a community tester: the Blood Pit's paused between blows).
+  @placed_interval 1_500..2_500
   @first_swing 0..3_000
   @retry_ms 1_000
   # A swing goes to the players this close (m): every pair in view swinging at every player
   # in view filled the client's sound channels at the Landing Site (56 fighters), and the
   # music and ambience cut out (player report, 2026-12-02).
   @hear_range 40.0
+  # An instance's own staged fight (`"spar": true`, a few pairs in one arena) is seen from its entrance: a
+  # community tester saw the Blood Pit's fight start only within 40 m; in retail it ran from 100 m.
+  @placed_hear_range 100.0
   # A swing after this long without one (a fight with a player, a death, a partner away) is
   # the start of a new bout: the weapons come out again (`CreatureCombat.combat_stance/2`).
   @new_bout_ms 6_000
@@ -82,18 +94,42 @@ defmodule BezgelorWorld.Zone.Sparring do
   @doc "The zone's creatures with each staged fighter marked with its partner (`:spar_partner`)."
   @spec mark(Creatures.t()) :: Creatures.t()
   def mark(%Creatures{} = cs) do
-    if enabled?() do
-      cs
-      |> Creatures.list()
-      |> Enum.flat_map(&List.wrap(fighter(&1)))
-      |> pairs()
-      |> Enum.reduce(cs, fn {guid, partner}, cs ->
-        Creatures.update(cs, guid, &Map.put(&1, :spar_partner, partner))
-      end)
-    else
-      cs
+    list = Creatures.list(cs)
+    found =
+      if enabled?(),
+        do: list |> Enum.flat_map(&List.wrap(fighter(&1))) |> pairs(),
+        else: %{}
+    placed = list |> Enum.flat_map(&List.wrap(placed_fighter(&1))) |> placed_pairs()
+
+    found
+    |> Map.merge(placed)
+    |> Enum.reduce(cs, fn {guid, partner}, cs ->
+      Creatures.update(cs, guid, &Map.put(&1, :spar_partner, partner))
+    end)
+  end
+
+  # An instance's own staged fighter (`"spar": true`): paired by place and facing alone.
+  defp placed_fighter(c) do
+    if (Map.get(c, :spawn_def) || %{})[:spar] == true and not AI.dead?(c.ai) do
+      {yaw, _, _} = c.entity.rotation
+      %{
+        guid: c.entity.guid,
+        position: Map.get(c, :spawn_position) || c.entity.position,
+        yaw: yaw / 1
+      }
     end
   end
+
+  defp placed_pairs(fighters) do
+    for a <- fighters,
+        candidates = for(b <- fighters, placed_pair?(a, b), do: b),
+        candidates != [],
+        into: %{},
+        do: {a.guid, Enum.min_by(candidates, &distance(a.position, &1.position)).guid}
+  end
+
+  defp placed_pair?(a, b),
+    do: a.guid != b.guid and distance(a.position, b.position) <= @max_distance and facing?(a, b)
 
   @doc """
   The staged fight partners among `fighters` (`%{guid, position, yaw, fightable?}`, as spawned):
@@ -291,8 +327,11 @@ defmodule BezgelorWorld.Zone.Sparring do
     end
   end
 
+  # (a fighter a script walks away, `CreatureCombat.script_move/4`, is not at hand)
   defp ready?(c),
-    do: c.ai.state == :idle and not AI.dead?(c.ai) and not Map.get(c, :despawned, false)
+    do:
+      c.ai.state == :idle and not AI.dead?(c.ai) and not Map.get(c, :despawned, false) and
+        Map.get(c, :move) == nil
 
   defp swing(c, partner, now, players) do
     guid = c.entity.guid
@@ -346,7 +385,7 @@ defmodule BezgelorWorld.Zone.Sparring do
     |> Map.put(:spar_cast, {cast_id, pids})
     |> Map.put(:spar_stance, true)
     |> Map.put(:spar_swung_at, now)
-    |> Map.put(:spar_next_at, now + Enum.random(@interval))
+    |> Map.put(:spar_next_at, now + Enum.random(interval(c)))
   end
 
   # The last swing's ServerSpellFinish, a tick after its Go (the swing's animation has played),
@@ -371,7 +410,7 @@ defmodule BezgelorWorld.Zone.Sparring do
     near =
       for {_guid, %{position: p, connection: pid}} <- players,
           pid != nil,
-          distance(p, position) <= @hear_range,
+          distance(p, position) <= hear_range(c),
           into: MapSet.new(),
           do: pid
 
@@ -381,6 +420,14 @@ defmodule BezgelorWorld.Zone.Sparring do
       CreatureViewers.viewers(c.entity.guid),
       &(MapSet.member?(partner_viewers, &1) and MapSet.member?(near, &1))
     )
+  end
+
+  defp interval(c) do
+    if (Map.get(c, :spawn_def) || %{})[:spar] == true, do: @placed_interval, else: @interval
+  end
+
+  defp hear_range(c) do
+    if (Map.get(c, :spawn_def) || %{})[:spar] == true, do: @placed_hear_range, else: @hear_range
   end
 
   defp send_to([], _packet), do: :ok

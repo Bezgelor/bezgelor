@@ -14,9 +14,15 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   tracker of a normal run, reported by a community tester). On normal this
   script completes the three as they open, and `Event` leaves their camp
   (phase 3) unspawned.
+
+  Two cinematics (reconstructed, see their modules): each player who lands on
+  the surface sees `Cinematic.OutpostM13Arrival` once, and the shuttle's ladder
+  shows `Cinematic.OutpostM13Departure` before it takes its player home
+  (retail: https://www.youtube.com/watch?v=UXxj9Q5NgyA&t=234s and &t=1002s).
   """
   use BezgelorWorld.Script, map: 1319
 
+  alias BezgelorWorld.Cinematic.{OutpostM13Arrival, OutpostM13Departure}
   alias BezgelorWorld.Script.Context
 
   @public_event 108
@@ -117,7 +123,50 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   @impl true
   def on_timer({:rescued_run, tag, out}, _data, _ctx), do: [{:move_to, {:spawned, tag}, out, @jog_speed}]
   def on_timer({:rescued_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+  def on_timer({:departed, player}, _data, ctx), do: departed(player, ctx)
   def on_timer(_name, _data, _ctx), do: :ok
+
+  # The shuttle's ladder (36660, the only exit portal here): its player sees the departure first, and leaves when
+  # it ends or they skip it. A player whose client never reports the end leaves this long after it (designed).
+  @grace_ms 5_000
+
+  @impl true
+  def on_exit_portal(player, _creature_id, ctx) do
+    s = Context.state(ctx) || %{}
+    leaving = Map.get(s, :leaving, MapSet.new())
+    wait = {:timer, {:departed, player}, OutpostM13Departure.duration_ms() + @grace_ms}
+
+    if MapSet.member?(leaving, player),
+      # (used again, a click that was under way: the first one stands)
+      do: [{:log, :info, "player #{player} is already leaving"}],
+      else:
+        {[{:cinematic, player, OutpostM13Departure}, wait],
+         Map.put(s, :leaving, MapSet.put(leaving, player))}
+  end
+
+  @impl true
+  def on_cinematic_end(player, OutpostM13Departure, ctx), do: departed(player, ctx)
+  def on_cinematic_end(_player, _cinematic, _ctx), do: :ok
+
+  defp departed(player, ctx) do
+    {here?, s} = stop_leaving(player, ctx)
+
+    {if(here?, do: [{:cancel_timer, {:departed, player}}, {:leave_instance, player}], else: []),
+     s}
+  end
+
+  # A player who goes another way meanwhile (logged out, the group's end) is not taken out later.
+  @impl true
+  def on_remove_from_map(%{guid: player}, ctx) do
+    {here?, s} = stop_leaving(player, ctx)
+    {if(here?, do: [{:cancel_timer, {:departed, player}}], else: []), s}
+  end
+
+  defp stop_leaving(player, ctx) do
+    s = Context.state(ctx) || %{}
+    leaving = Map.get(s, :leaving, MapSet.new())
+    {MapSet.member?(leaving, player), Map.put(s, :leaving, MapSet.delete(leaving, player))}
+  end
 
   @impl true
   def on_load(ctx) do
@@ -143,13 +192,31 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   # takes each player out of the map and back in, which drops the auras `Event` gave just before it (a community
   # tester saw neither the helmet nor the low gravity), so they are given again here, on arrival.
   @impl true
-  def on_add_to_map(%{type: :player, guid: guid}, ctx) do
-    if Map.get(Context.state(ctx) || %{}, :surface),
-      do: for(spell <- @surface_auras, do: {:apply_aura, guid, spell}),
-      else: :ok
+  def on_add_to_map(%{type: :player, guid: guid} = player, ctx) do
+    s = Context.state(ctx) || %{}
+
+    if Map.get(s, :surface) do
+      auras = for(spell <- @surface_auras, do: {:apply_aura, guid, spell})
+      landed = Map.get(s, :landed, MapSet.new())
+
+      # The arrival plays where the group lands, once for each player (not to one who comes back later).
+      if at_landing?(player) and not MapSet.member?(landed, guid),
+        do:
+          {auras ++ [{:cinematic, guid, OutpostM13Arrival}],
+           Map.put(s, :landed, MapSet.put(landed, guid))},
+        else: auras
+    else
+      :ok
+    end
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
+
+  @landing_radius 30.0
+  defp at_landing?(%{position: position}),
+    do:
+      Context.distance(position, BezgelorWorld.Scripts.OutpostM13.Event.arrival_position()) <=
+        @landing_radius
 
   @doc "The surface's auras: the flashlight helmet and the low gravity."
   def surface_auras, do: @surface_auras
@@ -278,6 +345,9 @@ defmodule BezgelorWorld.Scripts.OutpostM13.Event do
       end
     end)
   end
+
+  @doc "Where the Exit Panel sets the group down."
+  def arrival_position, do: @arrival_position
 
   # The marker's world and zone (the surface), the measured place and facing.
   @doc false

@@ -23,6 +23,36 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShowTest do
     assert {text, random, actors, sound, type, duration, style} == {635_000, 0, 0, 0, 6, 4_000, 0}
   end
 
+  test "a player actor for a named token (NexusForever's PlayerActor, StoryTextSourceType 3)" do
+    player = %{guid: 0x1234, name: "Ab", level: 25, race: 1, class: 2, faction: 166, path: 3}
+    packet = ServerStoryPanelCustomShow.new(:urgent, 318_681, actors: [ServerStoryPanelCustomShow.player_actor(player, "T")])
+    {:ok, w} = ServerStoryPanelCustomShow.write(packet, PacketWriter.new())
+
+    expected =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(318_681, 32)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.write_bits(1, 8)
+      |> PacketWriter.write_bits(3, 3)
+      |> PacketWriter.write_bits(0x1234, 32)
+      |> PacketWriter.write_wide_string("Ab")
+      |> PacketWriter.write_bits(25, 32)
+      |> PacketWriter.write_bits(0, 2)
+      |> PacketWriter.write_bits(1, 5)
+      |> PacketWriter.write_bits(2, 5)
+      |> PacketWriter.write_bits(166, 14)
+      |> PacketWriter.write_bits(3, 3)
+      |> PacketWriter.write_bits(0, 14)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.write_string("T")
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.write_bits(6, 32)
+      |> PacketWriter.write_bits(5_000, 32)
+      |> PacketWriter.write_bits(0, 32)
+
+    assert PacketWriter.to_binary(w) == PacketWriter.to_binary(expected)
+  end
+
   test "a struct with the panel type by name writes its number" do
     packet = %ServerStoryPanelCustomShow{text_id: 634_999, panel_type: :urgent}
     <<_::binary-size(13), type::little-32, duration::little-32, _::binary>> = bits(packet)

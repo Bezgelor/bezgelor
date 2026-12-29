@@ -185,6 +185,8 @@ Fixed size: 14 bits (2 bytes after padding).
 
 **Direction:** client → server · **Confidence:** emulator-verified
 
+> Despite its name, this is the Scientist's Scan button and key (`PlayerPathLib.PathAction`) while the scanbot is out: the client's path action function (0x140571200) sends it in place of the summon (0x0180). The server scans the player's target and keeps the bot; dismissing is 0x00f0.
+
 *No payload: the message is just its opcode.*
 
 Fixed size: 0 bits (0 bytes after padding).

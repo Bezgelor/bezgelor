@@ -13,6 +13,7 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
   alias BezgelorDb.{BugReports, Repo}
   alias BezgelorDb.Schema.BugReport
   alias BezgelorPortal.ClientFiles
+  alias BezgelorPortalWeb.Plugs.CrashReport
 
   setup tags do
     :ok = BezgelorDb.DataCase.checkout_sandbox(tags)
@@ -30,11 +31,7 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     :ok
   end
 
-  defp upload(name, body) do
-    path = Path.join(System.tmp_dir!(), "#{name}-#{System.unique_integer([:positive])}")
-    File.write!(path, body)
-    %Plug.Upload{path: path, filename: name, content_type: "application/octet-stream"}
-  end
+  defp mode(path), do: Bitwise.band(File.stat!(path).mode, 0o777)
 
   @id "Program=WildStar64\r\nBuild=16042\r\nType=FatalError\r\nAddress=0x1400\r\nHash=AB12cd/../34\r\nMachine=X\r\n"
 
@@ -44,9 +41,9 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     conn =
       post(conn, "/errors.php", %{
         "Id" => @id,
-        "Info" => upload("info", "stack"),
-        "Dump" => upload("dump", "MDMP"),
-        "Log" => upload("log", "log lines")
+        "Info" => "stack",
+        "Dump" => "MDMP",
+        "Log" => "log lines"
       })
 
     assert conn.status == 200
@@ -59,6 +56,200 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     assert File.read!(Path.join(report, "log.txt")) == "log lines"
   end
 
+  test "only the server's own account can open a report, also in a folder that was open before", %{conn: conn} do
+    root = ClientFiles.crash_reports_dir()
+    hash = Path.join(root, "AB12cd34")
+    File.mkdir_p!(hash)
+    for dir <- [root, hash], do: File.chmod!(dir, 0o777)
+
+    params = %{"Id" => @id, "Info" => "stack", "Dump" => "MDMP", "Log" => "log lines"}
+    assert post(conn, "/errors.php", params).status == 200
+
+    [report] = Path.wildcard(Path.join(hash, "*"))
+    assert for(dir <- [root, hash, report], do: mode(dir)) == [0o700, 0o700, 0o700]
+    files = File.ls!(report)
+    assert length(files) == 4
+    for file <- files, do: assert({file, mode(Path.join(report, file))} == {file, 0o600})
+  end
+
+  # The umask belongs to the whole process, so the report is written by a second one with none.
+  test "the modes do not depend on the umask" do
+    home = Path.dirname(Path.dirname(ClientFiles.crash_reports_dir()))
+    paths = Enum.flat_map(:code.get_path(), &[~c"-pa", &1])
+
+    {:ok, peer, _node} =
+      :peer.start_link(%{
+        connection: :standard_io,
+        exec: {~c"/bin/sh", [~c"-c", ~c"umask 000; exec erl \"$@\"", ~c"sh"]},
+        args: paths
+      })
+
+    plain = Path.join(home, "plain")
+    :ok = :peer.call(peer, File, :write, [plain, ""])
+    assert mode(plain) == 0o666
+
+    root = Path.join(home, "loose/crash-reports")
+    files = [{"id.txt", "id"}, {"dump.dmp", "MDMP"}]
+    assert :peer.call(peer, ClientFiles, :keep_crash_report, [root, "AB/1", files]) == :ok
+    :peer.stop(peer)
+
+    assert File.read!(Path.join(root, "AB/1/dump.dmp")) == "MDMP"
+    for dir <- ["", "AB", "AB/1"], do: assert(mode(Path.join(root, dir)) == 0o700)
+    for file <- ["AB/1/id.txt", "AB/1/dump.dmp"], do: assert(mode(Path.join(root, file)) == 0o600)
+  end
+
+  test "a report whose files cannot be made private is not kept, and its content is not logged" do
+    params = %{"Id" => @id, "Info" => "stack of somebody", "Dump" => "MDMP"}
+    root = ClientFiles.crash_reports_dir()
+
+    # The first mode set (the folder), a later one (a file), and one that is accepted without effect.
+    no_folder = fn _path, _mode -> {:error, :eperm} end
+    no_file = fn path, mode -> if mode == 0o600, do: {:error, :eperm}, else: File.chmod(path, mode) end
+    no_effect = fn path, mode -> if mode == 0o600, do: File.chmod(path, 0o644), else: File.chmod(path, mode) end
+
+    for {chmod, reason} <- [{no_folder, :eperm}, {no_file, :eperm}, {no_effect, :mode_not_set}] do
+      logged =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert CrashReport.store(params, chmod) == {:error, reason}
+        end)
+
+      assert logged =~ "[CrashReport] not kept"
+      refute logged =~ ~r/somebody|Machine|AB12/
+      assert Path.wildcard(Path.join(root, "**/*.{txt,dmp}")) == []
+      assert crash_reports() == []
+    end
+  end
+
+  # The client writes its whole command line into Info, as `  <exe> /auth <host> ...`, an argument with a space in
+  # quotes.
+  test "a password or sign-in token on the client's command line is not stored anywhere", %{conn: conn} do
+    line = ~S(  C:\Games\WildStar64.exe /auth play.example /Password "two secret words" -authtoken=T0KEN-secret /lang en)
+    info = "// Exception\r\n#{line}\r\n  somebody@SOMEPC\r\n"
+    log = "start: /PASSWORD hunter2secret /lang en\r\nlog lines\r\n"
+    id = String.replace(@id, "Type=FatalError", "Type=FatalError /password idsecret")
+
+    level = Logger.level()
+    Logger.configure(level: :info)
+    on_exit(fn -> Logger.configure(level: level) end)
+
+    logged =
+      ExUnit.CaptureLog.capture_log([level: :info], fn ->
+        assert post(conn, "/errors.php", %{"Id" => id, "Info" => info, "Log" => log}).status ==
+                 200
+      end)
+
+    assert logged =~ "[CrashReport] kept"
+    [dir] = Path.wildcard(Path.join([ClientFiles.crash_reports_dir(), "AB12cd34", "*"]))
+
+    assert File.read!(Path.join(dir, "info.txt")) ==
+             "// Exception\r\n" <>
+               ~S(  C:\Games\WildStar64.exe /auth play.example /Password [removed] -authtoken=[removed] /lang en) <>
+               "\r\n  somebody@SOMEPC\r\n"
+
+    assert File.read!(Path.join(dir, "log.txt")) == "start: /PASSWORD [removed] /lang en\r\nlog lines\r\n"
+
+    [report] = crash_reports()
+    stored = for file <- File.ls!(dir), do: File.read!(Path.join(dir, file))
+
+    for text <- [logged, report.description, inspect(report.context) | stored] do
+      refute text =~ ~r/secret/i
+    end
+  end
+
+  test "the values of /password and /authtoken are removed, however they are written" do
+    for {text, expected} <- [
+          {"/password hunter2 /lang en", "/password [removed] /lang en"},
+          {"/PassWord hunter2", "/PassWord [removed]"},
+          {"-password hunter2", "-password [removed]"},
+          {"/password=hunter2 /lang en", "/password=[removed] /lang en"},
+          {~S(/password "my long pass" /lang en), "/password [removed] /lang en"},
+          {~S(/password="my long pass" /lang en), "/password=[removed] /lang en"},
+          {~S("/password=my long pass" /lang en), ~S("/password=[removed] /lang en)},
+          {~S(/password "my "odd" pass" /lang en), "/password [removed] /lang en"},
+          {~S(/password a"b /lang en), "/password [removed] /lang en"},
+          {~S(/password "cut off in the), "/password [removed]"},
+          {"/authtoken A-b= /password x\r\nnext line", "/authtoken [removed] /password [removed]\r\nnext line"},
+          {<<"/password p", 0xE9, "ss /lang en">>, "/password [removed] /lang en"},
+          {<<0x96, "password x">>, <<0x96, "password [removed]">>}
+        ] do
+      assert CrashReport.without_secrets(text) == expected
+    end
+
+    # Too long for a command line: the rest of the line goes.
+    long = ~S(/password "a ) <> String.duplicate(~S(b" c), 100_000)
+    assert CrashReport.without_secrets("first\n" <> long <> "\nlast") == "first\n/password [removed]\nlast"
+
+    for text <- ["the password is wrong", "/passwords x", "/lang en", "", <<0xFF, 0, 1>>] do
+      assert CrashReport.without_secrets(text) == text
+    end
+  end
+
+  test "the removal of secrets needs little memory for a text of line breaks only" do
+    text = :binary.copy("\n", 4_000_000) <> "/password secret /lang en"
+
+    words =
+      fn ->
+        Process.flag(:max_heap_size, %{size: 5_000_000, kill: true, error_logger: false})
+        CrashReport.without_secrets(text)
+      end
+      |> Task.async()
+      |> Task.await(30_000)
+
+    assert words == :binary.copy("\n", 4_000_000) <> "/password [removed] /lang en"
+  end
+
+  # Searched to its end from each of its dashes, 50,000 of them took 49 seconds; a million boundaries, 2 seconds.
+  test "a text of dashes and a body of boundaries cost little time" do
+    dashes = :binary.copy("-", 4_000_000)
+    boundaries = :binary.copy("--b\r\n\r\n", 8_000_000)
+    {time, _} = :timer.tc(fn -> {CrashReport.without_secrets(dashes), CrashReport.whole_parts(boundaries, "b")} end)
+    assert time < 5_000_000
+  end
+
+  test "a long text part is cut to 4 MB without leaving a secret: the log keeps its end", %{conn: conn} do
+    long = :binary.copy("0123456789 line\n", 400_000)
+    info = "first\n" <> long
+    # The cut of the log falls into the value of an option: the rest of that line goes.
+    log = "start /password " <> :binary.copy("s", 4_000_000) <> "ecret\nlast line"
+
+    assert post(conn, "/errors.php", %{"Id" => @id, "Info" => info, "Log" => log}).status == 200
+    [dir] = Path.wildcard(Path.join([ClientFiles.crash_reports_dir(), "AB12cd34", "*"]))
+    assert File.read!(Path.join(dir, "info.txt")) == binary_part(info, 0, 4_000_000)
+    assert File.read!(Path.join(dir, "log.txt")) == "last line"
+  end
+
+  test "past 2 GB of kept reports one more is dropped, and still answered", %{conn: conn} do
+    old = Path.join([ClientFiles.crash_reports_dir(), "OLD", "20261219T221530Z-1"])
+    File.mkdir_p!(old)
+    # A file with a hole: its size without its disk space.
+    {:ok, file} = :file.open(Path.join(old, "dump.dmp"), [:write, :raw])
+    {:ok, _} = :file.position(file, 2_000_000_000)
+    :ok = :file.truncate(file)
+    :ok = :file.close(file)
+
+    assert post(conn, "/errors.php", %{"Id" => @id}).status == 200
+    refute File.exists?(Path.join(ClientFiles.crash_reports_dir(), "AB12cd34"))
+    assert crash_reports() == []
+  end
+
+  test "the whole parts of a body, by name" do
+    part = fn name, data -> ~s(--b\r\nContent-Disposition: form-data; name="#{name}"; filename="f"\r\n\r\n#{data}\r\n) end
+    body = part.("Id", "id") <> part.("Other", "x") <> part.("Info", "") <> part.("Log", "a\r\n-b\r\n")
+    parts = %{"Id" => "id", "Info" => "", "Log" => "a\r\n-b\r\n"}
+
+    assert CrashReport.whole_parts(body <> "--b--\r\n", "b") == parts
+    assert CrashReport.whole_parts("preamble\r\n" <> body <> "--b--", "b") == parts
+    # Cut off anywhere: only parts with a boundary after them.
+    assert CrashReport.whole_parts(body, "b") == Map.delete(parts, "Log")
+
+    for size <- 0..byte_size(body) do
+      cut = CrashReport.whole_parts(binary_part(body, 0, size), "b")
+      assert cut == Map.take(parts, Map.keys(cut))
+    end
+
+    assert CrashReport.whole_parts(body, nil) == %{}
+  end
+
   test "a post with none of the parts keeps nothing, files nothing and is still answered", %{conn: conn} do
     assert post(conn, "/errors.php", %{"other" => "x"}).status == 200
     refute File.exists?(ClientFiles.crash_reports_dir())
@@ -66,7 +257,7 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
   end
 
   test "a crash files one bug report by the client's system identity, without the machine name", %{conn: conn} do
-    assert post(conn, "/errors.php", %{"Id" => @id, "Info" => upload("info", "stack")}).status == 200
+    assert post(conn, "/errors.php", %{"Id" => @id, "Info" => "stack"}).status == 200
 
     [report] = crash_reports()
     assert report.account_id == BugReport.client_account_id()

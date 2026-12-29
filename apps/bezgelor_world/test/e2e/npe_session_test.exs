@@ -515,7 +515,9 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
     client = await_quest(client, navigate_1, 1)
     {client, _} = TestClient.expect(client, :server_tutorial)
     client = TestClient.send_packet(client, :client_cinematic_state, <<3, 0>>)
-    {navigate(client, zone, guid, navigate, creation == @novice_exile_warrior), zone, guid}
+    client = navigate(client, zone, guid, navigate, creation == @novice_exile_warrior)
+    # The way into the combat simulation is a world change: the player's unit has another id there.
+    {client, zone, BezgelorCore.EntityId.player(character_id)}
   end
 
   # Navigating Nexus: the three circles (the server completes it and starts part

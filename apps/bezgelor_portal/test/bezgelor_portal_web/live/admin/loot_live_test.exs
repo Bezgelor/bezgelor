@@ -60,6 +60,28 @@ defmodule BezgelorPortalWeb.Admin.LootLiveTest do
     assert html =~ "Chipped Yeti Claw"
   end
 
+  # "[RARE] Flood", with a list of its own that an Esper (3) can use nothing of; Life Jacket is in it.
+  @flood 54_927
+
+  test "a boss with a list of its own shows the list, and its items name it", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/admin/loot")
+    [item | _] = BezgelorData.Loot.boss_items(@flood)
+
+    submit = fn class -> view |> form("#creature-form", creature: %{creature_id: "#{@flood}", level: "50", class_id: class}) |> render_submit() end
+    html = submit.("1")
+    assert view |> element("#boss-list") |> render() =~ "own list"
+    assert html =~ "else one piece at"
+    submit.("3")
+    refute has_element?(view, "#boss-list")
+
+    view |> form("#item-form", item: %{item_id: "#{item.id}"}) |> render_submit()
+    sources = view |> element("#item-sources") |> render()
+    assert sources =~ "Own list of the boss"
+    assert sources =~ "Flood"
+    refute sources =~ "World-drop gear"
+    refute sources =~ "Not in any loot table"
+  end
+
   test "the drop simulator shows credits and rates", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/admin/loot?tab=simulator")
 

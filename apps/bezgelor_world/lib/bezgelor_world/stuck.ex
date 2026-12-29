@@ -35,7 +35,9 @@ defmodule BezgelorWorld.Stuck do
   `:instance_exit`, no location: the zone has the player's connection do it). So the start is
   never a trap: a second `/c stuck` there, or the Stuck window's resurrect, leads out (players
   were locked inside the Fragment Zero expedition, whose steps could not be done). `/c leave`
-  does the same at once (`BezgelorWorld.Instances.Leave`).
+  does the same at once (`BezgelorWorld.Instances.Leave`). The exception is an expedition whose group has
+  moved on by a teleport (`BezgelorWorld.Scripts.Shiphand`, "Left behind"): the player who arrives at its
+  start is taken to the group, so a second `/c stuck` does not lead out there; `/c leave` does.
   """
 
   alias BezgelorData.Instances, as: InstanceData
@@ -118,7 +120,7 @@ defmodule BezgelorWorld.Stuck do
   @doc """
   Where the player goes. `ctx`: `world_id`, `position`, `faction_id`, `bind` (the bind point's
   arrival location or nil; read before the zone is asked, the database is not the zone's to
-  call). An optional `checkpoint` replaces the instance start for the player's current objective.
+  call). An optional `checkpoint` replaces the instance start.
   Tests may pass `terminals` (bind points), `starts` (start locations) and `instance`
   (the instance data document or nil) instead of the real data.
 
@@ -181,6 +183,13 @@ defmodule BezgelorWorld.Stuck do
     doc = if Map.has_key?(ctx, :instance), do: ctx.instance, else: InstanceData.for_world(ctx.world_id)
 
     case InstanceData.start(doc) do
+      # (a start on a platform that flies off, the Hycrest Insurrection's drop ship: where a dead player wakes instead)
+      %{on_platform: platform} when is_integer(platform) ->
+        case HoloCrypt.instance(ctx, fn _objective -> false end) do
+          {:ok, location, _label} -> location
+          nil -> nil
+        end
+
       %{position: position, yaw: yaw} -> %{world_id: ctx.world_id, position: position, rotation: {yaw, 0.0, 0.0}}
       _ -> nil
     end

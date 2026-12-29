@@ -5,6 +5,10 @@
     python3 -I tools/semantics/report.py --check   # exit 1 if the page is stale, an entry is
                                                    # malformed, or the special-case lint finds a
                                                    # per-id code path the registry doesn't list
+                                                   # (both also run without the extracted client
+                                                   # tables, and then say what they left out)
+    python3 -I tools/semantics/report.py --check --no-page   # the same without the page comparison: entries
+                                                   # well formed, special cases registered
     python3 -I tools/semantics/report.py --lint FILE   # the lint's findings for one file (JSON)
     python3 -I tools/semantics/report.py --lint-objectives FILE   # the content-script lint (event objective ids) for one file
 
@@ -140,17 +144,22 @@ def lint_file(path):
 
 
 EVENT_DECL = re.compile(r"(?:@\w*event\w*|@ritual|\bpublic_event:|\bevent:)\s+(\d{2,})")
+OBJECTIVE_LITERAL = re.compile(r"(?<![\w.])(\d[\d_]{2,})\b(?!\.\d)")  # not the whole part of a decimal (a position)
+OBJECTIVE_KIND = "event objective id in a content script"
 # Durations are not ids: `{:timer, :tick, 500}` (one nested tuple allowed) and `@poll_ms 500`.
 TIMER_CONTEXT = re.compile(r"\{:timer,(?:[^{}]|\{[^{}]*\})*\}|@\w*_ms\b[^,\n]*|\b\w+_ms:\s*[\d_]+")
 
 
-def lint_objective_file(path, event_of):
+def lint_objective_file(path, event_of, known=None):
     """Literals in a content script that name a PublicEventObjective of an event the script declares.
 
     A script declares its events with `@event 148`, `@ritual 202`, `public_event: 781` and the like; a
     literal that is the id of an objective of one of those events is a per-id reference (a module
     attribute, an `on_objective_status(459, ...)` head, an inline `{:public_event, :advance, @event, 655, 1}`).
-    Durations (`{:timer, ...}` tuples, `@..._ms` attributes) are not ids."""
+    Durations (`{:timer, ...}` tuples, `@..._ms` attributes) are not ids.
+
+    Without the client table (`event_of` is None) the ids in `known` count instead: those the committed
+    page lists for this script (page_objective_ids/0)."""
     lines = list(code_lines(path))
     events = set()
     for _, s in lines:
@@ -162,10 +171,10 @@ def lint_objective_file(path, event_of):
         if "0x" in s:
             continue
         s_ids = TIMER_CONTEXT.sub("", s)
-        hits = [x for x in (int(m.replace("_", "")) for m in re.findall(r"(?<![\w.])(\d[\d_]{2,})\b", s_ids))
-                if event_of.get(x) in events]
+        hits = [x for x in (int(m.replace("_", "")) for m in OBJECTIVE_LITERAL.findall(s_ids))
+                if (x in (known or ()) if event_of is None else event_of.get(x) in events)]
         if hits:
-            findings.append((n, "event objective id in a content script", s.strip(), [str(h) for h in hits]))
+            findings.append((n, OBJECTIVE_KIND, s.strip(), [str(h) for h in hits]))
     return findings
 
 
@@ -181,12 +190,36 @@ def data_file(name):
 
 
 def objective_event_map(reg):
+    """{objective id: event id} from the registry's client table, or None when that table is not here:
+    it is extracted from a client and not in the repository (tools/extract/README.md)."""
     spec = reg.get("lint", {}).get("objective_ids")
     if not spec:
         return {}
-    with open(data_file(os.path.basename(spec["file"]))) as f:
+    path = data_file(os.path.basename(spec["file"]))
+    if not os.path.isfile(path):
+        return None
+    with open(path) as f:
         rows = json.load(f)[spec["key"]]
     return {r["ID"]: r["publicEventId"] for r in rows}
+
+
+def page_objective_ids():
+    """{script: ids} of the event objective ids the committed page lists. A listed id is an objective of
+    an event its script declares, so the lint can find it again without the client table; an id the page
+    does not list for that script can't be told from any other number."""
+    known = {}
+    if not os.path.exists(OUT):
+        return known
+    row = re.compile(r"^\| `([^`]+):\d+` \| %s `(.*)` \| ([^|]*) \| [^|]* \|$" % OBJECTIVE_KIND)
+    with open(OUT) as f:
+        for m in filter(None, map(row.match, f)):
+            shown = re.findall(r"\d+", m.group(3))
+            ids = known.setdefault(m.group(1), set())
+            ids.update(int(x) for x in shown)
+            if m.group(3).endswith(" ..."):  # the page shows eight ids of a line; the rest follow them in its text
+                literals = [int(x.replace("_", "")) for x in OBJECTIVE_LITERAL.findall(m.group(2))]
+                ids.update(literals[literals.index(int(shown[-1])) + 1:])
+    return known
 
 
 def lint(sub, reg):
@@ -201,10 +234,11 @@ def lint(sub, reg):
     files = sorted({p for g in reg.get("lint", {}).get("files", []) for p in glob.glob(os.path.join(ROOT, g))})
     out = []
     event_of = objective_event_map(reg)
+    known = page_objective_ids() if event_of is None else {}
     script_files = sorted({p for g in reg.get("lint", {}).get("objective_files", []) for p in glob.glob(os.path.join(ROOT, g), recursive=True)})
     for path in files + script_files:
         rel = os.path.relpath(path, ROOT)
-        found = lint_objective_file(path, event_of) if path in script_files else lint_file(path)
+        found = lint_objective_file(path, event_of, known.get(rel)) if path in script_files else lint_file(path)
         for n, kind, text, ids in found:
             if any(w == rel and m in text for w, m in allowed):
                 continue
@@ -298,9 +332,10 @@ def subsystem_section(sub, reg, cov, findings):
         lines += ["", "Types in %s that no %s row uses (%d) are in the registry but not in this table." % (source, reg["table"], len(unused))]
     if any("static_handled" in c for c in covs.values()):
         static = sum(c.get("static_handled", 0) for c in covs.values())
-        lines += ["", "`EffectCoverage.outcome/1` (the classification telemetry and the portal use) calls %d of the %d rows handled or "
-                  "visual; the dispatch handles %d. Where they differ the row's conditions stop it (self-targeted crowd control, "
-                  "damage to oneself, unmodelled ForcedMove kinds) or the classification is broader than the handler." % (static, rows, handled)]
+        lines += ["", "`EffectCoverage.outcome/1` classifies %d of the %d rows as handled or visual for telemetry and the portal. "
+                  "The dispatch check handles %d. A row can be classified as handled even when its conditions prevent it from "
+                  "running, as with self-targeted crowd control. The caster can also run a row that the classification misses." %
+                  (static, rows, handled)]
     lines.append("")
     # a subsystem whose meaning lives in its fields (creature properties): list them
     if reg.get("static_coverage"):
@@ -428,6 +463,14 @@ def render(regs, cov, lints):
     return "\n".join(out)
 
 
+LEFT_OUT = """NOT CHECKED: new references to event objective ids in the content scripts (scripts/**/*.ex). They
+need the client table %s, which is not here (it is extracted from a client, see
+tools/extract/README.md). Everything else runs: the entries, the special cases of the generic modules, and
+the references the page already lists, found again by their ids. If you added an event objective id to a
+content script, say so in the pull request: someone with the client tables has to check it and update the page.
+"""
+
+
 def main():
     if "--lint" in sys.argv:  # lint one file and print the findings (used by the data-app test)
         path = sys.argv[sys.argv.index("--lint") + 1]
@@ -436,10 +479,16 @@ def main():
     if "--lint-objectives" in sys.argv:  # the content-script lint on one file (used by the data-app test)
         path = sys.argv[sys.argv.index("--lint-objectives") + 1]
         event_of = objective_event_map(load("public_event_objectives.json"))
+        if event_of is None:
+            sys.exit("--lint-objectives needs public_event_objectives.json, extracted from a client (tools/extract/README.md)")
         print(json.dumps([{"line": n, "kind": k, "text": t, "ids": i} for n, k, t, i in lint_objective_file(path, event_of)]))
         return
     check = "--check" in sys.argv
+    compare_page = "--no-page" not in sys.argv
     regs = {sub: load(sub + ".json") for sub in SUBSYSTEMS}
+    for sub in SUBSYSTEMS:
+        if objective_event_map(regs[sub]) is None:
+            print(LEFT_OUT % os.path.basename(regs[sub]["lint"]["objective_ids"]["file"]))
     cov = load("coverage.json") if os.path.exists(os.path.join(SEM, "coverage.json")) else {}
     problems, lints = [], {}
     for sub in SUBSYSTEMS:
@@ -451,8 +500,9 @@ def main():
             sub, f["file"], f["line"], f["kind"], f["text"]) for f in findings if not f["issue"]]
     page = render(regs, cov, lints)
     if check:
-        if not os.path.exists(OUT) or open(OUT).read() != page:
-            problems.append("docs/community/semantic-registry.md is stale: run `python3 -I tools/semantics/report.py`")
+        if compare_page and (not os.path.exists(OUT) or open(OUT).read() != page):
+            problems.append("docs/community/semantic-registry.md is stale: run `python3 -I tools/semantics/report.py` and commit the page "
+                            "(it needs only this repository)")
         for p in problems:
             print(p)
         sys.exit(1 if problems else 0)

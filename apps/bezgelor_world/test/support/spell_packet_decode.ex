@@ -7,6 +7,10 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
 
   alias BezgelorProtocol.PacketReader
 
+  # The damage type of a heal's result (`BezgelorWorld.Spell.DamageCalculator`).
+  @heal_damage_type 4
+  @unknown_cast %{caster_id: nil, spell4_id: nil}
+
   @doc """
   ServerSpellStart: `%{server_unique_id, spell4_id, caster_id, primary_target_id, field_position,
   initial_positions, telegraphs}` (`initial_positions`: `%{unit_id, flags, position}`).
@@ -111,14 +115,16 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
 
   @doc """
   ServerEntityCreate of a unit spawned through the creature pipeline (a NonPlayer-model entity
-  type): `%{guid, entity_type, creature_id}`.
+  type): `%{guid, entity_type, creature_id, create_flags}`.
   """
   def entity_create(bin) do
     r = PacketReader.new(bin)
     {:ok, guid, r} = PacketReader.read_uint32(r)
     {:ok, entity_type, r} = PacketReader.read_bits(r, 6)
-    {:ok, creature_id, _r} = PacketReader.read_bits(r, 18)
-    %{guid: guid, entity_type: entity_type, creature_id: creature_id}
+    {:ok, creature_id, r} = PacketReader.read_bits(r, 18)
+    {:ok, _checklist_idx, r} = PacketReader.read_bits(r, 8)
+    {:ok, create_flags, _r} = PacketReader.read_bits(r, 8)
+    %{guid: guid, entity_type: entity_type, creature_id: creature_id, create_flags: create_flags}
   end
 
   @doc """
@@ -227,7 +233,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     {amounts, r} = damage_amounts(r)
     {:ok, killed, r} = PacketReader.read_bits(r, 1)
     {:ok, result, r} = PacketReader.read_bits(r, 4)
-    {:ok, _type, r} = PacketReader.read_bits(r, 3)
+    {:ok, type, r} = PacketReader.read_bits(r, 3)
     {:ok, count, r} = PacketReader.read_bits(r, 8)
 
     {additional, r} =
@@ -240,6 +246,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     {Map.merge(amounts, %{
        killed: killed == 1,
        combat_result: result,
+       damage_type: type,
        additional_results: additional
      }), r}
   end
@@ -299,13 +306,40 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
   @doc """
   The hits a client was shown in `packets`, as `{caster, target, spell4, amount}` (amount: landed plus
   absorbed plus shield): each ServerSpellGo damage result, its caster and spell from the cast's
-  ServerSpellStart (a Multi-Hit's extra hit is in the effect's `additional`). Deferred hits can
-  supply their damage through ServerSpellEffectResultAnnounce instead.
+  ServerSpellStart (a Multi-Hit's extra hit is in the effect's `additional`). A hit settled at its
+  impact is not in the Go: `announced_hits/2` has it.
 
   A player's own press has no ServerSpellStart (its caster is sent a ServerSpellConfirmCast instead): pass
   `{caster, spell4}` as `own` to name the cast that a ServerSpellConfirmCast in `packets` opened.
   """
   def go_hits(packets, own \\ nil) do
+    casts = casts_by_id(packets, own)
+
+    for {:server_spell_go, bin} <- packets,
+        go = go(bin),
+        %{caster_id: caster, spell4_id: spell4} <- [Map.get(casts, go.server_unique_id, @unknown_cast)],
+        t <- go.targets,
+        %{damage: %{adjusted: adjusted, absorbed: absorbed, shield: shield}} <- t.effects,
+        do: {caster, t.unit_id, spell4, adjusted + absorbed + shield}
+  end
+
+  @doc """
+  The hits a client was shown after their cast went off, as `go_hits/2`: each damage result of a
+  ServerSpellEffectResultAnnounce (a hit settled at its impact, or a damage tick). Heals are left out.
+  """
+  def announced_hits(packets, own \\ nil) do
+    casts = casts_by_id(packets, own)
+
+    for {:server_spell_effect_result_announce, bin} <- packets,
+        announce = effect_result_announce(bin),
+        %{caster_id: caster, spell4_id: spell4} <- [Map.get(casts, announce.server_unique_id, @unknown_cast)],
+        r <- announce.results,
+        r.damage_type != @heal_damage_type,
+        do: {caster, announce.target_id, spell4, r.adjusted_damage + r.absorbed_amount + r.shield_absorb_amount}
+  end
+
+  # The casts opened in `packets` by their id: ServerSpellStart, and with `own` the ServerSpellConfirmCast.
+  defp casts_by_id(packets, own) do
     casts = for {:server_spell_start, bin} <- packets, s = start(bin), into: %{}, do: {s.server_unique_id, s}
 
     confirmed =
@@ -319,14 +353,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
           %{}
       end
 
-    casts = Map.merge(confirmed, casts)
-
-    for {:server_spell_go, bin} <- packets,
-        go = go(bin),
-        %{caster_id: caster, spell4_id: spell4} <- [Map.get(casts, go.server_unique_id, %{caster_id: nil, spell4_id: nil})],
-        t <- go.targets,
-        %{damage: %{adjusted: adjusted, absorbed: absorbed, shield: shield}} <- t.effects,
-        do: {caster, t.unit_id, spell4, adjusted + absorbed + shield}
+    Map.merge(confirmed, casts)
   end
 
   defp initial_positions(r) do

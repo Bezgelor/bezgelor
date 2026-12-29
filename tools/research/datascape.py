@@ -470,7 +470,8 @@ def minibosses(h):
         'abstract_augmentation_algorithm': mini('abstract_augmentation_algorithm', h['abstract_augmentation_algorithm'], [
             sp('Data Deconstruction', 72559, 8000, 20000, 'random_player', 'reference / ' + CADENCE, 'Spell4 72559 (7.8 s beam)'),
             sp('Quantum Scramble', 61215, 16000, 30000, 'self', 'reference (threat wipe) / ' + CADENCE, 'Spell4 61215 (cast 2.5 s)'),
-            sp('Amplification', 61203, 26000, 40000, 'self', 'reference / ' + CADENCE, 'Spell4 61203'),
+            # No Amplification (61203): retail's boss casts it on a Quantum Processing Unit (54748), which is not in our room yet.
+            # On itself it would be a full heal (docs/raids/datascape.md, "Minibosses and wings").
         ]),
         'hyper_accelerated_skeledroid': mini('hyper_accelerated_skeledroid', h['hyper_accelerated_skeledroid'], [
             sp('Devastating Smash', 46366, 6000, 14000, 'target', 'reference / ' + CADENCE, 'Spell4 46366 (cast 1 s)'),
@@ -625,11 +626,14 @@ def main():
 
     exit_old = next((e for e in doc['entrances'] if e['kind'] == 'exit_portal'), {})
     portal = next(e for e in doc['entrances'] if e['kind'] == 'open_world_portal')
+    # (The housing plug's, which has no position: BezgelorWorld.Housing.Plugs places it.)
+    housing = [e for e in doc['entrances'] if e['kind'] == 'housing_portal']
     doc['entrances'] = [
         {'kind': 'start', 'position': [-44.1, -227.2, -54.2], 'yaw': 0.0, 'world_location_id': 47472, 'world_id': 1333, 'source': 'derived',
          'basis': 'WorldLocation2 47472 in the Halls of the Infinite Mind, the destination of the client\'s own "Teleport to Halls of the Infinite Mind - Progression Teleporters" '
                   '(Spell4 75090, Teleport effect); the same floor (y -227) as the System Daemons anchor 23393 (derived). That the raid starts here and not at WorldLocation2 19279 (the zone origin) is a guess.'},
         portal,
+        *housing,
         {'kind': 'exit_portal', 'creature_id': 65316, 'world_id': 1333, 'position': list(OCULUS[:1]) + [OCULUS[1], OCULUS[2] + 18.0], 'source': 'guess',
          'basis': 'Creature2 65316 "Leave the Datascape" (internal "PE157 - w1333 - Leave the Datascape - Portal", derived); spawned by the map script when Avatus dies, beside the Oculus memory core 24071 (guess: no spawn exists)'},
     ]

@@ -131,6 +131,7 @@ defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
     parameters = await_scan_parameters(totem.entity.guid, 5_000)
 
     Instance.set_target(zone, guid, totem.entity.guid)
+    hold_scan(zone, guid)
     {marker, parameters}
   end
 

@@ -72,6 +72,53 @@ defmodule BezgelorWorld.Spell.SummonsTest do
     end
   end
 
+  test "Divide and Conquer's Spawnlings come out of its three telegraphs: ahead of the caster and to either side" do
+    caster = %{guid: 7, position: {100.0, 5.0, 100.0}, rotation: {0.0, 0.0, 0.0}}
+
+    spots = fn caster ->
+      for row <- rows(57_345), [{:summon_creature, 7, summon}] = Summons.actions(row, [%{unit: caster, flags: 1}], caster, %{id: 57_345}) do
+        [{x, y, z}] = Summons.positions(summon)
+        {Float.round(x, 3), y, Float.round(z, 3)}
+      end
+    end
+
+    assert Enum.sort(spots.(caster)) == [{94.0, 5.0, 100.0}, {100.0, 5.0, 94.0}, {106.0, 5.0, 100.0}]
+
+    # Turned a quarter round, the three turn with it.
+    turned = spots.(%{caster | rotation: {:math.pi() / 2, 0.0, 0.0}})
+    assert Enum.sort(turned) == [{94.0, 5.0, 100.0}, {100.0, 5.0, 94.0}, {100.0, 5.0, 106.0}]
+  end
+
+  test "a telegraph that lies at the target has its creature there" do
+    # Static Shock: the row lands on the caster (targetFlags 1), its telegraph 12 m past the target (targetTypeFlags 2).
+    [row] = rows(61_330)
+    caster = %{guid: 7, position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}}
+    targets = [%{unit: caster, flags: 1}]
+
+    assert [{:summon_creature, 7, %{position: {x, _, z}}}] =
+             Summons.actions(row, targets, caster, %{id: 61_330}, {0.0, 0.0, -20.0})
+
+    assert {Float.round(x, 3), Float.round(z, 3)} == {0.0, -32.0}
+
+    # A cast at nobody has it from the caster.
+    assert [{:summon_creature, 7, %{position: {_, _, near}}}] = Summons.actions(row, targets, caster, %{id: 61_330})
+    assert Float.round(near, 3) == -12.0
+  end
+
+  test "a row whose dataBits06 is no telegraph of its own spell stays where it lands" do
+    at = {10.0, 0.0, 10.0}
+    caster = %{guid: 7, position: at, rotation: {1.0, 0.0, 0.0}}
+
+    # Every row of the client's data with a value there, by whether that telegraph is one of its own spell's.
+    named = for e <- Store.list(:spell4_effects), Map.get(e, :effectType) == Summons.type(), (Map.get(e, :dataBits06) || 0) > 0, do: e
+    own = fn e -> Enum.any?(Store.get_spell4_telegraphs(e.spellId), &(&1.id == e.dataBits06)) end
+    {telegraphs, others} = Enum.split_with(named, own)
+    assert {length(telegraphs), length(Enum.uniq_by(telegraphs, & &1.spellId))} == {70, 30}
+    assert {length(others), length(Enum.uniq_by(others, & &1.spellId))} == {22, 15}
+
+    for e <- others, do: assert(Summons.summon(e, %{position: at}, caster, %{id: e.spellId}).position == at, "#{e.id}")
+  end
+
   test "a row with no duration lasts the designed time; count and swapped distances are read" do
     s =
       Summons.summon(
@@ -151,5 +198,16 @@ defmodule BezgelorWorld.Spell.SummonsTest do
     refute Map.has_key?(after_reset.summons, in_fight)
     refute Map.has_key?(after_reset.zone_creatures.creatures, in_fight)
     assert Map.has_key?(after_reset.summons, out_of_fight)
+  end
+
+  # The Ruins of Kel Voreth (world 1336): the normal Bloodsucker Flea 33837 casts Bloodburst 63099 as the veteran one
+  # does, whose row summons the veteran Bloodspawn 56575 (about 170,000 health at level 25: a community tester's
+  # report); the instance data's `skip_summons` keeps it out on normal only. Any other instance skips nothing.
+  test "skip_summons: Kel Voreth puts no Bloodspawn on normal, does on veteran; other instances skip none" do
+    assert [%{dataBits00: 56_575}] = rows(63_099)
+    assert Summons.skipped?(1336, 0, 56_575)
+    refute Summons.skipped?(1336, 1, 56_575)
+    refute Summons.skipped?(1336, 0, 37_200)
+    refute Summons.skipped?(960_001, 0, 56_575)
   end
 end

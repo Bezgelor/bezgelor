@@ -43,7 +43,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
 
   Targets: `target` (its current target), `self`, `random_player` (a live
   player within 40 units), `random_other` (one that isn't its target, when
-  there is one), `nearest`, `farthest`.
+  there is one), `nearest`, `farthest`, `wounded_ally` (Ruins of Kel Voreth: the most
+  wounded live creature of its own faction within range, itself included; itself when
+  no one is hurt: an Augmentor's Rejuvenate on its pack).
 
   Dungeon encounters also take (`stormtalons-lair.json` is the example):
 
@@ -84,7 +86,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       warning, for 5 s)
     * `{"spawn": creature_id, "count": n, "radius": r, "tag": "adds", "attack": true, "faction": f, "level": l}`
       (a spawned creature has no faction of its own: name the Creature2 row's, or it is neutral; an add drops no
-      loot unless the spawn says `"loot": true` or the instance names its creature a boss)
+      loot unless the spawn says `"loot": true` or the instance names its creature a boss; a boss's add gives no
+      experience either, but with `"experience": n` the first n of its creature do in one run: for a fight that brings
+      a fixed number, n is what one try of it brings)
     * `{"despawn": "adds"}` (a tag) or `{"despawn": "self"}`
     * `{"signal": "map", "name": "boss_reset"}` (to the zone's map scripts)
     * `{"flags": {"invulnerable": true, "passive": false, "stationary": true}}`
@@ -119,7 +123,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       "ms": 15000}` (the spawned creatures of the tag attack that player),
       `{"hurt": "players", "amount": n}`, `{"push": "players", "to": [x, y, z]}`
       and `spawn` options `at` (a position, or a list of positions: one creature
-      on each) and `cast` (a Spell4 it casts on itself when it appears).
+      on each), `angle` (degrees: where on the ring of `radius` round the boss it
+      stands, for spawns of one creature each) and `cast` (a Spell4 it casts on itself when it appears).
     * `ability_gap_ms` (Protogames Academy): its timed abilities do not run into each other. After one, the next waits
       until the first has played out (its cast bar, or the last of its telegraphs when one runs past the bar: Flame
       Breath's cones) and then this many ms more; a cast cut short (an interrupt) counts from when it stopped.
@@ -149,10 +154,31 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       interrupting one that gets past his interrupt armor still interrupts his cast, and that earns his Moment of
       Opportunity; the state itself (a Kick's Knockdown, a Grapple's Root and Pull) and forced moves do not (the
       script flag `cc_immune`, `Spell.AuraEffects`). A Taunt and a Detaunt still land, so a tank can hold him.
+    * `"combat_prerequisites": true` (Ruins of Kel Voreth, Trogun): the InCombat prerequisite (type 28) of the boss's
+      spells reads whether he fights (his AI is in combat). Without it a creature never counts as in combat, so a row
+      that needs its caster in combat never lands: Trogun's Essence of Primal Fire (60501 / 73000, caster persistence
+      17090), the mark his Surge of Primal Fire (58767) needs, never took on him. Opt-in: some 60 creature spells name
+      the prerequisite, and turning it on for all would change fights elsewhere.
     * `"interrupt_armor_recharge": false` (Protogames Academy): armor that an interrupt took does not come back
       on the timer or when a crowd control ends; it stays taken until the script sets the armor again or the boss
       resets. The script flag `armor_recharge` (`{"flags": {"armor_recharge": false}}`) does the same for the
       length of one mechanic.
+    * ability `"hold_facing": true` (Ruins of Kel Voreth): the boss keeps the facing it has for the whole cast,
+      also of a spell with no telegraph of its own, and neither turns to nor chases its target until the cast is
+      done (the cast's `hold_facing:`): Grond's Scratch Itch and Thrash.
+    * ability `"field": true` (Ruins of Kel Voreth): the spell is a field that stays on the ground for its duration
+      and strikes whoever stands in it at each tick (the cast's `field:`, `Spell.Caster`), not an aura that the units
+      in it at the cast keep wherever they go: Darkwitch Gurka's Afflicted Soil (upstream #2456).
+    * ability `"after_cast": {"after_ms": 10134, "actions": [...]}` (Ruins of Kel Voreth): those actions run that
+      long after the ability fires, when its cast is done (the adds that come out of it), if the fight still goes
+      on; the ability's own `actions` run with the cast as ever: Grond's fleas come after Scratch Itch.
+    * ability `"stand_ms": 8000` (Ruins of Kel Voreth): the boss stands that long from the start of the cast
+      (the cast's `stand_ms:`), also for a Multiphase spell without a cast time, which it would otherwise walk
+      through (`CastMethod.stand_ms/1` gives those 0): Grond's Thrash, the 8 s of its phases.
+    * ability `"turn": {"after_ms": 2000, "turns": 1.0, "steps": 11, "every_ms": 500}` (Ruins of Kel Voreth):
+      from `after_ms` after the cast the boss turns where it stands, `turns` whole turns (positive left,
+      anticlockwise seen from above) in `steps` equal steps `every_ms` apart: Grond turns once round during
+      Thrash, a step per kick.
     * `hazard.faction`: the hazard creature's faction, a Faction2 id or `"owner"` (the boss's: it spares the
       boss and its adds)
     * `hazard.damage_scale` (Skullcano): the damage scale of the hazard creature, so
@@ -202,7 +228,22 @@ defmodule BezgelorWorld.Script.EncounterSpec do
   docs/design/designed-values.md).
   """
   @spec engage_range(map()) :: float() | nil
-  def engage_range(%{auto_attack: false, abilities: abilities}) do
+  def engage_range(%{auto_attack: false, abilities: abilities}), do: least_target_range(abilities)
+  def engage_range(_spec), do: nil
+
+  @doc """
+  How close (units) a creature that swings its model's attack (`auto_attack: true`) comes when that attack shoots
+  farther: the least Spell4 `max_range` of the abilities it casts at its current target, as `engage_range/1`. Its
+  script casts them on their timers with no test of range, and a cast beyond it can miss (`Spell.Caster`): Stew-Shaman
+  Tugga's staff shoots from 25 m and his Fire Bolt reaches 12. nil when it casts none at its target with a range, or
+  names its own attacks (`Zone.CreatureCombat` `standoff/5`; designed, docs/design/designed-values.md).
+  """
+  @spec standoff_range(map()) :: float() | nil
+  def standoff_range(%{auto_attack: true, abilities: abilities}), do: least_target_range(abilities)
+  def standoff_range(_spec), do: nil
+
+  # The least Spell4 max_range of the abilities cast at the current target, nil for none.
+  defp least_target_range(abilities) do
     ranges =
       for %{target: :target, hazard: nil, spell4_id: id} when is_integer(id) <- abilities,
           {:ok, %{max_range: range}} when is_number(range) and range > 0 <- [BezgelorData.Store.get(:spells, id)],
@@ -210,8 +251,6 @@ defmodule BezgelorWorld.Script.EncounterSpec do
 
     if ranges != [], do: Enum.min(ranges)
   end
-
-  def engage_range(_spec), do: nil
 
   defp spell_reach(spell4_id) do
     max_range =
@@ -407,6 +446,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       interrupt_armor: get(enc, :interrupt_armor),
       interrupt_armor_recharge: get(enc, :interrupt_armor_recharge, true) != false,
       cc_immune: get(enc, :cc_immune, false) == true,
+      combat_prerequisites: get(enc, :combat_prerequisites, false) == true,
       ability_gap_ms: get(enc, :ability_gap_ms),
       abilities_on_swing: get(enc, :abilities_on_swing, false) == true,
       moo_spell: get(enc, :moo_spell),
@@ -496,12 +536,33 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       burst: burst(get(a, :burst)),
       while_casting: get(a, :while_casting, false) == true,
       draw_telegraphs: get(a, :draw_telegraphs, true) != false,
+      hold_facing: get(a, :hold_facing, false) == true,
+      stand_ms: get(a, :stand_ms),
+      field: get(a, :field, false) == true,
+      turn: turn(get(a, :turn)),
       target_range: target_range(get(a, :target_range)),
       tracks_target: get(a, :tracks_target, false) == true,
       stands_through_phases: get(a, :stands_through_phases, false) == true,
       around_m: get(a, :around_m),
       actions: actions(get(a, :actions, [])),
+      after_cast: after_cast(get(a, :after_cast)),
       label: get(a, :provenance)
+    }
+  end
+
+  defp after_cast(nil), do: nil
+  defp after_cast(a), do: %{after_ms: get(a, :after_ms), actions: actions(get(a, :actions, []))}
+
+  defp turn(nil), do: nil
+
+  defp turn(t) do
+    steps = max(get(t, :steps, 1), 1)
+
+    %{
+      after_ms: get(t, :after_ms, 0),
+      steps: steps,
+      every_ms: get(t, :every_ms, 500),
+      step_radians: get(t, :turns, 1.0) * 2 * :math.pi() / steps
     }
   end
 
@@ -590,15 +651,25 @@ defmodule BezgelorWorld.Script.EncounterSpec do
         aggro: a["attack"] == true,
         faction: a["faction"],
         level: a["level"],
-        loot: if(a["loot"] == true, do: true)
+        loot: if(a["loot"] == true, do: true),
+        experience: a["experience"]
       ]
       |> Enum.reject(fn {_, v} -> is_nil(v) end)
 
     where =
-      case a["at"] do
-        nil -> {:around, :self, (a["radius"] || 5.0) / 1}
-        [x, _, _] = point when is_number(x) -> List.to_tuple(point)
-        points when is_list(points) -> Enum.map(points, &List.to_tuple/1)
+      case {a["at"], a["angle"]} do
+        # (`angle`, degrees, opt-in: where on the ring it stands, for one-by-one spawns that would else share a point)
+        {nil, angle} when is_number(angle) ->
+          {:around, :self, (a["radius"] || 5.0) / 1, angle * :math.pi() / 180}
+
+        {nil, _} ->
+          {:around, :self, (a["radius"] || 5.0) / 1}
+
+        {[x, _, _] = point, _} when is_number(x) ->
+          List.to_tuple(point)
+
+        {points, _} when is_list(points) ->
+          Enum.map(points, &List.to_tuple/1)
       end
 
     {:spawn, a["spawn"], where, opts}
@@ -621,7 +692,8 @@ defmodule BezgelorWorld.Script.EncounterSpec do
 
   defp public_event_action(%{"public_event" => "start"} = a), do: {:public_event, :start, a["event"]}
 
-  defp target(t) when t in [:target, :self, :random_player, :random_other, :nearest, :farthest, :all_players], do: t
+  defp target(t) when t in [:target, :self, :random_player, :random_other, :nearest, :farthest, :all_players, :wounded_ally], do: t
+  defp target("wounded_ally"), do: :wounded_ally
   defp target("random_other"), do: :random_other
   defp target("all_players"), do: :all_players
   defp target("target"), do: :target

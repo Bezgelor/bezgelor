@@ -121,6 +121,65 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
     end
   end
 
+  # GitHub #2600: Cutting the Power (7898 Dominion, 8042 Exile) asks for 8 of the 16 Corrupted Generators (38488) on
+  # the ledges of the two Corrupted Installations, about 52 m above the floor a player can walk to.
+  describe "the platforms of the Corrupted Installations (Southern Grimvault, 1061)" do
+    @grimvault 1061
+    @generator 38_488
+
+    defp tower_lifts do
+      for %{"area_id" => 2127} = r <- Lifts.for_world(@grimvault) do
+        {:ok, lift} = Lifts.build(0x4000_0001, r)
+        {r, lift}
+      end
+    end
+
+    test "each of the 16 generators has one platform up to its ledge" do
+      {:ok, zone} = Store.get_creature_spawns(@grimvault)
+
+      generators =
+        for %{creature_id: @generator, position: p} <- zone.creature_spawns ++ zone.object_spawns, do: vec(p)
+
+      assert length(generators) == 16
+      lifts = tower_lifts()
+      assert length(lifts) == 16
+
+      served =
+        for {_, lift} <- lifts do
+          near = Enum.min_by(generators, &dist(&1, lift.top))
+          assert dist(near, lift.top) < 35.0
+          assert_in_delta elem(near, 1), elem(lift.top, 1), 1.0
+          near
+        end
+
+      assert Enum.uniq(served) == served
+    end
+
+    test "each is a Platform unit at its spline's start and faces as the spline does" do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(@grimvault)
+
+      for {r, lift} <- tower_lifts() do
+        assert [%{entity_type: 11, keep_height: true}] = Enum.filter(defs, &(&1[:lift] == r))
+        {:ok, %{world_id: @grimvault} = spline} = Store.get_spline(r["spline"])
+        first = spline.nodes |> tl() |> hd()
+        assert dist(vec(r["position"]), {first.position0, first.position1, first.position2}) < 0.01
+        assert dist(vec(r["position"]), lift.bottom) < 0.01
+
+        turn = 2 * :math.atan2(first.facing1, first.facing3) - hd(r["rotation"])
+        assert_in_delta :math.cos(turn), 1.0, 0.0001
+      end
+    end
+
+    test "a player who stands on one is carried up 52 m" do
+      for {_, lift} <- tower_lifts() do
+        assert_in_delta elem(lift.top, 1) - elem(lift.bottom, 1), 52.3, 0.2
+        on_it = %{1 => lift.bottom}
+        {lift, nil} = Lifts.step(lift, 0, on_it)
+        assert {_lift, {:go, :top}} = Lifts.step(lift, lift.board_ms, on_it)
+      end
+    end
+  end
+
   test "a player at the foot of the Algoroc cliff calls the car resting at the top, which comes down" do
     {:ok, lift} = Lifts.build(0x4000_0001, record(4642))
     {_, rest_y, _} = lift.bottom

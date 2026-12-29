@@ -127,6 +127,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
       scripts: [
         {:map, [@mall], BezgelorWorld.Scripts.ProtostarWinterfestMapScript, nil},
         {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisWheel, nil},
+        {:map, [@mall], BezgelorWorld.Scripts.Winterfest.FerrisSlanks, nil},
         {:map, [@mall], BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest.Steps, nil}
       ],
       instance: %{kind: :expedition, difficulty: 0, defeated: []}
@@ -303,18 +304,35 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     assert {@throw, 3, @mall_slank, true} in shortcuts
     refute {@throw, 3, @nests, true} in shortcuts
 
+    # A Nest Slank stands in the mall only once a nest is destroyed (`FerrisSlanks`): one nest is pressed
+    # first, and its slanks run out.
+    first_nest = unit(zone, 68_140)
+    move(zone, player, first_nest.entity.position)
+    _ = Instance.info(zone)
+    Instance.activate_unit(zone, player, first_nest.entity.guid)
+
+    assert eventually(fn -> on(zone, @nests) == 1 and count(zone, 72_562) > 0 end, 5_000) ||
+             flunk("the first nest let no Nest Slank out: #{inspect(objective(zone, @nests))}")
+
     # A Festive Slank and a Nest Slank, captured with the throw: the station's capture step,
     # twice.
+    first = unit(zone, 68_121)
+
     for creature_id <- @slanks do
-      capture(zone, player, unit(zone, creature_id), @throw, @captures)
+      target = if creature_id == 68_121, do: first, else: unit(zone, creature_id)
+      capture(zone, player, target, @throw, @captures)
     end
 
     assert on(zone, @captures) == 2
 
-    # The throw leaves the slank where it stands (the client's spell carries no DespawnUnit row),
-    # so a slank counts again on the next throw: designed, recorded in
-    # docs/design/designed-values.md.
-    capture(zone, player, unit(zone, 68_121), @throw, @captures)
+    # A slank counts once (`once_per_unit`, tested in winterfest_ferris_slanks_test.exs): another
+    # Festive Slank counts as the third.
+    other =
+      zone
+      |> creatures_of(68_121, {0.0, 0.0, 0.0}, 100_000.0)
+      |> Enum.find(&(&1.entity.guid != first.entity.guid))
+
+    capture(zone, player, other, @throw, @captures)
     assert on(zone, @captures) == 3
 
     # A nest, destroyed by pressing it (its own activate spell 83573): the nests' objective
@@ -326,7 +344,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
 
     Instance.activate_unit(zone, player, nest.entity.guid)
 
-    assert eventually(fn -> on(zone, @nests) == 1 end, 5_000) ||
+    assert eventually(fn -> on(zone, @nests) == 2 end, 5_000) ||
              flunk(
                "the nests' objective did not count the nest: #{inspect(objective(zone, @nests))}"
              )
@@ -338,7 +356,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
     Instance.activate_unit(zone, player, nest.entity.guid)
     _ = Instance.info(zone)
     _ = collect_packets(500)
-    assert on(zone, @nests) == 1
+    assert on(zone, @nests) == 2
     assert count(zone, 68_124) == nests - 1
 
     # The unique Mall Slank: its own objective.
@@ -359,16 +377,66 @@ defmodule BezgelorWorld.LiveEvents.WinterfestFerrisWheelStationTest do
   # 4 s cooldown of its own and every press waits on the global cooldown, so a capture that
   # follows another is pressed again, as a player waits the cooldowns out.
   defp capture(zone, player, unit, spell4_id, id, tries \\ 20) do
+    unit = current(zone, unit)
+    lone(zone, unit)
     move(zone, player, unit.entity.position)
     _ = Instance.info(zone)
     press(zone, player, unit, spell4_id, id, on(zone, id), tries)
   end
 
+  # The unit as it stands now (a slank walks on after the test took its snapshot).
+  defp current(zone, unit) do
+    zone
+    |> Instance.creatures_in_range(unit.entity.position, 80.0, true)
+    |> Enum.find(unit, &(&1.entity.guid == unit.entity.guid))
+  end
+
+  # The catcher takes the 3 nearest slanks within 5 m of its point (constraints 277), and a client's throw at a
+  # slank lands on every one beside it. A test of one catch stands the others away from the one it throws at
+  # (the throw tests place them as they want).
+  defp lone(zone, unit) do
+    {x, y, z} = here = unit.entity.position
+
+    others =
+      for id <- @slanks ++ [@mall_slank_unit],
+          c <- creatures_of(zone, id, here, 7.0),
+          c.entity.guid != unit.entity.guid,
+          do: c.entity.guid
+
+    for {guid, i} <- Enum.with_index(others) do
+      at = {x + 40.0 + i * 3.0, y, z}
+
+      Instance.update_creature(zone, guid, fn creature ->
+        ai = %{
+          creature.ai
+          | state: :idle,
+            wander_enabled: false,
+            patrol_enabled: false,
+            patrol_waypoints: [],
+            movement_path: [],
+            movement_start_time: nil,
+            patrol_pause_until: nil
+        }
+
+        %{creature | ai: ai, entity: %{creature.entity | position: at}}
+      end)
+    end
+
+    _ = Instance.info(zone)
+    :ok
+  end
+
   defp press(zone, player, unit, spell4_id, id, before, tries) do
+    # (The client sends the point it throws at, and the catcher takes the slanks round that point. Without one the
+    # server takes those round the player. The cooldown can make this the third press, 5 s on, and the slanks walk.)
+    unit = current(zone, unit)
+    lone(zone, unit)
+
     Instance.cast_objective_ability(zone, player, %{
       spell4_id: spell4_id,
       target_id: unit.entity.guid,
-      client_cast_id: 100 + tries
+      client_cast_id: 100 + tries,
+      ground_position: unit.entity.position
     })
 
     cond do

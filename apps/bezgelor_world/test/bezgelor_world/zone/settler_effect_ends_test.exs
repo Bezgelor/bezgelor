@@ -173,8 +173,19 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
     end
 
     test "a station's button bar works near it, and is gone with its buttons after the player leaves" do
-      {zone, guid} = standing(@bar)
-      bar = Enum.find(auras(zone, guid), &Map.has_key?(&1, :action_bar))
+      {zone, guid} = standing(@bar, :built)
+
+      refute Enum.any?(auras(zone, guid), &Map.has_key?(&1, :action_bar)),
+             "the build put up the bar"
+
+      # The bar is the station's to give, to the player who uses it (`SettlerStructures.cast_by_use?/2`).
+      {group, _} = @bar
+
+      for unit <- structure(zone, group), do: Instance.activate_unit(zone, guid, unit)
+
+      bar =
+        eventually(fn -> Enum.find(auras(zone, guid), &Map.has_key?(&1, :action_bar)) end, 5_000)
+
       %{action_bar: %{shortcut_set: slot}} = bar
       button = %{set: slot, index: 0, target: guid, position: nil, client_cast_id: 1}
       assert Instance.bar_button(zone, guid, button) == :cast
@@ -195,8 +206,15 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
     end
 
     test "a station's buff with a duration of its own keeps it, also after the player leaves" do
-      for improvement <- [@timed_one, @timed_two] do
-        {zone, guid} = standing(improvement)
+      # The first reaches who is near; the second is its station's to give (`SettlerStructures.cast_by_use?/2`).
+      for {improvement, until} <- [{@timed_one, :effect}, {@timed_two, :built}] do
+        {zone, guid} = standing(improvement, until)
+
+        if until == :built do
+          for unit <- structure(zone, elem(improvement, 0)), do: Instance.activate_unit(zone, guid, unit)
+          assert eventually(fn -> remaining(zone, guid, improvement) end, 5_000)
+        end
+
         assert_in_delta remaining(zone, guid, improvement), 180_000, 5_000
         Instance.player_moved(zone, guid, @far, nil)
         Process.sleep(1_000)
@@ -217,8 +235,9 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
         Bitwise.band(Map.get(row, :flags) || 0, @until_removed) != 0 and
         (Map.get(spell4, :duration) || 0) in [0, @no_duration]
 
-  # A Settler beside the depot of `group`, who has just built its first tier and has its effect.
-  defp standing({group_id, _spell} = improvement) do
+  # A Settler beside the depot of `group`, who has just built its first tier and has its effect (`:effect`), or
+  # only the build (`:built`) for a station that gives its effect to the player who uses it.
+  defp standing({group_id, _spell} = improvement, until \\ :effect) do
     {_account, character} = account_with_character(%{world_id: 426, world_zone_id: 35})
     MemoryStore.reset(character.id)
     on_exit(fn -> MemoryStore.reset(character.id) end)
@@ -250,7 +269,10 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
     Instance.path_mission(zone, guid, {:build_tier, group_id, 0})
     assert <<_::binary>> = data = await_packet(:server_path_settler_build_result, 60_000)
     assert {:ok, 0, _} = PacketReader.read_bits(PacketReader.new(data), 32)
-    assert eventually(fn -> remaining(zone, guid, improvement) end, 5_000)
+
+    if until == :effect,
+      do: assert(eventually(fn -> remaining(zone, guid, improvement) end, 5_000))
+
     {zone, guid}
   end
 
@@ -266,6 +288,12 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
 
   defp in_state({world_id, instance_id}, fun),
     do: :sys.replace_state(Instance.via_tuple(world_id, instance_id), fun)
+
+  # The units the improvement put up.
+  defp structure({world_id, instance_id}, group_id) do
+    state = :sys.get_state(Instance.via_tuple(world_id, instance_id))
+    state.path_hooks.settler.structures[group_id].guids
+  end
 
   defp pulse(zone), do: in_state(zone, &put_in(&1.path_hooks.settler.next_pulse, now() - 1))
 

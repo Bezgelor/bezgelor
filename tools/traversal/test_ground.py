@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-from ground import faces
+from ground import _BLOCKS, cells, faces
 from walk import Scene
 
 
@@ -71,6 +71,19 @@ class TerrainTests(unittest.TestCase):
                      area(cell()[:-1]) + chunk(b"pORP", bytes(800))):
             with self.assertRaises(ValueError):
                 faces(data, 64, 64, (0, -2, 0), (32, 5, 32))
+
+    def test_a_cells_weights_are_read_past_its_other_blocks(self):
+        texels = np.zeros((73, 73, 4), dtype=np.uint8)
+        texels[4 + 4 * 3, 4 + 4 * 5, 0] = 255  # row 3 (z), column 5 (x)
+        texels[4 + 4 * 3, 4 + 4 * 6, 1] = 255  # another channel
+        texels[0, 0, 0] = 255                  # the border
+        payload = cell()[8:] + bytes(_BLOCKS[2]) + bytes(_BLOCKS[25]) + texels.tobytes() + bytes(_BLOCKS[27])
+        data = struct.pack("<II", 4 + len(payload), 1 | 1 << 2 | 1 << 25 | 1 << 26 | 1 << 27) + payload
+        (index, raw, weights), (_, _, none) = cells(area(data, cell()))
+        self.assertEqual((index, raw.shape, weights.sum(), weights[3, 5], none), (0, (17, 17), 1, 1, None))
+        short = struct.pack("<II", 4 + 722, 1 | 1 << 26) + cell()[8:]
+        with self.assertRaises(ValueError):
+            list(cells(area(short)))
 
     @unittest.skipUnless(os.environ.get("WILDSTAR_CLIENT_INDEX"), "needs build 16042")
     def test_installed_eastern_terrain_in_an_asymmetric_tile(self):

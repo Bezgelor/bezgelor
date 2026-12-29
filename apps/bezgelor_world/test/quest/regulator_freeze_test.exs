@@ -17,6 +17,9 @@ defmodule BezgelorWorld.Quest.RegulatorFreezeTest do
   the generous 1 s bound keeps the test stable on a loaded box while still
   catching the reported freeze.
 
+  A server builds its lookup tables when it starts (`BezgelorWorld.Warmup`), not on a player's press; a test
+  run has no such start, so this one builds them first, or the first press would time that work.
+
   Objective 0 of 5573 (8524) is seeded complete: the checklist 8229 is
   sequential (flags 0x403) and waits for it, as the reporting player's
   log did (8229 at 1/3).
@@ -36,6 +39,11 @@ defmodule BezgelorWorld.Quest.RegulatorFreezeTest do
 
   @quest 5573
   @regulator 24_999
+
+  setup_all do
+    BezgelorWorld.Warmup.run()
+    :ok
+  end
 
   setup do
     world_id = 870

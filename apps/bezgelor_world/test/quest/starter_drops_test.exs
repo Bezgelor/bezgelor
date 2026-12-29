@@ -102,6 +102,39 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
       assert BezgelorWorld.Zone.PlayerQuests.quest_drops(exile, @dropper) == [{@item, 1}]
     end
 
+    # #2350: {creature, the bounty from the board, the quest the trophy starts, the trophy}.
+    for {creature, bounty, quest, item} <- [
+          {52_400, 9041, 9042, 32_926},
+          {26_099, 5937, 5939, 14_770},
+          {25_302, 5765, 7026, 18_063}
+        ] do
+      test "the kill that bounty #{bounty} asks for does not drop the trophy of its twin #{quest}" do
+        {creature, bounty, quest, item} =
+          {unquote(creature), unquote(bounty), unquote(quest), unquote(item)}
+
+        assert {quest, item} in Store.quest_starter_drops(creature)
+        {:ok, info_q} = Info.get(quest)
+        # 0 Exile, 1 Dominion, 2 both.
+        faction = if Info.field(info_q, :questPlayerFactionEnum) == 1, do: 166, else: 167
+        character = create_character!(create_account().id)
+        MemoryStore.reset(character.id)
+        on_exit(fn -> MemoryStore.reset(character.id) end)
+
+        # Nobody has taken the bounty: the trophy drops and starts the other half.
+        without = %{info(character) | character: %{id: character.id, level: 30, faction_id: faction}}
+        assert {item, 1} in BezgelorWorld.Zone.PlayerQuests.quest_drops(without, creature)
+
+        {:ok, bounty_q} = Info.get(bounty)
+        {:ok, log, _events} = QuestLog.add(QuestLog.new(), bounty_q)
+        on_bounty = %{without | quests: log}
+        assert QuestLog.quest_state(log, bounty) == QuestLog.state(:accepted)
+        {after_kill, _out} = BezgelorWorld.Zone.PlayerQuests.creature_killed(on_bounty, creature)
+
+        assert QuestLog.quest_state(after_kill.quests, bounty) == QuestLog.state(:achieved)
+        assert Inventory.item_count(Inventory.load(character.id), item) == 0
+      end
+    end
+
     test "another creature drops no starter item" do
       character = create_character!(create_account().id)
       MemoryStore.reset(character.id)
@@ -144,11 +177,11 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
       assert QuestLog.quest_state(log, @quest) in [1, 2]
     end
 
-    test "without the item the quest still needs a giver" do
-      assert {:error, :no_quest_giver} =
+    test "without the item the quest still needs its call (it has no giver)" do
+      assert {:error, :no_call} =
                QuestLog.accept(QuestLog.new(), @quest, ctx(%{holds_item?: fn _ -> false end}))
 
-      assert {:error, :no_quest_giver} =
+      assert {:error, :no_call} =
                QuestLog.accept(QuestLog.new(), @quest, ctx(%{holds_item?: fn _ -> false end}))
     end
 

@@ -7,9 +7,10 @@ defmodule BezgelorData.Instances do
   A file holds one instance, or several under `instances` (the world bosses).
   Every instance has `slug`, `name`, `kind` (dungeon, adventure, expedition,
   raid, world_boss), `world_id`, `zone_ids`, `group_size`, `lockout`,
-  `entrances` (`kind`: start, open_world_portal, exit_portal), `spawns` and
-  `encounters`; every spawn, ability and location carries a `source` label
-  (derived, reference or guess) and a `basis`. `script` blocks inside an
+  `entrances` (`kind`: start, open_world_portal, exit_portal, and housing_portal,
+  a housing plug's portal into the instance, which has no position: it stands on
+  the plots that have the plug), `spawns` and `encounters`; every spawn, ability
+  and location carries a `source` label (derived, reference or guess) and a `basis`. `script` blocks inside an
   encounter are the F3 encounter scripts (`BezgelorWorld.Script.EncounterSpec`).
   The format and its generators are described in docs/dungeons/README.md;
   `tools/research/instance_v2.py` converts the older shapes.
@@ -32,6 +33,13 @@ defmodule BezgelorData.Instances do
   @doc "Every instance (world bosses included)."
   @spec all() :: [instance()]
   def all, do: data().all
+
+  @doc "Read the instance files into memory now (about 200 to 400 ms), not at the first zone that needs one."
+  @spec warm() :: :ok
+  def warm do
+    data()
+    :ok
+  end
 
   @doc "An instance by slug, or nil."
   @spec get(String.t()) :: instance() | nil
@@ -144,7 +152,9 @@ defmodule BezgelorData.Instances do
       position: {x / 1, y / 1, z / 1},
       yaw: (e["yaw"] || 0) * :math.pi() / 180,
       world_location_id: e["world_location_id"],
-      source: e["provenance"]
+      source: e["provenance"],
+      # (a start on a platform's deck, its Creature2 id: wherever that platform has flown, the same place on it)
+      on_platform: e["on_platform"]
     }
   end
 
@@ -200,8 +210,23 @@ defmodule BezgelorData.Instances do
         # (the unit's entry of a checklist objective, ServerEntityCreate's QuestChecklistIdx: 0 to 31; the client draws
         # the unit by whether the objective's bitmask holds that bit, Infestation's vents open or closed)
         quest_checklist_idx: s["quest_checklist_idx"],
+        # (the way the unit walks, at its model's pace: points [x, y, z], and whether it goes round or back and forth)
+        patrol: s["patrol"],
+        patrol_mode: if(s["patrol_mode"] == "back_and_forth", do: :back_and_forth, else: :cyclic),
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
-        keep_height: s["keep_height"] == true
+        keep_height: s["keep_height"] == true,
+        # (drawn larger or smaller: ServerEntityCreate's SetScale on top of the Creature2 modelScale; a unit set in a map
+        # prop drawn at a scale of its own, Kel Voreth's forges in their frames)
+        scale: s["scale"],
+        # (the creature this one stands in for, at the same difficulty: it leaves when this spawn's phase brings this one in)
+        replaces: creature(s["replaces"], difficulty),
+        # (a staged fight the instance places: such spawns square off and trade blows while idle,
+        # `Zone.Sparring`, whatever their factions)
+        spar: s["spar"] == true,
+        # (a Platform unit players stand on, `BezgelorWorld.Zone.Platforms`: `%{"parked" => true}` stays where it
+        # is spawned, until a script sends it off along its `spline` (`mode`, `speed`; `Zone.Platforms.launch/3`);
+        # `fall_grace_ms`, how long after a player steps off it no fall counts, `Zone.FallDamage`)
+        platform: s["platform"]
       }
     end
   end
@@ -417,7 +442,7 @@ defmodule BezgelorData.Instances do
     for i <- all,
         e <- i["entrances"] || [],
         is_integer(e["creature_id"]),
-        e["kind"] in ["open_world_portal", "exit_portal"],
+        e["kind"] in ["open_world_portal", "exit_portal", "housing_portal"],
         into: %{} do
       {e["creature_id"],
        %{

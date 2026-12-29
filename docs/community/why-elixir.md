@@ -87,8 +87,8 @@ each player's connection process, so when a client vanishes without logging out,
 cleans up.
 
 To be honest about the limits: a restarted process starts from scratch. A zone that restarts comes back with
-its creatures from the game data, but without the players who were in it, and today those players have to
-re-enter the zone. Anything that must survive is therefore written to the database as it changes: quests,
+its creatures from the game data, but without the players who were in it: they are disconnected and log in
+again. Anything that must survive is therefore written to the database as it changes: quests,
 experience and currency are, and so is a player's position, every few seconds.
 
 ## Pattern matching, especially on binaries
@@ -137,8 +137,8 @@ they call it, and keep their state. This is **[hot code loading](glossary.md#hot
 exchanges were built around it. For a game server it means something players can feel: **a fix can reach the
 running server while everyone stays logged in and playing.**
 
-That is how Bezgelor delivers changes. We do not wait for a quiet hour or a maintenance window for most fixes
-and improvements; we hot-deploy them as soon as they are tested:
+That is how many changes reach our testing server. The live servers are updated in announced maintenance windows (see the
+[roadmap](roadmap.md)). A hot deploy takes three steps:
 
 1. **Classify the change.** A small tool (`tools/deploy/hot_check.py`) reads the difference between the build the
    server is running and the one we want to deliver, and answers either *hot* (with the list of modules that
@@ -154,11 +154,11 @@ and improvements; we hot-deploy them as soon as they are tested:
    need a restart after all, the script says so and changes nothing, or falls back to the ordinary restart
    deploy.
 
-Our testing server is delivered to this way, regularly. For example, a fix to how melee cones reach a
+For example, a fix to how melee cones reach a
 target went out as a hot deploy of one module (`BezgelorWorld.Spell.Caster`), and a fix to a quest item that
 never credited its objective went out the same way, with nobody disconnected. The tooling also has a mode for
-release-based production servers (`deploy/deploy.sh hot`, not yet in live use), with the same rule: logic-only
-changes load any time, and anything that needs a restart waits for a maintenance window.
+servers that run a release (`deploy/deploy.sh hot`), with the same rule: only a change to logic can be loaded, and
+anything else needs a restart.
 
 To be honest about the limits: hot loading is not magic. In a count over 300 recent commits (October 2026), 128
 changed the running server; 56 of those could be hot-loaded and 72 needed a restart, and 42 of the 72 only

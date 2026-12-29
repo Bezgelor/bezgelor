@@ -101,12 +101,16 @@ defmodule BezgelorWorld.Travel.HotRodToHycrestTest do
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
 
+  # A Dominion player (faction 166): "Auroria Deployment" is a Dominion quest (Quest2 questPlayerFactionEnum 1), and the
+  # Illium guards around the Hot Rod (faction 170) are friendly to the Dominion (Faction2Relationship 770) and hostile to
+  # an Exile (686). A Guardsman 5 m away and the gate guards hold rifles, which reach 25 m once creatures strike with
+  # the weapon they hold, so an Exile standing here is shot dead before the boarding.
   defp enter_near(zone, id, {x, y, z}),
     do:
       enter(zone, connection(),
         id: id,
         position: {x + 2.0, y, z},
-        character: [level: 14],
+        character: [level: 14, faction_id: 166],
         health: 1_000
       )
 end

@@ -1,7 +1,7 @@
 defmodule BezgelorPortalWeb.FeatureStatus do
   @moduledoc """
-  The status badges of the public Features pages: how far along each part of the game is, in four
-  states (`:played`, `:built`, `:partial`, `:none`).
+  The status badges of the public Features pages: how far along each part of the game is, in five
+  states (`:played`, `:finished`, `:built`, `:partial`, `:none`).
 
   Every badge comes from the repository's records, never from a template:
 
@@ -12,8 +12,9 @@ defmodule BezgelorPortalWeb.FeatureStatus do
       of the items that point at a roadmap item, and of every instance and world boss.
 
   Automated players, headless groups, the encounter simulator and end-to-end tests never count as
-  played: a roadmap state is at most "Built, not played yet". Both files are external resources, so
-  an edit recompiles this module.
+  played: what they show is at most "Playable, still being checked". "Played through" (`:finished`) is
+  the roadmap's word for an instance that players have finished on the live server; it is never written
+  in the data by hand. Both files are external resources, so an edit recompiles this module.
   """
 
   alias BezgelorPortalWeb.InstanceCatalog
@@ -27,9 +28,9 @@ defmodule BezgelorPortalWeb.FeatureStatus do
   @data @status_path |> File.read!() |> Jason.decode!()
   @roadmap @roadmap_path |> File.read!() |> Jason.decode!()
 
-  @states [:played, :built, :partial, :none]
+  @states [:played, :finished, :built, :partial, :none]
   # From most to least complete; a group takes its least complete member.
-  @order %{played: 0, built: 1, partial: 2, none: 3}
+  @order %{played: 0, finished: 1, built: 2, partial: 3, none: 4}
 
   @labels Map.new(@data["states"], &{String.to_atom(&1["id"]), &1["label"]})
   @definitions Map.new(@data["states"], &{String.to_atom(&1["id"]), &1["definition"]})
@@ -37,7 +38,7 @@ defmodule BezgelorPortalWeb.FeatureStatus do
   @items @data["items"]
   @banners @data["banners"]
 
-  @roadmap_order %{"validated" => 0, "simulated" => 1, "in progress" => 2, "untested" => 3}
+  @roadmap_order %{"validated" => 0, "played through" => 1, "simulated" => 2, "in progress" => 3, "untested" => 4}
 
   # Roadmap item title (without an instance's bracketed kind and level, as "(dungeon, level 20)", and
   # without a leading "The") => roadmap state.
@@ -57,9 +58,9 @@ defmodule BezgelorPortalWeb.FeatureStatus do
                   end)
 
   @typedoc "A badge state."
-  @type state :: :played | :built | :partial | :none
+  @type state :: :played | :finished | :built | :partial | :none
 
-  @doc "The four states, from most to least complete."
+  @doc "The five states, from most to least complete."
   @spec states() :: [state()]
   def states, do: @states
 
@@ -154,6 +155,7 @@ defmodule BezgelorPortalWeb.FeatureStatus do
   defp roadmap_state(title) do
     case Map.get(@roadmap_items, String.replace_prefix(title, "The ", "")) do
       "validated" -> :built
+      "played through" -> :finished
       "simulated" -> :built
       "in progress" -> :partial
       "untested" -> :none

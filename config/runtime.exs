@@ -63,6 +63,38 @@ case config_env() != :test &&
     :ok
 end
 
+# OIDC_*: signing in to one other site with a Bezgelor account (BezgelorPortal.Oidc,
+# docs/design/openid-provider.md says how to make the values). The issuer is this website's address
+# without a final slash, the redirect address is the other site's, the secret is stored as its
+# SHA-256, and the key is an RSA private key (PEM, in Base64 on one line). All unset: the endpoints
+# are 404. Some without the others stop the server at start. Nothing here prints a value.
+oidc =
+  for {name, key} <- [
+        {"OIDC_ISSUER", :issuer},
+        {"OIDC_CLIENT_ID", :client_id},
+        {"OIDC_CLIENT_NAME", :client_name},
+        {"OIDC_REDIRECT_URI", :redirect_uri},
+        {"OIDC_CLIENT_SECRET_SHA256", :client_secret_sha256},
+        {"OIDC_SIGNING_KEY", :signing_key}
+      ],
+      config_env() != :test,
+      value = String.trim(System.get_env(name, "")),
+      value != "",
+      do: {key, value}
+
+case length(oidc) do
+  0 ->
+    :ok
+
+  6 ->
+    if String.ends_with?(oidc[:issuer], "/"), do: raise("OIDC_ISSUER ends with a slash")
+    config :bezgelor_portal, :oidc_provider, oidc
+
+  _ ->
+    raise "OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_NAME, OIDC_REDIRECT_URI, " <>
+            "OIDC_CLIENT_SECRET_SHA256 and OIDC_SIGNING_KEY are set together or not at all"
+end
+
 # RATE_LIMIT_MODE (reject, log or off): what the per-connection message-rate limits do
 # (BezgelorProtocol.RateLimit; the limits are in BezgelorProtocol.TrustChecks). Production rejects
 # unless it is set: a message over its family's limit is dropped and a sustained flood disconnects.
@@ -377,6 +409,7 @@ end
 #   GAME_MAX_CONNECTIONS_PER_IP  realm or world connections one address may hold at once (32)
 #   GAME_AUTH_TIMEOUT_SECONDS    time a realm or world connection has to authenticate (15)
 #   GAME_IDLE_TIMEOUT_SECONDS    silence after which a realm or world connection closes (180)
+#   GAME_SEND_TIMEOUT_SECONDS    longest a send to a realm or world client that reads nothing waits (30)
 #   STS_MAX_CONNECTIONS          connections the login listener accepts (4096)
 #   STS_MAX_CONNECTIONS_PER_IP   login connections one address may hold at once (32)
 #   STS_IDLE_TIMEOUT_SECONDS     silence after which a login connection closes (90)
@@ -392,6 +425,7 @@ connection_limits =
         {"GAME_MAX_CONNECTIONS_PER_IP", :game, :max_per_ip, 1},
         {"GAME_AUTH_TIMEOUT_SECONDS", :game, :auth_deadline_ms, 1_000},
         {"GAME_IDLE_TIMEOUT_SECONDS", :game, :idle_timeout_ms, 1_000},
+        {"GAME_SEND_TIMEOUT_SECONDS", :game, :send_timeout_ms, 1_000},
         {"STS_MAX_CONNECTIONS", :sts, :max_connections, 1},
         {"STS_MAX_CONNECTIONS_PER_IP", :sts, :max_per_ip, 1},
         {"STS_IDLE_TIMEOUT_SECONDS", :sts, :idle_timeout_ms, 1_000},

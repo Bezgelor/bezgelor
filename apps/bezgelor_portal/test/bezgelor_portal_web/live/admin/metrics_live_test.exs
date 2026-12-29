@@ -5,7 +5,7 @@ defmodule BezgelorPortalWeb.Admin.MetricsLiveTest do
 
   @moduletag permissions: ["server.view_metrics"]
 
-  alias BezgelorWorld.Telemetry.Store
+  alias BezgelorWorld.Telemetry.{Alerts, Store}
 
   defp tick(zone_id, ms, extra \\ %{}) do
     :telemetry.execute(
@@ -80,13 +80,34 @@ defmodule BezgelorPortalWeb.Admin.MetricsLiveTest do
     assert has_element?(view, "#counter-kills", "7")
   end
 
-  test "active alerts show as a banner", %{conn: conn} do
-    :ets.insert(:bezgelor_alerts, {
-      :active,
-      [%{id: :x, rule: :zone_tick_p95, severity: :warning, message: "zone 3/1: tick p95 180.0 ms exceeds 125 ms", since: 0}]
-    })
+  # The periodic alert check publishes a fresh snapshot even when there are no alerts.
+  # Keep this snapshot stable for both the HTTP render and the connected mount.
+  defp show_alert(alert) do
+    writer = Process.whereis(Alerts)
+    # Register first so even a late suspension is paired with a resume.
+    # ExUnit runs the snapshot cleanup below before this callback.
+    on_exit(fn ->
+      if Process.alive?(writer), do: :sys.resume(writer)
+    end)
 
-    on_exit(fn -> :ets.insert(:bezgelor_alerts, {:active, []}) end)
+    :ok = :sys.suspend(writer)
+    previous = Alerts.active()
+
+    on_exit(fn ->
+      if Process.alive?(writer), do: :ets.insert(:bezgelor_alerts, {:active, previous})
+    end)
+
+    :ets.insert(:bezgelor_alerts, {:active, [alert]})
+  end
+
+  test "active alerts show as a banner", %{conn: conn} do
+    show_alert(%{
+      id: :x,
+      rule: :zone_tick_p95,
+      severity: :warning,
+      message: "zone 3/1: tick p95 180.0 ms exceeds 125 ms",
+      since: 0
+    })
 
     {:ok, view, _html} = live(conn, ~p"/admin/metrics")
     assert has_element?(view, "#alert-banner", "zone 3/1: tick p95 180.0 ms")
@@ -105,12 +126,13 @@ defmodule BezgelorPortalWeb.Admin.MetricsLiveTest do
 
     @tag permissions: ["server.view_logs"]
     test "the admin dashboard shows no alerts without the permission", %{conn: conn} do
-      :ets.insert(:bezgelor_alerts, {
-        :active,
-        [%{id: :y, rule: :script_errors, severity: :warning, message: "script errors: 9.0 per minute exceeds 5", since: 0}]
+      show_alert(%{
+        id: :y,
+        rule: :script_errors,
+        severity: :warning,
+        message: "script errors: 9.0 per minute exceeds 5",
+        since: 0
       })
-
-      on_exit(fn -> :ets.insert(:bezgelor_alerts, {:active, []}) end)
 
       {:ok, dash, _html} = live(conn, ~p"/admin")
       refute has_element?(dash, "#alert-banner")

@@ -49,6 +49,7 @@ Never distribute the client binary or anything this prints about its internals b
 """
 import argparse
 import csv
+import gc
 import json
 import os
 import struct
@@ -463,7 +464,13 @@ def main():
         return 0
 
     if a.batch:
-        for line in sys.stdin:
+        # Each message gets an emulator of its own with the whole client image in it (about 15 MB), and the emulator
+        # and its hook hold each other, so only the cycle collector frees them. Left to itself it runs after some
+        # hundred messages: the worker grew to 1.5 GB, and a message then waited while all of it was given back.
+        gc.freeze()   # (the client and the message table stay: the collector need not look at them)
+        for n, line in enumerate(sys.stdin):
+            if n % 8 == 0:
+                gc.collect()
             parts = line.split()
             if not parts:
                 continue

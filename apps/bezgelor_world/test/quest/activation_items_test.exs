@@ -54,6 +54,16 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
   @laser_target 19_308
   @laser_target_pos {4652.609, -1010.044, -3696.472}
 
+  setup_all do
+    # The lookup tables a server builds as it starts (`BezgelorWorld.Application`). The tests run without them
+    # (`config :bezgelor_world, warmup: false`), and run alone the first zone change then built the challenge tables in
+    # the zone (several reads of every creature) before it gave the missing item, longer than the 2 s waited for it.
+    BezgelorWorld.StartUp.run(BezgelorWorld.StartUp.tables(true))
+    Info.warm()
+    BezgelorWorld.Warmup.run()
+    :ok
+  end
+
   setup context do
     if context[:entry_shortcut], do: :ok, else: setup_player(context[:native_item])
   end
@@ -379,6 +389,22 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
     assert Bitwise.band(flags, 0x04) == 0x04
     refute_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 150
     assert_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 3_000
+  end
+
+  test "the grenade's shortcut on the quest tracker names the shack it is pressed at, for the client flies it there", %{
+    character: character,
+    state: state,
+    zone: zone,
+    guid: guid
+  } do
+    spawn_creature(zone, @giver, offset(@pos, 1))
+    Instance.quest_accept(zone, guid, @quest)
+    wait_until(fn -> item_count(character.id, @item) == 1 end)
+    shack = spawn_creature(zone, 17_398, offset(@pos, 2))
+
+    cast_shortcut(state, 31, shack)
+    assert_receive {:sent, :server_spell_confirm_cast, payload}, 5_000
+    assert %{client_cast_id: 31, primary_target_id: ^shack} = SpellPacketDecode.confirm(payload)
   end
 
   test "a quest whose supplied item the bags cannot hold is refused, and nothing is accepted", %{

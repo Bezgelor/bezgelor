@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
   alias BezgelorData.Instances, as: Data
   alias BezgelorWorld.Instances.{Manager, Rules}
+  alias BezgelorWorld.PublicEvent.{Definitions, Run}
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
@@ -48,29 +49,9 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
   # target. Keyed by world id and Creature2 id: no other world, and no other creature, changes.
   @entity_type_workarounds %{3460 => %{73_494 => 0}}
 
-  # Switched (docs/design/designed-values.md, "A Frosty Request: the snow mound is a selectable
-  # unit"): Avanti's Snow Mound (Creature2 25165 "Lumpy Snow", world 51), the target of A Frosty
-  # Request's "Build a Snowlopp" (objective 8393, unit-target Spell4 30858), is captured as a Simple
-  # entity (EntityType 10), which the client does not let a player select, so the spell never leaves
-  # the client (#954). Sent as entity type 0. `config :bezgelor_world, snow_mound_target: false`
-  # keeps the capture.
-  @switched_entity_types %{snow_mound_target: %{51 => %{25_165 => 0}}}
-
-  @doc """
-  The creatures of world `world_id` sent with another entity type than their spawn's,
-  `%{creature_id => entity_type}`: the workarounds, and the switched ones whose switch is on.
-  """
+  @doc "The creatures of world `world_id` sent with another entity type than their spawn's, `%{creature_id => entity_type}`."
   @spec entity_types(non_neg_integer()) :: %{non_neg_integer() => non_neg_integer()}
-  def entity_types(world_id) do
-    switched =
-      for {switch, worlds} <- @switched_entity_types,
-          Application.get_env(:bezgelor_world, switch, true) != false,
-          {creature_id, type} <- Map.get(worlds, world_id, %{}),
-          into: %{},
-          do: {creature_id, type}
-
-    Map.merge(Map.get(@entity_type_workarounds, world_id, %{}), switched)
-  end
+  def entity_types(world_id), do: Map.get(@entity_type_workarounds, world_id, %{})
 
   @doc "Load the zone's creatures: the open world's, or the instance's."
   @spec load_spawns(map()) :: {non_neg_integer(), Creatures.t()}
@@ -81,7 +62,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
       instance ->
         doc = Data.for_world(state.zone_id)
-        exclude = defeated_creatures(doc, instance)
+        exclude = MapSet.union(defeated_creatures(doc, instance), closed_creatures(doc))
 
         opts =
           if doc != nil and not Data.world_spawns?(doc) and Data.spawns(doc, :normal) != [] do
@@ -101,6 +82,15 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
         {count, creatures}
     end
+  end
+
+  # The creatures of the closed stations of the instance's public events (a station the event does not
+  # finish is not spawned, so nothing in its area can be used; `BezgelorWorld.PublicEvent.Run`).
+  defp closed_creatures(doc) do
+    for id <- (doc || %{})["public_event_ids"] || [],
+        creature <- Run.closed_creatures(Definitions.get(id)),
+        into: MapSet.new(),
+        do: creature
   end
 
   # The bosses of encounters already defeated in a saved instance.
@@ -149,6 +139,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
           if(stand = Map.get(s, :stand_state), do: [%{stat_id: 12, value: stand}], else: [])
     }
     |> then(&if(Map.get(s, :keep_height), do: Map.put(&1, :keep_height, true), else: &1))
+    |> then(&if(is_number(Map.get(s, :scale)), do: Map.put(&1, :scale, s.scale / 1), else: &1))
     # A door bound to the map's own door prop (its ActivePropId): the client keeps that prop shut
     # until a unit of the door says open (`Zone.Creatures`), so a door the instance never closes
     # is spawned open (Fragment Zero's iris doors).
@@ -160,8 +151,45 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     end)
     |> then(&if(s[:open] == true, do: Map.put(&1, :door_open, true), else: &1))
     |> then(&if(is_integer(s[:quest_checklist_idx]), do: Map.put(&1, :quest_checklist_idx, s[:quest_checklist_idx]), else: &1))
+    # (a way to walk: `Zone.Creatures`' patrol)
+    |> then(fn d ->
+      case s[:patrol] do
+        [_, _ | _] = way -> Map.merge(d, %{patrol_waypoints: for([x, y, z] <- way, do: %{position: {x / 1, y / 1, z / 1}, pause_ms: 0}), patrol_mode: s.patrol_mode})
+        _ -> d
+      end
+    end)
     # (tipped over: created in the Free movement mode, the only one in which the client shows pitch and roll)
     |> then(&if(abs(Map.get(s, :pitch, 0.0)) > 0.001 or abs(Map.get(s, :roll, 0.0)) > 0.001, do: Map.put(&1, :mode, 3), else: &1))
+    # (a staged fight the instance places: `Zone.Sparring`)
+    |> then(&if(s[:spar] == true, do: Map.put(&1, :spar, true), else: &1))
+    # A Platform unit (Zone.Platforms): a plain object at its height; a parked one stays where it is, and a
+    # fall from it is forgiven for `fall_grace_ms` (Zone.FallDamage); `leave_spell` is cast on a player who
+    # steps off it, `leave_spell_delay_ms` later (the drop ship's rocket pack).
+    |> then(fn d ->
+      case s[:platform] do
+        %{} = p ->
+          d
+          |> Map.merge(%{plain: true, keep_height: true, platform_parked: p["parked"] == true})
+          |> then(&if(is_integer(p["fall_grace_ms"]), do: Map.put(&1, :fall_grace_ms, p["fall_grace_ms"]), else: &1))
+          |> then(&if(is_integer(p["leave_spell"]), do: Map.put(&1, :leave_spell, p["leave_spell"]), else: &1))
+          |> then(&if(is_integer(p["leave_spell_delay_ms"]), do: Map.put(&1, :leave_spell_delay_ms, p["leave_spell_delay_ms"]), else: &1))
+          # (a parked one that a script sends off later along its spline: Zone.Platforms.launch/3)
+          |> then(fn d ->
+            if is_integer(p["spline"]),
+              do:
+                Map.put(d, :platform_spline, %{
+                  spline_id: p["spline"],
+                  mode: p["mode"] || 0,
+                  speed: (p["speed"] || -1) / 1,
+                  launched: true
+                }),
+              else: d
+          end)
+
+        _ ->
+          d
+      end
+    end)
     |> then(fn d ->
       # The research spawns carry no capture: the creature's own Creature2
       # factionId (586 for the Pell of Stormtalon's Lair: hostile), unless given.

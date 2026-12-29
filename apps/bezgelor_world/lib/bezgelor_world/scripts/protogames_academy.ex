@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       given for them;
     * **Wrathbone's death** completes his objective, earns the timer bonus 4960 within 23 minutes and completes
       the event; the exit portal (Creature2 69790) appears near where the last ready circle was (nothing stands
-      there before); `instance.completed` is emitted per player when the event ends (medal by points: event 667).
+      there before), and the gate of his arena opens, so a player left outside it can reach the portal (#2281); `instance.completed` is emitted per player when the event ends (medal by points: event 667).
   """
   use BezgelorWorld.Script, map: 3173
 
@@ -913,8 +913,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
   # The gate of Wrathbone's arena (`doors` of the data): a Door unit that stands for the gate the client's map draws
   # there (its prop, `active_prop_id`: the client plays the prop's open and closed states for the unit's). Open from the
-  # start; shut from the moment the last ready circle is first filled, for as long as the instance lasts (the Review
-  # Zone's Holo-Crypt stands inside it, and the group leaves by the exit portal).
+  # start; shut for the fight, from the moment the last ready circle is filled; open again on a wipe and when he falls
+  # (GitHub #2281: the exit portal stands inside it, and a player left outside could not reach it).
   defp gate do
     for %{"creature_id" => id, "position" => [x, y, z]} = d <- (Instances.for_world(@world) || %{})["doors"] || [] do
       prop = if is_integer(d["active_prop_id"]), do: [active_prop_id: d["active_prop_id"]], else: []
@@ -1173,7 +1173,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     actions =
       ensure(ctx, 4346) ++
         if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
-        [{:public_event, :complete, @event, :success}, {:cancel_timers}, {:despawn, {:spawned, :ready_circle}}, {:despawn, {:spawned, :teleporter}}] ++ exit_portal()
+        [{:public_event, :complete, @event, :success}, {:cancel_timers}, {:despawn, {:spawned, :ready_circle}}, {:despawn, {:spawned, :teleporter}}] ++ exit_portal() ++
+        # The gate opens once he is down (GitHub #2281): the exit portal stands inside the arena, and a player left
+        # outside when it shut (a late arrival, or one not in the ready circle) could not reach it.
+        gate(:open)
 
     {actions, %{state | complete: true}}
   end
@@ -1214,7 +1217,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     end
 
     Logger.info("[Dungeon] Protogames Academy event finished: #{result}, medal #{medal} (#{points} points), #{s.deaths} deaths", zone_id: world)
-    [{:cancel_timers}]
+
+    # A run that came in by the group finder is over: MatchFinished to the members (a no-op for a run by command).
+    [{:match, :finish, if(result == :success, do: :success, else: :failure)}, {:cancel_timers}]
   end
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok

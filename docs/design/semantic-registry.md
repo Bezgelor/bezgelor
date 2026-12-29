@@ -143,6 +143,7 @@ through our implementation, without a zone or a player:
   routes could complete it: an event that `ObjectiveRules.matches?/3` accepts
   for `data` or a member of the objective's TargetGroups, an existing map
   marker, a reputation threshold, a public event (run, stood in or paired), the
+  launch of a pad whose spell the step names, the
   item / quest / zone / spell / schematic hooks with an existing target, a
   QuestAdvanceObjective spell effect naming the objective, or the
   undriven-hidden rule;
@@ -211,6 +212,21 @@ case no longer exists, an entry is malformed (unknown status or evidence kind,
 established or probable without evidence, a special case without an issue) or
 the report is stale. It also checks the lint itself on a sample file and that
 every type the data uses has an entry.
+
+**Without the client tables.** `lint.objective_ids` names a table extracted from a
+client, which a plain clone and the `docs` job on GitHub don't have. `report.py` and
+`report.py --check` then find the event objective ids the committed page already
+lists, by script and id, and check everything else as usual. A new reference in a
+content script is not found that way, and the output says so (`NOT CHECKED`); the
+data-app test finds it on a machine with the tables.
+
+**Where the checks of the page run.** The page is regenerated once for each batch of merged pull requests, so a pull
+request does not carry it. The `docs` job runs `report.py --check` on `main`, on a `batch/*` branch and on a tag, and skips
+it on other branches. The data-app test "the page is current" follows the same rule (`BezgelorData.PageChecks`: the
+branch and tag of the run on GitHub, or `BEZGELOR_CHECK_PAGES=1`) and is reported as skipped elsewhere, so also on a person's own
+machine. `report.py --check --no-page` is the rest of the check without the page comparison: it runs everywhere, in the
+test "entries well formed, special cases registered" (with the client tables) and in the `docs` job on
+branches other than `main`, `batch/*` and tags (without them).
 
 ## The client differential
 

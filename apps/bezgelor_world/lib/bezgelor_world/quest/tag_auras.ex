@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Quest.TagAuras do
   @moduledoc """
-  A quest step whose unit hands the player the spell the next step's units ask for.
+  Quest units that put the player under a spell when they are used.
 
   The client offers a unit only while its Creature2 `prerequisiteIdAnimState` holds for the player. Two quests
   ask, on the units of a step, for UnderSpell(S) (Prerequisite type 15, equal) together with a condition on the
@@ -17,11 +17,25 @@ defmodule BezgelorWorld.Quest.TagAuras do
       Prerequisite 18148 = 7572 [QuestState(5343) AND UnderSpell(29564 "q5343 - Dominion Hazmat Suit", a
       DisguiseOutfit)] or 18146). Reports 406, 731, 1842.
 
-  The rule (`givers/0`), read from the data: for objective i+1 of a quest whose units' prerequisite (through
+  The first rule, read from the data: for objective i+1 of a quest whose units' prerequisite (through
   nested prerequisites) names the quest and UnderSpell(S) equal, each unit of objective i with an activate spell
   that is not S and does not name S in its effects gives S when used by a player holding the quest Accepted
   (`for_activation/2`). Over the client data that is exactly the two quests above. Our reading of the client's
   link, docs/design/designed-values.md, Quests.
+
+  The second rule reads the unit itself (`handed_over/1`): a unit offered only "while the quest is on and the player
+  is NOT under S" (its own prerequisite: QuestState Accepted or IsObjectiveActive, together with UnderSpell(S) not
+  equal), with only the generic activate spell 1817, is the one that puts the player under S. That is:
+
+    * Mutually Assured Destruction (5707, 5727): the jetpack of the fallen soldier (45445, 45446) and its action bar
+      44437; a recording shows the bar as the pack is picked up. Report 3745.
+    * the Medspray Dispenser and the Shock Paddles (17478, 17602) of 4760, which give the ten second tags 26710 and
+      26711 that the wounded and the critical patients of the same step ask for;
+    * the AI Module Generator above, by both rules.
+
+  The Poisoned Farmers of 4745 (17419, 17420) have the shape too and are left out (`@not_handed_over`): their tag, "Leading
+  Poisoned Farmer" 26812, should go as the farmer arrives, and nothing here takes it off, so the next farmer would
+  not be offered while the player has it.
   """
 
   alias BezgelorData.Store
@@ -32,11 +46,17 @@ defmodule BezgelorWorld.Quest.TagAuras do
   @other_prerequisite 11
   @equal 1
   @accepted 1
+  @not_equal 2
+  @objective_active 43
   @max_depth 4
+  # "Generic Quest Spell - Instant Activate": one Activate effect and nothing else.
+  @generic_activate 1817
+  # Tags of the second rule that nothing here takes off when their use is over (see the module doc).
+  @not_handed_over [26_812]
 
   @doc """
   The spells activating `creature_id` puts the player under, given the player's quest log before the use: those
-  of the rule (see the module doc) whose quest the log holds Accepted.
+  of the two rules (see the module doc) whose quest the log holds Accepted.
   """
   @spec for_activation(non_neg_integer(), term()) :: [non_neg_integer()]
   def for_activation(creature_id, quest_log) do
@@ -47,7 +67,7 @@ defmodule BezgelorWorld.Quest.TagAuras do
         do: spell
   end
 
-  @doc "Every giver of the rule, as creature id => [{quest id, spell}], built once from the client tables."
+  @doc "Every giver of the two rules, as creature id => [{quest id, spell}], built once from the client tables."
   @spec givers() :: %{non_neg_integer() => [{non_neg_integer(), non_neg_integer()}]}
   def givers do
     case :persistent_term.get({__MODULE__, :givers}, nil) do
@@ -87,10 +107,33 @@ defmodule BezgelorWorld.Quest.TagAuras do
           uniq: true,
           do: {giver, {quest, spell}}
 
-    pairs
+    (pairs ++ handed_over(creatures))
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Map.new(fn {giver, list} -> {giver, Enum.uniq(list)} end)
   end
+
+  @doc """
+  The second rule: `{creature id, {quest id, spell}}` for each of `creatures` that is offered only while its quest is on
+  and the player is not under the spell, and that has nothing but the generic activate spell.
+  """
+  @spec handed_over([map()]) :: [{non_neg_integer(), {non_neg_integer(), non_neg_integer()}}]
+  def handed_over(creatures) do
+    for c <- creatures,
+        Map.get(c, :spell4IdActivate00) == @generic_activate,
+        id = Map.get(c, :ID) || Map.get(c, :id),
+        is_integer(id),
+        conditions = conditions(Map.get(c, :prerequisiteIdAnimState, 0), @max_depth),
+        {@under_spell, @not_equal, _object, spell} <- conditions,
+        spell > 0 and spell not in @not_handed_over,
+        quest <- Enum.uniq(for condition <- conditions, q = quest_on(condition), do: q),
+        uniq: true,
+        do: {id, {quest, spell}}
+  end
+
+  # The quest a condition wants in progress, or nil.
+  defp quest_on({@quest_state, @equal, quest, @accepted}) when quest > 0, do: quest
+  defp quest_on({@objective_active, @equal, quest, _index}) when quest > 0, do: quest
+  defp quest_on(_condition), do: nil
 
   # A unit with an activate spell that neither is `spell` nor names it in its effects (it would give it itself).
   defp gives?(creature_id, spell) do

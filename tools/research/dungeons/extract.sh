@@ -2,7 +2,7 @@
 # Extract the client tables the dungeon research joins (into $DUNGEON_SCRATCH/tbl).
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
-DATA="${WILDSTAR_DATA:-$HOME/Work/wildstar-re/data}"
+DATA="${WILDSTAR_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/bezgelor/client-data}"
 OUT="${DUNGEON_SCRATCH:-$HOME/.cache/bezgelor-dungeon-research}/tbl"
 mkdir -p "$OUT"
 for t in World WorldZone InstancePortal WorldLocation2 Creature2 Creature2Difficulty Creature2ArcheType \

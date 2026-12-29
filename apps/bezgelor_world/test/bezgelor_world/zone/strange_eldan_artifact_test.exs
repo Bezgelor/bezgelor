@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Zone.StrangeEldanArtifactTest do
 
   6785 is a Dominion quest (Quest2 `questPlayerFactionEnum` 1, `preq_level` 5), a task (type 11); its
   exclusion (`questIdExclusionPreq0`) is "The Sunken Temple" (6794), the group quest of the same
-  temple. A player with 6794 in the log cannot take 6785 (`QuestLog.excluded?/2`), so the client
+  temple. A player with 6794 in the log cannot take 6785 (`QuestLog.shut_out_by/3`), so the client
   offers no 6785 then: `Quest.ClientActivation` is the server's model of what a real client offers.
 
   The unit also carries a gate of its own, `prerequisiteIdAnimState` 11808: item 17404 ("Strange

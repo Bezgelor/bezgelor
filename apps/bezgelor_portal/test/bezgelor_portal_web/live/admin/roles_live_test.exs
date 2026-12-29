@@ -57,9 +57,10 @@ defmodule BezgelorPortalWeb.Admin.RolesLiveTest do
       {:ok, conn: conn}
     end
 
+    # Sorted: the database gives a role's permissions in no fixed order.
     defp keys(role_id) do
       {:ok, role} = Authorization.get_role(role_id)
-      Enum.map(role.permissions, & &1.key)
+      role.permissions |> Enum.map(& &1.key) |> Enum.sort()
     end
 
     test "the list shows each role's rule", %{conn: conn} do

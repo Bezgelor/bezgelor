@@ -3,7 +3,8 @@
 # any other app goes against the layering, such as bezgelor_protocol calling bezgelor_world,
 # which depends on it. The calls that already do are listed in scripts/layering_baseline.txt,
 # so the list can only shrink: a new one is reported, and a listed one that is gone must be
-# taken off the list.
+# taken off the list. A line may end with a note, "  # #727" for the pull request that brought
+# the call in; --write keeps it. CI runs --check.
 #
 # Run from the repository root (it compiles every app first):
 #
@@ -104,14 +105,22 @@ defmodule Layering do
   defp line({app, module, callee_app, callee}),
     do: "#{app} #{inspect(module)} -> #{callee_app} #{inspect(callee)}"
 
-  defp baseline do
+  defp baseline, do: notes() |> Map.keys() |> MapSet.new()
+
+  # The listed calls, each with its note ("" for none).
+  defp notes do
     case File.read(@baseline) do
       {:ok, text} -> text
       {:error, :enoent} -> ""
     end
     |> String.split("\n", trim: true)
     |> Enum.reject(&String.starts_with?(&1, "#"))
-    |> MapSet.new()
+    |> Map.new(fn line ->
+      case String.split(line, "  # ", parts: 2) do
+        [call, note] -> {call, "  # " <> note}
+        [call] -> {call, ""}
+      end
+    end)
   end
 
   defp write(calls) do
@@ -122,7 +131,13 @@ defmodule Layering do
     # without saying why in the commit.
     """
 
-    File.write!(@baseline, header <> Enum.map_join(calls, "", &(line(&1) <> "\n")))
+    notes = notes()
+    lines = Enum.map(calls, &line/1)
+
+    File.write!(
+      @baseline,
+      header <> Enum.map_join(lines, "", &(&1 <> Map.get(notes, &1, "") <> "\n"))
+    )
   end
 
   defp report(calls) do

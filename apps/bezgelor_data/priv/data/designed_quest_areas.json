@@ -1,5 +1,5 @@
 {
- "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). A record with `\"replace\": true` takes the place of markers the objective does have, for a marker that counts the step somewhere it is not done. `columns` (the ground under a marker the player cannot reach): within `radius` of WorldLocation2 `world_location` sideways, from `depth` below it up to it. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
+ "_comment": "Designed places for EnterArea (22) quest objectives that have neither a map marker nor a QuestDirection location (#400). Retail completed them inside a TriggerVolume2 (a server table that is not in the client data); each record here stands in for that volume with `world_locations` (WorldLocation2 ids: being inside one completes the objective, radius at least 15) or `zones` (WorldZone ids: entering one, or a sub-zone of it, completes it). A record with `\"replace\": true` takes the place of markers the objective does have, for a marker that counts the step somewhere it is not done. On such a record `\"radius\"` and `\"height\"` (metres) are how far from, and above and below, its places it reaches. On an ActivateEntity that names nothing to use, `replace` does the same; `/c tp next` still knows the objective's own markers. A record with `\"place\": true` is for a step whose `data` is not what the step is about: it is done at the place, not by a unit. A record with `\"skipped\": true` is for an optional step: being at the place completes it for a player who did not do it. Every record is a designed value (docs/design/designed-values.md, Quests); `basis` says what the place comes from. Read by BezgelorWorld.Quest.DesignedAreas.",
  "areas": [
   {
    "objective_id": 10202,
@@ -7,6 +7,32 @@
    "world_locations": [7045],
    "provenance": "derived",
    "basis": "Mojo Moodies (Dominion, level 7). The objective is hidden and optional (flags 40), data = TriggerVolume2 3541, no text. Its sibling objective 4300 'Kill Deadwind Moodies in Deadwind Hollow' has the marker WorldLocation2 7045 (radius 128, world 22, zone Deadwind Hollow), and the quest's text and summary link the same place (Location:7045). The trigger volume is read as the hollow."
+  },
+  {
+   "objective_id": 18397,
+   "quest_id": 9614,
+   "world_locations": [46790],
+   "replace": true,
+   "radius": 35.0,
+   "provenance": "reference",
+   "basis": "A Rose Forgotten (Exile, level 50; GitHub #3574): the last step with the Holographic Tracking Device (text 593887; EnterArea, data = TriggerVolume2 7554) has three wide markers, 46728 to 46730 (radius 100 to 160), the areas the device works in: the first reaches the place of the step before, so the step was done as it opened. A recording on the retail servers (youtube wH6_A-pAxMw, 1:39:23.5) has it done as the player comes into the mouth of the cave with Doctor Rose in view ahead, at the end of the device's way (spline 20529). The area is hers (WorldLocation2 46790), as wide as that."
+  },
+  {
+   "objective_id": 18401,
+   "quest_id": 9615,
+   "world_locations": [46790],
+   "replace": true,
+   "radius": 35.0,
+   "provenance": "guess",
+   "basis": "A Rose Forgotten (Dominion), the twin of 18397: the same markers, trigger volume and cave; no recording of the Dominion's quest is known."
+  },
+  {
+   "objective_id": 16393,
+   "quest_id": 7006,
+   "zones": [300],
+   "also": true,
+   "provenance": "reference",
+   "basis": "On to Sylvan Glade (Exile, level 9; GitHub #3740): 'Travel to Sylvan Glade' (EnterArea, data TriggerVolume2 6772) has one marker, WorldLocation2 49466, at the end of the Kurg's road. A recording of the retail quest (https://www.youtube.com/watch?v=2usHgeVfuPU, 1:37) has the step done on the way, just past the bridge into the glade, 15 s before the ride ends. The road enters WorldZone 300 'Sylvan Glade' there (692 m along Spline2 10473, 46 s at the ride's 15 u/s), so the zone is read as the volume."
   },
   {
    "objective_id": 13714,
@@ -42,15 +68,6 @@
    "zones": [2335],
    "provenance": "guess",
    "basis": "Quest 8259 (no title text, level 29). 'Investigate the Dreg cave in Bloodwater Bay' (Location:33293, not in WorldLocation2). Its QuestDirection 490 has three entries and no WorldLocation2, only WorldZone 2335 'Bloodwater Cavern' (parent 2220 Bloodreef Bay, in Coralus, which never shipped): entering that zone is the only place the data names. The quest cannot be started in our data (no giver). Settles with the retail TriggerVolume2 5072."
-  },
-  {
-   "objective_id": 8476,
-   "quest_id": 5684,
-   "world_locations": [24644],
-   "columns": [{"world_location": 18214, "radius": 40, "depth": 90}],
-   "also": true,
-   "provenance": "guess",
-   "basis": "Spatial Anomaly (Crimson Isle, level 3): 'Follow the Spatial Anomaly and Try to Catch It' completes at WorldLocation2 18214 (-7690.9, -863.6, -596.6), beside Researcher Zum on a plateau 75 m above the ground (terrain -939 there); no creature, ramp or spawned anomaly leads up, so the production reports 26, 114 and 126 could not finish. The client data holds the quest's own buffs, 'Gravitational Prevailing Upturn - Crimson Isle - Q5684' (Spell4 51694, a 4 s property effect) and 'Gravitational Damping - Q5684' (31091, 26 s), but nothing that casts them, so retail's lift was a world effect the data does not place. WorldLocation2 24644 (-7716.6, -936.0, -602.2) is the Tier 1 discovery indicator 11254 at the foot of the plateau, 29 m from Zum, where reports 114 and 126 stood: standing there completes the step. The map shows 18214 itself, and a player who goes to its x and z stands on the ground (terrain -939) 26 m from that spot, so the step also completes anywhere under the marker: within 40 m of it sideways, down to 90 m below it (`columns`; player reports 683, 951). Nothing lifts the player."
   },
   {
    "objective_id": 6570,
@@ -114,6 +131,191 @@
    "stand_in": true,
    "provenance": "guess",
    "basis": "Better, Faster, Stronger (level 9; issue 1056, reports 1216, 1461, 2374). \"Find the Webwood Queen\" is an ActivateEntity with no data and TargetGroup 6699 (the Webwood Queen, an elite). In retail the Spiderbot Controller turned the player into a Webwood Spiderbot (Spell4 36101) who sneaked up to her. No client table links the controller's spell (36063) to that disguise and the server does not change a player's model yet, so the step could only be done by defeating the elite. Reaching the queen's own marker, WorldLocation2 25100 (radius 7, read as 15 m), also does the step; the objective's other marker, 25101, is the controller and is not used. Defeating her still counts. Interim: it stays until the spiderbot disguise is built and checked in a client."
+  },
+  {
+   "objective_id": 17874,
+   "quest_id": 9185,
+   "world_locations": [
+    43518
+   ],
+   "place": true,
+   "provenance": "derived",
+   "basis": "The Game's Afoot (Dominion, level 50; issue 2742): 'Locate Stephanus the Traitor in the Exanite Resonance Tower' is an ActivateEntity whose `data` 8701 names the placeholder '[PH] Warmaster Vek' in Creature2; as a TargetGroup it is the Explosives of the step before. Neither is in the tower. The step is done at its own marker, WorldLocation2 43518, the tower's centre."
+  },
+  {
+   "objective_id": 17645,
+   "quest_id": 9179,
+   "world_locations": [
+    43518
+   ],
+   "place": true,
+   "provenance": "derived",
+   "basis": "The Game's Afoot (Exile, level 50), the twin of 17874: 'Locate Trinette the Renegade in the Exanite Resonance Tower' has `data` 55057, Trinette's Datachron, which is captured 410 m from the tower. The step is done at its own marker, WorldLocation2 43518, the tower's centre."
+  },
+  {
+   "objective_id": 16621,
+   "quest_id": 9180,
+   "world_locations": [
+    43518
+   ],
+   "place": true,
+   "provenance": "derived",
+   "basis": "Endgame (Exile, level 50): 'Search for Trinette at the Eldan Resonance Tower' has `data` 55061, Trinette herself, who stands in the Control Room under the tower, the place of the next step. Its marker, WorldLocation2 42848, is the tower's centre, as WorldLocation2 43518 is."
+  },
+  {
+   "objective_id": 17877,
+   "quest_id": 9186,
+   "world_locations": [
+    43518
+   ],
+   "stand_in": true,
+   "provenance": "derived",
+   "basis": "Endgame (Dominion, level 50), the twin of 16621: 'Find Stephanus the Traitor at the Eldan Resonance Tower' has no `data` and TargetGroup 8717 (three Epsilon Squad Scientists and a Portable Generator), units that stand in no capture. Its marker, WorldLocation2 43518, is the tower's centre."
+  },
+  {
+   "objective_id": 12734,
+   "quest_id": 6880,
+   "world_locations": [25993],
+   "also": true,
+   "provenance": "derived",
+   "basis": "Fade from Black (level 11; issue 2746, report 3299): 'Find the Augmentation wing of the Recombination Complex' (EnterArea) has no marker, only QuestDirection 110, whose first two entries lie on the same floor (WorldZone 406): WorldLocation2 25459 (radius 25), the west wing, which the server takes as the place, and 25993 (radius 30), the east wing. Each wing holds four Holding Cell Monitors (32827) and one of each of the four Augmented creatures (32981 to 32984), the units of the quest's other steps. A player who entered the east wing found the same room and the step did not count until they crossed to the west one."
+  },
+  {
+   "objective_id": 17909,
+   "quest_id": 7674,
+   "world_locations": [44522, 31574],
+   "replace": true,
+   "provenance": "reference",
+   "basis": "Light at the End (Dominion, level 46; issue 2548, reports 3067, 3227, 3581, 3582): 'Enter the hidden alcove in the Ethereal Cavity' (EnterArea, data = TriggerVolume2 7183) has the marker 31567, the cave's mouth, 390 m from the alcove, where the step was done on the way out and never in the alcove. The marker is the last entry of its QuestDirection 2039 (any zone: the way in); the first, WorldLocation2 44522, is in the cave's own zone on the edge of the alcove, at the end of the climb. A recording of the quest on the retail servers (youtube ruuZRgLYlWQ, 15:22) has the step done on landing there. Derived: the second location, 31574, the first entry of the QuestDirection of the next two steps (751), 1.2 m from Trilius Pates inside the alcove, for a player who is in it already with the step open (report 3227, 21.6 m from the edge)."
+  },
+  {
+   "objective_id": 17910,
+   "quest_id": 8130,
+   "world_locations": [39780, 39783],
+   "replace": true,
+   "provenance": "reference",
+   "basis": "Light at the End (Exile), the twin of 17909: 'Enter the alcoves in the Ethereal Hollow' (EnterArea, data = TriggerVolume2 6004; issue 2548, report 3519) has the marker 39350, the cave's mouth, the last entry of its QuestDirection 2114, whose first is WorldLocation2 39780 on the edge of the alcove. Two recordings on the retail servers (youtube JKVI6a_HhBw, 5:45, and ZzX0FcLbWio, 36:36) have the step done on landing there. Derived: the second location, 39783, the first entry of the QuestDirection of the next two steps (670), 2 m from Moris Dustland inside the alcove, for a player who is in it already with the step open. Of the client's EnterArea objectives only these two have a marker that is their direction's catch-all entry and a flagged direction (questDirectionFlags 1)."
+  },
+  {
+   "objective_id": 16550,
+   "quest_id": 9160,
+   "world_locations": [
+    45178
+   ],
+   "skipped": true,
+   "provenance": "derived",
+   "basis": "Housing of the Future (Thayd, level 14; GitHub #3317): 'Speak to a friendly Protostar Housing Representative' is optional. In a recording of the live quest (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:14 to 0:21) the player takes the quest at the exhibit's door and walks in: both optional steps leave the tracker together as the player passes the door (0:16.5 to 0:17), neither done. WorldLocation2 45178 (radius 60) is the marker of the next step, the exhibit's displays (17920); its edge lies 11 m inside from the Housing Specialist who gives the quest, where the recording's player was then."
+  },
+  {
+   "objective_id": 17643,
+   "quest_id": 9160,
+   "world_locations": [
+    45178
+   ],
+   "skipped": true,
+   "provenance": "derived",
+   "basis": "Housing of the Future (Thayd, level 14; GitHub #3317): 'Take the Protostar Tram' is optional. In a recording of the live quest (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:14 to 0:21) the player takes the quest at the exhibit's door and walks in: both optional steps leave the tracker together as the player passes the door (0:16.5 to 0:17), neither done. WorldLocation2 45178 (radius 60) is the marker of the next step, the exhibit's displays (17920); its edge lies 11 m inside from the Housing Specialist who gives the quest, where the recording's player was then."
+  },
+  {
+   "objective_id": 16551,
+   "quest_id": 9159,
+   "world_locations": [
+    45177
+   ],
+   "skipped": true,
+   "provenance": "derived",
+   "basis": "Housing of the Future (Illium, level 14): 'Speak to a Protostar Housing Representative' is optional, the twin of 16550. In a recording of Thayd's quest, 9160 (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:14 to 0:21) the player takes the quest at the exhibit's door and walks in: both optional steps leave the tracker together as the player passes the door (0:16.5 to 0:17), neither done. Illium's exhibit is laid out the same: WorldLocation2 45177 (radius 69), the marker of its displays (17921), has its edge 12 m inside from the Housing Specialist. The recording of Illium's quest (FearedAngel, 2016-06-29, https://www.youtube.com/watch?v=VZJO0GrTV50, 12:15) has a player who took the tram, so it does not show this."
+  },
+  {
+   "objective_id": 17644,
+   "quest_id": 9159,
+   "world_locations": [
+    45177
+   ],
+   "skipped": true,
+   "provenance": "derived",
+   "basis": "Housing of the Future (Illium, level 14): 'Take the Protostar Tram' is optional, the twin of 17643. In a recording of Thayd's quest, 9160 (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:14 to 0:21) the player takes the quest at the exhibit's door and walks in: both optional steps leave the tracker together as the player passes the door (0:16.5 to 0:17), neither done. Illium's exhibit is laid out the same: WorldLocation2 45177 (radius 69), the marker of its displays (17921), has its edge 12 m inside from the Housing Specialist. The recording of Illium's quest (FearedAngel, 2016-06-29, https://www.youtube.com/watch?v=VZJO0GrTV50, 12:15) has a player who took the tram, so it does not show this."
+  },
+  {
+   "objective_id": 13421,
+   "quest_id": 5707,
+   "world_locations": [27839, 27840],
+   "radius": 8.0,
+   "height": 3.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Mutually Assured Destruction (5707, level 25; issue 3349, report 3745): 'Get to the top of the Terraformer' (EnterArea, data = TriggerVolume2 4180) has only WorldLocation2 37311, where the fallen soldier with the jetpack lies on the crater's floor, 75 m under the top, so the step was done there. WorldLocation2 27839 and 27840 are the middles of the two platforms at the top, where the Terraformer Consoles (24943) of the next step stand; a platform reaches 7 m from its middle and not 9 m (measured in the client), hence the radius of 8 m. Two recordings of the Dominion quest: the step is done as the player lands on the platform (youtube uueIsInCGe8, 47:33), not in the air 14 m and 6 m from the console. The height of 3 m is our choice; a measurement of the volume would settle it."
+  },
+  {
+   "objective_id": 13414,
+   "quest_id": 5727,
+   "world_locations": [27839, 27840],
+   "radius": 8.0,
+   "height": 3.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Mutually Assured Destruction (5727, level 25; issue 3349, report 3745): 'Get to the top of the Terraformer' (EnterArea, data = TriggerVolume2 4180) has only WorldLocation2 37309, where the fallen soldier with the jetpack lies on the crater's floor, 79 m under the top, so the step was done there. WorldLocation2 27839 and 27840 are the middles of the two platforms at the top, where the Terraformer Consoles (24943) of the next step stand; a platform reaches 7 m from its middle and not 9 m (measured in the client), hence the radius of 8 m. Two recordings of the Dominion quest: the step is done as the player lands on the platform (youtube uueIsInCGe8, 47:33), not in the air 14 m and 6 m from the console. The height of 3 m is our choice; a measurement of the volume would settle it."
+  },
+  {
+   "objective_id": 15120,
+   "quest_id": 8539,
+   "world_locations": [
+    34064
+   ],
+   "replace": true,
+   "provenance": "derived",
+   "basis": "Saving Captain Sabes (Dominion, level 48): 'Use a Beam Tether Anchor to jump to the lower deck aboard the Fist of Azrion' carries the marker of the ship's door outside (32779), where it was done on walking up. WorldLocation2 34064 is on the lower deck where Captain Sabes waits for the next step (Jabbithole's users saw him in the same metre). The Exile twin's step (15841) has its marker there, on the Widowmaker's lower deck."
+  },
+  {
+   "objective_id": 11479,
+   "quest_id": 6785,
+   "world_locations": [
+    24295,
+    24707
+   ],
+   "travel_locations": [
+    24566
+   ],
+   "stand_in": true,
+   "provenance": "reference",
+   "basis": "Boon of Hydris (Dominion, level 6; GitHub #3715): the only step (text 272099; ActivateEntity with no data) names the Rusty Frame (31371, TargetGroup 7620) round the temple's door, which nobody uses: it is a scan target of the Scientist's mission 1693. In two recordings on the retail servers (youtube sS__6KsjlCk, 0:57.5; jI__2rhHVUw, 2:23:05) the step is done as the player arrives in the temple through the door. WorldLocation2 24295 is where they arrive. Designed: 24707, where Artemis Zin stands, for a player who was in the temple before the step counted. The travel hints point at the step's own marker 24566 before the door."
+  },
+  {
+   "objective_id": 11518,
+   "quest_id": 6794,
+   "world_locations": [
+    24445
+   ],
+   "radius": 5.25,
+   "replace": true,
+   "provenance": "reference",
+   "basis": "The Sunken Temple (Dominion, level 9; GitHub #3715): the step of the transporter (text 279420; EnterArea, data = TriggerVolume2 3826) carries the marker of the temple's door on the lake bed (WorldLocation2 24552), the way there from outside, where it was done on coming out through the drain. Its QuestDirection (2214) puts it at WorldLocation2 24445, on the Eldan Teleporter (31897) in the main room. A recording on the retail servers (youtube sS__6KsjlCk, 3:06) has the player walk onto that pad, be carried to the other one and the step done with it. The radius is the pad's trigger (eldan_teleporters.json)."
+  },
+  {
+   "objective_id": 14634,
+   "quest_id": 8102,
+   "world_locations": [
+    38045
+   ],
+   "replace": true,
+   "provenance": "derived",
+   "basis": "Beneath, Between, and Behind (Exile, level 48): 'Find Department 5150' (EnterArea, data TriggerVolume2 4815) has no marker, and its QuestDirection's place is the entry console in the sick bay (WorldLocation2 42002), where the step was done on walking up. A recording of the live game (iut8KFnDgkQ at 0:44 to 0:52) shows it still open for a player on the console's pad. WorldLocation2 38045 is where the console sets the player down, inside the department."
+  },
+  {
+   "objective_id": 19313,
+   "quest_id": 10096,
+   "world_locations": [50555],
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Step 19313 (Thayd, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50601 at the portal 71609, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
+  },
+  {
+   "objective_id": 19318,
+   "quest_id": 10097,
+   "world_locations": [50555],
+   "replace": true,
+   "provenance": "guess",
+   "basis": "Step 19318 (Illium, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50602 at the portal 71610, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
   }
  ]
 }

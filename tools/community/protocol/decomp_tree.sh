@@ -7,7 +7,7 @@
 # Output is decompiled client code: it stays in the (git-ignored) build directory.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-WS_RE_DIR="${WS_RE_DIR:-$HOME/Work/wildstar-re/ghidra}"
+WS_RE_DIR="${WS_RE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/bezgelor/re/ghidra}"
 BUILD="${WS_PROTO_BUILD:-$HERE/build}"
 OUT="${1:-$BUILD/tree}"
 . "$WS_RE_DIR/env.sh"

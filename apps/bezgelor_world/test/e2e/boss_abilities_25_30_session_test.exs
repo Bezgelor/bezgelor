@@ -131,8 +131,6 @@ defmodule BezgelorWorld.E2E.BossAbilities2530SessionTest do
 
   test "Rage Logic: Axiom casts its kit at a group of five clients", ctx do
     players = GroupRun.players("Ragew", 27)
-    group = BossWire.guids(players)
-    killer = hd(group)
     {leader, members} = GroupRun.logged_in_group(ctx.port, players)
     clients = GroupRun.enter_by_command([leader | members], @rage)
     zone = GroupRun.instance_zone(@rage, players, @lobby)
@@ -142,6 +140,7 @@ defmodule BezgelorWorld.E2E.BossAbilities2530SessionTest do
     advance(zone, @lobby, 781)
     status(zone, @assault, 783, :active)
     clients = teleported(clients, zone)
+    killer = hd(BossWire.guids(players))
     advance(zone, @assault, 783, 50)
     status(zone, @assault, 783, :succeeded)
     status(zone, @assault, 784, :active)
@@ -160,6 +159,8 @@ defmodule BezgelorWorld.E2E.BossAbilities2530SessionTest do
     clients = Enum.map(clients, &GroupRun.move(&1, wl(24_994)))
     status(zone, @assault, 790, :succeeded)
     clients = teleported(clients, zone)
+    group = BossWire.guids(players)
+    killer = hd(group)
     wait_count(zone, @axiom, 1)
     clients = Enum.map(clients, &GroupRun.move(&1, wl(51_033)))
     status(zone, @assault, 5107, :succeeded)
@@ -205,10 +206,10 @@ defmodule BezgelorWorld.E2E.BossAbilities2530SessionTest do
     Application.put_env(:bezgelor_world, :siege_rounds, [57, 65, 58, 59, 60])
 
     players = GroupRun.players("Siegew", 30, 167)
-    group = BossWire.guids(players)
-    killer = hd(group)
     {leader, members} = GroupRun.logged_in_group(ctx.port, players)
     clients = GroupRun.enter_by_command([leader | members], @siege)
+    group = BossWire.guids(players)
+    killer = hd(group)
     zone = GroupRun.instance_zone(@siege, players, @siege_event)
 
     # Position Your Troops: each client activates a Grunt, then a flag.

@@ -61,6 +61,12 @@
       "basis": "Our choice of vendor: the Weak Ferrocite, Coranium, Exogen, Ignium and Dynamic Power Cores (Item2Category 143) carry a vendor price in the client (Item2VendorPrice) and are the only cores the crafting window lists (CraftingLib.GetAvailablePowerCores, native 0x14059c630, accepts category 143 alone); this vendor's archived list sells the Weak Quartz to Weak Starshard cores (31461-31465, category 109), which Item2 flags deprecated and the window never lists. No source lists which vendors sold the new cores."
     },
     {
+      "creature_id": 67549,
+      "item_ids": [84106, 84107, 84108, 84109, 84110],
+      "provenance": "derived",
+      "basis": "Our choice of vendor: the Weak Ferrocite, Coranium, Exogen, Ignium and Dynamic Power Cores (Item2Category 143) carry a vendor price in the client (Item2VendorPrice) and are the only cores the crafting window lists (CraftingLib.GetAvailablePowerCores accepts category 143 alone); this vendor's archived list sells the Weak Quartz to Weak Starshard cores (31461-31465, category 109), which Item2 flags deprecated and the window never lists. No source lists which vendors sold the new cores."
+    },
+    {
       "creature_id": 36411,
       "item_ids": [84106, 84107, 84108, 84109, 84110],
       "provenance": "derived",
@@ -135,6 +141,307 @@
       "amount": 100,
       "provenance": "guess",
       "basis": "Our own price in ColdCash: the client gives the Orbitron (Snow-Sphere) ground mount no buy price. 100, the top price the client sets for a Winterfest good (the mount flair 85121 to 85123 and the pets)."
+    },
+    {
+      "item_id": 40405,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40405: 3g 2s 39c on both archived Jabbithole pages that sell it, Importer Maxie in Thayd (https://web.archive.org/web/20200112140251/http://www.jabbithole.com/npcs/importer-maxie-14) and Importer Ardax in Illium (https://web.archive.org/web/20240912150309/http://www.jabbithole.com/npcs/importer-ardax-78), and in Jabbithole's database for Provisioner Omnichron. The client gives it no buy price."
+    },
+    {
+      "item_id": 40409,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40409: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40410,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40410: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40411,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40411: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40424,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40424: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40425,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40425: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40426,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40426: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40430,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40430: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40431,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40431: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40432,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40432: 3g 2s 39c on both archived Jabbithole pages of the Path Hoard-O-Tron 4000, Thayd (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) and Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 40433,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40433: 3g 2s 39c on the archived Jabbithole page of the Path Hoard-O-Tron 4000 in Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78), as the flair of the other three paths. The Thayd page (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) shows 3s 5c for the Soldier flair alone; we take the price of the other nine. The client gives it no buy price."
+    },
+    {
+      "item_id": 40434,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40434: 3g 2s 39c on the archived Jabbithole page of the Path Hoard-O-Tron 4000 in Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78), as the flair of the other three paths. The Thayd page (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) shows 3s 5c for the Soldier flair alone; we take the price of the other nine. The client gives it no buy price."
+    },
+    {
+      "item_id": 40435,
+      "currency_type_id": 1,
+      "amount": 30239,
+      "provenance": "reference",
+      "basis": "Item 40435: 3g 2s 39c on the archived Jabbithole page of the Path Hoard-O-Tron 4000 in Illium (https://web.archive.org/web/20211128234259/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-78), as the flair of the other three paths. The Thayd page (https://web.archive.org/web/20210616144657/http://www.jabbithole.com/npcs/path-hoard-o-tron-4000-14) shows 3s 5c for the Soldier flair alone; we take the price of the other nine. The client gives it no buy price."
+    },
+    {
+      "item_id": 40446,
+      "currency_type_id": 1,
+      "amount": 43826,
+      "provenance": "reference",
+      "basis": "Item 40446: 4g 38s 26c on both archived Jabbithole pages that sell it, Merchant Weeboo (https://web.archive.org/web/20250815212328/http://www.jabbithole.com/npcs/merchant-weeboo-78) and Importer Kolari (https://web.archive.org/web/20210307015903/http://www.jabbithole.com/npcs/importer-kolari-78), both in Illium. The client's row holds an amount (30000000) but names no currency, so it is no price."
+    },
+    {
+      "item_id": 53776,
+      "currency_type_id": 1,
+      "amount": 750000,
+      "provenance": "reference",
+      "basis": "Item 53776: 75g on both archived Jabbithole pages that sell it, Pet-Tamer Valanna in Thayd (https://web.archive.org/web/20230426042635/http://www.jabbithole.com/npcs/pet-tamer-valanna-14) and Pet-Tamer Lekros in Illium (https://web.archive.org/web/20250512022717/http://www.jabbithole.com/npcs/pet-tamer-lekros-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 53832,
+      "currency_type_id": 1,
+      "amount": 100000,
+      "provenance": "reference",
+      "basis": "Item 53832: 10g on both archived Jabbithole pages that sell it, Pet-Tamer Valanna in Thayd (https://web.archive.org/web/20230426042635/http://www.jabbithole.com/npcs/pet-tamer-valanna-14) and Pet-Tamer Lekros in Illium (https://web.archive.org/web/20250512022717/http://www.jabbithole.com/npcs/pet-tamer-lekros-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 53856,
+      "currency_type_id": 1,
+      "amount": 100000,
+      "provenance": "reference",
+      "basis": "Item 53856: 10g on both archived Jabbithole pages that sell it, Pet-Tamer Valanna in Thayd (https://web.archive.org/web/20230426042635/http://www.jabbithole.com/npcs/pet-tamer-valanna-14) and Pet-Tamer Lekros in Illium (https://web.archive.org/web/20250512022717/http://www.jabbithole.com/npcs/pet-tamer-lekros-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 53873,
+      "currency_type_id": 1,
+      "amount": 250000,
+      "provenance": "reference",
+      "basis": "Item 53873: 25g on both archived Jabbithole pages that sell it, Pet-Tamer Valanna in Thayd (https://web.archive.org/web/20230426042635/http://www.jabbithole.com/npcs/pet-tamer-valanna-14) and Pet-Tamer Lekros in Illium (https://web.archive.org/web/20250512022717/http://www.jabbithole.com/npcs/pet-tamer-lekros-78). The client gives it no buy price."
+    },
+    {
+      "item_id": 3908,
+      "currency_type_id": 1,
+      "amount": 913,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 9s 13c (913 copper) for item 3908 on 2 vendor records (database); the client gives it no buy price, and its own value for it is 20 copper."
+    },
+    {
+      "item_id": 12815,
+      "currency_type_id": 1,
+      "amount": 2385,
+      "provenance": "guess",
+      "basis": "No archived page shows a price for item 12815, and the client gives it no buy price (its own value for it is 182 copper). Ours: set by us to fit the archived prices of the goods used with it."
+    },
+    {
+      "item_id": 12816,
+      "currency_type_id": 1,
+      "amount": 334,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 3s 34c (334 copper) for item 12816 on 1 vendor record (2017); the client gives it no buy price, and its own value for it is 5 copper."
+    },
+    {
+      "item_id": 14196,
+      "currency_type_id": 1,
+      "amount": 913,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 9s 13c (913 copper) for item 14196 on 2 vendor records (database); the client gives it no buy price, and its own value for it is 20 copper."
+    },
+    {
+      "item_id": 14426,
+      "currency_type_id": 1,
+      "amount": 214,
+      "provenance": "guess",
+      "basis": "Archived Jabbithole vendor pages show 2s 10c (210 copper) for item 14426 on 1 vendor record (2017); the client gives it no buy price, and its own value for it is 3 copper. Ours is 4 copper more, set by us to fit the archived prices of the goods used with it."
+    },
+    {
+      "item_id": 14649,
+      "currency_type_id": 1,
+      "amount": 1223,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 12s 23c (1223 copper) for item 14649 on 2 vendor records (database); the client gives it no buy price, and its own value for it is 29 copper."
+    },
+    {
+      "item_id": 14700,
+      "currency_type_id": 1,
+      "amount": 1194,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 11s 94c (1194 copper) for item 14700 on 3 vendor records (2016, 2017, 2025); the client gives it no buy price, and its own value for it is 22 copper."
+    },
+    {
+      "item_id": 14701,
+      "currency_type_id": 1,
+      "amount": 2284,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 22s 84c (2284 copper) for item 14701 on 3 vendor records (2016, 2017, 2025); the client gives it no buy price, and its own value for it is 50 copper."
+    },
+    {
+      "item_id": 14702,
+      "currency_type_id": 1,
+      "amount": 5173,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 51s 73c (5173 copper) for item 14702 on 3 vendor records (2016, 2017, 2025); the client gives it no buy price, and its own value for it is 140 copper."
+    },
+    {
+      "item_id": 14703,
+      "currency_type_id": 1,
+      "amount": 8864,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 88s 64c (8864 copper) for item 14703 on 4 vendor records (2016, 2017, 2025); the client gives it no buy price, and its own value for it is 275 copper."
+    },
+    {
+      "item_id": 14704,
+      "currency_type_id": 1,
+      "amount": 13251,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 1g 32s 51c (13251 copper) for item 14704 on 3 vendor records (2016, 2017, 2025); the client gives it no buy price, and its own value for it is 455 copper."
+    },
+    {
+      "item_id": 14775,
+      "currency_type_id": 1,
+      "amount": 3046,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 30s 46c (3046 copper) for item 14775 on 4 vendor records (2017, 2020, 2022); the client gives it no buy price, and its own value for it is 168 copper."
+    },
+    {
+      "item_id": 14776,
+      "currency_type_id": 1,
+      "amount": 6898,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 68s 98c (6898 copper) for item 14776 on 4 vendor records (2017, 2020, 2022); the client gives it no buy price, and its own value for it is 468 copper."
+    },
+    {
+      "item_id": 14777,
+      "currency_type_id": 1,
+      "amount": 11818,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 1g 18s 18c (11818 copper) for item 14777 on 4 vendor records (2017, 2020, 2022); the client gives it no buy price, and its own value for it is 918 copper."
+    },
+    {
+      "item_id": 14781,
+      "currency_type_id": 1,
+      "amount": 358,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 3s 58c (358 copper) for item 14781 on 4 vendor records (2016, 2020, 2022); the client gives it no buy price, and its own value for it is 75 copper."
+    },
+    {
+      "item_id": 14782,
+      "currency_type_id": 1,
+      "amount": 685,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 6s 85c (685 copper) for item 14782 on 4 vendor records (2017, 2020, 2022); the client gives it no buy price, and its own value for it is 168 copper."
+    },
+    {
+      "item_id": 14783,
+      "currency_type_id": 1,
+      "amount": 1552,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 15s 52c (1552 copper) for item 14783 on 4 vendor records (2017, 2020, 2022); the client gives it no buy price, and its own value for it is 468 copper."
+    },
+    {
+      "item_id": 14784,
+      "currency_type_id": 1,
+      "amount": 2659,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 26s 59c (2659 copper) for item 14784 on 3 vendor records (2020, 2022); the client gives it no buy price, and its own value for it is 918 copper."
+    },
+    {
+      "item_id": 15482,
+      "currency_type_id": 1,
+      "amount": 1448,
+      "provenance": "derived",
+      "basis": "No archived page shows a price for item 15482; it takes the price of the nearest herb below it that has one, item 15624, 1448 copper. The client gives it no buy price, and its own value for it is 56 copper."
+    },
+    {
+      "item_id": 15624,
+      "currency_type_id": 1,
+      "amount": 1448,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 14s 48c (1448 copper) for item 15624 on 2 vendor records (database); the client gives it no buy price, and its own value for it is 36 copper."
+    },
+    {
+      "item_id": 15628,
+      "currency_type_id": 1,
+      "amount": 1595,
+      "provenance": "guess",
+      "basis": "No archived page shows a price for item 15628, and the client gives it no buy price (its own value for it is 116 copper). Ours: set by us to fit the archived prices of the goods used with it."
+    },
+    {
+      "item_id": 15632,
+      "currency_type_id": 1,
+      "amount": 2385,
+      "provenance": "guess",
+      "basis": "No archived page shows a price for item 15632, and the client gives it no buy price (its own value for it is 190 copper). Ours: set by us to fit the archived prices of the goods used with it."
+    },
+    {
+      "item_id": 15642,
+      "currency_type_id": 1,
+      "amount": 1595,
+      "provenance": "guess",
+      "basis": "No archived page shows a price for item 15642, and the client gives it no buy price (its own value for it is 110 copper). Ours: set by us to fit the archived prices of the goods used with it."
+    },
+    {
+      "item_id": 15771,
+      "currency_type_id": 1,
+      "amount": 1448,
+      "provenance": "derived",
+      "basis": "No archived page shows a price for item 15771; it takes the price of the nearest herb below it that has one, item 15624, 1448 copper. The client gives it no buy price, and its own value for it is 60 copper."
+    },
+    {
+      "item_id": 16565,
+      "currency_type_id": 1,
+      "amount": 3975,
+      "provenance": "reference",
+      "basis": "Archived Jabbithole vendor pages show 39s 75c (3975 copper) for item 16565 on 3 vendor records (2020, 2022); the client gives it no buy price, and its own value for it is 1518 copper."
     }
   ]
 }

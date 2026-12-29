@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Terrain heights and WorldZones for the server, from the client's map (.area) files.
+"""Terrain heights, WorldZones and water surfaces for the server, from the client's map (.area) files.
 
 Each world map (World.assetPath, e.g. Map\\Eastern) is a grid of 512 m areas,
 `Map/<Map>/<Map>.ZZXX.area` (ZZ, XX: grid z and x in hex, 64 = world origin;
@@ -37,15 +37,29 @@ each 1 m square:
 
 A cell whose squares all resolve to one id stores that id first and varied = 0.
 
+And one `<Map>.bzw` per map with the water surfaces, read by `BezgelorData.Water`. A cell's trailing
+WAtG chunk holds them: u32 count, then per surface 16 u32 of look and flow, u32 index count, u32 vertex
+count, 2 u32, the u32 triangle indexes and the vertices of 72 bytes, whose first three floats are the
+world x, y and z (worked out from the files: every chunk of Western and Eastern ends where this says, and
+every vertex lies in its own cell). The file keeps the triangles:
+
+    "BZWT" | version u32 = 1 | 128 * 128 u32 grid offsets (index z * 128 + x, 0 = none)
+    per grid: 256 u32 cell offsets (index y * 16 + x, 0 = no water)
+    per cell: u16 vertices | u16 triangles | 3 f32 per vertex (x, y, z) | 3 u16 per triangle
+
 Usage:
     python3 -I tools/terrain/extract_terrain.py [--maps Eastern,Western] [--out DIR]
-        [--patch $XDG_DATA_HOME/bezgelor/client/Patch] [--areas DIR] [--keep] [--zones-only]
+        [--patch DIR] [--areas DIR] [--keep] [--zones-only]
+
+--out defaults to $BEZGELOR_TERRAIN_DIR, else $XDG_DATA_HOME/bezgelor/terrain, where the server reads
+the files. --patch is the client's Patch directory (ClientData.index and ClientData.archive), default
+$WILDSTAR_PATCH, else $XDG_DATA_HOME/bezgelor/client/Patch. The area files are read from the archive
+with tools/archive/unpack.py; --areas reads already extracted files (DIR/Map/<Map>/*.area) instead.
 
 Without --maps: every map that has creature spawns in creature_spawns.json, and the maps of the
-live events' own worlds (designed_live_events.json), whose spawns are in instance data.
---areas reads already extracted files (DIR/Map/<Map>/*.area) instead of running
-the archive extractor ($XDG_DATA_HOME/bezgelor/re/tools/archive_extractor), which only
-reads the client archive.
+live events' own worlds (designed_live_events.json), whose spawns are in instance data. The map of
+each world comes from World.json, read from $BEZGELOR_DATA_DIR (else $XDG_DATA_HOME/bezgelor/data,
+the output of tools/extract/extract_all.py) and then from apps/bezgelor_data/priv/data.
 """
 import argparse
 import json
@@ -58,14 +72,16 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(REPO, 'apps', 'bezgelor_data', 'priv', 'data')
-HOME = os.path.expanduser('~')
-DEFAULT_OUT = os.environ.get('BEZGELOR_TERRAIN_DIR', os.path.join(HOME, 'Work', 'wildstar-re', 'terrain'))
-DEFAULT_PATCH = os.environ.get('WILDSTAR_PATCH', os.path.join(HOME, 'Work', 'NCSOFT', 'WildStar', 'Patch'))
-EXTRACTOR = os.path.join(HOME, 'Work', 'wildstar-re', 'tools', 'archive_extractor', 'bin', 'Release',
-                         'net10.0', 'ArchiveExtractor')
+XDG_DATA = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share'),
+                        'bezgelor')
+DEFAULT_OUT = os.environ.get('BEZGELOR_TERRAIN_DIR') or os.path.join(XDG_DATA, 'terrain')
+DEFAULT_PATCH = os.environ.get('WILDSTAR_PATCH') or os.path.join(XDG_DATA, 'client', 'Patch')
+EXTRACTED = os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(XDG_DATA, 'data')
+UNPACK = os.path.join(REPO, 'tools', 'archive', 'unpack.py')
 
 GRIDS = 128
 CHNK = 0x43484E4B
+WATG = 0x57417447
 HEIGHTMAP = 0x00000001
 # NexusForever.IO.Area.ChnkCellFlags.
 ZONE_BOUND = 0x00010000
@@ -79,9 +95,10 @@ FLAG_SIZES = [722, 16, 8450, 8450, 8450, 4, 64, 16, 4225, 2178, 4, 578, 1, 4624,
 NAME = re.compile(r'^[A-Za-z0-9]+\.([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})\.area$')
 
 
-def parse_area(data, zones=None):
+def parse_area(data, zones=None, water=None):
     """{cell index: 289 raw heights} for one area file; with `zones` (a dict), also
-    {cell index: (4 WorldZone ids, 1024 id indexes or None)} into it."""
+    {cell index: (4 WorldZone ids, 1024 id indexes or None)} into it; with `water` (a dict),
+    {cell index: ([(x, y, z)], [vertex index])} of the cell's water surfaces."""
     magic, = struct.unpack_from('<I', data, 0)
     if magic not in (0x61726561, 0x41524541):
         raise ValueError('not an area file')
@@ -91,7 +108,7 @@ def parse_area(data, zones=None):
         cmagic, csize = struct.unpack_from('<II', data, pos)
         pos += 8
         if cmagic == CHNK:
-            parse_chnk(data, pos, pos + csize, cells, zones)
+            parse_chnk(data, pos, pos + csize, cells, zones, water)
         pos += csize
     return cells
 
@@ -109,7 +126,7 @@ def flag_offset(flags, flag):
     raise ValueError(flag)
 
 
-def parse_chnk(data, pos, end, cells, zones=None):
+def parse_chnk(data, pos, end, cells, zones=None, water=None):
     last = 0
     while pos + 4 <= end:
         info, = struct.unpack_from('<I', data, pos)
@@ -129,7 +146,38 @@ def parse_chnk(data, pos, end, cells, zones=None):
                 bounds = data[pos + 4 + flag_offset(flags, ZONE_BOUND):][:4096]
                 squares = [zone_index(bounds[(z * 2) * 64 + x * 2]) for z in range(32) for x in range(32)]
             zones[index] = (ids, squares)
+        if water is not None and index < 256:
+            for magic, start, length in sub_chunks(data, pos, size, flags):
+                if magic == WATG:
+                    water[index] = parse_water(data[start:start + length])
         pos += size
+
+
+def sub_chunks(data, pos, size, flags):
+    """(magic, start, length) of each chunk that follows the flags' data of the cell at `pos`."""
+    at = pos + 4 + sum(FLAG_SIZES[i] for i in range(32) if flags & (1 << i))
+    while at + 8 <= pos + size:
+        magic, length = struct.unpack_from('<II', data, at)
+        yield magic, at + 8, length
+        at += 8 + length
+
+
+def parse_water(chunk):
+    """([(x, y, z)], [vertex index, three to a triangle]) of all the surfaces of a WAtG chunk."""
+    count, = struct.unpack_from('<I', chunk)
+    pos = 4
+    vertices, indexes = [], []
+    for _ in range(count):
+        nindex, nvertex = struct.unpack_from('<2I', chunk, pos + 64)
+        pos += 80
+        first = len(vertices)
+        indexes += [first + i for i in struct.unpack_from('<%dI' % nindex, chunk, pos)]
+        pos += 4 * nindex
+        vertices += [struct.unpack_from('<3f', chunk, pos + 72 * k) for k in range(nvertex)]
+        pos += 72 * nvertex
+    if pos != len(chunk):
+        raise ValueError(f'WAtG chunk of {len(chunk)} bytes read to {pos}')
+    return vertices, indexes
 
 
 def zone_index(bound):
@@ -196,10 +244,49 @@ def write_zones(path, grids):
     os.replace(tmp, path)
 
 
-def maps_with_spawns():
-    worlds = json.load(open(os.path.join(DATA, 'World.json')))
+def write_water(path, grids):
+    """grids: {(gx, gz): {cell index: (vertices, indexes)}}."""
+    header = 8 + GRIDS * GRIDS * 4
+    grid_offsets = [0] * (GRIDS * GRIDS)
+    body = bytearray()
+    for (gx, gz) in sorted(grids):
+        cells = grids[(gx, gz)]
+        start = header + len(body)
+        grid_offsets[gz * GRIDS + gx] = start
+        cell_table = [0] * 256
+        cell_data = bytearray()
+        for index in sorted(cells):
+            vertices, indexes = cells[index]
+            cell_table[index] = start + 256 * 4 + len(cell_data)
+            cell_data += struct.pack('<2H', len(vertices), len(indexes) // 3)
+            for vertex in vertices:
+                cell_data += struct.pack('<3f', *vertex)
+            cell_data += struct.pack('<%dH' % len(indexes), *indexes)
+        body += struct.pack('<256I', *cell_table) + cell_data
+    tmp = path + '.tmp'
+    with open(tmp, 'wb') as f:
+        f.write(b'BZWT' + struct.pack('<I', 1))
+        f.write(struct.pack('<%dI' % (GRIDS * GRIDS), *grid_offsets))
+        f.write(body)
+    os.replace(tmp, path)
+
+
+def data_file(name):
+    """A table extracted from the client ($BEZGELOR_DATA_DIR) before the repository's copy, as
+    BezgelorData.DataDir reads them."""
+    path = os.path.join(EXTRACTED, name)
+    return path if os.path.exists(path) else os.path.join(DATA, name)
+
+
+def map_names():
+    """{world id: map name} of every world with a map."""
+    worlds = json.load(open(data_file('World.json')))
     rows = worlds if isinstance(worlds, list) else next(v for v in worlds.values() if isinstance(v, list))
-    asset = {r['ID']: r['assetPath'].replace('\\', '/').split('/')[-1] for r in rows if r.get('assetPath')}
+    return {r['ID']: r['assetPath'].replace('\\', '/').split('/')[-1] for r in rows if r.get('assetPath')}
+
+
+def maps_with_spawns():
+    asset = map_names()
     spawns = json.load(open(os.path.join(DATA, 'creature_spawns.json')))
     names = {asset[z['world_id']] for z in spawns['zone_spawns']
              if z['world_id'] in asset and z.get('creature_spawns')}
@@ -216,10 +303,8 @@ def event_worlds():
 
 def extract(map_name, patch, work):
     out = os.path.join(work, 'areas')
-    env = dict(os.environ)
-    env.setdefault('DOTNET_ROOT', os.path.join(HOME, '.local', 'share', 'mise', 'installs', 'dotnet', '10.0.401'))
-    subprocess.run([EXTRACTOR, 'extract-dir', os.path.join(patch, 'ClientData.index'), 'Map/' + map_name, out,
-                    '--ext=.area'], check=True, env=env, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, '-I', UNPACK, 'extract', os.path.join(patch, 'ClientData.index'),
+                    'Map/%s/*.area' % map_name, out], check=True, stdout=subprocess.DEVNULL)
     return out
 
 
@@ -234,6 +319,7 @@ def convert(map_name, areas_root, out_dir, heights=True):
         return None
     grids = {}
     zone_grids = {}
+    water_grids = {}
     for fname in sorted(os.listdir(folder)):
         m = NAME.match(fname)
         # low-detail copies (<Map>_Low.XXYY.area) are skipped, as NexusForever does
@@ -243,12 +329,15 @@ def convert(map_name, areas_root, out_dir, heights=True):
         if gx >= GRIDS or gz >= GRIDS:
             continue
         zones = {}
+        water = {}
         with open(os.path.join(folder, fname), 'rb') as f:
-            cells = parse_area(f.read(), zones)
+            cells = parse_area(f.read(), zones, water)
         if cells:
             grids.setdefault((gx, gz), {}).update(cells)
         if zones:
             zone_grids.setdefault((gx, gz), {}).update(zones)
+        if water:
+            water_grids.setdefault((gx, gz), {}).update(water)
     path = os.path.join(out_dir, map_name + '.bzt')
     if heights:
         write_map(path, grids)
@@ -259,6 +348,12 @@ def convert(map_name, areas_root, out_dir, heights=True):
     nzones = sum(len(c) for c in zone_grids.values())
     varied = sum(1 for c in zone_grids.values() for ids, sq in c.values() if sq and len(set(sq)) > 1)
     print(f'{map_name}: {nzones} zone cells ({varied} with borders) -> {zpath} ({os.path.getsize(zpath) // 1024} KiB)')
+    if not heights:
+        return path
+    wpath = os.path.join(out_dir, map_name + '.bzw')
+    write_water(wpath, water_grids)
+    nwater = sum(len(c) for c in water_grids.values())
+    print(f'{map_name}: {nwater} water cells -> {wpath} ({os.path.getsize(wpath) // 1024} KiB)')
     return path
 
 

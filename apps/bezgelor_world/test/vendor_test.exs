@@ -88,6 +88,21 @@ defmodule BezgelorWorld.VendorTest do
     assert Vendor.selected_unit() == 91
   end
 
+  test "a Settler Tech-Totem vendor opens the three Tech-Totems, not the guessed settler list (issue 213)" do
+    # Creature2 25931 and 26606, put up by the Settler improvement "Tech Totem Vendor" (Fort Vigilance,
+    # Wilderrun, among others): Jabbithole saw none of them, but all ten vendors of the name it saw sold
+    # Assault Power 14724, Health Recovery 14726 and Resistance 14727 Tech-Totem. The guessed list every
+    # settler vendor shared had nine other items.
+    for creature_id <- [25931, 26606] do
+      {:ok, inventory} = BezgelorData.Store.get_vendor_inventory_for_creature(creature_id)
+      assert inventory.provenance == "derived", inspect({creature_id, inventory.provenance})
+      assert inventory.basis =~ "matched by stock"
+
+      assert {:ok, %ServerVendorItemsUpdated{} = packet} = Vendor.open(creature_id, 93)
+      assert packet.items |> Enum.map(& &1.item_id) |> Enum.sort() == [14724, 14726, 14727]
+    end
+  end
+
   test "a vendor never sells a retired item (Item2 flags 0x4000), and keeps the others (issue 1264)" do
     # U-Craft Lite Vendbot (Creature2 35997): its archived page lists Iron Chunk 12542 (flags
     # 16385, retired; the quest material is 81821) and item 12631 (flags 0).

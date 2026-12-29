@@ -8,8 +8,11 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
   Layout (`docs/community/protocol/families/quests-story.md`, NexusForever's model):
 
     * a StoryMessage: `text_id` uint32 (a LocalizedText id), `random_text_line_id` uint32, the actor
-      count (8 bits) and the actors. This module writes lines without actors; a `$(creature=id)`
-      token names its creature itself.
+      count (8 bits) and the actors. A `$(creature=id)` token names its creature itself; a named token
+      (`$(Beacon_Target.name)`) takes the actor of that token name. Only player actors are written
+      (`:actors`, `player_actor/2`): NexusForever's PlayerActor (StoryTextSourceType 3): unit id uint32,
+      name wstring, level uint32, gender 2, race 5, class 5, faction 14, path 3, title 14 bits, then every
+      actor's TokenReplacementValue uint32 and TokenName string (the client's union case 3, Struct_140080d70).
     * `sound_context_event_id` uint32, `panel_type` uint32 (StoryPanelType, as StoryPanel's
       `windowTypeId`: 1 Default, 2 Low, 3 Center, 4 FullScreen, 5 Whiteout, 6 Urgent,
       7 FullScreenBlackNoFlash, 8 Informational), `duration_ms` uint32, `style` uint32
@@ -39,18 +42,42 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
             sound_context_event_id: 0,
             panel_type: 6,
             duration_ms: 5_000,
-            style: 0
+            style: 0,
+            actors: []
 
-  @doc "A panel of `type` (a name or a number) showing LocalizedText `text_id`; options `:duration_ms`, `:style`."
+  @doc "A panel of `type` (a name or a number) showing LocalizedText `text_id`; options `:duration_ms`, `:style`, `:actors`."
   @spec new(atom() | non_neg_integer(), non_neg_integer(), keyword()) :: t()
   def new(type, text_id, opts \\ []) do
     %__MODULE__{
       text_id: text_id,
       panel_type: panel_type(type),
       duration_ms: Keyword.get(opts, :duration_ms, 5_000),
-      style: Keyword.get(opts, :style, 0)
+      style: Keyword.get(opts, :style, 0),
+      actors: Keyword.get(opts, :actors, [])
     }
   end
+
+  @doc """
+  A player actor for the token `token` (the name inside `$(...)` before the dot): from a script's view of the player
+  (`BezgelorWorld.Script.Context.player/2`: guid, name, level, race, class, faction, path). Gender and title are not in
+  that view and go as 0.
+  """
+  @spec player_actor(map(), String.t()) :: map()
+  def player_actor(player, token) do
+    %{
+      unit_id: player.guid,
+      name: Map.get(player, :name) || "",
+      level: num(Map.get(player, :level)),
+      race: num(Map.get(player, :race)),
+      class: num(Map.get(player, :class)),
+      faction: num(Map.get(player, :faction)),
+      path: num(Map.get(player, :path)),
+      token: token
+    }
+  end
+
+  defp num(n) when is_integer(n) and n >= 0, do: n
+  defp num(_), do: 0
 
   @doc "A StoryPanelType by name (`:urgent`, `:center`, ...), or a number as it is."
   @spec panel_type(atom() | non_neg_integer()) :: non_neg_integer()
@@ -77,10 +104,27 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
      writer
      |> PacketWriter.write_bits(p.text_id, 32)
      |> PacketWriter.write_bits(p.random_text_line_id, 32)
-     |> PacketWriter.write_bits(0, 8)
+     |> PacketWriter.write_bits(length(p.actors), 8)
+     |> then(&Enum.reduce(p.actors, &1, fn a, w -> write_player_actor(w, a) end))
      |> PacketWriter.write_bits(p.sound_context_event_id, 32)
      |> PacketWriter.write_bits(panel_type(p.panel_type), 32)
      |> PacketWriter.write_bits(p.duration_ms, 32)
      |> PacketWriter.write_bits(p.style, 32)}
+  end
+
+  defp write_player_actor(writer, a) do
+    writer
+    |> PacketWriter.write_bits(3, 3)
+    |> PacketWriter.write_bits(a.unit_id, 32)
+    |> PacketWriter.write_character_name(a.name)
+    |> PacketWriter.write_bits(a.level, 32)
+    |> PacketWriter.write_bits(0, 2)
+    |> PacketWriter.write_bits(a.race, 5)
+    |> PacketWriter.write_bits(a.class, 5)
+    |> PacketWriter.write_bits(a.faction, 14)
+    |> PacketWriter.write_bits(a.path, 3)
+    |> PacketWriter.write_bits(0, 14)
+    |> PacketWriter.write_bits(0, 32)
+    |> PacketWriter.write_string(a.token)
   end
 end

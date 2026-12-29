@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Housing.Commands do
     * `/c house unplug <plotIndex>` - remove a plug (in your residence)
     * `/c house decay <plotIndex> [seconds]` - a plug's upkeep runs out in `seconds` (default now)
     * `/c house here` - your position (to place a plot's harvest anchor), and the plot anchors
+    * `/c house wish` - your character may make another wish at a Wishing Well today (`Housing.Wishes`)
     * `/c house neighbour <name> [roommate]` - make someone your neighbour at once
     * `/c house reset [keep]` - reset your residence (keep: crate the decor instead of deleting it)
 
@@ -30,7 +31,7 @@ defmodule BezgelorWorld.Housing.Commands do
 
   @usage "Usage: /c house [home] | visit <name> | leave | info | decor add <id> [count] | decor lookup <text> | " <>
            "privacy public|neighbours|roommates|private | plug <plot> <plug> [facing] | unplug <plot> | " <>
-           "decay <plot> [seconds] | here | " <>
+           "decay <plot> [seconds] | here | wish | " <>
            "neighbour <name> [roommate] | reset [keep]"
 
   @privacy %{"public" => 0, "neighbours" => 1, "neighbors" => 1, "roommates" => 2, "private" => 3}
@@ -44,7 +45,9 @@ defmodule BezgelorWorld.Housing.Commands do
     teleported(Housing.enter(state, :own, :gm), "your residence")
   end
 
-  def run(["visit", name], state) do
+  # (A character's name may be of two words, here as in `neighbour`.)
+  def run(["visit" | [_ | _] = words], state) do
+    name = Enum.join(words, " ")
     log(state, "visit #{name}")
 
     case Db.by_owner_name(name) do
@@ -233,8 +236,20 @@ defmodule BezgelorWorld.Housing.Commands do
     {Enum.flat_map([here | anchors], &system/1), state}
   end
 
-  def run(["neighbour", name | rest], state), do: neighbour(state, name, rest)
-  def run(["neighbor", name | rest], state), do: neighbour(state, name, rest)
+  # One wish a day at a Wishing Well: to try its outcomes again.
+  def run(["wish"], state) do
+    character = state.session_data[:character]
+    log(state, "wish")
+    BezgelorWorld.Housing.Wishes.forget(character.id)
+    reply(state, "You may make another wish at a Wishing Well today.")
+  end
+
+  def run([command | [_ | _] = words], state) when command in ["neighbour", "neighbor"] do
+    case Enum.split(words, -1) do
+      {[_ | _] = name, ["roommate"]} -> neighbour(state, Enum.join(name, " "), ["roommate"])
+      _ -> neighbour(state, Enum.join(words, " "), [])
+    end
+  end
 
   def run(["reset" | rest], state) do
     character = state.session_data[:character]

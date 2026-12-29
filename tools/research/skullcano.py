@@ -47,6 +47,10 @@ except Exception:  # no research cache: keep the factions already in the file
 SCW = 'https://wildstaronline-archive.fandom.com/wiki/Skullcano'
 WF = 'https://wildstar.fandom.com/wiki/'
 BTB = 'https://wildstar.fandom.com/wiki/Bury_the_Bosun'
+# Why Bosun Octog throws Monkey Mines on veteran only.
+MINES_VETERAN = ('veteran only: docs/dungeons/skullcano.md, written from the same wiki in October, lists the first phase\'s mines as veteran; '
+                 'the client has the mine once, Creature2 33556 at level 50, and Octog as a level 35 normal and a level 50 veteran creature; '
+                 'achievement 2235 is a veteran one; a 2015 normal run read frame by frame shows no mine, #3201')
 
 N = 'normal'
 V = 'veteran'
@@ -242,7 +246,7 @@ def thunderfoot_script():
     mushroom_more = [{'spawn': 33071, 'count': 1, 'radius': 18.0, 'tag': 'mushrooms', 'faction': 856, 'level': LEVEL}]
     spores = [{'spawn': nv(33079, 59974), 'count': 2, 'radius': 14.0, 'tag': 'spores', 'faction': 242, 'level': LEVEL}]
     moodies = [{'spawn': 33172, 'at': MOODIE_POINTS, 'tag': 'moodies', 'faction': 868, 'level': LEVEL}]
-    doomcallers = [{'spawn': nv(33084, 33140), 'at': DOOMCALLER_POINTS, 'tag': 'doomcallers', 'faction': 868, 'level': LEVEL}]
+    doomcallers = [{'spawn': nv(33084, 33140), 'at': DOOMCALLER_POINTS, 'tag': 'doomcallers', 'faction': 868, 'level': LEVEL, 'experience': 2}]
     despawn = [{'despawn': t} for t in ('mushrooms', 'spores', 'moodies', 'doomcallers')]
     return {
         'module': 'Skullcano.Thunderfoot',
@@ -342,7 +346,7 @@ def octog_script():
             'phases': [
                 ph(1, 100, 'reference', 'Hookshot and Shred, Scab Stab, Razooki\'s pod, veteran Monkey Mines (' + SCW + ')'),
                 ph(2, 70, 'reference (' + WF + 'Bosun_Octog: Ink Shield below 70%)',
-                   'Ink Shield with Squirgs and ink trails; Monkey Mines on both difficulties (' + BTB + '); the first Ink Shield is the ability\'s, 3 s into the phase'),
+                   'Ink Shield with Squirgs and ink trails; veteran Monkey Mines (the ability says why); the first Ink Shield is the ability\'s, 3 s into the phase'),
             ],
             'abilities': [
                 ab('Hookshot', 31283, 12000, 32000, 'random_player',
@@ -362,8 +366,8 @@ def octog_script():
                    'derived (Spell4 63339 / 74586 "Razooki Throw Mine": summon c33556) / reference (veteran phase 1) / guess (three, cadence)',
                    'The mines are spawned by the script', phases=[1], jitter=2000, actions=mines, difficulty=V),
                 ab('Monkey Mines', None, 10000, 22000, 'self',
-                   'derived (Spell4 63339 / 74586: summon c33556) / reference (the mines that spawn after phase 2, ' + BTB + ') / guess (three, cadence)',
-                   'The mines are spawned by the script', phases=[2], jitter=2000, actions=mines),
+                   'derived (Spell4 63339 / 74586: summon c33556) / reference (' + MINES_VETERAN + ') / guess (three, cadence)',
+                   'The mines are spawned by the script', phases=[2], jitter=2000, actions=mines, difficulty=V),
                 ab('Ink Shield', 41872, 3000, 95000, 'self',
                    'derived (spell: "Ink Shield - Dance 2", chan 45 s) / reference (below 70%; the Squirgs grow and explode) / guess (that he is untouchable until the Squirgs are dead, 45 s at most; 95 s apart)',
                    'Spell4 41872, 41503 "e323 - Bosun Octog - Ink Shield - Damage Reduction Proxy" (an aura a script cannot take off a creature, so the module makes him invulnerable instead), 83307 "Ink Shield End"; '
@@ -755,7 +759,8 @@ EVENT_148 = {
               'optionals 321 Tugga 500, 440 Gruh\'ar 500, six of 300 (333, 334, 335, 336, 365 and the path\'s own 337 or 338) and Kill Enemies 5345 2000 = 4800; '
               'the timer bonus 3203 2500; challenges 300 each: 841, 941-944 and the path\'s 838 or 839 = 1800 (840 has no points in the table). The two paths are worth '
               'the same, so the thresholds do not depend on the branch (guess: bronze = every boss and optional, the launch rule of ' + SCW + '): bronze 6300; '
-              'silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the '
+              'silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. On normal 943 does not open, because only the veteran fight has the Monkey Mines it '
+              'wants, and gold is its 300 points less: 10300 (designed; Scripts.Skullcano). The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the '
               'research does not know how retail chose; guess) and its objectives, the other path\'s challenge failing, follow.'),
     'start': {'kind': 'script'},
     'scope': 'instance',
@@ -807,7 +812,10 @@ def main():
                        'Creature2 32419 "Leave Skullcano - Exit Unit Boat" (InstancePortal 27): the boat at the landing, 5 m from the start WL17870, so that a group can leave before the first pull (guess). '
                        'Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).',
                        role='portal', entity_type=14, display_info=22237)
-    spawns = keep + [boat] + trash_spawns() + object_spawns() + path_spawns()
+    board = spawn_entry('sk-bounty-board', {N: 24285, V: 24285}, 'Bounty Board', list(START), 167.7,
+                        'Creature2 24285 "[SK] Hazardous Jobs Terminal", the only receiver of Inspecting Skullcano Island (Quest2 7598: "Check the Bounty Board on Skullcano Island"), at the quest\'s receiver location WorldLocation2 17870 (derived)',
+                        source='derived', role='object')
+    spawns = keep + [boat, board] + trash_spawns() + object_spawns() + path_spawns()
     for s in spawns:
         ids = s['creature_id']
         first = (ids.get(N) or ids.get(V)) if isinstance(ids, dict) else ids

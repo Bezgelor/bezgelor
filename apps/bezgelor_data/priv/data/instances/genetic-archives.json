@@ -16721,16 +16721,6 @@
        "target": "target",
        "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 56926, its description names Genetic Symbiote (\"[GA] Trash - ...\")",
        "provenance": "guess"
-      },
-      {
-       "name": "Symbiotic Reconstruction",
-       "spell4_id": 56619,
-       "first_ms": 7000,
-       "every_ms": 17000,
-       "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 56619, its description names Genetic Symbiote (\"[GA] Trash - ...\")",
-       "provenance": "guess"
       }
      ]
     },
@@ -17255,16 +17245,6 @@
        "target": "target",
        "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61467, its description names Conquering Phageborn (\"[GA] Trash - ...\")",
        "provenance": "guess"
-      },
-      {
-       "name": "Repulsive Recharge",
-       "spell4_id": 61471,
-       "first_ms": 7000,
-       "every_ms": 17000,
-       "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names Conquering Phageborn (\"[GA] Trash - ...\")",
-       "provenance": "guess"
       }
      ]
     },
@@ -17331,7 +17311,7 @@
        "every_ms": 17000,
        "jitter_ms": 1500,
        "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names Wartorn Phageborn (\"[GA] Trash - ...\")",
+       "basis": "derived (spell, cast, telegraph) / reference (the guide lists it for this creature: https://pastebin.com/PAJ1h2sZ; interrupt it: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names the pack (#6), not the creature",
        "provenance": "guess"
       }
      ]
@@ -17399,7 +17379,7 @@
        "every_ms": 17000,
        "jitter_ms": 1500,
        "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names Phageborn Plaguebearer (\"[GA] Trash - ...\")",
+       "basis": "derived (spell, cast, telegraph) / reference (the guide lists it for this creature: https://pastebin.com/PAJ1h2sZ; interrupt it: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names the pack (#6), not the creature",
        "provenance": "guess"
       }
      ]
@@ -17458,16 +17438,6 @@
        "jitter_ms": 1500,
        "target": "target",
        "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61467, its description names Phageborn Deathdealer (\"[GA] Trash - ...\")",
-       "provenance": "guess"
-      },
-      {
-       "name": "Repulsive Recharge",
-       "spell4_id": 61471,
-       "first_ms": 7000,
-       "every_ms": 17000,
-       "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 61471, its description names Phageborn Deathdealer (\"[GA] Trash - ...\")",
        "provenance": "guess"
       }
      ]

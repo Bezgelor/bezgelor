@@ -165,6 +165,16 @@ defmodule BezgelorWorld.Zone.AggroScanCacheTest do
       end
     end
 
+    test "a spawn's own hit radius is the light view's too, as in the full unit", %{sample: sample} do
+      for c <- Enum.take(sample, 3) do
+        c = Map.update!(c, :spawn_def, fn sd -> Map.put(sd || %{}, :hit_radius, 8.0) end)
+        light = Unit.aggro_fields(c)
+        assert light.hit_radius == 8.0
+        assert light == Map.take(Unit.from_creature(c), Map.keys(light))
+        assert Unit.aggro_fields(c, 1.5).hit_radius == 8.0
+      end
+    end
+
     test "the light view of a creature equals the same fields of its full spell unit", %{sample: sample} do
       for c <- Enum.take_every(sample, 4) do
         light = Unit.aggro_fields(c)

@@ -5,10 +5,11 @@ defmodule BezgelorWorld.Zone.Breath do
 
   The zone knows a player is in the water from the client's own movement mode: the client sends
   SetMode (ModeType 1, Swim) when it swims and SetModeDefault (Walk) when it comes out
-  (`Zone.Instance.player_mode/3`). The client data has no water surface heights the server could
-  read (the terrain files hold the ground only), so a swimmer counts as submerged for as long as
-  the client is in Swim mode, at the surface or below it (docs/design/designed-values.md,
-  "Breath under water").
+  (`Zone.Instance.player_mode/3`). A swimmer is submerged while their feet are more than
+  `head_depth/0` under the water's surface (`BezgelorData.Water`, from the client's map files): one
+  who floats at the surface breathes. Where the files know no water (none generated, or water that is
+  not the map's), a swimmer counts as submerged for as long as the client is in Swim mode
+  (docs/design/designed-values.md, "Breath under water").
 
   Cheap by construction: a player who is not swimming and has a full meter has no `:swim` or
   `:breath` in their info, and `tick/3` only looks at those that have one. It runs on the
@@ -19,13 +20,14 @@ defmodule BezgelorWorld.Zone.Breath do
   changes; once it is back to 100 it is sent one last time and forgotten. An empty meter hurts them
   through the zone's damage pipeline (`hit`, the health update's Suffocate flag 0x200).
 
-  No meter, no drain and no damage for: a dead player or a ghost; a rider of a mount; a pilot or
+  No drain and no damage for: a dead player or a ghost; a rider of a mount; a pilot or
   passenger of a vehicle; a taxi passenger; a player with a BreathDecay modifier of 0 or less
-  (water breathing). A player who becomes one of these keeps what they have until they come out
-  of the water, and their meter is put back to 100 at once.
+  (water breathing, and the air of `Zone.AirCircles`). The meter of such a player fills a step at a time, as at the
+  surface.
   """
 
   alias BezgelorCore.Breath
+  alias BezgelorData.Water
   alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateFloat
   alias BezgelorWorld.Spell.PropertyModifiers
 
@@ -39,10 +41,17 @@ defmodule BezgelorWorld.Zone.Breath do
   @mode_swim 1
   # The longest time a tick is charged for (a zone that stalled does not drown its swimmers).
   @max_step_ms 5_000
+  # A swimmer whose feet are no deeper than this is at the surface (designed: over the height of the tallest
+  # races, so that nobody loses breath with the head out of the water).
+  @head_depth 2.5
 
   @doc "The UpdateHealthMask of the damage of an empty meter."
   @spec health_mask() :: non_neg_integer()
   def health_mask, do: @mask
+
+  @doc "Metres a swimmer's feet may be under the surface with the head out of the water."
+  @spec head_depth() :: float()
+  def head_depth, do: @head_depth
 
   @doc "The client's stat for the breath meter."
   @spec stat() :: non_neg_integer()
@@ -79,43 +88,53 @@ defmodule BezgelorWorld.Zone.Breath do
 
   @doc """
   Step the meter of every player who is swimming or has a meter that is not full, to `now`. `hit`
-  is `fun.(state, guid, amount, mask)`, the zone's damage to a player.
+  is `fun.(state, guid, amount, mask)`, the zone's damage to a player. `depth` is `fun.(world_id,
+  position)`, how far a point is under water (`BezgelorData.Water.depth/2`; asked for swimmers only).
   """
   @spec tick(
           map(),
           (map(), non_neg_integer(), pos_integer(), non_neg_integer() -> map()),
-          integer()
+          integer(),
+          (non_neg_integer() | nil, tuple() | nil -> {:ok, float()} | :unknown)
         ) ::
           map()
-  def tick(state, hit, now \\ System.monotonic_time(:millisecond)) do
+  def tick(state, hit, now \\ System.monotonic_time(:millisecond), depth \\ &Water.depth/2) do
     Enum.reduce(state.player_info, state, fn
-      {guid, %{swim: _} = info}, state -> step_player(state, guid, info, hit, now)
-      {guid, %{breath: _} = info}, state -> step_player(state, guid, info, hit, now)
+      {guid, %{swim: _} = info}, state -> step_player(state, guid, info, hit, now, depth)
+      {guid, %{breath: _} = info}, state -> step_player(state, guid, info, hit, now, depth)
       _, state -> state
     end)
   end
 
-  defp step_player(state, guid, _info, hit, now) do
+  defp step_player(state, guid, _info, hit, now, depth) do
     # The state may have changed under this reduction (a hit that killed another player, who
     # left the zone with it): the player's info is read again, and a player gone is not put back.
     case Map.fetch(state.player_info, guid) do
-      {:ok, info} -> step_player(state, guid, info, state.entities[guid], hit, now)
+      {:ok, info} -> step_player(state, guid, info, state.entities[guid], hit, now, depth)
       :error -> state
     end
   end
 
-  defp step_player(state, guid, info, entity, hit, now) do
+  defp step_player(state, guid, info, entity, hit, now, depth) do
     breath = Map.get(info, :breath, Breath.max())
     seconds = min(now - Map.get(info, :breath_at, now), @max_step_ms) / 1000
 
-    {submerged?, decay} = submerged(info, entity)
-    {breath, damage} = Breath.step(breath, submerged?, decay, seconds)
+    {submerged?, decay} = submerged(info, entity, &depth.(Map.get(state, :zone_id), &1))
+
+    {breath, damage, info} =
+      if Breath.drains?(submerged?, decay) do
+        {breath, damage} = Breath.step(breath, submerged?, decay, seconds)
+        {breath, damage, info}
+      else
+        {breath, info} = refill(breath, info, now)
+        {breath, 0.0, info}
+      end
 
     info = Map.put(info, :breath_at, now)
 
     info =
       if breath >= Breath.max() and not Map.has_key?(info, :swim),
-        do: Map.delete(info, :breath),
+        do: Map.drop(info, [:breath, :refill_at]),
         else: Map.put(info, :breath, breath)
 
     changed? = breath != Map.get(state.player_info[guid], :breath, Breath.max())
@@ -126,12 +145,39 @@ defmodule BezgelorWorld.Zone.Breath do
     if amount > 0, do: hit.(state, guid, amount, @mask), else: state
   end
 
-  # Whether the player counts as in the water now, and their decay a second.
-  defp submerged(info, entity) do
+  # The meter fills by a step at a time, the first at the next look, and never two within the interval, also when the player
+  # was under water in between: coming up often gives no more air than staying up. The zone's tick is not exact: one a little
+  # early counts.
+  @tick_slack_ms 100
+  defp refill(breath, info, now) do
+    last = Map.get(info, :refill_at)
+
+    cond do
+      breath >= Breath.max() ->
+        {breath, info}
+
+      last == nil or now - last >= Breath.refill_every_ms() - @tick_slack_ms ->
+        {Breath.refill(breath), Map.put(info, :refill_at, now)}
+
+      true ->
+        {breath, info}
+    end
+  end
+
+  # Whether the player counts as under the water now, and their decay a second.
+  defp submerged(info, entity, depth) do
     cond do
       not Map.has_key?(info, :swim) -> {false, Breath.default_decay()}
       exempt?(info, entity) -> {false, Breath.default_decay()}
+      at_surface?(entity, depth) -> {false, Breath.default_decay()}
       true -> {true, decay(info, entity)}
+    end
+  end
+
+  defp at_surface?(%{position: position}, depth) do
+    case depth.(position) do
+      {:ok, metres} -> metres <= @head_depth
+      :unknown -> false
     end
   end
 

@@ -356,20 +356,31 @@ target; caging them is a collision check with a cage unit.
 ## Trash
 
 Composition **derived** (Creature2), abilities **reference** ([KVW], [DU]),
-placement **guess** (JSON spawns with a `pack` field).
+placement **reference** (JSON spawns with a `pack` field): each pack stands at a
+dense spot of its creatures' retail sightings in the Jabbithole archive, the
+members on the most-seen places of their kind within 15 m
+(`tools/research/kel_voreth_jabbithole.py`, PACKS). Members per pack follow
+[KVW]. Beastmaster packs were seen along whole corridors (x 400-440 and
+x 240-290): they probably patrolled in retail; here they stand at their
+most-seen spot.
+
+Kits checked against the spells the Jabbithole archive saw each mob cast
+(reference): every active spell is in a kit except Empowered Hammer (51957 buff,
+procs 51958/51959 on hits; seen on Beastmasters and Battlesworn, labelled e461,
+the forge objective): when it is cast is not known.
 
 | Mob (normal / veteran) | Area | Notes |
 |---|---|---|
 | Blood Pit Gladiator 51068 / 51069 + 4 Blood Pit Slaves (37119-37128) | Arena | 2 IA. Mighty Swing (frontal cone, long cast, interruptible); Gladiator Rampage (leap, then 2 more) |
 | Blood Pit Necromancer 50991 / 50992 | Arena | 3 IA. Raise the Dead (3 Blood Pit Skeletons 50998); Wail of the Darkwitch (pull, then 3 expanding rings) |
 | Voreth Gladiator 51453 / 51454 + 4 Kel Voreth Slaves (32621-32715) | Ruins | Slaves cast Break the Chains (AoE snare); objective 450 counts 18 slaves (derived) |
-| Enslaved Augmentor 37113 / 37114 + Voreth Mechano Slaver 32547 / 32549 | Ruins | Augmentor 2 IA, Dual Saw (line), Rejuvenate (heals the Slaver). Slaver: Mighty Swing, Hammer Down |
-| Enslaved Protector 37110 / 37111 + 2 Enslaved Probes 37791 / 37792 | Ruins | 4 IA. Exterminate beam (one-shot on veteran); probes re-summoned; Self Destruct on death |
+| Enslaved Augmentor 37113 / 37114 + Voreth Mechano Slaver 32547 / 32549 | Ruins | Augmentor 2 IA, Dual Saw (44468, line), Rejuvenate (heals the Slaver). Slaver: Mighty Swing, Hammer Down, Stomp (49943) |
+| Enslaved Protector 37110 / 37111 + 2 Enslaved Probes 37791 / 37792 | Ruins | 4 IA. Lockdown (40712, guess: just before the beam), Exterminate beam (one-shot on veteran); probes re-summoned; Self Destruct on death |
 | Voreth Beastmaster 32606 / 32607 + 2 Warhounds 32727 / 32726 | Forge | 2 IA. Pulverize (knockback circle), Release the Hounds (40689), Delicious Meat Snacks; hounds Mutilate |
 | Voreth Blinded Slaver 32614 / 32613 + 4 slaves | Forge | 2 IA. Motivation (40629: buffs slaves in the circle, then Gutsplosion 8 m), Magma Plume (three-line frontal), Conflagrate |
 | Voreth Darkwitch 32618 / 32619 | Forge | 3 IA. Impending Doom (40702 -> 40703: trailing circles on a random player), Rupture (cone, knockback), 15 s ramping DoT (Dread 40708) |
 | Voreth Battlesworn 32555 / 32556 | Forge | Seismic Trample (40693/40695: 5 m x 27.5 m lines), Hammer of Wrath (40692: group damage + Subdue 10 s, uninterruptible) |
-| Voreth Necromancer 51432 / 51433 + skeletons 51478 | Forge (guess) | Necromancer summons |
+| Voreth Necromancer 51432 / 51433 + skeletons 51478 | Ruins and Forge (three, reference) | Raise Dead 51975 summons the skeletons; Wail of the Darkwitch 50304, Arcane Bolt 51965 (reference, Jabbithole) |
 
 **Creatures (derived, Creature2.tbl; N = normal tier 1, V = veteran tier 5):**
 
@@ -547,7 +558,6 @@ choices: `docs/design/designed-values.md`, "Ruins of Kel Voreth").
 |---|---|
 | Entry and exit | portal 33528 (Auroria) and `!instance enter 1336 [veteran]`; exit portal 40771 beside Trogun; no lockout (reference) |
 | Event 161 | `public_event_dungeons.json`: sequence 445 -> 444 -> 446 -> 449, optional objectives credited by kills and activations, medals by points (thresholds 4250 / 6750 / 8350, guess: bronze bosses + optionals, silver + the 40-minute timer bonus, gold + the challenges) |
-| The tracker | objectives show as the group reaches them (`reveal`): on entry the Blood Pit, the timer bonus, Deathless, Kill Enemies and the jump-puzzle controller (869); the other optionals by zone; Bone-Dancing (975) with Grond, The Sky Is Falling (976) and Dodging the Defense (847) with Drokk's objective (when Grond dies, before the lasers), Trogun Man! (977) with Trogun (`docs/design/designed-values.md`, "Revealing per instance") |
 | Grond | encounter script (normal 2 phases, veteran 1; veteran 4 interrupt armor, Bellow, four fleas, soft enrage 7 min = guess); Bone Cages by the map script (clamp 40784 on players and fleas, spent 25 s, challenge 975) |
 | Gurka | hazard circles under each player x5, Afflicted Soil lines, Blinding Dark (veteran below 30%); interrupt armor 2 / 4 |
 | Drokk | interrupt armor 2 and his own Moment of Opportunity 39290; Homing Barrage circles; 80% / 83% Bombshell interlude; Enslave with units; Suppression Wave; the 40% / 63% / 25% chases with Destructo Constructs and Reorient; veteran Lockdown |

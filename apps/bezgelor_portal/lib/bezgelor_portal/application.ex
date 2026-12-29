@@ -11,12 +11,15 @@ defmodule BezgelorPortal.Application do
       BezgelorPortalWeb.Telemetry,
       {DNSCluster, query: Application.get_env(:bezgelor_portal, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: BezgelorPortal.PubSub},
+      BezgelorPortal.CrashReportRetention,
+      BezgelorPortal.CrashUploads,
       # Start to serve requests, typically the last entry
       BezgelorPortalWeb.Endpoint
     ]
 
     # A ban, suspension or closure disconnects the account's open pages.
     BezgelorPortal.SessionEnd.attach()
+    BezgelorPortal.Oidc.log_unusable()
 
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options

@@ -429,10 +429,12 @@ Packs (**reference**: https://github.com/olbat/ws-strategies/blob/master/ga/tras
 
 - **Phageborn "Four Horsemen" pack (Pack #6):** Conquering 55040, Wartorn 55041, Plaguebearer 55042, Deathdealer 55043.
   - Abilities: Raging Rush 61467, Repulsive Recharge 61471 (interrupt), Pack Instincts 61463, Predatory/Protective Pack Instinct 61461/61462, Festering Taint 62881 on death.
+  - Repulsive Recharge heals its caster and must be interrupted. The Plaguebearer and the Wartorn cast it (**reference**: https://pastebin.com/PAJ1h2sZ lists the abilities of each creature); the client names the spell only for the pack.
   - Kill order: Plaguebearer, Wartorn, Conquering, Deathdealer. Keep Deathdealer and Conquering apart.
 - **Plague Breeder 52987:** Empowering Corruption 56544 (interrupt armor +1 per kick), Vile Reproduction 61201/69851, Thickening Skin 69873, Vile Backlash 69877.
 - **Corrupted Experimental Abomination ×2, 54957 (Pack #5):** Genetic Enhancement 61327/61334, Furious Frenzy 61375, Abominable Crash 61381. Tank them 10-15 m apart.
 - **Genetic Symbiote ×2, 53020:** Symbiotic Shockwave 56926, Symbiotic Link 62942, Symbiotic Reconstruction 56619. They must die within ~10s of each other.
+  - **Not implemented:** the revive. Symbiotic Reconstruction is a 10s cast that restores half of the caster's own health, and the client's note on it calls it a resurrection (**derived**), so it most likely brings back a Symbiote that fell while the other lives. No source describes how that ran, so the Symbiotes don't cast it and can be killed one at a time.
 - **Genetic Abomination family:** 53010, 52986 Bloated, 53017 Deficient. Mitosis 56543/56548, Burrow 56579. Genetic Reject 52985 adds.
 - **Abhorrent Stalker 55052:** Entangle 61474 (tether to Web Spire 56113), Ambush 61477, Stalker's Prey 62909.
 - **Pulsing Plague Dripper 55053:** Corruption Globule 61460.

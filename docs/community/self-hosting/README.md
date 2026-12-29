@@ -39,9 +39,14 @@ python3 -I tools/extract/extract_all.py --client-dir "/path/to/WildStar/Patch" -
 ```
 
 The server reads that folder by default; set `BEZGELOR_DATA_DIR` to use another. The result is the game's own
-data, so keep it to yourself as you keep the client. Terrain heights are optional and extracted separately
-(`--terrain`, read from `BEZGELOR_TERRAIN_DIR`); without them the server still runs, with no ground heights to
-check positions against. [tools/extract](../../../tools/extract/README.md) explains every option.
+data, so keep it to yourself as you keep the client.
+
+Terrain heights and zone maps are optional. Add `--terrain` to the command above to write them as well (about two more
+minutes; the server reads them from `BEZGELOR_TERRAIN_DIR`, default `~/.local/share/bezgelor/terrain`). Without them
+the server still runs, with no ground heights to check positions against, and takes a player's zone from the
+client's report. The [floors of buildings](../../../tools/extract/README.md#floors-of-buildings) are a separate optional
+step; without them a flying creature killed over a building can fall through its floor, and on a map without a terrain file,
+such as a dungeon, it stays in the air. [tools/extract](../../../tools/extract/README.md) explains every option.
 
 ## 3. Configure
 
@@ -53,11 +58,12 @@ Settings come from environment variables. The ones that matter for a server of y
 | `POSTGRES_HOST`, `POSTGRES_PORT` | localhost, 5433 | Where the database is |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | bezgelor, bezgelor_dev, bezgelor_dev | The database's user, password and name |
 | `BEZGELOR_DATA_DIR` | `~/.local/share/bezgelor/data` | The data you extracted |
-| `BEZGELOR_TERRAIN_DIR` | `~/.local/share/bezgelor/terrain` | The terrain heights, if you made them |
+| `BEZGELOR_TERRAIN_DIR` | `~/.local/share/bezgelor/terrain` | The terrain heights and the floors of buildings, if you made them |
 | `REALM_NAME` | Bezgelor | The realm's name in the client's realm list (used by a release's seeding) |
 | `AUTH_PORT`, `REALM_PORT`, `WORLD_PORT` | 6600, 23115, 24000 | The game servers' ports |
 | `STOREFRONT_MODE` | paid | `free` shows every store price as 0 |
 | `DISCORD_INVITE_URL` | unset | A Discord invite shown on the website; unset hides the Discord links |
+| `OIDC_*` (six settings) | unset | Lets players sign in to one other site with their account on your server; [how to set it up](../../design/openid-provider.md) |
 | `BEZGELOR_SITE_IMAGES_DIR` | `~/.local/share/bezgelor/site-images` | The website's pictures, if you have some, named as `docs/design/site-images.md` says; without them the pages show gradients |
 | `WRITE_BEHIND`, `WRITE_BEHIND_ASYNC_COMMIT` | on, on | How player progress is saved; see [Stopping the server](#stopping-the-server-and-what-a-crash-costs) |
 
@@ -149,11 +155,16 @@ chat tabs. It is optional: every request it sends stands for a `/c` command, nee
 ([admin commands](admin-commands.md)) and writes the same audit log entry. A player without the add-on types
 the commands instead. The [design notes](../../design/field-kit.md) describe the protocol.
 
+## Bots (optional)
+
+Programs can play characters on your server through [Bot Link](../../design/bot-link.md); it is off unless you set
+`BOTS=on`, and only accounts with the **Bot User** role may use it.
+
 ## Store banners and crash reports (optional)
 
 The game client fetches two things from the website on its own, when a loader points it there (#2071, #2072).
-Both use plain HTTP; an `http://` address that redirects to `https://` works. Their files live in the
-server's data folder, `$XDG_DATA_HOME/bezgelor` (by default `~/.local/share/bezgelor`), next to the site
+Both use plain HTTP. For the banners an `http://` address that redirects to `https://` works; for the crash
+reports it does not (see below). Their files live in the server's data folder, `$XDG_DATA_HOME/bezgelor` (by default `~/.local/share/bezgelor`), next to the site
 pictures.
 
 - **Store banners**: the client asks for `/banners/data.json`, then each picture at `/banners/uploads/<path>`.
@@ -166,7 +177,16 @@ pictures.
   include `en`). The full reading of the client is in #2071.
 - **Crash reports**: the client posts them to `/errors.php`. Each is kept in
   `crash-reports/<hash>/<date and time>/` (`id.txt`, `info.txt`, `dump.dmp`, `log.txt`); reports of the same
-  crash share the hash folder. At most 1,000 are kept and each may be up to 64 MB. Delete old ones by hand.
+  crash share the hash folder. At most 1,000 reports and 2 GB of them are kept, and each may be up
+  to 64 MB. Two uploads are read at once, for 60 seconds at most; a further one is answered 503. A report is
+  deleted after 90 days, once a day; the bug report it filed stays. Only the account the server runs as can open the
+  folder and the files in it.
+  The client sends a report over plain HTTP only, even when the address it was given says `https://`, and does not
+  send it again after a redirect. A web server in front that redirects everything to HTTPS must therefore pass
+  `POST /errors.php` on to the portal over plain HTTP, with `X-Forwarded-Proto: https`; the Caddy site file of the
+  [deployment guide](../../deploy/README.md) does. A report holds the computer's name, the Windows user name, the
+  whole command line the game was started with, the game's log and part of its memory, and it crosses the network
+  unencrypted: say so in your privacy page. Never start the game with a password on its command line.
 
 ## Development or a release
 

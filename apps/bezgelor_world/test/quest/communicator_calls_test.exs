@@ -231,6 +231,101 @@ defmodule BezgelorWorld.Quest.CommunicatorCallsTest do
     end
   end
 
+  # 4969, 7118, 7376 and 8909 come by a call; each was dismissed and then asked for from the quest log.
+  describe "a dismissed call: the quest log's button calls the contact back" do
+    @dismissed [{4969, 3}, {7118, 10}, {7376, 42}, {8909, 45}]
+
+    test "an Ignored quest is taken with no giver in view, and is Accepted or Achieved" do
+      for {quest_id, _level} <- @dismissed do
+        assert {:ok, log, _events} = QuestLog.accept(dismissed(quest_id), quest_id, far(50)), "#{quest_id}"
+        assert QuestLog.quest_state(log, quest_id) in [1, 2], "#{quest_id}"
+      end
+    end
+
+    test "a failed one too" do
+      assert {:ok, _log, _events} = QuestLog.accept(held(4969, 4), 4969, far(50))
+    end
+
+    test "the usual checks stay: level, faction, earlier quest, the quest's condition, a full log" do
+      for {quest_id, level} <- @dismissed do
+        assert {:error, :prerequisites} =
+                 QuestLog.accept(dismissed(quest_id), quest_id, far(level - 1)),
+               "#{quest_id}"
+      end
+
+      # 7376 waits for 7375.
+      assert {:error, :prerequisites} = QuestLog.accept(held(7376, 7), 7376, far(50))
+
+      unmet = %{far(50) | meets_prerequisite: fn _ -> false end}
+      assert {:error, :prerequisites} = QuestLog.accept(dismissed(4969), 4969, unmet)
+
+      full =
+        Enum.reduce(1..QuestLog.max_active(), dismissed(4969), fn n, log ->
+          active = %{id: 1_000_000 + n, state: 1, flags: 2, objectives: [], reset: nil}
+          %{log | quests: Map.put(log.quests, active.id, active)}
+        end)
+
+      assert {:error, :prerequisites} = QuestLog.accept(full, 4969, far(50))
+    end
+
+    test "dismissing a quest that no call delivers does not let it be taken from afar" do
+      refute Communicator.delivered?(3667)
+      assert {:error, :no_quest_giver} = QuestLog.accept(held(3667, 7), 3667, far(50))
+    end
+
+    # "Assemble Your Crew" (9318) is a daily that a call delivers.
+    test "a finished daily is taken again after its reset, not before" do
+      daily = &QuestLog.new([%{quest(9318, 3) | reset: &1}])
+
+      assert {:ok, _log, _events} =
+               QuestLog.accept(daily.(~U[2026-12-20 10:00:00Z]), 9318, far(50))
+
+      assert {:error, :not_reset} =
+               QuestLog.accept(daily.(~U[2026-12-21 10:00:00Z]), 9318, far(50))
+
+      assert {:error, :already_completed} = QuestLog.accept(held(4969, 3), 4969, far(50))
+    end
+
+    # 9201 has no step and pays a choice of Legendary gauntlets; Quest2 flag 0x20 lets it be taken again at once,
+    # but its call asks for "not completed". Run over and over from afar it would be a farm.
+    test "a finished quest with no period is not offered again by its call" do
+      log = QuestLog.new([quest(9201, 3), quest(10_607, 3)])
+      assert {:error, :no_call} = QuestLog.accept(log, 9201, far(50))
+
+      dismissed = QuestLog.new([quest(9201, 7), quest(10_607, 3)])
+      assert {:ok, _log, _events} = QuestLog.accept(dismissed, 9201, far(50))
+    end
+
+    test "a quest not in the log names what keeps its call away" do
+      new = QuestLog.new()
+      assert {:error, :prerequisites} = QuestLog.accept(new, 4969, far(2))
+      # Nothing does: its giver is not near, or it has none (7620).
+      assert {:error, :no_quest_giver} = QuestLog.accept(new, 4969, far(50))
+      assert {:error, :no_call} = QuestLog.accept(new, 7620, far(50))
+    end
+
+    defp dismissed(7376), do: QuestLog.new([quest(7376, 7), quest(7375, 3)])
+    defp dismissed(quest_id), do: held(quest_id, 7)
+
+    defp held(quest_id, state), do: QuestLog.new([quest(quest_id, state)])
+    defp quest(id, state), do: %{id: id, state: state, flags: 0, objectives: [], reset: nil}
+
+    # Nobody in view, and no call open (as for a quest that is in the log).
+    defp far(level) do
+      %{
+        visible_creatures: MapSet.new(),
+        level: level,
+        race: 1,
+        class: 1,
+        faction: @exile,
+        meets_prerequisite: fn _ -> true end,
+        communicator_offers?: fn _ -> false end,
+        item: nil,
+        now: ~U[2026-12-20 12:00:00Z]
+      }
+    end
+  end
+
   describe "answering a missed call (a Mentioned quest)" do
     test "10457 is delivered by call 7906 and accepted from the call, without a quest giver" do
       assert Communicator.delivered?(10_457)

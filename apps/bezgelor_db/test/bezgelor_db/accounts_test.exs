@@ -1,5 +1,6 @@
 defmodule BezgelorDb.AccountsTest do
   use BezgelorDb.DataCase
+  import Ecto.Query, only: [from: 2]
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorDb.Schema.Account
 
@@ -141,6 +142,74 @@ defmodule BezgelorDb.AccountsTest do
     end
   end
 
+  describe "matching_password/2" do
+    defp account_with_password(password) do
+      email = "match#{System.unique_integer([:positive])}@example.com"
+      {salt, verifier} = BezgelorCrypto.Password.generate_salt_and_verifier(email, password)
+
+      %Account{}
+      |> Account.changeset(%{email: email, salt: salt, verifier: verifier})
+      |> Repo.insert!()
+    end
+
+    test "the full entry matches" do
+      account = account_with_password("abc12345")
+      assert Accounts.matching_password(account, "abc12345") == {:ok, "abc12345"}
+    end
+
+    test "only the first 16 characters match a long entry" do
+      account = account_with_password("Aa1bcdefghijklmn")
+      entry = "Aa1bcdefghijklmnopqrst"
+      assert Accounts.matching_password(account, entry) == {:ok, "Aa1bcdefghijklmn"}
+    end
+
+    test "neither the full entry nor its first 16 match" do
+      account = account_with_password("Aa1bcdefghijklmn")
+      assert Accounts.matching_password(account, "Aa1bcdefghijklmXopqrst") == :error
+    end
+
+    test "a stored old password longer than 16 still matches by its full entry" do
+      old = "Aa1bcdefghijklmnopqrst"
+      account = account_with_password(old)
+      assert Accounts.matching_password(account, old) == {:ok, old}
+      assert Accounts.matching_password(account, old <> "more") == :error
+    end
+
+    test "an entry of exactly 16 characters matches or is refused" do
+      account = account_with_password("Aa1bcdefghijklmn")
+      assert Accounts.matching_password(account, "Aa1bcdefghijklmn") == {:ok, "Aa1bcdefghijklmn"}
+      assert Accounts.matching_password(account, "Aa1bcdefghijklmX") == :error
+    end
+
+    test "an entry of 15 characters matches or is refused" do
+      account = account_with_password("Aa1bcdefghijklm")
+      assert Accounts.matching_password(account, "Aa1bcdefghijklm") == {:ok, "Aa1bcdefghijklm"}
+      assert Accounts.matching_password(account, "Aa1bcdefghijklX") == :error
+    end
+
+    test "the part the client's box holds is counted in UTF-16 units" do
+      kept = "Aa1bcde" <> String.duplicate("\u{1F600}", 4)
+      # 15 units, and the next emoji would need two more
+      account = account_with_password(kept)
+      entry = kept <> "\u{1F600}f"
+      assert Accounts.matching_password(account, entry) == {:ok, kept}
+    end
+  end
+
+  describe "client_password/1" do
+    test "keeps up to 16 UTF-16 units and cuts no character in half" do
+      assert Accounts.client_password("") == ""
+      assert Accounts.client_password("Aa1bcdefghijklmn") == "Aa1bcdefghijklmn"
+      assert Accounts.client_password("Aa1bcdefghijklmno") == "Aa1bcdefghijklmn"
+      assert Accounts.client_password(String.duplicate("\u{E4}", 17)) == String.duplicate("\u{E4}", 16)
+      assert Accounts.client_password(String.duplicate("\u{1F600}", 8)) == String.duplicate("\u{1F600}", 8)
+      assert Accounts.client_password(String.duplicate("\u{1F600}", 9)) == String.duplicate("\u{1F600}", 8)
+      assert Accounts.client_password("a" <> String.duplicate("\u{1F600}", 8)) == "a" <> String.duplicate("\u{1F600}", 7)
+      # An umlaut written as a letter and a mark is two units
+      assert Accounts.client_password(String.duplicate("a\u{308}", 9)) == String.duplicate("a\u{308}", 8)
+    end
+  end
+
   describe "create_account/2" do
     test "creates account with salt and verifier" do
       email = "new#{System.unique_integer([:positive])}@example.com"
@@ -256,6 +325,72 @@ defmodule BezgelorDb.AccountsTest do
       # Running it again changes nothing.
       assert migration().grandfather(Repo) == 0
       assert Accounts.get_by_id(pending.id).email_verified_at == stamped
+    end
+  end
+
+  describe "email_confirmed?/1" do
+    # The grandfather migration as it ran on some server: done at @ran, begun 3 seconds before.
+    @ran ~U[2026-11-30 12:00:05Z]
+    @stamped ~U[2026-11-30 12:00:02Z]
+
+    setup do
+      {1, _} =
+        Repo.update_all(from(m in "schema_migrations", where: m.version == 20_261_129_090_000),
+          set: [inserted_at: DateTime.to_naive(@ran)]
+        )
+
+      :ok
+    end
+
+    defp dated(made, verified) do
+      {:ok, account} =
+        Accounts.create_account("c#{System.unique_integer([:positive])}@example.com", "password1")
+
+      Repo.get!(Account, account.id)
+      |> Ecto.Changeset.change(inserted_at: made, email_verified_at: verified)
+      |> Repo.update!()
+    end
+
+    test "no for an account that only the migration marked; it can still sign in" do
+      account = dated(~U[2026-11-01 08:00:00Z], @stamped)
+      refute Accounts.email_confirmed?(account)
+      assert Accounts.check_email_verified(account) == :ok
+    end
+
+    test "yes for a date of its own, before or after the migration" do
+      assert Accounts.email_confirmed?(dated(~U[2026-11-01 08:00:00Z], ~U[2026-11-01 08:05:00Z]))
+      assert Accounts.email_confirmed?(dated(~U[2026-11-01 08:00:00Z], ~U[2026-12-02 09:00:00Z]))
+    end
+
+    test "yes for an account made after the migration, however soon" do
+      assert Accounts.email_confirmed?(dated(~U[2026-11-30 12:00:06Z], ~U[2026-11-30 12:00:20Z]))
+    end
+
+    test "no without any date" do
+      refute Accounts.email_confirmed?(dated(~U[2026-12-01 08:00:00Z], nil))
+    end
+
+    test "the verification link, a password reset by mail and a change of address confirm it" do
+      for proof <- [
+            &Accounts.verify_email(&1),
+            &Accounts.reset_password(&1, "password2"),
+            &Accounts.change_email(&1, "n#{&1.id}@example.com", "password1")
+          ] do
+        account = dated(~U[2026-11-01 08:00:00Z], @stamped)
+        refute Accounts.email_confirmed?(account)
+        assert {:ok, _} = proof.(account)
+        assert Accounts.email_confirmed?(Repo.get!(Account, account.id))
+      end
+    end
+
+    test "a new password on the settings page does not, and a reset leaves a date of its own alone" do
+      account = dated(~U[2026-11-01 08:00:00Z], @stamped)
+      assert {:ok, _} = Accounts.update_password(account, "password2")
+      refute Accounts.email_confirmed?(Repo.get!(Account, account.id))
+
+      own = dated(~U[2026-11-01 08:00:00Z], ~U[2026-11-01 08:05:00Z])
+      assert {:ok, _} = Accounts.reset_password(own, "password2")
+      assert Repo.get!(Account, own.id).email_verified_at == ~U[2026-11-01 08:05:00Z]
     end
   end
 

@@ -480,7 +480,7 @@ defmodule BezgelorDb.Mail do
         where(q, [l], l.admin_account_id == ^v)
 
       {:text, v}, q when is_binary(v) and v != "" ->
-        like = "%" <> String.replace(v, ["%", "_"], "") <> "%"
+        like = "%" <> String.replace(v, ["\\", "%", "_"], &"\\#{&1}") <> "%"
 
         where(
           q,

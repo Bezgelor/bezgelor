@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Zone.Scripts do
 
   defstruct instances: %{},
             creature_keys: %{},
+            sweep_keys: MapSet.new(),
             errors: [],
             log: [],
             cinematics: %{},
@@ -34,7 +35,8 @@ defmodule BezgelorWorld.Zone.Scripts do
             override: nil,
             depth: 0,
             timer_seq: 0,
-            held: %{}
+            held: %{},
+            renamed: %{}
 
   @type t :: %__MODULE__{}
 
@@ -50,6 +52,8 @@ defmodule BezgelorWorld.Zone.Scripts do
           disabled: boolean(),
           error_times: [integer()],
           range: float() | nil,
+          range_height: float(),
+          sweep: boolean(),
           in_range: MapSet.t(),
           update?: boolean(),
           name: String.t()
@@ -93,6 +97,8 @@ defmodule BezgelorWorld.Zone.Scripts do
         do: module.__script__(),
         else: %{range: nil, name: inspect(module)}
 
+    sweep = Map.get(binding, :sweep, false) and is_number(binding.range)
+
     instance = %{
       key: key,
       type: type,
@@ -105,6 +111,8 @@ defmodule BezgelorWorld.Zone.Scripts do
       disabled: false,
       error_times: [],
       range: binding.range,
+      range_height: Map.get(binding, :range_height, 0.0),
+      sweep: sweep,
       in_range: MapSet.new(),
       update?: Code.ensure_loaded?(module) and function_exported?(module, :update, 2),
       name: name(module, args, binding)
@@ -114,7 +122,13 @@ defmodule BezgelorWorld.Zone.Scripts do
 
     case key do
       {:creature, guid, _} ->
-        %{s | creature_keys: Map.update(s.creature_keys, guid, [key], &[key | &1])}
+        sweep_keys = if sweep, do: MapSet.put(s.sweep_keys, key), else: s.sweep_keys
+
+        %{
+          s
+          | creature_keys: Map.update(s.creature_keys, guid, [key], &[key | &1]),
+            sweep_keys: sweep_keys
+        }
 
       _ ->
         s
@@ -146,12 +160,20 @@ defmodule BezgelorWorld.Zone.Scripts do
               s.creature_keys
           end
 
-        %{s | instances: instances, creature_keys: creature_keys}
+        %{
+          s
+          | instances: instances,
+            creature_keys: creature_keys,
+            sweep_keys: MapSet.delete(s.sweep_keys, key)
+        }
     end
   end
 
   @doc "Keys of instances of `type` (map, player, quest, ...)."
   def keys(%__MODULE__{} = s, type), do: for({key, %{type: ^type}} <- s.instances, do: key)
+
+  @doc "Keys of the creature instances whose range is swept by movement (`sweep: true`)."
+  def sweep_keys(%__MODULE__{} = s), do: s.sweep_keys
 
   @doc "Keys of a creature's instances."
   def creature_keys(%__MODULE__{} = s, guid), do: Map.get(s.creature_keys, guid, [])
@@ -379,6 +401,36 @@ defmodule BezgelorWorld.Zone.Scripts do
       %{i | timers: %{}}
     end)
   end
+
+  @doc """
+  The player `old` came back as `new` (`BezgelorWorld.Zone.ReturningPlayer`): the instances' state, timer names,
+  spawn tags and players in range name them by the new id, and so do the timers still on their way (`current/2`).
+  """
+  @spec rename_player(t(), non_neg_integer(), non_neg_integer()) :: t()
+  def rename_player(%__MODULE__{} = s, old, new) do
+    rename = &BezgelorWorld.Zone.ReturningPlayer.rename(&1, old, new)
+
+    instances =
+      Map.new(s.instances, fn {key, i} ->
+        {key,
+         %{
+           i
+           | state: rename.(i.state),
+             timers: Map.new(i.timers, fn {name, timer} -> {rename.(name), timer} end),
+             spawned: Map.new(i.spawned, fn {tag, units} -> {rename.(tag), units} end),
+             in_range: rename.(i.in_range)
+         }}
+      end)
+
+    %{s | instances: instances, renamed: s.renamed |> Map.delete(new) |> Map.put(old, new)}
+  end
+
+  @doc "A timer's name or data as it was sent, with the ids the players have now."
+  @spec current(t(), term()) :: term()
+  def current(%__MODULE__{renamed: renamed}, term) when map_size(renamed) == 0, do: term
+
+  def current(%__MODULE__{renamed: renamed}, term),
+    do: BezgelorWorld.Zone.ReturningPlayer.rename(term, renamed)
 
   @doc "A timer message arrived: is it still current? (Drops it from the instance if so.)"
   def take_timer(%__MODULE__{} = s, key, name, token) do

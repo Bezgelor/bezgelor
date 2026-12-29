@@ -113,6 +113,75 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     end
   end
 
+  # {name, the entrance, the WorldLocation2 inside, the unit inside, the WorldLocation2 outside}
+  @explorer_doors [
+    {"the Groundswell Tunnels by Tempest Refuge", 57_037, 15_617, 21_149, 15_612},
+    {"the Groundswell Tunnels by Windward Notch", 57_048, 15_616, 21_150, 15_613},
+    {"the Abandoned Cache by its door", 21_165, 15_674, 22_186, 32_138},
+    {"the Abandoned Cache by its hatch", 21_912, 20_729, 21_201, 32_139},
+    {"Cragshank Passage", 23_183, 20_734, 58_899, 32_391},
+    {"Protostar Deep Storage", 26_599, 47_446, 38_678, 30_768}
+  ]
+
+  for {name, entrance, inside, way_out, outside} <- @explorer_doors do
+    test "issues 1090 and 2711: the Explorer door into #{name} leads in and back out" do
+      for {unit, to} <- [{unquote(entrance), unquote(inside)}, {unquote(way_out), unquote(outside)}] do
+        assert %{to: %{position: position}} = ObjectiveTeleports.exit_unit(unit, nil)
+        assert distance(position, marker(to)) < 0.5
+      end
+    end
+  end
+
+  # {mission, faction, world, zone, entrance, where it stands}: door missions whose surface entrance is walked into.
+  @door_missions [
+    {1335, 166, 22, 36, 26_599, {-1823.964, -889.121, -2156.129}},
+    {884, 166, 51, 137, 23_183, {1311.156, -990.099, -41.255}},
+    {789, 167, 51, 29, 57_037, {5087.67, -902.94, -2418.98}}
+  ]
+
+  for {mission, faction, world, zone_id, entrance, at} <- @door_missions do
+    test "walking into door #{entrance} completes Explorer mission #{mission}", %{id: id} do
+      {x, y, z} = unquote(Macro.escape(at))
+      BezgelorWorld.Path.MemoryStore.reset(id)
+      on_exit(fn -> BezgelorWorld.Path.MemoryStore.reset(id) end)
+
+      zone =
+        start_zone(
+          world_id: unquote(world),
+          instance_id: 840_000 + System.unique_integer([:positive])
+        )
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: {x - 12.0, y, z},
+          character: [
+            level: 30,
+            faction_id: unquote(faction),
+            active_path: 3,
+            world_zone_id: unquote(zone_id)
+          ],
+          health: 1_000_000
+        )
+
+      collect_packets(200)
+      door = unit(zone, unquote(entrance), {x, y, z})
+      walk(zone, guid, [{x - 12.0, y, z}, {x - 8.0, y, z}])
+      refute completed?(id, unquote(mission))
+
+      walk(zone, guid, [{x - 1.0, y, z}])
+      assert_receive {:connection_message, {:use_portal, ^door}}, 3_000
+      assert eventually(fn -> completed?(id, unquote(mission)) end, 3_000)
+    end
+  end
+
+  defp completed?(id, mission) do
+    match?(
+      %{missions: %{^mission => %{completed: true}}},
+      BezgelorWorld.Path.MemoryStore.dump(id)
+    )
+  end
+
   test "the doors walked into are exactly the exit units for anyone that a client cannot press" do
     doors =
       for {{creature_id, nil}, _} <- ObjectiveTeleports.all().units,
@@ -120,25 +189,40 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
           do: creature_id
 
     for id <- [26_655, 26_672, 19_149, 21_134, 35_319], do: assert(id in doors)
+    # The Explorer doors with neither an activate spell nor a prompt (issues 1090 and 2711): the Chua tunnels of
+    # Galeras, the Abandoned Cache's door, ladder and hatches, Deadrock Prison's hatch, the Cubig barn's cellar.
+    for id <- [57_037, 57_048, 21_165, 22_186, 21_912, 21_201, 23_183, 26_599], do: assert(id in doors)
     # A press works: an activation prompt with its prerequisite, an activate spell.
-    for id <- [45_987, 24_827, 24_834], do: refute(id in doors)
+    for id <- [45_987, 24_827, 24_834, 21_149, 21_150, 58_899, 38_678], do: refute(id in doors)
+    # A floor an Explorer opens in place is no door to walk into (Scripts.ExplorerSurfaceDoors).
+    for id <- [23_263, 23_715, 23_716, 23_717], do: refute(id in doors)
 
-    # Each has a way back: another exit unit for anyone stands near the place it leads to.
-    for id <- doors do
-      %{to: to} = ObjectiveTeleports.exit_unit(id, nil)
+    # Each has a way back: another exit unit for anyone, or an Eldan pad (Teleporters), stands near the place it leads
+    # to. One zone a world: loading a continent's units takes seconds.
+    ways = for id <- doors, do: {id, ObjectiveTeleports.exit_unit(id, nil).to}
 
-      assert Enum.any?(back_doors(to), &(&1 != id)),
-             "door #{id} leads to #{inspect(to.position)}, with no way back"
+    for {world_id, ways} <- Enum.group_by(ways, fn {_, to} -> to.world_id end) do
+      zone = start_zone(world_id: world_id, instance_id: 830_000 + System.unique_integer([:positive]))
+
+      for {id, to} <- ways do
+        assert Enum.any?(back_doors(zone, to), &(&1 != id)),
+               "door #{id} leads to #{inspect(to.position)}, with no way back"
+      end
     end
   end
 
-  defp back_doors(to) do
-    zone =
-      start_zone(world_id: to.world_id, instance_id: 830_000 + System.unique_integer([:positive]))
+  defp back_doors(zone, to) do
+    units =
+      for creature <- Instance.creatures_in_range(zone, to.position, 25.0, true),
+          id = creature.entity.creature_id,
+          ObjectiveTeleports.exit_unit(id, nil) != nil,
+          do: id
 
-    for creature <- Instance.creatures_in_range(zone, to.position, 25.0, true),
-        id = creature.entity.creature_id,
-        ObjectiveTeleports.exit_unit(id, nil) != nil,
-        do: id
+    pads =
+      for t <- BezgelorWorld.Teleporters.live(to.world_id),
+          distance(t.position, to.position) <= 25.0,
+          do: t.id
+
+    units ++ pads
   end
 end

@@ -247,7 +247,7 @@ def entry_title(t):
 #
 # Layout of the page (h1 to h4 get anchors on GitHub and on the site, so nothing deeper is used):
 #   h1  title, then a short summary and the contents list
-#   h2  How to read this page; Where we stand, by area; one section per game area
+#   h2  What is different on purpose; How to read the rest; How to read this page; Where we stand, by area; one section per game area
 #   h3  one per kind of data in an area (adventures, vendors, ...), and "<Area>: chosen in code"
 #   h4  one per instance or data file that has guesses to list
 # Every list of like items is a table. Records of one file that share a basis are merged into one row.
@@ -481,6 +481,59 @@ def table(header, rows, align=None):
     return out
 
 
+# What is different on purpose: the short table at the top of the page. Written by hand, so check a row when the module
+# named beside it changes, and raise DIFFERENT_AS_OF when the whole table was checked again.
+# "Not known" in the second column means that no source we have tells how the original did it.
+DIFFERENT_AS_OF = 'release 1.2.11 (27 December 2026)'
+DIFFERENT = [
+    # BezgelorProtocol.Handler.CharacterListHandler (max_level), BezgelorProtocol.CreationStart (the token)
+    ('Starts at character creation',
+     'The start at level 3 and the start at level 50 opened once a character of the account had reached that level',
+     'Both are open from the first character. A start at level 50 still costs a Character Boost Token'),
+    # BezgelorWorld.Storefront.Mode
+    ('Store', 'Sold for real money and for OmniBits',
+     'Nothing is sold for real money. You pay with OmniBits, which you earn by playing'),
+    # BezgelorWorld.Account.OmniBits (retail/0, designed/0); release 1.2.0; patch 1.7.8 for the original
+    ('OmniBits from kills', 'One weekly limit of 100,000 for everyone since the last patch (September 2018)',
+     'At most one drop a minute, usually of 3 OmniBits, and 360 a week. None at level 50'),
+    # BezgelorWorld.Death.values(:gentle); patch notes of 29 September 2015 for the original
+    ('Dying', 'After Wake Here, a wait of 1 hour before you could use it again, or 30 minutes with Signature',
+     'A wait of 2 minutes ([the numbers](../players/dying.md#the-numbers))'),
+    # Group.Core.invite/4, Matching.Rules.single_faction?/1, Guild.Types.faction_locked?/1, Social.Whisper;
+    # releases 1.1.3 and 1.2.4
+    ('Exiles and Dominion together',
+     'From patch 1.6.2 (November 2016) in veteran dungeons, raids, circles, neighbors, and friends, but not in adventures '
+     '([announcement](https://www.mmobomb.com/news/new-cross-faction-features-arriving-wildstar-november-9/))',
+     'In groups everywhere, in everything the group finder offers except PvP, and in guilds and whispers. PvP teams, '
+     'war parties, and communities stay with one faction'),
+    # Group.ZoneHooks (@credit_range, quest_credited/3)
+    ('Kills in a group', 'Not known',
+     'Everyone in the group who is alive and within 100 m gets the full experience and the quest credit. In an instance '
+     'the quest credit reaches the whole group, near or far'),
+    # Matching.Rules.min_team_size/2 and fill_timeout_ms/0; Pvp.Rules.min_per_side/0 and fill_timeout_ms/0
+    ('Group finder with few players', 'Not known',
+     'After 45 seconds an expedition starts with one player, and an adventure with two. After 3 minutes a battleground '
+     'starts with five on each side. Dungeons wait for a full group'),
+    # Loot.Config item_level_caps, Loot.Place; release 1.2.11
+    ('Gear at level 50', 'Bosses had lists of their own, up to item level 70 in adventures and 80 in dungeons',
+     'Most bosses draw from one common pool, up to the same item levels. Ordinary creatures, expeditions, and most world '
+     'bosses give up to 54. World bosses give no legendary gear. Raids and Prime levels have no limit'),
+    # Progress.Reputation (@kill_amount, @kill_cap, @gain_cap), Progress.KillZones; release 1.2.10
+    ('Reputation from kills', 'In the Nemesis Regions marked on the world map',
+     'In the whole zone, 5 for each kill, until 4,000. Some areas, such as the capitals, give none'),
+    # Housing.DecorVendor, designed-values.md "Housing decor sources"; release 1.2.11
+    ('Housing decor', 'About 400 pieces came only from paid packs or promotions',
+     'Pieces with no recorded source are sold for renown, most of them by Vendor Deckard at your home. The prices are ours'),
+    # BezgelorWorld.Loot.Settings
+    ('Loot amounts', 'Set by the live servers',
+     'The administrator of a server can raise or lower how much money, gear, junk, and materials drop. The default is 1'),
+    # docs/design/player-commands.md, docs/design/field-kit.md
+    ('Commands', 'No commands of this kind',
+     '`/c` commands, and an optional add-on, to [report a problem](../players/reporting-bugs.md) or to '
+     '[ask why something happens](../players/asking-why.md)'),
+]
+
+
 # -- the document ----------------------------------------------------------------------------
 
 class Doc:
@@ -559,6 +612,17 @@ def build(anchors, reg, recs, names, dv):
       'It is for players who want to know what to expect, for contributors who want to improve a gap, '
       'and for testers who want to check the weakest parts first.')
     w()
+    D.h(2, 'What is different on purpose', 'purpose')
+    w('These are choices, not gaps. The table was last checked against %s.' % DIFFERENT_AS_OF)
+    w()
+    D.lines(table(['What', 'In the original', 'In Bezgelor'], DIFFERENT))
+    w()
+    D.h(2, 'How to read the rest', 'rest')
+    w('Everything below is about gaps: places where the evidence ran out. It is written by a program from the game data and '
+      'is very long, so use the contents to go to the area you care about. Each piece of data is labeled **reference**, '
+      '**derived**, or **guess**, and the counts come first. If you only want to know how far a part of the game is, read '
+      'the [fidelity map](fidelity-map.md) instead.')
+    w()
     w('Of the **%s** pieces of generated data on this page, **%s** (%s) come straight from retail sources, '
       '**%s** (%s) are worked out from retail data by a rule of ours, and **%s** (%s) are our best guess.' % (
           fmt(n_rec), fmt(total[0]), share(total[0], n_rec), fmt(total[1]), share(total[1], n_rec),
@@ -577,6 +641,8 @@ def build(anchors, reg, recs, names, dv):
     # -- contents
     w('## Contents')
     w()
+    w('* %s' % D.link('What is different on purpose', 'purpose'))
+    w('* %s' % D.link('How to read the rest', 'rest'))
     w('* %s' % D.link('How to read this page', 'how'))
     w('* %s' % D.link('Where we stand, by area', 'stand'))
     for theme in THEMES:

@@ -228,7 +228,8 @@ A chat command for game masters and testers, such as `!teleport` or `!item add`,
 ### GUID
 
 A unit's id on the wire, a 32-bit number. Its top bits say what kind of [entity](#entity) it is: players are
-`0x2000_0000` plus their character id (`BezgelorCore.EntityId`).
+`0x2000_0000` or `0x3000_0000` plus their character id, and a change of world switches between the two
+(`BezgelorCore.EntityId`).
 
 ### Handler
 

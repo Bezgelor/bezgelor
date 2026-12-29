@@ -72,6 +72,34 @@ defmodule BezgelorWorld.Spell.RankedChargesTest do
     assert left(caster, 9) == 1
   end
 
+  test "a rank change and two moves keep the first reduced recharge deadline" do
+    unit = Map.put(esper(), :properties, %{136 => 0.85})
+    request = %{spell4_base_id: @blade, tier: 9}
+    {caster, started} = cast_and_execute(Caster.new(), request, unit, 0)
+    assert charge_packet(started) == {@blade, 2}
+
+    # A second spend at the lower rank uses the same pool, now empty.
+    {caster, actions} = cast(caster, 5, 1_000)
+    assert charge_packet(actions) == {@blade, 0}
+    refute List.keymember?(actions, :schedule_recharge, 0)
+
+    # Concentrated Blade takes 12 seconds, reduced to 10.2 at the first press.
+    tiers = %{@blade => 5}
+    {first, timers} = Caster.resume_charges(Caster.new(), caster.charges, tiers, 3_000)
+    assert [{:schedule_recharge, 7_200, @blade, first_ref}] = timers
+    assert left(first, 5) == 0
+
+    {second, timers} = Caster.resume_charges(Caster.new(), first.charges, tiers, 10_199)
+    assert [{:schedule_recharge, 1, @blade, second_ref}] = timers
+    refute first_ref == second_ref
+    assert left(second, 5) == 0
+
+    {ready, actions} = Caster.recharge(second, @blade, 10_200, tiers)
+    assert charge_packet(actions) == {@blade, 2}
+    assert left(ready, 5) == 2
+    assert {^ready, []} = Caster.recharge(ready, @blade, 12_000, tiers)
+  end
+
   test "the rune-set grant uses the held rank's pool and publishes its new count" do
     {caster, actions} = cast(Caster.new(), 9, 0)
 

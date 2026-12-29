@@ -137,6 +137,17 @@ defmodule BezgelorProtocol.ClientOracle.MountPacketsTest do
     })
   end
 
+  test "the rider who leaves the mount in a fall: its commands end with the speed downwards" do
+    check(:server_entity_command, ServerEntityCommand, %ServerEntityCommand{
+      guid: @player,
+      time: 123_456,
+      server_controlled: true,
+      commands:
+        BezgelorProtocol.TaxiFlight.off_vehicle_commands({2214.0, -850.0, -6976.0}, {1.2, 0.0, 0.0}) ++
+          [%{type: :set_velocity_keys, keys: [{123_456, {0.0, -27.5, 0.0}}], blend: false}]
+    })
+  end
+
   test "CombatLogMount" do
     for dismounted <- [false, true] do
       check(:server_combat_log, ServerCombatLog, %ServerCombatLog{

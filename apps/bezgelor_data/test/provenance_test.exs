@@ -17,6 +17,8 @@ defmodule BezgelorData.ProvenanceTest do
     assert counts["guess"] > 0 and counts["derived"] > 0 and counts["reference"] > 0
   end
 
+  # The page is regenerated once for each batch of merged pull requests: see BezgelorData.PageChecks.
+  @tag skip: BezgelorData.PageChecks.skip_reason()
   test "the committed delta document states the same totals" do
     doc = Path.expand("../../../docs/community/wildstar-delta.md", __DIR__)
     counts = Provenance.counts()

@@ -43,7 +43,15 @@ defmodule BezgelorWorld.Quest.ToxinFeedersTest do
       guid: 1
     }
 
+    # What the kill leaves for a collecting step is a draw and can be nothing: asked for a fixed number of times.
+    bags = Enum.find_value(1..200, [], fn _ -> with [] <- PlayerQuests.kill_drops(player, creature_id, nil), do: nil end)
     {player, _out} = PlayerQuests.creature_killed(player, creature_id)
+
+    player =
+      Enum.reduce(bags, player, fn {item, pieces}, player ->
+        player |> PlayerQuests.virtual_looted(item, pieces, :kill) |> elem(0)
+      end)
+
     %{objectives: [progress]} = Enum.find(QuestLog.active(player.quests), &(&1.id == quest_id))
     progress
   end

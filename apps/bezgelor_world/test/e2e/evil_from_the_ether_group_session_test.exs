@@ -80,6 +80,27 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     for c <- GroupRun.alive(zone, id), do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
   end
 
+  # Katja hangs over the bridge, where she was placed, tied by a beam (Spell4 81640) to the large portal behind her.
+  defp assert_katja_floats([leader | others], zone) do
+    wait_count(zone, 71_832, 1)
+    [katja] = GroupRun.alive(zone, 71_832)
+    [portal] = GroupRun.alive(zone, 71_134)
+    {_x, y, _z} = katja.entity.position
+    assert_in_delta y, -830.04, 0.01
+    {leader, _} = leader |> TestClient.clear() |> TestClient.collect(2_500)
+
+    beams =
+      for {:server_spell_start, data} <- leader.inbox,
+          size = bit_size(data),
+          <<bits::little-size(size)>> = data,
+          field = fn at, width -> bits |> Bitwise.bsr(at) |> Bitwise.band(Bitwise.bsl(1, width) - 1) end,
+          field.(32, 18) == 81_640 and field.(86, 32) == katja.entity.guid,
+          do: field.(134, 32)
+
+    assert portal.entity.guid in beams, "Katja's beam to her portal is sent: #{inspect(beams)}"
+    [leader | others]
+  end
+
   # The real step: the leader walks up to each standing unit of `id` and uses it once (ClientActivateUnitCast), and the
   # event's `objective` counts it before the next (a use is a cast, the generators' takes 8 s). A use that does not count
   # fails with what the server answered. The repaired door control and the generators open a small game on the client
@@ -212,6 +233,9 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
         do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
   end
 
+  # A change of world gives the player's unit its other id.
+  defp same_player(guid), do: guid |> BezgelorCore.EntityId.character_id() |> BezgelorCore.EntityId.player()
+
   defp play(zone, clients, killer, second) do
     pacify(zone, killer)
 
@@ -233,6 +257,8 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
         {c, _} = TestClient.expect(c, :server_instance_settings)
         GroupRun.loaded(c)
       end
+
+    killer = same_player(killer)
 
     until(
       fn -> GroupRun.public_event(zone, @event).members == 5 end,
@@ -296,6 +322,8 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
         GroupRun.loaded(c)
       end
 
+    killer = same_player(killer)
+
     until(
       fn -> GroupRun.public_event(zone, @event).members == 5 end,
       "the five in the event on the upper deck"
@@ -327,6 +355,7 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     # The bridge: three portals with four organisms each; the bar counts the portals destroyed.
     wait_count(zone, 71_221, 3)
     wait_count(zone, 71_133, 12)
+    clients = assert_katja_floats(clients, zone)
     kill(zone, killer, 71_133)
     status(zone, 4923, :succeeded)
     assert count(zone, 71_221) == 0
@@ -334,6 +363,7 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     clients = click(clients, zone, 71_228, 4924)
     status(zone, 4924, :succeeded)
     wait_count(zone, 71_037, 1)
+    until(fn -> count(zone, 71_832) == 0 end, "one Katja: the floating one is gone when she comes down to fight")
     [katja] = GroupRun.alive(zone, 71_037)
     Instance.damage_creature(zone, katja.entity.guid, killer, 100_000_000)
     status(zone, 4925, :succeeded)

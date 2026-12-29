@@ -1275,6 +1275,27 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 10 - Lumber Mill, Scientific Studies & Finding Belle', 2018-11-23, https://www.youtube.com/watch?v=sVtq91ypp1s&t=1655. Timer at the start: 5:00; 5:00 on two frames at 0/25 under an NPC window (flag 0x04, starts at its place), 4:58 at 1656. Earlier recordings read 180 s (Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=W-LYIYlWV-w&t=13); 180 s (cecilandblues, 2014-05-02, https://www.youtube.com/watch?v=94PJJTeUDa0&t=1199); the most recent one is used."
   },
   {
+   "id": 631,
+   "name": "Rider on the Storm",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: Watch WildStar, 'WildStar Housing - Whirlwind 1x1 Plot (Riders on the Storm)', 2014-06-16, https://www.youtube.com/watch?v=qLDiqZi7sx8&t=69. Timer at the start: 0:59; housing challenge; the tracker is first readable at 1:09.5 with 00:59 and 1/18 (the first crystal touched started it), 00:58 at 1:10; 2014 client, read as 1:00."
+  },
+  {
+   "id": 632,
+   "name": "Cracking the Code",
+   "duration_ms": 100000,
+   "provenance": "reference",
+   "basis": "Retail recording: NERF HOUSING!, 'How To: \"Cracking the Code\" Challenge [Wildstar Housing - Eldan Excavation]', 2014-07-12, https://www.youtube.com/watch?v=SIztgg0o1S8&t=17. Timer when first seen: 1:40; housing challenge; the interface is hidden until 0:17.0, where the tracker reads 01:40 (0/20) with the Decryption Machine's window open, 01:39 at 0:17.5; the start is not seen. Read as 1:40, the shortest limit it shows (1:45 would have started 4 s before the interface returns)."
+  },
+  {
+   "id": 636,
+   "name": "That's the Spirit!",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: NERF HOUSING!, 'Challenge Guide: That's the Spirit! [Wildstar Housing - Bone Pit FABkit]', 2014-08-12, https://www.youtube.com/watch?v=NpK5tG5wovs&t=6. Timer at the start: 2:59; housing challenge; the tracker fades in at 0:06.5 with 02:59 (0/20) after the Spirit Zapper's use, 02:59 at 0:07.0, 02:58 at 0:07.5; 2014 client, read as 3:00."
+  },
+  {
    "id": 647,
    "name": "Tanglevine Trouble",
    "duration_ms": 420000,
@@ -1336,6 +1357,13 @@
    "duration_ms": 112000,
    "provenance": "reference",
    "basis": "Retail recording: ZaFrostPet, 2014-06-27, https://www.youtube.com/watch?v=YISTZ4z37l4&t=35. Timer at the start: 1:51; started from the Codex (2014 client; the row read 'Race to the Unknown Failed!' before this retry); the tracker appears at 35.375 (none at 35.25, 8 fps) with 01:51, holds it to 36.0, 01:50 at 36.125: limit minus one second, so 112 s. Not a multiple of 5 s, but the client's medal tiers for this race are 45 and 56 s, and 112 s is twice 56."
+  },
+  {
+   "id": 681,
+   "name": "Eggbeater",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 'Egg-Beater Challenge from Large Spiderland FABkit', https://www.youtube.com/watch?v=6OsHS19R4Ac&t=17. Timer at the start: 4:59; housing challenge; the tracker slides in at 0:17.5 with 04:59 (1/15) as the first Spider Egg dies, 04:58 at 0:18; the first frame shows the limit minus one second, read as 5:00. The same in NERF HOUSING!, '[Challenge Guide] Eggbeater', https://www.youtube.com/watch?v=d10VPLElvtA&t=8 (04:59, 0/15, started from the challenge log)."
   },
   {
    "id": 682,
@@ -1436,11 +1464,25 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 18', 2018-11-02, https://www.youtube.com/watch?v=XzSjGebK0Xc&t=2284. Timer at the start: 5:00; 5:00 on the first frame at 69% (a kill started it and counted), 4:58 at 2285. The same time in: Kirsti, 'Let's Play WildStar [Part 110] - Home on the Range', 2015-05-11, https://www.youtube.com/watch?v=zj7Ykms7Klo&t=59; Wildstar Academy, 2014-08-24, https://www.youtube.com/watch?v=khGbrtQ5zvE&t=12."
   },
   {
+   "id": 739,
+   "name": "Dump Diving",
+   "duration_ms": 250000,
+   "provenance": "reference",
+   "basis": "Retail recording: Socially Awkward, 'Wildstar FABkit: Garbage Dump (Müllhalde)', 2014-06-23, https://www.youtube.com/watch?v=EHPiBMeXbWU&t=31. Timer at the start: 4:09; housing challenge; the tracker appears at 0:31.25 with 04:09 (0/50) after the first dive; 2014 client, read as 4:10. ZaFrostPet, 'WildStar Dump Diving Challenge from Garbage Dump FABkit', 2014-06-30, https://www.youtube.com/watch?v=9dVmcYGi5aw starts mid-run (04:07 at 0:00)."
+  },
+  {
    "id": 740,
    "name": "Shiny Vind Chase",
    "duration_ms": 75000,
    "provenance": "reference",
    "basis": "Retail recording: Wildstar Academy, 2014-08-21, https://www.youtube.com/watch?v=ucq1H4qGNCg&t=9. Timer at the start: 1:14; HUD at 0:09.0 with 01:14 (0/15), ticks to 01:13 at ~0:09.75; housing challenge."
+  },
+  {
+   "id": 742,
+   "name": "Heart and Souls",
+   "duration_ms": 300000,
+   "provenance": "reference",
+   "basis": "Retail recording: MoebiusGaming, https://www.youtube.com/watch?v=2zxm1r4E-Tw&t=33. Timer at the start: 4:59; housing challenge; the tracker reads 04:59 (0/8) at 0:33, after the cast on the crypt (\"Call to the Spirits!\") at 0:31-0:32; the first frame shows the limit minus one second, read as 5:00. Watch WildStar, https://www.youtube.com/watch?v=lTtF3aFp36I&t=58 shows 04:58 at 0:58.5."
   },
   {
    "id": 743,
@@ -1455,6 +1497,13 @@
    "duration_ms": 90000,
    "provenance": "reference",
    "basis": "Retail recording: Wildstar Academy, 2014-08-22, https://www.youtube.com/watch?v=LsEXp047m4Q&t=8. Timer at the start: 1:29; HUD fades in at 0:08.5 with 01:29 (1/15), ticks to 01:28 at ~0:09.25; housing challenge."
+  },
+  {
+   "id": 747,
+   "name": "Ice Anomalies",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: ZaFrostPet, 'WildStar Ice Anomalies Challenge from Ice Pond FABkit', 2014-06-30, https://www.youtube.com/watch?v=5H5yGgSwv_Y&t=4. Timer at the start: 0:59; housing challenge; the tracker fades in at 0:04.25 and reads 00:59 (0/10) at 0:04.5, 00:58 at 0:05.25; 2014 client, read as 1:00."
   },
   {
    "id": 753,
@@ -1527,6 +1576,13 @@
    "basis": "Retail recording: Kirsti, 'Let's Play WildStar [Part 135] - Exploration and Odd Jobs', 2015-07-20, https://www.youtube.com/watch?v=FGJY0syoWbM&t=950. Timer at the start: 2:58; the bar fades in at 950.5 (none at 950.0) with 2:58 at 1/6 (the first crate started it and counted), 2:58 at 951.0, 2:57 at 951.5: the first value two seconds under the limit, as this client draws the bar (Vile Evisceration in part 133 shows 2:58 for 3:00), so 180 s."
   },
   {
+   "id": 971,
+   "name": "Tower Defender",
+   "duration_ms": 255000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=_PpvJmkbHUY&t=6. Timer at the start: 4:14 on the first frame that shows it (0/5), 4:13 half a second later; a second recording, https://www.youtube.com/watch?v=MB_pkF-I9nw&t=4, begins at 4:14 too as the use of the book ends. The run completes at 0:00."
+  },
+  {
    "id": 973,
    "name": "Red Light Green Light",
    "duration_ms": 130000,
@@ -1546,6 +1602,27 @@
    "duration_ms": 180000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=1979."
+  },
+  {
+   "id": 985,
+   "name": "Blasted Landscape Onslaught!",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=u2x1Li9m-UQ. The tracker appears with 4:00 and 0/6 as the Exile Beacon is used (housing FABkit, Blasted Landscape); the client's public event of the same onslaught (PublicEvent 596) also has 240000 ms."
+  },
+  {
+   "id": 987,
+   "name": "Blasted Landscape Onslaught!",
+   "duration_ms": 240000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=IkxpF_gFRaQ&t=19. The tracker appears with 4:00 and 0/6 as the Dominion Beacon is used (housing FABkit, Blasted Landscape); the client's public event of the same onslaught (PublicEvent 598) also has 240000 ms."
+  },
+  {
+   "id": 988,
+   "name": "Stomping Grounds",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=wg1PnfMdeTQ&t=10. Timer at the start: 2:59; housing challenge (Magma Flow); the tracker appears with 02:59 and 1/25 as the player steps on the first fire at about 0:10, and reads 02:57 (2/25) at 0:14; the first frame shows the limit minus one second, read as 3:00."
   },
   {
    "id": 989,
@@ -1702,6 +1779,13 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 07 - Treachery at Owanee Basin', 2018-10-20, https://www.youtube.com/watch?v=F2szcBQY6b4&t=1531. Timer at the start: 4:00; 4:00 on two frames, 1/3 (tiers 3/5/7)."
   },
   {
+   "id": 1073,
+   "name": "Medic!",
+   "duration_ms": 115000,
+   "provenance": "reference",
+   "basis": "Player description: the archived Jabbithole page of the challenge gives 1:40, and 1:55 from Drop 3 (2014). The 2014 recordings show 1:40: ZaFrostPet, 'WildStar Medic! Challenge from Medical Station FABkit', 2014-07-07, https://www.youtube.com/watch?v=uLJJd3rLL8w&t=5 (01:39 at 0:05.25 with 1/20, the tracker's first frame, after the first treatment); MoebiusGaming, 'WildStar Medical Station FAB Kit Challenge | Housing Zone', 2014-06-16, https://www.youtube.com/watch?v=riCsIT0bX3I; NERF HOUSING!, 'How To: \"Medic!\" Challenge [Wildstar Housing - Medical Bay]', 2014-07-12, https://www.youtube.com/watch?v=dN_mDmGuYi8. The client this server serves is later than Drop 3, so the later time is used."
+  },
+  {
    "id": 1076,
    "name": "Brain Drain",
    "duration_ms": 220000,
@@ -1807,11 +1891,39 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 36', 2018-11-23, https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4190. Timer at the start: 2:00; 2:00 on two frames, tiers 1:00/1:30/2:00 left (limit - 60 s, limit - 30 s, limit), 1:58 at 4191.5; no HUD at 4190."
   },
   {
+   "id": 1119,
+   "name": "Making It Snow (Protostar Style)",
+   "duration_ms": 165000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=TelxURzP04k&t=18. Timer at the start: 2:45 on the first frame that shows it (0/3), 2:44 a second later."
+  },
+  {
    "id": 1130,
    "name": "Moving Mountains",
    "duration_ms": 360000,
    "provenance": "reference",
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 41', 2018-11-27, https://www.youtube.com/watch?v=P-fFi40lxeY&t=3261. Timer at the start: 6:00; 6:00 on two frames at 53% (kills started it and counted), 5:58 at 3262.5; no HUD at 3261."
+  },
+  {
+   "id": 1132,
+   "name": "Super Brawl!",
+   "duration_ms": 900000,
+   "provenance": "derived",
+   "basis": "The clock of the event the plug (the Boxing Gym) had before the challenge, which this challenge replaces: PublicEvent 645 has 15:00 in the client, and two recordings on the test server run from 15:00, https://www.youtube.com/watch?v=BfLi7E_T30g and https://www.youtube.com/watch?v=fUmGvAravgM. No recording of the challenge itself is known."
+  },
+  {
+   "id": 1135,
+   "name": "Ice-Shaper's Prize",
+   "duration_ms": 180000,
+   "provenance": "guess",
+   "basis": "No source shows its time. Ours: 15 snow formations, two every 4 s all over the lair, each there for 7.5 s."
+  },
+  {
+   "id": 1136,
+   "name": "Squirg Run",
+   "duration_ms": 180000,
+   "provenance": "guess",
+   "basis": "No source shows its time. Ours: 20 zombies, the last of them through a gate about 1:10 after the start at the earliest, and an element of 30 s for each trip to a station."
   }
  ]
 }

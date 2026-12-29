@@ -37,6 +37,20 @@ defmodule BezgelorWorld.Quest.NoRefundsTest do
         do: assert(Abilities.designed_cast_objective(cannon) == step)
   end
 
+  test "the target the steps speak of stands on their marker" do
+    # Creature2 31716 "Veggie Cannon Marker" was never captured, so nothing stood there to shoot at (GitHub #2807).
+    {:ok, at} = BezgelorData.Store.get(:world_locations, 24_474)
+
+    assert [target] =
+             Enum.filter(BezgelorWorld.DesignedSpawns.for_world(22), &(&1.creature_id == 31_716))
+
+    assert target.quest_id == @quest
+    [x, y, z] = target.position
+
+    assert :math.sqrt((x - at.position0) ** 2 + (z - at.position2) ** 2) <= 1.0
+    assert abs(y - at.position1) <= 2.0
+  end
+
   test "the script is bound to the four prototypes" do
     for cannon <- @cannons,
         do: assert({NoRefunds, nil} in BezgelorWorld.Script.Registry.lookup(:spell, cannon))

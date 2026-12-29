@@ -98,10 +98,14 @@ defmodule BezgelorWorld.Script.Encounter do
   the instance JSON): `use BezgelorWorld.Script.Encounter` makes every hook of
   the generic runner the module's own (overridable; call `super` for the
   runner's part and `chain/3` to add to it).
+
+  A boss of the open world that is no world boss has no instance JSON: its module names its creature
+  (`use BezgelorWorld.Script.Encounter, creature: 52_295`) and gives its spec in `encounter/0`
+  (`EncounterSpec.parse_encounter/1` of Elixir data), which the registry passes as the args.
   """
-  defmacro __using__(_opts) do
+  defmacro __using__(opts) do
     quote do
-      use BezgelorWorld.Script
+      use BezgelorWorld.Script, unquote(opts)
 
       alias BezgelorWorld.Script.Encounter
 
@@ -167,8 +171,11 @@ defmodule BezgelorWorld.Script.Encounter do
     |> then(&if(Map.get(spec, :helpers_inherit), do: Map.put(&1, :helpers_inherit, true), else: &1))
     |> then(&if(Map.get(spec, :interrupt_armor_recharge) == false, do: Map.put(&1, :armor_recharge, false), else: &1))
     |> then(&if(Map.get(spec, :cc_immune), do: Map.put(&1, :cc_immune, true), else: &1))
+    # (`combat_prerequisites`: its spells' InCombat prerequisites see that it fights, Spell.Unit)
+    |> then(&if(Map.get(spec, :combat_prerequisites), do: Map.put(&1, :combat_prerequisites, true), else: &1))
     |> then(&if((range = EncounterSpec.cast_range(spec)) > 0, do: Map.put(&1, :cast_range, range), else: &1))
     |> then(&if(range = EncounterSpec.engage_range(spec), do: Map.put(&1, :engage_range, range), else: &1))
+    |> then(&if(range = EncounterSpec.standoff_range(spec), do: Map.put(&1, :standoff_range, range), else: &1))
   end
 
   # Its passives: spells it casts on itself (an immunity it is meant to carry).
@@ -292,6 +299,32 @@ defmodule BezgelorWorld.Script.Encounter do
       else: :ok
   end
 
+  # An ability's `after_cast` actions: its cast is done (nothing if the fight ended or the phase moved on).
+  def on_timer({:after_cast, index}, _data, ctx) do
+    state = state(ctx)
+    ability = Enum.at(args(ctx).abilities, index)
+
+    case ability do
+      %{after_cast: %{actions: actions}} when state.phase != nil ->
+        if active_in?(ability, state.phase),
+          do: resolve_actions(actions, :random_player, ctx),
+          else: :ok
+
+      _ ->
+        :ok
+    end
+  end
+
+  # A step of an ability's `turn`: the boss turns where it stands (a quick turn, so each step reads as one).
+  def on_timer({:turn, index, _n}, _data, ctx) do
+    with %{phase: phase} when phase != nil <- state(ctx),
+         %{turn: %{step_radians: radians, every_ms: every}} <- Enum.at(args(ctx).abilities, index) do
+      [{:turn, :self, radians, min(every, 200)}]
+    else
+      _ -> :ok
+    end
+  end
+
   def on_timer(:enrage, _data, ctx) do
     if state(ctx).phase do
       Logger.info("[Script] #{args(ctx).name} enrages", zone_id: ctx.world_id)
@@ -412,6 +445,16 @@ defmodule BezgelorWorld.Script.Encounter do
 
   defp burst_timers(_ability), do: []
 
+  # An ability's `turn`: a timer for each step of the turn (`on_timer({:turn, ...})`).
+  defp turn_timers(%{turn: %{after_ms: after_ms, steps: steps, every_ms: every}, index: index}),
+    do: for(n <- 0..(steps - 1), do: {:timer, {:turn, index, n}, after_ms + n * every})
+
+  defp turn_timers(_ability), do: []
+
+  # An ability's `stand_ms`: the boss stands that long for the cast (the cast's `stand_ms:`).
+  defp stand_opts(ms) when is_integer(ms) and ms > 0, do: [stand_ms: ms]
+  defp stand_opts(_), do: []
+
   # A hazard's faction: a Faction2 id, or "owner" (its boss's): a hazard on the boss's side spares the
   # boss and its adds. The invisible casters' faction 691 is not friendly to the boss, so Seek-N-Slaughter's
   # Homing Missile hit him as well as the players (Protogames Academy playtest, 2026-12-09).
@@ -438,9 +481,17 @@ defmodule BezgelorWorld.Script.Encounter do
         if(is_number(r = Map.get(ability, :around_m)), do: [around: r / 1], else: []) ++
         if(Map.get(ability, :draw_telegraphs, true), do: [], else: [draw_telegraphs: false])
 
+    # (one that holds its facing through the cast, `hold_facing`; a field that repeats at its telegraphs, `field`; one he
+    # stands still for, `stand_ms`)
+    opts =
+      opts ++
+        if(Map.get(ability, :hold_facing, false), do: [hold_facing: true], else: []) ++
+        if(Map.get(ability, :field, false), do: [field: true], else: []) ++
+        stand_opts(Map.get(ability, :stand_ms))
+
     cast = if opts == [], do: {:cast, :self, spell, at}, else: {:cast, :self, spell, at, opts}
 
-    [cast] ++ extra(ability, target, ctx)
+    [cast] ++ turn_timers(ability) ++ extra(ability, target, ctx) ++ after_cast_timer(ability)
   end
 
   defp cast_actions(%{hazard: hazard} = ability, ctx) do
@@ -486,6 +537,12 @@ defmodule BezgelorWorld.Script.Encounter do
     # Nobody to aim at: nothing explodes.
     if hazards == [], do: [], else: hazards ++ extra(ability, List.first(targets), ctx)
   end
+
+  # (opt-in `after_cast`: the actions that come when the cast is done)
+  defp after_cast_timer(%{after_cast: %{after_ms: ms}, index: index}) when is_integer(ms),
+    do: [{:timer, {:after_cast, index}, ms}]
+
+  defp after_cast_timer(_ability), do: []
 
   # A hazard's own damage scale (opt-in: `hazard.damage_scale`), so a boss's attack from a unit on the player is
   # tuned like the boss's own.
@@ -703,17 +760,34 @@ defmodule BezgelorWorld.Script.Encounter do
     end
   end
 
+  # The most wounded live creature of its own faction within `range`, itself included (by health
+  # share); itself when no one is hurt.
+  def resolve_target(:wounded_ally, ctx, range) do
+    case owner(ctx) do
+      %{position: position, faction: faction} = me ->
+        ctx
+        |> Context.creatures_in_range(position, range)
+        |> Enum.filter(&(&1.alive? and &1.faction == faction and &1.health_pct < 100))
+        |> Enum.min_by(& &1.health_pct, fn -> me end)
+        |> then(&if(&1.guid == me.guid, do: :self, else: &1.guid))
+
+      _ ->
+        :self
+    end
+  end
+
   def resolve_target(kind, ctx, range) when kind in [:random_player, :random_other, :nearest, :farthest] do
     case owner(ctx) do
-      %{position: position} = me ->
+      %{position: position} ->
         players = Context.players_in_range(ctx, position, range)
+        tank = Context.tank(ctx)
 
         pick =
           case {kind, players} do
             {_, []} -> nil
             {:random_player, ps} -> Enum.random(ps)
-            # Anyone but its current target (the tank), when there is someone else.
-            {:random_other, ps} -> Enum.random(Enum.reject(ps, &(&1.guid == me.target)) |> then(&if(&1 == [], do: ps, else: &1)))
+            # Anyone but the tank, when there is someone else.
+            {:random_other, ps} -> Enum.random(Enum.reject(ps, &(&1.guid == tank)) |> then(&if(&1 == [], do: ps, else: &1)))
             {:nearest, ps} -> Enum.min_by(ps, &Context.distance(&1.position, position))
             {:farthest, ps} -> Enum.max_by(ps, &Context.distance(&1.position, position))
           end

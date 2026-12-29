@@ -46,6 +46,7 @@ defmodule BezgelorWorld.Quest.DbStore do
           reset: nil
         }
         |> put_used(progress["used_units"])
+        |> put_drawn(progress["drawn"])
         |> put_checklist(entries)
       end
 
@@ -119,6 +120,10 @@ defmodule BezgelorWorld.Quest.DbStore do
 
   defp put_used(quest, _), do: quest
 
+  # The QuestObjective row a work order names (`Tradeskills.WorkOrders`).
+  defp put_drawn(quest, row) when is_integer(row), do: Map.put(quest, :drawn, row)
+  defp put_drawn(quest, _), do: quest
+
   # The checklist bits of the units that advanced an objective (`QuestLog.wire_progress/3`).
   defp put_checklist(quest, entries) do
     case for(%{"index" => i, "checklist" => mask} <- entries, is_integer(mask), into: %{}, do: {i, mask}) do
@@ -142,9 +147,19 @@ defmodule BezgelorWorld.Quest.DbStore do
       {:ok, state} ->
         used = quest |> Map.get(:used_units, []) |> Enum.map(&encode_used/1)
         checklist = Map.get(quest, :checklist, %{})
+        drawn = Map.get(quest, :drawn)
 
         write(character_id, :quests, "save quest #{quest.id}", {:quest, quest.id}, fn ->
-          Quests.save_quest_state(character_id, quest.id, state, quest.objectives, quest.flags, used, checklist)
+          Quests.save_quest_state(
+            character_id,
+            quest.id,
+            state,
+            quest.objectives,
+            quest.flags,
+            used,
+            checklist,
+            drawn
+          )
         end)
 
       :error ->
@@ -208,7 +223,11 @@ defmodule BezgelorWorld.Quest.DbStore do
   # writes the balance and a transaction row and builds ServerAccountCurrencyGrant.
   @impl true
   def add_account_currency(account_id, currency_id, amount, details) do
-    BezgelorWorld.Account.Currencies.grant(account_id, currency_id, amount, "quest", details: details)
+    {reason, details} = Map.pop(details, :reason, "quest")
+
+    BezgelorWorld.Account.Currencies.grant(account_id, currency_id, amount, reason,
+      details: details
+    )
   rescue
     error -> {:error, Exception.message(error)}
   end

@@ -30,4 +30,13 @@ defmodule BezgelorWorld.Combat.InterruptEndsTelegraphTest do
     assert stopped(pending) == [server_spell_finish: 9]
     assert %{spell4_id: 30_334} = CombatHooks.creature_interrupted(1, pending, fn _, _ -> :ok end)
   end
+
+  # Between two ticks of Kondovich's whirlwind no cast is under way; his own Moment of Opportunity (88376)
+  # force-removes the whirlwind (87230) and the slide (87232), so an interrupt then still earns it.
+  test "an interrupt with no cast under way earns a Moment of Opportunity that takes off an aura it holds" do
+    assert %{spell4_id: 88_376, target_id: 7} = CombatHooks.aura_interrupted(7, 88_376, [87_230])
+    assert %{spell4_id: 88_376} = CombatHooks.aura_interrupted(7, 88_376, [87_232])
+    assert CombatHooks.aura_interrupted(7, 88_376, [87_229]) == nil
+    assert CombatHooks.aura_interrupted(7, nil, [87_230]) == nil
+  end
 end

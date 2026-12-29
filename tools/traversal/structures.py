@@ -5,6 +5,10 @@ import struct
 
 from exolab import _placements
 
+# No dressing: the structure's own sectors only. No catalog of the maps of Alizar and Olyssia lists this id (0 is a
+# listed one), and structures without a catalog are placed with it too.
+UNDRESSED = 0xFFFFFFFF
+
 
 def _path(data, base, field, suffix):
     # Lengths include the UTF-16 terminator. Offsets are bytes from the
@@ -21,7 +25,7 @@ def _path(data, base, field, suffix):
 
 
 def _layout(data, dressing):
-    """Read the IDEF path and the requested dressing's file by id, not ordinal."""
+    """Read the IDEF path and the requested dressing's file (None when undressed) by id, not ordinal."""
     header, stride = 0x50, 0x28
     if len(data) < header or data[:8] != b"NGND\x06\0\0\0":
         raise ValueError("expected DNGN version 6")
@@ -39,7 +43,7 @@ def _layout(data, dressing):
             if selected is not None:
                 raise ValueError("duplicate dressing id")
             selected = _path(data, base, rec + 0x18, ".dgn")
-    if selected is None:
+    if selected is None and dressing != UNDRESSED:
         raise ValueError(f"unlisted dressing {dressing}")
     return root, selected
 
@@ -104,8 +108,8 @@ class Structures:
         path = path.lower().replace("\\", "/")
         if path.endswith(".dgn"):
             root, layout = _layout(self.read(self._require(path)), dressing)
-            props = _props(self.read(self._require(layout)), dressing)
-        elif path.endswith(".i3") and dressing in (0, 0xFFFFFFFF):
+            props = _props(self.read(self._require(layout)), dressing) if layout else ()
+        elif path.endswith(".i3") and dressing in (0, UNDRESSED):
             # Direct structures have no dressing catalog.
             root, props = path, ()
         else:

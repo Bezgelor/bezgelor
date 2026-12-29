@@ -265,7 +265,7 @@ ssh root@<server> bezgelor-release --instance production eval 'BezgelorDb.Releas
 The release carries `apps/bezgelor_data/priv/data` as it is in the checkout it was built from. Tables
 extracted from a client ([tools/extract/README.md](../../tools/extract/README.md)) are not in the public
 repository; when the build checkout lacks them, copy your extracted tables to the server, and the terrain
-heights if you have them:
+heights and floors of buildings if you have them:
 
 ```bash
 rsync -a --chown=bezgelor:bezgelor <your data dir>/ root@<server>:/var/lib/bezgelor/production/data/
@@ -309,6 +309,35 @@ built with them stay on the server; they are never published or offered for down
   Older aura data leaves shared cooldown timers off, and older spell data restores only one
   charge per interval.
 
+  For creatures to fight with the weapons they hold, `ModelEvents.json` needs its `itemweapons` table. Write the file
+  again with `python3 -I tools/extract/extract_all.py --client-dir <install>/Patch --out <output dir>` (it writes the
+  other tables too) and copy it to the instance in the same way.
+
+  For undyed armor to show its default colors, `items.json`, `ItemColorSet.json` and `ItemDisplayDye.json` need the
+  color sets of the items. With older tables the server starts, armor stays without these colors, 25 pieces that name
+  a model of another slot show it, and the only sign is a warning in the log that `ItemColorSet.json` could not be
+  loaded. Write the three files again:
+
+  ```bash
+  python3 -I tools/tbl_extractor/extract_game_data.py "<unpacked>/DB" "<output dir>" \
+      --only Item2.tbl ItemColorSet.tbl ItemDisplayDye
+  ```
+
+  Copy them to the instance in the same way, then `touch` and check them on the server before the restart. The server
+  keeps its parsed copy of a file unless the file is newer, so a copy that kept its old file time would leave the old
+  tables in use, and the checks would still pass. The four `jq` commands print 319, 5, 341 and 26:
+
+  ```bash
+  cd /var/lib/bezgelor/<i>/data
+  touch items.json ItemColorSet.json ItemDisplayDye.json
+  jq '.items[] | select(.id == 447 or .ID == 447) | .color_set_id' items.json
+  jq '.items[] | select(.id == 47492 or .ID == 47492) | .display_type_id' items.json
+  jq '.itemcolorset | length' ItemColorSet.json
+  jq '[.itemdisplaydye[] | select(.itemColorSetId > 0)] | length' ItemDisplayDye.json
+  ```
+
+  The first start after that compiles `items.json` again into `data/.cache`, which has to be writable for the service.
+
 * **Status:** `deploy/deploy.sh --host <server> --instance <i> status` lists the releases (current and previous
   marked, with tag and commit), the service state and the health report; `bezgelor-instance list` shows every
   instance.
@@ -316,6 +345,21 @@ built with them stay on the server; they are never published or offered for down
 * **Grafana in the admin area:** `GRAFANA_UPSTREAM` and `GRAFANA_PATH` in the env file, then
   `bezgelor-instance add` again for the Caddy route; Grafana's own settings and firewall rule are in
   [observability.md](../observability.md#grafana-in-the-admin-area).
+* **A new version of the Caddy site:** a deploy does not change `/etc/caddy/sites/<i>.caddy`. When
+  `deploy/caddy-site.tmpl` has changed, copy the new template to `/usr/local/share/bezgelor/caddy-site.tmpl` on the
+  server, then run `bezgelor-instance add <i> --host <site>` again with the options the instance was created with
+  (`--www`, `--auth`): it keeps the settings file, writes the site again, checks it and reloads Caddy; the game server
+  is not restarted. Changes made by hand in the site file are lost, so compare first. Or copy only the changed block
+  into the site file (put the host name and `PORT` in place of `@HOST@` and `@PORTAL_PORT@`), then
+  `runuser -u caddy -- caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile` and `systemctl reload caddy`.
+  A site file from before `http://<site>` had a block of its own redirects the game client's crash reports, and they
+  are lost. Before such a site file gets that block, deploy the release whose privacy page has the section "Crash
+  reports" (`https://<site>/privacy#crash-reports`) and which deletes the reports after 90 days. The block starts
+  the collection, so it comes last:
+  1. deploy the release, and check that the page shows the section;
+  2. then change the site file as above, check it and reload Caddy;
+  3. check with `curl -s -o /dev/null -w '%{http_code}\n' -X POST http://<site>/errors.php` (200, and nothing is
+     kept, because the request has no report), and the same with another path (308).
 * **Stop and restart** only with `systemctl stop|restart bezgelor@<i>`, never `kill -9`: a clean stop logs players
   out and saves the queued player progress first, and can take up to the unit's `TimeoutStopSec` (three
   minutes) on a slow disk. What a crash costs, and the settings:

@@ -22,7 +22,7 @@ where we are guessing.
 
 ## Set up and run the tests
 
-The README's *Quick Start* and *Running the Server* sections explain how to run the servers. For the tests:
+The README's [Run your own server](README.md#run-your-own-server) section explains how to run the servers. For the tests:
 
 * The Elixir and Erlang versions are pinned in `mise.toml`; `mise install` and `eval "$(mise env -s bash)"`
   put them on your path. Then `mix deps.get`.
@@ -34,11 +34,35 @@ The README's *Quick Start* and *Running the Server* sections explain how to run 
   `scripts/test_all.sh`. It prints a table per app and says which optional groups ran.
 * Tests that use the database run whenever PostgreSQL answers; `REQUIRE_DATABASE=1 mix test` turns a missing
   database into an error, which is what CI should use.
-* The client-oracle tests run the real WildStar client's own packet parser on our bytes. They need your own
-  copy of the client and a reverse-engineering workspace, so they are skipped when those are not found
-  (`scripts/test_all.sh --no-oracle` skips them on purpose). A change to a server packet should still be
-  checked with them by someone who has the client.
 * Tests that start a server listen on port `0` and read the port back; do not hard-code a port.
+
+### Tests that need data from outside the repository
+
+The repository holds no client files. The groups below need data you make from your own client, or fetch, and are
+skipped with a notice when it is absent. `<data>` is `$XDG_DATA_HOME/bezgelor` (`~/.local/share/bezgelor`).
+
+| Group | Needs | Made by | Without it |
+|---|---|---|---|
+| Client data: every test module not tagged `:no_client_data` | The tables extracted from your client, in `BEZGELOR_DATA_DIR` (default `<data>/data`) | `python3 -I tools/extract/extract_all.py --client-dir <install>/Patch` ([tools/extract](tools/extract/README.md)) | Only the `:no_client_data` modules run. `REQUIRE_CLIENT_DATA=1` makes it an error. |
+| `:terrain` and `:zone_map` | The terrain heights (`.bzt`) and zone maps (`.bzz`), in `BEZGELOR_TERRAIN_DIR` (default `<data>/terrain`) | The same command with `--terrain` | Skipped |
+| `:ground_truth` | The archived third-party pages turned into facts, `apps/bezgelor_data/priv/data/ground_truth` | `tools/ground_truth`, steps 1 to 5 ([README](tools/ground_truth/README.md)); the pages are fetched from the Internet Archive into `GT_CACHE` | Skipped |
+| `:client_oracle` | Your client's `WildStar64.exe` (`WILDSTAR_CLIENT_EXE`, default `<data>/client/Client64/WildStar64.exe`) and an oracle workspace (`WILDSTAR_ORACLE_DIR`, default `<data>/re/ghidra`: `venv/bin/python` with unicorn, and `message_table.csv`) | Not part of this repository | Skipped. `scripts/test_all.sh --no-oracle` skips them on purpose. |
+| Python tool tests that read client tables, such as `tools/loot` | The unpacked tables (`DB/*.tbl`), in `WILDSTAR_DATA` (default `<data>/client-data`) | `extract_all.py --client-dir <install>/Patch --keep-unpacked` | Skipped |
+| The placement check, `tools/placement_check` | Your client's `ClientData.index` and `ClientData.archive`, named by `WILDSTAR_CLIENT_INDEX` | Your installation's `Patch` folder; nothing is extracted | Its control-point test is skipped and the check does not run |
+
+The client-oracle tests run the real client's own packet parser on our bytes. A change to a server packet should
+still be checked with them by someone who has the client.
+
+The placement check compares every unit we place with the client's floors, walls and props. Run it after a change
+that adds or moves units:
+
+```bash
+export WILDSTAR_CLIENT_INDEX="${XDG_DATA_HOME:-$HOME/.local/share}/bezgelor/client/Patch/ClientData.index"
+python3 -I tools/placement_check/placement_check.py --changed-since origin/main --out .tmp/placement
+```
+
+It needs NumPy, so run it from an environment that has it (`tools/traversal/requirements.txt`). It cannot run in
+the checks on GitHub, which have no client files.
 
 ## Pull requests
 
@@ -70,8 +94,12 @@ description where it comes from:
   client's or retail's goes in [docs/design/designed-values.md](docs/design/designed-values.md), with its basis
   and status.
 * **Generated documents.** The pages under [docs/community](docs/community/README.md) are partly generated.
-  Change the generator in `tools/` and regenerate (for example `python3 -I tools/provenance/report.py`); each
-  generator has a `--check` mode that fails when its output is stale; run it before you commit.
+  Change the generator in `tools/`, not the page; each generator has a `--check` mode, for example
+  `python3 -I tools/provenance/report.py --check`. There is no need to regenerate the pages that list everything
+  (`wildstar-delta.md` and `semantic-registry.md`) in your pull request: we do it once a day, when
+  the day's pull requests are merged, so two pull requests never conflict in them. The two tests that compare those
+  pages with their generators run on `main`, on the daily batch branch and on tags. In a pull request and on your own
+  machine they show as skipped (`BEZGELOR_CHECK_PAGES=1` runs them).
 * **Release notes.** A change a player or tester would notice has a `## Release note` section in its pull request
   description (`Section:`, `Group:`, `Text:`, optionally `Credit:`; `None` for a change players do not see): plain
   sentences for players, one line per change, no issue ids, commit hashes or code names. The credit is added for you

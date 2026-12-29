@@ -113,7 +113,7 @@ the elementals and Avatus.
 | Purge | **44006**/44013/44015 (cast 2s) | - | 27s per Daemon | Spreading AoE (debuff 79399 per RaidCore). Stand still; double-jump to shrink it. | derived; reference |
 | Overload | 43012 | - | stacking | DoT that cuts threat; removed downstairs | derived; reference |
 | Upload / Download | 43469, 43478 / 43455, 43477 | circle r10 | after the 2nd pillar phase | Ring knockbacks | derived; reference |
-| System Restore / Syncing / Synchronized | 43002, 45361 / 43338 / 43339 | - | HP gap >5%; Daemons <~62-67 m apart | HP sync; raid damage when they get close | derived; reference |
+| System Restore / Syncing / Synchronized | 43002, 45361 / 43338 / 43339 | - | HP gap >5%; Daemons <~62-67 m apart | HP sync; raid damage when they get close. System Restore heals its caster 1% of maximum health a second (43002: 20s; 45361: 4s). No source says how far it heals or when it stops, so the script sets the health (4% below the other) and casts the spell without its Heal row. | derived; reference |
 | Power / Armor Enhancement | 43350, 43884 / 43585, 43885 | - | pillar phases at **70%** and **30%** | "COMMENCING ENHANCEMENT SEQUENCE" | derived; reference |
 | Meltdown | 43583/43587 (cast 3.5s) | circle r16 | pillar death | Removes 5 Enhancement stacks | derived; reference |
 | Laser (pillar wall) | 43889 (cast 5s) | square 6 x 100 | pillar phase | - | derived |
@@ -317,6 +317,13 @@ All Raid Prime 20, tier 11 (est. 19.4M), **derived**. Mechanics are
 | Warmongers Agratha / Chuna / Talarii (Fire) | 48295, 48916, 48917 | 39125 / 39126 / 39127 (around -4013…-4353, -906, 2401-2583) | Bombs, Conflagration, Totems, Incinerate, Fire Elementals. Heat meter. |
 | Grand Warmonger Tar'gresh (Fire) | 48177, 49665 | 39128 (-4369, -825, 2683); boss teleports 39785/39784 | Meteor Storm, Pulverize. "Firewalker" (2519). |
 | Abstract Augmentation Algorithm / Hyper-Accelerated Skeledroid / Augmented Herald of Avatus (Logic, "Escher room") | 49985, 48065, 48374 | - | Data Deconstruction, Amplify, Quantum Scramble / Crush, Devastating Smash / Cube Smash, Essence Siphon. "Defy Perspective": all three in 25 min (2526, 1500000 ms). "Timed Out": the wing in 50 min (2520, 3000000 ms). |
+
+**Missing from the Abstract Augmentation Algorithm:** the Quantum Processing Units (Creature2 54748, "[DS] Miniboss - e1888
+Summons - Escher Room"). In retail the boss amplifies one of them, which puts a nearly room-wide damaging telegraph on it
+(**reference**, the guide above). Amplification is Spell4 61203: at once, a heal of 100 % of the target's health and twice its
+size for 60 s (**derived**). The units are not in our room, so our boss does not cast it; on itself it would be a full heal.
+Still to do: the units' number, places and timing (unknown), and their own spells: Processor Damage Aura 61178, amplified 61208, and
+auto attack 61271. The guide also gives Quantum Scramble (61215) to the units; our boss casts it until they are there.
 
 ## Trash
 

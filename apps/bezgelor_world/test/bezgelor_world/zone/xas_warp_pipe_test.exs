@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Zone.XasWarpPipeTest do
   alias BezgelorWorld.Zone.Instance
 
   @pond_pipe 37_651
-  @camp_pipe {3733.384, -930.946, -3335.598}
+  # WorldLocation2 29687
+  @mouth 29_687
 
   # With the quest to do, done (achieved), and for a player who never took it.
   for {name, state, objectives} <- [
@@ -50,10 +51,13 @@ defmodule BezgelorWorld.Zone.XasWarpPipeTest do
 
       assert_receive {:teleport_to, location}, 8_000
       assert location.world_id == 51
+      # The marker in the mouth of the camp's pipe, facing out of it.
+      {:ok, mouth} = BezgelorData.Store.get_world_location(@mouth)
       {x, y, z} = location.position
-      {cx, cy, cz} = @camp_pipe
-      assert :math.sqrt((x - cx) ** 2 + (z - cz) ** 2) < 8.0
-      assert abs(y - cy) < 4.0
+      assert_in_delta x, mouth.position0, 0.1
+      assert_in_delta y, mouth.position1, 0.1
+      assert_in_delta z, mouth.position2, 0.1
+      assert_in_delta elem(location.rotation, 0), 2 * :math.atan2(mouth.facing1, mouth.facing3), 0.01
     end
   end
 end

@@ -51,6 +51,9 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   @etheric_burst [81_986, 82_773]
   @organisms [71_133, 71_135]
   @portals [71_132, 71_221]
+  # Katja as she hangs in the air on the bridge, and the large portal she is tied to, until she comes down to fight.
+  @floating_katja 71_832
+  @katjas_portal 71_134
   # The portals' steps: the hall's one portal, the bridge's three.
   @hall_step 4921
   @bridge_step 4923
@@ -90,6 +93,14 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
       portal ->
         links = Map.put(links(ctx), guid, portal.guid)
         {[{:cast, guid, @beam, portal.guid, [repeat_ms: 1_000]}], Map.put(state(ctx) || %{}, :links, links)}
+    end
+  end
+
+  # The floating Katja holds the same beam to the large portal behind her.
+  def on_add_to_map(%{type: :creature, creature_id: @floating_katja, guid: guid}, ctx) do
+    case Context.creatures(ctx, @katjas_portal) do
+      [portal | _] -> [{:cast, guid, @beam, portal.guid, [repeat_ms: 1_000]}]
+      [] -> :ok
     end
   end
 
@@ -256,7 +267,8 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   deck (WorldLocation2 50343), phase 18 (the bridge) arms the map script's
   "don't get hit" medal, phase 23 drops the drive schematics where Katja fell,
   phase 25 returns the group to Captain Weir's ship (the expedition's start,
-  WorldLocation2 50210) for the final talk. Phase 2 (the group has gathered at
+  WorldLocation2 50210) for the final talk. Phase 22 takes the Katja who hangs
+  over the bridge away as she comes down to fight. Phase 2 (the group has gathered at
   the Skyrunner's airlock) takes it into the Shade's Medical Bay
   (WorldLocation2 50688), where the Medbay Door objective is: no walk leads
   there from the airlock (designed, issue 1575).
@@ -272,6 +284,7 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   @upper_deck 50343
   @start 50210
   @katja 71037
+  @floating_katja 71832
   @schematics 71821
 
   @impl true
@@ -286,6 +299,8 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   defp special(2), do: [{:teleport, :players, {:world_location, @medical_bay}}]
   defp special(16), do: [{:teleport, :players, {:world_location, @upper_deck}}]
   defp special(18), do: [{:signal, :map, :bridge, nil}]
+
+  defp special(22), do: [{:despawn, {:creature_id, @floating_katja}}]
 
   defp special(23) do
     case Expedition.position_of(@world, 22, @katja) do

@@ -79,9 +79,9 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
   test "Stormtalon's Lair: Blade-Wind, the miniboss, Aethros and Stormtalon cast their kits at a group of five clients",
        ctx do
     players = GroupRun.players("Lairw", 20)
-    group = BossWire.guids(players)
     {leader, members} = GroupRun.logged_in_group(ctx.port, players)
     clients = GroupRun.enter_by_command([leader | members], @lair)
+    group = BossWire.guids(players)
     zone = GroupRun.instance_zone(@lair, players, @lair_event)
 
     # -- Blade-Wind, phase 1: Lightning Strike (first 6 s) and Thunder Cross (first 15 s), each landing on the group.
@@ -290,9 +290,9 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
   test "Infestation: the Lashing Fiends and the Cyclopean Parasite cast their kits at a group of five clients",
        ctx do
     players = GroupRun.players("Infw", 20)
-    group = BossWire.guids(players)
     {leader, members} = GroupRun.logged_in_group(ctx.port, players)
     clients = GroupRun.enter_by_command([leader | members], @blue_sparrow)
+    group = BossWire.guids(players)
     zone = GroupRun.instance_zone(@blue_sparrow, players, @infestation_event)
     killer = hd(group)
 

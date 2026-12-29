@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Matching.ArenaTest do
   use ExUnit.Case, async: false
 
   alias BezgelorProtocol.Packets.World, as: W
-  alias BezgelorWorld.Matching.{Core, Data, Match, Result, Roles}
+  alias BezgelorWorld.Matching.{Core, Data, Match, Pvp, Result, Roles}
   alias BezgelorWorld.Pvp.Rules, as: PvpRules
 
   @dominion 166
@@ -78,7 +78,7 @@ defmodule BezgelorWorld.Matching.ArenaTest do
       assert BezgelorData.Instances.validate(doc) == []
       assert BezgelorData.Instances.kind(doc) == :pvp
       assert BezgelorData.Instances.team_start(doc, 0).position != BezgelorData.Instances.team_start(doc, 1).position
-      assert Enum.sort(for d <- doc["doors"], do: d["creature_id"]) == [35_295, 35_296]
+      assert Enum.sort(for d <- doc["doors"], do: d["creature_id"]) == [35_296, 35_296]
     end
   end
 
@@ -212,12 +212,144 @@ defmodule BezgelorWorld.Matching.ArenaTest do
       assert {:zone_pvp, @key, {:send_pool, 1}} in ef
     end
 
-    test "a member who leaves while the fight is on is a deserter and the zone is told" do
+    test "the zone is told who leaves before the fight as well" do
+      {state, id, _} = started()
+      {state, _} = Match.member_entered(state, 1, @key, 4_000)
+      assert state.matches[id].pvp.state == :initialized
+      {_state, ef} = Match.leave_member(state, state.matches[id], 1, :left, 5_000, [])
+      assert {:zone_pvp, @key, {:left, 1}} in ef
+    end
+
+    test "a member who leaves while the fight is on is no deserter: no penalty, any queue is open, and the zone is told" do
       {state, id, _} = started()
       {state, _} = Enum.reduce(1..4, {state, []}, fn cid, {s, ef} -> {s2, more} = Match.member_entered(s, cid, @key, 4_000); {s2, ef ++ more} end)
       {state, _} = BezgelorWorld.Matching.Pvp.advance(state, state.matches[id], :in_progress, 5_000)
-      {_state, ef} = BezgelorWorld.Matching.Pvp.left(state, state.matches[id], 1, :left, 6_000)
-      assert {:zone_pvp, @key, {:left, 1}} in ef
+
+      for reason <- [:left, :exited, :left_group] do
+        {after_leaving, ef} = BezgelorWorld.Matching.Pvp.left(state, state.matches[id], 1, reason, 6_000)
+        assert {:zone_pvp, @key, {:left, 1}} in ef
+        assert of_type(ef, 1, W.ServerMatchingPenaltyUpdated) == []
+        assert after_leaving.penalties == %{}
+      end
+
+      # A battleground (match type 0) keeps the penalty.
+      battleground = %{state.matches[id] | match_type: 0}
+      {closed, ef} = BezgelorWorld.Matching.Pvp.left(state, battleground, 1, :left, 6_000)
+      assert [_] = of_type(ef, 1, W.ServerMatchingPenaltyUpdated)
+      assert closed.penalties[1][0] == 906_000
+    end
+
+    # The match with everybody inside; `:preparation` began at 4_000, the fight (when asked for) at 5_000.
+    defp under_way(state_name) do
+      {state, id, _} = started()
+
+      state =
+        Enum.reduce(1..4, state, fn cid, s ->
+          elem(Match.member_entered(s, cid, @key, 4_000), 0)
+        end)
+
+      assert state.matches[id].pvp.state == :preparation
+
+      if state_name == :in_progress,
+        do: {elem(Pvp.advance(state, state.matches[id], :in_progress, 5_000), 0), id},
+        else: {state, id}
+    end
+
+    # Everybody of `team` leaves the match at `now`: the other side wins by forfeit.
+    defp side_leaves(state, id, team, now) do
+      cids = for {cid, m} <- state.matches[id].members, m.team == team, do: cid
+
+      Enum.reduce(cids, state, fn cid, s ->
+        elem(Match.leave_member(s, s.matches[id], cid, :left, now, []), 0)
+      end)
+    end
+
+    # The zone's report `after_ms` later: who is paid, and who is told that the match is over.
+    defp paid(state, id, after_ms \\ 500) do
+      match = state.matches[id]
+      assert match.pvp.state == :finished
+      {_state, ef} = Pvp.report(state, match, %{}, match.pvp.since + after_ms)
+      told = for {:send, cid, %W.ServerMatchingMatchPvpFinished{}} <- ef, do: cid
+      rewards = for {:pvp_reward, ^id, cid, reward} <- ef, do: {cid, reward.result}
+      {Enum.sort(rewards), Enum.sort(told)}
+    end
+
+    test "an arena given up in the preparation pays nobody; the result is still announced" do
+      {state, id} = under_way(:preparation)
+      state = side_leaves(state, id, 0, 6_000)
+      assert %{winner: 1, reason: :forfeit, started_at: nil} = state.matches[id].pvp
+      assert paid(state, id) == {[], [3, 4]}
+    end
+
+    test "an arena given up at 2:59 of the fight pays nobody, however late the zone reports; at 3:01 the side that stayed is paid" do
+      {state, id} = under_way(:in_progress)
+
+      early = side_leaves(state, id, 0, 5_000 + 179_000)
+      assert %{winner: 1, reason: :forfeit} = early.matches[id].pvp
+      assert paid(early, id) == {[], [3, 4]}
+      assert paid(early, id, 9_000) == {[], [3, 4]}
+
+      late = side_leaves(state, id, 0, 5_000 + 181_000)
+      assert paid(late, id) == {[{3, :win}, {4, :win}], [3, 4]}
+    end
+
+    test "a side with nobody inside for the grace: neither side is paid before 3 minutes of fight, both are after" do
+      for {finished_at, expected} <- [
+            {5_000 + 179_000, []},
+            {5_000 + 181_000, [{1, :loss}, {2, :loss}, {3, :win}, {4, :win}]}
+          ] do
+        {state, id} = under_way(:in_progress)
+        match = state.matches[id]
+
+        members =
+          Map.new(match.members, fn {cid, m} -> {cid, %{m | in_instance: m.team == 1}} end)
+
+        state = %{state | matches: %{state.matches | id => %{match | members: members}}}
+
+        {state, _} = Pvp.tick(state, state.matches[id], finished_at - PvpRules.forfeit_grace_ms())
+        assert state.matches[id].pvp.state == :in_progress
+        {state, _} = Pvp.tick(state, state.matches[id], finished_at)
+
+        assert %{winner: 1, reason: :forfeit} = state.matches[id].pvp
+        assert paid(state, id) == {expected, [3, 4]}
+      end
+    end
+
+    test "an arena fought to its end pays however short it was; so does a forfeit in a rated arena or a battleground" do
+      {state, id} = under_way(:in_progress)
+      {fought, _} = Pvp.finish(state, state.matches[id], 0, :completed, 20_000)
+      assert {[{1, :win}, {2, :win}, {3, :loss}, {4, :loss}], [1, 2, 3, 4]} = paid(fought, id)
+
+      # (rated arena 3, battleground 0, rated battleground 5)
+      for match_type <- [3, 0, 5] do
+        match = %{state.matches[id] | match_type: match_type}
+        {given_up, _} = Pvp.finish(state, match, 0, :forfeit, 20_000)
+        assert {[{1, :win}, {2, :win}, {3, :loss}, {4, :loss}], _} = paid(given_up, id)
+      end
+    end
+
+    test "a forfeit pays from exactly 3 minutes of fight on" do
+      refute PvpRules.pays?(6, :forfeit, 179_999)
+      assert PvpRules.pays?(6, :forfeit, 180_000)
+    end
+
+    test "the zone is told with the end whether the match pays" do
+      {state, id} = under_way(:in_progress)
+
+      ended = fn now, reason ->
+        {_state, ef} = Pvp.finish(state, state.matches[id], 0, reason, now)
+        for {:zone_pvp, @key, m} <- ef, elem(m, 0) == :finish, do: m
+      end
+
+      assert ended.(20_000, :forfeit) == [{:finish, 0, :forfeit, :unpaid}]
+      assert ended.(20_000, :completed) == [{:finish, 0, :completed}]
+      assert ended.(5_000 + 180_000, :forfeit) == [{:finish, 0, :forfeit}]
+    end
+
+    test "the arena's public events have no reward of their own" do
+      for id <- [205, 209, 210, 211] do
+        assert %{no_reward: true} = BezgelorWorld.PublicEvent.Definitions.get(id)
+      end
     end
 
     test "arena rewards: Prestige only, lower than a battleground's, win over draw over loss" do

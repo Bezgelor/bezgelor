@@ -156,6 +156,11 @@ defmodule BezgelorPortalWeb.Telemetry.ExporterTest do
         }
       )
 
+      # The poller reports every abuse detector by name, "character_churn" among them.
+      :telemetry.execute([:bezgelor, :abuse, :detector], %{value: 1, threshold: 10}, %{
+        detector: :character_churn
+      })
+
       body = scrape(port)
       all = samples(body)
       assert Enum.any?(all, &match?({"bezgelor_combat_cast_count", %{"zone_id" => "7"}, "1"}, &1))
@@ -171,10 +176,18 @@ defmodule BezgelorPortalWeb.Telemetry.ExporterTest do
       end
 
       refute body =~ "Zed"
-      refute body =~ "character"
-      refute body =~ "account"
-      refute body =~ "instance_id"
-      refute body =~ "population"
+
+      # A detector's name is not a player's: its samples are left out of the search for player data.
+      text =
+        body
+        |> String.split("\n")
+        |> Enum.reject(&(&1 =~ "bezgelor_abuse_"))
+        |> Enum.join("\n")
+
+      refute text =~ "character"
+      refute text =~ "account"
+      refute text =~ "instance_id"
+      refute text =~ "population"
     end
 
     test "other paths are 404", %{port: port} do

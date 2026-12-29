@@ -24,7 +24,7 @@ defmodule BezgelorPortalWeb.VerificationController do
             |> redirect(to: ~p"/login")
 
           account ->
-            if Accounts.email_verified?(account) do
+            if Accounts.email_confirmed?(account) do
               conn
               |> put_flash(:info, "Your email address is already verified. You can sign in.")
               |> redirect(to: ~p"/login")

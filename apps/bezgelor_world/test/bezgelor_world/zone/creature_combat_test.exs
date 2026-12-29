@@ -909,6 +909,32 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
       refute CreatureCombat.incapacitated?(c, now + 1_100)
     end
 
+    test "a creature that gives up loses its auras, has its armor back and takes no crowd control" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = yeti()
+      # (InterruptArmour 21: two, of which one is spent)
+      spawn = %{yields_at: 25, stat_overrides: [%{stat_id: 21, value: 2.0}]}
+
+      cs =
+        update_in(cs.creatures[guid], fn c ->
+          c |> Map.update!(:spawn_def, &Map.merge(&1, spawn)) |> Map.put(:interrupt_armor, 1)
+        end)
+
+      moo = %{cc_aura(9, 4_000) | spell4_id: BezgelorWorld.Zone.CombatHooks.moo_spell(), caster_guid: guid}
+      cs = Creatures.apply_aura(cs, guid, moo, now)
+      assert CreatureCombat.incapacitated?(cs.creatures[guid], now + 100)
+      flush_packets()
+
+      {{:ok, :damaged, %{yielded: true, remaining_health: 1}}, cs} = Creatures.damage(cs, guid, @target, 1_000_000, now + 1_000)
+      assert Enum.any?(flush_packets(), &match?({:server_entity_cc_state_remove, _}, &1))
+      assert Map.get(cs.creatures[guid], :auras) == %{}
+      assert Creatures.interrupt_armor(cs, guid) == {2, 2}
+
+      cs = Creatures.apply_aura(cs, guid, cc_aura(0, 3_000), now + 1_100)
+      assert Map.get(cs.creatures[guid], :auras) == %{}
+      refute CreatureCombat.incapacitated?(cs.creatures[guid], now + 1_200)
+    end
+
     for {name, cc} <- [stun: 0, sleep: 1, hold: 7, knockdown: 8] do
       test "#{name}: the creature stops turning to its target, and faces it again once it ends" do
         now = System.monotonic_time(:millisecond)

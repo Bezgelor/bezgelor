@@ -20,14 +20,17 @@ defmodule BezgelorWorld.Path.Settler do
     * resources: Settler resource nodes ("<item> - Common Settler Resource"
       creatures, which have no spawns in the data) are placed at each hub's
       resource map places, or #{6} in a ring of #{35} units around each depot
-      when it has none; activating one gives one resource item (any path, as
-      the items are ordinary items; only Settlers see the missions); it comes
-      back after #{60} s;
-    * building a tier takes its resource costs from the bags; it lasts
+      when it has none; activating one gives one resource item, with a
+      #{20}% chance of a second (any path, as the items are ordinary items;
+      only Settlers see the missions); it comes back after #{60} s;
+    * building a tier costs what the depot window shows (`price/5`): the tier
+      and the lower ones not standing yet, from the supply satchel and the
+      bags together, as the client counts them; it lasts
       durationPerBundleMs, and building it again while it stands adds a bundle
-      (up to maxBundleCount); its spell4IdDisplay is cast on players near the
-      depot (within #{30} units) when built and every #{30} s while it stands
-      (buff stations), as live improvements buffed passers-by; an effect whose
+      (up to maxBundleCount); its spell4IdDisplay is the station's to give, to
+      who uses it, or, where no station has it as its activation spell, is cast
+      on players near the depot (within #{30} units) when built and every #{30} s
+      while it stands (`SettlerStructures.cast_by_use?/2`); an effect whose
       row names no duration holds for #{35} s from each cast (`hold_ms/0`);
     * the build credits the builder's hub mission with the group's
       contribution (contributionValue + perTierBonusContributionValue x tier),
@@ -51,6 +54,7 @@ defmodule BezgelorWorld.Path.Settler do
   @ring_count 6
   @ring_radius 35.0
   @node_respawn_ms 60_000
+  @node_bonus_chance 0.20
   @buff_range 30.0
   @buff_pulse_ms 30_000
   # A pulse and a margin for a late one: whoever stays near keeps the effect, and it ends after they leave.
@@ -83,6 +87,16 @@ defmodule BezgelorWorld.Path.Settler do
 
   def result_ok, do: @ok
   def result_refused, do: @refused
+
+  @doc """
+  How many of a resource node's item one activation gives: 1, or 2 with a
+  #{round(@node_bonus_chance * 100)}% chance (a community tester's retail
+  recording shows a Settler collecting two Salvaged Machine Parts from one
+  node, https://youtu.be/nnWrAKr0vxw?t=73). No client table gives a rate;
+  designed. `rand` returns a float in [0, 1).
+  """
+  @spec resource_count((-> float())) :: pos_integer()
+  def resource_count(rand \\ &:rand.uniform/0), do: if(rand.() < @node_bonus_chance, do: 2, else: 1)
 
   @doc "Resource items of a hub (non-zero item2IdResource00-02)."
   def resource_items(hub) when is_map(hub),
@@ -149,6 +163,23 @@ defmodule BezgelorWorld.Path.Settler do
   defp ground(terrain, depot_y) when is_number(terrain) and abs(terrain - depot_y) <= @ground_limit, do: terrain / 1
   defp ground(_terrain, depot_y), do: depot_y
 
+  @doc """
+  May `group` be built while `improvements` (group id => standing, as the zone keeps them) stand at
+  `now`? A group with `pathSettlerImprovementGroupIdOutpostRequired` needs that group standing first:
+  Vendbot 9000 (406) is built once the Invasion Point (393) stands, as a retail recording of the
+  path shows. 74 groups name one.
+  """
+  @spec outpost_ready?(map(), map(), integer()) :: boolean()
+  def outpost_ready?(group, improvements, now) do
+    case Map.get(group, :pathSettlerImprovementGroupIdOutpostRequired, 0) do
+      required when is_integer(required) and required > 0 ->
+        match?(%{expires_at: at} when at > now, Map.get(improvements, required))
+
+      _ ->
+        true
+    end
+  end
+
   @doc "The PathSettlerImprovement row of a group's tier, or nil."
   def tier(group, tier) when tier in 0..3 do
     case Map.get(group, :"pathSettlerImprovementIdTier0#{tier}", 0) do
@@ -159,12 +190,46 @@ defmodule BezgelorWorld.Path.Settler do
 
   def tier(_group, _tier), do: nil
 
-  @doc "Resource costs `[{item_id, count}]` of building a tier in a hub."
-  def costs(hub, improvement) do
+  @typedoc "A tier's two prices: the first one, and the one after the hub's mission is done."
+  @type price_set :: :first | :again
+
+  @doc "Resource costs `[{item_id, count}]` of one tier in a hub, on its own (`price/5` is what a build costs)."
+  @spec costs(map(), map(), price_set()) :: [{non_neg_integer(), pos_integer()}]
+  def costs(hub, improvement, set \\ :first) do
     items = resource_items(hub)
 
     for {item, i} <- Enum.with_index(items),
-        count = Map.get(improvement, :"countResource0#{i}", 0),
+        count = Map.get(improvement, count_field(set, i), 0),
+        count > 0,
+        do: {item, count}
+  end
+
+  defp count_field(:first, i), do: :"countResource0#{i}"
+  defp count_field(:again, i), do: :"countRecontributionResource0#{i}"
+
+  @doc """
+  What building `tier` of a group costs while its tier `standing` stands (nil: none): the chosen
+  tier's costs plus those of every lower tier above the standing one, as the depot window adds them
+  up (SettlerImprovement:GetImprovements, WildStar64.exe 0x140681935, with the sum at 0x140684a40).
+
+  What stands counts per group (one building, not the whole depot) and for the zone, whoever built
+  it; after it has ended nothing stands and the full sum is due again. Building the standing tier
+  again, or a lower one, costs that tier alone. `set` picks the price of every tier in the sum
+  (`:again` once the player is done with the hub's mission, 0x1406848f0).
+  """
+  @spec price(map(), map(), non_neg_integer(), non_neg_integer() | nil, price_set()) ::
+          [{non_neg_integer(), pos_integer()}]
+  def price(hub, group, tier, standing, set \\ :first) do
+    lowest = if standing, do: standing + 1, else: 0
+
+    due =
+      for t <- Enum.concat(lowest..(tier - 1)//1, [tier]),
+          %{} = improvement <- [tier(group, t)],
+          cost <- costs(hub, improvement, set),
+          do: cost
+
+    for item <- resource_items(hub),
+        count = Enum.sum(for {^item, n} <- due, do: n),
         count > 0,
         do: {item, count}
   end

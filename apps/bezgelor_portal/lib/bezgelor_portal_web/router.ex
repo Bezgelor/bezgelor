@@ -29,6 +29,12 @@ defmodule BezgelorPortalWeb.Router do
     plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
   end
 
+  # The OpenID Connect provider's answers to another site's server (OidcController): no session, so no
+  # CSRF token, and no content negotiation.
+  pipeline :oidc_api do
+    plug :put_secure_browser_headers
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
   end
@@ -43,6 +49,26 @@ defmodule BezgelorPortalWeb.Router do
   # no session, no layout.
   scope "/media", BezgelorPortalWeb do
     get "/:file", SiteImageController, :show
+  end
+
+  # Signing in to another site with a Bezgelor account (docs/design/openid-provider.md). 404 without
+  # its settings.
+  scope "/", BezgelorPortalWeb do
+    pipe_through :oidc_api
+
+    get "/.well-known/openid-configuration", OidcController, :discovery
+    get "/oauth/jwks", OidcController, :jwks
+    post "/oauth/token", OidcController, :token
+  end
+
+  scope "/oauth", BezgelorPortalWeb do
+    pipe_through :browser
+
+    get "/authorize", OidcController, :authorize
+    get "/continue", OidcController, :continue
+    get "/consent", OidcController, :consent
+    post "/consent", OidcController, :decide
+    post "/confirm-email", OidcController, :confirm_email
   end
 
   # Public routes (no auth required)

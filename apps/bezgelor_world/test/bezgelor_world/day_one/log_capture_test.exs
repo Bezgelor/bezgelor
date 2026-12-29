@@ -114,11 +114,12 @@ defmodule BezgelorWorld.DayOne.LogCaptureTest do
       log_as.("beta@test.com", "Beta", 2, "[Quest] beta trouble")
     end)
 
-    assert as_bot([account: "alpha@test.com", char: "Alpha", character_id: 1], fn -> LogCapture.problems(mark) end) ==
-             ["[Quest] alpha trouble"]
+    # A line no bot's process wrote counts for every bot, so a warning of the server's own background work (the mail
+    # delivery pass) can stand between these: only the two lines of this test are compared.
+    ours = fn who -> who |> as_bot(fn -> LogCapture.problems(mark) end) |> Enum.filter(&(&1 =~ "trouble")) end
 
-    assert as_bot([account: "beta@test.com", char: "Beta", character_id: 2], fn -> LogCapture.problems(mark) end) ==
-             ["[Quest] beta trouble"]
+    assert ours.(account: "alpha@test.com", char: "Alpha", character_id: 1) == ["[Quest] alpha trouble"]
+    assert ours.(account: "beta@test.com", char: "Beta", character_id: 2) == ["[Quest] beta trouble"]
   end
 
   test "tags_of reads the identity keys of the metadata" do

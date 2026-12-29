@@ -364,6 +364,39 @@ defmodule BezgelorWorld.PublicEvent.RevealTest do
     end
   end
 
+  describe "deactivate/3 on a gated objective" do
+    test "a closed gated objective is withheld: its link, its place and a use no longer open it, its script does" do
+      {e, _} = new(gated_definition())
+      {e, out} = PublicEvent.deactivate(e, @phage_maw_challenge, 10)
+      assert out == []
+      {e, []} = PublicEvent.deactivate(e, @event_room, 10)
+
+      {e, _} = PublicEvent.reveal(e, [@phage_maw, @event_room], 20)
+      assert status(e, @phage_maw) == :active
+      assert status(e, @phage_maw_challenge) == :inactive, "its link opened a withheld objective"
+      assert status(e, @event_room) == :inactive, "its place opened a withheld objective"
+
+      {e, _} =
+        PublicEvent.credit(e, @player.guid, {:activate, @console_creature, [@console_group]}, 30)
+
+      assert status(e, @event_room) == :inactive, "a use opened a withheld objective"
+
+      {e, _} = PublicEvent.activate(e, @phage_maw_challenge, 40)
+      assert status(e, @phage_maw_challenge) == :active
+    end
+  end
+
+  describe "script_only under reveal" do
+    test "a use does not open a gated objective that only its script advances" do
+      {e, _} = new(gated_definition(%{"script_only" => [@event_room]}))
+      what = {:activate, @console_creature, [@console_group]}
+      refute @event_room in PublicEvent.crediting(e, what)
+      {e, out} = PublicEvent.credit(e, @player.guid, what, 5_000)
+      assert status(e, @event_room) == :inactive, "a use opened a script_only objective"
+      assert updated(out) == []
+    end
+  end
+
   describe "succeed/3 on a gated objective" do
     test "a closed gated objective that succeeds is no longer gated" do
       {e, _} = new(gated_definition())

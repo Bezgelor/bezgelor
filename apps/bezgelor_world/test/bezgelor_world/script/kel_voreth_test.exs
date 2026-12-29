@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Script.KelVorethTest.Spawner do
     do: [{:spawn, creature_id, position, tag: :boss, level: level, faction: 691}]
 
   def on_signal(:hurt, {amount, source}, _ctx), do: [{:hurt, :players, amount, source}]
+  def on_signal(:act, actions, _ctx), do: actions
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -35,6 +36,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   @trogun 32_531
   @trogun_vet 32_533
   @sturdy 100_000_000
+  # (the data of a timer of Trogun's first pull: the map script's `pull_timer/3`)
+  @pull {:trogun_pull, 0}
 
   defp doc, do: Instances.for_world(1336)
   defp script_of(e), do: get_in(e, ["script", "encounter"])
@@ -65,7 +68,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
         for a <- enc["abilities"] do
           assert labelled?(a["provenance"]) and is_binary(a["basis"]), "#{e["id"]} ability #{a["name"]}"
-          assert a["target"] in ["target", "self", "random_player", "nearest", "farthest", "all_players"]
+          assert a["target"] in ["target", "self", "random_player", "nearest", "farthest", "all_players", "wounded_ally"]
           for ph <- a["phases"] || [], do: assert(ph in ids, "#{e["id"]} #{a["name"]} names phase #{inspect(ph)}")
         end
       end
@@ -86,9 +89,59 @@ defmodule BezgelorWorld.Script.KelVorethTest do
         assert row.description =~ pattern, "#{e["id"]} #{a["name"]}: #{row.description}"
       end
 
+      # (Dual Saw 44468 is the generic Eldan Augmentor row, not a Kel Voreth one: the Jabbithole archive saw the
+      # Enslaved Augmentor cast it)
       for e <- doc()["trash"], a <- script_of(e)["abilities"], spell <- spells_of(a["spell4_id"]) do
         assert {:ok, row} = BezgelorData.Store.get(:spells, spell)
-        assert row.description =~ "Trash", "#{e["id"]} #{a["name"]}: #{row.description}"
+        pattern = if spell == 44_468, do: ~r/Eldan Augmentor .* Dual Saw/, else: ~r/Trash/
+        assert row.description =~ pattern, "#{e["id"]} #{a["name"]}: #{row.description}"
+      end
+    end
+
+    # (a community tester: the Augmentor's Rejuvenate healed no one; it heals the Slaver in the guides)
+    test "the Enslaved Augmentor's Rejuvenate goes to the most wounded of its side" do
+      for id <- [37_113, 37_114] do
+        assert %{target: :wounded_ally} = Enum.find(spec_for(id).abilities, &(&1.name == "Rejuvenate"))
+      end
+    end
+
+    # (a community tester, in game: the Slaver got Rejuvenate's icon, "Healed for 3710 every 1s", and no health)
+    test "Rejuvenate (40740, a 7 s channel) heals the wounded Slaver it is cast at" do
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}])
+      player = join(zone, position: {30.0, 0.0, 0.0}, health: @sturdy)
+      Instance.scripts(zone, {:signal_maps, :spawn, {37_113, {0.0, 0.0, 0.0}, 25}})
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_547, {5.0, 0.0, 0.0}, 25}})
+      [%{entity: %{guid: augmentor}}] = eventually(fn -> creatures_of(zone, 37_113, {0.0, 0.0, 0.0}, 1.0) end, 3_000)
+      [%{entity: %{guid: slaver} = e}] = eventually(fn -> creatures_of(zone, 32_547, {5.0, 0.0, 0.0}, 1.0) end, 3_000)
+
+      Instance.scripts(zone, {:signal_maps, :act, [
+        {:set_flags, augmentor, %{passive: true, stationary: true}},
+        {:set_flags, slaver, %{passive: true, stationary: true}},
+        {:auto_attack, augmentor, false},
+        {:auto_attack, slaver, false}
+      ]})
+
+      {:ok, :damaged, _} = damage(zone, slaver, player, div(e.max_health, 2))
+      hurt = Instance.get_creature(zone, slaver).entity.health
+      Instance.scripts(zone, {:signal_maps, :act, [{:cast, augmentor, 40_740, slaver}]})
+
+      healed? = eventually(fn -> Instance.get_creature(zone, slaver).entity.health > hurt end, 6_000)
+
+      unless healed? do
+        caster = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))).creature_casters[augmentor]
+        unit = fn guid -> BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, guid)) end
+        heal_row = Enum.find(BezgelorData.Store.get_spell4_effects(40_740), &(&1.effectType == 10))
+
+        flunk("""
+        no heal: slaver #{inspect(Map.take(Instance.get_creature(zone, slaver).entity, [:health, :max_health, :faction]))}
+        augmentor #{inspect(Map.take(Instance.get_creature(zone, augmentor).entity, [:health, :max_health, :faction]))}
+        pending #{inspect(caster && Enum.map(caster.pending, fn {id, c} -> {id, c.spell4.id, Map.get(c, :step), Map.get(c, :went)} end))}
+        actions #{inspect(Enum.take(actions(zone), -6), limit: 30)}
+        disposition 691 -> 691: #{inspect(BezgelorWorld.Faction.disposition(691, 691))}
+        healable? #{inspect(BezgelorWorld.Spell.SupportEffects.healable?(unit.(slaver), unit.(augmentor)))}
+        units #{inspect(Map.take(unit.(slaver), [:guid, :type, :faction, :alive?, :health]))} #{inspect(Map.take(unit.(augmentor), [:guid, :type, :faction]))}
+        heal roll #{inspect(BezgelorWorld.Spell.DamageCalculator.heal(unit.(augmentor), unit.(slaver), heal_row) |> Map.take([:raw_damage, :adjusted_damage]))}
+        """)
       end
     end
 
@@ -113,7 +166,10 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert normal.interrupt_armor == nil and veteran.interrupt_armor == 4
       assert normal.enrage == nil and veteran.enrage.after_ms == 420_000
       assert Enum.map(normal.phases, & &1.id) == [1, 2] and Enum.map(veteran.phases, & &1.id) == [1]
-      assert "Bellow" in names(veteran) and "Bellow" not in names(normal)
+      assert "Bellow" in names(veteran)
+      # (normal: he bellows from about a minute in, every 30 s, and on through his frenzy below 40%: a 2015 normal run
+      # read from the cast bar)
+      assert [[1], [2]] == for(a <- normal.abilities, a.name == "Bellow", do: a.phases)
       assert Enum.find(normal.abilities, &(&1.name == "Mutilate")).phases == [2]
       assert Enum.find(veteran.abilities, &(&1.name == "Mutilate")).phases == [1]
 
@@ -123,8 +179,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Enum.map(spec_for(@drokk_vet).phases, & &1.id) |> Enum.sort() == ["v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8"]
       assert Enum.map(spec_for(@drokk_vet).phases, & &1.health_below) |> Enum.take(2) == [100.0, 83.0]
 
-      # Trogun's forge phase: 60% on normal ([KVW]), 50% on veteran ([DU])
-      assert Enum.find(spec_for(@trogun).phases, &(&1.id == 3)).health_below == 60.0
+      # Trogun's forge phase: 50% on normal (a community tester's retail videos; [KVW] had 60%) and veteran ([DU])
+      assert Enum.find(spec_for(@trogun).phases, &(&1.id == 3)).health_below == 50.0
       assert Enum.find(spec_for(@trogun_vet).phases, &(&1.id == 3)).health_below == 50.0
       assert spec_for(@trogun).interrupt_armor == 2 and spec_for(@trogun_vet).interrupt_armor == 4
       assert spec_for(@trogun_vet).moo_spell == 51_596
@@ -133,11 +189,11 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Enum.find(spec_for(@trogun_vet).abilities, &(&1.name == "Volcanic Strike")).spell4_id == 63_106
     end
 
-    test "tuning: health from the creature formula (final build), a 0.08 damage scale on normal (the same finding as Stormtalon's Lair, #169)" do
+    test "tuning: health from the creature formula (final build), no damage scale (retail: the bosses deal what the client's tables give)" do
       # Final-build health; Dulfy (2014) and Jabbithole (Drop 5) give 1.0M / 1.2M / 1.2M / 626k on veteran, an older era.
       for {normal, veteran, n_health, vet_health} <- [{@grond, @grond_vet, 341_284, 1_149_409}, {@drokk, @drokk_vet, 213_178, 1_396_409},
                                                       {@trogun, @trogun_vet, 248_048, 1_346_409}, {@gurka, 33_050, 170_642, 925_904}] do
-        assert %{"normal" => %{health: nil, damage_scale: 0.08}} = spec_for(normal).tuning
+        assert spec_for(normal).tuning == %{}
         assert spec_for(veteran).tuning == spec_for(normal).tuning
         assert BezgelorWorld.CreatureProperties.max_health(normal, 25) == n_health
         assert BezgelorWorld.CreatureProperties.max_health(veteran, 50) == vet_health
@@ -146,18 +202,45 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
     test "every optional objective of the event can reach its count with the creatures the instance spawns" do
       spawns = Instances.spawns(doc(), :normal)
+      veteran = Instances.spawns(doc(), :veteran)
       count = fn ids -> Enum.count(spawns, &(&1.creature_id in ids)) end
       objectives = BezgelorData.PublicEvents.template(161).objectives |> Map.new(&{&1.id, &1})
       credit = Definitions.get(161).credit
 
-      for {id, %{kill: kill}} <- credit, kill != [], id not in [444, 446, 445, 453] do
+      # (846 is "as many as you can" in 10 minutes; 447 and 448 open on veteran only; their creatures stand on both)
+      for {id, %{kill: kill}} <- credit, kill != [], id not in [444, 446, 445, 453, 846, 447, 448] do
         needed = objectives[id].count
         assert count.(normal_ids(kill)) >= needed, "objective #{id} needs #{needed}, the instance spawns #{count.(normal_ids(kill))}"
+      end
+
+      # (846, 15 Osun in 10 minutes: the forges hold more than that; a community tester, retail: the warhounds count)
+      assert 32_727 in credit[846].kill and 32_726 in credit[846].kill
+      forges = Enum.filter(spawns, &String.starts_with?(&1.id, "kv-forge-"))
+      assert Enum.count(forges, &(&1.creature_id in credit[846].kill)) >= objectives[846].count
+
+      # (the map script brings a Protector, 37111 on veteran, out of Drokk's room for each of its guard places)
+      guards = %{447 => 0, 448 => length(Dungeon.drokk_guards())}
+      assert 37_111 in credit[448].kill
+
+      for id <- [447, 448] do
+        n = Enum.count(veteran, &(&1.creature_id in credit[id].kill)) + guards[id]
+        assert n >= objectives[id].count, "veteran objective #{id} needs #{objectives[id].count}, the instance spawns #{n}"
       end
 
       for {id, %{activate: act}} <- credit, act != [] do
         assert count.(act) >= objectives[id].count, "objective #{id}"
       end
+    end
+
+    # A community tester (in game): a forge sat half out of its frame, a map prop (PRP_Vent_Osun_HeatVent_000).
+    test "the forges stand on their frames' middles, turned and scaled as the frames" do
+      forges = Instances.spawns(doc(), :normal) |> Enum.filter(&(&1.creature_id == 33_302))
+      assert length(forges) == 6
+      forge = Enum.find(forges, &(&1.position == {77.21, -757.34, 842.35}))
+      assert_in_delta forge.yaw, 83.84 * :math.pi() / 180, 1.0e-9
+      assert forge.scale == 1.896
+      assert BezgelorWorld.Zone.InstanceHooks.spawn_def(forge, 25).scale == 1.896
+      refute Map.has_key?(BezgelorWorld.Zone.InstanceHooks.spawn_def(%{forge | scale: nil}, 25), :scale)
     end
 
     test "Level 1: entrance portal, exit portal, start, no lockout, bosses and loot tier" do
@@ -230,10 +313,25 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert PublicEvent.medal_tier(event(done(@bosses ++ @optional ++ @challenges)), 0) == 1
     end
 
+    test "the hidden challenges are never opened and succeed with the event unless a script failed them" do
+      {e, _} = PublicEvent.new(BezgelorData.PublicEvents.template(161), Definitions.get(161), 0)
+      for id <- [975, 976, 977], do: assert(e.objectives[id].status == :inactive, "#{id} not drawn")
+      refute Map.has_key?(e.objectives, 5344), "Kill Enemies is not built"
+
+      {e, _} = PublicEvent.fail(e, 976, 1_000)
+      {e, _} = PublicEvent.finish(e, :success, 2_000)
+      assert e.objectives[975].status == :succeeded
+      assert e.objectives[976].status == :failed
+      assert e.objectives[977].status == :succeeded
+    end
+
     test "the definition holds the challenges unless a script fails them; the sequence and the phase" do
       d = Definitions.get(161)
       assert d.medal == :points
-      assert d.hold_unless_failed == [845, 847, 975, 976, 977]
+      assert d.hold_unless_failed == [845, 847]
+      # (hidden in retail, a community tester: only Deathless and the timer bonus are drawn; Kill Enemies not at all)
+      assert d.hidden_challenges == [975, 976, 977]
+      assert 5344 in d.omit
       assert d.sequence == [[445], [444], [446], [449]]
       assert d.phase_on == [%{phase: 1, on: {:succeeded, 445}}]
       # the other dungeons' events are still there
@@ -306,6 +404,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     state
   end
 
+  defp flat({x, _, z}, {a, _, c}), do: :math.sqrt((x - a) ** 2 + (z - c) ** 2)
+
   defp player_health(zone, player) do
     {:ok, e} = Instance.get_entity(zone, player)
     e.health
@@ -317,7 +417,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     |> Enum.find_value(&if(&1.stat_id == 21, do: &1.value))
   end
 
-  defp casts(zone), do: for({_, {:cast, :self, spell, _}} <- actions(zone), do: spell)
+  # (a cast with options, `hold_facing:` and the like, is a 5-tuple)
+  defp casts(zone),
+    do: for({_, cast} <- actions(zone), elem(cast, 0) == :cast, elem(cast, 1) == :self, do: elem(cast, 2))
 
   defp capture_events(types \\ ~w(phase defeated reset enrage mechanic)a) do
     id = "kel-voreth-#{System.unique_integer([:positive])}"
@@ -348,6 +450,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "normal: pulled, his rotation goes through the spell pipeline with telegraphs; below 40% Mutilate and the frenzy cry" do
       capture_events()
       spec = spec(@grond, abilities: ["Buck", "Thrash", "Mutilate"])
+      # (Thrash every 1.5 s here: its 8 s stand would hold every other ability; the stand has its own test. It goes on
+      # below 40% too, where at that pace it would take every cast slot from Mutilate: here it stays in phase 1)
+      spec = %{spec | abilities: Enum.map(spec.abilities, &%{&1 | stand_ms: nil, phases: if(&1.name == "Thrash", do: [1], else: &1.phases)})}
       {zone, player, guid} = fight(@grond, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
       assert armor_of(zone, guid) == nil, "no interrupt armor on normal"
@@ -378,19 +483,65 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> 37_585 in casts(zone) end, 6_000), "Bellow"
       assert_action(zone, {:yell, :self, {:text_id, 302_425}}, 8_000)
 
-      # four fleas of the veteran run (56485), each fixating a player
-      assert eventually(fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) >= 4 end, 8_000),
-             "fleas: #{length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0))}"
+      # three fleas of the veteran run (56485, as on normal: a community tester, retail after F2P), when the 10.1 s
+      # cast is done
+      fleas = fn -> length(creatures_of(zone, 56_485, {0.0, 0.0, 0.0}, 60.0)) end
+      assert eventually(fn -> fleas.() >= 3 end, 14_000), "fleas: #{fleas.()}"
+      Process.sleep(300)
+      assert fleas.() == 3
 
       assert_receive {:encounter_event, :enrage, %{name: "Grond the Corpsemaker", creature_id: @grond_vet}}, 4_000
       assert_action(zone, {:cast, :self, 38_051, _})
       assert_action(zone, {:signal, :map, "grond_enrage", _})
     end
 
-    test "normal Scratch Itch brings three fleas" do
+    # Report 3000 (GitHub #2518): he followed his target through Thrash and turned to the tank in Scratch Itch.
+    # 37315 holds a ForcedMove on its caster of 1.0 turn in 5500 ms from phase 1 (2000 ms); the kicks are the 11
+    # phases of 500 ms of its proxy 40109. The test measures where he stands and which way he faces.
+    test "Thrash: he stands for it and turns once round anticlockwise, a step per kick; Scratch Itch holds his facing" do
+      spec = spec(@grond, abilities: ["Thrash"], first: 150, every: 60_000, stationary: false)
+      boss_at = {0.0, 0.0, 0.0}
+      {zone, player, guid} = fight(@grond, spec, boss_at, {4.0, 0.0, 0.0}) |> pull()
+
+      assert_action(zone, {:cast, :self, 37_315, _, [hold_facing: true, stand_ms: 8_000]}, 3_000)
+      {yaw0, _, _} = Instance.get_creature(zone, guid).entity.rotation
+      # the player walks away: a boss that chased would follow
+      Instance.player_moved(zone, player, {20.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
+
+      step = 2 * :math.pi() / 11
+      # after the first kicks (2000 ms + three steps of 500 ms) he has turned left three steps
+      Process.sleep(3_400)
+      {yaw, _, _} = Instance.get_creature(zone, guid).entity.rotation
+      turned = :math.atan2(:math.sin(yaw - yaw0), :math.cos(yaw - yaw0))
+      # (positive: left; the steps fall at 2000, 2500, 3000, 3500 ms of the cast: two to four by now)
+      assert turned > 1.5 * step and turned < 4.5 * step, "turned #{turned} rad, expected about #{3 * step}"
+
+      {x, _, z} = Instance.get_creature(zone, guid).entity.position
+      assert :math.sqrt(x * x + z * z) < 1.0, "he stood: at #{inspect({x, z})}"
+
+      turns = Enum.count(actions(zone), &match?({_, {:turn, :self, _, _}}, &1))
+      assert turns in 2..5, "#{turns} turn steps so far"
+      assert eventually(fn -> Enum.count(actions(zone), &match?({_, {:turn, :self, _, _}}, &1)) == 11 end, 5_000)
+
+      spec = spec(@grond, abilities: ["Scratch Itch"], first: 150, every: 60_000)
+      {zone, _player, _guid} = fight(@grond, spec, boss_at, {4.0, 0.0, 0.0}) |> pull()
+      assert_action(zone, {:cast, :self, 58_769, _, [hold_facing: true]}, 3_000)
+    end
+
+    # A community tester: the fleas come only after Scratch Itch (its 10.1 s cast), not with it.
+    test "normal Scratch Itch brings three fleas when its cast is done" do
       spec = spec(@grond, abilities: ["Scratch Itch"], first: 150, every: 60_000)
       {zone, player, _guid} = fight(@grond, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
-      assert eventually(fn -> length(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0)) == 3 end, 8_000)
+      assert_action(zone, {:cast, :self, 58_769, _, [hold_facing: true]}, 3_000)
+      Process.sleep(8_000)
+      assert creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0) == [], "no flea while he scratches"
+      assert eventually(fn -> length(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0)) == 3 end, 5_000)
+      # each at its own point round him (a community tester saw one: the three stood on one point, one on another)
+      wheres = for {_, {:spawn, 33_837, where, _}} <- actions(zone), do: where
+      assert length(Enum.uniq(wheres)) == 3, "each flea at its own point: #{inspect(wheres)}"
+      # they attack (each with its own threat list, no fixate: a community tester, retail)
+      assert eventually(fn -> Enum.all?(creatures_of(zone, 33_837, {0.0, 0.0, 0.0}, 60.0), &(&1.ai.state == :combat)) end, 3_000),
+             "the fleas fight"
       assert player_health(zone, player) > 0
     end
   end
@@ -398,6 +549,14 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   # -- Gurka ---------------------------------------------------------------------------------------
 
   describe "Darkwitch Gurka" do
+    # A community tester's retail videos (two kills): Afflicted Soil every 15 to 20 s, Deadly Defilement right after it.
+    test "normal: Afflicted Soil from 30 s every 17.5 s; Deadly Defilement on the same beat, so it follows the Soil" do
+      by = fn name -> Enum.find(spec_for(@gurka).abilities, &(&1.name == name)) end
+      assert %{first_ms: 30_000, every_ms: 17_500} = by.("Afflicted Soil")
+      assert %{first_ms: 14_000, every_ms: 17_500} = by.("Deadly Defilement")
+      assert %{first_ms: 60_000} = by.("Blinding Dark")
+    end
+
     test "Deadly Defilement puts a circle under every player, five times; the circle hurts whoever stays" do
       spec = spec(@gurka, abilities: ["Deadly Defilement"], first: 150, every: 60_000)
       # (in an instance: the circle's damage rows are one for each difficulty, Prerequisite type 143)
@@ -428,6 +587,27 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   # -- Drokk ---------------------------------------------------------------------------------------
 
   describe "Slavemaster Drokk" do
+    # A community tester's report of retail: Enslave puts every player out of the Suppression Wave's reach (45 m)
+    # yet inside the walls, each with a unit of their own; never two players within 9 m of one unit.
+    test "Enslave: a place for each player, inside the walls, out of the waves' reach, far apart" do
+      [drokk] = Enum.filter(doc()["encounters"], &(&1["id"] == "drokk"))
+      [enslave] = Enum.filter(drokk["script"]["encounter"]["abilities"], &(&1["name"] == "Enslave"))
+      # (when its 2 s cast is done: the cast shows first)
+      assert enslave["after_cast"] == %{"after_ms" => 2000, "actions" => [%{"signal" => "map", "name" => "drokk_enslave", "data" => %{}}]}
+      # (where he mostly stood: the archive's sightings of him)
+      drokk_at = {590.0, -882.83, 955.0}
+      spots = Dungeon.enslave_spots(drokk_at, 5)
+      assert length(spots) == 5
+
+      for {unit, player} <- spots do
+        # (the units at the archive's places: 39 to 46 m from him; the player beyond, and on its tether)
+        assert flat(unit, drokk_at) > 38.0 and flat(player, drokk_at) > flat(unit, drokk_at)
+        assert flat(unit, player) < 9.0
+        # (never two players within 9 m of one unit)
+        for {other, _} <- spots, other != unit, do: assert(flat(other, player) > 9.0, "#{inspect(player)} near #{inspect(other)}")
+      end
+    end
+
     test "interrupt armor 2 and a Moment of Opportunity of his own (39290: Vulnerability 7 s)" do
       spec = spec(@drokk, abilities: [])
       {zone, _player, guid} = fight(@drokk, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0})
@@ -435,19 +615,39 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Instance.get_creature(zone, guid).script_flags.moo_spell == 39_290
     end
 
-    test "the Bombshell stage lasts 26 s on both difficulties (video: 25.7 s veteran after Reloaded), not 14 s" do
-      for {creature, phase} <- [{@drokk, "2"}, {@drokk_vet, "v2"}] do
-        %{on_enter: actions} = Enum.find(spec_for(creature).phases, &(&1.id == phase))
-        assert Enum.any?(actions, &match?({:timer, {:enter_phase, _}, 26_000}, &1)), "#{creature} #{phase}: #{inspect(actions, limit: 4)}"
-      end
+    # (normal: a community tester's report of retail; veteran: video, 25.7 s after Reloaded)
+    test "the Bombshell stage: on normal the map script runs it (he walks to his gate first); 26 s on veteran" do
+      %{on_enter: normal} = Enum.find(spec_for(@drokk).phases, &(&1.id == "2"))
+      assert Enum.any?(normal, &match?({:signal, :map, "drokk_away", %{"boss" => "bombs"}}, &1)), inspect(normal, limit: 4)
+      refute Enum.any?(normal, &match?({:timer, {:enter_phase, _}, _}, &1)), "the last Bombshell ends it, not a timer"
+      %{on_enter: veteran} = Enum.find(spec_for(@drokk_vet).phases, &(&1.id == "v2"))
+      assert Enum.any?(veteran, &match?({:timer, {:enter_phase, _}, 26_000}, &1)), inspect(veteran, limit: 4)
     end
 
-    test "Homing Barrage: a circle on a random player, four times; at 80% he vanishes, Bombshells detonate, and he returns" do
+    # A community tester's retail videos (two normal kills): the cadence of each stage.
+    test "normal: Homing Barrage every 5 s while he can be attacked, Enslave after it, the constructs' stage at 50 %, Bombshells every 12 s" do
+      spec = spec_for(@drokk)
+      by = fn name -> Enum.filter(spec.abilities, &(&1.name == name)) end
+
+      assert [%{first_ms: 5_000, every_ms: 5_000, phases: ["1", "3", "5"]}] = by.("Homing Barrage")
+      assert [%{first_ms: 12_000, phases: ["3"]}] = by.("Enslave")
+      # (phase 3's and phase 5's waves are the map script's: the first goes on until a player is in melee range)
+      waves = Map.new(by.("Suppression Wave"), &{&1.phases, {&1.first_ms, &1.every_ms}})
+      assert waves[["3"]] == nil and waves[["5"]] == nil
+      assert [%{first_ms: 37_000, every_ms: 12_000, actions: [{:signal, :map, "drokk_bombs", _}]}] = by.("Bombshells")
+
+      four = Enum.find(spec.phases, &(&1.id == "4"))
+      assert four.health_below == 50.0
+      assert Enum.any?(four.on_enter, &match?({:signal, :map, "drokk_away", %{"boss" => "constructs"}}, &1))
+      assert Enum.any?(four.on_enter, &match?({:timer, {:enter_phase, _}, 50_000}, &1))
+      refute Enum.any?(by.("Reorient"), &("4" in &1.phases)), "he is gone: the constructs are called one by one"
+    end
+
+    test "Homing Barrage: a circle on a random player, four times; at 80% he is invulnerable and leaves for his gate" do
       capture_events()
       spec = spec(@drokk, abilities: ["Homing Barrage"], first: 150, every: 60_000)
-      # The stage lasts 26 s (the test above); here 3 s, so the test does not wait it out.
-      spec = %{spec | phases: for(p <- spec.phases, do: %{p | on_enter: for(a <- p.on_enter, do: with({:timer, {:enter_phase, _} = t, 26_000} <- a, do: {:timer, t, 3_000}))})}
-      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec}, {:creature, [35_538], BezgelorWorld.Scripts.RuinsOfKelVoreth.BombshellConstruct, nil}], instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []})
+      # (in an instance: the barrage's damage rows are one for each difficulty, Prerequisite type 143)
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec}], instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []})
       player = join(zone, position: {4.0, 0.0, 0.0})
       Instance.scripts(zone, {:signal_maps, :spawn, {@drokk, {0.0, 0.0, 0.0}, 25}})
       guid = eventually(fn -> with [c | _] <- creatures_of(zone, @drokk, {0.0, 0.0, 0.0}, 5.0), do: c.entity.guid end, 3_000)
@@ -457,15 +657,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
       health_pct(zone, guid, player, 78)
       assert state_of(zone, guid).phase == "2"
-      # invulnerable while he is gone
+      # invulnerable while he is gone; the map script walks him to his gate and runs the stage (the map script's test)
       assert {:error, :invulnerable} = damage(zone, guid, player, 5)
-      assert eventually(fn -> length(creatures_of(zone, 35_538, {600.0, -882.8, 930.0}, 60.0)) == 3 end, 3_000), "three Bombshells"
-      assert eventually(fn -> 39_303 in (for({_, {:cast, _, s, _}} <- actions(zone), do: s)) end, 6_000), "Detonate"
-
-      # the interlude ends by itself
-      assert eventually(fn -> state_of(zone, guid).phase == "3" end, 6_000), "phase 3 after the interlude"
-      assert {:ok, :damaged, _} = damage(zone, guid, player, 5)
-      assert_receive {:encounter_event, :phase, %{phase: "3", from_phase: "2"}}, 1_000
+      assert_action(zone, {:signal, :map, "drokk_away", %{"boss" => "bombs"}})
     end
   end
 
@@ -473,8 +667,14 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
   describe "Forgemaster Trogun" do
     test "the opening: invulnerable at the forge channeling Exanite Weapon, his cry, then phase 1" do
+      assert Enum.any?(Enum.find(spec_for(@trogun).phases, &(&1.id == 1)).on_enter, &match?({:set_flags, :self, %{cast_range: 90, vanished: true}}, &1)),
+             "he keeps the players his knockback throws out"
+
       spec = spec(@trogun, abilities: [])
-      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+
+      # (out of his aggro reach, so the hit is the pull: at 6 m he could pull by himself first, and was then
+      # invulnerable to it, as he should be)
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {40.0, 0.0, 0.0})
       flush()
       {:ok, :damaged, _} = damage(zone, guid, player, 1)
       assert state_of(zone, guid).phase == 1
@@ -487,11 +687,12 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert {:ok, :damaged, _} = damage(zone, guid, player, 5)
     end
 
-    test "Inferno is cast by a Fissure unit on the player (the logs' damage source), not by Trogun" do
-      assert Enum.find(spec_for(@trogun).abilities, &(&1.name == "Inferno")).hazard.creature == 51_431
-      assert Enum.find(spec_for(@trogun_vet).abilities, &(&1.name == "Inferno")).hazard.creature == 67_360
+    # (his Fissures are the map script's now, at their places: see the map script's tests; this keeps the engine's
+    # hazard path that his old Inferno ability used)
+    test "a hazard ability's Inferno is cast by a Fissure unit on the player (the logs' damage source), not by Trogun" do
+      refute Enum.any?(spec_for(@trogun).abilities, &(&1.name == "Inferno")), "the map script places his Fissures"
 
-      spec = spec(@trogun, abilities: ["Inferno"], every: 4_000)
+      spec = hazard_spec(51_991, 51_431, 180_000, 4_000)
       {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
       flush()
       # (the pull: he may already have aggroed on the player and be invulnerable)
@@ -514,13 +715,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
     test "a hazard stays its linger_ms, not the spell's length; gone hazards leave no tag behind" do
       # Wild Barrage 66359 (Crimelords, Hycrest) runs in phases; an earlier version stretched its hazard's 2300 ms
       # stay to every phase (twice the hits) in fights nobody checked. Its 2300 ms stand.
-      base = spec(@trogun, abilities: ["Inferno"], every: 700)
-
-      abilities =
-        for a <- base.abilities,
-            do: %{a | spell4_id: 66_359, hazard: %{a.hazard | linger_ms: 2_300}}
-
-      {zone, player, guid} = fight(@trogun, %{base | abilities: abilities}, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      spec = hazard_spec(66_359, 51_431, 2_300, 700)
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
       flush()
       damage(zone, guid, player, 1)
       assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
@@ -550,9 +746,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert length(plasma) == 2
       [%{"hazard" => %{"creature" => creature, "linger_ms" => linger}} | _] = plasma
 
-      base = spec(@trogun, abilities: ["Inferno"], every: 4_000)
-      abilities = for a <- base.abilities, do: %{a | spell4_id: 66_608, hazard: %{a.hazard | creature: creature, linger_ms: linger}}
-      {zone, player, guid} = fight(@trogun, %{base | abilities: abilities}, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      spec = hazard_spec(66_608, creature, linger, 4_000)
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
       damage(zone, guid, player, 1)
       assert eventually(fn -> state_of(zone, guid).phase == 2 end, 20_000)
       # Each missile's start, then its go (it landed) or nothing (its unit went first): count the goes.
@@ -563,16 +758,20 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
     test "a pull that takes 1% does not skip the opening; phase 2 comes only from Exanite Weapon's end" do
       spec = spec(@trogun, abilities: ["Volcanic Strike"])
-      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {6.0, 0.0, 0.0})
+      # (out of his aggro reach: the 1% hit is the pull)
+      {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {40.0, 0.0, 0.0})
       flush()
       health_pct(zone, guid, player, 99)
+
+      # (then beside him, inside Volcanic Strike's 5 m: what keeps him from it is the opening, not the distance)
+      Instance.player_moved(zone, player, {4.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
       assert state_of(zone, guid).phase == 1, "the pull's own hit entered phase 2"
       assert {:error, :invulnerable} = damage(zone, guid, player, 5)
       Process.sleep(1_000)
       assert 51_970 not in casts(zone), "Volcanic Strike during the opening"
     end
 
-    test "Forgemaster's Call sends six spheres; they roll to Trogun, and one that reaches him fails challenge 977 (Trogun Man!)" do
+    test "Forgemaster's Call sends its spheres; they roll to Trogun, and one that reaches him fails challenge 977 (Trogun Man!)" do
       # (without the opening's 17.6 s channel: the first phase is the plain fight)
       base = spec(@trogun, abilities: ["Forgemaster's Call"], first: 150, every: 60_000)
       spec = %{base | phases: Enum.map(base.phases, &%{&1 | on_enter: []})}
@@ -588,17 +787,68 @@ defmodule BezgelorWorld.Script.KelVorethTest do
           ]
         )
 
-      player = join(zone, position: {-24.77, -736.46, 1_000.0})
+      # (off the spheres' ways: a player they pass catches them)
+      player = join(zone, position: {-60.0, -736.46, 1_000.0})
       Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, forge, 25}})
       guid = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, forge, 5.0), do: c.entity.guid end, 3_000)
       {:ok, :damaged, _} = damage(zone, guid, player, 1)
       trigger(zone, "Forgemaster Trogun", :on_signal, [:phase, 2])
-      assert eventually(fn -> length(creatures_of(zone, 53_854, forge, 200.0)) == 6 end, 8_000), "six spheres"
+      # (seven at their places; the three out of the farthest Fissures: none lie here, see the map script's test)
+      assert eventually(fn -> length(creatures_of(zone, 53_854, forge, 200.0)) == 7 end, 8_000), "seven spheres"
 
       # the lanes are around his forge: they reach Trogun, and the map script loses challenge 977
       assert eventually(fn -> lost?(zone, 977) end, 40_000), "challenge 977 lost"
-      assert eventually(fn -> creatures_of(zone, 53_854, forge, 200.0) == [] end, 10_000), "the spheres are gone"
+      # his own buff (60501 on normal; the player's 58770 takes only on players)
+      assert_action(zone, {:apply_aura, ^guid, 60_501}, 3_000)
+      # (the farthest place is some 70 m from him, at 7 m/s)
+      assert eventually(fn -> creatures_of(zone, 53_854, forge, 200.0) == [] end, 25_000), "the spheres are gone"
     end
+
+    test "a sphere that reaches Trogun makes his next swing burst: Surge of Primal Fire 58767 (his Clobber / Smash proxy)" do
+      # (no abilities: only his auto-attacks, Clobber 38793 / Smash 38794, whose proxy 58767 needs 60501 on him)
+      base = spec(@trogun, abilities: [], every: 60_000, auto_attack: spec_for(@trogun).auto_attack)
+      spec = %{base | phases: Enum.map(base.phases, &%{&1 | on_enter: []})}
+      forge = {-24.77, -736.46, 990.32}
+      {fx, fy, fz} = forge
+
+      zone =
+        start_zone(
+          scripts: [
+            {:map, :all, Spawner, nil},
+            {:map, :all, Dungeon, nil},
+            {:creature, [@trogun], Encounter, spec},
+            {:creature, [53_854], BezgelorWorld.Scripts.RuinsOfKelVoreth.SphereOfPrimalFire, nil}
+          ]
+        )
+
+      player = join(zone, position: {fx, fy, fz - 2.5})
+      Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, forge, 25}})
+      guid = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, forge, 5.0), do: c.entity.guid end, 3_000)
+      {:ok, :damaged, _} = damage(zone, guid, player, 1)
+      # (on his other side, within its 3 m of him at once and 5.4 m from the player, beyond its 2.5 m catch: closer, the
+      # player caught it as it rolled in)
+      Instance.scripts(zone, {:signal_maps, :spawn, {53_854, {fx, fy, fz + 2.9}, 25}})
+
+      # (the sphere puts 60501 on him; his next swing's Surge 58767 takes it off again (its effect 80), so with the
+      # player at his feet it may be gone before a look at his auras: the action and the burst are what count)
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:apply_aura, ^guid, 60_501}}, &1)) end, 5_000),
+             "the sphere gave no 60501: spheres #{inspect(for c <- creatures_of(zone, 53_854, forge, 50.0), do: c.entity.position)}, " <>
+               "Trogun at #{inspect(Instance.get_creature(zone, guid).entity.position)}, the player at " <>
+               "#{inspect(elem(Instance.get_entity(zone, player), 1).position)}, errors #{inspect(script_errors(zone), limit: 6)}, " <>
+               "sphere actions #{inspect(for {"SphereOfPrimalFire", a} <- actions(zone), do: a)}"
+
+
+      surges = spell_starts(58_767, [], System.monotonic_time(:millisecond) + 8_000)
+      assert surges != [], "his swings did not burst (no Surge of Primal Fire 58767 in 8 s)"
+    end
+  end
+
+  # Trogun's spec with one hazard ability (his JSON once had one, Inferno: a Fissure 51431 on a random player).
+  defp hazard_spec(spell4_id, creature, linger_ms, every) do
+    base = spec(@trogun, abilities: ["Volcanic Strike"], every: every)
+    [a | _] = Enum.filter(base.abilities, &(2 in &1.phases))
+    hazard = %{creature: creature, linger_ms: linger_ms, level: 25, faction: 691, damage_scale: nil, cast_at: :self}
+    %{base | abilities: [%{a | index: 0, spell4_id: spell4_id, veteran_spell4_id: nil, target: :random_player, hazard: hazard, actions: []}]}
   end
 
   # The ServerSpellStart of Inferno (51991) the player has seen, and sees until `deadline`.
@@ -612,6 +862,16 @@ defmodule BezgelorWorld.Script.KelVorethTest do
         plasma_casts(starts, [BezgelorWorld.Test.SpellPacketDecode.go(data).server_unique_id | goes], deadline)
     after
       max(deadline - System.monotonic_time(:millisecond), 0) -> {starts, goes}
+    end
+  end
+
+  defp spell_starts(id, acc, deadline) do
+    receive do
+      {:sent, :server_spell_start, data, _} ->
+        start = BezgelorWorld.Test.SpellPacketDecode.start(data)
+        spell_starts(id, if(start.spell4_id == id, do: acc ++ [start], else: acc), deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> acc
     end
   end
 
@@ -662,8 +922,39 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       doors = creatures_of(zone, 32_779, {268.81, -915.3, 296.38}, 5.0)
       assert length(doors) == 1
       assert Enum.any?(actions(zone), &match?({_, {:door, {:spawned, {:door, 34_155}}, :open}}, &1))
-      assert creatures_of(zone, 54_221, {615.94, -881.04, 976.97}, 5.0) != []
+      assert creatures_of(zone, 54_221, {475.13, -859.40, 836.90}, 5.0) != []
       assert creatures_of(zone, 32_777, {116.54, -873.84, 94.87}, 5.0) == [], "the Blood Pit gate is not spawned"
+    end
+
+    # A community tester (retail): gold can always be had; on normal 447 and 448 (750 points) never open.
+    test "the medal thresholds: 750 points lower on normal, the event's on veteran" do
+      assert public_events(dungeon_zone(0))[161].thresholds == [3500, 6000, 7600]
+      assert public_events(dungeon_zone(1))[161].thresholds == [4250, 6750, 8350]
+    end
+
+    # A community tester's report of retail: the optional objectives open as the dungeon goes.
+    test "the optional objectives open after Grond, after Drokk and at the forges' entrance; 447 and 448 on veteran only" do
+      zone = dungeon_zone()
+      assert eventually(fn -> public_events(zone)[161] end, 3_000)
+      status = fn id -> Enum.find_value(public_events(zone)[161].objective_states, &(&1.id == id && &1.status)) end
+
+      for id <- [450, 456, 453, 847, 451, 461, 846, 447, 448], do: assert(status.(id) == :inactive, "#{id} waits")
+      assert status.(975) == :inactive, "a hidden challenge (never drawn)"
+      assert status.(845) == :active, "Deathless is drawn"
+
+      Instance.scripts(zone, {:signal_maps, "boss_down", %{"boss" => "grond"}})
+      assert eventually(fn -> Enum.all?([450, 456, 453, 847], &(status.(&1) == :active)) end, 3_000)
+      assert status.(447) == :inactive and status.(448) == :inactive and status.(451) == :inactive
+
+      Instance.scripts(zone, {:signal_maps, "boss_down", %{"boss" => "drokk"}})
+      assert eventually(fn -> status.(451) == :active and status.(461) == :active end, 3_000)
+      assert status.(846) == :inactive
+
+      join(zone, position: {457.0, -858.9, 815.0})
+      assert eventually(fn -> status.(846) == :active end, 5_000), "the Osun elimination at the forges' entrance"
+      # (no Phase Blast hit on the way: Dodging Defense is won at the forges' entrance; a community tester, retail)
+      assert eventually(fn -> status.(847) == :succeeded end, 3_000), "Dodging Defense won at the forges' entrance"
+      assert script_state(zone, "RuinsOfKelVoreth").dodged
     end
 
     # GitHub #1948: [Dungeon] Into the Flames (9446) could not be handed in. Its receiver, the Toric Antevian
@@ -691,27 +982,204 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       refute BezgelorWorld.Spell.Prerequisite.met?(19_203, %{public_event_objectives: %{1695 => 2}})
     end
 
-    test "Grond engaged: eight cages; a player who steps into one is clamped (Bone Clamp 40784), the cage is spent and challenge 975 is lost" do
+    test "the cages stand in the pit from the start; one stepped into clamps (Bone Clamp 40784) and is spent; challenge 975 is lost only while Grond is engaged" do
       capture_events(~w(mechanic)a)
       zone = dungeon_zone()
-      [first | _] = Dungeon.cage_points()
-      {x, y, z} = first
-      player = join(zone, position: {x + 20.0, y, z})
+      cages = Dungeon.cage_points()
+      assert length(cages) == 79, "the 79 retail places of the instance data, not the fallback ring"
+      [first, second | _] = cages
+      # the arena's centre: 30 m and more from every cage
+      player = join(zone, position: {195.4, -899.4, 225.7})
       assert eventually(fn -> public_events(zone)[161] end, 3_000)
 
-      Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "grond"}})
-      assert eventually(fn -> length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 80.0)) == 8 end, 3_000), "eight cages"
-      refute lost?(zone, 975)
+      # before Grond: the cages are there, and one clamps without costing the challenge
+      assert eventually(fn -> length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79 end, 3_000),
+             "79 cages from the start"
 
-      Instance.player_moved(zone, player, {x, y, z}, {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, player, first, {0.0, 0.0, 0.0})
       assert_action(zone, {:apply_aura, ^player, 40_784, _}, 4_000)
-      assert eventually(fn -> lost?(zone, 975) end, 3_000), "975 Bone-Dancing lost"
-      assert_receive {:encounter_event, :mechanic, %{mechanic: "bone_cage_player", name: "grond"}}, 2_000
-      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 40_784, _}}, &1)) == 1, "a spent cage does not clamp twice"
+      Process.sleep(1_000)
+      refute lost?(zone, 975), "a cage before the fight does not lose 975"
 
-      # the fight ends: the cages go
+      # (the first player is held by the clamp for 3.5 s: a second one walks into the next cage)
+      other = join(zone, id: 7_702, position: {195.4, -899.4, 225.7})
+      Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "grond"}})
+      Instance.player_moved(zone, other, second, {0.0, 0.0, 0.0})
+      assert eventually(fn -> lost?(zone, 975) end, 4_000), "975 Bone-Dancing lost"
+      assert_receive {:encounter_event, :mechanic, %{mechanic: "bone_cage_player", name: "grond"}}, 2_000
+      Process.sleep(1_000)
+      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 40_784, _}}, &1)) == 1, "a spent cage does not clamp twice"
+      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^other, 40_784, _}}, &1)) == 1
+
+      # the fight ends: the cages stay
       Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
-      assert eventually(fn -> creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 80.0) == [] end, 3_000)
+      Process.sleep(500)
+      assert length(creatures_of(zone, 54_294, {195.4, -899.4, 225.7}, 120.0)) == 79
+    end
+
+    # A community tester: a Bone Cage killed them. Bone Clamp 40784's 1000% row is for fleas only (target
+    # prerequisite 26328: IsCreature 33837/37200/56485 or 56485/56575 through OtherPrerequisite); a player takes the
+    # 20% / 35% rows (33535, the NotEqual of the same).
+    test "Bone Clamp's flea row holds for a flea, not for a player; the player rows hold for a player" do
+      alias BezgelorWorld.Spell.Prerequisite
+      assert Prerequisite.handled?(26_328) and Prerequisite.handled?(33_535)
+      flea = %{creature_id: 33_837, type: :creature}
+      player = %{type: :player}
+      assert Prerequisite.met?(26_328, flea)
+      refute Prerequisite.met?(26_328, player)
+      # 33535 is NotEqual 16168 OR NotEqual 26327 (flags 1): a flea is in only one of the two lists, so it holds
+      # for a flea as well; what matters is the player
+      assert Prerequisite.met?(33_535, player)
+    end
+
+    # GitHub #2733: a flea led into a Bone Cage lived. The cage and the flea are both of faction 691, so the clamp's
+    # 1000% row, meant for fleas alone, was refused as damage between friends.
+    for {difficulty, flea} <- [{0, 33_837}, {1, 56_485}] do
+      test "a flea (#{flea}) that gets into a Bone Cage dies" do
+        zone = dungeon_zone(unquote(difficulty))
+        [first | _] = Dungeon.cage_points()
+        centre = {195.4, -899.4, 225.7}
+
+        assert eventually(fn -> length(creatures_of(zone, 54_294, centre, 120.0)) == 79 end, 3_000)
+        join(zone, position: centre)
+
+        Instance.scripts(zone, {:signal_maps, :spawn, {unquote(flea), first, 25}})
+        assert_action(zone, {:apply_aura, _, 40_784, _}, 4_000)
+
+        dead? = fn -> Enum.any?(creatures_of(zone, unquote(flea), first, 20.0), &(&1.ai.state == :dead)) end
+        assert eventually(dead?, 3_000), "the flea lives: #{inspect(creatures_of(zone, unquote(flea), first, 20.0), limit: 5)}"
+        assert script_errors(zone) == []
+      end
+    end
+
+    # GitHub #2733: kited round the pit, a flea ran home after the 40 m of an ordinary creature.
+    test "a flea follows as far as Grond does" do
+      zone = dungeon_zone()
+      at = {195.4, -899.4, 225.7}
+
+      for flea <- [33_837, 56_485] do
+        Instance.scripts(zone, {:signal_maps, :spawn, {flea, at, 25}})
+        assert eventually(fn -> creatures_of(zone, flea, at, 10.0) != [] end, 3_000)
+        assert eventually(fn -> Enum.all?(creatures_of(zone, flea, at, 10.0), &(Map.get(&1, :leash_range) == 90.0)) end, 2_000)
+      end
+
+      grond = Enum.find(Instances.for_world(1336)["encounters"], &(&1["id"] == "grond"))
+      assert script_of(grond)["leash_range"] == 90.0
+      assert script_errors(zone) == []
+    end
+
+    # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the
+    # stairs and go. Their way out is the top of those stairs (a tester's /loc); one a player is fighting stays.
+    test "the Blood Pit's ring stands 6 gladiators and 4 necromancers; when 445 is done the rest walk out and go" do
+      # the data: the ring's spawns
+      pit = for s <- Instances.for_world(1336)["spawns"], String.starts_with?(s["id"], "kv-pit-"), do: s
+      count = fn name -> Enum.count(pit, &(&1["name"] == name)) end
+      assert {count.("Blood Pit Gladiator"), count.("Blood Pit Necromancer"), count.("Blood Pit Slave")} == {6, 4, 18}
+
+      # (the test zone has no instance spawns: the ring is put by the test's spawner)
+      zone = dungeon_zone()
+      player = join(zone, position: {195.4, -899.4, 225.7})
+
+      for s <- pit,
+          do: Instance.scripts(zone, {:signal_maps, :spawn, {s["creature_id"]["normal"], List.to_tuple(s["position"]), 25}})
+
+      all = [51_068, 50_991 | Enum.to_list(37_119..37_127//2)]
+      ring = fn ids -> Enum.flat_map(ids, &creatures_of(zone, &1, {215.0, -899.0, 230.0}, 120.0)) end
+      assert eventually(fn -> length(ring.(all)) == 28 end, 3_000), "the ring: #{length(ring.(all))}"
+
+      [fighter | _] = ring.([51_068])
+      {:ok, :damaged, _} = damage(zone, fighter.entity.guid, player, 1)
+      Process.sleep(300)
+      calm = for c <- ring.(all), c.ai.state != :combat, do: c.entity.guid
+      Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
+      Process.sleep(300)
+
+      # (over the floor to the foot of the stairs, then up)
+      walking = for {_, {:move_path, guid, [_foot, {264.21, -887.47, 292.66}], 7.0}} <- actions(zone), do: guid
+      refute fighter.entity.guid in walking, "the one in a fight stays"
+      assert Enum.sort(walking) == Enum.sort(calm), "all the others walk out"
+      assert length(walking) >= 6 + 4 + 18 - 3
+    end
+
+    # A community tester (retail): about every 30 s a gladiator swings at his slaves; they fly back, lose health, have
+    # it back at once and come in again.
+    test "the show fight: a gladiator swings Mighty Swing at his slaves, they fly back and come in again" do
+      # (spawned before the show starts, 3 s after the load)
+      zone = dungeon_zone_start(0)
+      at = {195.91, -898.33, 154.59}
+      {gx, gy, gz} = at
+      Instance.scripts(zone, {:signal_maps, :spawn, {51_068, at, 25}})
+      for {dx, dz} <- [{0.0, 3.0}, {3.0, 0.0}, {-3.0, 0.0}],
+          do: Instance.scripts(zone, {:signal_maps, :spawn, {37_119, {gx + dx, gy, gz + dz}, 25}})
+
+      glad = eventually(fn -> with [c | _] <- creatures_of(zone, 51_068, at, 1.0), do: c.entity.guid end, 3_000)
+      assert glad
+      slaves = eventually(fn -> with [_, _, _] = l <- creatures_of(zone, 37_119, at, 4.0), do: Enum.map(l, & &1.entity.guid) end, 3_000)
+      assert slaves
+
+      # (the first swing comes at its own time within the first 30 s)
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:cast, ^glad, 49_913, :self, _}}, &1)) end, 32_000)
+      {_, {:cast, _, _, _, opts}} = Enum.find(actions(zone), &match?({_, {:cast, ^glad, 49_913, :self, _}}, &1))
+      assert Enum.sort(opts[:spared]) == Enum.sort(slaves), "the slaves are spared: only the animation"
+
+      Process.sleep(2_300)
+      flown = for {_, {:move_to, g, _, 15.0}} <- actions(zone), g in slaves, do: g
+      assert Enum.sort(Enum.uniq(flown)) == Enum.sort(slaves), "they fly back"
+      assert Enum.any?(actions(zone), &match?({_, {:set_health, _, {:pct, 80}}}, &1))
+
+      Process.sleep(1_500)
+      assert Enum.any?(actions(zone), &match?({_, {:set_health, _, {:pct, 100}}}, &1)), "health back at once"
+      back = for {_, {:move_to, g, _, 3.0}} <- actions(zone), g in slaves, do: g
+      assert Enum.sort(Enum.uniq(back)) == Enum.sort(slaves), "they come in again"
+    end
+
+    # A community tester (retail): Grond waits behind his gate from the start; when the three groups are down the gate
+    # opens and he walks into the middle of the arena.
+    test "Grond waits behind his gate, passive and invulnerable; when the pit is cleared the gate opens and he walks in" do
+      zone = dungeon_zone()
+      grond = eventually(fn -> List.first(creatures_of(zone, @grond, {271.56, -899.14, 144.38}, 5.0)) end, 3_000)
+      assert grond, "Grond behind his gate: #{inspect(script_errors(zone), limit: 3)}"
+      guid = grond.entity.guid
+      assert %{passive: true, invulnerable: true} = Instance.get_creature(zone, guid).script_flags
+
+      [gate] = creatures_of(zone, 32_778, {255.63, -925.33, 164.52}, 2.0)
+      assert BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(gate).active_prop_id == 1_376_282
+      open? = fn -> Instance.get_creature(zone, gate.entity.guid)[:door_open] == true end
+      refute open?.(), "shut until the pit is cleared"
+
+      Instance.scripts(zone, {:signal_maps, "pit_cleared", %{}})
+      assert eventually(open?, 2_000), "the gate opens"
+      assert Enum.any?(actions(zone), &match?({_, {:move_to, ^guid, {195.41, -899.36, 225.65}, _speed}}, &1))
+      # in the middle he is an ordinary boss, 10 s later (a community tester)
+      assert eventually(fn -> Instance.get_creature(zone, guid).script_flags[:passive] == false end, 13_000)
+    end
+
+    # A community tester: the cages glowed standing up; retail's lie in the ground until they spring. The model's
+    # Default_Ready (151, emote 157) is the trap in the ground, Default_Birth (1334, emote 276) springs it up.
+    test "a ready cage lies in the ground (held for later viewers); it springs up when it clamps, stands, and lies down again" do
+      zone = dungeon_zone()
+      [first | _] = Dungeon.cage_points()
+      player = join(zone, position: {195.4, -899.4, 225.7})
+      assert eventually(fn -> creatures_of(zone, 54_294, first, 1.0) != [] end, 3_000)
+      [%{entity: %{guid: cage}}] = creatures_of(zone, 54_294, first, 1.0)
+      held = fn -> Map.get(Instance.get_creature(zone, cage), :held_stand) end
+
+      assert eventually(fn -> held.() == {7, 157} end, 2_000), "in the ground: #{inspect(held.())}"
+      # a player's attacks pass it by (a community tester: player damage sprang the traps)
+      refute BezgelorWorld.Spell.Unit.attackable?(BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, cage)))
+      # a player who comes into view later is sent the pose with the unit
+      packets = BezgelorProtocol.CreatureView.packets_for(Instance.get_creature(zone, cage))
+      assert Enum.any?(packets, &match?({:server_entity_stand_state, _}, &1)), "late viewers: #{inspect(Enum.map(packets, &elem(&1, 0)))}"
+
+      Instance.player_moved(zone, player, first, {0.0, 0.0, 0.0})
+      assert_action(zone, {:apply_aura, ^player, 40_784, _}, 4_000)
+      assert held.() == {7, 276}, "springs up: #{inspect(held.())}"
+      assert eventually(fn -> held.() == {3, 0} end, 3_000), "stands: #{inspect(held.())}"
+
+      # a reset makes it ready: back in the ground
+      Instance.player_moved(zone, player, {195.4, -899.4, 225.7}, {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "grond"}})
+      assert eventually(fn -> held.() == {7, 157} end, 2_000), "back in the ground: #{inspect(held.())}"
     end
 
     # The Act 2 gate (Creature2 32779, CreationType 4, display group 24113: no model) stands in for a door the
@@ -774,9 +1242,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> status_of(zone, 3_202) == :succeeded end, 2_000), "timer bonus"
       assert eventually(fn -> status_of(zone, 449) == :succeeded end, 2_000), "Trogun's objective"
       assert_receive {:event, :instance_completed, %{world_id: _, medal: medal, medal_points: points, deaths: 0, outcome: "success"}}, 5_000
-      # (Trogun's objective, his challenge that opened with it, and the timer bonus: the run went straight to him, so
-      # the other bosses' challenges never opened and earn nothing, event 161's `reveal`)
-      assert points >= 500 + 400 + 2500 and medal in 0..3
+      assert points >= 1500 + 2500 and medal in 0..3
     end
 
     test "Trogun's essence on the boss, a hit by the exo-lab defenses and by Homing Barrage lose their challenges" do
@@ -790,6 +1256,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       # Drokk engaged: the door behind the group closes; Homing Barrage (a hazard creature's hit) loses 976
       Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "drokk"}})
       assert_action(zone, {:door, {:spawned, {:door, 34_155}}, :close})
+      # (the walls round his floor rise: a community tester, retail)
+      assert_action(zone, {:door, {:spawned, :drokk_walls}, :close})
       Instance.scripts(zone, {:signal_maps, :spawn, {56_572, {5.0, 0.0, 0.0}, 25}})
       hazard = eventually(fn -> with [c | _] <- creatures_of(zone, 56_572, {5.0, 0.0, 0.0}, 3.0), do: c.entity.guid end, 3_000)
       refute lost?(zone, 976)
@@ -798,11 +1266,25 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       refute lost?(zone, 847)
 
       # a blast aimed by the map script hits: 847
-      Instance.scripts(zone, {:signal_maps, :spawn, {33_090, {8.0, 0.0, 0.0}, 25}})
-      assert eventually(fn -> creatures_of(zone, 33_090, {8.0, 0.0, 0.0}, 3.0) != [] end, 3_000)
+      # (10 m up: a beam stays on the floor under its blaster)
+      Instance.scripts(zone, {:signal_maps, :spawn, {33_090, {8.0, 10.0, 0.0}, 25}})
+      [%{entity: %{guid: blaster}}] = eventually(fn -> creatures_of(zone, 33_090, {8.0, 10.0, 0.0}, 3.0) end, 3_000)
+      # (each blaster on its own rhythm: one first seen waits its own pause; here it is ready at once)
+      assert eventually(fn -> MapSet.member?(script_state(zone, "RuinsOfKelVoreth")[:blasters] || MapSet.new(), blaster) end, 3_000)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:blast_ready, blaster}, nil])
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [:blast, nil])
-      blast = eventually(fn -> Enum.find(creatures_of(zone, 56_572, {0.0, 0.0, 0.0}, 3.0), &(&1.entity.guid != hazard)) end, 3_000)
+      # (it falls within 8 m of the player, not always on him)
+      blast = eventually(fn -> Enum.find(creatures_of(zone, 56_572, {0.0, 0.0, 0.0}, 9.0), &(&1.entity.guid != hazard)) end, 3_000)
       assert blast, "a blast was aimed at the player"
+      # (while on, the beam goes after the player near it: a community tester's retail video)
+      beam = blast.entity.guid
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:blast_follow, nil])
+      assert_action(zone, {:move_to, ^beam, _, 3.0}, 2_000)
+      # (the blaster casts Phase Blast at it: the telegraph lies on the beam, the client draws the beam from the orb)
+      # (its telegraph follows the beam at each pulse: placed once, the later pulses struck the beam's first spot)
+      assert_action(zone, {:cast, ^blaster, 36_864, ^beam, [follow_target: true, max_height: 5.0]}, 2_000)
+      # (with the instance's difficulty on the blaster: Phase Blast's damage rows ask for it)
+      assert_action(zone, {:set_flags, ^blaster, %{difficulty: 0}}, 2_000)
       trigger(zone, "RuinsOfKelVoreth", :on_creature_spell, [%{guid: blast.entity.guid}, 36_864, [player]])
       assert eventually(fn -> lost?(zone, 847) end, 3_000), "847 lost"
 
@@ -811,11 +1293,706 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_action(zone, {:door, {:spawned, {:door, 54_221}}, :open})
     end
 
+    # (a community tester, retail: Enslave's units tether the players; the tether's rows name the unit)
+    test "an Enslavement Unit tethers the players nearest to it, itself the anchor" do
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [35_418], BezgelorWorld.Scripts.RuinsOfKelVoreth.EnslavementUnit, nil}])
+      player = join(zone, position: {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {35_418, {2.0, 0.0, 0.0}, 25}})
+      Instance.scripts(zone, {:signal_maps, :spawn, {35_418, {30.0, 0.0, 0.0}, 25}})
+      assert eventually(fn -> length(creatures_of(zone, 35_418, {15.0, 0.0, 0.0}, 20.0)) == 2 end, 3_000)
+      # (from an Enslave Invis Unit it places, anchored on itself: Proxy 39274 despawns its caster)
+      assert_action(zone, {:spawn, 35_535, _, _}, 2_000)
+      assert_action(zone, {:apply_aura, ^player, 39_274, {:spawned, {:enslaver, _}}, [origin: :self]}, 2_000)
+      Process.sleep(500)
+      # (only the nearer unit holds the player)
+      assert Enum.count(actions(zone), &match?({_, {:apply_aura, ^player, 39_274, _, _}}, &1)) == 1
+      # (killing the far unit frees nobody: a unit frees only whom it holds; a community tester, retail)
+      [%{entity: %{guid: far} = e}] = creatures_of(zone, 35_418, {30.0, 0.0, 0.0}, 1.0)
+      {:ok, :killed, _} = damage(zone, far, player, e.health + 10)
+      Process.sleep(300)
+      refute Enum.any?(actions(zone), &match?({_, {:remove_aura, ^player, 39_274}}, &1))
+      # (killing the one that holds the player frees them)
+      [%{entity: %{guid: near} = n}] = creatures_of(zone, 35_418, {2.0, 0.0, 0.0}, 1.0)
+      {:ok, :killed, _} = damage(zone, near, player, n.health + 10)
+      assert_action(zone, {:remove_aura, ^player, 39_274}, 2_000)
+    end
+
+    # (upstream review: a reset despawns the Enslavement Units, which do not die, so nothing freed the player they held
+    # and the tether ran out its own 45 s)
+    test "Drokk's reset frees the players his Enslavement Units still hold" do
+      zone =
+        start_zone(
+          scripts: [{:map, :all, Spawner, nil}, {:map, :all, Dungeon, nil},
+                    {:creature, [35_418], BezgelorWorld.Scripts.RuinsOfKelVoreth.EnslavementUnit, nil}],
+          instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []}
+        )
+
+      player = join(zone, position: {595.6, -882.83, 914.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {35_418, {597.6, -882.83, 914.0}, 25}})
+      assert_action(zone, {:apply_aura, ^player, 39_274, {:spawned, {:enslaver, _}}, [origin: :self]}, 3_000)
+      Process.sleep(300)
+
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "drokk"}})
+      assert_action(zone, {:remove_aura, ^player, 39_274}, 2_000)
+    end
+
+    # (a community tester, retail: the Augmentor and its Slaver are linked, about 38 m apart)
+    test "an Enslaved Augmentor and its Mechano Slaver pull together" do
+      zone = dungeon_zone()
+      player = join(zone, position: {628.0, -863.0, 612.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {37_113, {647.55, -863.08, 612.79}, 25}})
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_547, {609.72, -863.09, 611.53}, 25}})
+      [%{entity: %{guid: augmentor}}] = eventually(fn -> creatures_of(zone, 37_113, {647.55, -863.08, 612.79}, 1.0) end, 3_000)
+      [%{entity: %{guid: slaver}}] = eventually(fn -> creatures_of(zone, 32_547, {609.72, -863.09, 611.53}, 1.0) end, 3_000)
+      {:ok, :damaged, _} = damage(zone, augmentor, player, 1)
+      assert_action(zone, {:engage, ^slaver, ^player}, 3_000)
+      assert eventually(fn -> Instance.get_creature(zone, slaver).ai.state == :combat end, 2_000)
+    end
+
+    # A Tier 8 Geist (55895) takes 75% of its Esper's threat and the Augmentor turns to it.
+    test "the linked Slaver joins on the tank, not on the Geist the Augmentor fights" do
+      zone = dungeon_zone()
+      player = join(zone, position: {640.0, -863.0, 612.0}, character: [level: 50, class: 3])
+      Instance.scripts(zone, {:signal_maps, :spawn, {37_113, {647.55, -863.08, 612.79}, 25}})
+      [%{entity: %{guid: augmentor}}] = eventually(fn -> creatures_of(zone, 37_113, {647.55, -863.08, 612.79}, 1.0) end, 3_000)
+      :ok = Instance.update_creature(zone, augmentor, &put_in(&1.entity, %{&1.entity | health: 1_000_000_000, max_health: 1_000_000_000}))
+      {:ok, :damaged, _} = damage(zone, augmentor, player, 200_000)
+      :ok = BezgelorWorld.CombatCase.cast(zone, player, {:spell4, 55_895})
+      target = fn -> Instance.get_creature(zone, augmentor).ai.target_guid end
+      assert eventually(fn -> target.() not in [nil, player] end, 3_000), "the Augmentor does not turn to the Geist"
+      geist = target.()
+      assert %{spawn_def: %{pet: _}} = Instance.get_creature(zone, geist)
+
+      # The pairs are found once both stand: the Slaver comes now, idle, and the next look links the two.
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_547, {609.72, -863.09, 611.53}, 25}})
+      assert_action(zone, {:engage, _, _}, 3_000)
+      engaged = for {_, {:engage, _, on}} <- actions(zone), uniq: true, do: on
+      assert engaged == [player], "the Slaver joins on #{inspect(engaged)}, the Geist is #{geist}"
+    end
+
+    # (a community tester, retail: the Beastmaster and his hounds, the whole group, pull together)
+    test "a pack of the instance data pulls together: the hounds join when their Beastmaster is attacked" do
+      zone = dungeon_zone()
+      player = join(zone, position: {280.0, -814.95, 760.0})
+      # (kv-forge-12 at its places in the instance data)
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_606, {280.69, -814.96, 729.08}, 25}})
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_727, {279.0, -814.96, 730.15}, 25}})
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_727, {282.38, -814.96, 728.01}, 25}})
+      [%{entity: %{guid: master}}] = eventually(fn -> creatures_of(zone, 32_606, {280.69, -814.96, 729.08}, 0.5) end, 3_000)
+      hounds = eventually(fn -> with([_, _] = h <- creatures_of(zone, 32_727, {280.69, -814.96, 729.08}, 3.0), do: h) end, 3_000)
+      {:ok, :damaged, _} = damage(zone, master, player, 1)
+
+      for %{entity: %{guid: hound}} <- hounds do
+        assert_action(zone, {:engage, ^hound, ^player}, 3_000)
+        assert eventually(fn -> Instance.get_creature(zone, hound).ai.state == :combat end, 2_000)
+      end
+    end
+
+    # (a community tester, retail: the Darkwitch and Battlesworn places are always the same, which of the two stands
+    # on one is chance)
+    test "a Darkwitch or Battlesworn place takes one of the two by lot, at the same place and facing" do
+      zone = dungeon_zone()
+      join(zone, position: {223.7, -799.23, 790.0})
+      at = {223.7, -799.23, 747.69}
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_618, at, 25}})
+      eventually(fn -> creatures_of(zone, 32_618, at, 0.5) end, 3_000)
+
+      kinds =
+        for _ <- 1..16 do
+          trigger(zone, "RuinsOfKelVoreth", :on_timer, [:casters_roll, nil])
+          Process.sleep(100)
+          [%{entity: e}] = Enum.flat_map([32_618, 32_555], &creatures_of(zone, &1, at, 0.5))
+          e.creature_id
+        end
+
+      assert Enum.sort(Enum.uniq(kinds)) == [32_555, 32_618], "both stood there: #{inspect(kinds)}"
+    end
+
+    # A community tester's report of retail (normal): at 80 % and at 50 % Drokk walks to his gate and is gone; the
+    # Bombshells fly out of it to a grid with no free spot, he is back when the last is gone; the constructs come out
+    # one by one, each called on a player; below 50 % three Bombshells fly to players; phase 3's first wave goes on
+    # until a player is in melee range.
+    test "Drokk's stages on normal: his gate, the Bombshell grid, the constructs one by one, the waves" do
+      zone = dungeon_zone()
+      gate = {596.75, -882.83, 986.50}
+      player = join(zone, position: {596.0, -882.83, 930.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {@drokk, {596.0, -882.83, 960.0}, 25}})
+      assert eventually(fn -> creatures_of(zone, @drokk, {596.0, -882.83, 960.0}, 1.0) != [] end, 3_000)
+
+      Instance.scripts(zone, {:signal_maps, "drokk_away", %{"boss" => "bombs"}})
+      assert_action(zone, {:move_to, _, ^gate, 7.0}, 2_000)
+      drokk = Enum.find_value(actions(zone), fn {_, {:move_to, guid, ^gate, 7.0}} -> guid; _ -> nil end)
+      assert_action(zone, {:set_flags, ^drokk, %{stationary: false, vanished: true}})
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:drokk_gone, "bombs"}, nil])
+      assert_action(zone, {:hide_from, :players, ^drokk}, 2_000)
+      # (the grid: no gap once their 16 m circles are out)
+      spots = Dungeon.bomb_spots()
+      assert length(spots) > 10
+      assert {596.4, -882.83, 973.97} in spots, "the tester's first Bombshell"
+
+      for x <- 550..640//5, z <- 875..960//5, :math.sqrt((x - 595.6) ** 2 + (z - 914.0) ** 2) <= 50 do
+        assert Enum.any?(spots, fn {sx, _, sz} -> :math.sqrt((sx - x) ** 2 + (sz - z) ** 2) <= 16.0 end), "#{x}/#{z} is covered"
+      end
+
+      bombs = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 35_538, ^gate, _}}, &1)) end
+      assert eventually(fn -> bombs.() == length(spots) end, 3_000), "one for each place, out of the gate"
+      # (each of the grid gives experience, once in a run)
+      grid = length(spots)
+      assert Enum.all?(for({_, {:spawn, 35_538, ^gate, opts}} <- actions(zone), do: opts.experience == grid))
+      # he comes back when the last is gone: phase 3
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:drokk_bombs_done, nil])
+      assert_action(zone, {:signal, {:creature_id, @drokk}, :phase, "3"}, 2_000)
+
+      # phase 3: he is back; the first wave is cast through, then one after another until he takes damage, then one
+      # every 25 s
+      Instance.scripts(zone, {:signal_maps, "drokk_back", %{"boss" => "waves"}})
+      assert_action(zone, {:show_to, :players, ^drokk}, 2_000)
+      assert_action(zone, {:set_flags, ^drokk, %{vanished: false}})
+      waves = fn -> Enum.count(actions(zone), &match?({_, {:cast, ^drokk, 59_041, ^drokk}}, &1)) end
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:drokk_wave, 0}, nil])
+      assert eventually(fn -> waves.() == 1 end, 3_000), "the first wave"
+      # (unhurt: the next one when it is over, not before: a wave he has begun he finishes)
+      assert eventually(fn -> waves.() == 2 end, 6_000),
+             "unhurt, he casts on: " <>
+               inspect(%{
+                 health: Instance.get_creature(zone, drokk).entity.health,
+                 state: with(%{} = m <- script_state(zone, "RuinsOfKelVoreth"), do: Map.take(m, [:wave_health, :wave_chain, :drokk_stage])),
+                 timers: for({_, {:timer, {:drokk_wave, _}, _} = t} <- actions(zone), do: t),
+                 casts: for({_, {:cast, ^drokk, _, _} = c} <- actions(zone), do: c)
+               })
+      # (hurt: no wave more in the chain, the next in 25 s)
+      {:ok, _, _} = damage(zone, drokk, player, 1)
+      assert_action(zone, {:timer, {:drokk_wave, 1}, 25_000}, 6_000)
+      # (by his caster's casts, not the script's action log: that keeps only the last 100 actions, and the polls of the
+      # map script roll the older waves out of it within seconds)
+      wave_casts = fn ->
+        state = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+        pending = (state.creature_casters[drokk] || %{pending: %{}}).pending
+        for {key, %{spell4: %{id: 59_041}}} <- pending, into: MapSet.new(), do: key
+      end
+
+      before = wave_casts.()
+
+      new_waves =
+        Enum.reduce(1..20, MapSet.new(), fn _, seen ->
+          Process.sleep(200)
+          MapSet.union(seen, MapSet.difference(wave_casts.(), before))
+        end)
+
+      assert MapSet.size(new_waves) == 0, "hurt, he stops"
+      # 50 %: gone again; the constructs come out one by one, each called on a player
+      Instance.scripts(zone, {:signal_maps, "drokk_away", %{"boss" => "constructs"}})
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:drokk_gone, "constructs"}, nil])
+      assert_action(zone, {:timer, {:drokk_construct, 9}, 45_000}, 2_000)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:drokk_construct, 0}, nil])
+      assert eventually(fn -> creatures_of(zone, 35_424, gate, 5.0) != [] end, 3_000), "a construct out of the gate"
+      assert [%{spawn_def: %{experience: 10}} | _] = creatures_of(zone, 35_424, gate, 5.0)
+      assert_action(zone, {:cast, {:spawned, {:drokk_construct, 0}}, 63_237, ^player}, 2_000)
+      # (the warning with the player's name: "A tracking beacon has been attached to $(Beacon_Target.name)!")
+      assert_action(
+        zone,
+        {:packet, :players, %BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow{text_id: 318_681, panel_type: 6, actors: [%{unit_id: ^player, token: "Beacon_Target"}]}},
+        2_000
+      )
+      assert_action(zone, {:fixate, {:spawned, {:drokk_construct, 0}}, ^player, 120_000})
+
+      # below 50 %: three Bombshells, each to a player
+      Instance.scripts(zone, {:signal_maps, "drokk_back", %{"boss" => "bombs"}})
+      # (and the waves again, as in phase 3: a community tester, in game)
+      assert_action(zone, {:timer, {:drokk_wave, 0}, 500}, 2_000)
+      Instance.scripts(zone, {:signal_maps, "drokk_bombs", %{}})
+      # (the script log keeps the latest 100 actions, and the waves' timers have pushed the grid's out: these are
+      # counted by where they fly)
+      at_player = fn -> Enum.count(actions(zone), &match?({_, {:spawn, 35_538, ^gate, %{experience: false, script_data: %{to: {596.0, _, 930.0}}}}}, &1)) end
+      assert eventually(fn -> at_player.() == 3 end, 3_000), "three Bombshells, to the player"
+
+      # a reset takes it all away
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "drokk"}})
+      assert eventually(fn -> creatures_of(zone, 35_424, gate, 200.0) == [] end, 3_000)
+    end
+
+    # A community tester (in game): the Beastmaster walks about 10 m ahead of his hounds; with a delay on his path they
+    # met him at each end of a back-and-forth walk and went along beside him.
+    # A community tester's retail notes and /loc (2026-12-18/19): the opening's three waves (4 + 4 + 2), the four inner
+    # Fissures gone after it, a Fissure where each Volcanic Strike lands, Forgemaster's Call's 7 + 3 spheres, the
+    # forge stage with only the first wave.
+    test "Trogun's floor: the opening's Fissure waves, Volcanic Strike's Fissure, the Call's spheres, the forge stage" do
+      zone = dungeon_zone()
+      forge = {-16.28, -737.08, 998.57}
+
+      # (out of his aggro reach: he stands at the forge for the whole test, as its places are measured from there)
+      _player = join(zone, position: {-60.0, -737.08, 1_040.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, forge, 25}})
+      trogun = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, forge, 1.0), do: c.entity.guid end, 3_000)
+      fissures = fn -> Map.get(script_state(zone, "RuinsOfKelVoreth"), :fissures, %{}) end
+      spots = fn -> fissures.() |> Map.values() |> Enum.map(fn %{at: {x, _, z}} -> {x, z} end) |> Enum.sort() end
+      standing = fn id -> length(creatures_of(zone, id, {12.0, -741.5, 960.0}, 200.0)) end
+
+      # the opening: the waves break open 3.0, 7.4 and 11.5 s in, each Fissure's Inferno 1.5 s long
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert_action(zone, {:timer, {:trogun_wave, 1}, 1_500, _}, 2_000)
+      assert_action(zone, {:timer, {:trogun_wave, 2}, 5_900, _})
+      assert_action(zone, {:timer, {:trogun_wave, 3}, 10_000, _})
+      assert_action(zone, {:timer, :trogun_weapon_done, 17_600, _})
+      # Rock Show (52521, the 32 m knockback every 0.5 s) from an unseen unit at the forge, 700 ms in
+      assert_action(zone, {:timer, :rock_show, 700, _})
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:rock_show, @pull])
+      assert_action(zone, {:cast, {:spawned, :rock_show}, 52_521, :self}, 1_000)
+      # the serpent heads breathe through it
+      assert eventually(fn -> standing.(52_572) == 2 end, 2_000), "the serpent heads"
+
+      for w <- 1..3, do: trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, w}, @pull])
+
+      all = [{-1.0, 921.0}, {-13.0, 972.0}, {49.0, 973.0}, {4.0, 990.0}, {-22.0, 925.0}, {32.0, 1004.0}, {-6.0, 946.0},
+             {28.0, 981.0}, {21.0, 953.0}, {33.0, 940.0}]
+      inner = [{-6.0, 946.0}, {28.0, 981.0}, {21.0, 953.0}, {33.0, 940.0}]
+      assert eventually(fn -> spots.() == Enum.sort(all) end, 2_000), inspect(spots.())
+      assert eventually(fn -> standing.(51_431) == 10 end, 2_000), "ten Fissures"
+      assert_action(zone, {:cast, {:spawned, {:fissure, _}}, 51_991, :self, [skip_proxies: [52_014]]}, 1_000)
+
+      # the opening is over: the inner four go, and so do the heads
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:trogun_weapon_done, @pull])
+      outer = Enum.sort(all -- inner)
+      assert eventually(fn -> spots.() == outer end, 2_000), inspect(spots.())
+      assert eventually(fn -> standing.(51_431) == 6 and standing.(52_572) == 0 end, 2_000)
+
+      # Volcanic Strike: its circle lies 7 m in front of him; it leaves a Fissure there
+      Instance.scripts(zone, {:signal_maps, "trogun_volcanic", %{}})
+      assert_action(zone, {:timer, {:trogun_volcanic, ^trogun, _}, 2_000, _}, 2_000)
+      at = Enum.find_value(actions(zone), fn {_, {:timer, {:trogun_volcanic, ^trogun, at}, _, _}} -> at; _ -> nil end)
+      assert_in_delta flat(at, forge), 7.0, 0.01
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_volcanic, trogun, at}, @pull])
+      assert eventually(fn -> map_size(fissures.()) == 7 end, 2_000)
+      # (its Inferno channel lies as a field once the eruption's cast is done, some 1.7 s after it spawns)
+      assert_action(zone, {:cast, {:spawned, {:fissure, _}}, 52_014, :self, [field: true]}, 3_000)
+
+      # Forgemaster's Call: seven spheres at their places and three out of the Fissures farthest from him
+      laid = Enum.map(fissures.(), fn {_, %{at: p}} -> p end)
+      far = laid |> Enum.sort_by(&(-flat(&1, forge))) |> Enum.take(3)
+      Instance.scripts(zone, {:signal_maps, "trogun_call", %{}})
+      assert eventually(fn -> standing.(53_854) == 10 end, 2_000), "ten spheres"
+      assert eventually(fn -> map_size(fissures.()) == 4 end, 2_000)
+      left = Enum.map(fissures.(), fn {_, %{at: p}} -> p end)
+      assert Enum.all?(far, &(&1 not in left)), "the farthest went: #{inspect(far)} / #{inspect(left)}"
+      assert eventually(fn -> standing.(51_431) == 4 end, 2_000)
+
+      # the forge stage: he walks back first and casts Exanite Weapon only there; every Fissure goes, only the first
+      # wave breaks open again, and phase 4 comes when the cast is over
+      # (he stands at the forge here: the timer comes at once; the fireballs fill the action log, so the cast is read
+      # off the wire)
+      flush()
+      Instance.scripts(zone, {:signal_maps, "trogun_forge", %{}})
+      await_spell_start(38_802)
+      assert eventually(fn -> fissures.() == %{} end, 2_000)
+      assert eventually(fn -> standing.(51_431) == 0 end, 2_000)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, @pull])
+      assert eventually(fn -> spots.() == Enum.sort(Enum.take(all, 4)) end, 2_000), inspect(spots.())
+
+      # a reset clears his floor
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "trogun"}})
+      assert eventually(fn -> fissures.() == %{} and standing.(51_431) == 0 and standing.(53_854) == 0 end, 2_000)
+      refute script_state(zone, "RuinsOfKelVoreth").trogun_on
+    end
+
+    # (upstream review: a wipe while he walked to the forge, and Exanite Weapon still came 2.5 s after the reset; a quick
+    # second pull took the old pull's waves too)
+    test "a reset ends Trogun's pull: the old pull's forge walk and waves do nothing in the next" do
+      zone = dungeon_zone()
+      away = {11.38, -741.46, 954.16}
+      _player = join(zone, position: {-60.0, -737.08, 1_040.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, away, 25}})
+      trogun = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, away, 1.0), do: c.entity.guid end, 3_000)
+      fissures = fn -> Map.get(script_state(zone, "RuinsOfKelVoreth"), :fissures, %{}) end
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] end, 2_000)
+
+      # at 50 % he walks back to the forge; the group wipes on his way
+      Instance.scripts(zone, {:signal_maps, "trogun_forge", %{}})
+      assert_action(zone, {:timer, {:trogun_at_forge, ^trogun}, _, @pull}, 2_000)
+      Instance.scripts(zone, {:signal_maps, "boss_reset", %{"boss" => "trogun"}})
+      assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] == false end, 2_000)
+      flush()
+
+      # his arrival timer of the old pull: no Exanite Weapon, no blades, no phase 4
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_at_forge, trogun}, @pull])
+      Process.sleep(300)
+      refute Enum.any?(actions(zone), &match?({_, {:cast, ^trogun, 38_802, :self}}, &1)), "Exanite Weapon after the reset"
+      refute Enum.any?(actions(zone), &match?({_, {:timer, {:shard_wave, _}, _, _}}, &1)), "blades after the reset"
+
+      # a fresh pull: the old pull's waves and its end of the opening do nothing, its own do
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert_action(zone, {:timer, {:trogun_wave, 1}, 1_500, {:trogun_pull, 1}}, 2_000)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, @pull])
+      Process.sleep(300)
+      assert fissures.() == %{}, "an old wave broke open: #{inspect(fissures.())}"
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, {:trogun_pull, 1}])
+      assert eventually(fn -> map_size(fissures.()) == 4 end, 2_000), inspect(fissures.())
+    end
+
+    # (retail footage of a community tester: ten blades a wave, straight lanes from the forge, one wave every 0.45 s,
+    # 75.5 m in 3.65 s; the whole wave turned by one random amount, the lanes evenly spaced)
+    test "the forge stage's Exanite Shards: ten blades a wave in a fan from the forge, straight, 20.7 m/s, Trogun's numbers" do
+      zone = dungeon_zone()
+      forge = {-16.28, -737.08, 998.57}
+      _player = join(zone, position: {-60.0, -737.08, 1_040.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, forge, 25}})
+      trogun = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, forge, 1.0), do: c.entity.guid end, 3_000)
+      # (the opening starts his fight: the waves come only while it goes on)
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert_action(zone, {:timer, :trogun_weapon_done, 17_600, _}, 2_000)
+
+      blades = fn w ->
+        for {_, {:spawn, 51_370, _, %{tag: {:shard, ^w, i}} = opts}} <- actions(zone), into: %{}, do: {i, opts}
+      end
+
+      paths = fn w ->
+        for {_, {:move_path, {:spawned, {:shard, ^w, i}}, path, speed}} <- actions(zone), into: %{}, do: {i, {path, speed}}
+      end
+
+      # (the script log keeps only the last 100 actions and a wave is 50: each wave is read as soon as it is out)
+      waves =
+        for w <- [0, 1], into: %{} do
+          trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:shard_wave, w}, @pull])
+          assert eventually(fn -> map_size(blades.(w)) == 10 and map_size(paths.(w)) == 10 end, 2_000), "wave #{w}: ten blades"
+          {w, {blades.(w), paths.(w)}}
+        end
+
+      for {_w, {spawns, wave_paths}} <- waves do
+        # they cast with Trogun's offense (spawn option stats_of), seen at 1.5 times
+        assert Enum.all?(spawns, fn {_, o} -> o[:stats_of] == trogun and o[:scale] == 1.5 end), inspect(spawns)
+
+        # evenly spaced: 18 degrees between lanes, the fan 180 degrees around 148 degrees (give or take half a lane)
+        yaws = for i <- 0..9, do: spawns[i].yaw * 180 / :math.pi()
+        for [a, b] <- Enum.chunk_every(yaws, 2, 1, :discard), do: assert_in_delta(b - a, 18.0, 0.01)
+        assert_in_delta hd(yaws), 148.0 - 90.0 + 9.0, 9.0 + 0.01
+
+        for {i, {path, speed}} <- wave_paths do
+          assert speed == 20.7
+          # out to the barriers, 85 m, along one straight line (no sway)
+          last = List.last(path)
+          assert_in_delta flat(last, forge), 85.0, 0.01
+          heading = spawns[i].yaw
+
+          for {x, _, z} = point <- path do
+            r = flat(point, forge)
+            assert_in_delta x, elem(forge, 0) + r * :math.sin(heading), 0.01
+            assert_in_delta z, elem(forge, 2) + r * :math.cos(heading), 0.01
+          end
+        end
+      end
+
+      # each wave's turn is its own (random; two equal draws are next to impossible)
+      {{first, _}, {second, _}} = {waves[0], waves[1]}
+      refute first[0].yaw == second[0].yaw
+
+      # the blade itself: Exanite Shards - Damage 51860 on itself, every 100 ms (a 20.7 m/s blade moves 2 m a pulse,
+      # less than its 4 m across: no player slips between two pulses)
+      shard = BezgelorWorld.Scripts.RuinsOfKelVoreth.ExaniteShard
+      assert {:timer, :blade, 50} in shard.on_add_to_map(nil)
+      assert shard.on_timer(:blade, nil, nil) == [{:cast, :self, 51_860, :self, [repeat_ms: 100, quiet_repeats: true]}]
+    end
+
+    # (a community tester, retail: thrown 20 m straight away from the forge, the flight's own animation the fall, no
+    # knockdown; retail /loc -9.77/993.05 to 6.72/979.03, 21.6 m)
+    test "the Rock Show throws a player in its circle 20 m away from the forge, once in 1.5 s, without a knockdown" do
+      zone = dungeon_zone()
+      forge = {-16.28, -737.08, 998.57}
+      # (two players need two ids: a join without one is the same player again)
+      inside = join(zone, id: 7_801, position: {-9.77, -739.11, 993.05})
+      outside = join(zone, id: 7_802, position: {-60.0, -739.11, 1_045.0})
+      # (the opening spawns the Rock Show's unseen unit and starts his fight)
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert_action(zone, {:timer, :rock_show, 700, _}, 2_000)
+
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:rock_knock, 0}, @pull])
+
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:push, ^inside, _, _}}, &1)) end, 2_000),
+             "no throw: the player at #{inspect(elem(Instance.get_entity(zone, inside), 1).position)}, state " <>
+               "#{inspect(Map.take(script_state(zone, "RuinsOfKelVoreth") || %{}, [:trogun_on, :rock_knocked]))}, " <>
+               "errors #{inspect(script_errors(zone), limit: 6)}"
+
+      assert_action(zone, {:push, ^inside, _, flight: %{ms: 750, height: 4.0}}, 2_000)
+      to = Enum.find_value(actions(zone), fn {_, {:push, ^inside, to, _}} -> to; _ -> nil end)
+      from = {-9.77, -739.11, 993.05}
+      assert_in_delta flat(to, from), 20.0, 0.01
+      assert_in_delta flat(to, forge), flat(from, forge) + 20.0, 0.01
+
+      # the next pulse, 0.5 s on: still safe; the one outside the 32.1 m circle is never thrown
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:rock_knock, 1}, @pull])
+      assert_action(zone, {:timer, {:rock_knock, 2}, 500, _}, 2_000)
+      pushes = for {_, {:push, guid, _, _}} <- actions(zone), do: guid
+      assert pushes == [inside], inspect(pushes)
+      refute outside in pushes
+      # no knockdown (Generic Knockdown 39590 was put on once; the flight is the fall)
+      refute Enum.any?(actions(zone), &match?({_, {:apply_aura, _, 39_590, _}}, &1))
+    end
+
+    # (in game nothing of the Fissures was seen or felt: a player standing on one must see its Inferno and be hit)
+    test "a Fissure of the opening erupts: Inferno at itself, and a player standing on it is hit" do
+      zone = dungeon_zone()
+      # (the wave-1 Fissure at (49, 973), outside the Rock Show's 32 m circle: at (4, 990) the opening's knockback threw
+      # the player off it)
+      player = join(zone, position: {49.0, -741.5, 973.0})
+      flush()
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] end, 2_000)
+      # (wave 1 comes by its own timer, 1.5 s in: a second one by hand put a second Fissure on the same spot, and two
+      # Fissures' fireballs and ticks made the count below a matter of luck)
+      assert_action(zone, {:timer, {:trogun_wave, 1}, 1_500, @pull}, 2_000)
+      assert eventually(fn -> length(creatures_of(zone, 51_431, {49.0, -741.5, 973.0}, 3.0)) == 1 end, 4_000),
+             "no Fissure at (49, 973): #{inspect(script_errors(zone), limit: 4)}"
+
+      await_spell_start(51_991)
+      assert eventually(fn -> player_health(zone, player) < @sturdy end, 5_000),
+             "no hit from the Fissure: #{inspect(script_errors(zone), limit: 4)}"
+      # then it burns on (Inferno's channel 52014)
+      channel = await_spell_start(52_014, 3_000)
+      # and keeps striking who stands in it, every 0.5 s (a field; cast plainly, as before, it struck twice on our server
+      # and stopped): the hits the client is shown, the channel's ServerSpellGo results on the player, about 8 in 4 s.
+      # (counted off the wire, not off the health: a hit the player's shield takes leaves the health as it was, and the
+      # fireballs land on it too)
+      before = player_health(zone, player)
+      packets = [{:server_spell_start, channel} | collect_packets_for(4_000)]
+      hits = for {_caster, ^player, 52_014, amount} <- BezgelorWorld.Test.SpellPacketDecode.go_hits(packets), amount > 0, do: amount
+
+      assert length(hits) > 5,
+             "the Fissure stopped striking: #{length(hits)} hits of its channel in 4 s (health #{before} -> " <>
+               "#{player_health(zone, player)}); the player at " <>
+               "#{inspect(elem(Instance.get_entity(zone, player), 1).position)}, Fissures there " <>
+               "#{length(creatures_of(zone, 51_431, {49.0, -741.5, 973.0}, 3.0))}, Fissure casts " <>
+               "#{inspect(for {_, {:cast, {:spawned, {:fissure, _}}, id, _, _} = a} <- actions(zone), id in [52_014, 51_991], do: a)}, " <>
+               "errors #{inspect(script_errors(zone), limit: 6)}"
+
+      # and its launcher throws a fireball every second, each one landing (Fireball - AE Proxy 53110); in game a throw
+      # while the last one's channel still ran did not start: 350 throws, 11 landed (the same 4 s)
+      landed = for {:server_spell_start, bin} <- packets, BezgelorWorld.Test.SpellPacketDecode.start(bin).spell4_id == 53_110, do: bin
+      assert length(landed) >= 3, "fireballs landed in 4 s: #{length(landed)}"
+    end
+
+    test "a patrolling Beastmaster's hounds follow him about 10 m behind" do
+      zone = dungeon_zone()
+      join(zone, position: {280.0, -814.95, 760.0})
+      start = {280.69, -814.95, 729.08}
+      # (the test zone has no instance spawns: the pack of kv-forge-12, then the patrols started again)
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_606, start, 25}})
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_727, {279.0, -814.96, 730.15}, 25}})
+      Instance.scripts(zone, {:signal_maps, :spawn, {32_727, {282.38, -814.96, 728.01}, 25}})
+      assert eventually(fn -> length(creatures_of(zone, 32_727, start, 5.0)) == 2 end, 3_000)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:patrols, nil])
+      [%{entity: %{guid: master}}] = eventually(fn -> creatures_of(zone, 32_606, start, 3.0) end, 3_000)
+      hounds = creatures_of(zone, 32_727, start, 5.0) |> Enum.map(& &1.entity.guid)
+      assert length(hounds) == 2
+      Process.sleep(11_000)
+      at = fn guid -> Instance.get_creature(zone, guid).entity.position end
+      {px, _, pz} = at.(master)
+      Process.sleep(1_000)
+      {mx, _, mz} = at.(master)
+      # (his way: where he went in the last second)
+      len = :math.sqrt((mx - px) ** 2 + (mz - pz) ** 2)
+      assert len > 0.5, "he walks"
+      {wx, wz} = {(mx - px) / len, (mz - pz) / len}
+
+      [{ax, az}, {bx, bz}] =
+        for h <- hounds do
+          {hx, _, hz} = at.(h)
+          d = :math.sqrt((hx - mx) ** 2 + (hz - mz) ** 2)
+          assert d > 7.0 and d < 13.0, "a hound #{Float.round(d, 1)} m from him"
+          ahead = (hx - mx) * wx + (hz - mz) * wz
+          assert ahead < -6.0, "a hound #{Float.round(ahead, 1)} m ahead of him on his way (he must lead)"
+          {hx, hz}
+        end
+
+      # (about 5 m: each moves on in its own legs toward a place it reaches half a second later, so a little less or
+      # more while he walks)
+      side = fn x, z -> Float.round((x - mx) * wz - (z - mz) * wx, 2) end
+      {sa, sb} = {side.(ax, az), side.(bx, bz)}
+      apart = :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+
+      assert apart > 3.0 and apart < 7.0,
+             "the hounds #{Float.round(apart, 1)} m apart across his way (#{sa} and #{sb} m to his side; " <>
+               "he at #{inspect({mx, mz})} going #{inspect({wx, wz})}, they at #{inspect([{ax, az}, {bx, bz}])})"
+    end
+
+    # A community tester (in game): a construct ran to its player, hit once and went back; one stood on after its
+    # Self-Destruct. They swing at no one, go off when a player is inside the 7 m circle, and die of it.
+    # A community tester (retail): a Destructo Construct blows up only by the player it is after, never by another one
+    # who happens to stand near it.
+    test "a Destructo Construct does not swing; it self-destructs within 7 m of its own target and dies" do
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [35_424], BezgelorWorld.Scripts.RuinsOfKelVoreth.DestructoConstruct, nil}])
+      near = join(zone, id: 7_701, position: {596.0, -882.83, 930.0})
+      far = join(zone, id: 7_702, position: {596.0, -882.83, 966.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {35_424, {596.0, -882.83, 936.0}, 25}})
+      [%{entity: %{guid: construct}}] = eventually(fn -> creatures_of(zone, 35_424, {596.0, -882.83, 936.0}, 1.0) end, 3_000)
+      assert_action(zone, {:auto_attack, :self, false}, 2_000)
+
+      # after the far player, it stands 6 m from the near one: nothing happens
+      Instance.scripts(zone, {:signal_maps, :act, [{:hold, construct, 60_000}, {:fixate, construct, far, 60_000}]})
+      Process.sleep(1_500)
+      refute Enum.any?(actions(zone), &match?({_, {:cast, :self, 39_202, :self}}, &1)), "it blew up by a player it is not after"
+
+      # now after the near player, 6 m away: it blows up and dies
+      Instance.scripts(zone, {:signal_maps, :act, [{:fixate, construct, near, 60_000}]})
+      assert_action(zone, {:cast, :self, 39_202, :self}, 3_000)
+      dead? = fn -> match?(%{entity: %{health: 0}}, Instance.get_creature(zone, construct)) or Instance.get_creature(zone, construct) == nil end
+      assert eventually(dead?, 3_000), "it dies"
+      assert {:ok, %{health: h}} = Instance.get_entity(zone, near)
+      assert h > 0, "the player is alive"
+    end
+
+    # A community tester (in game): a beam hit once. Phase Blast (36864) is a 20 s channel, a pulse every 0.5 s, with
+    # its telegraph on the beam (targetTypeFlags 0x2); a creature's telegraphs were placed once at the cast's start,
+    # so once the beam followed the player away, the pulses struck its first spot. `follow_target` places them again.
+    test "Phase Blast's pulses go with the beam that follows the player (cast option follow_target)" do
+      zone = start_zone(scripts: [{:map, :all, Spawner, nil}])
+      player = join(zone, position: {0.0, 0.0, 0.0}, health: @sturdy)
+      Instance.scripts(zone, {:signal_maps, :spawn, {33_090, {8.0, 0.0, 0.0}, 25}})
+      Instance.scripts(zone, {:signal_maps, :spawn, {56_572, {0.0, 0.0, 0.0}, 25}})
+      [%{entity: %{guid: blaster}}] = eventually(fn -> creatures_of(zone, 33_090, {8.0, 0.0, 0.0}, 1.0) end, 3_000)
+      [%{entity: %{guid: beam}}] = eventually(fn -> creatures_of(zone, 56_572, {0.0, 0.0, 0.0}, 1.0) end, 3_000)
+
+      Instance.scripts(zone, {:signal_maps, :act, [
+        {:set_flags, blaster, %{passive: true, difficulty: 0}},
+        # (held: it stands until a script moves it; left to itself it may wander off its spot, out of the 4 m circle)
+        {:set_flags, beam, %{passive: true, invulnerable: true}},
+        {:hold, beam, 60_000},
+        {:auto_attack, blaster, false},
+        {:auto_attack, beam, false},
+        {:cast, blaster, 36_864, beam, [follow_target: true]}
+      ]})
+
+      # The hits the client is shown, the channel's ServerSpellGo results on the player. (Not the player's health: the
+      # blaster is passive, so the player is out of combat and heals 0.5 % of their health every 250 ms, more than a
+      # pulse takes. Pulses come every 500 ms, so all of them fall about equally long before a heal; when that is less
+      # than the 50 ms between two looks, the looks miss it.)
+      channel = await_spell_start(36_864)
+
+      struck = fn ms ->
+        packets = [{:server_spell_start, channel} | collect_packets_for(ms)]
+
+        for {^blaster, ^player, 36_864, amount} <-
+              BezgelorWorld.Test.SpellPacketDecode.go_hits(packets),
+            amount > 0,
+            do: amount
+      end
+
+      # (the first pulse after the channel's 2.5 s)
+      assert eventually(fn -> struck.(500) != [] end, 8_000),
+             "the first pulse (the beam at #{inspect(Instance.get_creature(zone, beam).entity.position)})"
+
+      # the beam goes 20 m away: its pulses go on with it and miss the player (placed once, they kept striking here)
+      step = fn ->
+        state = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+        state.creature_casters[blaster].pending |> Map.values() |> Enum.map(&Map.get(&1, :step, 0)) |> Enum.max(fn -> 0 end)
+      end
+
+      Instance.scripts(zone, {:signal_maps, :act, [{:move_to, beam, {20.0, 0.0, 0.0}, 100.0}]})
+      struck.(800)
+      before = step.()
+      assert struck.(1_500) == [], "a pulse struck where the beam was"
+      assert step.() >= before + 2, "the channel pulsed on"
+    end
+
+    test "Enslave: each player is put at a place of their own, with an Enslavement Unit that holds only them" do
+      zone = dungeon_zone()
+      one = join(zone, position: {596.0, -882.83, 930.0})
+      two = join(zone, position: {600.0, -882.83, 930.0})
+      Instance.scripts(zone, {:signal_maps, "drokk_enslave", %{}})
+      assert_action(zone, {:push, ^one, _}, 2_000)
+      assert_action(zone, {:push, ^two, _}, 2_000)
+      assert_action(zone, {:spawn, 35_418, _, %{script_data: %{holds: ^one}}})
+      assert_action(zone, {:spawn, 35_418, _, %{script_data: %{holds: ^two}}})
+    end
+
     test "the Eldan Phase Monitors (459) disable the blasts" do
       zone = dungeon_zone()
       assert eventually(fn -> public_events(zone)[161] end, 3_000)
       trigger(zone, "Event", :on_objective_status, [459, 5])
       assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:defenses_down] end, 3_000)
+    end
+
+    # A community tester saw Drokk's walls standing from 210 m and more (in game): beyond the view range (200 m) the
+    # client knew no door unit for the prop and drew the wall as the map has it. The walls are seen from afar.
+    # A community tester's account of retail: Drokk's Protectors come out to their places and are ordinary creatures
+    # there, fighting when attacked or when a player comes within reach. `{:settle, who}` attacked the nearest player
+    # at any distance; the guards settle `:idle`.
+    test "Drokk's Protectors walk to their places and attack no one out of reach" do
+      zone = dungeon_zone()
+      # (within the 120 m that brings them out, some 70 m from either place)
+      player = join(zone, position: {596.0, -882.84, 860.0})
+
+      assert_action(zone, {:settle, _, :idle}, 12_000)
+      Process.sleep(1_500)
+
+      for {place, _yaw} <- Dungeon.drokk_guards() do
+        assert [%{entity: %{guid: guid}}] = eventually(fn -> creatures_of(zone, 37_110, place, 3.0) end, 2_000)
+        c = Instance.get_creature(zone, guid)
+        refute c.ai.state == :combat
+        refute Map.get(c.ai, :target_guid) == player
+      end
+    end
+
+    test "Drokk's walls are seen from afar: their door units come into view beyond the view range" do
+      zone = dungeon_zone()
+      wall = {594.9, -869.26, 880.7}
+      assert [%{entity: %{guid: guid}} = c] = eventually(fn -> creatures_of(zone, 34_155, wall, 0.5) end, 3_000)
+      assert c.spawn_def[:far_view] == true
+
+      cs = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))).zone_creatures
+      now = System.monotonic_time(:millisecond)
+      diff = fn at, known -> BezgelorWorld.Zone.Creatures.view_diff(cs, at, 200.0, 220.0, known, MapSet.new(), now) end
+
+      # (300 m off: it enters, and once known it does not leave)
+      {entering, _} = diff.({594.9, -869.26, 1180.7}, MapSet.new())
+      assert List.keymember?(entering, guid, 0)
+      {_, leaving} = diff.({594.9, -869.26, 1180.7}, MapSet.new([guid]))
+      refute guid in leaving
+      # (600 m off: out of it)
+      {entering, _} = diff.({594.9, -869.26, 1480.7}, MapSet.new())
+      refute List.keymember?(entering, guid, 0)
+    end
+
+    # A community tester's account of retail: a Monitoring Station raises the platforms by it, which lead up to a
+    # Phase Monitor; using the monitor turns off the Phase Blaster over it.
+    test "the exo-lab puzzle: a station raises its platforms (gone until then); a monitor turns its own blaster off" do
+      zone = dungeon_zone()
+      open? = fn guid -> Instance.get_creature(zone, guid)[:door_open] == true end
+
+      platforms =
+        for {{_station, group}, n} <- Enum.with_index(Dungeon.platform_groups()), {prop, at, _yaw} <- group do
+          assert [c] = creatures_of(zone, 33_763, at, 0.5), "platform #{prop}: #{inspect(script_errors(zone), limit: 3)}"
+          assert BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(c).active_prop_id == prop
+          assert eventually(fn -> open?.(c.entity.guid) end, 2_000), "platform #{prop} open (not drawn) until its station is used"
+          {n, c.entity.guid}
+        end
+
+      assert length(platforms) == 14
+      player = %{guid: join(zone, position: {530.0, -873.5, 531.0})}
+
+      # the station by 620/606 (its two platforms shut, drawn; the others stay open, not drawn)
+      trigger(zone, "RuinsOfKelVoreth", :on_activate, [player, %{creature_id: 33_764, position: {620.76, -863.07, 606.18}}, :activate])
+      assert eventually(fn -> not Enum.any?(for({1, g} <- platforms, do: g), open?) end, 3_000)
+      assert Enum.all?(for({n, g} <- platforms, n != 1, do: g), open?)
+
+      # the monitor by 634/593 turns off the blaster over it, not the one over 520/541
+      for at <- [{628.0, -845.5, 592.0}, {525.0, -847.5, 543.0}],
+          do: Instance.scripts(zone, {:signal_maps, :spawn, {33_090, at, 25}})
+
+      assert eventually(fn -> creatures_of(zone, 33_090, {525.0, -847.5, 543.0}, 1.0) != [] end, 3_000)
+      [%{entity: %{guid: over}}] = eventually(fn -> creatures_of(zone, 33_090, {628.0, -845.5, 592.0}, 1.0) end, 3_000)
+      monitor = %{creature_id: 33_768, position: {634.2, -855.02, 593.26}}
+
+      # (only while its beam is on: a community tester, retail)
+      trigger(zone, "RuinsOfKelVoreth", :on_activate, [player, monitor, :activate])
+      Process.sleep(300)
+      assert creatures_of(zone, 33_090, {628.0, -845.5, 592.0}, 1.0) != [], "turned off while its beam was off"
+
+      assert eventually(fn -> MapSet.member?(script_state(zone, "RuinsOfKelVoreth")[:blasters] || MapSet.new(), over) end, 3_000)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:blast_ready, over}, nil])
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [:blast, nil])
+      assert eventually(fn -> creatures_of(zone, 56_572, {628.0, -855.5, 592.0}, 70.0) != [] end, 3_000), "its beam"
+      trigger(zone, "RuinsOfKelVoreth", :on_activate, [player, monitor, :activate])
+      assert eventually(fn -> creatures_of(zone, 33_090, {628.0, -845.5, 592.0}, 1.0) == [] end, 3_000)
+      assert creatures_of(zone, 33_090, {525.0, -847.5, 543.0}, 1.0) != []
     end
   end
 end

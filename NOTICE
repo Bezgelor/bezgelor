@@ -30,6 +30,14 @@ and everyone who contributed to it.
 The other records of that file (source "ours" or "both") are spells that
 quanticascience, a contributor, saw creatures cast in retail packet captures.
 
+Datacube (https://datacube.nexus), a WildStar database that also presents the
+Jabbithole archive. Places and abilities of creatures in some dungeons and
+expeditions (in apps/bezgelor_data/priv/data/instances) were looked up there;
+their records link to its pages. The project's Discord bot asks it for search
+results. Who dropped the items that carry an imbuement
+(apps/bezgelor_data/priv/data/loot/imbuements.json) comes from Datacube's export
+of the Jabbithole archive. With thanks to its maker.
+
 Game files and trademarks
 -------------------------
 This repository does not contain WildStar's game client, its files, or game

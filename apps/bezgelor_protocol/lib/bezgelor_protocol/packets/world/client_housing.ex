@@ -22,6 +22,7 @@ defmodule BezgelorProtocol.Packets.World.ClientHousing do
   | 0x0518 | ClientHousingNeighbourSetPermission | residence, name, permission u32 |
   | 0x0525 | ClientHousingVendorList | residence, is broker 2 |
   | 0x0529 | ClientHousingRenameProperty | residence, name |
+  | 0x052C | ClientHousingRequestRandomCommunityList | (empty) |
   | 0x052D | ClientHousingRequestRandomResidenceList | (empty) |
   | 0x052E | ClientHousingTakeMeHome | (empty) |
   | 0x052F | ClientHousingDoorInteraction | residence |
@@ -168,7 +169,11 @@ defmodule BezgelorProtocol.Packets.World.ClientHousing do
   end
 
   defp do_read(op, _r)
-       when op in [:client_housing_request_random_residence_list, :client_housing_take_me_home],
+       when op in [
+              :client_housing_request_random_community_list,
+              :client_housing_request_random_residence_list,
+              :client_housing_take_me_home
+            ],
        do: {:ok, %{}}
 
   defp do_read(:client_housing_visit, r) do

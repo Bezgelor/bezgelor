@@ -109,6 +109,16 @@ defmodule BezgelorWorld.FactionTest do
       refute Faction.units_hostile?(@player, %{type: :creature, faction: 219})
     end
 
+    test "the Overbot of Crimelords of Whitevale, spawned Friendly To All, can be fought on both difficulties" do
+      # A unit of event 367 (objective 1400 names it in no table). It was a kill target only by chance: 23809 is also
+      # the number of a kill cluster (8354 of quest 5578).
+      for id <- [23_809, 52_097], side <- [166, 167] do
+        overbot = %{type: :creature, faction: 219, creature_id: id}
+        assert Faction.kill_target?(id)
+        assert Faction.units_hostile?(%{type: :player, faction: side, reputation: %{}}, overbot)
+      end
+    end
+
     test "kill targets: quests, challenges, public events and Soldier holdouts" do
       # Q5905's Skeledroid Scrapper (219, KillTargetGroup), the NPE construct (219, KillCreature).
       assert Faction.kill_target?(26_326)
@@ -209,6 +219,29 @@ defmodule BezgelorWorld.FactionTest do
       assert Faction.units_hostile?(pet, %{type: :creature, faction: 219, creature_id: 73_494})
       refute Faction.units_hostile?(pet, %{type: :creature, faction: 219, creature_id: 11_172})
       refute Faction.units_hostile?(pet, %{type: :creature, faction: 171})
+    end
+
+    # (a duel and a match are asked first: `Spell.Caster.damageable?/2`, `Zone.Duels`, `Pvp.Combat`)
+    test "between two players' sides nobody is a foe by faction, a pet as little as its owner" do
+      sides =
+        for faction <- [@dominion, @exile],
+            side <- [
+              %{type: :player, faction: faction},
+              %{type: :creature, faction: faction, creature_id: 59_846, owner_guid: faction}
+            ],
+            do: side
+
+      for attacker <- sides, victim <- sides do
+        refute Faction.units_hostile?(attacker, victim), "#{inspect(attacker)} is a foe of #{inspect(victim)}"
+      end
+
+      # A creature is one of either's, both ways.
+      for faction <- [@dominion, @exile],
+          pet = %{type: :creature, faction: faction, creature_id: 59_846, owner_guid: 42},
+          foe = %{type: :creature, faction: if(faction == @dominion, do: 171, else: 170)} do
+        assert Faction.units_hostile?(pet, foe)
+        assert Faction.units_hostile?(foe, pet)
+      end
     end
 
     test "between creatures, NexusForever's target.CanAttack(caster)" do

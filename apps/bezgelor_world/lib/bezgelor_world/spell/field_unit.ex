@@ -44,21 +44,30 @@ defmodule BezgelorWorld.Spell.FieldUnit do
 
   **Designed** (docs/design/designed-values.md, "Spells: auras and effects"):
 
-    * the unit goes with its cast: when the cast's ServerSpellFinish goes out, or when the cast
-      ends without running (interrupted, cancelled); at the latest `max_lifetime_ms/0` after it
+    * the unit goes with its cast: when the cast's ServerSpellFinish goes out, or later, by at least the
+      wait of a cast proxied at the unit (such as its missile's flight) and the time its circle is
+      drawn (GOOP Cannon's shot: the flight and 1 s); at
+      once when the cast ends without running (interrupted, cancelled); at the latest `max_lifetime_ms/0` after it
       appeared (a caster who left the zone);
     * it is never one of the units a telegraph or an AoE takes (it is the point itself), never a
       unit the spell is said to have hit (quest SpellSuccess credit), and it can't be attacked
       (a Simple entity, `Spell.Unit.attackable?/1`).
 
   Retail's own lifetime for it is not in the data.
+
+  Not every positional unit is invisible: 255 bases name an ordinary creature (`CreationTypeEnum` 0), some
+  with a model that is what the player sees of the spell (Tower Defender's Frost, Flame and Lightning Towers
+  46712, 46778 and 46779). Such a unit is created as the type its Creature2 names, held at the point (the
+  client would otherwise lower it onto the terrain, under a ramp or a floor it was aimed at), and it takes no
+  part in a fight (`Spell.Unit.attackable?/1`, `Zone.CreatureCombat.combatant?/1`).
   """
 
   alias BezgelorCore.{AI, Entity}
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.Unit
+  alias BezgelorWorld.Zone.Traps
 
-  # Creature2 CreationTypeEnum 10 (the four field units checked): a Simple entity.
+  # Creature2 CreationTypeEnum 10 (the invisible field units, 2,786 of the bases that name one): a Simple entity.
   @entity_type_simple 10
   @max_lifetime_ms 60_000
 
@@ -97,16 +106,19 @@ defmodule BezgelorWorld.Spell.FieldUnit do
 
   @doc """
   The spawn definition of `field` for `BezgelorWorld.Zone.Creatures.spawn_dynamic/2`: its own guid,
-  a Simple entity of its Creature2's faction, still, never coming back.
+  of its Creature2's entity type and faction, still, never coming back.
   """
   @spec spawn_def(t()) :: map()
   def spawn_def(%{position: {x, y, z}} = field) do
+    type = Traps.entity_type(field.creature_id)
+
     %{
       guid: field.guid,
       creature_id: field.creature_id,
       position: [x, y, z],
       rotation: {field.yaw, 0.0, 0.0},
-      entity_type: @entity_type_simple,
+      entity_type: type,
+      keep_height: type != @entity_type_simple,
       respawn_time_ms: 0,
       field_unit: field.owner
     }

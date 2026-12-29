@@ -232,6 +232,45 @@ defmodule BezgelorDb.BugReports do
     |> Repo.update()
   end
 
+  @doc "The report folders named in this database's crash reports."
+  @spec client_crash_dirs() :: [String.t()]
+  def client_crash_dirs do
+    from(r in BugReport, where: r.source == "client_crash", select: r.context["client_crash"]["dirs"])
+    |> Repo.all()
+    |> Enum.flat_map(&List.wrap/1)
+    |> Enum.uniq()
+  end
+
+  @doc """
+  Take the folder name `dir` out of the crash reports that have it, once its files are deleted. In one
+  statement, so an upload counted at the same time is not lost. Returns how many reports had it.
+  """
+  @spec forget_client_crash_dir(String.t()) :: non_neg_integer()
+  def forget_client_crash_dir(dir) when is_binary(dir) do
+    {count, _} =
+      Repo.update_all(
+        from(r in BugReport,
+          where:
+            r.source == "client_crash" and
+              fragment("jsonb_exists(?->'client_crash'->'dirs', ?::text)", r.context, ^dir),
+          update: [
+            set: [
+              context:
+                fragment(
+                  "jsonb_set(?, '{client_crash,dirs}', (?->'client_crash'->'dirs') - ?::text)",
+                  r.context,
+                  r.context,
+                  ^dir
+                )
+            ]
+          ]
+        ),
+        []
+      )
+
+    count
+  end
+
   @doc "When an account filed its earliest report at or after `since`, or nil."
   @spec first_since(integer(), DateTime.t()) :: DateTime.t() | nil
   def first_since(account_id, %DateTime{} = since) do

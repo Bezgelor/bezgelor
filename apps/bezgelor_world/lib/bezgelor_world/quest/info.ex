@@ -11,11 +11,13 @@ defmodule BezgelorWorld.Quest.Info do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.DesignedCalls
+  alias BezgelorWorld.Quest.{DesignedCalls, Relations}
+  alias BezgelorWorld.Tradeskills.WorkOrders
 
   @type objective :: %{
           optional(:quest_worlds) => [non_neg_integer()],
           optional(:zones) => [non_neg_integer()],
+          optional(:set_items) => [non_neg_integer()],
           id: non_neg_integer(),
           type: non_neg_integer(),
           data: non_neg_integer(),
@@ -70,8 +72,6 @@ defmodule BezgelorWorld.Quest.Info do
 
   # QuestObjectiveFlags
   @objective_sequential 0x0002
-  # A unit of the step counts again: the step counts uses, not units (see counts_again?/1).
-  @objective_counts_again 0x0004
   @objective_hidden 0x0008
   @objective_optional 0x0020
   @objective_unknown_0200 0x0200
@@ -149,11 +149,12 @@ defmodule BezgelorWorld.Quest.Info do
             # creatures the objective is about (when `data` doesn't name them).
             target_group: Map.get(o, :targetGroupIdRewardPane, 0),
             # worldLocationsIdIndicator00-03: WorldLocation2 map markers.
-            locations: for(k <- @indicator_keys, l = Map.get(o, k, 0), l != 0, do: l)
+            locations: indicators(o)
           }
-          |> put_dark_moodie_magic_fight()
+          |> WorkOrders.put_set()
           |> put_direction(o)
           |> put_designed_area()
+          |> put_skipped_at()
           |> put_exit_zones()
           |> put_reputation_faction(entry)
         end
@@ -177,15 +178,9 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
-  # Dark Moodie Magic (5501) names the unrelated Skullcano event 148. Its own TargetGroup 7690
-  # names the two Ancient Skeletons in the catacombs. Credit the final skeleton from the local
-  # script instead. Keep the client objective ID, marker, flags, and count.
-  defp put_dark_moodie_magic_fight(
-         %{quest_id: 5501, id: 16_341, type: 25, data: 148} = objective
-       ),
-       do: %{objective | type: 2, data: 23_790, target_group: 0}
-
-  defp put_dark_moodie_magic_fight(objective), do: objective
+  @doc "The map markers (WorldLocation2 ids) of a QuestObjective row."
+  @spec indicators(map()) :: [non_neg_integer()]
+  def indicators(row), do: for(k <- @indicator_keys, l = Map.get(row, k, 0), l != 0, do: l)
 
   # QuestObjective questDirectionId: the client's direction arrow for the objective, a QuestDirection of
   # QuestDirectionEntry rows, each a WorldLocation2 in a WorldZone (zone 0 = anywhere else). While the
@@ -244,19 +239,25 @@ defmodule BezgelorWorld.Quest.Info do
   # A designed place added to an objective that has markers of its own (`"also": true`).
   defp put_designed_area(%{type: @enter_area, locations: locations} = o) do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
-      # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers that
-      # stand high above the ground (Spatial Anomaly 5684), whichever is nearer to the player. A record
+      # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers the
+      # player cannot reach, whichever is nearer to the player. A record
       # that adds only zones (Metal Maw Prime 5827, #1609) leaves it to the objective's own markers.
       %{also: true} = area ->
         o
         |> Map.put(:locations, area.world_locations ++ locations)
         |> put_travel_locations(area.world_locations)
-        |> Map.put(:columns, area.columns)
         |> Map.put(:zones, Map.get(o, :zones, []) ++ area.zones)
 
       # `"replace": true`: the designed places instead of the objective's own markers.
+      # `"height"` and `"radius"`: how far they reach (`ObjectiveRules.at_location?/3`).
       %{replace: true} = area ->
-        Map.put(o, :locations, area.world_locations)
+        reach =
+          for {key, m} <- [area_height: area.height, area_radius: area.radius],
+              m,
+              into: %{},
+              do: {key, m}
+
+        o |> Map.put(:locations, area.world_locations) |> Map.merge(reach)
 
       _ ->
         o
@@ -272,20 +273,58 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
-  # An ActivateEntity with a TargetGroup that the designed place also does (`"stand_in": true`): being at
-  # the place counts, as it does for one with only a marker (`ObjectiveRules.location_objective?/1`); using
-  # or defeating its units still counts.
-  defp put_designed_area(%{type: @activate_entity, target_group: group} = o) when group != 0 do
+  # Such an ActivateEntity whose own marker counts it somewhere it is not done (`"replace": true`): "Make your
+  # way through" (Alpha Sanctum Expedition, 19313 and 19318) has only the marker of the portal, in the city, that
+  # the step before it uses. `/c tp next` knows both: in the city it goes to the portal, inside to the place.
+  defp put_designed_area(
+         %{type: @activate_entity, data: 0, target_group: 0, locations: [_ | _] = locations} = o
+       ) do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
-      %{stand_in: true} = area ->
-        o |> Map.put(:locations, area.world_locations) |> Map.put(:stand_in, true)
+      %{replace: true} = area ->
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(locations ++ area.world_locations)
 
       _ ->
         o
     end
   end
 
+  # An ActivateEntity with a TargetGroup that the designed place also does (`"stand_in": true`): being at
+  # the place counts, as it does for one with only a marker (`ObjectiveRules.location_objective?/1`); using
+  # or defeating its units still counts.
+  defp put_designed_area(%{type: @activate_entity, target_group: group} = o) when group != 0 do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{stand_in: true} = area ->
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(area.travel_locations)
+        |> Map.put(:stand_in, true)
+
+      _ ->
+        o
+    end
+  end
+
+  # `"place": true`: the objective's `data` is not what the step is about, so it is done at the designed place
+  # only, as one without `data` is.
+  defp put_designed_area(%{type: @activate_entity, target_group: 0} = o) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{place: true} = area -> %{o | data: 0, locations: area.world_locations}
+      _ -> o
+    end
+  end
+
   defp put_designed_area(o), do: o
+
+  # The places that complete an optional step the player skipped (`"skipped": true`). Beside `locations`, not in
+  # it: the step's own markers show where it is done.
+  defp put_skipped_at(o) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{skipped: true} = area -> Map.put(o, :skipped_at, area.world_locations)
+      _ -> o
+    end
+  end
 
   # An EnterArea whose map marker is the exit location of a WorldZone (WorldZone exitLocationId) is done
   # in that zone too, as a designed zone is (`ObjectiveRules.zone_area?/2`): the marker is the zone's
@@ -345,7 +384,8 @@ defmodule BezgelorWorld.Quest.Info do
   # Insurrection), whose events are another world's. An event of the marker's own world keeps the marker
   # only (13973, event 397). For an event that runs for the quest (a definition it is served by) the place
   # does nothing: the objective is then no place. The stand-in is designed (docs/design/designed-values.md,
-  # Quests).
+  # Quests). 6751, 6852 and 14619 are no longer stood in for: `BezgelorWorld.Scripts.QuestHoldouts` does them, and the place
+  # they get here is only where the tracker points.
   @complete_event 25
 
   defp absent_event_place?(
@@ -456,6 +496,22 @@ defmodule BezgelorWorld.Quest.Info do
   3168), and only 4 of them also have flag 0x8.
   """
   def call_turn_in?(info), do: flag?(info, @flag_call_turn_in)
+
+  @doc """
+  A quest an NPC or object gives, handed in over the datachron (flag 0x8), that no creature receives.
+  The client's hand-in button (quest tracker, quest log, alert) needs a contact: `Quest:GetContactInfo`
+  (0x140663eb0) looks for one among the creatures with the quest in `questIdReceive` and returns nothing
+  for a quest without any, and all three then show no button. One quest is such: "Torine Battlecall"
+  (6558, #2342), "Speak to Dorian via the datachron", which no Dorian Walker receives. The server hands it
+  in (`BezgelorWorld.Zone.PlayerQuests.hand_in_unreceived/1`) for who still holds it: no giver of it is placed
+  any more (#3001).
+  """
+  @spec unreceived?(t()) :: boolean()
+  def unreceived?(%__MODULE__{id: id} = info) do
+    communicator_received?(info) and not call_turn_in?(info) and Relations.receivers(id) == [] and
+      Relations.givers(id) != []
+  end
+
   def cannot_abandon?(info), do: flag?(info, @flag_cannot_abandon)
   def cannot_abandon_when_achieved?(info), do: flag?(info, @flag_cannot_abandon_when_achieved)
   def contract?(info), do: flag?(info, @flag_contract)
@@ -480,7 +536,7 @@ defmodule BezgelorWorld.Quest.Info do
   (Accepted or Achieved) or Completed: FUN_1405fbc40's state is not 0 (the quest is known to the client)
   and the quest is not in the manager's map of inactive quests (+0x28, Botched, Mentioned, Abandoned and
   Ignored). An alternative only set aside that way does not shut the quest out, which is
-  `BezgelorWorld.Quest.QuestLog.excluded?/2`'s rule for the accept as well.
+  `BezgelorWorld.Quest.QuestLog.shut_out_by/3`'s rule for the accept as well.
   """
   @spec exclusions(t()) :: [non_neg_integer()]
   def exclusions(info),
@@ -556,7 +612,9 @@ defmodule BezgelorWorld.Quest.Info do
   @doc """
   Money (credits) rewarded on completion (NexusForever `GetRewardMoney`):
   RewardCashOverride, else ConLevel ^ GameFormula[530].Datafloat0 x
-  Quest2Difficulty.CashRewardMultiplier (single precision, as MathF).
+  Quest2Difficulty.CashRewardMultiplier (single precision, as MathF), to the
+  nearest credit: the retail servers' chat says 7,484 for 7,483.68 and 4,989
+  for 4,989.12, and the client's reward window shows 7,484 for the first.
   """
   @spec reward_money(t()) :: non_neg_integer()
   def reward_money(info) do
@@ -565,7 +623,7 @@ defmodule BezgelorWorld.Quest.Info do
         with {:ok, difficulty} <- Store.get_quest2_difficulty(field(info, :quest2DifficultyId)),
              {:ok, formula} <- Store.get_game_formula(530) do
           base = f32(:math.pow(field(info, :conLevel), f32(formula.datafloat0)))
-          trunc(f32(base * f32(difficulty.cashRewardMultiplier)))
+          round(f32(base * f32(difficulty.cashRewardMultiplier)))
         else
           _ -> 0
         end
@@ -576,9 +634,10 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   @doc """
-  Reputation rewarded on completion: `[{faction_id, amount}]`.
+  The reputation amounts in a quest's tables, those of 0 left out: `[{faction_id, amount}]`. A hand-in
+  asks for what `BezgelorWorld.Progress.Reputation.own_side/2` and `with_main_share/2` make of them.
 
-  NexusForever has none (it skips Quest2Reward type 2). The client tables
+  NexusForever gives none (it skips Quest2Reward type 2). The client tables
   give two sources, both used here (designed; docs/design/designed-values.md):
 
     * the quest's own columns `faction2IdRewardReputation00/01`, each worth
@@ -589,6 +648,8 @@ defmodule BezgelorWorld.Quest.Info do
     * Quest2Reward rows of type 2 (Reputation): objectId = faction,
       objectAmount = amount. Where a row and a column name the same faction
       the row's explicit amount wins, so nothing is counted twice.
+
+  Last come the amounts retail gave that no table has (`unlisted_reputations/1`).
   """
   @spec reward_reputations(t()) :: [{non_neg_integer(), non_neg_integer()}]
   def reward_reputations(info) do
@@ -612,7 +673,24 @@ defmodule BezgelorWorld.Quest.Info do
     (Enum.reject(from_columns, fn {faction, _} -> Map.has_key?(rows, faction) end) ++
        Enum.sort(from_rows))
     |> Enum.reject(fn {_faction, amount} -> amount <= 0 end)
+    |> Kernel.++(unlisted_reputations(Map.get(info, :id)))
   end
+
+  # "The Deathbringer's Sword" (6424, GitHub #3312): its hand-in showed "+32000 Wilderrun - Torine Sisterhood
+  # Aggressive Rep" (Faction2 1240) after the quest's other lines, in a 2016 recording. The reward pane does not name it.
+  @unlisted_reputations %{6424 => [{1240, 32_000}]}
+
+  @doc """
+  The reputations a hand-in of `quest_id` gave on the retail servers that neither the client's tables nor its reward
+  pane have, `[{faction_id, amount}]`; seen in a recording (docs/design/designed-values.md, "The Torine after The
+  Deathbringer's Sword").
+  """
+  @spec unlisted_reputations(non_neg_integer()) :: [{non_neg_integer(), pos_integer()}]
+  def unlisted_reputations(quest_id), do: Map.get(@unlisted_reputations, quest_id, [])
+
+  @doc "Every quest with such a reputation (`unlisted_reputations/1`), `%{quest id => [{faction_id, amount}]}`."
+  @spec unlisted_reputations() :: %{non_neg_integer() => [{non_neg_integer(), pos_integer()}]}
+  def unlisted_reputations, do: @unlisted_reputations
 
   defp default_reputation(_info, override) when is_number(override) and override > 0,
     do: trunc(override)
@@ -649,15 +727,14 @@ defmodule BezgelorWorld.Quest.Info do
   QuestObjective flag 0x4.
 
   The flag is not read on its own: objective 8247 (quest 5593) carries it too, and that quest
-  counts a mine once per player (docs/design/designed-values.md, Quests). So every other quest
-  keeps the once-per-unit rule (`Quest.QuestLog`), and only the designed list counts again. A
-  designed value (docs/design/designed-values.md, Quests).
+  counts a mine once per player (docs/design/designed-values.md, Quests). Nor is it needed: the
+  Dominion's "Recommended Doses" (7757, objective 14295) does not carry it, and a recording shows four
+  shots at one creature count four times. So every other quest keeps the once-per-unit rule
+  (`Quest.QuestLog`), and only the designed list counts again. A designed value
+  (docs/design/designed-values.md, Quests).
   """
   @spec counts_again?(objective()) :: boolean()
-  def counts_again?(objective) do
-    ((Map.get(objective, :flags) || 0) &&& @objective_counts_again) != 0 and
-      BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
-  end
+  def counts_again?(objective), do: BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
 
   # QuestObjectiveType SucceedCSI: the visible objective of a unit group whose units a hidden
   # checklist counts.
@@ -705,7 +782,8 @@ defmodule BezgelorWorld.Quest.Info do
 
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
-      completed these;
+      completed these. Not 14311 of "Firebomb the Forges" (7911): its units are known, the forges
+      (`ObjectiveRules`' designed credit units), and do it;
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
@@ -722,13 +800,19 @@ defmodule BezgelorWorld.Quest.Info do
       Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
       18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
       count it too (#2010), and it still finishes with the visible steps. Our reading (docs/design/designed-values.md, Quests).
+
+  Not one a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`): the hidden step of Anti-Air Support
+  (4761, 7821) comes two seconds after the visible one.
   """
+  def undriven?(%{id: 14_311}), do: false
+
   def undriven?(objective) do
-    (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
-       Map.get(objective, :locations, []) == [] and
-       (objective.data == 0 or unsourced_virtual_collect?(objective))) or
-      unitless_virtual_collect?(objective) or
-      BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective)
+    not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      ((hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
+          Map.get(objective, :locations, []) == [] and
+          (objective.data == 0 or unsourced_virtual_collect?(objective))) or
+         unitless_virtual_collect?(objective) or
+         BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective))
   end
 
   @virtual_collect 32
@@ -773,6 +857,14 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   def collect_item(_), do: nil
+
+  @doc """
+  The items the objective can ask for: `collect_item/1`'s, or the six of a work order's set, of which an
+  order in the log asks for one (`BezgelorWorld.Tradeskills.WorkOrders.item/2`). [] when it counts no item.
+  """
+  @spec collect_items(objective()) :: [non_neg_integer()]
+  def collect_items(%{set_items: items}), do: items
+  def collect_items(objective), do: objective |> collect_item() |> List.wrap()
 
   @doc "The progress at which the objective is complete."
   def max_progress(objective), do: if(dynamic?(objective), do: 1000, else: objective.count)

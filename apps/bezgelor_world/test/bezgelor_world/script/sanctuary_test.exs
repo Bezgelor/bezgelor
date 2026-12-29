@@ -589,6 +589,8 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       trigger(zone, "MoldwoodGrowth", :on_timer, [:hatch, nil])
       assert eventually(fn -> creature_count(zone, 40_402, @arena, 20.0) == 1 end, 3_000), "a Gaze hatched"
       assert eventually(fn -> creature_count(zone, 40_436, @arena, 20.0) == 0 end, 3_000), "the egg is gone"
+      # (he lays eggs as long as the fight lasts: what comes out of them gives no experience)
+      assert [%{spawn_def: %{experience: false}}] = creatures_of(zone, 40_402, @arena, 20.0)
 
       revolver = Enum.find(spec_for(28_728).abilities, &(&1.name == "Corrupting Revolver"))
       assert revolver.spell4_id == 63_472 and revolver.phases == [2]

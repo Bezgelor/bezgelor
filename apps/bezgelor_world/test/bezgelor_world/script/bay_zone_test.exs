@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Script.BayZoneTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.Instances
+  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.BayZoneTest.Driver
   alias BezgelorWorld.Scripts.BayOfBetrayal, as: Adventure
@@ -46,6 +47,15 @@ defmodule BezgelorWorld.Script.BayZoneTest do
 
     {zone, player}
   end
+
+  # A quest the test character holds before entering, with its one step at 0.
+  defp hold(quest_id) do
+    on_exit(fn -> MemoryStore.reset(7_701) end)
+
+    MemoryStore.save_quest(7_701, %{id: quest_id, state: 1, flags: 0, objectives: [0], reset: nil})
+  end
+
+  defp held(quest_id), do: MemoryStore.dump(7_701).quests[quest_id]
 
   # The scripts the registry binds to creatures (their encounters), as a zone's bindings.
   defp bound(ids) do
@@ -601,7 +611,7 @@ defmodule BezgelorWorld.Script.BayZoneTest do
       call(zone, :on_timer, [:dig_done, nil])
       step_until(zone, fn -> status_of(zone, 675, 4368) == :active end, "the tunnel step", 6_000)
       assert eventually(fn -> unit(zone, 67_908) != nil end, 3_000), "the tunnel"
-      assert of_ids(zone, [68_206, 68_207]) == [] or true
+      assert eventually(fn -> of_ids(zone, [68_206, 68_207]) == [] end, 3_000), "the canimids go into the hole"
       assert map_state(zone).team_state.beta == :racing_in
       assert status_of(zone, 673, 4361) == :active
       assert script_errors(zone) == []
@@ -868,6 +878,7 @@ defmodule BezgelorWorld.Script.BayZoneTest do
     end
 
     test "with a team still racing the gauntlet has 240 s; losing the race loses the adventure" do
+      hold(10_012)
       {zone, player} = adventure_zone()
       run_to_sigma_until_gauntlet(zone, player)
       assert status_of(zone, 673, 4638) == :active
@@ -875,6 +886,15 @@ defmodule BezgelorWorld.Script.BayZoneTest do
       call(zone, :on_public_event_objective, [673, 4638, :failed, 0])
       step_until(zone, fn -> map_state(zone).complete end, "lost")
       assert_action(zone, {:public_event, :complete, 673, :failure})
+
+      assert eventually(
+               fn ->
+                 public_events(zone)[673] == nil or public_events(zone)[673].status == :failure
+               end,
+               5_000
+             )
+
+      assert held(10_012).objectives == [0], "a lost adventure does no quest"
     end
   end
 
@@ -885,6 +905,9 @@ defmodule BezgelorWorld.Script.BayZoneTest do
   describe "Security Hub Sigma and Calidor" do
     test "the arrival: the confrontation, his speech, then he fights; killed, the adventure is won with the bronze medal and an exit" do
       Bezgelor.Events.TestHelpers.subscribe([:instance_completed])
+      # "Adventure: Veteran Bay of Betrayal" (Dominion), and another adventure's daily.
+      hold(10_012)
+      hold(9870)
       {zone, player} = adventure_zone(extra: bound([67_701]))
       to_sigma(zone, player)
       assert length(of_ids(zone, [68_997])) == 4, "the four batteries of the room"
@@ -900,6 +923,12 @@ defmodule BezgelorWorld.Script.BayZoneTest do
       step_until(zone, fn -> status_of(zone, 673, 4359) == :succeeded or public_events(zone)[673] == nil end, "Calidor counted")
       assert_receive {:event, :instance_completed, %{world_id: _, medal: medal, outcome: "success"}}, 5_000
       assert medal == 1, "bronze: no rival team was killed"
+
+      assert eventually(fn -> held(10_012).objectives == [1] end, 5_000),
+             "10012 is not done: #{inspect(held(10_012))}"
+
+      assert held(10_012).state == QuestLog.state(:achieved)
+      assert held(9870).objectives == [0]
       assert eventually(fn -> unit(zone, 36_869) != nil end, 3_000), "the exit"
     end
   end

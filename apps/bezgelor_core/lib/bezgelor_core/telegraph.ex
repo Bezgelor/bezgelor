@@ -9,8 +9,9 @@ defmodule BezgelorCore.Telegraph do
   in the X/Z plane, as in NexusForever; yaw is the first rotation component.
 
   Shapes (TelegraphDamage.damageShapeEnum): Circle 0, Ring 1, Square 2, Cross 3,
-  Cone 4, Pie 5, Rectangle 7, LongCone 8. Shape 6 is unknown; like NexusForever,
-  unhandled shapes hit nothing. Ring and Cross are designed readings (NF hits
+  Cone 4, Pie 5, Rectangle 7, LongCone 8. Shape 6 is the Ellipsoid (the client's own test spell 48142
+  "[BUG] Test Ellipsoid Telegraphs"); like NexusForever, it hits nothing, except the rows listed in `@ellipsoids`
+  (see `inside_ellipse?/3`). Other unhandled shapes hit nothing. Ring and Cross are designed readings (NF hits
   nothing with them): a ring is the band between param00 and param01 around its
   centre (Static Wave's 63-70 m to 0-70 m, Lightning Rod's 14-100 m); a cross is
   two centred arms param00 wide and param02 long at right angles (Thunder
@@ -27,6 +28,16 @@ defmodule BezgelorCore.Telegraph do
   @pie 5
   @rectangle 7
   @long_cone 8
+  @ellipse 6
+
+  # Ellipsoid rows (shape 6) that hit: param00 its half width, param01 its half height, param02 its half length
+  # (derived: Exanite Shards' 7403 is 2 x 14 x 2, its four decals 7096/7203/7204/7205 the same 14 high). 159 rows
+  # carry the shape (168 spells, Grond's Bone Trap 60618 among them); they keep hitting nothing until each is checked
+  # against retail (designed, opt-in).
+  #   7403: Exanite Shards - Damage (51860), the Ruins of Kel Voreth's Forgemaster Trogun: his blades' 2 m circle.
+  #   16373: Electro-Drill - Aura (87970 and its tiers, no other spell): the drill, 1.5 m to each side and 2 m along
+  #   its way. Its ability's lane (16374, a rectangle) has the same 1.5 m to each side and 1.5 m of height.
+  @ellipsoids [7403, 16_373]
 
   defstruct [:telegraph_damage, :position, :yaw, caster_hit_radius: 0.0, caster_is_player: true]
 
@@ -65,6 +76,7 @@ defmodule BezgelorCore.Telegraph do
       s when s in [@cone, @long_cone, @square, @rectangle] -> param(td, :param01)
       # Pie: NexusForever returns 0; use its radius so candidates are found.
       @pie -> param(td, :param01)
+      @ellipse -> if ellipsoid?(td), do: max(param(td, :param00), param(td, :param02)), else: 0.0
       _ -> 0.0
     end
   end
@@ -84,6 +96,7 @@ defmodule BezgelorCore.Telegraph do
       @cross -> param(td, :param02) / 2 + param(td, :param00)
       s when s in [@cone, @long_cone, @pie] -> param(td, :param01)
       s when s in [@square, @rectangle] -> param(td, :param02)
+      @ellipse -> if ellipsoid?(td), do: max(param(td, :param00), param(td, :param02)), else: 0.0
       _ -> 0.0
     end
   end
@@ -121,6 +134,9 @@ defmodule BezgelorCore.Telegraph do
         else
           not hit_inside_angle?(t, position, hit_radius, 0.0, radius, param(td, :param02))
         end
+
+      @ellipse ->
+        ellipsoid?(td) and inside_ellipse?(t, position, hit_radius)
 
       _ ->
         false
@@ -178,6 +194,28 @@ defmodule BezgelorCore.Telegraph do
     across = abs(-dx * fz + dz * fx)
 
     (along <= half_length and across <= half_width) or (across <= half_length and along <= half_width)
+  end
+
+  # An Ellipsoid listed in `@ellipsoids`: on the ground an ellipse param00 across and param02 along the telegraph's
+  # facing (half sizes), the unit's hit radius added to both, within param01 up or down.
+  defp ellipsoid?(td), do: Map.get(td, :id) in @ellipsoids
+
+  defp inside_ellipse?(t, {px, py, pz}, hit_radius) do
+    td = t.telegraph_damage
+    half_width = param(td, :param00) + hit_radius
+    half_length = param(td, :param02) + hit_radius
+    {cx, cy, cz} = t.position
+
+    if abs(py - cy) >= param(td, :param01) or half_width <= 0 or half_length <= 0 do
+      false
+    else
+      a = t.yaw + @pi / 2
+      {fx, fz} = {:math.cos(a), -:math.sin(a)}
+      {dx, dz} = {px - cx, pz - cz}
+      along = dx * fx + dz * fz
+      across = -dx * fz + dz * fx
+      :math.pow(along / half_length, 2) + :math.pow(across / half_width, 2) <= 1.0
+    end
   end
 
   defp inside_box?(t, shape, {_px, py, _pz} = position, hit_radius) do

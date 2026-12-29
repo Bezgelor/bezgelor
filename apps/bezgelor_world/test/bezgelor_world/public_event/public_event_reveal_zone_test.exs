@@ -10,7 +10,8 @@ defmodule BezgelorWorld.PublicEventRevealZoneTest do
     * the client walks (ClientEntityCommand) to objective 453's WorldLocation2 (25403, radius 38.8, so the 50 m reveal
       radius) without reporting a zone, and objective 453 opens by distance.
 
-  The test turns the reveal on for event 161 by its definition (`reveal: :area`), whatever the shipped data says.
+  The test turns the reveal on for event 161 by its definition (`reveal: :area`, the two objectives under `bonus`):
+  the shipped event does not reveal by area, its map script opens its objectives.
   """
   use BezgelorDb.DataCase
 
@@ -51,12 +52,10 @@ defmodule BezgelorWorld.PublicEventRevealZoneTest do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
     all = Definitions.all()
     d = Map.fetch!(all, @event)
-    assert @by_zone in d.bonus and @by_distance in d.bonus
 
-    :persistent_term.put(
-      {Definitions, :all},
-      Map.put(all, @event, Map.merge(d, %{reveal: :area, at_start: []}))
-    )
+    # (the shipped event opens both by its script, after Grond; here they are bonus objectives the reveal gates)
+    gated = %{reveal: :area, at_start: [], bonus: Enum.uniq(d.bonus ++ [@by_zone, @by_distance])}
+    :persistent_term.put({Definitions, :all}, Map.put(all, @event, Map.merge(d, gated)))
 
     on_exit(fn ->
       Definitions.reload()
@@ -174,12 +173,13 @@ defmodule BezgelorWorld.PublicEventRevealZoneTest do
 
   test "gated objectives open when the client reports their sub-zone or walks near them", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     client = enter(ctx.port, p)
 
     client = GroupRun.chat(client, "!instance enter #{@kv}")
     {client, @kv} = GroupRun.change_world(client)
     client = client |> GroupRun.loaded() |> TestClient.clear()
+    # (after the world change, which gives the player's unit its other id)
+    guid = EntityId.player(p.character.id)
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @kv))
     key = instance.key

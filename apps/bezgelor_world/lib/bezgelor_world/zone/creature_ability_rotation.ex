@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
     * each ability first comes up 4 to 8 s after the creature first
       reaches its target, so a pull opens with swings and abilities do not all
-      fire together;
+      fire together; one that recordings show the creature begin with
+      (`CreatureAbilities.opens/1`) is up first, at 4 s;
     * an ability is not used again for its Spell4 cooldown, and never sooner
       than 10 s, plus up to 3 s at random (a pack does not cast in step);
     * two abilities of one creature are at least 5 s apart;
@@ -28,7 +29,8 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
 
   It also holds back (`unwarned?/1`) every ability that would hit as its
   telegraph appears, or within 250 ms of it, as the spell pipeline runs it
-  today: there is no time to step out (#273). A spell's NpcExecutionDelay
+  today: there is no time to step out (#273). One that a recording shows the
+  creature cast is not held back (`CreatureAbilities.unwarned/1`). A spell's NpcExecutionDelay
   (Spell4Effects type 35) is how long its caster waits before acting again
   (`CastMethod.stand_ms/1`): it does not delay the hit.
 
@@ -86,7 +88,7 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   """
   @spec for_creature(term(), [pos_integer()]) :: [ability()]
   def for_creature(creature_id, swings),
-    do: for(spell <- listed(creature_id, swings), not held?(spell), do: ability(spell))
+    do: for(spell <- listed(creature_id, swings), not held?(creature_id, spell), do: ability(spell))
 
   @doc """
   The Spell4 ids of a Creature2's list held back: for want of a warning (`unwarned?/1`), or
@@ -94,9 +96,10 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
   """
   @spec held_back(term(), [pos_integer()]) :: [pos_integer()]
   def held_back(creature_id, swings),
-    do: for(spell <- listed(creature_id, swings), held?(spell), do: spell.id)
+    do: for(spell <- listed(creature_id, swings), held?(creature_id, spell), do: spell.id)
 
-  defp held?(spell), do: unwarned?(spell) or anchor_missing?(spell)
+  defp held?(creature_id, spell),
+    do: (unwarned?(spell) and spell.id not in CreatureAbilities.unwarned(creature_id)) or anchor_missing?(spell)
 
   @doc """
   Does `spell4` put a Tether (CCStateSet, CCState 20) whose anchor is a unit of its own that the
@@ -273,6 +276,13 @@ defmodule BezgelorWorld.Zone.CreatureAbilityRotation do
        now + @first_use_min_ms + :rand.uniform(@first_use_max_ms - @first_use_min_ms + 1) - 1}
     end)
   end
+
+  @doc "The first times of `start/2` with `spell4_id` (one of them, or nil) up before every other."
+  @spec opening(%{pos_integer() => integer()}, pos_integer() | nil, integer()) :: %{pos_integer() => integer()}
+  def opening(ready, spell4_id, now) when is_map_key(ready, spell4_id),
+    do: Map.put(ready, spell4_id, now + @first_use_min_ms - 1)
+
+  def opening(ready, _spell4_id, _now), do: ready
 
   @doc """
   The ability to cast now, or nil: of those whose time has come and that reach

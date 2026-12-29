@@ -117,6 +117,29 @@ defmodule BezgelorWorld.Quest.ReceiverLocationTest do
            "no Adventurer Kiyai within 50 m of alternate receiver location 30729"
   end
 
+  test "Every Defiler Has Its Day: Drusera stands in the Exile camp and in the Dominion camp" do
+    # The twins 9955 (Exile) and 9954 (Dominion) share the receiver Drusera 68209. The capture has her at
+    # 9955's receiver location only, so a Dominion player found her in the Exile camp (GitHub #2770).
+    {:ok, %{creature_spawns: captured}} = Store.get_creature_spawns(1061)
+
+    spots =
+      for s <- captured ++ DesignedSpawns.for_world(1061),
+          s.creature_id == 68_209,
+          do: List.to_tuple(s.position)
+
+    for {quest_id, location_id} <- [{9955, 48_860}, {9954, 48_861}] do
+      {:ok, quest} = Store.get_quest(quest_id)
+
+      assert (Map.get(quest, :WorldLocation2IdReceiver) ||
+                Map.get(quest, :worldLocation2IdReceiver)) == location_id
+
+      assert 68_209 in Relations.receivers(quest_id)
+
+      assert Enum.count(spots, &(dist(&1, location(location_id)) <= 10.0)) == 1,
+             "no single Drusera at quest #{quest_id}'s receiver location #{location_id}"
+    end
+  end
+
   defp location(id) do
     {:ok, wl} = Store.get(:world_locations, id)
     {wl.position0, wl.position1, wl.position2}

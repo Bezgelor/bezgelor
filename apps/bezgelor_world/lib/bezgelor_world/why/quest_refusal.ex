@@ -14,7 +14,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   `unit`, `visible`).
   """
 
-  alias BezgelorWorld.Why.Hidden
+  alias BezgelorWorld.Quest.Info
+  alias BezgelorWorld.Tradeskills.WorkOrders
+  alias BezgelorWorld.Why.{Hidden, Item}
   alias BezgelorWorld.Why.Quest, as: WhyQuest
 
   @type op :: :accept | :complete | :finish
@@ -36,7 +38,13 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :already_in_progress, _quest_id, _snap), do: "You already have this quest."
 
   def text(:accept, :work_order_unknown, _quest_id, _snap),
-    do: "This work order cannot be offered yet: we do not know which item it asks for."
+    do: "This work order cannot be offered yet: we do not know which items it asks for."
+
+  def text(:accept, :work_order_unlearnable, _quest_id, _snap),
+    do: "This work order cannot be offered yet: nobody can learn to craft the items it asks for."
+
+  def text(:accept, :no_hand_in, _quest_id, _snap),
+    do: "This quest is not offered yet: there is nobody on this server to hand it in to."
 
   def text(:accept, :contracts_not_available, _quest_id, _snap),
     do: "Contracts are not available on this server yet."
@@ -60,6 +68,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :no_quest_giver, _quest_id, _snap),
     do: "The quest giver is not nearby. Move closer to them and try again."
 
+  def text(:accept, :no_call, _quest_id, _snap),
+    do: "This quest comes by a communicator call, and that call is not open to you right now."
+
   def text(:accept, :daily_not_served, _quest_id, _snap),
     do: "This daily quest cannot be completed on this server yet. Please choose another one."
 
@@ -80,20 +91,42 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:complete, :not_achieved, quest_id, snap) do
     case WhyQuest.hand_in(quest_id, snap) do
       {:ok, {:objectives, [_ | _] = todo}} ->
-        "This quest is not finished yet. Still to do: #{todo |> Enum.map(&Hidden.plain/1) |> Enum.join("; ")}."
+        "This quest is not finished yet. Still to do: #{Enum.join(todo, "; ")}."
 
       _ ->
         "This quest is not finished yet."
     end
   end
 
-  def text(:complete, :no_communicator, _quest_id, _snap),
-    do: "This quest cannot be handed in by communicator. Hand it in to its receiver."
+  # The log has the order as `QuestLog.recount_order/3` left it: Accepted, with the count in the bags.
+  def text(:complete, :work_order_items, quest_id, snap) do
+    with %{objectives: [held | _]} = quest <- Map.get(snap.log.quests, quest_id),
+         {:ok, info} <- Info.get(quest_id),
+         [{item, count} | _] <- WorkOrders.hand_in(info, quest) do
+      "This work order takes #{count} of #{Item.name(item) || "the item it names"} from your bags, and you " <>
+        "have #{min(held, count)}. Get the rest, then hand it in."
+    else
+      _ -> "The items this work order asks for are not in your bags."
+    end
+  end
+
+  def text(:complete, :no_communicator, quest_id, snap) do
+    case WhyQuest.hand_in(quest_id, snap) do
+      {:ok, :nobody} -> nobody_text()
+      _ -> "This quest cannot be handed in by communicator. Hand it in to its receiver."
+    end
+  end
 
   def text(:complete, :no_quest_receiver, quest_id, snap) do
     case WhyQuest.hand_in(quest_id, snap) do
       {:ok, {:far, [_ | _] = names}} ->
         "The receiver of this quest is not nearby. Go to #{Enum.join(names, " or ")} to hand it in."
+
+      {:ok, :nobody} ->
+        nobody_text()
+
+      {:ok, :communicator} ->
+        "This quest is handed in from your communicator."
 
       _ ->
         "The receiver of this quest is not nearby. Go to them to hand it in."
@@ -112,8 +145,10 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :already_completed,
              :not_reset,
              :daily_not_served,
+             :no_hand_in,
              :invalid_item,
              :no_quest_giver,
+             :no_call,
              :not_offered_today,
              :prerequisites
            ],
@@ -157,6 +192,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
         "You do not meet the requirements for this quest."
     end
   end
+
+  defp nobody_text,
+    do: "There is nobody on this server to hand this quest in to. You can abandon it."
 
   defp when_text(%DateTime{} = reset), do: Calendar.strftime(reset, "%b %-d, %H:%M")
 end

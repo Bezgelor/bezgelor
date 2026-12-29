@@ -5,7 +5,7 @@
 # PYTHON must have unicorn, pefile and capstone (the wildstar-re Ghidra venv does).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-export WS_RE_DIR="${WS_RE_DIR:-$HOME/Work/wildstar-re/ghidra}"
+export WS_RE_DIR="${WS_RE_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/bezgelor/re/ghidra}"
 export WS_PROTO_BUILD="${WS_PROTO_BUILD:-$HERE/build}"
 PYTHON="${PYTHON:-$WS_RE_DIR/venv/bin/python}"
 OUT="${1:-$HERE/../../../docs/community/protocol}"

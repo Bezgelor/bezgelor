@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Quest.ObjectiveEquipTest do
   @moduledoc """
   ActivateEntity (type 5) objectives whose text asks the player to equip an item ("Equip the $(item=12631)") are done
-  when that item is equipped (`ObjectiveRules.equip_item/1`, `PlayerQuests.equipped/2`), audit class `equip` of
+  when that item is equipped (`ObjectiveRules.equips?/2`, `PlayerQuests.equipped/2`), audit class `equip` of
   docs/design/quest-objective-coverage.md. The rows name nothing to use (`data` 0, no TargetGroup); the item is the
   link in the objective's own text. The family is the second step of the Tradeskill Hub's missions ("Talk to <hub
   NPC> to get your Novice's Laser Pickaxe", "Equip the pickaxe", "Collect 5 iron chunks", Celestion Mining Expedition
@@ -26,6 +26,12 @@ defmodule BezgelorWorld.Quest.ObjectiveEquipTest do
   @pickaxe 12_631
   @chainsaw 16_051
   @giver 20_018
+
+  # Attuning the Key, Exile and Dominion: the text links Item2 42223, one of the four items named Genesis Key.
+  @key_steps [{10_500, 21_206}, {10_501, 21_207}]
+  @genesis_keys [42_222, 42_223, 83_765, 83_766]
+  # ItemSlot 59 (ArmorAugment), equippedSlotFlags 512: EquippedItem 9.
+  @key_slot 9
 
   # Every type 5 row of the table whose text starts "Equip the $(item=N)", with N.
   @family %{
@@ -78,11 +84,11 @@ defmodule BezgelorWorld.Quest.ObjectiveEquipTest do
   defp progress(info, quest_id),
     do: info.quests |> QuestLog.active() |> Enum.find(&(&1.id == quest_id))
 
-  defp equip(cid, item_id) do
+  defp equip(cid, item_id, slot \\ Tools.slot()) do
     {:ok, model} = cid |> Inventory.load() |> Inventory.create(item_id, 1, :admin)
     {:ok, _} = Inventory.commit(model)
     item = cid |> BezgelorDb.Inventory.get_items() |> Enum.find(&(&1.item_id == item_id))
-    {:ok, _} = BezgelorDb.Inventory.move_item(item, :equipped, 0, Tools.slot())
+    {:ok, _} = BezgelorDb.Inventory.move_item(item, :equipped, 0, slot)
   end
 
   describe "the rule" do
@@ -151,6 +157,51 @@ defmodule BezgelorWorld.Quest.ObjectiveEquipTest do
     end
   end
 
+  describe "the Genesis Key of Attuning the Key" do
+    test "the client has four items of that name, and one name each for the tools of the hub missions" do
+      name = fn id ->
+        {:ok, item} = Store.get(:items, id)
+        {:ok, text} = BezgelorData.get_text(item.name_text_id)
+        text
+      end
+
+      same_name = fn id ->
+        wanted = name.(id)
+
+        for item <- Store.list(:items),
+            {:ok, ^wanted} <- [BezgelorData.get_text(Map.get(item, :name_text_id) || 0)],
+            do: item.id
+      end
+
+      assert name.(42_223) == "Genesis Key"
+      assert Enum.sort(same_name.(42_223)) == @genesis_keys
+      for tool <- [@pickaxe, @chainsaw, 17_978], do: assert(same_name.(tool) == [tool])
+    end
+
+    test "each of the four keys does the step, for both factions" do
+      for {quest_id, objective_id} <- @key_steps, key <- @genesis_keys do
+        info = quest_info([%{id: quest_id, state: 1, flags: 0, objectives: [0, 0], reset: nil}])
+        assert %{type: 5, data: 0} = objective(quest_id, objective_id)
+
+        {info, out} = PlayerQuests.equipped(info, [key])
+        assert updates(out) == [{quest_id, 0}], "quest #{quest_id}, key #{key}"
+        assert progress(info, quest_id).objectives == [1, 0]
+      end
+    end
+
+    test "another item does not do it, and a key does nothing for the hub missions" do
+      info =
+        quest_info([
+          %{id: 10_500, state: 1, flags: 0, objectives: [0, 0], reset: nil},
+          %{id: @mining_mission, state: 1, flags: 0, objectives: [0, 0, 0], reset: nil}
+        ])
+
+      assert {_info, []} = PlayerQuests.equipped(info, [@chainsaw])
+      {_info, out} = PlayerQuests.equipped(info, [83_765])
+      assert updates(out) == [{10_500, 0}]
+    end
+  end
+
   describe "with a character's equipment" do
     setup do
       {_account, character} =
@@ -174,6 +225,18 @@ defmodule BezgelorWorld.Quest.ObjectiveEquipTest do
       {info, out} = PlayerQuests.equipment_changed(info)
       assert {@mining_mission, 1} in updates(out)
       assert progress(info, @mining_mission).state == QuestLog.state(:achieved)
+    end
+
+    test "the later Genesis Key in its slot does the step", %{cid: cid} do
+      info =
+        quest_info([%{id: 10_500, state: 1, flags: 0, objectives: [0, 0], reset: nil}], cid)
+
+      assert {_info, []} = PlayerQuests.equipment_changed(info)
+
+      equip(cid, 83_766, @key_slot)
+      {info, out} = PlayerQuests.equipment_changed(info)
+      assert updates(out) == [{10_500, 0}]
+      assert progress(info, 10_500).objectives == [1, 0]
     end
 
     test "accepted with the pickaxe already equipped, the step is done at once", %{cid: cid} do

@@ -16,15 +16,17 @@ defmodule BezgelorWorld.Script.EncounterActionTargetsTest do
   action runs. Found over the wire (`test/e2e/boss_abilities_20_25_session_test.exs`): at 40% Slavemaster Drokk
   (Ruins of Kel Voreth) enters his Reorient phase with a cast of 63237 at a random player and a fixate of the
   chasers, and his Reorient ability casts 63237 again; the three failed with a CaseClauseError on
-  `:random_player`, so nobody was ever targeted.
+  `:random_player`, so nobody was ever targeted. On normal his stage is now the map script's (he leaves for his gate
+  and the constructs come out one by one), so the veteran one (63 %) carries the test.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.EncounterActionTargetsTest.Spawner
 
-  @drokk 32_536
-  @chaser 35_424
+  # (veteran: his chase at 63 % keeps the phase's cast and fixate, and Reorient)
+  @drokk 32_539
+  @chasers [35_424, 56_496]
   @sturdy 100_000_000
 
   defp spec do
@@ -39,7 +41,7 @@ defmodule BezgelorWorld.Script.EncounterActionTargetsTest do
     %{spec | abilities: abilities, auto_attack: false, stationary: true}
   end
 
-  test "Drokk at 40%: 63237 and the chasers' fixate go to a player, and so does Reorient's cast" do
+  test "Drokk at 63% (veteran): 63237 and the chasers' fixate go to a player, and so does Reorient's cast" do
     zone =
       start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [@drokk], Encounter, spec()}])
 
@@ -57,14 +59,14 @@ defmodule BezgelorWorld.Script.EncounterActionTargetsTest do
 
     {:ok, :damaged, _} = damage(zone, guid, player, 1)
     c = Instance.get_creature(zone, guid)
-    {:ok, _, _} = damage(zone, guid, player, c.entity.health - trunc(c.entity.max_health * 0.38))
+    {:ok, _, _} = damage(zone, guid, player, c.entity.health - trunc(c.entity.max_health * 0.55))
 
     # The phase's own cast and fixate, then Reorient (its timer starts with the phase).
     assert_action(zone, {:cast, :self, 63_237, ^player})
     assert_action(zone, {:fixate, {:spawned, :chasers}, ^player, 15_000})
 
     assert eventually(
-             fn -> length(creatures_of(zone, @chaser, {600.0, -882.0, 930.0}, 200.0)) == 3 end,
+             fn -> length(for(id <- @chasers, c <- creatures_of(zone, id, {600.0, -882.0, 930.0}, 200.0), do: c)) == 3 end,
              3_000
            ),
            "the chasers"

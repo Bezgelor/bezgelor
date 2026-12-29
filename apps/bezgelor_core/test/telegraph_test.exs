@@ -160,6 +160,30 @@ defmodule BezgelorCore.TelegraphTest do
     refute Telegraph.inside?(t, ahead(1.0), 1.0)
   end
 
+  test "an ellipsoid hits only where it is listed: Exanite Shards' 2 m blade (7403)" do
+    td = %{id: 7403, damageShapeEnum: 6, param00: 2.0, param01: 14.0, param02: 2.0}
+    t = Telegraph.new(td, @origin, 0.0)
+    # (a unit's hit radius of 1.0 counts half: 2.5 m either way)
+    assert Telegraph.inside?(t, ahead(2.4), 1.0)
+    assert Telegraph.inside?(t, {2.4, 0.0, 0.0}, 1.0)
+    refute Telegraph.inside?(t, ahead(2.6), 1.0)
+    refute Telegraph.inside?(t, {2.0, 0.0, 2.0}, 1.0)
+    refute Telegraph.inside?(t, {0.0, 14.0, 0.0}, 1.0)
+    assert Telegraph.reach(td) == 2.0
+    refute Telegraph.inside?(Telegraph.new(%{td | id: 1}, @origin, 0.0), ahead(1.0), 1.0)
+  end
+
+  test "Electro-Drill's ellipsoid (16373) hits 1.5 m to each side and 2 m along its way" do
+    td = %{id: 16_373, damageShapeEnum: 6, param00: 1.5, param01: 1.5, param02: 2.0}
+    t = Telegraph.new(td, @origin, 0.0)
+    # (a unit's hit radius of 1.0 counts half)
+    assert Telegraph.inside?(t, ahead(2.4), 1.0)
+    refute Telegraph.inside?(t, ahead(2.6), 1.0)
+    assert Telegraph.inside?(t, {1.9, 0.0, 0.0}, 1.0)
+    refute Telegraph.inside?(t, {2.1, 0.0, 0.0}, 1.0)
+    refute Telegraph.inside?(t, {0.0, 1.5, 0.0}, 1.0)
+  end
+
   describe "a cone's answer does not depend on how the facing is written" do
     # A facing outside -pi..pi (the yaw plus a turn can leave the range) names the same direction as
     # the facing minus a whole turn. The side of the edge a unit past the half-angle is tested against

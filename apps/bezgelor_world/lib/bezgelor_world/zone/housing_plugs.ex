@@ -19,6 +19,17 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
       owner's part is mailed to the owner and the harvester is shown
       ServerHousingHarvestItemsSentToOwner (0x04FE).
 
+  ## Units on the cell's props
+
+  A finished plug whose cell draws a prop the player uses stands its units on
+  them (`Housing.Plugs.prop_unit_spawns/6`), spawned and removed with the plot's
+  nodes by `sync/1`: the Crafting Kiosk's and the BBQ Pit's crafting stations,
+  near which the client offers its crafting windows and the server's craft
+  check (`BezgelorWorld.Crafting`) accepts them, the Wishing Well, the Vending
+  Machine's vendor, the Storage Unit's bank, the Training Grounds' dummy, the Far-Trader,
+  the Datascape portal, which is walked into (`Zone.PortalPads`), the Biome plugs'
+  portals and the doors of the rooms under a plot (`HousingRooms`).
+
   ## Decay
 
   A plug with upkeep (`Housing.Plugs.upkeep/1`) runs until its plot's
@@ -26,13 +37,30 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   client sees `upkeep_time` 0 (its Repair). Paying the upkeep cost (the plug
   update's Repair operation) starts a new period.
 
+  ## Challenges
+
+  A plug with challenges (`BezgelorWorld.Housing.PlugChallenges`: Prospector Plot, Moonshiner
+  Cabin, ...) makes its plot their area (`challenges_at/2`, read by `Zone.PlayerChallenges`) and
+  stands their units on it (`sync_challenge_units/2`); the minigames are the units' scripts
+  (`BezgelorWorld.Scripts.Housing`).
+
   The state lives under `state.housing` (`nodes`: plot index => `{plug id, generation}` whose
-  nodes were spawned; `decays`: plot index => timer).
+  nodes were spawned; `decays`: plot index => timer; `challenge_plots`, `challenge_units`: plot
+  index => `{{plug, world}, unit ids}`).
   """
 
   alias BezgelorData.Housing, as: Data
-  alias BezgelorWorld.Housing.{Plugs, Residence}
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Housing.{PlugChallenges, Plugs, Residence, Rules}
+
+  alias BezgelorWorld.Zone.{
+    Creatures,
+    HousingRooms,
+    Lifts,
+    Platforms,
+    PortalPads,
+    ScriptHooks,
+    VisibilityGates
+  }
 
   require Logger
 
@@ -45,7 +73,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   @doc "The zone loaded its residence: spawn the nodes, arm the decay timers."
   @spec loaded(map()) :: map()
-  def loaded(%{housing: %{residence: _}} = state), do: state |> start_upkeep() |> sync() |> restore_garden() |> arm_all()
+  def loaded(%{housing: %{residence: _}} = state), do: state |> start_upkeep() |> sync() |> arm_all()
   def loaded(state), do: state
 
   # A finished plug with upkeep that has no expiry yet (placed before upkeep
@@ -81,8 +109,29 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   def plot_changed(state, _index), do: state
 
   @doc """
+  Plot `index` had the plug `old` and may have another now: what was sown on it goes with a garden that is
+  gone. A garden that takes another garden's place (a higher tier) keeps the plants: every tier has the same ground.
+  What a plug's script keeps of the plot (`keep/3`, as the pumera den's meals) is not sown, and stays.
+  """
+  @spec replanted(map(), non_neg_integer(), non_neg_integer()) :: map()
+  def replanted(%{housing: %{residence: r}} = state, index, old) do
+    plug = r.plots[index].plug_item_id
+    {sown, kept} = Map.split_with(r.garden || %{}, fn {key, _} -> sown_on?(key, index) end)
+
+    if sown == %{} or plug == old or (garden?(plug) and garden?(old)),
+      do: state,
+      else: save_garden(state, kept)
+  end
+
+  defp garden?(plug), do: match?({:garden, _tier}, Plugs.harvest(plug))
+
+  # A sowing's key is "plot:slot" (`garden_key/1`), what a script keeps is "plot:name".
+  defp sown_on?(key, index), do: Regex.match?(~r/\A#{index}:\d+\z/, key)
+
+  @doc """
   Bring the zone's nodes in line with the plots: nodes of plugs that are gone,
-  decayed or changed are removed; a harvest plug with no nodes yet gets them.
+  decayed or changed are removed; a harvest plug with no nodes yet gets them, a
+  garden with what is sown on it.
   """
   @spec sync(map()) :: map()
   def sync(%{housing: %{residence: r}} = state) do
@@ -90,9 +139,13 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     wanted = wanted(r, now)
     have = Map.get(state.housing, :nodes, %{})
 
-    removed = for {index, {plug, _gen}} <- have, Map.get(wanted, index) != plug, do: index
+    removed = removed(have, wanted)
     kept = Map.drop(have, removed)
     added = for {index, plug} <- wanted, not Map.has_key?(kept, index), do: {index, plug}
+
+    for index <- removed,
+        {plug, _gen} = have[index],
+        do: HousingRooms.put_out(state, r, index, plug)
 
     state = Enum.reduce(removed, state, &despawn(&2, &1))
 
@@ -103,15 +156,70 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
         {spawn_nodes(st, r, index, plug, gen), Map.put(acc, index, {plug, gen})}
       end)
 
-    put_in(state.housing[:nodes], Map.merge(kept, spawned))
+    state = put_in(state.housing[:nodes], Map.merge(kept, spawned))
+    state = if spawned == %{}, do: state, else: restore_garden(state, Map.keys(spawned))
+    # (The Rocket Platform's elevator, the Ferris Wheel's cars.)
+    state =
+      if removed == [] and added == [],
+        do: state,
+        else: state |> Lifts.refresh() |> Platforms.refresh(System.monotonic_time(:millisecond)) |> refresh_gates() |> refresh_pads()
+
+    sync_challenge_plots(state)
   end
 
   def sync(state), do: state
 
-  # plot index => plug id of the plots that should have nodes now.
+  defp removed(have, wanted),
+    do: for({index, {plug, _gen}} <- have, Map.get(wanted, index) != plug, do: index)
+
+  @doc """
+  The players (guids) in the room of a plug that `sync/1` takes away once the residence is `r`. They are put out
+  then, and must not be sent the change of the plot before: the room would go from under them.
+  """
+  @spec losing_room(map(), map()) :: [non_neg_integer()]
+  def losing_room(state, r) do
+    have = Map.get(state.housing, :nodes, %{})
+
+    for index <- removed(have, wanted(r, DateTime.utc_now())),
+        {plug, _gen} = have[index],
+        guid <- HousingRooms.inside(state, r, index, plug),
+        do: guid
+  end
+
+  # The units only some steps of a quest show (the Corrupted Laboratory's) or one faction sees (a Biome plug's
+  # portals): the zone indexed its creatures before the plug's came. Its own message then takes them from the view
+  # of the players here, or gives them back.
+  # A placed decor's unit has no such rule here (the Shade's Eve candy bowls'): it is seen with its decor.
+  defp refresh_gates(%{zone_creatures: %{creatures: creatures}} = state) do
+    ruled = Map.reject(creatures, fn {_, c} -> match?(%{spawn_def: %{housing: %{decor: _}}}, c) end)
+    gates = VisibilityGates.index(%{creatures: ruled})
+    checklist = VisibilityGates.checklist_index(%{creatures: ruled})
+    old_limits = Map.get(state, :faction_limited, %{})
+    # (The renown vendors' are not in their creatures' rows: `Zone.HousingVendor` keeps them.)
+    limits =
+      old_limits
+      |> Map.take(Map.keys(creatures))
+      |> Map.merge(VisibilityGates.faction_limited(%{creatures: ruled}))
+
+    if gates != Map.get(state, :visibility_gates, %{}) or
+         checklist != Map.get(state, :checklist_gates, %{}) or
+         limits != old_limits,
+       do: send(self(), :housing_plug_gates)
+
+    Map.merge(state, %{
+      visibility_gates: gates,
+      checklist_gates: checklist,
+      faction_limited: limits
+    })
+  end
+
+  # The portals that are walked into (the Datascape Raid Portal's): the zone indexed its own before the plug's came.
+  defp refresh_pads(state), do: Map.put(state, :portal_pads, PortalPads.index(state.zone_creatures))
+
+  # plot index => plug id of the plots that should have nodes (or a prop unit) now.
   defp wanted(r, now) do
     for {index, %{plug_item_id: plug, build_state: @build_complete} = plot} <- r.plots,
-        Plugs.harvest(plug) != nil,
+        Plugs.harvest(plug) != nil or Plugs.prop_units(plug, facing(plot)) != [],
         not decayed?(plot, now),
         into: %{},
         do: {index, plug}
@@ -140,7 +248,8 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
         end
       end)
 
-    Logger.info("[Housing] plot #{index} of residence #{r.id}: #{length(guids)} harvest nodes for plug #{plug}",
+    Logger.info(
+      "[Housing] plot #{index} of residence #{r.id}: #{length(guids)} harvest nodes or prop units for plug #{plug}",
       residence_id: r.id
     )
 
@@ -164,9 +273,16 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   end
 
   defp node_spawns(r, index, plug, gen, anchor) do
-    for spawn_def <- Plugs.node_spawns(r.id, index, plug, anchor, Plugs.plot_socket_id(r.property_info_id, index)),
-        do: put_in(spawn_def.housing[:gen], gen)
+    socket_id = Plugs.plot_socket_id(r.property_info_id, index)
+    nodes = Plugs.node_spawns(r.id, index, plug, anchor, socket_id)
+    units = Plugs.prop_unit_spawns(r.id, index, plug, facing(r.plots[index]), anchor, Map.get(r, :owner_level))
+    # The plot's world socket: the client knows a prop of the plug's cell by it too, and it tells the client which
+    # residence a unit belongs to (the Eldan Statue is offered to the residence's owner and neighbours only).
+    units = Enum.map(units, &Map.put(&1, :socket_id, socket_id))
+    for spawn_def <- nodes ++ units, do: put_in(spawn_def.housing[:gen], gen)
   end
+
+  defp facing(plot), do: BezgelorWorld.Housing.Rules.facing(Map.get(plot || %{}, :plug_facing))
 
   defp despawn(state, index) do
     guids =
@@ -188,11 +304,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   @doc "A gathered node comes back (the `{:harvest_respawn, spawn_def}` timer), unless its plug is gone or decayed."
   @spec respawn(map(), map()) :: map()
-  def respawn(%{housing: %{residence: r}} = state, %{housing: %{kind: :plant, ground: ground}}) do
-    key = garden_key(ground.housing)
-    state = if Map.has_key?(r.garden || %{}, key), do: save_garden(state, Map.delete(r.garden, key)), else: state
-    respawn(put_in(state.housing[:planted], Map.delete(Map.get(state.housing, :planted, %{}), key)), ground)
-  end
+  def respawn(state, %{housing: %{kind: :plant, ground: ground}}), do: respawn(state, ground)
 
   def respawn(state, %{housing: %{plot: index, plug_id: plug} = h} = spawn_def) do
     if get_in(state, [:housing, :nodes, index]) == {plug, Map.get(h, :gen)} do
@@ -227,6 +339,16 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   def plant(state, _planter, _ground, _plant_id), do: state
 
+  @doc "A garden's plant was gathered: nothing is sown there any more (`respawn/2` brings its ground back)."
+  @spec gathered(map(), map()) :: map()
+  def gathered(%{housing: %{residence: r}} = state, %{housing: %{kind: :plant} = h}) do
+    key = garden_key(h)
+    state = save_garden(state, Map.delete(r.garden || %{}, key))
+    put_in(state.housing[:planted], Map.delete(Map.get(state.housing, :planted, %{}), key))
+  end
+
+  def gathered(state, _spawn_def), do: state
+
   @doc "A sown plant's next stage is due."
   @spec grown(map(), String.t()) :: map()
   def grown(state, key) do
@@ -236,22 +358,51 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     end
   end
 
-  @doc "The zone loaded its residence: the sown ground shows its plants again."
-  @spec restore_garden(map()) :: map()
-  def restore_garden(%{housing: %{residence: %{garden: %{} = garden}}} = state) when map_size(garden) > 0 do
-    for(%{spawn_def: %{housing: %{kind: :garden} = h}, entity: %{guid: guid}} <- Creatures.list(state.zone_creatures),
-        Map.has_key?(garden, garden_key(h)),
+  # The ground of the plots `indexes` was laid (the residence loaded, a garden was built): what is sown on it shows.
+  defp restore_garden(%{housing: %{residence: %{garden: %{} = garden}}} = state, indexes) when map_size(garden) > 0 do
+    for(%{spawn_def: %{housing: %{kind: :garden, plot: plot} = h}, entity: %{guid: guid}} <- Creatures.list(state.zone_creatures),
+        plot in indexes and Map.has_key?(garden, garden_key(h)),
         do: {garden_key(h), guid})
     |> Enum.reduce(state, fn {key, guid}, st -> show_plant(st, key, guid) end)
   end
 
-  def restore_garden(state), do: state
+  defp restore_garden(state, _indexes), do: state
+
+  @doc """
+  The residence keeps `value` under `key` for a plug's script (`{:residence_keeps, key, value}`), or no longer (nil). It is
+  stored with the sown ground, whose keys are "plot:slot": a script's key is "plot:name".
+  """
+  @spec keep(map(), String.t(), term()) :: map()
+  def keep(%{housing: %{residence: %{} = r}} = state, key, value) do
+    garden = r.garden || %{}
+
+    case Map.get(garden, key) do
+      ^value -> state
+      _ when is_nil(value) -> save_garden(state, Map.delete(garden, key))
+      _ -> save_garden(state, Map.put(garden, key, value))
+    end
+  end
+
+  def keep(state, _key, _value), do: state
 
   defp garden_key(%{plot: plot, slot: slot}), do: "#{plot}:#{slot}"
 
+  # The zone goes on with the new garden when it cannot be stored: the next change writes the whole of it.
   defp save_garden(%{housing: %{residence: r}} = state, garden) do
-    BezgelorDb.Housing.update(r.id, %{garden: garden})
+    case store_garden(r.id, garden) do
+      {:ok, _} -> :ok
+      {:error, reason} -> Logger.warning("[Housing] the garden of residence #{r.id} was not saved: #{inspect(reason, limit: 5)}")
+    end
+
     put_in(state.housing.residence, Residence.update(r, %{garden: garden}))
+  end
+
+  defp store_garden(residence_id, garden) do
+    BezgelorDb.Housing.update(residence_id, %{garden: garden})
+  rescue
+    error -> {:error, Exception.message(error)}
+  catch
+    :exit, reason -> {:error, reason}
   end
 
   # Replace the unit on the sown ground with the plant's current stage; arm the next one.
@@ -263,11 +414,172 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
       {stage, next} = Plugs.stage(total, max(System.os_time(:second) - sown, 0) * 1000)
       cs = Creatures.remove(state.zone_creatures, guid)
       {result, cs} = spawn_node(cs, Plugs.grown_spawn(ground, Enum.at(stages, stage), stage))
-      if stage < 2, do: Process.send_after(self(), {:housing_plant_grown, key}, max(next, 1_000))
+      # One timer a plant: it is shown again when its garden is built anew, with the last one still running.
+      timers = Map.get(state.housing, :growing, %{})
+      if timers[key], do: Process.cancel_timer(timers[key])
+
+      timers =
+        if stage < 2,
+          do: Map.put(timers, key, Process.send_after(self(), {:housing_plant_grown, key}, max(next, 1_000))),
+          else: Map.delete(timers, key)
 
       planted = Map.get(state.housing, :planted, %{})
       planted = if match?({:ok, _}, result), do: Map.put(planted, key, elem(result, 1)), else: Map.delete(planted, key)
-      put_in(%{state | zone_creatures: cs}.housing[:planted], planted)
+      %{state | zone_creatures: cs, housing: Map.merge(state.housing, %{planted: planted, growing: timers})}
+    else
+      _ -> state
+    end
+  end
+
+  # -- challenges -----------------------------------------------------------------------
+
+  # The plots whose plug has challenges (`challenge_plots/1`), kept in `state.housing`; when their
+  # units must change, the zone is told (`:housing_challenge_units`, `sync_challenge_units/2`).
+  defp sync_challenge_plots(%{housing: %{residence: r}} = state) do
+    now = DateTime.utc_now()
+
+    plots =
+      for {index, %{plug_item_id: plug, build_state: @build_complete} = plot} <- r.plots,
+          plug > 0,
+          ids = PlugChallenges.challenges(plug),
+          ids != [],
+          not decayed?(plot, now),
+          world =
+            PlugChallenges.plug_world(Data.plug(plug), Rules.facing(Map.get(plot, :plug_facing))),
+          area = PlugChallenges.area(Plugs.plot_socket_id(r.property_info_id, index), world),
+          area != nil,
+          into: %{} do
+        {index, %{plug: plug, world: world, area: area, challenges: ids}}
+      end
+
+    state = put_in(state.housing[:challenge_plots], plots)
+    if wanted_units(state) != unit_keys(state), do: send(self(), :housing_challenge_units)
+    state
+  end
+
+  @doc """
+  The plots of the residence whose plug has challenges (`BezgelorWorld.Housing.PlugChallenges`):
+  plot index => `%{plug, world (the plug world drawn for its facing), area, challenges}`, for a
+  finished, undecayed plug on a plot with a WorldSocket.
+  """
+  @spec challenge_plots(map()) :: %{non_neg_integer() => map()}
+  def challenge_plots(state), do: get_in(state, [:housing, :challenge_plots]) || %{}
+
+  @doc "The challenges of the plots `position` stands on (their area, `PlugChallenges.inside?/2`): a MapSet."
+  @spec challenges_at(map(), {number(), number(), number()} | nil) :: MapSet.t()
+  def challenges_at(state, {_, _, _} = position) do
+    for {_index, %{area: area, challenges: ids}} <- challenge_plots(state),
+        PlugChallenges.inside?(area, position),
+        id <- ids,
+        into: MapSet.new(),
+        do: id
+  end
+
+  def challenges_at(_state, _position), do: MapSet.new()
+
+  @doc "The plots `position` stands on whose plug has challenge `id` (two plugs of one kind have the same)."
+  @spec plots_at(map(), {number(), number(), number()} | nil, pos_integer()) :: [
+          non_neg_integer()
+        ]
+  def plots_at(state, {_, _, _} = position, id) do
+    for {index, %{area: area, challenges: ids}} <- challenge_plots(state),
+        id in ids,
+        PlugChallenges.inside?(area, position),
+        do: index
+  end
+
+  def plots_at(_state, _position, _id), do: []
+
+  # plot index => {plug, world} of the plots whose challenge units should stand.
+  defp wanted_units(state) do
+    for {index, %{plug: plug, world: world, area: area}} <- challenge_plots(state),
+        is_integer(world),
+        PlugChallenges.layout(world) != [],
+        PlugChallenges.upright?(area),
+        into: %{},
+        do: {index, {plug, world}}
+  end
+
+  defp unit_keys(state),
+    do:
+      Map.new(get_in(state, [:housing, :challenge_units]) || %{}, fn {index, {key, _guids}} ->
+        {index, key}
+      end)
+
+  @doc """
+  Spawn and remove the challenge units of the plots (`PlugChallenges.layout/1`, placed with
+  `PlugChallenges.place/2`) as the plots changed: the zone runs it on `:housing_challenge_units`
+  with its script effect, so that the units' scripts load (`ScriptHooks.spawn_unit/5`). Each unit's
+  `script_data` is `%{plot, plug, area}`.
+  """
+  @spec sync_challenge_units(map(), function()) :: map()
+  def sync_challenge_units(%{housing: %{residence: r}} = state, effect) do
+    wanted = wanted_units(state)
+    have = get_in(state, [:housing, :challenge_units]) || %{}
+    removed = for {index, {key, _guids}} <- have, Map.get(wanted, index) != key, do: index
+
+    state =
+      Enum.reduce(removed, state, fn index, st ->
+        {_key, guids} = Map.fetch!(have, index)
+        Enum.reduce(guids, st, &ScriptHooks.despawn_brood(&2, &1, effect))
+      end)
+
+    kept = Map.drop(have, removed)
+
+    {state, added} =
+      Enum.reduce(wanted, {state, %{}}, fn {index, {plug, world} = key}, {st, acc} ->
+        if Map.has_key?(kept, index) do
+          {st, acc}
+        else
+          area = challenge_plots(st)[index].area
+          data = %{plot: index, plug: plug, area: area}
+
+          {st, guids} =
+            Enum.reduce(PlugChallenges.layout(world), {st, []}, fn unit, {st, guids} ->
+              position = PlugChallenges.place(unit.offset, area)
+              opts =
+                Map.merge(unit.opts, %{yaw: unit.yaw, keep_height: true, script_data: data})
+
+              case ScriptHooks.spawn_unit(st, unit.creature_id, position, opts, effect) do
+                {st, guid} when is_integer(guid) -> {st, [guid | guids]}
+                {st, nil} -> {st, guids}
+              end
+            end)
+
+          Logger.info(
+            "[Housing] plot #{index} of residence #{r.id}: #{length(guids)} challenge units for plug #{plug}",
+            residence_id: r.id
+          )
+
+          {st, Map.put(acc, index, {key, guids})}
+        end
+      end)
+
+    put_in(state.housing[:challenge_units], Map.merge(kept, added))
+  end
+
+  def sync_challenge_units(state, _effect), do: state
+
+  @doc """
+  Player `guid` began plug challenge `id` without the unit whose use starts it: with the client's Start or Retry
+  button, or by a group member's share. The units of the plot the player stands on, one of each kind, are signalled
+  `:challenge_started` (`%{player: guid, challenge: id}`), and that unit's script brings the minigame as its use would.
+  """
+  @spec challenge_started(map(), non_neg_integer(), pos_integer(), function()) :: map()
+  def challenge_started(state, guid, id, effect) do
+    with %{position: {_, _, _} = at} <- state.entities[guid],
+         {index, _plot} <-
+           Enum.find(challenge_plots(state), fn {_index, %{area: area, challenges: ids}} ->
+             id in ids and PlugChallenges.inside?(area, at)
+           end),
+         {_key, guids} <- get_in(state, [:housing, :challenge_units, index]) do
+      units = for unit <- guids, %{entity: %{creature_id: kind}} <- [state.zone_creatures.creatures[unit]], do: {kind, unit}
+
+      units
+      |> Enum.uniq_by(&elem(&1, 0))
+      |> Enum.reduce(state, fn {_kind, unit}, st ->
+        ScriptHooks.signal_unit(st, unit, :challenge_started, %{player: guid, challenge: id}, effect)
+      end)
     else
       _ -> state
     end
@@ -283,8 +595,8 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   @spec permit(map(), non_neg_integer(), map()) :: :ok | {:error, atom()}
   def permit(%{housing: %{residence: r}} = state, guid, %{housing: %{kind: kind}}) do
     case state.player_info[guid] do
-      %{character: %{id: cid}} ->
-        case Residence.relation(r, cid) do
+      %{character: character} ->
+        case Residence.relation(r, character) do
           :owner ->
             :ok
 
@@ -411,7 +723,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   @doc """
   The decay timer of a plot fired: if the plug is still the same and has run
   out, its nodes go and the clients are sent the plots (`:decayed`, the caller
-  broadcasts); a timer set for a longer wait re-arms itself. Returns
+  broadcasts), once; a timer set for a longer wait re-arms itself. Returns
   `{:decayed | :waiting | :stale, state}`.
   """
   @spec decay_due(map(), non_neg_integer(), non_neg_integer()) :: {:decayed | :waiting | :stale, map()}
@@ -420,7 +732,8 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
       %{plug_item_id: ^plug} = plot ->
         if decayed?(plot, DateTime.utc_now()) do
           Logger.info("[Housing] the plug #{plug} on plot #{index} of residence #{r.id} ran out of upkeep", residence_id: r.id)
-          {:decayed, state |> sync() |> arm(index)}
+          # (No timer until it is repaired or replaced: armed again, it would fire at once, over and over.)
+          {:decayed, sync(state)}
         else
           {:waiting, arm(state, index)}
         end

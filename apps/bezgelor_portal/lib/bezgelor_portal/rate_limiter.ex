@@ -3,12 +3,14 @@ defmodule BezgelorPortal.RateLimiter do
   Rate limiting for portal actions using Hammer.
 
   Provides rate limiting for security-sensitive operations:
-  - Registration: 5 attempts per hour per IP, and 120 new accounts per hour site-wide
+  - Registration: 20 valid sign-ups per hour per IP, then 120 per hour site-wide
   - Login: 10 attempts per 15 minutes per IP
   - Password attempts at one account (sign-in, and the signed-in pages that ask for the
     password): 5 per 15 minutes per client; after 20 from all clients, 1 per client
   - Password reset: 3 attempts per hour per email, 10 per hour per IP
   - Password on the change-of-address page: 5 attempts per 15 minutes per account
+  - Signing in to another site (OidcController): 60 requests per 15 minutes per visitor's IP,
+    20 sign-ins and 3 mails to confirm the address per 15 minutes per account, and 20 wrong client passwords per 15 minutes per IP; a right one is never counted or refused
 
   "IP" is `BezgelorPortalWeb.ClientIp.rate_limit_key/2`: an IPv4 address or an IPv6 /64.
 
@@ -20,7 +22,7 @@ defmodule BezgelorPortal.RateLimiter do
       end
   """
 
-  @registration_limit 5
+  @registration_limit 20
   @registration_window_ms 60_000 * 60  # 1 hour
 
   @login_limit 10
@@ -42,26 +44,58 @@ defmodule BezgelorPortal.RateLimiter do
   @email_change_window_ms 60_000 * 15
 
   @doc """
-  Check if a registration attempt is allowed for the given IP.
+  Check if a valid sign-up form is allowed for the given IP.
 
-  Allows #{@registration_limit} registration attempts per hour per IP address.
+  Allows #{@registration_limit} valid submissions per hour per IPv4 address or IPv6 /64.
   """
   @spec check_registration(String.t()) :: :ok | {:error, :rate_limited}
   def check_registration(ip) when is_binary(ip) do
-    check_rate("registration:#{ip}", @registration_limit, @registration_window_ms)
+    {limit, window_ms} = configured(:signup, {@registration_limit, @registration_window_ms})
+    check_rate("registration:#{ip}", limit, window_ms)
   end
 
   @doc """
   Check the site-wide cap on sign-ups: 120 per hour from all addresses together
   (`config :bezgelor_portal, :rate_limits, signup_global: {limit, window_ms}`, env
-  `SIGNUP_LIMIT_PER_HOUR`). Checked only for a valid form, just before the account is made, so
-  attempts that create nothing do not use it up.
+  `SIGNUP_LIMIT_PER_HOUR`). Only valid forms within the address limit count. A submission
+  with an email already in use counts in the same way as one with a new email.
   """
   @spec check_registration_global() :: :ok | {:error, :rate_limited}
   def check_registration_global do
     {limit, window_ms} = configured(:signup_global, {120, 60_000 * 60})
     check_rate("registration:all", limit, window_ms)
   end
+
+  @oidc_authorize_limit 60
+  @oidc_sign_in_limit 20
+  @oidc_mail_limit 3
+  @oidc_client_limit 20
+  # 15 minutes
+  @oidc_window_ms 60_000 * 15
+
+  @doc "Check if another site's sign-in request is allowed for the given IP."
+  @spec check_oidc_authorize(String.t()) :: :ok | {:error, :rate_limited}
+  def check_oidc_authorize(ip) when is_binary(ip),
+    do: check_rate("oidc_authorize:#{ip}", @oidc_authorize_limit, @oidc_window_ms)
+
+  @doc "Check if the account may sign in to another site once more: counted for each code issued."
+  @spec check_oidc_sign_in(integer()) :: :ok | {:error, :rate_limited}
+  def check_oidc_sign_in(account_id) when is_integer(account_id),
+    do: check_rate("oidc_sign_in:#{account_id}", @oidc_sign_in_limit, @oidc_window_ms)
+
+  @doc "Check if the account may get one more mail to confirm its address for another site."
+  @spec check_oidc_mail(integer()) :: :ok | {:error, :rate_limited}
+  def check_oidc_mail(account_id) when is_integer(account_id),
+    do: check_rate("oidc_mail:#{account_id}", @oidc_mail_limit, @oidc_window_ms)
+
+  @doc """
+  Count a wrong client password at the token endpoint for the given IP. Only failures are counted:
+  all of the site's exchanges come from its one server, and a limit on those would shut out
+  everyone signing in there.
+  """
+  @spec count_oidc_client_failure(String.t()) :: :ok | {:error, :rate_limited}
+  def count_oidc_client_failure(ip) when is_binary(ip),
+    do: check_rate("oidc_client:#{ip}", @oidc_client_limit, @oidc_window_ms)
 
   @doc """
   Check if a login attempt is allowed for the given IP.

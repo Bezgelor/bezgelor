@@ -21,7 +21,7 @@ defmodule BezgelorWorld.PublicEvent.RevealDataTest do
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
 
-  @revealing [145, 148, 159, 161, 166, 595, 667]
+  @revealing [145, 148, 159, 166, 595, 667]
 
   @ga 159
   @fetid 2433

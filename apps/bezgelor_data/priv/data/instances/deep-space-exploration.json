@@ -133,6 +133,38 @@
    "faction2": 219
   },
   {
+   "id": "p0-4",
+   "creature_id": 50371,
+   "name": "Flight Recruiter Adra",
+   "position": [
+    1039.98,
+    4.65,
+    -848.12
+   ],
+   "yaw": 89.9,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Creature2 50371 \"W2188 - CoGS Officer Adra - Flavor/Ambient Spawn\", the only receiver of Quest2 8874 (\"Speak to Flight Recruiter Adra on the Galactic Observer\") and giver and receiver of 10130, at their receiver location WorldLocation2 38906 (derived)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-5",
+   "creature_id": 50372,
+   "name": "Flight Recruiter Reginald",
+   "position": [
+    1039.98,
+    4.65,
+    -848.12
+   ],
+   "yaw": 89.9,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Creature2 50372 \"W2188 - CoGS Cartographer Reginald - Flavor/Ambient Spawn\", the only receiver of Quest2 8875 (\"Speak to Flight Recruiter Reginald on the Galactic Observer\") and giver and receiver of 10131, at their receiver location WorldLocation2 38906 (derived)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
    "id": "p1-1",
    "creature_id": 48994,
    "name": "Life Support System",

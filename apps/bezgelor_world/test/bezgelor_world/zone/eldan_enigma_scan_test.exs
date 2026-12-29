@@ -84,7 +84,9 @@ defmodule BezgelorWorld.Zone.EldanEnigmaScanTest do
         defeat_constructs(zone, guid, relay.entity.position)
         move_to(zone, guid, {x + 2.0, y, z})
         Instance.set_target(zone, guid, relay.entity.guid)
+        presser = hold_scan(zone, guid)
         update = await_mission(@eldan_enigma, 60_000)
+        release_scan(presser)
         assert count_bits(update.flags) == n
         update
       end)

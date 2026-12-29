@@ -24,6 +24,28 @@ defmodule BezgelorWorld.CreatureUnitFlagsTest do
     end
   end
 
+  test "the Rowsdowers of Rowsdower at Stake (32882, 33385) are sent without uiFlags 0x1, which hides a unit's health" do
+    # With it the client has no health for the unit: no target frame, and the placeholder "44" in the holdout window
+    # for each Rowsdower a run defends.
+    for id <- [32_882, 33_385] do
+      {:ok, row} = Store.get_creature_full(id)
+      {flags, ui_flags} = UnitFlags.get(id)
+
+      assert (row.uiFlags &&& 0x1) == 0, "the row of #{id} does not hide its health"
+      assert flags == row.flags
+      assert (ui_flags &&& 0x1) == 0
+    end
+  end
+
+  test "the wild Rowsdower (32882) shows its name only to who targets it, the quest's own (33385) to everybody" do
+    # uiFlags 0x20: no nameplate unless the unit is the target (Nameplates.lua, HelperVerifyVisibilityOptions).
+    {:ok, wild} = Store.get_creature_full(32_882)
+    {:ok, own} = Store.get_creature_full(33_385)
+    assert UnitFlags.get(32_882) == {wild.flags, wild.uiFlags ||| 0x20}
+    assert UnitFlags.get(33_385) == {own.flags, own.uiFlags}
+    assert (own.uiFlags &&& 0x20) == 0
+  end
+
   test "an unlisted creature has none" do
     assert UnitFlags.get(1) == nil
     assert UnitFlags.get(nil) == nil

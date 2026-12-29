@@ -9,7 +9,8 @@ defmodule BezgelorWorld.Scripts.NoRefunds do
 
   `BezgelorWorld.Quest.Abilities` puts each prototype on the tracker for its step; a cast of it while
   the step is open does the step. The target the steps name (Creature2 31716 "Veggie Cannon Marker -
-  Personal Phase - Q6779") has no captured spawn, so the cast needs none. Designed
+  Personal Phase - Q6779") has no captured spawn; a designed one stands on the steps' marker (GitHub #2807),
+  and the cast needs no target. Designed
   (docs/design/designed-values.md, "Quest abilities").
   """
   use BezgelorWorld.Script, spell: [34_887, 35_581, 35_582, 35_627]

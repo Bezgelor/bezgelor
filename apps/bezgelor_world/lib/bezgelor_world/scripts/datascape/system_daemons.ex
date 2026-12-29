@@ -10,7 +10,10 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
       "Daemons < 62-67 m apart"): while they stand closer than 65 m the raid takes
       damage every 2 s (3 % of health, designed; 43339 is cast for the telegraph).
       **System Restore** (43002): a Daemon more than 5 % below the other is healed
-      to 4 % below it (designed: the direction of the heal is not in a source).
+      to 4 % below it (designed: the direction of the heal is not in a source). This
+      script is the only source of the heal. The spell has a Heal row too (1 % of the
+      caster's maximum health a second for 20 s), so it is cast `visual_only`: with both,
+      the healed Daemon passes the other, which is healed in turn, up to full health.
     * **Disconnect** (43377, cast 5.2 s; RaidCore: first 41 s, then 60 s, 85 s after
       an enhancement phase): the top-threat player is sent to the lower generator
       room (34196, derived) where add waves come at 15 s and 50 s (Defragmentation
@@ -367,7 +370,7 @@ defmodule BezgelorWorld.Scripts.Datascape.SystemDaemons do
         restore =
           if gap > @gap and not s.in_pillars do
             mechanic(ctx, "system_restore", "healed")
-            [{:cast, lower.guid, @restore, lower.guid}, {:set_health, lower.guid, {:pct, max(higher.health_pct - 4.0, 1.0)}}]
+            [{:cast, lower.guid, @restore, lower.guid, visual_only: true}, {:set_health, lower.guid, {:pct, max(higher.health_pct - 4.0, 1.0)}}]
           else
             []
           end

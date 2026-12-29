@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Quest.WatchersWarningTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.Handler.QuestHandler
-  alias BezgelorWorld.Quest.{Abilities, KillCredit, MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.{Abilities, KillCredit, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
   alias BezgelorWorld.Zone.{Instance, PlayerQuests}
 
@@ -63,6 +63,11 @@ defmodule BezgelorWorld.Quest.WatchersWarningTest do
     dazeroot = KillCredit.permille(%{count: 7}, 30_322)
     assert is_integer(dazeroot)
     assert info.quests.quests[@quest].objectives == [0, dazeroot]
+  end
+
+  test "coming up to a hypnotized animal does not awaken it" do
+    for animal <- [@dawngrazer, @jabbit],
+        do: refute(ObjectiveRules.approach_unit?(animal), "#{animal}")
   end
 
   test "the full horn channel counts each nearby animal once and leaves distant animals alone" do

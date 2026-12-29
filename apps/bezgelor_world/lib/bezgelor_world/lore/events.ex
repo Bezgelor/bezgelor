@@ -34,7 +34,10 @@ defmodule BezgelorWorld.Lore.Events do
   `{:save_archive, article, unlocked, viewed}`, `{:delete_archive, article}`,
   `{:save_hex_groups, map_zone, ids}`, `{:delete_hex_groups, map_zone | :all}`,
   `{:save_tutorial, id}`, `{:delete_tutorials, id | :all}`, plus `{:send, packet}`,
-  `{:log, level, text}` and `{:telemetry, ...}`.
+  `{:log, level, text}` and `{:telemetry, ...}`. `{:zone_map_complete, map_zone}` tells the
+  player's zone that a zone map is fully revealed: when it becomes so, and again at each zone
+  entry into a zone of that map (the path missions that are a zone map, an Explorer's
+  cartography, complete then: `BezgelorWorld.Zone.PathHooks.map_completed/4`).
   """
 
   alias BezgelorWorld.Lore.{Archive, Datacubes, Tutorials, ZoneMap}
@@ -98,16 +101,17 @@ defmodule BezgelorWorld.Lore.Events do
     end
   end
 
-  def handle(state, {:zone_entered, zone_ids, _world_id}, _now) do
+  def handle(state, {:zone_entered, zone_ids, world_id}, _now) do
     level = state.character[:level] || 1
+    maps = complete_maps(state, zone_ids, world_id)
 
     case Tutorials.zone_due(zone_ids, state.character[:faction_id], level, state.lore.tutorials) do
       [] ->
-        {state, [], []}
+        {state, maps, []}
 
       due ->
         state = update_in(state.lore.tutorials, &MapSet.union(&1, MapSet.new(due)))
-        {state, Enum.flat_map(due, &tutorial_effects(state, &1, :zone)), []}
+        {state, Enum.flat_map(due, &tutorial_effects(state, &1, :zone)) ++ maps, []}
     end
   end
 
@@ -164,6 +168,17 @@ defmodule BezgelorWorld.Lore.Events do
     ]
   end
 
+  # The fully revealed zone maps of the zone entered and its parents: the zone hears of each
+  # again (`{:zone_map_complete, id}`), so a path mission that opened after its map was done (an
+  # Explorer's cartography in an episode that was not current then) is credited. Not a
+  # `{:map_complete, id}` follow-up: achievements counted the map when it was completed.
+  defp complete_maps(state, zone_ids, world_id) do
+    for map_zone <- zone_ids |> Enum.map(&ZoneMap.map_zone_for(&1, world_id)) |> Enum.uniq(),
+        is_integer(map_zone),
+        ZoneMap.complete?(state.lore.zone_map, map_zone),
+        do: {:zone_map_complete, map_zone}
+  end
+
   defp map_effects(state, map_zone, fresh) do
     complete? = ZoneMap.complete?(state.lore.zone_map, map_zone)
 
@@ -182,7 +197,8 @@ defmodule BezgelorWorld.Lore.Events do
          [
            {:log, :info, "[Lore] #{state.name} revealed the whole map of zone #{map_zone}"},
            {:telemetry, [:bezgelor, :zone, :map_completed], %{count: 1},
-            %{character_id: state.character_id, map_zone_id: map_zone}}
+            %{character_id: state.character_id, map_zone_id: map_zone}},
+           {:zone_map_complete, map_zone}
          ], [{:map_complete, map_zone}]}
     else
       {state, effects, []}

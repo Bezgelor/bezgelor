@@ -56,4 +56,13 @@ defmodule BezgelorWorld.HazardTest do
     assert {nil, [:remove]} = Hazard.step(entry, m, false)
     assert {nil, []} = Hazard.step(entry, nil, false)
   end
+
+  # Row 50, "Poison": a maximum of 20, thresholds 1 and 60. At 60 % (12 of 20) the second spell takes the first one's place.
+  test "a threshold is a percentage of the meter's maximum" do
+    entry = Hazard.entry(50)
+    m = %{hazard_id: 50, value: 11.0, tier: 1}
+
+    assert {%{value: 12.0, tier: 2}, [{:end_spell, 29_021}, {:start_spell, 29_022}, :update | _]} =
+             Hazard.step(entry, m, true)
+  end
 end

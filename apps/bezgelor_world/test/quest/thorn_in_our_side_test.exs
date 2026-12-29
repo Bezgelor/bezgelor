@@ -128,18 +128,34 @@ defmodule BezgelorWorld.Quest.ThornInOurSideTest do
         health: 1_000
       )
 
-  # The walking copies of the agent (every unit of 52088 but the world's own).
+  # The walking copies of the agent (every unit of 52088 but the world's own), wherever on the route they are.
+  # One question to the zone, a circle round the whole route: one for each of its 107 points took 1.6 to 3.2 s,
+  # most of the 3 s the agent has to appear in.
   defp copies(zone, world, route) do
+    {centre, range} = circle(route.points)
+
     case for(
-           p <- route.points,
-           c <- creatures_of(zone, @walker, p, 60.0),
+           c <- creatures_of(zone, @walker, centre, range),
            c.entity.guid not in world,
-           uniq: true,
            do: c.entity.guid
          ) do
       [] -> nil
       guids -> guids
     end
+  end
+
+  # A circle that holds every point of the route and 60 m round it.
+  defp circle(points) do
+    [x, y, z] =
+      for i <- 0..2 do
+        {low, high} = points |> Enum.map(&elem(&1, i)) |> Enum.min_max()
+        (low + high) / 2
+      end
+
+    furthest =
+      for({px, py, pz} <- points, do: :math.sqrt((px - x) ** 2 + (py - y) ** 2 + (pz - z) ** 2))
+
+    {{x, y, z}, Enum.max(furthest) + 60.0}
   end
 
   defp position(zone, guid) do

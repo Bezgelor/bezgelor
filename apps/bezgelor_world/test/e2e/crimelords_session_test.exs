@@ -144,7 +144,6 @@ defmodule BezgelorWorld.E2E.CrimelordsSessionTest do
 
   test "enter, the intro's chain, Goonbot to the loot; no lockout", ctx do
     p = player()
-    guid = EntityId.player(p.character.id)
     test = self()
     handler = "e2e-cl-#{System.unique_integer([:positive])}"
 
@@ -163,6 +162,7 @@ defmodule BezgelorWorld.E2E.CrimelordsSessionTest do
     {client, <<low, high, _::binary>>} = TestClient.expect(client, :server_change_world, 30_000)
     assert Bitwise.band(low + high * 256, 0x7FFF) == @crimelords
     client = loaded(client)
+    guid = EntityId.player(p.character.id)
     assert_receive {:event, :instance_entered, %{world_id: @crimelords}}, 5_000
 
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @crimelords))

@@ -55,6 +55,44 @@
 		}
 	}
 }
+
+# Plain HTTP: everything is sent to HTTPS, as Caddy does by itself, but for the game client's crash reports
+# (POST /errors.php, GitHub #2499). The client sends them over plain HTTP only and cannot send one again after
+# a redirect: the repeated request has no body. The path is written out for the portal, so no other address gets
+# there, and X-Forwarded-Proto says https so that the portal's force_ssl does not redirect it either. The portal
+# limits the size (Plugs.CrashReport). A report crosses the network unencrypted.
+http://@HOST@ {
+	@crash_report {
+		method POST
+		path /errors.php
+	}
+	handle @crash_report {
+		rewrite * /errors.php
+		reverse_proxy 127.0.0.1:@PORTAL_PORT@ {
+			header_up X-Forwarded-Proto https
+		}
+	}
+	handle {
+		redir https://@HOST@{uri} 308
+	}
+
+	# The same access log as above, with the same filter.
+	log {
+		output file /var/log/caddy/@HOST@.log {
+			roll_size 50MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>headers>Referer regexp \?.* ""
+				resp_headers>Location regexp \?.* ""
+			}
+		}
+	}
+}
 # BEGIN www
 
 # www redirects to the bare host name (the portal checks LiveView origins against PHX_HOST).

@@ -315,7 +315,8 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
   end
 
-  defp casts(zone), do: for({_, {:cast, _, spell, _}} <- actions(zone), do: spell)
+  # (with or without options)
+  defp casts(zone), do: for({_, action} <- actions(zone), elem(action, 0) == :cast, do: elem(action, 2))
 
   defp drain_packets do
     receive do
@@ -357,6 +358,36 @@ defmodule BezgelorWorld.Script.DatascapeTest do
           do: assert(creatures_of(zone, probe, at, 10.0) != [], "probe #{probe}")
 
       assert creatures_of(zone, 31_669, {60.0, -227.0, -100.0}, 10.0) != [], "an Anti-Viral Core Protector pack"
+      assert script_errors(zone) == []
+    end
+  end
+
+  describe "Abstract Augmentation Algorithm" do
+    # Amplification (61203) heals its target to full. Retail's boss casts it on a Quantum Processing Unit, which our room
+    # does not have yet; on itself it undid the raid's work (docs/raids/datascape.md, "Minibosses and wings").
+    test "a full round of its abilities gives it no health back: it does not amplify itself" do
+      zone = raid_zone()
+      {x, y, z} = at = {-22_271.9, 877.8, -16_321.7}
+      player = join(zone, {x, y, z + 6.0})
+      boss = unit(zone, 49_985, at)
+      assert boss, "the Abstract Augmentation Algorithm stands in the Escher room"
+      hold_timers(zone, script_id(zone, Encounter, boss))
+      {:ok, :damaged, _} = damage(zone, boss, player, 10)
+      assert eventually(fn -> sstate(zone, Encounter, boss).phase == 1 end, 2_000)
+      health_pct(zone, boss, player, 20)
+      assert pct_of(zone, boss) <= 20.0
+
+      abilities = Enum.find(doc()["encounters"], &(&1["id"] == "abstract_augmentation_algorithm"))["script"]["encounter"]["abilities"]
+      assert abilities != []
+
+      # (one at a time: the timer of an ability that finds it busy asks again by itself)
+      for {a, index} <- Enum.with_index(abilities) do
+        fire(zone, Encounter, boss, :on_timer, [{:ability, index}, nil])
+        assert eventually(fn -> a["spell4_id"] in casts(zone) end, 15_000), "#{a["name"]} was not cast"
+      end
+
+      refute eventually(fn -> pct_of(zone, boss) > 20.0 end, 4_000), "it went from 20 % to #{pct_of(zone, boss)} % of its health"
+      refute 61_203 in casts(zone), "it amplified itself"
       assert script_errors(zone) == []
     end
   end
@@ -488,6 +519,36 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       fire(zone, SystemDaemons, null, :on_timer, [:sync, nil])
       assert 43_339 in casts(zone), "Synchronized"
       assert eventually(fn -> (Instance.get_entity(zone, tank) |> elem(1) |> Map.get(:health)) < before end, 2_000), "the raid takes the damage"
+      drain_packets()
+    end
+
+    # The spell has a Heal row of its own (1 % of the caster's maximum health a second, for 20 s). On top of the
+    # script's heal it takes the healed Daemon past the other, and the two raise each other to full health.
+    test "System Restore heals once, to 4 % below the other Daemon, and neither climbs after it" do
+      zone = raid_zone()
+      {ax, ay, az} = @null_at
+      tank = join(zone, {ax, ay, az + 6.0})
+      null = unit(zone, @null, @null_at)
+      binary = unit(zone, @binary, @binary_at)
+      hold_daemons(zone, [null, binary])
+      {:ok, :damaged, _} = damage(zone, null, tank, 10)
+      assert eventually(fn -> sstate(zone, SystemDaemons, null).phase == 1 end, 2_000)
+      health_pct(zone, null, tank, 90)
+      health_pct(zone, binary, tank, 80)
+
+      fire(zone, SystemDaemons, null, :on_timer, [:sync, nil])
+      assert eventually(fn -> pct_of(zone, binary) > 85.0 end, 2_000)
+
+      # Eight seconds of the channel, the health compared every 2 s as in the fight.
+      for _ <- 1..4 do
+        Process.sleep(2_000)
+        fire(zone, SystemDaemons, null, :on_timer, [:sync, nil])
+      end
+
+      assert_in_delta pct_of(zone, binary), 86.0, 0.5
+      assert_in_delta pct_of(zone, null), 90.0, 0.5
+      assert Enum.count(casts(zone), &(&1 == 43_002)) == 1, "one System Restore"
+      assert_action(zone, {:cast, ^binary, 43_002, ^binary, [visual_only: true]})
       drain_packets()
     end
 

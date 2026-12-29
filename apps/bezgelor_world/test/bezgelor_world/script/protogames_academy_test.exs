@@ -654,6 +654,60 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   # time) is left out of them and named in a comment.
 
   describe "Invulnotron" do
+    # His fight with the data's own `auto_attack` (the `spec/2` helper's default is no swings, so no other test saw
+    # him swing) and with an attack for his model. His Creature2 rows name no model info, so `true` lets him swing with
+    # the attack of the model his appearance draws (`creature_display_attacks.json`, an extracted table). Where the
+    # table is absent or gives his model none, the test gives it one (BattleBot's, 4535), so that it does not pass
+    # for want of a spell to swing with. `first_ms`: when his first cast begins. Returns his swings so far as a fun.
+    defp invulnotron_swings(first_ms) do
+      {:ok, row} = BezgelorData.Store.get(:creatures, @invulnotron)
+      display = BezgelorData.Store.display_info_for_group(row.display_group_id)
+      table = :bezgelor_data_creature_display_attacks
+
+      unless (BezgelorData.Store.get_display_auto_attack(display) || 0) > 0 do
+        before = :ets.lookup(table, display)
+        :ets.insert(table, {display, %{ID: display, family: "BattleBot", spell4Id: 4_535}})
+        on_exit(fn -> if before == [], do: :ets.delete(table, display), else: :ets.insert(table, before) end)
+      end
+
+      spec = spec(@invulnotron, abilities: [], auto_attack: spec_for(@invulnotron).auto_attack) |> quick()
+      spec = update_in(spec.extra["cycle"], &Map.merge(&1, %{"first_ms" => first_ms, "repeat_ms" => 300}))
+      {zone, player, guid} = fight(@invulnotron, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      {zone, player, guid, fn -> Map.get(Instance.get_creature(zone, guid), :swing, 0) end}
+    end
+
+    test "normal: his data turns his swings off; veteran keeps the client's own veteran swings" do
+      assert spec_for(@invulnotron).auto_attack == false, "normal Invulnotron auto-attacks: #{inspect(spec_for(@invulnotron).auto_attack)}"
+      assert spec_for(@invulnotron_vet).auto_attack == [80_564, 80_565]
+      # (no ability of his is cast at his target, so turning the swings off gives him no `engage_range`)
+      assert BezgelorWorld.Script.EncounterSpec.engage_range(spec_for(@invulnotron)) == nil
+    end
+
+    test "he never swings while his shield is up: not in his first cast, nor in a later one once its tether has landed" do
+      {zone, player, guid, swings} = invulnotron_swings(150)
+      assert eventually(fn -> untouchable?(zone, guid) end, 4_000), "no shield"
+      # (counted from the shield: on a build where he swings, one swing may come in the 150 ms before the cast)
+      shielded = swings.()
+      refute eventually(fn -> swings.() > shielded end, 3_000), "he swung at the player 4 m from him during his first cast"
+
+      # The next cast throws the player back and tethers them; they walk back to him.
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[state_of(zone, guid).cycle.spell]])
+      refute untouchable?(zone, guid)
+      assert eventually(fn -> untouchable?(zone, guid) and tethered_to(zone, player) != nil end, 6_000), "no second cast with its tether"
+      :ok = Instance.update_entity(zone, player, &%{&1 | position: {4.0, 0.0, 0.0}})
+      tethered = swings.()
+      refute eventually(fn -> swings.() > tethered end, 4_000), "he swung at the player 4 m from him while shielded, his tether landed"
+      assert swings.() == 0, "he swung between his casts"
+      refute Map.has_key?(Instance.get_creature(zone, guid).script_flags, :engage_range)
+      assert script_errors(zone) == []
+    end
+
+    test "he does not swing before his first cast" do
+      {zone, _player, guid, swings} = invulnotron_swings(60_000)
+      refute eventually(fn -> swings.() > 0 end, 4_000), "he swung at the player 4 m from him before his first cast"
+      refute untouchable?(zone, guid)
+    end
+
     test "he never turns to his target: no face-unit command when pulled or while casting (fixed_facing)" do
       capture_events()
       spec = quick(spec(@invulnotron, abilities: []))
@@ -2812,8 +2866,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     test "Ground and Pound: every slam hurts the whole party, and a slam does not kill" do
       # (4,730: the health of a level 10 character on retail footage, docs/design/designed-values.md)
       _ = capture_creature_spells()
-      {zone, player, _guid} = wrathbone_fight(abilities: ["Ground and Pound"], health: 4_730)
-      other = join(zone, id: 2, position: {-12.0, 0.0, 5.0}, health: 4_730)
+      # Either player could otherwise deflect both slams.
+      {zone, player, _guid} = wrathbone_fight(abilities: ["Ground and Pound"], health: 4_730, luck: false)
+      other = join(zone, id: 2, position: {-12.0, 0.0, 5.0}, health: 4_730, luck: false)
       # (its first slam after the channel's initial delay, 5.1 s; then one every second)
       assert_receive {:creature_spell, 76_742, hit}, 8_000
       assert Enum.sort(hit) == Enum.sort([player, other]), "a slam missed part of the party: #{inspect(hit)}"
@@ -3362,15 +3417,27 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       until = Instance.get_creature(zone, guid).casting_until
       stops = fn -> Enum.count(actions(zone), &match?({_, {:stop_casting, :self}}, &1)) end
       stopped = stops.()
+      # (the real stacks would come between the two given here)
+      %{id: script} = script(zone, script_name(zone, guid))
+      hold_timers(zone, script)
       trigger(zone, script_name(zone, guid), :on_timer, [{:instability, 1}, nil])
       trigger(zone, script_name(zone, guid), :on_timer, [{:instability, 2}, nil])
       stacks = fn -> for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), do: BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, c.entity.guid)).aura_stacks[76_777] end
       assert eventually(fn -> stacks.() == List.duplicate(2, 6) end, 2_000), "Instability does not stack: #{inspect(stacks.())}"
+      # Every stack is a cast of its own, by which the client makes a Flameling larger: a size sent beside them would count twice.
+      for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), flameling = Instance.get_creature(zone, c.entity.guid) do
+        casts = for {_, %{spell4_id: 76_777} = a} <- flameling.auras, do: a.cast_id
+        assert length(Enum.uniq(casts)) == 2
+        assert_in_delta flameling.spawn_def.scale, 1.21, 0.001
+      end
+
+      refute Enum.any?(actions(zone), &match?({_, {:packet, :players, %{commands: [%{type: :set_scale} | _]}}}, &1))
       assert stops.() == stopped, "his cast stopped"
       assert Instance.get_creature(zone, guid).casting_until == until, "his cast changed"
       trigger(zone, script_name(zone, guid), :on_timer, [:swarm_warning, nil])
       assert eventually(fn -> told?(zone, 633_837) end, 1_000), "no warning \"about to detonate\""
 
+      release_timers(zone, script)
       for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), do: damage(zone, c.entity.guid, player, 1_000_000_000)
       # (a tester, 2026-12-11: he leapt a couple of seconds too early) his cast and shield end `cleared_ms` later
       assert wrathbone_extra()["swarm"]["cleared_ms"] == 2_000
@@ -4393,7 +4460,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert script_errors(zone) == []
     end
 
-    test "the gate of Wrathbone's arena: a door on the map's own gate prop, open from the start, shut for the fight and after it" do
+    test "the gate of Wrathbone's arena: a door on the map's own gate prop, open from the start, shut for the fight, open after it" do
       zone = dungeon_zone()
       assert [gate] = doc()["doors"]
       assert gate["creature_id"] == 68_396 and gate["active_prop_id"] == 6_589_041
@@ -4413,11 +4480,11 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert eventually(fn -> status_of(zone, 4345) == :active end, 2_000)
       trigger(zone, "ProtogamesAcademy", :on_public_event_objective, [667, 4345, :succeeded, 1])
       assert eventually(fn -> match?([%{door_open: false}], creatures_of(zone, 68_396, at, 1.0)) end, 4_000), "the gate stays open for the fight"
-      # He falls: it stays shut (the group leaves by the exit portal).
+      # He falls: it opens (GitHub #2281). The exit portal stands inside the arena, and a player left outside when
+      # it shut could not reach it.
       boss_down(zone, "wrathbone")
       assert eventually(fn -> creatures_of(zone, 69_790, {-15_760.67, -901.98, -29_638.55}, 1.0) != [] end, 3_000)
-      Process.sleep(300)
-      assert match?([%{door_open: false}], creatures_of(zone, 68_396, at, 1.0)), "the gate opens after the end"
+      assert eventually(fn -> match?([%{door_open: true}], creatures_of(zone, 68_396, at, 1.0)) end, 3_000), "the gate stays shut after the end"
       assert script_errors(zone) == []
     end
 

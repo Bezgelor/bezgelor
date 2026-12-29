@@ -19,11 +19,12 @@
  ],
  "level": {
   "normal_creature_level": 23,
+  "veteran_creature_level": 50,
   "portal_level_range": [
    20,
    26
   ],
-  "basis": "Creature2 levels of the W3404 creatures (23); InstancePortal 228 minLevel 20 / maxLevel 26",
+  "basis": "Creature2 levels of the W3404 creatures (23); InstancePortal 228 minLevel 20 / maxLevel 26. Veteran: the Prime maps of world 3404 (MatchingGameMap 106 and 130, recommended item level 55) are MatchingGameTypes 88 'PRIME 0 Scaled Expeditions - Level 50+' and 82 'PRIME Expeditions - Level 50+', minLevel and maxLevel 50 (GitHub #2715)",
   "provenance": "derived"
  },
  "group_size": {
@@ -3561,6 +3562,7 @@
    ],
    "yaw": -180.0,
    "phase": 18,
+   "keep_height": true,
    "entity_type": 0,
    "display_info": 37671,
    "outfit_info": 10588,
@@ -4917,10 +4919,11 @@
     }
    ],
    "script": {
-    "basis": "derived (ability, texts) / guess (cadence, leash); The client tables hold one ability for the Security Chief (the Security Sweep whirlwind) and the Ravenous Mordesh texts (Creature2ActionText 1099). A second phase or further abilities would be invented, so there is one phase. The pull and leash follow the room (a corridor, \"blocking your way\")",
+    "basis": "derived (ability, texts) / guess (cadence, leash); The client tables hold one ability for the Security Chief (the Security Sweep whirlwind) and the Ravenous Mordesh texts (Creature2ActionText 1099). A second phase or further abilities would be invented, so there is one phase. The pull and leash follow the room (a corridor, \"blocking your way\"). His Moment of Opportunity is Spell4 88376 \"[Efte] w3404 - Security Sweep - Whirlwind - MoO\" (derived): its SpellForceRemove rows (effect type 80) take off the whirlwind 87230 and the slide 87232, so an interrupt ends the Security Sweep",
     "encounter": {
      "leash_range": 60.0,
      "auto_attack": true,
+     "moo_spell": 88376,
      "on_aggro": [
       {
        "yell": [

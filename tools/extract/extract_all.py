@@ -3,11 +3,15 @@
 
     python3 -I tools/extract/extract_all.py --db-dir <DB> [--lang-file <en-US.bin>]
         [--out DIR] [--terrain] [--check DIR]
-    python3 -I tools/extract/extract_all.py --client-dir <install>/Patch [--out DIR]
+    python3 -I tools/extract/extract_all.py --client-dir <install>/Patch [--out DIR] [--terrain]
+        [--keep-unpacked [DIR]]
 
 It runs the producers in order:
 
-  0. the archive unpacker (only with --client-dir), into a temporary directory
+  0. the archive unpacker (only with --client-dir), into a temporary directory that is
+     removed afterwards; --keep-unpacked keeps the unpacked DB/*.tbl and lang/en-US.bin in
+     DIR instead (default $WILDSTAR_DATA, else $XDG_DATA_HOME/bezgelor/client-data, where the
+     generators in tools/ read them)
   1. tools/tbl_extractor/language_extractor.py      (texts.json; the table joins need it)
   2. tools/tbl_extractor/extract_game_data.py       (all tables and raw dumps)
   3. tools/tbl_extractor/item_special.py            (ItemSpecial.json, item_specials.json)
@@ -51,6 +55,15 @@ import extract_game_data  # noqa: E402
 def default_out():
     base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
     return os.path.join(base, "bezgelor", "data")
+
+
+def default_unpacked():
+    """Where --keep-unpacked keeps the client's tables: the WILDSTAR_DATA the generators read."""
+    env = os.environ.get("WILDSTAR_DATA")
+    if env:
+        return env
+    base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+    return os.path.join(base, "bezgelor", "client-data")
 
 
 def default_terrain_out():
@@ -215,9 +228,14 @@ def main():
                              "$XDG_DATA_HOME/bezgelor/terrain, the directory the server reads)")
     parser.add_argument("--terrain-areas", help="already extracted map .area files for --terrain")
     parser.add_argument("--check", help="compare the output with this existing data directory and exit")
-    parser.add_argument("--keep-unpacked", action="store_true", help="keep the temporary unpacked files")
+    parser.add_argument("--keep-unpacked", nargs="?", const="", default=None, metavar="DIR",
+                        help="with --client-dir: keep the unpacked DB/*.tbl and lang/en-US.bin in DIR "
+                             "(default: $WILDSTAR_DATA, else $XDG_DATA_HOME/bezgelor/client-data); "
+                             "without it they go to a temporary directory that is removed")
     args = parser.parse_args()
 
+    if args.keep_unpacked is not None and not args.client_dir:
+        parser.error("--keep-unpacked keeps what --client-dir unpacks; with --db-dir nothing is unpacked")
     out_dir = Path(os.path.abspath(args.out or default_out()))
     work = None
     db_dir = args.db_dir
@@ -225,8 +243,13 @@ def main():
 
     try:
         if args.client_dir:
-            work = Path(tempfile.mkdtemp(prefix="bezgelor-unpack-"))
-            db_dir, unpacked_lang = unpack_client(args.client_dir, work)
+            if args.keep_unpacked is None:
+                work = Path(tempfile.mkdtemp(prefix="bezgelor-unpack-"))
+                db_dir, unpacked_lang = unpack_client(args.client_dir, work)
+            else:
+                kept = Path(os.path.abspath(args.keep_unpacked or default_unpacked()))
+                db_dir, unpacked_lang = unpack_client(args.client_dir, kept)
+                print("== unpacked tables kept in %s" % kept)
             lang_file = lang_file or unpacked_lang
         if not db_dir:
             parser.error("either --db-dir or --client-dir is required")
@@ -270,7 +293,10 @@ def main():
             cmd = [sys.executable, "-I", TOOLS / "terrain" / "extract_terrain.py", "--out", terrain_out]
             if args.terrain_areas:
                 cmd += ["--areas", args.terrain_areas]
-            run(cmd)
+            elif args.client_dir:
+                cmd += ["--patch", os.path.abspath(args.client_dir)]
+            # The map of each world comes from the World.json just written.
+            run(cmd, env=dict(os.environ, BEZGELOR_DATA_DIR=str(out_dir)))
         else:
             terrain_out = None
 
@@ -285,7 +311,7 @@ def main():
             return check(out_dir, args.check)
         return 0
     finally:
-        if work is not None and not args.keep_unpacked:
+        if work is not None:
             shutil.rmtree(work, ignore_errors=True)
 
 

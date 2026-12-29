@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorCore.Zone
+  alias BezgelorCore.{EntityClock, Zone}
   alias BezgelorProtocol.{CreatureView, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Scripts.{EverstarGroveMapScript, NorthernWildsMapScript}
@@ -43,9 +43,17 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
     data
   end
 
-  defp with_prop(unit, prop) do
-    {:ok, writer} = ServerEntityCreate.write(%{ServerEntityCreate.from_creature(unit) | active_prop_id: prop}, PacketWriter.new())
+  defp with_prop(unit, prop, time) do
+    {:ok, writer} = ServerEntityCreate.write(%{ServerEntityCreate.from_creature(unit) | active_prop_id: prop, time: time}, PacketWriter.new())
     PacketWriter.to_binary(writer)
+  end
+
+  # Is the unit sent with this ActivePropId? A create carries the clock (ms) of its making, so the two are
+  # compared at a time between just before and just after it was made.
+  defp sent_with_prop?(unit, prop) do
+    before = EntityClock.now()
+    data = sent(unit)
+    Enum.any?(before..EntityClock.now()//1, &(with_prop(unit, prop, &1) == data))
   end
 
   defp arrive(world_id, script, race) do
@@ -92,8 +100,8 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
 
     # The world's landed ship: a unit bound to the map's ship prop, which it replaces.
     assert [ship] = creatures_of(zone, @aurin_ship, @aurin_ship_at, 0.5)
-    assert sent(ship) == with_prop(ship, @aurin_ship_prop), "48242 is not bound to the map's landed ship #{@aurin_ship_prop}"
-    refute sent(ship) == with_prop(ship, 0)
+    assert sent_with_prop?(ship, @aurin_ship_prop), "48242 is not bound to the map's landed ship #{@aurin_ship_prop}"
+    refute sent_with_prop?(ship, 0)
   end
 
   test "Northern Wilds: the landed drop pod is bound to the map's pod prop and the arrival puts it in State0" do
@@ -103,7 +111,7 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
     assert {:server_cinematic_actor_visibility, <<0::little-32, 0::little-32, 1>>} in packets
 
     assert [pod] = creatures_of(zone, @drop_pod, @drop_pod_at, 0.5)
-    assert sent(pod) == with_prop(pod, @drop_pod_prop)
+    assert sent_with_prop?(pod, @drop_pod_prop), "the drop pod is not bound to the map's pod #{@drop_pod_prop}"
 
     assert {7913, pod.entity.guid} in visual_effects(packets),
            "no visual effect 7913 (AP_State0_Idle) on the drop pod #{pod.entity.guid}"

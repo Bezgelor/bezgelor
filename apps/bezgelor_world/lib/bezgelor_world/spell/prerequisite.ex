@@ -24,6 +24,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       its proxies cast Relentless Strikes if 221 holds for it, else Menacing Strike,
       else a plain strike. Every Warrior knows Relentless Strikes from level 1, so
       a "known" check (that's type 214) would make the other two unreachable.
+    * 141 - the unit is in the world of WorldLocation2 `objectId` and nearer to it than its radius (Equal), or in that
+      world and not (NotEqual) (client 0x14049e540).
     * 73 Vital - the unit's Vital `objectId` compared with `value` (Rampage:
       Kinetic Energy > 250). NexusForever has the check but disabled until it
       has vitals; this enables it (`BezgelorWorld.Spell.Vital`).
@@ -41,8 +43,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       no unit here.
     * 129 SpellObj - the unit has an active spell (aura) of Spell4Group
       `objectId` (Equal) or none (NotEqual), as the client's check walks the
-      unit's spells. NexusForever names the type but has no check. Sprint's
+      unit's spells. A rider also has the spell that summoned its ride (`:ride_summon`): group 638
+      holds the hoverboards' summon spells. An owner has the spells that summoned its live pets
+      (`:pet_spells`): group 487 holds the Geist's. NexusForever names the type but has no check. Sprint's
       speed modifiers depend on it (group 539, the Sprinter item special).
+    * 93 (NexusForever "SpellCondition93", "Spell conditions not met") - the unit has an active
+      spell whose Spell4Base.spellClass is `objectId` (Equal) or none (NotEqual). Read from the
+      client's tables, not from its function: the five rows hold 36 (BuffDispellable) or 38
+      (DebuffDispellable), `value` 0, and sit beside dispels of that same class. They say whether
+      the dispel has something to take: Antidote's Focus refund (23731, "Dispelling a debuff"),
+      Expulsion's two extra hits (23731 on the Warrior, "cleanse a debuff"; 23732 on the foe,
+      "purge a buff"), Dematerialize's 24119, and the allies Antidote, Catharsis and Purify take
+      first (43043, 43044). The gates run before the dispel, so they see what is about to go.
     * 130 (NexusForever "Spell130") - the unit has an active spell of Spell4Group `objectId`
       cast by the other unit of the check (Equal) or none (NotEqual). The client (case 130 of
       the switch, 0x1404a2bd8) passes the other unit's id to 0x140469a70, which walks the unit's
@@ -109,6 +121,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Equal, 2). 592 of the 610 type-59 conditions name a Spell4Aura id.
       The count is `:aura_stacks` (`%{spell4_id => stacks}`, `Spell.Unit`);
       without it, a spell listed in `:auras` counts 1.
+    * 280 (NexusForever "Spell280", no check; the client's case has not been read) - as 59. Derived from
+      its three rows, each an aura Spell4 in `objectId` and a small count in `value`. Two of them hold the
+      Medic's Surgical to every second cast: its counter 79283 is put on at "79283 < 1" (43687) and spent
+      for the Empower at "79283 > 0" (43688).
     * 19 TradeSkillProfession ("You must have the correct tradeskill tier") -
       `objectId` is a TradeskillTier row; the unit's tier in that row's
       tradeskill (`:tradeskills`, `%{tradeskill_id => tier}`, 0 without it) is
@@ -119,6 +135,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       ids 1-12 of Creature2Difficulty, and they gate creature auto-attack damage
       (e.g. "[AUTO-ATTACK](ct) Yeti": 0.55 scaling below difficulty 6, 0.8
       above 7). Players have no difficulty, so it never holds for them.
+    * 115 (NexusForever "Unit") - the unit's UnitProperty2 `objectId` compared with
+      its UnitProperty2 `value`. Read from the data, not from the client's code: the
+      spell that uses 6411 and 6412 is named "Unit Property Compare Prereq test"
+      (Spell4 28339), and the other rows name pairs of ratings, 36 SupportRating
+      against 35 AssaultRating in 43986, the prerequisite of Bolster's Psi Point
+      ("If your Support Power is greater than your Assault Power").
     * 117 PublicEvent - the public event `objectId` is one the client knows (the
       player is in it: `:public_events`, a set of event ids); NotEqual: it isn't.
       The client's function (WildStar64.exe FUN_1404a0540) looks the event up and
@@ -207,7 +229,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       where `value` is set it is the effect's own spell (row 5671: objectId 45137, a Spell4Effects
       row of Spell4 27173, `value` 27173). The server reads "the unit is under the effect's
       Spell4" (`:auras`), so an instant effect is never active.
-    * 27 InTriggerVolume, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
+    * 167 LiveEvent167 - the client live event `objectId` is on (Equal) or off (NotEqual), when one of our
+      events carries that client id (`BezgelorWorld.LiveEvents`; Winterfest and the SuperMall carry 14).
+      The rows that read it for one of ours are 40058 and 40059 (the Winterfest skybox auras 83708 and 83709).
+      Other ids stay unhandled. The client's own check fails this type, so the server decides.
+
+    * 27 InTriggerVolume ("You are out of bounds") - the player is in the trigger volume `value` (Equal), or
+      is not (NotEqual). The server has no volumes, so it answers for six alone. Four are read as a zone
+      (`@volume_zones`): 8222 and 8457, the boost zones of Snowblower Stoppage in Illium and Thayd, as the zone the
+      same rows name beside them, 8011, the bounds of the rowsdower of "Crafty Critter", as Southern Wilderrun,
+      and 5467, the jetpack of Mutually Assured Destruction, as the Blasted Fields (a guess).
+      7863, the field of a housing challenge, and 7546, the Corrupted Laboratory's, are read as "in a residence"
+      (`@volume_worlds`).
+      Every other volume stays unhandled, and so does the type for `handled?/1`.
+
+    * 27's other volumes, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
       registry entries): 27's slot in the client's manager is an empty stub that returns 0
       (0x140001ba0) and 224 of the 318 distinct values name no WorldLocation2 row, so there
       is no volume table to test; 160 reads the client's challenge field +0x14 (FUN_14049fbe0),
@@ -238,6 +274,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     * 60 the unit's stacks of the aura Spell4 `objectId` that the other unit (`met?/3`)
       put on it, compared with `value` (stacks < 2, = 2, ...). Only that caster's
       applications count. With no other unit, Equal fails and NotEqual holds.
+    * 106 (NexusForever "Unknown106") - the unit is in the party of the other unit (`met?/3`), Equal or
+      NotEqual. Derived from the client's tables; its function (0x14049e900) has not been read.
+      Prerequisite 14680 is this condition alone and its failure text (349234) is "Your target is not
+      in your party"; the traps of Mirage and Rejuvenator name it (40682, 40653) and their tooltips
+      say "party member". All ten conditions are Equal. With no other unit it is not decided. Not in
+      `@handled_types` (see its clause).
     * 108 PositionalRequirement - where the other unit (`met?/3`) stands round the unit:
       the PositionalRequirement row `objectId` (`angleCenter`, `angleRange`, degrees;
       `flags` bit 0 measures the unit round the other unit instead). The bearing is
@@ -261,10 +303,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       ">= 15" and "< 25".
   """
 
+  alias BezgelorCore.EntityId
   alias BezgelorData.Store
+  alias BezgelorWorld.Group.Manager, as: Groups
+  alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Path.Missions
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Spell.{Unit, Vital}
+  alias BezgelorWorld.Spell.{Auras, Unit, Vital}
 
   require Logger
 
@@ -274,6 +319,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_inventory 246
   @type_quest_objective_progress [22, 23, 33, 34, 35, 36]
   @type_in_sub_zone 26
+  @type_in_trigger_volume 27
+  # The trigger volumes read as a WorldZone (designed-values.md, "The boost of Snowblower Stoppage's suits"). The four
+  # rows that name 8222 and 8457 (37925, 37943, 39804, 39805) all name the zone beside the volume, with the same
+  # comparison: 2194 is Legion's Way in Illium, 2554 Fortune's Ground in Thayd.
+  # 8011 bounds the rowsdower of "Crafty Critter" (47578: Prerequisite 36553, and 36447, which nothing names). The speed
+  # row of the same spell, and of the quest's other potion, names zone 1405, Southern Wilderrun, for the same purpose.
+  # 5467 is where the jetpack of Mutually Assured Destruction (5707, 5727) thrusts (rows 18259 and 18260 of Spell4 44428) and
+  # the area of the challenges up the Terraformer (979, 981). No prerequisite row names a zone beside it, and the two
+  # challenges are restricted to 143, Central Whitevale, around it: read as 1242, the Blasted Fields, with the two camps at
+  # its edge, which are zones inside it (designed-values.md, "Mutually Assured Destruction").
+  @volume_zones %{8_222 => 2_194, 8_457 => 2_554, 8_011 => 1_405, 5_467 => 1_242}
+  # The one read as a World (designed-values.md, "The Price of Clean Energy"): 7863 is the Containment Field of that
+  # housing challenge, which two rows name (35630, 35816), for the Jet Boost of its suit. The residences are one world,
+  # and the challenge's script takes the suit off a player who leaves the field
+  # (`BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy`).
+  # 7546 is the Corrupted Laboratory's: one row names it (32920), for its sky to stay (Spell4 73141) beside the step of
+  # its quest, and its script says when the sky comes and goes (`BezgelorWorld.Scripts.Housing.CorruptedLaboratory`).
+  @volume_worlds %{7_863 => 1_229, 7_546 => 1_229}
   @type_random_percent 37
   @type_quest_objective 68
   @type_spell_effect 102
@@ -290,6 +353,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_base_faction 250
   @type_purchased_title 288
   @type_under_spell 15
+  @type_under_spell_class 93
   @type_spell_obj 129
   @type_spell_obj_by_other 130
   @type_in_target_group 44
@@ -299,6 +363,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_unknown50 50
   @type_unknown64 64
   @type_script_counter 76
+  @type_in_party 106
+  @type_unit_property 115
   @type_stealth 116
   @type_public_event 117
   @type_public_event_objective 118
@@ -318,6 +384,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_health 40
   @type_spell_stack 59
   @type_spell_stack_by_other 60
+  # Spell280 ("Spell requirements not met", as 59): read as 59 (the moduledoc).
+  @type_spell_280 280
   @type_positional 108
   @type_eldan_augmentation 227
   @type_recent_event 92
@@ -355,6 +423,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_gender 10
   @type_item_equipped 13
   @type_distance_to_location 16
+  @type_in_location 141
   @type_item_quantity 51
   @type_path_checklist_unit 107
   @type_challenge_on_cooldown 125
@@ -366,6 +435,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_public_event_objective_count 123
   @type_creature_within_range 31
   @type_map_type 240
+  @type_live_event 167
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
   # In the data `objectId` is 0 in 1,155 of the type's 1,182 conditions and `value` is a Creature2 id in 1,154;
@@ -378,13 +448,125 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 36882 (68096 or 71209, Super-Invulnotron): the target of Electrical Field 78985's Proxy row, Pillar
   #     Explosion 76981, which despawns the Energized Generator. Unchecked, any unit in the 8 m field set it off
   #     and the generator vanished without dying (bot run D3, vm1 r32c 2026-12-07).
+  #   * 26653 (22374, 22373 or 61710, the Murgh of "Storm the Gates" 4670): the target of Rocket Barrage 36177's
+  #     damage row 74589, three times the target's maximum health. Unchecked, the quest bike killed any enemy in
+  #     Galeras with one shot (GitHub #2820). No other row names it.
+  #   * 16168 (33837, 37200 or 56485) and 26327 (56485 or 56575), the Kel Voreth fleas and Bloodspawn, through
+  #     26328 / 33535 (OtherPrerequisite): Bone Clamp 40784's rows, 1000% of the target's health for a flea and
+  #     20% (normal) / 35% (veteran) for anyone else. Unchecked, the flea row landed on players too and a cage
+  #     killed them (a community tester's in-game report).
+  #   * 26687, 26688 and 30005, the three kinds of Osun of the housing challenge Tower Defender: the damage rows of
+  #     Orbital Strike 45405 and of the tower spells 45452, 45459 and 45460, one share of the target's health for
+  #     each kind. Unchecked, every Osun took all three. No other spell's rows name them.
+  #   * 43916 (75487), 43918 (75489), 43919 (75498) and 43920 (75496), the Drunkards and Pugilists of "So, Ye Wanna Be a
+  #     Pirate": the Disguise rows of their windows' spells 87572 and 87571, one for each side. Unchecked, no look landed
+  #     and the robbed Drunkard kept his coat; the recording shows him without it (#2962). No other row names them.
+  #     (43919 names the Exile Pugilist's look 75498, not him, 75497: he keeps his gloves, as the recording shows.)
+  #   * 20339 (anyone but the Monolith Mauler 48892), 20340 (him alone) and 33930, which both ask for (neither 39644 nor
+  #     58620): the damage rows of the Flank Tank's Ring of Fire 41118, 80% of the target's health and 20% for the Mauler,
+  #     and Propane Blast 57794's. Unchecked, everybody took both of the Ring's; recordings show one number (#963). No
+  #     other row names them.
+  #   * 22151 (any unit but 42682, the Repairbot): the Defense rows 133445 and 133446 of the Repairbot's Shield Boost
+  #     (55919), for the allies round the bot and not the bot. Unchecked, the rows landed on no one (#2911). Else only
+  #     the shield rows of its channel (35658, 55872, 55873, 55876 to 55881) and of 77251 name it.
+  #   * Five creatures' attacks that carry one more damage row for one to three kinds of creature (#2595). Unchecked, a
+  #     player took that row on top of the one meant for players:
+  #       23680 (53457, the Strain Mauler's Regurgitated Spawn): Gorge 57676, 50 times the target's health.
+  #       7233 (the Generator 21642 or the Laser Target 22062, Siege of Tempest Refuge): Battering Ram Bomb 29248,
+  #       100,000, and Time Bomb 29218, half the target's health. 18225 (anyone but the Generator) and 28033 (the
+  #       defense turrets 21633 or 30746) are the Time Bomb's too: its 3,000, and a SapVital row whose amount the
+  #       server does not read, so it takes nothing from anyone.
+  #       38311 (Super-Invulnotron's Botherbots 71213 or 68101): Kinetic Lance 82212, twice the target's health. It
+  #       stands on a RavelSignal row of the same spell, whose condition is not read and which no script listens for.
+  #       14046 (23176, 34264 or 34312, three units of housing): Agitated Fungal Poison 45194, 5% a second. Its
+  #       twin 38371 has the same row; nothing casts it yet.
+  #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
+  #     server spares them, as before.
   @type_is_creature 38
-  @checked_is_creature [36_882]
+  # (22204 and 38919: on Blitz's damage and Taunt rows)
+  @checked_is_creature [
+    36_882,
+    26_653,
+    16_168,
+    26_327,
+    26_687,
+    26_688,
+    30_005,
+    22_204,
+    38_919,
+    43_916,
+    43_918,
+    43_919,
+    43_920,
+    20_339,
+    20_340,
+    33_930,
+    22_151,
+    23_680,
+    7_233,
+    18_225,
+    28_033,
+    38_311,
+    14_046
+  ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
+  # 37363 holds Atomize's tier 4 cooldown cut (row 210247 of its Fluff, 54913, cast on each Multi-Hit) to
+  # Atomize at that tier (Spell4 59809, rank 5).
+  # 31689 holds the Medic's On Start row 210174 to Collider at its eighth tier (Spell4 70963, rank 9).
+  # 37389 holds the Medic's On Start row 210374 to Annihilation at its fourth tier (Spell4 60022).
+  # 38941 holds Neutralize's tier 4 "Punish resets the cost increase" (row 218741 of its debuff, 58664) to
+  # Neutralize at that tier (Spell4 59530, rank 5).
+  # The class tier gates of Spell.SpellModification's rows, each "the ability on the bar" (221) and its
+  # rank against the ability's own Spell4 of that tier: 28977 Bio Shell tier 5 (55335, also between 30
+  # and 70 Volatility), 29841 Ricochet tier 5 (54832, the same), 36657 Pyrokinetic Flame (36821, any
+  # rank, with 3 Psi Points), 35940 Mortar Strike tier 5 (55504), 44288 Electro-Drill tier 5 (87986, its
+  # Empower reaching Quick Burst and Bio Shell).
+  # 36072 is Target Acquisition's tier 9 (54788: "hits up to N foes", the marker's Proxy row 201945 to 69513)
+  # and 37033 Atomic Spear's tier 5 (50162: "Each Glance increases damage dealt by the next Atomic Spear", the
+  # Proxy row 228532 to its counter 58556), each the ability on the bar and its rank.
+  # 44547 is Fusion Probe's tier 9 (88578: Crisis Wave and Flash crit under an active probe, the ForcedAction
+  # rows 231975 and 231980 of its marker 88570), the same.
   @type_spell_rank 233
-  @checked_spell_rank [36_465]
+  @checked_spell_rank [
+    36_465,
+    37_363,
+    31_689,
+    37_389,
+    38_941,
+    28_977,
+    29_841,
+    36_657,
+    35_940,
+    44_288,
+    36_072,
+    37_033,
+    44_547
+  ]
+
+  # Spell191 (191, "Spell requirement not met"): the Spell4 the unit is casting right now (a cast time or a
+  # channel; 0 when it casts nothing) equals / differs from `value`. Read from the data: Bosun Octog's Ink
+  # Bomb (36613) persists while "191 = 41872", his own "Ink Shield - Dance 2"; Payback (AMP 494) acts on an
+  # interrupted cast while "191 = 0" (17704), which holds right after the interrupt. The unit's field is
+  # `:casting_spell4_id` (`Spell.Caster.casting_spell4_id/1`); a unit without it casts nothing.
+  @type_casting_spell 191
+
+  # SpellEffect103 ("Spell effect requirements not met"): the unit is (Equal) or is not (NotEqual) under
+  # Spell4Effects row `objectId` put on it by the other unit. The caster part is derived, not read in the
+  # client: 10333 and 37424 pair 103 with type 50 on the same spell, and the client's type 50 compares the
+  # aura's caster (0x1404699f0, aura +0x154). Only checked for the prerequisites listed here:
+  #   * 37296 (not under 209687), the target of Cheap Shot's proc spell 60887. Its tooltip (526986) says "Can
+  #     only occur once per" that effect's 6 s "per target", and the effect raises only its caster's damage.
+  @type_spell_effect_by_other 103
+  @checked_spell_effect_by_other [37_296]
+
+  # Unknown50 with the caster compared, as the client's type 50 does (0x1404699f0, aura +0x154, the field
+  # type 130 reads as the caster): the unit is under Spell4 `value` cast by the other unit. Only for the
+  # prerequisites listed here; the other type 50 rows keep the reading below, which ignores the caster:
+  #   * 40089 (under 77045), the foe of Annihilation's Tier 8 procs (221408, 221414 of 83745). Its tooltip
+  #     (514800) says "foes affected by your" Annihilation, so another Medic's mark does not count.
+  @checked_under_spell_by_other [40_089]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -398,6 +580,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_achievement_state,
                    @type_other_prerequisite,
                    @type_under_spell,
+                   @type_under_spell_class,
                    @type_spell_obj,
                    @type_spell_obj_by_other,
                    @type_tradeskill_profession,
@@ -410,6 +593,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_vital_percent,
                    @type_dead_state,
                    @type_world,
+                   @type_unit_property,
                    @type_stealth,
                    @type_public_event,
                    @type_public_event_objective,
@@ -424,8 +608,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_action_set_spell_base,
                    @type_faction,
                    @type_base_faction,
+                   @type_casting_spell,
                    @type_spell_stack,
                    @type_spell_stack_by_other,
+                   @type_spell_280,
                    @type_positional,
                    @type_item_on_character,
                    @type_inventory,
@@ -464,6 +650,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_gender,
                    @type_item_equipped,
                    @type_distance_to_location,
+                   @type_in_location,
                    @type_item_quantity,
                    @type_path_checklist_unit,
                    @type_challenge_on_cooldown,
@@ -535,6 +722,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
   def met?(id, unit, _other), do: met?(id, unit)
 
+  @doc "Is `unit` in WorldZone `zone_id` or in a zone inside it, as InSubZone (26) asks?"
+  @spec in_zone?(pos_integer(), map()) :: boolean()
+  def in_zone?(zone_id, unit),
+    do: condition_met?({@type_in_sub_zone, @equal, 0, zone_id}, unit) == true
+
   @doc """
   Does every condition of prerequisite `id` have a rule here, through the entries an
   OtherPrerequisite (11) condition names? False for an unknown id. A damage or proxy row's
@@ -544,6 +736,26 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   """
   @spec handled?(non_neg_integer() | nil) :: boolean()
   def handled?(id), do: handled?(id, 0)
+
+  @doc "Whether every condition of prerequisite `id` counts the stacks of an aura (type 59), and it has one."
+  @spec stacks_only?(non_neg_integer()) :: boolean()
+  def stacks_only?(id) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        types = for i <- 0..2, type = Map.get(entry, :"prerequisiteTypeId#{i}", 0), type != 0, do: type
+        types != [] and Enum.all?(types, &(&1 == @type_spell_stack))
+
+      _ ->
+        false
+    end
+  end
+
+  @doc """
+  Is prerequisite `id`, as the target prerequisite of a spell's cast, also checked for a cast no player
+  started (a proc's)? Only for those that are the proc's own limit per target (`Spell.Caster`).
+  """
+  @spec limits_triggered_cast?(non_neg_integer() | nil) :: boolean()
+  def limits_triggered_cast?(id), do: id in @checked_spell_effect_by_other
 
   @doc "Whether a cast check uses only the caster's own auras, combat state or vitals."
   @spec caster_only?(non_neg_integer()) :: boolean()
@@ -575,6 +787,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
             @type_other_prerequisite -> handled?(Map.get(entry, :"objectId#{i}", 0), depth + 1)
             @type_is_creature -> id in @checked_is_creature
             @type_spell_rank -> id in @checked_spell_rank
+            @type_spell_effect_by_other -> id in @checked_spell_effect_by_other
             type -> type in @handled_types
           end
         end)
@@ -585,6 +798,37 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp handled?(_id, _depth), do: false
+
+  @doc """
+  Does prerequisite `id` ask that its unit is under Spell4 `spell4_id` (type 15, Equal), itself or through the
+  entries an OtherPrerequisite (11, Equal) condition names?
+  """
+  @spec asks_under_spell?(non_neg_integer() | nil, pos_integer()) :: boolean()
+  def asks_under_spell?(id, spell4_id), do: asks_under_spell?(id, spell4_id, 0)
+
+  defp asks_under_spell?(id, spell4_id, depth) when is_integer(id) and id > 0 and depth < 8 do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.any?(0..2, fn i ->
+          case {Map.get(entry, :"prerequisiteTypeId#{i}", 0),
+                Map.get(entry, :"prerequisiteComparisonId#{i}", 0)} do
+            {@type_under_spell, @equal} ->
+              Map.get(entry, :"value#{i}", 0) == spell4_id
+
+            {@type_other_prerequisite, @equal} ->
+              asks_under_spell?(Map.get(entry, :"objectId#{i}", 0), spell4_id, depth + 1)
+
+            _ ->
+              false
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp asks_under_spell?(_id, _spell4_id, _depth), do: false
 
   defp evaluate(id, unit) do
     case Store.get_prerequisite(id) do
@@ -721,6 +965,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :item
       ],
       optional: [
+        :guid,
         :account_id,
         :creature_near?,
         :achievement_data,
@@ -750,7 +995,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :aura_stacks,
         :aura_casters,
         :aura_caster_stacks,
+        :personal_damage_modifiers,
         :ride_summon,
+        :pet_spells,
         :prerequisite_other_unit,
         :position,
         :rotation,
@@ -759,6 +1006,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :vitals,
         :tradeskills,
         :in_combat?,
+        :properties,
         :stealthed?,
         :public_events,
         :public_event_objectives,
@@ -768,6 +1016,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :instance_difficulty,
         :creature_id,
         :faction,
+        :base_faction,
         :health,
         :max_health,
         :items,
@@ -819,6 +1068,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # Health (1) and ShieldCapacity (3) are the unit's own fields, not resource vitals (`Vital.current_and_max/2`):
+  # Fortify's Defenses last "While Shields are active" (7216, Shield above 0); read from the vitals they were
+  # always 0. Six conditions name them (7216, 26442, 26446 and 37434 Shield: Fortify, Bolt Caster Tier 9;
+  # 3467 Health, deprecated).
+  defp condition_met?({@type_vital, comparison, vital, value}, unit) when vital in [1, 3] do
+    {current, _max} = Vital.current_and_max(unit, vital)
+    compare_value(comparison, current, value)
+  end
+
   defp condition_met?({@type_vital, comparison, vital, value}, unit),
     do: compare_value(comparison, Vital.value(unit, vital), value)
 
@@ -861,15 +1119,31 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         Map.get(unit, :ride_summon) | Map.get(unit, :auras, [])
       ])
 
+  # SpellCondition93: the unit is under a spell of Spell4Base.spellClass `objectId` (the moduledoc).
+  defp condition_met?({@type_under_spell_class, comparison, class, _value}, unit),
+    do:
+      compare_membership(
+        comparison,
+        class,
+        Enum.map(Map.get(unit, :auras, []), &Auras.spell_class/1)
+      )
+
   # SpellObj (129): the unit has an active spell in Spell4Group `objectId`.
   # The client (WildStar64.exe 0x1404a2b5a, case 129 of the switch at
   # 0x1404a2100) walks the unit's spell list (+0x15c8) and asks the spell
   # table (vtable +0x38) whether each spell is in group `objectId`; Equal is
   # "one is", NotEqual "none is"; `value` isn't read. Sprint's speed rows
   # 22421 / 22422 test group 539, which holds only "Item Special - Sprinter"
-  # 52950 (list 1317): +50% without it, +65% with it.
+  # 52950 (list 1317): +50% without it, +65% with it. A ride's summon spell leaves no aura here, so it is
+  # asked as well, as for UnderSpell above: group 638 holds only hoverboard summons, and the rows of Firefly
+  # Flourish (35740) ask for a player who is on none (38811, not 38579). Nor does a pet's: its SummonPet row lasts
+  # as long as the pet. The Esper's "Geist Buff" (70277) stays under group 487 (29516), the Geist's summons.
   defp condition_met?({@type_spell_obj, comparison, group, _value}, unit) do
-    in_group? = Enum.any?(Map.get(unit, :auras, []), &(group in Store.get_spell4_groups(&1)))
+    spells =
+      List.wrap(Map.get(unit, :ride_summon)) ++
+        Map.get(unit, :pet_spells, []) ++ Map.get(unit, :auras, [])
+
+    in_group? = Enum.any?(spells, &(group in Store.get_spell4_groups(&1)))
 
     case comparison do
       @equal -> in_group?
@@ -895,6 +1169,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # 106: the unit is in the other unit's party (the moduledoc). Read from the group table, so a zone asks
+  # without a call. With no other unit it stays undecided, as before. Not in `@handled_types`: the damage
+  # and AoE target rows that name it (45151; 82553, 82557) keep landing as before. An aura's persistence is
+  # checked with its caster as the other unit, so the Explorer's Safe Fall (57781 to 57783, by 33469) stays on
+  # a party member out of combat; it is the only spell that persists by this type.
+  defp condition_met?(
+         {@type_in_party, comparison, _object_id, _value},
+         %{prerequisite_other: other} = unit
+       ),
+       do: yes_no(comparison, same_party?(Map.get(unit, :guid), other))
+
   # Unknown50 (NexusForever's name): every use names a Spell4 (Spell Surge's
   # 20118 "not 47439", Stealth's 16152/16153 the AMP 59389); read as
   # UnderSpell (designed).
@@ -905,6 +1190,19 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         spell4_id,
         Map.get(unit, :auras, []) ++ Map.get(unit, :amps, [])
       )
+
+  # Unknown50 of `@checked_under_spell_by_other`: Spell4 `value` on the unit that the other unit cast. With no
+  # other unit Equal fails and NotEqual holds, as in the client.
+  defp condition_met?({:under_spell_by_other, comparison, _object_id, spell4_id}, unit) do
+    other = Map.get(unit, :prerequisite_other)
+    cast_by_other? = other != nil and {spell4_id, other} in (Map.get(unit, :aura_casters) || [])
+
+    case comparison do
+      @equal -> cast_by_other?
+      @not_equal -> not cast_by_other?
+      _ -> :unhandled
+    end
+  end
 
   # EldanAugmentation227: the AMP `objectId` (an EldanAugmentation id) is among the unit's
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
@@ -1040,7 +1338,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
-  defp condition_met?({@type_spell_stack, comparison, spell4_id, value}, unit) do
+  defp condition_met?({type, comparison, spell4_id, value}, unit) when type in [@type_spell_stack, @type_spell_280] do
     stacks = Map.get(unit, :aura_stacks) || stacks_from_auras(unit)
     compare_value(comparison, Map.get(stacks, spell4_id, 0), value)
   end
@@ -1051,12 +1349,27 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_unknown64, comparison, slot, value}, unit),
     do: compare_value(comparison, Vital.value(unit, 5 + slot), value)
 
-  # Faction243 / BaseFaction250 (NexusForever names): the unit's faction
-  # (Dominion 166, Exile 167) compared with the value. The Engineer's bots pick
-  # their faction's model this way (30100 Dominion, 30101 Exile).
-  defp condition_met?({type, comparison, _object_id, value}, unit)
-       when type in [@type_faction, @type_base_faction],
-       do: compare_value(comparison, Map.get(unit, :faction), value)
+  # BaseFaction (250) reads the original faction at unit +0x110. A match or a
+  # FactionSet aura changes the current faction (type 4) but leaves this one alone.
+  defp condition_met?({@type_base_faction, comparison, _object_id, value}, unit),
+    do: compare_value(comparison, Map.get(unit, :base_faction) || Map.get(unit, :faction), value)
+
+  # The client's type 243 handler (0x140001ba0) returns zero. Its only two
+  # rows, 30100 (Exile) and 30101 (Dominion), OR it with BaseFaction to choose
+  # the Engineer's bot. Checking the temporary faction here can select both models.
+  defp condition_met?({@type_faction, _comparison, _object_id, _value}, _unit), do: false
+
+  defp condition_met?({@type_casting_spell, comparison, _object_id, value}, unit)
+       when comparison in [@equal, @not_equal],
+       do: compare_value(comparison, Map.get(unit, :casting_spell4_id) || 0, value)
+
+  # Unit property (115): UnitProperty2 `objectId` compared with UnitProperty2 `value` (the moduledoc).
+  defp condition_met?({@type_unit_property, comparison, property, other}, unit) do
+    case Map.get(unit, :properties) do
+      %{} = properties -> compare_value(comparison, property(properties, property), property(properties, other))
+      _ -> :unhandled
+    end
+  end
 
   # Stealth (116): the unit is (not) stealthed.
   defp condition_met?({@type_stealth, comparison, _object_id, _value}, unit) do
@@ -1478,6 +1791,23 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # In the area of WorldLocation2 `objectId` (141): the unit is in its world and nearer to it than its radius, in all three
+  # dimensions (Equal), or not (NotEqual), as the client's check reads it (0x14049e540: `value` and the row's
+  # maxVerticalDistance are not read; another world fails both). The Holographic Tracking Device of "A Rose Forgotten"
+  # (73101, 73110-73112) works in the areas of its step's markers alone (31473-31476).
+  defp condition_met?({@type_in_location, comparison, location_id, _value}, unit) do
+    with {x, y, z} <- Map.get(unit, :position),
+         {:ok, %{worldId: world} = loc} <- Store.get_world_location(location_id) do
+      dx = x - loc.position0
+      dy = y - loc.position1
+      dz = z - loc.position2
+      world == Map.get(unit, :world_id) and yes_no(comparison, :math.sqrt(dx * dx + dy * dy + dz * dz) < loc.radius)
+    else
+      nil -> :unhandled
+      _ -> false
+    end
+  end
+
   # CorrectNumberOfItemsInPlayerInventory (51): how many of Item2 `objectId` the player holds,
   # equipped or in the bags, against `value`, any comparison (client 0x14049d280: the
   # inventory count FUN_1403ac840 with the flags 0x303, then the int compare).
@@ -1646,6 +1976,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # InTriggerVolume (27), for the volumes of `@volume_zones`: as InSubZone of that zone, the comparison included.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
+       when is_map_key(@volume_zones, volume),
+       do:
+         condition_met?(
+           {@type_in_sub_zone, comparison, 0, Map.fetch!(@volume_zones, volume)},
+           unit
+         )
+
+  # And for those of `@volume_worlds`: as World of that world.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
+       when is_map_key(@volume_worlds, volume),
+       do: condition_met?({@type_world, comparison, Map.fetch!(@volume_worlds, volume), 0}, unit)
+
   # RandomPercent (37): a roll of 1 to 100 against `value`.
   defp condition_met?({@type_random_percent, comparison, _object_id, value}, unit),
     do: compare_value(comparison, Map.get(unit, :random_roll) || :rand.uniform(100), value)
@@ -1686,6 +2030,31 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       @equal -> active?
       @not_equal -> not active?
       _ -> false
+    end
+  end
+
+  # SpellEffect103 of `@checked_spell_effect_by_other`: the effect `objectId` the other unit put on the unit.
+  # Its rows are PersonalDmgHealMod marks, which carry their row, caster and end: one that has run out but
+  # that the zone's tick has not taken off yet no longer counts.
+  defp condition_met?({:spell_effect_by_other, comparison, effect_id, _value}, unit) do
+    other = Map.get(unit, :prerequisite_other)
+
+    case Map.get(unit, :personal_damage_modifiers) do
+      nil ->
+        :unhandled
+
+      marks ->
+        now = System.monotonic_time(:millisecond)
+
+        active? =
+          other != nil and
+            Enum.any?(
+              marks,
+              &(&1.effect_id == effect_id and &1.caster_guid == other and
+                  not Auras.expired?(&1, now))
+            )
+
+        yes_no(comparison, active?)
     end
   end
 
@@ -1767,8 +2136,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   # The checks achievements read (the unit is `BezgelorWorld.Progress.Engine`'s):
 
-  # (BaseFaction 250 is handled with Faction 243 above.)
-
   # NexusForever PrerequisiteCheckPath: the active path (`value`) equals the
   # unit's; NotEqual (14 rows) as the client reads it (FUN_14049fd50).
   defp condition_met?({@type_path, comparison, _object_id, value}, %{path: path})
@@ -1847,6 +2214,20 @@ defmodule BezgelorWorld.Spell.Prerequisite do
        when comparison in [@equal, @not_equal] and is_boolean(moving?),
        do: moving? == (comparison == @equal)
 
+  # LiveEvent167 (the failure text "Live event requirement not met"). The client's own check returns 0, so
+  # the server decides: `objectId` is the client's live event id, and the condition holds while an event
+  # of ours that carries that id is on (Equal) or off (NotEqual). Winterfest and the SuperMall both carry 14,
+  # so 40058 and 40059 (Winterfest's skybox rows, spells 83708 and 83709, zones 122 and 2191) hold while
+  # Winterfest runs. SE14's rows name 8 (Shade's Eve), the HA15 flavour auras 52 (the Hoverboard zPrix
+  # Invitational). An id none of our events carries (6, 23, 82) stays unhandled: its event is not ours to
+  # say. Not in `@handled_types`, so a damage or proxy row's target prerequisite that names it stays
+  # unchecked, as it did.
+  defp condition_met?({@type_live_event, comparison, live_event_id, _value}, _unit) do
+    if LiveEvents.known_live_event_id?(live_event_id),
+      do: yes_no(comparison, LiveEvents.live_event_active?(live_event_id)),
+      else: :unhandled
+  end
+
   defp condition_met?({type, _comparison, _object_id, _value}, _unit) do
     Logger.debug("Unhandled prerequisite type #{type}")
     :unhandled
@@ -1855,6 +2236,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # A condition's type as the clauses read it, for the scoped types.
   defp checked_type(id, @type_is_creature) when id in @checked_is_creature, do: :is_creature
   defp checked_type(id, @type_spell_rank) when id in @checked_spell_rank, do: :spell_rank
+
+  defp checked_type(id, @type_spell_effect_by_other) when id in @checked_spell_effect_by_other,
+    do: :spell_effect_by_other
+
+  defp checked_type(id, @type_unknown50) when id in @checked_under_spell_by_other,
+    do: :under_spell_by_other
+
   defp checked_type(_id, type), do: type
 
   # A WorldZone and the zones it is inside (parentZoneId), the zone itself first.
@@ -1993,6 +2381,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp compare_membership(@not_equal, object_id, set), do: object_id not in set
   defp compare_membership(_comparison, _object_id, _set), do: :unhandled
 
+  # The group table is keyed by character id: a player's guid less the base of the player range
+  # (`BezgelorCore.EntityId.player/1`).
+  defp same_party?(guid, other) do
+    with true <- EntityId.player?(guid) and EntityId.player?(other),
+         group when group != nil <- Groups.group_id(guid - EntityId.player(1) + 1) do
+      Groups.group_id(other - EntityId.player(1) + 1) == group
+    else
+      _ -> false
+    end
+  end
+
   # The client's shared tail for yes/no checks (0x1404a22ec): Equal the answer, NotEqual its
   # negation, any other comparison false.
   defp yes_no(@equal, answer), do: answer
@@ -2017,6 +2416,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       nil -> (Map.get(unit, :health) || 1) <= 0
     end
   end
+
+  # A property the unit does not list has the default of its UnitProperty2 row.
+  defp property(properties, id), do: Map.get(properties, id) || Store.unit_property_default(id)
 
   defp compare_value(@equal, actual, value), do: actual == value
   defp compare_value(@not_equal, actual, value), do: actual != value

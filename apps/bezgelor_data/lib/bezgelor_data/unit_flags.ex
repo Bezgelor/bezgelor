@@ -17,22 +17,14 @@ defmodule BezgelorData.UnitFlags do
 
   @file_name "creature_unit_flags.json"
 
-  # Designed (docs/design/designed-values.md, "A Frosty Request (5588): the snow mound is a
-  # selectable unit"): Avanti's Snow Mound (Creature2 25165), the target of the unit-target Build Snowlopp
-  # (Spell4 30858, objective 8393), loses uiFlags 0x80. Its row (uiFlags 0xAF, no AnimState
-  # prerequisite, no activation) makes the client's mouse pick skip it (0x1403a2290 through
-  # 0x14046c6a0), so it could never be selected (#954). Of the creatures named by a unit-target
-  # SpellSuccess objective, it is the only one left with no way to be picked.
-  # It also loses flags bit 0: the client's cast check (0x1403b2240 through 0x1403b44b0) refuses a
-  # unit whose flag word has bit 0 ("Invalid Target", Spell4CastResult 89) unless the spell is the
-  # unit's own activation spell (0x14046c580) or the unit is in the spell's cast group; Build
-  # Snowlopp is neither, and the mound has no activation spell.
-  #
-  # Designed likewise (docs/design/designed-values.md, "Walking on Eggshells (5536): the Squirg Egg is a
-  # selectable unit"): the Squirg Egg (Creature2 24352), the "Squash" target of objectives 8282 and 8538
-  # (`ObjectiveRules`), is a row of the same kind (uiFlags 0xAF, no activation), so a player in the Squirg
-  # Cave could neither click nor target it (Q&A of the 1.2.4 test, T-SQUIRG). It loses uiFlags 0x80 too, and
-  # flags bit 0 as the mound does (its row flags are 0x4011, so bit 0 is set and a cast on it is refused).
+  # Designed (docs/design/designed-values.md, "Walking on Eggshells (5536, 5723): the Squirg
+  # Egg is a selectable unit"): the Squirg Egg (Creature2 24352), the "Squash" target of objectives 8282 and 8538
+  # (`ObjectiveRules`), has uiFlags 0xAF, no AnimState prerequisite and no activation, so the client's mouse
+  # pick skips it (0x1403a2290 through 0x14046c6a0): a player in the Squirg Cave could neither click nor target
+  # it (Q&A of the 1.2.4 test, T-SQUIRG). It loses uiFlags 0x80, and flags bit 0: the client's cast check
+  # (0x1403b2240 through 0x1403b44b0) refuses a unit whose flag word has bit 0 ("Invalid Target",
+  # Spell4CastResult 89) unless the spell is the unit's own activation spell (0x14046c580) or the unit is in
+  # the spell's cast group.
   #
   # Designed likewise (docs/design/designed-values.md, "Storm the Gates (4670): the Mark IX Rocket Bike stays
   # selectable"): the Mark IX Rocket Bike (Creature2 17195) loses uiFlags 0x80 only. Its row ties it to the quest
@@ -42,10 +34,22 @@ defmodule BezgelorData.UnitFlags do
   # the client still sets no activation (no gear, no F) for a unit whose quest step is closed (0x140479560 returns
   # when 0x14046c4d0 marked it so): the bike is used only while objective 0 is open. Flags bit 0 stays: the cast on
   # it is its own activation spell.
+  #
+  # Designed likewise (docs/design/designed-values.md, "Rowsdower at Stake (7000): the Rowsdowers show their
+  # health"): the file adds uiFlags 0x21 to the wild Rowsdower (32882) and to the quest's own (33385). Neither is sent
+  # 0x1: with it the client gives no health for the unit (`Unit:GetHealth` is nil), so no target frame, no health bar on
+  # the nameplate, and empty rings with the form's placeholder "44" in the holdout window for the Rowsdowers a run
+  # defends. A recording of the released game shows both with a target frame and a health bar. 0x20 hides the nameplate
+  # unless the unit is the target (Nameplates.lua): the recording shows the wild one so, and the quest's own with its
+  # name while another unit or none is targeted (6:45 to 6:51), so only the wild one keeps it.
   @designed %{
-    25_165 => [0, 1, 0, 0x80],
     24_352 => [0, 1, 0, 0x80],
-    17_195 => [0, 0, 0, 0x80]
+    17_195 => [0, 0, 0, 0x80],
+    32_882 => [0, 0, 0x20, 0],
+    33_385 => [0, 0, 0, 0],
+    # Snowtron Smash shows hits left as health. Keep Thayd's first-word addition from the file.
+    70_852 => [0, 0, 0, 0x1],
+    70_853 => [0x40000000, 0, 0, 0x1]
   }
 
   @doc "`{flags, ui_flags}` for a Creature2 id, or nil."

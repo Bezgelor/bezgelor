@@ -22,6 +22,8 @@ defmodule BezgelorWorld.Spell.AurasTest do
   @phantasmal_armor 32823
   @surge_buff 47439
   @test_dot 42145
+  # Fatal Wounds' periodic proxy (Stalker AMP 798, group 707: cap 1, type 1, delayTime 0).
+  @fatal_wounds 40935
 
   defp aura(spell4_id, opts) do
     Map.merge(
@@ -37,6 +39,11 @@ defmodule BezgelorWorld.Spell.AurasTest do
       },
       Map.new(Keyword.get(opts, :extra, %{}))
     )
+  end
+
+  defp packet(%module{} = packet) do
+    {:ok, w} = module.write(packet, BezgelorProtocol.PacketWriter.new())
+    {module.opcode(), BezgelorProtocol.PacketWriter.to_binary(w)}
   end
 
   defp add(auras, a, now \\ 0) do
@@ -58,6 +65,34 @@ defmodule BezgelorWorld.Spell.AurasTest do
       {auras, _} = add(%{}, aura(@test_dot, id: 1, cast: 1))
       {auras, _} = add(auras, aura(@test_dot, id: 2, cast: 1, caster: @other))
       assert map_size(auras) == 2
+    end
+
+    test "a stacking spell that only changes the size keeps every cast (Build Snowlopp)" do
+      # The client multiplies the unit's size for each cast that lands and divides it for each that is removed
+      # (0x1405d8c60, 0x1405d8a50), so a cast that replaced the one before would undo its growth.
+      snowlopp = 30_858
+
+      {auras, events} =
+        Enum.reduce(1..3, {%{}, []}, fn n, {auras, events} ->
+          {auras, more} = add(auras, aura(snowlopp, id: n, cast: n, duration: 0))
+          {auras, events ++ more}
+        end)
+
+      assert Enum.sort(Map.keys(auras)) == [1, 2, 3]
+      assert Enum.all?(events, &match?({:added, _}, &1))
+      assert Auras.stack_counts(auras) == %{snowlopp => 3}
+
+      # Up to the group's cap (284: 5): the sixth takes the place of the oldest, by its time and not by its id.
+      auras =
+        for {cast, at} <- [{16, 1}, {15, 2}, {14, 3}, {13, 4}, {12, 5}], reduce: %{} do
+          auras -> auras |> add(aura(snowlopp, id: cast, cast: cast, duration: 0), at) |> elem(0)
+        end
+
+      {auras, events} = add(auras, aura(snowlopp, id: 11, cast: 11, duration: 0), 6)
+      assert map_size(auras) == 5
+
+      assert [{:removed, %{effect_unique_id: 16}, :replaced}, {:added, %{effect_unique_id: 11}}] =
+               events
     end
 
     test "Power Charge stacks to its cap of 2 (one application carries the count)" do
@@ -82,6 +117,56 @@ defmodule BezgelorWorld.Spell.AurasTest do
       {auras, _} = add(%{}, aura(@phantasmal_armor, id: 1, cast: 1))
       {auras, _} = add(auras, aura(@phantasmal_armor, id: 2, cast: 7, caster: @other))
       assert map_size(auras) == 2
+    end
+
+    # Fatal Wounds (Stalker AMP 798): its proxy 40935 is in group 707 (cap 1, type 1). A WildStar Logs
+    # raid report with four Stalkers shows their copies ticking on the boss in the same second.
+    test "Fatal Wounds is kept per caster: another Stalker's copy does not replace the first" do
+      {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, cast: 1, duration: 8_000))
+      {auras, events} = add(auras, aura(@fatal_wounds, id: 2, cast: 7, caster: @other, duration: 8_000))
+      assert map_size(auras) == 2
+      assert [{:added, _}] = events
+    end
+
+    # "Recommended Doses" (8062, 7757): the fire shot takes health as it lands, then every 500 ms (recording).
+    test "the fire of Vera and of the Inquisitor hurts as it lands, another burn one tick later" do
+      for {spell, first} <- [{69_369, 0}, {69_510, 0}, {@phantasmal_armor, 500}] do
+        burn = Map.put(aura(spell, id: 1, cast: 1, duration: 7_000), :periodic, %{tick_ms: 500})
+        {auras, _} = Auras.add(%{}, burn, 0)
+        assert %{1 => %{next_tick_at: ^first}} = auras
+      end
+
+      burn = Map.put(aura(69_369, id: 1, cast: 1, duration: 7_000), :periodic, %{tick_ms: 500})
+      {auras, _} = Auras.add(%{}, burn, 0)
+
+      {_, ticks} =
+        Enum.reduce(0..8_000//250, {auras, 0}, fn now, {auras, ticks} ->
+          {auras, due} = Auras.advance_ticks(auras, now)
+          {auras, ticks + length(due)}
+        end)
+
+      assert ticks == 15
+    end
+
+    test "Fatal Wounds from the same Stalker still refreshes (cap 1)" do
+      {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, cast: 1, duration: 8_000))
+      {auras, events} = add(auras, aura(@fatal_wounds, id: 2, cast: 2, duration: 8_000), 1_500)
+      assert Map.keys(auras) == [2]
+      assert [{:removed, _, :replaced}, {:added, _}] = events
+    end
+
+    # Annihilation's Tier 8 mark 77045 and the old wave spells' counter 60067 share group 1267 (cap 1, type 1).
+    test "Annihilation's mark is kept per caster, and the counter of its group is not" do
+      for {spell, kept} <- [{77_045, [1, 2]}, {60_067, [2]}] do
+        {auras, _} = add(%{}, aura(spell, id: 1, cast: 1, duration: 1_000))
+        {auras, _} = add(auras, aura(spell, id: 2, cast: 7, caster: @other, duration: 1_000))
+        assert Enum.sort(Map.keys(auras)) == kept, "#{spell}"
+      end
+
+      # The same Medic's next pulse still replaces their mark.
+      {auras, _} = add(%{}, aura(77_045, id: 1, cast: 1, duration: 1_000))
+      {auras, _} = add(auras, aura(77_045, id: 2, cast: 2, duration: 1_000), 500)
+      assert Map.keys(auras) == [2]
     end
 
     test "effects of one cast are one application" do
@@ -116,6 +201,26 @@ defmodule BezgelorWorld.Spell.AurasTest do
       {auras, [_]} = Auras.advance_ticks(auras, 2_000)
       {auras, [_]} = Auras.advance_ticks(auras, 4_000)
       assert {_, []} = Auras.advance_ticks(auras, 6_000)
+    end
+
+    # A solo WildStar Logs report: every Fatal Wounds application dealt a tick at once, then one a second.
+    test "Fatal Wounds' proxy ticks as it lands, then every second" do
+      periodic = %{kind: :proxy, tick_ms: 1_000}
+      {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, duration: 8_000, extra: %{periodic: periodic}), 500)
+      assert auras[1].next_tick_at == 500
+      {auras, [_]} = Auras.advance_ticks(auras, 500)
+      assert auras[1].next_tick_at == 1_500
+
+      # A refresh ticks at once as well.
+      refresh = aura(@fatal_wounds, id: 2, cast: 2, duration: 8_000, extra: %{periodic: periodic})
+      {auras, _} = add(auras, refresh, 1_200)
+      assert auras[2].next_tick_at == 1_200
+    end
+
+    test "other periodic auras still tick one tickTime after they land" do
+      periodic = %{kind: :proxy, tick_ms: 1_000}
+      {auras, _} = add(%{}, aura(@test_dot, id: 1, duration: 8_000, extra: %{periodic: periodic}), 500)
+      assert auras[1].next_tick_at == 1_500
     end
 
     for {kind, spell_id, tick_row, faction} <- [
@@ -255,6 +360,32 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert {^auras, []} = Auras.remove(auras, {:cc_mask, 1}, :removed)
     end
 
+    # A SpellForceRemove of the casting spell's own base (`Spell.AuraEffects`): the cast it came with
+    # keeps its auras, an older cast loses them.
+    test "keep leaves that cast's auras and removes the others" do
+      {auras, _} = add(%{}, aura(@surge_buff, id: 1, cast: 1, duration: 0))
+
+      assert {^auras, []} = Auras.remove(auras, {:spell4, @surge_buff}, :removed, keep: [1])
+
+      assert {left, [{:removed, %{effect_unique_id: 1}, :removed}]} =
+               Auras.remove(auras, {:spell4, @surge_buff}, :removed, keep: [2])
+
+      assert left == %{}
+    end
+
+    # The Settler Experience Booster (25859, stack group 399 with a cap): a second use of its station
+    # takes over the first use's stack, and its own-base SpellForceRemove (row 85313) starts it anew.
+    test "keep puts the kept cast back at one stack" do
+      {auras, _} = add(%{}, aura(25_859, id: 1, cast: 1, duration: 0))
+      {auras, _} = add(auras, aura(25_859, id: 2, cast: 2, duration: 0))
+      assert %{2 => %{stacks: 2}} = auras
+
+      assert {%{2 => %{stacks: 1}} = left, [{:stacks, %{effect_unique_id: 2}, 1}]} =
+               Auras.remove(auras, {:spell4, 25_859}, :removed, keep: [2])
+
+      assert map_size(left) == 1
+    end
+
     # A hit wakes a sleeper (`Caster` `cc_breaks/2`): only the Sleep effect (CCState 1) goes, not the
     # cast's other lasting effects, and a stun (CCState 0) stays.
     test "waking removes only the Sleep effect of an application" do
@@ -304,6 +435,21 @@ defmodule BezgelorWorld.Spell.AurasTest do
   defp uncritical_roll(_low, high), do: high - 1
 
   describe "packets" do
+    # Making It Snow's Inflate (77847, cap 10): the ball was drawn smaller with each breath of snow.
+    test "a stacked size counts one stack before its cast is taken off; another stacked buff doesn't" do
+      count = fn cast, n -> packet(%BezgelorProtocol.Packets.World.ServerSpellBuffsUpdate{buffs: [%{server_unique_id: cast, target_id: @mob, count: n}]}) end
+      gone = fn cast -> packet(%BezgelorProtocol.Packets.World.ServerSpellBuffRemove{server_unique_id: cast, targets: [@mob]}) end
+
+      stack = fn type, reason ->
+        aura = 77_847 |> aura(id: 2, cast: 2, extra: %{type: type}) |> Map.merge(%{stacks: 3, cast_key: {@me, 2}})
+        AuraPackets.for_events(@mob, [{:removed, aura, reason}], %{})
+      end
+
+      assert stack.(18, :replaced) == [count.(2, 1), gone.(2)]
+      assert stack.(18, :removed) == [count.(2, 1), gone.(2)]
+      assert stack.(17, :replaced) == [gone.(2)]
+    end
+
     test "a removed application sends CC remove, its combat log entry and buff remove; stacks send BuffsUpdate" do
       {auras, _} = add(%{}, aura(38017, id: 3, cast: 9, cc: 8))
       {auras, events} = Auras.remove(auras, {:cast_id, 9}, :removed)
@@ -525,6 +671,51 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert Auras.interrupt_armor(auras) == 0
       assert {:blocked, 1, _} = InterruptArmor.hit(2, auras)
       assert {:applies, 0, _} = InterruptArmor.hit(0, auras)
+    end
+
+    # "Interrupt Armor - 5 Seconds" (76766, stack group 1756, cap 999) as `casts` separate casts at `at`.
+    defp armor_casts(auras, casts, at, opts \\ []) do
+      for n <- casts, reduce: auras do
+        auras ->
+          opts = [id: n, cast: n, duration: 5_000, extra: %{interrupt_armor: 1}] ++ opts
+          auras |> add(aura(Keyword.get(opts, :spell, 76766), opts), at) |> elem(0)
+      end
+    end
+
+    test "each cast of a stacking interrupt armor spell adds its point, and each point blocks one CC" do
+      auras = armor_casts(%{}, [1, 2], 0)
+      assert Auras.interrupt_armor(auras) == 2
+      assert Auras.stack_counts(auras) == %{76766 => 2}
+
+      assert {:blocked, 0, auras} = InterruptArmor.hit(0, auras)
+      assert {:blocked, 0, auras} = InterruptArmor.hit(0, auras)
+      assert {:applies, 0, _} = InterruptArmor.hit(0, auras)
+    end
+
+    test "a refresh adds to the points that are left and does not give back a spent one" do
+      auras = armor_casts(%{}, [1, 2], 0)
+      {:blocked, 0, auras} = InterruptArmor.hit(0, auras)
+
+      auras = armor_casts(auras, [3], 2_000)
+      assert Auras.interrupt_armor(auras) == 2
+      assert [%{expires_at: 7_000}] = Map.values(auras)
+
+      {auras, _} = Auras.expire(auras, 7_000)
+      assert Auras.interrupt_armor(auras) == 0
+    end
+
+    test "a cast after the armor ran out starts again from its own point" do
+      auras = %{} |> armor_casts([1, 2], 0) |> armor_casts([3], 5_000)
+      assert Auras.interrupt_armor(auras) == 1
+      assert Auras.stack_counts(auras) == %{76766 => 1}
+    end
+
+    test "an interrupt armor spell that does not stack is refreshed to its own points" do
+      # 43551 is in stack group 70 (cap 1), 60986 in none.
+      for spell <- [43_551, 60_986] do
+        auras = armor_casts(%{}, [1, 2], 0, spell: spell)
+        assert Auras.interrupt_armor(auras) == 1, "spell #{spell}"
+      end
     end
 
     test "which crowd control interrupts" do

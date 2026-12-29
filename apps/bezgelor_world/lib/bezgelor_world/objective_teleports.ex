@@ -25,8 +25,18 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   completed), or for a player who never took it, the unit's entry for anyone moves them: nothing
   else would (retest A7 step 3, the Navigation Controls 46980 with A Daring Escape achieved).
 
+  An exit unit's entry can name a challenge (`"challenge"`) whose race passes the door. It is read when the unit's
+  activation succeeds: the door carries nobody while that challenge runs for them, and arriving by it is not walking into
+  the challenge's start place (`BezgelorWorld.Zone.PlayerChallenges.by_door/3`). Walking into a door
+  (`BezgelorWorld.Zone.PortalPads`) does not read it. The Secret Doors of Mount Tempest: the race up the mountain has
+  its start marker 28 m from the lower one and its finish 4 m from the upper one.
+
+  An exit unit's entry can lead the players of a faction elsewhere (`to_faction`, by faction id, for a unit with an
+  activate spell): the Dustrunner's Hull Door (29385) has a hold for each side.
+
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
-  position and yaw. The destination's zone is information (`world_zone`), not part of the
+  position and yaw; `"loading_screen": false` cuts to it without the client's loading screen, for a place near enough
+  to be loaded already. The destination's zone is information (`world_zone`), not part of the
   teleport, as for the Eldan Teleporters: the client reports the zone it enters
   (ClientZoneChange), which credits EnterZone objectives. In another world that the server has
   no zone map for, it is the zone the player arrives in (`BezgelorProtocol.Teleport`): the
@@ -51,7 +61,9 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           optional(:creature) => non_neg_integer(),
           quest: non_neg_integer() | nil,
           to: map(),
-          label: String.t() | nil
+          label: String.t() | nil,
+          challenge: non_neg_integer() | nil,
+          to_faction: %{non_neg_integer() => map()}
         }
 
   @doc """
@@ -77,6 +89,15 @@ defmodule BezgelorWorld.ObjectiveTeleports do
         do: entry
   end
 
+  @doc "The entry that moves a player when objective `objective_id` completes, or nil."
+  @spec for_objective(non_neg_integer(), map()) :: entry() | nil
+  def for_objective(objective_id, table \\ all()) do
+    table.by_quest
+    |> Map.values()
+    |> List.flatten()
+    |> Enum.find(&(&1.objective == objective_id))
+  end
+
   @doc """
   The exit entry of a unit of Creature2 `creature_id` for a player with `log` (a QuestLog or
   nil), or nil: the
@@ -100,6 +121,18 @@ defmodule BezgelorWorld.ObjectiveTeleports do
       true -> Map.get(table.units, {creature_id, nil})
     end
   end
+
+  @doc "The quests Creature2 `creature_id` is an exit unit of (not its entry for anyone)."
+  @spec exit_quests(non_neg_integer(), map()) :: [non_neg_integer()]
+  def exit_quests(creature_id, table \\ all()),
+    do: for({{^creature_id, quest}, _entry} <- table.units, quest != nil, do: quest)
+
+  @doc "`entry` as it serves a player of `faction` (a faction id or nil): its `to_faction` place, if it has one."
+  @spec for_faction(entry(), non_neg_integer() | nil) :: entry()
+  def for_faction(%{to_faction: places} = entry, faction) when is_map_key(places, faction),
+    do: %{entry | to: places[faction]}
+
+  def for_faction(entry, _faction), do: entry
 
   # Spell4Effects effectType of Teleport (`dataBits00` the WorldLocation2).
   @teleport_effect 65
@@ -184,12 +217,16 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   def parse(%{"teleports" => list}) when is_list(list) do
     entries =
       for e <- list, to = destination(e["to"]), to != nil do
+        to = if e["to"]["loading_screen"] == false, do: Map.put(to, :loading_screen, false), else: to
+
         %{
           objective: e["objective"],
           creature: e["creature"],
           quest: e["quest"],
           to: to,
-          label: e["label"]
+          label: e["label"],
+          challenge: e["challenge"],
+          to_faction: to_faction(e["to_faction"])
         }
       end
 
@@ -212,6 +249,15 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   end
 
   def parse(_), do: %{by_quest: %{}, units: %{}, step_units: %{}}
+
+  defp to_faction(%{} = places) do
+    for {faction, to} <- places,
+        to = destination(to),
+        into: %{},
+        do: {String.to_integer(faction), to}
+  end
+
+  defp to_faction(_), do: %{}
 
   defp destination(%{"world_location" => id}) when is_integer(id) do
     case Teleport.world_location(id) do

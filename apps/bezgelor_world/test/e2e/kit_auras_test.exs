@@ -20,7 +20,7 @@ defmodule BezgelorWorld.E2E.KitAurasTest do
   alias BezgelorWorld.TestClient
   alias BezgelorWorld.Zone.{Instance, PlayerAuras}
 
-  import BezgelorWorld.TestHelpers, only: [wait_until: 2]
+  import BezgelorWorld.TestHelpers, only: [creatures_only_swing: 1, wait_until: 2]
 
   @moduletag :database
   @moduletag timeout: 1_800_000
@@ -61,12 +61,10 @@ defmodule BezgelorWorld.E2E.KitAurasTest do
     Ecto.Adapters.SQL.Sandbox.mode(Repo, {:shared, self()})
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
     Application.put_env(:bezgelor_world, :innate_passives, true)
-    # The yetis only swing here: a knockdown of theirs would refuse the player's next cast,
-    # and this module is about the player's kit.
-    BezgelorData.CreatureAbilities.put_index(%{})
+    # A knockdown of the yetis would refuse the player's next cast, and this module is about the player's kit.
+    creatures_only_swing(@zone)
 
     on_exit(fn ->
-      BezgelorData.CreatureAbilities.reload()
       Application.delete_env(:bezgelor_world, :gm_commands_for_all)
       Application.put_env(:bezgelor_world, :innate_passives, false)
     end)

@@ -398,7 +398,17 @@ defmodule BezgelorDb.MailTest do
       assert Mail.search_log(item_id: 124) == []
       assert Mail.search_log(from: DateTime.add(DateTime.utc_now(), 3600, :second)) == []
       assert Mail.count_log(event: "sent") == 1
-      assert Mail.search_log(text: "100%") == []
+    end
+
+    test "the text search takes %, _ and \\ as they are written" do
+      for subject <- ["100% wool", "1000 nails", "red_dye", "red dye", "a\\b", "ab"] do
+        {:ok, _} = Mail.log(%{event: "sent", mail_id: 2, sender_type: 0, subject: subject})
+      end
+
+      found = fn text -> Enum.map(Mail.search_log(text: text), & &1.subject) end
+      assert found.("100%") == ["100% wool"]
+      assert found.("red_dye") == ["red_dye"]
+      assert found.("a\\b") == ["a\\b"]
     end
 
     test "paginates newest first" do

@@ -51,6 +51,11 @@ defmodule BezgelorWorld.Quest.TruthboundCultistsTest do
         do: assert(matches?(objective, creature_id), "#{creature_id}")
   end
 
+  test "a kill of a unit the group lists does not advance objective 7941" do
+    for creature_id <- [23_051, 22_890, 22_807, 22_809],
+        do: refute(matches?(objective(), creature_id), "#{creature_id}")
+  end
+
   test "cultists stand inside the objective's marker in the captured world data" do
     {:ok, marker} = BezgelorData.get_world_location(@marker)
     assert marker.worldId == @world

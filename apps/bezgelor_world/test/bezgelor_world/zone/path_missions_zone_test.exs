@@ -226,6 +226,80 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert is_binary(await_packet(:server_path_soldier_holdout_status, 30_000))
     end
 
+    test "a holdout whose start failed doesn't hold the mission's place: the next start begins it" do
+      # 1.2.10: the start raised, the run stayed without a state (switched off after five errors), and every
+      # press after that joined the run that never began.
+      {{world_id, instance_id} = zone, guid} = start(0, 9_101_031)
+      key = {:path_holdout, @holdout_yeti}
+
+      :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+        scripts =
+          state
+          |> BezgelorWorld.Zone.ScriptHooks.scripts()
+          |> BezgelorWorld.Zone.Scripts.add(key, :map, BezgelorWorld.Scripts.PathHoldout, %{}, nil)
+          |> BezgelorWorld.Zone.Scripts.update(key, &%{&1 | disabled: true})
+
+        Map.put(state, :scripts, scripts)
+      end)
+
+      Instance.path_mission(zone, guid, {:start_holdout, @holdout_yeti})
+      assert is_binary(await_packet(:server_path_soldier_holdout_status, 30_000))
+      assert %{disabled: false} = script(zone, "PathHoldout")
+    end
+
+    test "a wave is announced after the status that goes with it" do
+      # (slower than the others: the zone's first wave loads its tables, longer than the whole event at 0.02)
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
+      {zone, guid} = start(0, 9_101_016)
+      Instance.path_mission(zone, guid, {:start_holdout, @holdout_yeti})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      # Two waves: nobody kills the first, so the second comes by the clock.
+      order =
+        for _ <- 1..4 do
+          assert_receive {:sent, opcode, _, _}
+                         when opcode in [
+                                :server_path_soldier_holdout_status,
+                                :server_path_soldier_hold_out_next_wave
+                              ],
+                         30_000
+
+          opcode
+        end
+
+      assert order == [
+               :server_path_soldier_holdout_status,
+               :server_path_soldier_hold_out_next_wave,
+               :server_path_soldier_holdout_status,
+               :server_path_soldier_hold_out_next_wave
+             ]
+    end
+
+    test "a script reload ends the holdout and takes its wave away" do
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
+      {{world, instance} = zone, guid} = start(0, 9_101_017)
+      Instance.path_mission(zone, guid, {:start_holdout, @holdout_yeti})
+      _ = await_packet(:server_path_soldier_hold_out_next_wave, 30_000)
+
+      attackers =
+        BezgelorData.Paths.holdout(@holdout_yeti).waves
+        |> Enum.flat_map(& &1.spawns)
+        |> Enum.map(&elem(&1, 0))
+        |> Enum.uniq()
+
+      wave = fn ->
+        for id <- attackers,
+            c <- creatures_of(zone, id, {4157.45, -744.21, -5536.05}, 25.0),
+            do: c
+      end
+
+      assert eventually(fn -> wave.() != [] end, 2_000)
+
+      send(GenServer.whereis(Instance.via_tuple(world, instance)), :scripts_reloaded)
+      assert ending_reason(await_packet(:server_path_soldier_holdout_end, 30_000)) == {2, 8}
+      assert eventually(fn -> wave.() == [] end, 2_000)
+    end
+
     test "a Timed holdout is won by lasting its time" do
       {zone, guid} = start(0, 9_101_002)
       Instance.path_mission(zone, guid, {:start_holdout, @holdout_timed})
@@ -739,7 +813,7 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
   end
 
   describe "Scientist" do
-    test "the scanbot scans the player's target: percent, then the next scan" do
+    test "the Scan key scans the player's target: percent, then the next scan" do
       {zone, guid} = start(2, 9_101_020)
       [%{id: spawner}] = for s <- script_list(zone), s.name == "PathTestSpawner", do: s
 
@@ -759,9 +833,44 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
         )
 
       Instance.set_target(zone, guid, crystal.entity.guid)
+      press_scan(zone, guid)
 
       assert %{completed: false, flags: 20} = await_mission(@scan_vitalium, 60_000)
       assert MemoryStore.dump(9_101_020).missions[@scan_vitalium].objective_flags == 20
+    end
+
+    # Live scanned on the Scan key only ("Scientist Scan" is a non-combat ability of its own, the
+    # client sends 0x015F for it). The scanbot used to scan the player's target by itself at its
+    # next tick, so the key did nothing.
+    test "targeting a scan target with the scanbot out does not scan it" do
+      {zone, guid} = start(2, 9_101_024)
+      [%{id: spawner}] = for s <- script_list(zone), s.name == "PathTestSpawner", do: s
+
+      Instance.path_mission(zone, guid, {:request_scanbot, 1})
+      _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
+
+      Instance.scripts(
+        zone,
+        {:trigger, spawner, :on_signal,
+         [{:spawn, @vitalium_crystal, {4160.0, -744.0, -5536.0}}, nil]}
+      )
+
+      [crystal | _] =
+        eventually(
+          fn -> creatures_of(zone, @vitalium_crystal, {4160.0, -744.0, -5536.0}, 10.0) end,
+          2_000
+        )
+
+      Instance.set_target(zone, guid, crystal.entity.guid)
+
+      # Longer than a scan (3.2 s) and two scanbot ticks.
+      packets = collect_packets_for(6_000)
+
+      refute Enum.any?(packets, fn {op, _} -> op == :server_path_mission_update end),
+             "the target was scanned without the Scan key"
+
+      missions = MemoryStore.dump(9_101_024).missions
+      refute get_in(missions, [@scan_vitalium, :objective_flags]) == 20
     end
 
     # Death dismisses the player's pets (Pets.dismiss_all) and with them the scanbot's unit. The

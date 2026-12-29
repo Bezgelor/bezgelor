@@ -47,10 +47,6 @@ defmodule BezgelorWorld.Ability.Loadout do
   @gadget_slot 8
   @path_slot 9
 
-  # Designed: seconds between switches of the active action set (the client has
-  # no cooldown table for it; its "Update Action Set" gate is a spell).
-  @default_switch_cooldown_ms 5_000
-
   # GameCommandType (NexusForever) minus the unused values 7, 0x16, 0x18, 0x19.
   @game_commands Enum.to_list(0..0x23) -- [0x07, 0x16, 0x18, 0x19]
 
@@ -58,11 +54,6 @@ defmodule BezgelorWorld.Ability.Loadout do
   @shortcut_bag_item 1
   @shortcut_macro 2
   @shortcut_game_command 3
-
-  @doc "Milliseconds between action set switches."
-  @spec switch_cooldown_ms() :: non_neg_integer()
-  def switch_cooldown_ms,
-    do: Application.get_env(:bezgelor_world, :spec_switch_cooldown_ms, @default_switch_cooldown_ms)
 
   # -- reading ------------------------------------------------------------------------
 
@@ -353,9 +344,9 @@ defmodule BezgelorWorld.Ability.Loadout do
 
   Refused: an index of 4 or more (`:invalid_index`), the active one
   (`:no_change`), a locked one (`:index_locked`), a dead character
-  (`:invalid_player`), combat (`:in_combat`) and a switch within the cooldown
-  of the last one (reported as `:in_combat`, the client's nearest text; reason
-  `:cooldown`).
+  (`:invalid_player`) and combat (`:in_combat`). There is no cooldown between
+  switches: the client's SpecError has no value for one, and the builder's arrows
+  switch the set on each click (#2184).
   """
   @spec switch_spec(ActionSets.state(), ctx(), integer()) ::
           {:ok, ActionSets.state(), map()} | {:error, atom(), atom()}
@@ -376,19 +367,11 @@ defmodule BezgelorWorld.Ability.Loadout do
       ctx.in_combat? ->
         {:error, :in_combat, :in_combat}
 
-      cooling_down?(state, ctx.now) ->
-        {:error, :in_combat, :cooldown}
-
       true ->
         changes = %{from: state.active, to: index}
         {:ok, %{state | active: index, last_switch_at: ctx.now}, changes}
     end
   end
-
-  defp cooling_down?(%{last_switch_at: nil}, _now), do: false
-
-  defp cooling_down?(%{last_switch_at: at}, now),
-    do: DateTime.diff(now, at, :millisecond) < switch_cooldown_ms()
 
   # -- stance -------------------------------------------------------------------------------------
 

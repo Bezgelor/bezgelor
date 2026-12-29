@@ -23,7 +23,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   alias BezgelorData.Store
   alias BezgelorWorld.{Instances, ObjectiveTeleports, Teleporters}
   alias BezgelorWorld.Quest.{Info, QuestLog}
-  alias BezgelorWorld.Zone.VisibilityGates
+  alias BezgelorWorld.Zone.{PortalPads, VisibilityGates}
 
   @max_level 50
   @near 30.0
@@ -66,11 +66,18 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   defp position(%{position0: x, position1: y, position2: z}), do: {x / 1, y / 1, z / 1}
 
-  # The step's places: its map markers and its direction's markers, as {world, position}.
+  # The step's places: those that a designed area gives it in place of its own (`replace`), else its map markers and its
+  # direction's markers, as {world, position}.
   defp places(row) do
     ids =
-      for(k <- @marker_keys, id = Map.get(row, k, 0), id != 0, do: id) ++
-        Store.quest_direction_locations(Map.get(row, :questDirectionId, 0))
+      case BezgelorWorld.Quest.DesignedAreas.get(Map.get(row, :ID) || row.id) do
+        %{replace: true, world_locations: moved} ->
+          moved
+
+        _ ->
+          for(k <- @marker_keys, id = Map.get(row, k, 0), id != 0, do: id) ++
+            Store.quest_direction_locations(Map.get(row, :questDirectionId, 0))
+      end
 
     for id <- ids, {:ok, l} <- [Store.get_world_location(id)], do: {l.worldId, position(l)}
   end
@@ -95,11 +102,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   end
 
   # An instance portal moves a player only where the server knows where it leads (`Instances.portal/1`):
-  # any other portal row answers "instance not found" (the spaceport's transport terminals).
+  # any other portal row answers "instance not found" (the spaceport's transport terminals). A unit with no
+  # portal row is one when an instance's data lists it (The Arkship Heist's 62121 and 62122, walked onto).
   defp moves?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, c} ->
-        ((Map.get(c, :instancePortalId) || 0) > 0 and
+        (((Map.get(c, :instancePortalId) || 0) > 0 or
+            Map.has_key?(BezgelorData.Instances.portals(), creature_id)) and
            match?({:ok, _}, Instances.portal(creature_id))) or
           Enum.any?(0..3, fn i ->
             spell = Map.get(c, String.to_atom("spell4IdActivate0#{i}")) || 0
@@ -118,10 +127,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   defp spawns_of(creature_id, worlds) do
     designed =
-      Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
-      |> File.read!()
-      |> Jason.decode!()
-      |> Map.fetch!("spawns")
+      for file <- ["designed_spawns.json", "designed_scenery.json"],
+          spawn <-
+            Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
+            |> File.read!()
+            |> Jason.decode!()
+            |> Map.fetch!("spawns"),
+          do: spawn
 
     captured =
       for w <- worlds,
@@ -194,6 +206,44 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
         not shown_at?(c, step) ->
           "Creature2 #{c} is not shown to a player on this step (visibility prerequisite #{VisibilityGates.gate(c)})"
+
+        not near?(spawns_of(c, worlds), places) ->
+          "no spawn of Creature2 #{c} within #{@near} of the step"
+
+        true ->
+          nil
+      end
+    end)
+  end
+
+  # The step moves nobody but lights a pad beside it, which does (the Exit Teleporter of "Blinding Light"):
+  # a walk-in door, dark to a player on the step and lit once the step is done.
+  defp refute_claim(%{"by" => "lit_door", "creatures" => cs}, step) when cs != [] do
+    places = places(step.row)
+    worlds = places |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+    {:ok, info} = Info.get(step.quest)
+    index = Enum.find_index(info.objectives, &(&1.id == step.objective))
+
+    log = fn done ->
+      progress =
+        for {o, i} <- Enum.with_index(info.objectives),
+            do: if(i < done, do: max(Info.max_progress(o), 1), else: 0)
+
+      QuestLog.new([%{id: step.quest, state: 1, flags: 2, objectives: progress}])
+    end
+
+    Enum.find_value(cs, fn c ->
+      rule = PortalPads.lit_rule(c)
+
+      cond do
+        not PortalPads.walk_in_door?(c) ->
+          "Creature2 #{c} is no door a player walks into"
+
+        rule == nil or PortalPads.lit?(rule, log.(index)) ->
+          "Creature2 #{c} is lit before the step is done"
+
+        not PortalPads.lit?(rule, log.(index + 1)) ->
+          "Creature2 #{c} stays dark once the step is done"
 
         not near?(spawns_of(c, worlds), places) ->
           "no spawn of Creature2 #{c} within #{@near} of the step"
@@ -350,6 +400,12 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   # something the terrain does not hold (Star-Comm Station's surface pad, WorldLocation2 19317, is 40.7
   # above it; Darkwhisper Enclave's marker 26686, 15.8): the client's own markers stand on its own
   # structures. Far under the terrain is inside (a lab or a vault under the hillside).
+  #
+  # One landing is under the terrain map and on the ground: the way out of Shadow Queen's Den, 'Burrow to
+  # Celestion' (Creature2 47691), lands in the pit of the burrow's entrance, which the map does not hold. The
+  # captured entrance (47690) stands in that pit too, 3 m away, and the landing is accepted only beside it.
+  @pit_landings %{47_691 => 47_690}
+
   @tag :terrain
   test "a destination is not under the ground", %{table: table} do
     parsed = ObjectiveTeleports.parse(table)
@@ -359,8 +415,20 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
         ground = BezgelorData.Terrain.height_at(e.to.world_id, x, z),
         is_number(ground),
         y - ground > -20.0 do
-      assert y - ground >= -2.0,
+      assert y - ground >= -2.0 or beside_captured?(@pit_landings[e.creature], e.to),
              "#{e.label} lands #{Float.round(y - ground, 1)} units under the terrain (#{inspect(e.to.position)})"
     end
+  end
+
+  # Does a captured spawn of `creature_id` stand within 5 m of `to`, at most 2 m above or below it?
+  defp beside_captured?(nil, _to), do: false
+
+  defp beside_captured?(creature_id, %{world_id: world, position: {x, y, z}}) do
+    {:ok, %{creature_spawns: spawns}} = Store.get_creature_spawns(world)
+
+    Enum.any?(spawns, fn %{position: [sx, sy, sz]} = spawn ->
+      spawn.creature_id == creature_id and abs(sy - y) <= 2.0 and
+        (sx - x) ** 2 + (sz - z) ** 2 <= 25.0
+    end)
   end
 end

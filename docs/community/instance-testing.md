@@ -96,7 +96,7 @@ Each encounter in an instance's data file has a `tuning` block, per difficulty:
 
 This is the part to read carefully, because it is easy to overstate.
 
-**Nobody on the project has timed footage.** The "retail" kill times below are estimates made from video lengths, descriptions and guide text, not measured from footage. So:
+**None of these kill times was measured from footage.** Players' recordings have since settled details of some fights and quest scenes, but, as of release 1.2.11, no kill time. The "retail" kill times below are estimates made from video lengths, descriptions, and guide text, not measured from footage. So:
 
 * The "retail" kill times in our reports are **estimates**, made from the lengths and descriptions of normal-mode videos and from guide text. They are not measured from footage and not timed against any particular run.
 * Every one is a **guess** in our labelling. The only exception would be a source that states a kill time outright, and for these encounters we have found none.
@@ -155,10 +155,10 @@ Fidelity level 2. **Not simulated yet.**
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Grond the Corpsemaker | 2 | 341,284 (formula) | 0.08 | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
-| Darkwitch Gurka (optional) | 2 | 170,642 (formula) | 0.08 | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
-| Slavemaster Drokk | 2 | 213,178 (formula) | 0.08 | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
-| Forgemaster Trogun | 2 | 248,048 (formula) | 0.08 | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
+| Grond the Corpsemaker | 2 | 341,284 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
+| Darkwitch Gurka (optional) | 2 | 170,642 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
+| Slavemaster Drokk | 2 | 213,178 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
+| Forgemaster Trogun | 2 | 248,048 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #177, #176, #172, #173, #174, #175 |
 
 Issues: [#177](https://github.com/jrimmer/bezgelor/issues/177) (client test); #176 Level 3, #172 veteran, #173 veteran, #174 Gurka, #175 challenge 846.
 
@@ -203,13 +203,13 @@ Fidelity level 2. **Not simulated yet.**
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Invulnotron | 2 | 49,350 | 0.08 | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
-| Gromka the Flamewitch | 2 | 65,690 | 0.08 | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
-| Iruki Boldbeard | 2 | 65,690 | 0.08 | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
-| Seek-N-Slaughter | 2 | 105,000 | 0.08 | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
-| Icebox Mk. 2 | 2 | 105,000 | 0.08 | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
-| Super-Invulnotron | 2 | 110,000 | 0.08 | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
-| Wrathbone | 2 | 130,690 | 0.08 | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
+| Invulnotron | 2 | 49,350 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
+| Gromka the Flamewitch | 2 | 65,690 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
+| Iruki Boldbeard | 2 | 65,690 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
+| Seek-N-Slaughter | 2 | 105,000 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
+| Icebox Mk. 2 | 2 | 105,000 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
+| Super-Invulnotron | 2 | 110,000 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
+| Wrathbone | 2 | 130,690 | 1.0 (default) | not simulated yet |  | none recorded | #223, #227, #224, #225, #226 |
 
 Issues: [#223](https://github.com/jrimmer/bezgelor/issues/223) (client test); #227 Level 3, #224 veteran, #225 interactions, #226 unguided fights.
 
@@ -385,7 +385,7 @@ Fidelity level 1-2. **Not simulated yet.**
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
 | "Ransacker" Rorgh | 1-2 | 4,813 (formula) | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
-| Hive Queen | 1-2 | 10,489 (retail capture) | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
+| Hive Queen | 1-2 | 10,489 | 1.0 (default) | not simulated yet |  | none recorded | #167, #146 |
 
 Issues: [#167](https://github.com/jrimmer/bezgelor/issues/167) (client test); #146 kits are guesses.
 
@@ -395,11 +395,11 @@ Fidelity level 2. **Not simulated yet.**
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Prototype Alpha | 2 | 3,012 | 0.08 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
-| Prototype Beta | 2 | 3,012 | 0.08 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
-| Prototype Delta | 2 | 3,012 | 0.08 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
-| Project "Matron" | 2 | 3,012 | 0.08 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
-| Life-Overseer | 2 | 2,375 | 0.08 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
+| Prototype Alpha | 2 | 3,012 | 1.0 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
+| Prototype Beta | 2 | 3,012 | 1.0 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
+| Prototype Delta | 2 | 3,012 | 1.0 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
+| Project "Matron" | 2 | 3,012 | 1.0 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
+| Life-Overseer | 2 | 2,375 | 1.0 | not simulated yet |  | none recorded | #362, #355, #357, #361 |
 
 Issues: [#362](https://github.com/jrimmer/bezgelor/issues/362) (client test); #355 Level 3, #357 beams, Boon, veteran objectives, #361 veteran, doors.
 
@@ -409,8 +409,8 @@ Fidelity level 2. **Not simulated yet.**
 
 | Boss | Level | Health (data) | Damage scale | Simulated kill, median (range) | Wipes / deaths | Retail reference (label) | Issues |
 |---|---:|---:|---:|---|---|---|---|
-| Cyclopean Parasite | 2 | 32,993 | 0.08 | not simulated yet |  | none recorded | #362, #355, #358, #361 |
-| Lashing Fiend (miniboss) | 2 | 9,106 | 0.08 | not simulated yet |  | none recorded | #362, #355, #358, #361 |
+| Cyclopean Parasite | 2 | 32,993 | 1.0 | not simulated yet |  | none recorded | #362, #355, #358, #361 |
+| Lashing Fiend (miniboss) | 2 | 9,106 | 1.0 | not simulated yet |  | none recorded | #362, #355, #358, #361 |
 
 Issues: [#362](https://github.com/jrimmer/bezgelor/issues/362) (client test); #355 Level 3, #358 vignette, decompression, the fiend, #361 veteran, doors.
 

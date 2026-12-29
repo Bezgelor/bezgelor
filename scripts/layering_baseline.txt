@@ -12,6 +12,7 @@ bezgelor_protocol BezgelorProtocol.AbilityPackets -> bezgelor_world BezgelorWorl
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Guild.Manager
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Instances
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Progress
+bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.RapidTransport  # #1728
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Social.Presence
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.WorldManager
 bezgelor_protocol BezgelorProtocol.Connection -> bezgelor_world BezgelorWorld.Zone.Instance
@@ -29,14 +30,14 @@ bezgelor_protocol BezgelorProtocol.Handler.CharacterSelectHandler -> bezgelor_wo
 bezgelor_protocol BezgelorProtocol.Handler.CharacterSelectHandler -> bezgelor_world BezgelorWorld.Vendor
 bezgelor_protocol BezgelorProtocol.Handler.DashHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.DefaultAttackHandler -> bezgelor_world BezgelorWorld.Zone.Instance
+bezgelor_protocol BezgelorProtocol.Handler.EmoteHandler -> bezgelor_world BezgelorWorld.Handler.ChairHandler  # #727
 bezgelor_protocol BezgelorProtocol.Handler.EmoteHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.EntityCommandHandler -> bezgelor_world BezgelorWorld.VisibilityBroadcaster
 bezgelor_protocol BezgelorProtocol.Handler.EntityCommandHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.EntitySelectHandler -> bezgelor_world BezgelorWorld.BugReport.Activity
 bezgelor_protocol BezgelorProtocol.Handler.EntitySelectHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.KnockdownBreakHandler -> bezgelor_world BezgelorWorld.Zone.Instance
-bezgelor_protocol BezgelorProtocol.Handler.MovementHandler -> bezgelor_world BezgelorWorld.EventDispatcher
-bezgelor_protocol BezgelorProtocol.Handler.MovementHandler -> bezgelor_world BezgelorWorld.TriggerManager
+bezgelor_protocol BezgelorProtocol.Handler.MovementHandler -> bezgelor_world BezgelorWorld.Zone.Instance  # #903
 bezgelor_protocol BezgelorProtocol.Handler.MovementSpeedUpdateHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.OptionsHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.PathRequestHandler -> bezgelor_world BezgelorWorld.Zone.Instance
@@ -51,23 +52,24 @@ bezgelor_protocol BezgelorProtocol.Handler.VehicleBoardHandler -> bezgelor_world
 bezgelor_protocol BezgelorProtocol.Handler.VehicleDisembarkHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Guild.Manager
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Instances
+bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.LiveEvents  # #763
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Mail.Service
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Marketplace
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Marketplace.Notifier
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Notices
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Progress
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Quest.Abilities
-bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.TriggerManager
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.WorldManager
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Zone.InstanceSupervisor
 bezgelor_protocol BezgelorProtocol.Handler.WorldEntryHandler -> bezgelor_world BezgelorWorld.Zone.PlayerQuests
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Account.Login
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Account.TwoStepReward
-bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Bank
+bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Bank.Slots
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Crafting
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Harvest.StarterTools
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Housing.Login
+bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.LiveEvents.Plugs
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Quest.QuestLog
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Recall
 bezgelor_protocol BezgelorProtocol.MapEntry -> bezgelor_world BezgelorWorld.Spell.PlayerProperties
@@ -79,5 +81,4 @@ bezgelor_protocol BezgelorProtocol.TaxiFlight -> bezgelor_world BezgelorWorld.Zo
 bezgelor_protocol BezgelorProtocol.Teleport -> bezgelor_world BezgelorWorld.Instances
 bezgelor_protocol BezgelorProtocol.Teleport -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.WorldZone -> bezgelor_world BezgelorWorld.Social.Presence
-bezgelor_protocol BezgelorProtocol.WorldZone -> bezgelor_world BezgelorWorld.TriggerManager
 bezgelor_protocol BezgelorProtocol.WorldZone -> bezgelor_world BezgelorWorld.Zone.Instance

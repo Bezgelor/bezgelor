@@ -138,12 +138,153 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert Plugs.anchor(9999, 3, entrance) != {1.0, 2.0, 3.0}
       assert Plugs.anchor(35, 2, entrance) != {1.0, 2.0, 3.0}
     end
+  end
 
-    test "the interior is far from the plots" do
-      assert Plugs.interior?({-30_465.4, -1221.7, -30_464.8})
-      assert Plugs.interior?({-20_736.0, -1021.0, -22_783.0})
-      refute Plugs.interior?({1573.5, -707.9, 1322.7})
-      refute Plugs.interior?({-30_000.0, 0.0, 100.0})
+  # The Crafting Kiosk and the BBQ Pit stand a station unit on their cell's table or grill (#1020, report 1862):
+  # the client opens its crafting windows near a unit whose Creature2 tradeSkillIdStation serves the player's
+  # tradeskill, and the server's craft check wants that unit.
+  describe "crafting stations" do
+    test "the Crafting Kiosk holds a station of every tradeskill, the BBQ Pit a Cooking Grill, at every facing" do
+      assert Data.name(Data.plug(92)) == "Crafting Kiosk"
+      assert Data.name(Data.plug(93)) == "BBQ Pit"
+
+      for facing <- 0..3 do
+        assert [%{creature_id: 23_172}] = Enum.filter(Plugs.prop_units(92, facing), &(&1.kind == :station))
+        assert [%{kind: :station, creature_id: 6_999}] = Plugs.prop_units(93, facing)
+        # BBQ Pit Tier One (internal) draws the same cell.
+        assert [%{kind: :station, creature_id: 6_999}] = Plugs.prop_units(5, facing)
+      end
+
+      assert BezgelorData.Tradeskills.station(23_172) == :any
+      # Cooking (2).
+      assert BezgelorData.Tradeskills.station(6_999) == 2
+    end
+
+    test "every prop unit stands on a plug world a sold plug draws; every station is a station creature" do
+      sold =
+        for plug <- Data.plugs(),
+            not Plugs.internal?(plug),
+            f <- 0..3,
+            do: Map.get(plug, :"worldIdPlug0#{f}")
+
+      for world <- Plugs.prop_unit_worlds() do
+        assert world in sold, "no sold plug draws world #{world}"
+      end
+
+      for plug <- Data.plugs(),
+          f <- 0..3,
+          %{kind: :station, creature_id: id} <- Plugs.prop_units(plug, f) do
+        assert station?(id), "plug #{plug.id}: creature #{id} is no station"
+      end
+
+      # The Customization Station's other unit, the stylist, is none.
+      refute station?(65_465)
+    end
+
+    # A tradeskill's station, or one where runes are made (the Customization Station's).
+    defp station?(id) do
+      BezgelorData.Tradeskills.station(id) != nil or
+        BezgelorWorld.Crafting.station_serves?(id, %{
+          tradeSkillId: BezgelorData.Tradeskills.id(:runecrafting)
+        })
+    end
+
+    test "harvest plugs, the Large Crafting Station placeholder and unknown plugs have none" do
+      assert Plugs.prop_units(25, 2) == []
+      # The Large Crafting Station (internal) names only the build-animation and sign cells.
+      for facing <- 0..3, do: assert(Plugs.prop_units(228, facing) == [])
+      assert Plugs.prop_units(999_999, 2) == []
+      assert Plugs.prop_units(92, 4) == []
+      assert Plugs.prop_unit_spawns(7, 2, 25, 2, {0.0, 0.0, 0.0}) == []
+    end
+
+    test "the unit stands on the prop (the plot's centre plus the cell's offset), invisible, sent as a city station" do
+      assert [s, _vendbot] = Plugs.prop_unit_spawns(7, 3, 92, 2, {1456.0, -714.75, 1488.0})
+      assert %{entity_type: 10, creature_id: 23_172, display_info: 21_780, plain: true} = s
+      assert s.housing == %{residence_id: 7, plot: 3, plug_id: 92, kind: :station}
+      [x, y, z] = s.position
+      assert_in_delta x, 1458.09, 0.001
+      assert y == -714.75
+      assert_in_delta z, 1490.71, 0.001
+      assert {yaw, +0.0, +0.0} = s.rotation
+      assert_in_delta yaw, 0.491, 0.001
+
+      assert [grill] = Plugs.prop_unit_spawns(7, 4, 93, 0, {1456.0, -714.75, 1488.0})
+      assert %{creature_id: 6_999, position: [gx, _, gz]} = grill
+      assert_in_delta gx, 1456.89, 0.001
+      assert_in_delta gz, 1490.73, 0.001
+
+      # As the cities' Crafting Stations: a Simple object (10) of the creature's faction (219), here drawn invisible.
+      for spawn_def <- [s, grill] do
+        cs = BezgelorWorld.Zone.Creatures.new(1229)
+        {{:ok, guid}, cs} = BezgelorWorld.Zone.Creatures.spawn_dynamic(cs, spawn_def)
+        sent = ServerEntityCreate.from_creature(Map.fetch!(cs.creatures, guid))
+        assert %{entity_type: 10, display_info: 21_780, faction1: 219} = sent
+        assert sent.creature_id == spawn_def.creature_id
+      end
+    end
+  end
+
+  # The turret's and the dummy's places come from an archived fan database's records of the original game, whole metres
+  # in the world (docs/research/2026-12-23-housing-useful-plugs.md): `{plug, creature, x range, z range}` from the
+  # plot's centre. The vendor's and the bank's records are inside the machine and the vault, where a client does not
+  # offer them: theirs is the ground in front of the machine and at the right edge of the vault's door. The kiosk's
+  # vendbot is recorded at 3..4, -3, its machine, whose front is at x 3.4 towards the plot's middle: it stands before it.
+  describe "the Crafting Kiosk's vending machine, the Vending Machine, the Storage Unit and the Training Grounds" do
+    @places [
+      {92, "Crafting Kiosk", 67_549, 2..3, -3..-2//1},
+      {206, "Vending Machine", 39_021, 0..1, 2..3},
+      {351, "Storage Unit", 42_328, 1..2, 1..2},
+      {351, "Storage Unit", 42_351, 10..11, 1..2},
+      {91, "Training Grounds", 50_715, -7..-6, 6..7}
+    ]
+
+    test "each unit stands in its place, at every facing" do
+      for {plug, name, creature, xs, zs} <- @places, facing <- 0..3 do
+        assert Data.name(Data.plug(plug)) == name
+        spawns = Plugs.prop_unit_spawns(7, 3, plug, facing, {1456.0, -714.75, 1488.0}, 50)
+        assert %{position: [x, y, z]} = Enum.find(spawns, &(&1.creature_id == creature))
+        assert x - 1456.0 >= xs.first and x - 1456.0 <= xs.last, "#{name}: #{creature} at x #{x - 1456.0}"
+        assert z - 1488.0 >= zs.first and z - 1488.0 <= zs.last, "#{name}: #{creature} at z #{z - 1488.0}"
+        # On the plot: nothing under its ground nor up in the air.
+        assert y + 714.75 >= 0.0 and y + 714.75 <= 1.0
+      end
+
+      assert length(Plugs.prop_units(351, 0)) == 2
+      assert length(Plugs.prop_units(92, 0)) == 2
+    end
+
+    # The bank's own display (21526) is the invisible man at twice his size: in a client the bank icon, which hangs
+    # over the unit's head, was over the vault's roof.
+    test "the bank's icon hangs at a person's height beside the door" do
+      %{offset: {_, y, _}, display_info: display} = Enum.find(Plugs.prop_units(351, 0), &(&1.kind == :bank))
+      assert {_hit_radius, 1.0} = BezgelorData.Store.get_display_hit_radius(display)
+      assert y < 0.5
+    end
+
+    test "each is sent as its Creature2 is made, friendly, but for the dummy" do
+      for {plug, _name, creature, _, _} <- @places do
+        {:ok, row} = BezgelorData.Store.get_creature_full(creature)
+        [spawn_def] = for s <- Plugs.prop_unit_spawns(7, 3, plug, 0, {0.0, 0.0, 0.0}, 50), s.creature_id == creature, do: s
+        assert spawn_def.entity_type == row."CreationTypeEnum"
+
+        {{:ok, guid}, cs} = BezgelorWorld.Zone.Creatures.spawn_dynamic(BezgelorWorld.Zone.Creatures.new(1229), spawn_def)
+        sent = ServerEntityCreate.from_creature(Map.fetch!(cs.creatures, guid))
+        assert sent.faction1 == if(creature == 50_715, do: 1277, else: 219)
+      end
+    end
+
+    # The unit's own display is the machine's model, which the cell draws already.
+    test "the kiosk's vendbot is drawn invisible, over the machine of its cell" do
+      assert %{display_info: 21_780} = Enum.find(Plugs.prop_units(92, 0), &(&1.kind == :vendor))
+    end
+
+    test "the machine sells its own stock, the storage is a bank, the turret talks" do
+      assert {:ok, %{items: items}} = BezgelorWorld.Vendor.stock(39_021)
+      assert length(items) == 14
+      assert BezgelorWorld.Bank.banker?(42_328)
+      assert {:ok, %{gossipSetId: set}} = BezgelorData.Store.get_creature_full(42_351)
+      assert length(BezgelorData.Store.get_gossip_entries_for_set(set)) == 8
     end
   end
 
@@ -297,6 +438,19 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert_in_delta Buffs.rested_bonus([small, large]), Buffs.value(large), 0.0001
       assert_in_delta Buffs.rested_bonus([large, lighting]), Buffs.value(large) + Buffs.value(lighting), 0.0001
       assert Buffs.rested_bonus([]) == 0.0
+
+      assert Buffs.best([small, large, lighting]) == Enum.sort([large, lighting])
+      assert Buffs.best([small]) == [small]
+    end
+
+    test "every decor's bonus is a buff the player keeps" do
+      spells = buff_decor() |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+      assert length(spells) == 15
+
+      for spell <- spells do
+        assert Buffs.value(spell) > 0
+        assert Enum.all?(BezgelorData.Store.get_spell4_effects(spell), &BezgelorWorld.Spell.AuraEffects.handles?/1), "spell #{spell}"
+      end
     end
   end
 

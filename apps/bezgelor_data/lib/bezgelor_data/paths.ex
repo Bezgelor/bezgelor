@@ -203,8 +203,8 @@ defmodule BezgelorData.Paths do
 
   @doc """
   Creature2 ids of a TargetGroup, in order: type 1 (CreatureIdGroup) and type 9
-  (a creature list too: 51 quest objectives use one, e.g. the Truthbound cultists 2362
-  of 5397) list creature ids in data0..data6; types 10 and 11 list other target groups
+  (a creature list too: 51 quest objectives use one, e.g. the Fieldrunner Vermin 1221
+  of 3795) list creature ids in data0..data6; types 10 and 11 list other target groups
   (NexusForever OtherTargetGroup / Unknown11 - path missions use 11, e.g.
   SWAT 11 -> 1984 -> groups 10654, 10655), followed here. Other types
   (factions, races, ...) give none.
@@ -308,6 +308,21 @@ defmodule BezgelorData.Paths do
     |> Enum.sort_by(&{&1.waveIndex, &1.id})
   end
 
+  # PathMission type 19, a Settler hub's own mission.
+  @hub_mission 19
+
+  @doc "The PathMission rows of a settler hub (type 19, objectId = the hub), of either faction."
+  @spec hub_missions(non_neg_integer()) :: [map()]
+  def hub_missions(hub_id) do
+    cached(:hub_missions, fn ->
+      :path_missions
+      |> Store.list()
+      |> Enum.filter(&(&1.pathMissionTypeEnum == @hub_mission))
+      |> Enum.group_by(& &1.objectId)
+    end)
+    |> Map.get(hub_id, [])
+  end
+
   @doc "PathSettlerImprovementGroup rows of a settler hub, by id."
   @spec improvement_groups(non_neg_integer()) :: [map()]
   def improvement_groups(hub_id),
@@ -386,11 +401,12 @@ defmodule BezgelorData.Paths do
   end
 
   @doc """
-  Creature2 ids a scan-type mission (Scan, ScanChecklist, FieldStudy, SpecimenSurvey) counts. The
-  generator (`tools/tbl_extractor/path_mission_targets.py`) decides them: the creatures the client's
-  table tags with the mission; with no tag, the ones Jabbithole recorded for it
-  (`scan_targets_reference.json`, `tools/ground_truth/jabbithole_scan_targets.py`) exactly, when enough of
-  them stand near the mission; otherwise a name guess. A tagged or guessed list gains the recorded ones.
+  Creature2 ids the generator (`tools/tbl_extractor/path_mission_targets.py`) lists for a scan-type
+  mission. A SpecimenSurvey does not read them: it counts the creatures of `survey_objectives/1`. The
+  list holds the creatures the client's table tags with the mission (eight have their list by hand,
+  `SCAN_TARGETS`); with no tag, the ones Jabbithole recorded for it (`scan_targets_reference.json`,
+  `tools/ground_truth/jabbithole_scan_targets.py`) exactly, when enough of them stand near the mission;
+  otherwise a name guess. A tagged or guessed list gains the recorded ones.
   """
   @spec scan_targets(non_neg_integer()) :: [non_neg_integer()]
   def scan_targets(mission_id), do: get_in(targets(), [:scans, mission_id, :creatures]) || []
@@ -400,8 +416,16 @@ defmodule BezgelorData.Paths do
   def scan_reference(mission_id), do: Map.get(scan_references(), mission_id, [])
 
   @doc """
+  The creatures of each objective of a Specimen Survey mission, one list per objective in the order of
+  its texts (`specimen_survey_objectives.json`: the client's tables link no creature to an objective), or
+  nil for a mission the file does not hold.
+  """
+  @spec survey_objectives(non_neg_integer()) :: [[non_neg_integer()]] | nil
+  def survey_objectives(mission_id), do: Map.get(survey_objective_lists(), mission_id)
+
+  @doc """
   How a scan mission's targets were found: `reference (Jabbithole archive)` (the archived list, see
-  `scan_targets/1`), `derived`, or `guess (name holds 'X')` (the tables link no creature to a scan
+  `scan_targets/1`), `derived`, `derived (list by hand)`, or `guess (name holds 'X')` (the tables link no creature to a scan
   mission, see `tools/tbl_extractor/path_mission_targets.py`), or nil.
   """
   @spec scan_basis(non_neg_integer()) :: String.t() | nil
@@ -549,6 +573,20 @@ defmodule BezgelorData.Paths do
       with {:ok, json} <- File.read(path),
            {:ok, %{"missions" => missions}} <- Jason.decode(json) do
         Map.new(missions, fn {k, v} -> {String.to_integer(k), v["creatures"] || []} end)
+      else
+        _ -> %{}
+      end
+    end)
+  end
+
+  # priv/data/specimen_survey_objectives.json: %{mission => [[creature]]}.
+  defp survey_objective_lists do
+    cached(:survey_objectives, fn ->
+      path = Application.app_dir(:bezgelor_data, "priv/data/specimen_survey_objectives.json")
+
+      with {:ok, json} <- File.read(path),
+           {:ok, %{"missions" => missions}} <- Jason.decode(json) do
+        Map.new(missions, fn {k, v} -> {String.to_integer(k), v["objectives"] || []} end)
       else
         _ -> %{}
       end

@@ -57,8 +57,17 @@ def nv(normal, veteran):
 
 
 def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, hazard=None, burst=None,
-       actions=None, difficulty=None):
+       actions=None, difficulty=None, hold_facing=False, turn=None, stand_ms=None, field=False, after_cast=None):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
+    if hold_facing:
+        a['hold_facing'] = True
+    if stand_ms:
+        a['stand_ms'] = stand_ms
+    if field:
+        # the spell's circles stay for its 9 s and tick on whoever stands in them (upstream #2456)
+        a['field'] = True
+    if turn:
+        a['turn'] = turn
     if phases:
         a['phases'] = phases
     if hazard:
@@ -67,6 +76,8 @@ def ab(name, spell, first, every, target, label, basis, phases=None, jitter=0, h
         a['burst'] = burst
     if actions:
         a['actions'] = actions
+    if after_cast:
+        a['after_cast'] = after_cast
     if difficulty:
         a['difficulty'] = difficulty
     a['label'] = label
@@ -106,8 +117,8 @@ TROGUN = [-24.77, -736.46, 990.32]         # WL25325
 DROKK_BOMB_POINTS = [[601.6, -882.8, 943.4], [628.8, -882.8, 943.9], [578.4, -882.8, 946.0],
                      [612.2, -882.8, 917.7], [586.3, -882.8, 917.3], [637.0, -882.8, 918.3]]
 DROKK_CHASE_POINTS = [[538.4, -882.3, 932.1], [657.4, -882.8, 930.2], [544.3, -876.9, 906.5]]
-DROKK_EDGE = [648.3, -882.5, 901.3]        # WL27958: where the Enslave drops the group (guess)
-DROKK_TETHER_POINTS = [[651.0, -882.8, 954.7], [648.3, -882.5, 901.3], [657.4, -882.8, 930.2]]
+DROKK_EDGE = [637.0, -882.8, 918.3]        # the east floor inside the walls (guess; WL27958 lay outside them)
+DROKK_TETHER_POINTS = [[628.8, -882.8, 943.9], [637.0, -882.8, 918.3], [612.2, -882.8, 917.7]]
 
 # Trogun's floor grid (derived positions): sphere lanes start on six of them (guess).
 TROGUN_LANES = [[-1.5, -741.5, 921.5], [49.0, -741.5, 973.6], [33.3, -741.5, 940.2],
@@ -130,29 +141,25 @@ BLOOD_PIT_FLEA = nv(33837, 56485)
 # veteran numbers ([DU], July 2014: Grond 1M, Gurka 626k, Drokk 1.2M, Trogun 1.2M) and Jabbithole's
 # (Drop 5) are an older era: the final build's Creature2OverrideProperties rows differ (Drokk's and
 # Trogun's level-20 rows are exactly 50,000 higher than the Drop 5 pages).
-# Damage scale on normal 0.08: the same finding as Stormtalon's Lair (GitHub #169: the client's
-# CreatureLevel x Group Prime damage kills a level-appropriate group within seconds), veteran untuned.
-DAMAGE_SCALE_NORMAL = 0.08
-TUNING = {'normal': {'damage_scale': DAMAGE_SCALE_NORMAL}}
+# Damage: no damage scale, the bosses deal what the client's tables give (retail). The 0.08 on normal
+# that Stormtalon's Lair took from the bot simulator (GitHub #169) was not a retail value.
 
 
 def grond_script():
-    fleas = [{'yell': 302425}]
-    for i in range(1, 5):
-        pair = [{'spawn': BLOOD_PIT_FLEA, 'count': 1, 'radius': 6.0, 'tag': 'flea_%d' % i, 'attack': True,
-                 'faction': 691, 'level': LEVEL},
-                {'fixate': 'flea_%d' % i, 'target': 'random_player', 'ms': 30000}]
-        # the fourth flea is veteran only: a conditional action is a list that a difficulty map picks from
-        fleas.extend(pair if i <= 3 else [nv(None, pair[0]), nv(None, pair[1])])
-    fleas = [a for a in fleas if a is not None]
-    # (an action that resolves to None on normal is dropped by the parser)
+    fleas = []
+    # three fleas on both difficulties (a community tester's report of retail after F2P; the launch guide had four
+    # on veteran)
+    for i in range(1, 4):
+        # (each at its own point of the ring: one-by-one spawns all stood at its first point, one on another)
+        # (each with its own threat list, no fixate: a community tester, retail)
+        fleas.append({'spawn': BLOOD_PIT_FLEA, 'count': 1, 'radius': 6.0, 'angle': 120 * (i - 1), 'tag': 'flea_%d' % i,
+                      'attack': True, 'faction': 691, 'level': LEVEL})
     despawn_fleas = [{'despawn': 'flea_%d' % i} for i in range(1, 5)]
     return {
         'label': 'derived (abilities, spells, telegraphs, texts) / reference (rotation, adds, interrupt armor, enrage) / guess (cadence, thresholds, geometry)',
         'basis': ('Grond is the first boss of the Blood Pit. Spell4 rows "[KV] e444 - Grond - ..." are his kit (derived); how they combine is the guides: '
                   + KVW + ' (normal) and ' + DU + ' (veteran). Bone Cages are placed by the map script (Scripts.RuinsOfKelVoreth), the fleas by his Scratch Itch'),
         'encounter': {
-            'tuning': TUNING,
             'leash_range': 90.0,
             'auto_attack': [37281, 37282],
             'interrupt_armor': {V: 4},
@@ -169,15 +176,20 @@ def grond_script():
                 ab('Buck', 40118, 9000, 22000, 'self', 'derived (spell, telegraph: cone 18 m 55 degrees behind him, 0.4 s cast) / guess (first cast, repeat)',
                    'Spell4 40118 "e444 - Grond - Buck - Base", telegraph TD2455; ' + KVW + ' says the Thrash line appears behind him each time he bucks', jitter=1500),
                 ab('Thrash', 37315, 12000, 26000, 'target', 'derived (spell, proxies 40109 and Sand Blast 48829: an 8 m x 45 m line) / reference (rotation) / guess (cadence)',
-                   'Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (' + DU + ': 4 interrupt armor + 1)',
-                   phases=[1], jitter=2000),
+                   'Spell4 37315 cast 2 s then a 3.5 s channel into 40109 (5.5 s cast, 10 m circle); veteran: a 5.5 s channel that needs 5 interrupts (' + DU + ': 4 interrupt armor + 1). '
+                   'He stands for the whole Thrash and turns once round anticlockwise, a step per kick (GitHub #2518, a player report of retail; derived: Spell4Effects of 37315 hold a ForcedMove on the caster, 1.0 turn in 5500 ms from phase 1 at 2000 ms, and the kicks are the 11 phases of 500 ms of its proxy 40109, SpellPhase)',
+                   phases=[1], jitter=2000, hold_facing=True, stand_ms=8000, turn={'after_ms': 2000, 'turns': 1.0, 'steps': 11, 'every_ms': 500}),
                 ab('Headbutt', 40117, 21000, 34000, 'target', 'derived (spell: 0.667 s cast, knockback) / guess (that he uses it in the pit, cadence)',
                    'Spell4 40117 "e444 - Grond - Headbutt - Base"; no guide names it, so it is a rare filler', phases=[1, 2], jitter=3000),
                 ab('Bellow', 37585, 17000, 52000, 'self', 'derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (veteran only, before the fleas)',
                    'Spell4 37585; ' + DU + ' has the veteran knockback and disarm before the fleas', phases=[1], jitter=2000, difficulty=V),
-                ab('Scratch Itch', 58769, 24000, 56000, 'self', 'derived (spell, summon c33837) / reference (3 fleas normal, 4 veteran, fixate random players, text) / guess (cadence)',
-                   'Spell4 58769 "Scratch Itch": 10.1 s cast; ' + KVW + ' and ' + DU + ' for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran)',
-                   phases=[1], jitter=2000, actions=fleas),
+                ab('Bellow', 37585, 5000, 20000, 'self', 'derived (spell: 20 m circle, subdue 8 s and knockback by proxy 50232) / reference (a community tester, retail after F2P: he bellows from 40% on, every 20 s) / guess (first cast)',
+                   'Spell4 37585', phases=[2], jitter=2000),
+                ab('Scratch Itch', 58769, 24000, 56000, 'self', 'derived (spell, summon c33837) / reference (3 fleas on both difficulties: a community tester, retail after F2P; each with its own threat list: no fixate, a community tester (retail); text) / guess (cadence)',
+                   'Spell4 58769 "Scratch Itch": 10.1 s cast; ' + KVW + ' and ' + DU + ' for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail)',
+                   phases=[1], jitter=2000, actions=[{'yell': 302425}], hold_facing=True,
+                   # the fleas come out when the cast is done (Spell4 castTime 10134; a community tester)
+                   after_cast={'after_ms': 10134, 'actions': fleas}),
                 ab('Mutilate', 37223, 4000, 14000, 'random_player', 'derived (spell: 10 m circle, then 45 and 90 degree cones, 4.25 s cast, knockdown) / reference (random player, below 40%) / guess (cadence)',
                    'Spell4 37223 via 63209 "Find Random Target"; ' + KVW, phases=[2], jitter=1500, difficulty=N),
                 ab('Mutilate', 37223, 38000, 60000, 'random_player', 'derived (spell) / reference (veteran: it replaces Thrash at times) / guess (cadence)',
@@ -197,7 +209,8 @@ def gurka_script():
         'label': 'derived (spells, telegraphs, interrupt armor of the guides) / reference (rotation) / guess (cadence, thresholds)',
         'basis': 'Optional miniboss. Spell4 "Miniboss - e453 - Darkwitch Gurka - ..." (normal) and "(V) ..." (veteran) rows; the rotation is ' + KVW + ' and ' + DU,
         'encounter': {
-            'tuning': TUNING,
+            # the hazard units take her/his difficulty: the hazards' damage rows are gated by prerequisite 143 (difficulty)
+            'helpers_inherit': True,
             'leash_range': 60.0,
             'auto_attack': nv(True, [63505]),
             'interrupt_armor': nv(2, 4),
@@ -217,7 +230,7 @@ def gurka_script():
                 ab('Afflicted Soil', nv(44303, 63506), 18000, 36000, 'self',
                    'derived (spell: 17 circles of 4 m in four lines, 1.5 s cast + 2.5 s channel, snare) / reference (4 lines of pools radiating from her) / guess (that these are the guides\' "Afflicted Ground", cadence)',
                    'Spell4 44303 "Trash - Osun F - Afflicted Soil" and 63506 "(V) Darkwitch Gurka - Afflicted Soil": no spell is named "Afflicted Ground"; the Afflicted Soil telegraph (17 circles) matches the four lines (docs/dungeons: open question 3)',
-                   jitter=2000),
+                   jitter=2000, field=True),
                 ab('Blinding Dark', 44315, 15000, 40000, 'self', 'derived (spell: 60 m circle, 4 s cast, Blind 5 s) / reference (interrupt or face away) / guess (cadence)',
                    'Spell4 44315 + proxy 51974; ' + KVW, phases=[1, 2], jitter=3000, difficulty=N),
                 ab('Blinding Dark', 63508, 2000, 40000, 'self', 'derived (spell: 60 m circle, 4 s cast, Blind 5 s and Subdue 10 s) / reference (veteran, below about 30%) / guess (cadence)',
@@ -228,8 +241,8 @@ def gurka_script():
 
 
 def drokk_script():
-    bombs = lambda tag, points: [{'spawn': nv(35538, 56497), 'at': points, 'tag': tag, 'faction': 691, 'level': LEVEL}]  # noqa: E731
-    chasers = lambda tag: [{'spawn': nv(35424, 56496), 'at': DROKK_CHASE_POINTS, 'tag': tag, 'faction': 691, 'level': LEVEL}]  # noqa: E731
+    bombs = lambda tag, points: [{'spawn': nv(35538, 56497), 'at': points, 'tag': tag, 'faction': 691, 'level': LEVEL, 'experience': 6}]  # noqa: E731
+    chasers = lambda tag: [{'spawn': nv(35424, 56496), 'at': DROKK_CHASE_POINTS, 'tag': tag, 'faction': 691, 'level': LEVEL, 'experience': 6}]  # noqa: E731
     despawn_all = [{'despawn': t} for t in ('bombs_1', 'bombs_2', 'chasers', 'tethers')]
     interlude_flags = {'flags': {'invulnerable': True, 'stationary': True}}
     open_flags = {'flags': {'invulnerable': False, 'stationary': False}}
@@ -239,7 +252,8 @@ def drokk_script():
         'basis': ('Spell4 "e446 - Drokk - ..." rows. Phases: ' + KVW + ' (normal: Deplete Silo, Bombshells at 80%, Enslave, a chase at 40%) and ' + DU
                   + ' (veteran: 8 phases). "He vanishes" at the interludes is modelled as invulnerable for a while (guess); the room anchors are the derived positions of the 30 unassigned WorldLocation2 rows'),
         'encounter': {
-            'tuning': TUNING,
+            # the hazard units take her/his difficulty: the hazards' damage rows are gated by prerequisite 143 (difficulty)
+            'helpers_inherit': True,
             'leash_range': 100.0,
             'auto_attack': [39183, 39184],
             'interrupt_armor': 2,
@@ -282,7 +296,7 @@ def drokk_script():
                    phases=['1', '3', '5', 'v1', 'v3', 'v5', 'v6', 'v8'], jitter=2000,
                    hazard={'creature': 56572, 'linger_ms': 1500, 'level': LEVEL, 'faction': 691}, burst={'count': 4, 'every_ms': 1500}),
                 ab('Enslave', 39201, 10000, 70000, 'self', 'derived (spell: 2 s cast, tether 45 s via 39274) / reference (everyone to the edge and tethered to Enslavement Units about 10 s in) / guess (the edge point, 3 units, cadence)',
-                   'Spell4 39201 + proxy 39274; units 35418/35535 (' + KVW + '). The tether (hold at the unit for 45 s) is the spell\'s own aura; killing a unit frees the players (script)',
+                   'Spell4 39201 + proxy 39274; units 35418/35535 (' + KVW + '). The tether (hold at the unit for 45 s) is the spell\'s own aura; killing a unit frees only the players it holds (script; a community tester, retail: you free only yourself)',
                    phases=['3'], jitter=0,
                    actions=[{'push': 'players', 'to': DROKK_EDGE}, {'spawn': nv(35418, 35419), 'at': DROKK_TETHER_POINTS, 'tag': 'tethers', 'faction': 691, 'level': LEVEL}]),
                 ab('Suppression Wave', 59041, 22000, 28000, 'self', 'derived (spell 59041 -> 51563: 3 s cast, rings from 10 m to 45 m; interrupt armor 2) / reference (for the rest of the fight) / guess (cadence)',
@@ -313,7 +327,6 @@ def trogun_script():
         'basis': ('Spell4 "e449 - Forgemaster Trogun - ..." rows (the "[DEPRECATE]" ones are not used). Phases: ' + KVW + ' (forge phase at 60%) and ' + DU
                   + ' (50%): the veteran has the 50%. The sphere lanes are the derived positions of unassigned anchors of his floor (guess)'),
         'encounter': {
-            'tuning': TUNING,
             'leash_range': 100.0,
             'auto_attack': [38793, 38794],
             'interrupt_armor': nv(2, 4),
@@ -386,14 +399,16 @@ TRASH = [
           [('Raise Dead', 50253, 4000, 15000, 'self', {'actions': skeletons(50998)}),
            ('Wail of the Darkwitch', 50304, 12000, 26000, 'self')], armor=3),
     trash('voreth-necromancer', 'Voreth Necromancer', nv(51432, 51433),
-          [('Raise Dead', 51975, 4000, 15000, 'self', {'actions': skeletons(51478)})]),
+          [('Raise Dead', 51975, 4000, 15000, 'self', {'actions': skeletons(51478)}),
+           ('Wail of the Darkwitch', 50304, 12000, 26000, 'self')]),
     trash('mechano-slaver', 'Voreth Mechano Slaver', nv(32547, 32549),
-          [('Mighty Swing', 49913, 5000, 14000, 'target'), ('Hammer Down', 49915, 10000, 20000, 'target')]),
+          [('Mighty Swing', 49913, 5000, 14000, 'target'), ('Hammer Down', 49915, 10000, 20000, 'target'),
+           ('Stomp', 49943, 14000, 20000, 'target')]),
     trash('enslaved-augmentor', 'Enslaved Augmentor', nv(37113, 37114),
-          [('Rejuvenate', 40740, 6000, 22000, 'self')], armor=2,
-          note='Creature2 37113/37114; Rejuvenate heals "the Slaver" in the guides (' + KVW + '); the heal target is a guess (herself). Dual Saw has no Spell4 row we could name'),
+          [('Rejuvenate', 40740, 6000, 22000, 'wounded_ally'), ('Dual Saw', 44468, 9000, 18000, 'target')], armor=2,
+          note='Creature2 37113/37114; Rejuvenate heals "the Slaver" in the guides (' + KVW + '); the heal goes to the most wounded of its side within 40 m (the spell\'s range), herself when no one is hurt (a community tester: it healed no one); Dual Saw is the generic Eldan Augmentor row 44468, which the Jabbithole archive saw this Augmentor cast'),
     trash('enslaved-protector', 'Enslaved Protector', nv(37110, 37111),
-          [('Exterminate', 40727, 8000, 24000, 'target'),
+          [('Exterminate', 40727, 8000, 24000, 'target'), ('Lockdown', 40712, 7000, 24000, 'target'),
            ('Resupply', 40713, 14000, 42000, 'self', {'actions': [{'spawn': nv(37791, 37792), 'count': 2, 'radius': 3.0, 'tag': 'probes', 'attack': True, 'faction': 691, 'level': LEVEL}]})],
           armor=4),
     trash('voreth-beastmaster', 'Voreth Beastmaster', nv(32606, 32607),
@@ -514,10 +529,20 @@ def new_spawns():
 ENTRANCES = [
     {'kind': 'open_world_portal', 'label': 'Enter the Ruins of Kel Voreth (Auroria)', 'world_id': 22, 'creature_id': 33528,
      'instance_portal_id': 26, 'position': [-756.65, -794.98, -435.66], 'yaw': 58.5, 'source': 'derived',
-     'basis': 'creature_spawns.json world 22: creature 33528 (entity type 14, InstancePortal 26 "Enter the Ruins of Kel Voreth", levels 22-25), rotation 1.021 rad; NF world DB Olyssia/Auroria.sql line 34443'},
+     'basis': 'creature_spawns.json world 22: creature 33528 (entity type 14, InstancePortal 26 "Enter the Ruins of Kel Voreth", levels 22-25), rotation 1.021 rad; NF world DB Olyssia/Auroria.sql line 34443',
+     'triggers': [
+         {'position': [-746.48, -811.74, -441.74], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'The floor under the portal the client draws. Map/Olyssia prop 1053944 (Instance_Vortex_BLU.m3, a standing disc of radius 16.81 at scale 1.98, so 33 m) stands exactly at the unit; its floor, the platform at -811.7, lies 17 m below the unit, and the model\'s own collision box stands 11 m behind the disc, so what a player walks into is the strip of floor between the disc and that wall, 11 m deep and as wide as the platform. Report 3524 stood there, at (-753.1, -811.7, -434.4), 3.7 m behind the disc, and nothing happened. One of four circles in a row that cover the strip (7 m apart, centres 5.5 m behind the disc).'},
+         {'position': [-750.13, -811.71, -435.78], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+         {'position': [-753.79, -811.71, -429.81], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+         {'position': [-757.44, -811.74, -423.84], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+     ]},
     {'kind': 'exit_portal', 'label': 'Leave the Ruins of Kel Voreth', 'world_id': 1336, 'creature_id': 40771,
-     'instance_portal_id': 42, 'position': [-33.6, -732.9, 1009.73], 'yaw': 137.2, 'source': 'derived',
-     'basis': 'Creature2 40771 "e161 - Leave the Ruins of Kel Voreth - Portal" (InstancePortal 42, portal type 3 = exit); placed at the unassigned anchor WL48146 beside Trogun (guess)'},
+     'instance_portal_id': 42, 'position': [-15.03, -733.58, 1009.12], 'yaw': -44.3, 'spawned_by': 'script', 'source': 'reference',
+     'basis': 'Creature2 40771 "e161 - Leave the Ruins of Kel Voreth - Portal" (InstancePortal 42, portal type 3 = exit; derived). Spawned by the map script (Scripts.RuinsOfKelVoreth) when Trogun is down, not before (a community tester, retail), entity type 14 with the display of the entrance portal 33528 (guess); place: the tester\'s in-game /loc in retail after free-to-play (x, y, z, yaw), kept at that height.'},
 ]
 
 
@@ -535,7 +560,8 @@ EVENT_161 = {
               'objectives 6 x 375 + Gurka 500 = 2750, the timer bonus 2500, the four challenges that can be built 4 x 400 = 1600 (845 has no points '
               'in the table; 846 and 5344, 400 and 2000, are not built). Thresholds (guess, from the launch rule of ' + DU + ': bronze = optionals, '
               'silver = in time, gold = challenges): bronze 4250 = every boss and every optional; silver 6750 = bronze + the timer bonus (40 min); '
-              'gold 8350 = silver + the four challenges. The briefing (1695) completes on entry (guess: the hologram NPCs are not spawned).'),
+              'gold 8350 = silver + the four challenges. The briefing (1695) stays Active: the hologram Toric Antevian can be used only while it is (Prerequisite 19203; '
+              'derived), so it has no count here, and the table\'s (4294967295) is never reached.'),
     'start': {'kind': 'script'},
     'scope': 'instance',
     'medal': 'points',
@@ -543,7 +569,7 @@ EVENT_161 = {
     'sequence': [[445], [444], [446], [449]],
     'bonus': [447, 448, 450, 451, 453, 456, 459, 461, 869, 845, 847, 975, 976, 977, 3202, 1695],
     'hold_unless_failed': [845, 847, 975, 976, 977],
-    'counts': {'1695': 1, '449': 1, '3202': 1},
+    'counts': {'449': 1, '3202': 1},
     'credit': {
         '445': {'kill': [51068, 51069, 50991, 50992]},
         '444': {'kill': [32534, 32535]},
@@ -559,10 +585,6 @@ EVENT_161 = {
         '869': {'activate': [33764]},
     },
     'phase_on': [{'phase': 1, 'on': 'succeeded:445'}],
-    # the tracker shows objectives as the group reaches them (docs/design/designed-values.md, "Revealing per instance")
-    'reveal': 'area',
-    'at_start': [869],
-    'alongside': {'444': [975], '446': [847, 976], '449': [977]},
 }
 
 
@@ -608,7 +630,12 @@ def main():
             d['name'] = 'Drokk Door'
             d['basis'] = 'Creature2 34155 "[KV] e446 - Drokk - Door"; open until the fight: it closes behind the group when Drokk is engaged (no retreat) and opens when he is down or the fight resets (guess)'
         if d['creature_id'] == 54221:
-            d['basis'] = 'Creature2 54221 "e446 - Drokk - Post Drokk Forcefield": closed until Drokk is down (guess); it stands between his room and the forges'
+            d['position'] = [475.13, -859.40, 836.90]
+            d['yaw'] = 43.36
+            d['active_prop_id'] = 4709293
+            d['provenance'] = 'reference'
+            d['basis'] = 'Creature2 54221 "e446 - Drokk - Post Drokk Forcefield": closed until Drokk is down; at a community tester\'s in-game /loc in retail (x, y, z, yaw), the barrier on the way to the Exanite Forge, which opens after Drokk (the tester); it stands between two Eldan antennas (props 3648864 and 3648865 of osundungeon.4140.area, derived)'
+            d['basis'] += '; it is drawn through the map prop 4709293, PRP_Door_Generic_Forcefield_001 of osundungeon.4140.area (at 474.48 / 836.79, derived), as its ActivePropId: the blue wall the tester saw shut the way.'
         if d['creature_id'] == 32779:
             d.update(ACT2_GATE)
         if d['creature_id'] == 32777 and 'Not spawned' not in d['basis']:

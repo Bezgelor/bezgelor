@@ -4,10 +4,11 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   their own: the greeting at the greeter's marker, the two finished stations in the order the run
   drew them (the Bargain Basement, forty Golden Plushies collected one by one; the Ferris Wheel
   Heights, the gather at its marker), the Main Event (gather in the showroom, the four
-  Proto-Turrets, the two Hyper-Bots, the Proto-Probe) and leaving. The run pays once, when the Main Event is won (the definition's
-  `reward`: the Main Event's amount and the station amount for each station the run drew, 45 for
-  today's two stations), and a second run in the same zone
-  instance, with the turrets killed in the first, pays again and can be finished.
+  Proto-Turrets, the two Hyper-Bots, the Proto-Probe) and leaving. The run pays once, when the Main Event
+  is won: the ColdCash of the medal the run has (`run.reward`, by medal). The test reads that medal from
+  the zone's summary after the run (`Stations.medal_pay/1`), so it follows the stations the definition
+  finishes; a second run in the same zone instance, with the turrets killed in the first, pays again and
+  can be finished.
 
   Nothing in a run is done by a script operation instead of play: every unit is used or killed as a
   player does (`Instance.activate_unit/4`, `Instance.damage_creature/4`) and every gather is a move.
@@ -168,13 +169,13 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
   # One of several players leaves: the run goes on for the rest.
   defp leave_only(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
     assert running(zone) != nil, "the run ended with one player still in the mall"
   end
 
   defp leave(zone, player) do
-    assert {:ok, _entity} = Instance.leave(zone, player)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, player)
     _ = Instance.info(zone)
 
     assert eventually(fn -> running(zone) == nil end, 5_000) ||
@@ -189,25 +190,22 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
-    {:ok,
-     id: id,
-     pay: Stations.pay(Stations.definition(), Stations.stations_in_run(Stations.definition()))}
+    {:ok, id: id}
   end
 
-  test "one player alone plays the run from the greeter to the exit and is paid once", %{
-    id: id,
-    pay: pay
-  } do
+  test "one player alone plays the run from the greeter to the exit and is paid once", %{id: id} do
     zone = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     assert cold_cash(id) == 0
 
     play_run(zone, player)
 
-    # The run is won, and what it pays arrives with it: the Main Event's amount and the station
-    # amount for each of the stations it drew.
+    # The run is won, and what it pays arrives with it: the ColdCash of the medal it has.
+    {medal, pay} = Stations.medal_pay(zone)
+    assert pay > 0, "the run's #{medal} pays nothing"
+
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
-             flunk("the run paid #{cold_cash(id)} ColdCash, not #{pay}")
+             flunk("the run (#{medal}) paid #{cold_cash(id)} ColdCash, not #{pay}")
 
     # Leaving does not pay it again, and nothing is left running.
     leave(zone, player)
@@ -217,11 +215,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
   # The level rule (BezgelorWorld.LevelScaling): a level 10 is boosted to 50 in the mall, and the run
   # still pays its ColdCash (the run's pay, as for any player), once.
-  test "a boosted level 10 plays the run and is paid its ColdCash once", %{id: id, pay: pay} do
+  test "a boosted level 10 plays the run and is paid its ColdCash once", %{id: id} do
     zone = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 10])
     assert cold_cash(id) == 0
     play_run(zone, player)
+    {_medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
              flunk("the boosted run paid #{cold_cash(id)} ColdCash, not #{pay}")
@@ -232,14 +231,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
   end
 
   # The unboosted control: a real level 50 is not boosted and is paid the same ColdCash once.
-  test "a real level 50 (not boosted) plays the run and is paid the same ColdCash once", %{
-    id: id,
-    pay: pay
-  } do
+  test "a real level 50 (not boosted) plays the run and is paid the same ColdCash once", %{id: id} do
     zone = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 50])
     assert cold_cash(id) == 0
     play_run(zone, player)
+    {_medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
              flunk("the unboosted run paid #{cold_cash(id)} ColdCash, not #{pay}")
@@ -248,14 +245,12 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     assert cold_cash(id) == pay
   end
 
-  test "a second run in the same zone has its turrets, can be finished, and pays again", %{
-    id: id,
-    pay: pay
-  } do
+  test "a second run in the same zone has its turrets, can be finished, and pays again", %{id: id} do
     zone = zone()
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
 
     play_run(zone, player)
+    {_medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
              flunk("the first run paid #{cold_cash(id)}, not #{pay}")
@@ -267,16 +262,72 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     play_run(zone, player)
+    {_medal, second} = Stations.medal_pay(zone)
 
-    assert eventually(fn -> cold_cash(id) == 2 * pay end, 5_000) ||
-             flunk("the second run paid #{cold_cash(id) - pay} ColdCash, not #{pay}")
+    assert eventually(fn -> cold_cash(id) == pay + second end, 5_000) ||
+             flunk("the second run paid #{cold_cash(id) - pay} ColdCash, not #{second}")
 
     leave(zone, player)
-    assert cold_cash(id) == 2 * pay
+    assert cold_cash(id) == pay + second
     assert script_errors(zone) == []
   end
 
-  test "a group of three is paid the same each, once", %{id: id, pay: pay} do
+  # A real client reports the sub-zone it stands in (4671, below the mall's 4616); the players of the other tests
+  # don't. The client's tracker keeps a finished run's line, whose button shows the medal, until the event starts again
+  # (PublicEventTracker.lua, OnPublicEventStart), so the next run waits for an arrival.
+  test "a won run stays won for who is still inside; the next one starts when somebody arrives",
+       %{id: id} do
+    zone = {world, instance} = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    Instance.zone_entered(zone, player, 4_671)
+    play_run(zone, player)
+    assert {_medal, _pay} = Stations.medal_pay(zone)
+
+    refute eventually(fn -> running(zone) != nil end, 4_000),
+           "a new run began in #{world}/#{instance} with nobody arriving: #{inspect(running(zone))}"
+
+    {_id, friend} = another_player(zone, 1)
+    Instance.zone_entered(zone, friend, 4_671)
+
+    assert eventually(fn -> running(zone) != nil end, 5_000) ||
+             flunk("no run began for the player who arrived")
+
+    assert script_errors(zone) == []
+  end
+
+  # A Holo-Crypt wake is a world change into the same instance.
+  test "who comes back to the others after a won run starts no new one; alone in the mall they do",
+       %{id: id} do
+    zone = zone()
+    winner = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    {fallen_id, fallen} = another_player(zone, 1)
+    play_until_showroom(zone, winner, [fallen])
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, fallen, true)
+    play_main_event(zone, winner)
+
+    come_back = fn ->
+      enter(zone, connection(), id: fallen_id, position: wl(@entry), character: [level: 20])
+    end
+
+    woken = change_unit_id(fallen_id)
+    assert come_back.() == woken
+
+    refute eventually(fn -> running(zone) != nil end, 3_000),
+           "the one who came back started a new run: #{inspect(running(zone))}"
+
+    # The other leaves for good; the one who stayed loads the mall again and finds a run.
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, winner)
+    assert {:ok, _entity, _spell_state} = Instance.transfer_out(zone, woken, true)
+    assert change_unit_id(fallen_id) == fallen
+    assert come_back.() == fallen
+
+    assert eventually(fn -> running(zone) != nil end, 5_000) ||
+             flunk("no run began for the one player in the mall")
+
+    assert script_errors(zone) == []
+  end
+
+  test "a group of three is paid the same each, once", %{id: id} do
     zone = zone()
     a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     {id_b, b} = another_player(zone, 1)
@@ -284,6 +335,7 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
 
     # One of the three plays the run; the others stand in the mall, members of it.
     play_run(zone, a, [b, c])
+    {_medal, pay} = Stations.medal_pay(zone)
 
     for who <- [id, id_b, id_c] do
       assert eventually(fn -> cold_cash(who) == pay end, 5_000) ||
@@ -295,9 +347,32 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     assert script_errors(zone) == []
   end
 
-  test "a late arrival is paid for the Main Event only, and someone who left earlier is paid nothing",
-       %{id: id, pay: pay} do
-    main_only = Stations.main_event_pay(Stations.definition())
+  test "a run that wins every bonus of its stations is gold: 30 ColdCash", %{id: id} do
+    zone = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+
+    play_until_showroom(zone, player)
+
+    for {goal, goal_status} <- Stations.win_bonuses(zone) do
+      assert goal_status == :succeeded,
+             "bonus #{goal} is #{inspect(goal_status)}, not won: #{inspect(running(zone))}"
+    end
+
+    play_main_event(zone, player)
+
+    # The medal is what the zone reports for these points (not a tier this test picked), and gold pays 30.
+    assert {:gold, 30} = Stations.medal_pay(zone)
+
+    assert eventually(fn -> cold_cash(id) == 30 end, 5_000) ||
+             flunk("the gold run paid #{cold_cash(id)} ColdCash, not 30")
+
+    leave(zone, player)
+    assert cold_cash(id) == 30
+    assert script_errors(zone) == []
+  end
+
+  test "a late arrival is paid the run's medal too, and someone who left earlier is paid nothing",
+       %{id: id} do
     zone = zone()
     a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
     {id_leaver, leaver} = another_player(zone, 1)
@@ -309,12 +384,14 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     {id_late, late} = another_player(zone, 2)
 
     play_main_event(zone, a, [late])
+    {medal, pay} = Stations.medal_pay(zone)
 
     assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
-             flunk("the player who played it was paid #{cold_cash(id)}, not #{pay}")
+             flunk("the player who played it was paid #{cold_cash(id)}, not #{pay} (#{medal})")
 
-    assert eventually(fn -> cold_cash(id_late) == main_only end, 5_000) ||
-             flunk("the late arrival was paid #{cold_cash(id_late)}, not #{main_only}")
+    # The medal is the group's: the late arrival is paid the same amount, as `Run.payout/2` gives it.
+    assert eventually(fn -> cold_cash(id_late) == pay end, 5_000) ||
+             flunk("the late arrival was paid #{cold_cash(id_late)}, not #{pay} (#{medal})")
 
     assert cold_cash(id_leaver) == 0, "someone who left before the end was paid"
     assert script_errors(zone) == []

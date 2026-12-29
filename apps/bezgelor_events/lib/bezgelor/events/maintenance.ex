@@ -2,7 +2,8 @@ defmodule Bezgelor.Events.Maintenance do
   @moduledoc """
   Runs the stream's housekeeping at start and every `maintenance_ms` (1 h):
   partitions ahead (`Bezgelor.Events.Partitions`), then the retention jobs
-  (`Bezgelor.Events.Retention`). A failing job is logged and retried at the
+  (`Bezgelor.Events.Retention`). The website's expired sign-in codes
+  (`BezgelorDb.Oidc`) go at the same time. A failing job is logged and retried at the
   next run; it never stops the buffer.
 
   Off with `config :bezgelor_events, maintenance: false` (tests run the jobs
@@ -26,7 +27,8 @@ defmodule Bezgelor.Events.Maintenance do
       partitions: job(:partitions, fn -> Partitions.ensure_all(months_ahead()) end),
       debug_purged: job(:debug, fn -> Retention.purge_debug() end),
       ips_scrubbed: job(:ips, fn -> Retention.scrub_ips() end),
-      toggles_expired: job(:toggles, fn -> Retention.purge_debug_targets() end)
+      toggles_expired: job(:toggles, fn -> Retention.purge_debug_targets() end),
+      sign_in_codes_deleted: job(:sign_in_codes, fn -> BezgelorDb.Oidc.delete_expired_codes() end)
     }
   end
 

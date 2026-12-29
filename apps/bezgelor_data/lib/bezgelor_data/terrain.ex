@@ -9,7 +9,8 @@ defmodule BezgelorData.Terrain do
   The height between vertices is interpolated on the cell's two triangles, as
   NexusForever's MapFileCell.GetTerrainHeight does.
 
-  Only the terrain: not buildings, bridges, props or water. Checked against
+  Only the terrain: not buildings, bridges or props (`BezgelorData.Floors`), nor
+  water (`BezgelorData.Water`). Checked against
   the captured creature spawns of the Eastern map: 16,106 of 24,813 within
   0.5 m of the terrain (the rest fly, swim, stand on structures or are in caves;
   docs/research/2026-10-14-flyer-death-fall.md).

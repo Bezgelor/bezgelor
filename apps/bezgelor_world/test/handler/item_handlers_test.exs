@@ -180,7 +180,7 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
   test "vendor purchase, sell and buyback move credits", ctx do
     %{state: state, character: character} = ctx
     {:ok, _} = Inventory.modify_currency(character.id, :gold, 2000)
-    {:ok, _} = BezgelorWorld.Vendor.open(24491, 77)
+    {_shop, state} = BezgelorWorld.VendorStand.open(state, 24491)
 
     # Mazzu's item 1 (13179) costs 525 credits
     payload =
@@ -242,7 +242,7 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
     assert {:ok, _} = BezgelorWorld.Handler.VendorSellJunkHandler.handle(<<>>, state)
     assert Enum.all?(junk, &Inventory.get_item(character.id, &1.id))
 
-    {:ok, _} = BezgelorWorld.Vendor.open(24491, 77)
+    {_shop, state} = BezgelorWorld.VendorStand.open(state, 24491)
 
     assert [
              :server_combat_reward,
@@ -266,13 +266,13 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
   end
 
   test "Sell Junk ignores whatever bytes it carries without crashing", ctx do
-    {:ok, _} = BezgelorWorld.Vendor.open(24491, 77)
+    {_shop, state} = BezgelorWorld.VendorStand.open(ctx.state, 24491)
 
     for size <- [0, 1, 7, 64, 4096] do
       result =
         BezgelorWorld.Handler.VendorSellJunkHandler.handle(
           :crypto.strong_rand_bytes(size),
-          ctx.state
+          state
         )
 
       assert match?({:ok, _}, result) or match?({:reply_multi_world_encrypted, _, _}, result)
@@ -299,6 +299,99 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
     assert [:server_item_delete] = opcodes(ItemDeleteHandler.handle(payload, state))
     assert Inventory.get_item_at(character.id, :bag, 0, 5) == nil
     refute_receive {:sent, :server_entity_visual_update}
+  end
+
+  # GitHub #3000: an item of the slots a bag takes with it was overwritten by the bag and deleted.
+  describe "taking a bag off" do
+    # Bags of 4 slots: in the first bag slot (inventory slots 16 to 19) and the first bank bag slot
+    # (bank slots 32 to 35), with a chest and a stack in the slots that go.
+    @bag4 4753
+
+    defp insert_item(character, item_id, container, slot, quantity) do
+      Repo.insert!(
+        InventoryItem.changeset(%InventoryItem{}, %{
+          character_id: character.id,
+          item_id: item_id,
+          container_type: container,
+          bag_index: 0,
+          slot: slot,
+          quantity: quantity,
+          max_stack: 20
+        })
+      )
+    end
+
+    defp held(character),
+      do: Map.new(Inventory.get_items(character.id), &{&1.id, {&1.item_id, &1.quantity}})
+
+    # After a reload every item is there once, in a slot of its own that the container has.
+    defp assert_all_kept(character, before) do
+      assert held(character) == before
+      model = BezgelorWorld.Inventory.load(character.id)
+      items = Enum.flat_map(Map.values(model.bags), &Map.values(&1.items))
+      assert length(items) == map_size(before)
+
+      for {_location, bag} <- model.bags, {index, _item} <- bag.items do
+        assert index < bag.slots
+      end
+
+      model
+    end
+
+    for {how, slot} <- [
+          {"right-clicked to the first free slot", 1},
+          {"dragged to a free slot", 2},
+          {"dragged further back", 9},
+          {"dragged to a slot that goes with it", 17}
+        ] do
+      test "#{how}, every item is there once after a reload", %{character: character} = ctx do
+        bag = insert_item(character, @bag4, :equipped, 17, 1)
+        insert_item(character, @stackable, :bag, 18, 7)
+        insert_item(character, @other_chest, :bag, 19, 1)
+        before = held(character)
+
+        payload = PacketWriter.new() |> location(0, 17) |> location(1, unquote(slot)) |> bytes()
+        # One for the bag and one for each item of the slots that go.
+        packets = opcodes(ItemMoveHandler.handle(payload, ctx.state))
+        assert packets == List.duplicate(:server_item_move, 3)
+
+        model = assert_all_kept(character, before)
+        assert model.bags[1].slots == 16
+        assert %{location: 1} = BezgelorWorld.Inventory.get_item_by_guid(model, bag.id)
+      end
+    end
+
+    test "with no slot left for the bag it is refused, and nothing changes", ctx do
+      %{character: character} = ctx
+      insert_item(character, @bag4, :equipped, 17, 1)
+
+      for slot <- 0..15,
+          slot not in [0, 3],
+          do: insert_item(character, @other_chest, :bag, slot, 1)
+
+      before = held(character)
+
+      payload = PacketWriter.new() |> location(0, 17) |> location(1, 16) |> bytes()
+      assert [:server_item_error] = opcodes(ItemMoveHandler.handle(payload, ctx.state))
+      assert assert_all_kept(character, before).bags[1].slots == 20
+    end
+
+    test "a bank bag loses nothing either", %{character: character} do
+      bag = insert_item(character, @bag4, :equipped, 21, 1)
+      insert_item(character, @stackable, :bank, 33, 7)
+      insert_item(character, @other_chest, :bank, 34, 1)
+      before = held(character)
+
+      assert {:ok, model} =
+               character
+               |> model()
+               |> ItemMoveHandler.move(%{location: 0, bag_index: 21}, %{location: 2, bag_index: 0})
+
+      assert {:ok, _packets} = BezgelorWorld.Inventory.commit(model)
+      model = assert_all_kept(character, before)
+      assert model.bags[2].slots == 32
+      assert %{location: 2} = BezgelorWorld.Inventory.get_item_by_guid(model, bag.id)
+    end
   end
 
   describe "right-click with the bank open (ClientItemBankOperation 0x00B6)" do

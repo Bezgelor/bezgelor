@@ -214,6 +214,12 @@ defmodule BezgelorCore.MovementInterpolateTest do
     e -> {:raised, e.__struct__}
   end
 
+  defp length_of(path) do
+    {:ok, Movement.path_length(path)}
+  rescue
+    ArithmeticError -> :raised
+  end
+
   # The old outcome, with the 0.0 / 0.0 case given the path's first point. That case is a target
   # of 0.0 (length * progress rounds to 0) with the path's first segment of length 0.
   defp before(path, progress) do
@@ -249,6 +255,11 @@ defmodule BezgelorCore.MovementInterpolateTest do
               "progress #{inspect(progress)} on #{inspect(path, limit: :infinity)}: " <>
                 "#{inspect(actual)}, before #{inspect(expected)}"
             )
+          end
+
+          # The same with the path's length handed in, unless the path has none (the sum raises).
+          with {:ok, length} <- length_of(path) do
+            assert outcome(fn -> Movement.interpolate_path(path, progress, length) end) == actual
           end
 
           count + 1

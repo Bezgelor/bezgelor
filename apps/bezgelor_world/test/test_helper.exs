@@ -14,6 +14,7 @@ oracle_exclude = [:day_one, :audit, :sweep, :slow, :culling_divergence | oracle_
 Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.MemoryStore)
 Application.put_env(:bezgelor_world, :path_store, BezgelorWorld.Path.MemoryStore)
 Application.put_env(:bezgelor_world, :duel_store, BezgelorWorld.Duel.MemoryStore)
+Application.put_env(:bezgelor_world, :world_boss_store, BezgelorWorld.WorldBoss.MemoryStore)
 Application.put_env(:bezgelor_world, :progress_store, BezgelorWorld.Progress.MemoryStore)
 Application.put_env(:bezgelor_world, :ability_store, :memory)
 # The store's tests are written against the designed catalog (fixed ids, prices and kinds);

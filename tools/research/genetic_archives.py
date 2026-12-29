@@ -392,7 +392,7 @@ TRASH_KITS = {
     52987: [('Empowering Corruption', 56544), ('Vile Reproduction', 61201)],
     53010: [('Mitosis', 56543), ('Burrow', 56579)],
     53017: [('Mitosis', 56543), ('Burrow', 56579)],
-    53020: [('Symbiotic Shockwave', 56926), ('Symbiotic Reconstruction', 56619)],
+    53020: [('Symbiotic Shockwave', 56926)],  # 56619 Symbiotic Reconstruction revives a dead one: not modelled
     54766: [('Spastic Sinew', 61207), ('Expel', 62929)],
     54771: [('Bile Expulsion', 61210), ('Putrefy', 61226)],
     54792: [('Stomp', 61255), ('Demolish', 61403)],
@@ -400,10 +400,10 @@ TRASH_KITS = {
     54957: [('Genetic Enhancement', 61327), ('Abominable Crash', 61381)],
     55022: [('Castigate', 61404)],
     55036: [('Death Spike', 61415), ('Strain Synergy', 61417)],
-    55040: [('Raging Rush', 61467), ('Repulsive Recharge', 61471)],
+    55040: [('Raging Rush', 61467)],
     55041: [('Raging Rush', 61467), ('Repulsive Recharge', 61471)],
     55042: [('Raging Rush', 61467), ('Repulsive Recharge', 61471)],
-    55043: [('Raging Rush', 61467), ('Repulsive Recharge', 61471)],
+    55043: [('Raging Rush', 61467)],
     55050: [('Stomp', 61255), ('Demolish', 61403)],
     55052: [('Entangle', 61474), ('Ambush', 61477)],
     55053: [('Corruption Globule', 61458)],
@@ -420,9 +420,18 @@ ROOM_UNITS = {56125: 'Corrupted Beast', 56185: 'Ultimate Symbiote', 56169: 'Nani
               56170: 'Nanite Distribution Construct', 56225: 'Techno-Phage Nanite Cloud', 56095: 'Archive Defense System'}
 
 
+PASTEBIN = 'https://pastebin.com/PAJ1h2sZ'  # the archived trash guide with a list of abilities per creature
+
+
 def trash_script(cid, name):
     abilities = []
     for i, (an, spell) in enumerate(TRASH_KITS.get(cid, [])):
+        if spell == 61471:  # the client names it for the whole pack; the guide says which creatures cast it
+            abilities.append(ab(an, spell, 4000 + 3000 * i, 12000 + 5000 * i, 'random_player',
+                                'derived (spell, cast, telegraph) / reference (the guide lists it for this creature: ' + PASTEBIN + '; interrupt it: '
+                                + WSS + '/trashs_1.md) / ' + CADENCE,
+                                'Spell4 61471, its description names the pack (#6), not the creature', jitter=1500))
+            continue
         abilities.append(ab(an, spell, 4000 + 3000 * i, 12000 + 5000 * i, 'target' if i == 0 else 'random_player',
                             'derived (spell, cast, telegraph) / reference (the pack\'s kit: ' + WSS + '/trashs_1.md) / ' + CADENCE,
                             'Spell4 %d, its description names %s ("[GA] Trash - ...")' % (spell, name), jitter=1500))
