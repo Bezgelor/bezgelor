@@ -1620,11 +1620,17 @@ Within each area the most gameplay-relevant entries come first.
   with its own ticks of the size of one. A new cast replaced the old one before, so the damage stayed that of one.
   Basis: WildStar Logs. Two storms, or two Miasmas, on one foe give two series of ticks, each a second apart, and the
   median tick is as large beside another series as alone (Miasma 1.74 and 1.74 of Assault Power, 32 and 24 ticks). For
-  Mortar Strike and Brawler the tooltips say that they stack (texts 489189 and Spell4 82725's); the logs hold no two at once.
+  Mortar Strike and Brawler the tooltips say that they stack (texts 489189 and Spell4 82725's). The logs do not settle
+  Mortar Strike: in 25 landings with 49 ticks each landing is 6.9 s or more after the one before on the same foe; a second
+  reading found one possible case of two at once.
   When the row has a durationTime of its own (Devastator Probes, Spores, Mortar Strike, Brawler) a new cast also gives
   the caster's earlier ones its end, and each keeps the moments of its ticks: in the logs a first stack of Devastator
   Probes ticked 14 times over 26 s. The client is told with ServerSpellUpdateEffectDuration. A field's aura (Telekinetic Storm 7 s,
   Miasma 3 s) ends with its own field. At the cap the oldest goes.
+  The Spores' cap of 3 is each caster's own, although the group is of type 1: in 5,818 windows of 2 s that begin with a tick,
+  2,190 hold more than 3 ticks on the target, up to about 6 with two casters and mostly 9 to 11 with four, while one caster's
+  own go above 3 in 62 of 9,859 (a tick at the edge). Open: Devastator Probes and Unsteady Miasma (type 1 too)
+  share their cap of 2 between casters here, and the logs have no foe with two casters of either.
   A stack that comes with a player through a change of world or a logout (`Spell.CarriedBuffs`) keeps the end it had and
   gives the others none.
   Ours: only these groups. 72358 (Static Paroxysm, cap 100), which also has a modifier that counts its stacks, keeps one
@@ -1632,7 +1638,7 @@ Within each area the most gameplay-relevant entries come first.
   Miasma's Weaken counts once for two fields of one Engineer, because no source says that it doubles.
   Not done: the logs show Devastator Probes' first tick as the probes land, ours comes one tick later (as many ticks).
   Where: `spell/auras.ex` `@separate_tick_groups`, `extend_earlier/4`, `personal_mods/1`. Status: retail logs (1445, 2088,
-  2430, 697), client text (1775, 2180), designed (the choice of groups, the Weaken), not checked in a client.
+  2430, 697 and its cap for each caster), client text (1775, 2180), open (the shared cap of 2088 and 2430), designed (the choice of groups, the Weaken), not checked in a client.
 - **Invigorate's tick gives its Suit Power for each stack** (2026-12-25, GitHub #2911). Tier 8 Whiplash
   (59941) casts 70831 on its Stalker, whose periodic VitalModifier row 181092 gives 1 Suit Power every
   second for 5 s. Text 574709 says "per stack" and stack group 1537 has a cap of 2, so a tick gives 1 with

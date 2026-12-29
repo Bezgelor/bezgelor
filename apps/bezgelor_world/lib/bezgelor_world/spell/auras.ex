@@ -69,7 +69,9 @@ defmodule BezgelorWorld.Spell.Auras do
   # Type-1 groups that retail keeps per caster. Fatal Wounds (Stalker AMP 798, proxy 40935, group 707):
   # in a WildStar Logs raid report with four Stalkers, their copies tick on the boss in the same second.
   # Tier 8 Fissure (group 1363, its proxy 60111 alone): like Bolster's, its type-60 condition counts this caster's stacks.
-  @per_caster_groups [@bolster_stack_group, 707, 1_363]
+  # The Spores of Stormtalon's Lair (group 697, cap 3, 40509 alone): in the logs each caster's own stay at 3 and a target
+  # with four casters takes 9 to 11 ticks in 2 s.
+  @per_caster_groups [@bolster_stack_group, 697, 707, 1_363]
   # A spell kept per caster in a type-1 group whose other spells are not. Annihilation's Tier 8 mark 77045 (group
   # 1267, cap 1, with the wave spells' counter 60067): its condition, prerequisite 40089, asks for the Medic's own
   # mark, so two Medics' overlapping fields must not take each other's off with every pulse.

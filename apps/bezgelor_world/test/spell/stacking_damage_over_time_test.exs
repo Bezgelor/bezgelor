@@ -88,6 +88,24 @@ defmodule BezgelorWorld.Spell.StackingDamageOverTimeTest do
     assert Enum.find(Map.values(auras), &(&1.cast_id == 1)).expires_at == 14_000
   end
 
+  test "each caster of Spores has three of its own on a target" do
+    casts = for n <- 1..4, caster <- [@me, @other], do: {caster, n * 10 + rem(caster, 16)}
+
+    auras =
+      casts
+      |> Enum.with_index()
+      |> Enum.reduce(%{}, fn {{caster, cast}, i}, auras ->
+        {auras, _} = Auras.add(auras, %{dot(@spores, cast) | caster_guid: caster}, i * 100)
+        auras
+      end)
+
+    # The fourth cast of each took the place of that caster's own first.
+    for {caster, last} <- [{@me, 1}, {@other, 2}] do
+      mine = for {_, a} <- auras, a.caster_guid == caster, do: a.cast_id
+      assert Enum.sort(mine) == for(n <- 2..4, do: n * 10 + last)
+    end
+  end
+
   test "Static Paroxysm keeps one series of ticks and counts its stacks" do
     {auras, _} = Auras.add(%{}, dot(@paroxysm, 1), 0)
     {auras, _} = Auras.add(auras, dot(@paroxysm, 2), 300)
