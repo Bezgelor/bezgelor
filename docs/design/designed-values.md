@@ -22099,8 +22099,11 @@ schematics (their cost in credits is not charged).
 
 - **A drop's default rune slots are drawn at random, once, from the item's
   database id** (never Fusion); fixed-socket items (ItemRuneInstance) keep
-  theirs. The client's ItemRuneSlotRandomization table is empty. Where:
-  `BezgelorData.Runes.default_slots/2`. Status: designed.
+  theirs. The client's ItemRuneSlotRandomization table is empty. An item that
+  goes by mail, through the guild bank or through the auction house gets
+  another row, so it takes the slots it has along. Where:
+  `BezgelorData.Runes.default_slots/2`, `Runecrafting.kept_runes/3`. Status:
+  designed.
 - **Only gear of Good quality and better (armour, weapons) carries rune
   slots** (the table gives 0 maxRunes below). Where: `Runes.gear?/1`. Status:
   derived.
@@ -22590,8 +22593,8 @@ that are the account's reward properties (RewardPropertyPremiumModifier).
   (`MinBid`), buyout (no buyout last), time left, or an item property (the
   item's base properties from `ItemProperties`).** Property and equippable-by
   filters run on up to 2,000 candidates; a rune-slot filter matches nothing
-  (our items have no rune slots). The total is uncapped. Where:
-  `Rules.search_opts/1`, `Db.search_auctions/1`. Status: designed.
+  (counting the slots of a listed item is not built). The total is uncapped.
+  Where: `Rules.search_opts/1`, `Db.search_auctions/1`. Status: designed.
 - **`ExpirationTime` of an auction is the seconds left; of a commodity order a
   FILETIME.** The client compares an auction's with GameFormula 1056
   (300 / 1800 / 7200 / 43200 s) for the "Expiring / Short / Long" labels.

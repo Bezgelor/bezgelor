@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Marketplace do
   alias BezgelorWorld.EconomyEvents
   alias BezgelorWorld.Inventory, as: Bags
   alias BezgelorWorld.Marketplace.{Notifier, PriceMemory, Rules, Wire}
+  alias BezgelorWorld.Runecrafting
   alias BezgelorWorld.SupplySatchel
 
   require Logger
@@ -431,7 +432,10 @@ defmodule BezgelorWorld.Marketplace do
       charges: Map.get(stored, :charges),
       random_seed: Map.get(stored, :random_seed),
       enchant_id: Map.get(stored, :enchant_id),
-      gem_ids: Map.get(stored, :gem_ids) || []
+      gem_ids: Map.get(stored, :gem_ids) || [],
+      circuit: Map.get(stored, :circuit),
+      runes: Runecrafting.kept_runes(item.id, item.item_id, Map.get(stored, :runes)),
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0
     }
     |> Map.merge(Rules.search_fields(item.item_id))
   end
