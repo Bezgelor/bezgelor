@@ -8876,6 +8876,7 @@
   "60326": {"guesses":[{"what":"drops"}]},
   "61370": {"guesses":[{"what":"drops"}]},
   "61371": {"guesses":[{"what":"drops"}]},
+  "61375": {"quest_spawn":true,"guesses":[],"placed":[1,1],"name":{"text_id":576851}},
   "61381": {"guesses":[{"what":"drops"}]},
   "61395": {"guesses":[{"what":"drops"}]},
   "61396": {"guesses":[{"what":"drops"}]},

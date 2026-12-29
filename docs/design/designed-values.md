@@ -14721,8 +14721,43 @@ messages; everything below is ours.
   `0x14056b690`); the open clues are sent again on each zone entry.
   ActivateCreature clues (type 1) solved by activating a unit of the clue,
   CreatureDrop (type 0) by killing one, on the first use or kill (no drop chance),
-  Dig (type 2) by searching within max(activeRadius, 20) of its minimap place.
-  Status: the types and the flag reference (client), the rest designed.
+  Dig (type 2) by searching in the circle of its minimap place: **accepted wherever the client offers the button**
+  (designed: the client shows the button there, retail's circle isn't known). Basis: the button shows while
+  GetExplorerClueRatio is above 0, which is 1 - distance / radius with the WorldLocation2's own radius and the distance
+  in three dimensions (WildStar64.exe `0x140571c60`; PathExplorerMissions.lua). The server takes the larger of that radius and the clue's activeRadius (clue 67 only) plus
+  the 10 units every Explorer place has, since a running player's last known place lags. The circles have a radius of 4
+  to 250 units, most of them 50 to 120; before, 20 units round the centre counted. Clues 49, 50, 55 and 56 have circles
+  of 4 to 12 units, where 14 to 22 count now. One dig solves one clue, and only in a started hunt. The client's dig is
+  a cast of its own (Spell4 27712 to 27714 by radius band, GameFormula 1012), so one that finds nothing is refused with
+  ServerSpellCastResult 174 (InvalidPosition, "Invalid position"). That result is our choice: the client has no line made
+  for a dig, and retail's answer isn't known.
+  Status: the types, the flag and the circle reference (client), the rest designed.
+- **Scavenger hunt clues whose row names no unit** (2026-12-23). Eight ActivateCreature clues have creature 0 and target
+  group 0; the server gives each the unit made for it that stands at its place (`Path.Explorer.clue_units/0`): 31 (787)
+  Buzzbing Honey 21180, 38 (796) Security Crate 21253, 46 (815) Secured Crate 21530, 51 (831) Excavator's Lockbox 21930,
+  68 (880) Dominion Lockbox 23136, 214 (1483) Bingberry Sapling 28194, 295 (2082) Chompacabra Mound 58706, 342 (2311)
+  Ancient War Drum 39637. Basis: the unit's name or its description in the client ("m880 - Explorer Scavenger Hunt"), its
+  place in the clue's circle and the clue's text. 21180, 21253, 23136, 28194 and 58706 have the AnimState prerequisite
+  14638 (type 171, a unit of a clue the server has sent), so the client lets nobody use them before that. The units
+  without an activate spell can be used as well: for an Explorer the client offers every unit of an open clue
+  (WildStar64.exe `0x140571850`, interaction 0x23, which its test of uiFlags 0x80 lets through) and sends the plain
+  ClientActivateUnit (`0x14039d4a0`). Status: derived; the click has not been seen in a client.
+  For 796 and 880 the unit is **reference**: Jabbithole's page of the Security Crate and of the Dominion Lockbox names the
+  hunt as what the unit is for (https://web.archive.org/web/20170916185110/http://www.jabbithole.com/npcs/security-crate-2,
+  https://web.archive.org/web/20170916184643/http://www.jabbithole.com/npcs/dominion-lockbox-2).
+- **The Slush Crates of "Hunt for Gallow's Lost Relic" (713)** (2026-12-23). Its clue 15 names no unit and no capture has
+  one. Jabbithole's page of the Slush Crate names this hunt and shows 13 places in Algoroc
+  (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17). Six are the captured crates
+  of the same name (37507, "Crowe Crate - Raw Scan"), each within 1 m. Six of the other seven lie inside the clue's circle
+  (WorldLocation2 16225, 116 m): Slush Crate 22310 stands there, one spawn per place, back after 60 s
+  (`SIGHTED_UNITS` in `tools/designed_spawns/generate.py`). Status: **reference** for x and z (whole metres) and for the
+  name; **derived** that these are 22310 (its description names mission 713, the page goes by the name) and the heights
+  (the nearest captured unit's, 2 to 7 m away, or the client's ground: the page has none); the 60 s are ours. One crate
+  stands 2.2 m from its place, which is inside a rock of the map.
+- **The Chua Stink Bomb of "Delaying DRED Disaster!"** (2026-12-28, GitHub #3873). The unit of the third clue (61375, path
+  mission 3209, Illium) is in no capture and on no archived page. It stands on the free ground nearest to the middle of the
+  clue's circle (WorldLocation2 42371; `CLUE_UNITS` in `tools/designed_spawns/generate.py`), the client's own search area.
+  Where in it the bomb stood is a **guess**.
 - **Quest steps done by a scan** (#1205, report 1394): the scanbot also scans
   the units of an open quest step whose scan info
   (PathScientistCreatureInfo.prerequisiteIdRawScan) asks for the unit's clear
