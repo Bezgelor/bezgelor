@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Zone.SpeedPads
 
   @pad %{
@@ -199,6 +200,24 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
       assert SpeedPads.cooldown(88_618) == 5_000
       # The holoring proxy has no effects of its own: the 1 s floor applies.
       assert SpeedPads.cooldown(85_483) == 1_000
+    end
+
+    test "Skyblazing refreshes jump and gravity on a second marker" do
+      {:ok, spell} = BezgelorData.get_spell(47_899)
+
+      for active <- [[], [spell.id]] do
+        player = %{guid: 1, auras: active, position: p(0, 0, 0), rotation: p(0, 0, 0)}
+        targets = [%{flags: 1, unit: player, effects: []}]
+
+        properties =
+          for row <- Store.get_spell4_effects(spell.id),
+              row.effectType == 11,
+              {_, actions, _} = Caster.run_effect(row, spell, player, {targets, [], []}),
+              {:apply_aura, 1, %{duration: 10_000, modifier: mod}} <- actions,
+              do: mod.property
+
+        assert Enum.sort(properties) == [100, 129, 130, 191]
+      end
     end
 
     test "the touch pickups: the Speed Boost critter and the Explorer trail markers" do

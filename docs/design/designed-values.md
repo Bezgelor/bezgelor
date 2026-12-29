@@ -28008,6 +28008,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   nothing (the boost's MountSpeedMultiplier would not move it anyway). Where: `SpeedPads.moved/5`. Status:
   designed.
 
+- **Skyblazing refresh** (derived, 2026-12-29). A self modifier requiring the absence of an effect
+  of its own spell (type 102, NotEqual) checks without the old spell when the cast removes that spell
+  from itself. Only Skyblazing 47899 matches: 112634 and 112637 check 29931, then 221468 removes the
+  previous copy. The jump and gravity multipliers refresh for 10 s at their original strength, consistent
+  with the spell description “x1 Non-Scaling Jump Buff”. Cloudblazing has no such check.
+
 - **The Explorer trail markers buff an Explorer who runs through them (2026-12-02).** 47945 Trailblazing (1,161
   spawns), 49872 Skyblazing (250), 60274 Cloudblazing (27) and the Grimvault special node 54101 have no activate
   spell; each casts the Spell4 of its own internal name (47945 -> 46279, MoveSpeedMultiplier and

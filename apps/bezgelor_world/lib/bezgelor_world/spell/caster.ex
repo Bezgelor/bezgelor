@@ -7253,7 +7253,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
       AuraEffects.handles?(effect) and type != @effect_modify_spell_cooldown and
           (AuraEffects.proc_caster_apply_at_event?(effect) or
-             Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit)) ->
+             aura_caster_apply?(effect, caster_unit)) ->
         effect_id = next_effect_id(world)
         root_ms = root_after_pull(effect, spell4)
         row = if root_ms, do: effect, else: late_cc(effect, spell4)
@@ -8193,6 +8193,39 @@ defmodule BezgelorWorld.Spell.Caster do
       acc
     end
   end
+
+  # A self modifier can require the absence of a row of the very buff this cast replaces.
+  # Skyblazing checks its jump row for both jump and gravity. The earlier copy is still in
+  # the snapshot, but the cast removes it and keeps only its own new rows (AuraEffects.keep_own).
+  defp aura_caster_apply?(effect, caster) do
+    id = caster_prerequisite(effect)
+    Prerequisite.met?(id, caster) or replacing_modifier?(effect, id, caster)
+  end
+
+  defp replacing_modifier?(
+         %{effectType: @effect_unit_property_modifier, targetFlags: 1, spellId: spell},
+         id,
+         %{auras: active} = caster
+       ) do
+    with {:ok, %{prerequisiteTypeId0: 102, prerequisiteComparisonId0: 2, objectId0: row}} <-
+           Store.get_prerequisite(id),
+         {:ok, %{spellId: ^spell}} <- Store.get(:spell4_effects, row),
+         true <- Enum.any?(Store.get_spell4_effects(spell), &removes_self?(&1, spell)) do
+      Prerequisite.met?(id, %{caster | auras: Enum.reject(active, &(&1 == spell))})
+    else
+      _ -> false
+    end
+  end
+
+  defp replacing_modifier?(_, _, _), do: false
+
+  defp removes_self?(
+         %{effectType: @effect_spell_force_remove, targetFlags: 1, dataBits00: 2, dataBits01: spell},
+         spell
+       ),
+       do: true
+
+  defp removes_self?(_, _), do: false
 
   # A damage, vital, transference or proxy row's prerequisite on its caster (prerequisiteIdCasterApply).
   # A condition on another unit (type 60, the stacks that unit put on the caster) reads the caster itself, as
