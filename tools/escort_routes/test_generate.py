@@ -149,8 +149,13 @@ class RealData(unittest.TestCase):
 
     def test_speeds_from_the_model(self):
         self.assertEqual(self.records[7305]['speed'], 4.0)    # the Exile Tank's walkLand
-        self.assertEqual(self.records[6604]['speed'], 9.0)    # the Pack Kurg: walkLand 5 x MoveSpeedMultiplier 1.8
+        self.assertEqual(self.records[7169]['speed'], 4.2)    # Sera Melfield: walkLand 3 x MoveSpeedMultiplier 1.4
+        self.assertEqual(self.records[6604]['speed'], 5.0)    # the Pack Kurg: measured on a recording
         self.assertEqual(self.records[12598]['speed'], gen.WALK)
+
+    def test_the_pack_kurg_starts_by_its_use_and_has_a_scene(self):
+        self.assertEqual([oid for oid, r in self.records.items() if r.get('starts_on_use')], [6604])
+        self.assertEqual([a['node'] for a in self.records[6604]['scene']['ambushes']], [7, 10, 15])
 
     @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
     def test_myyns_designed_line_runs_out_of_the_cave(self):

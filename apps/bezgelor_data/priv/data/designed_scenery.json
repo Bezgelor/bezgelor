@@ -319,6 +319,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 56492,
+   "entity_type": 0,
+   "position": [
+    5118.834,
+    -904.511,
+    -2268.43
+   ],
+   "rotation": [
+    0.3788,
+    0.0,
+    0.0
+   ],
+   "area_id": 1101,
+   "display_info": 27002,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 4749,
+   "role": "scenery",
+   "basis": "The Pack Kurg of 'Deliver the Supplies' (4749, Galeras; GitHub #3967) once it has arrived at Tempest Refuge. No capture has it. Creature2 56492 ('Q4749 - Flavor Vispreq - Pack Kurg'), whose visibility prerequisite 6528 is the quest achieved or completed. It stands where the client's Spline2 4323 of the escort ends, turned as its last stretch runs; in a recording of the live quest (https://www.youtube.com/watch?v=YF28O2IInvY&t=4949) the kurg stands there.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 57177,
    "entity_type": 0,
    "position": [
