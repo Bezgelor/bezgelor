@@ -7879,27 +7879,42 @@ first; everything after them is ours and gives way to any recording of the event
     recordings of Tower Defender and Making It Snow show. Checked in the client:
     the bar shows the four threats on C-F1 to C-F4 beside the normal action bar. Where:
     `Spell.AuraEffects` (ActionBarSet). Status: derived (the recording, the stock UI).
+  - The cage (2026-12-28, GitHub #3966; a second recording, [Ghost Ravenstorm, Galeras](https://www.youtube.com/watch?v=YF28O2IInvY&t=1220),
+    agrees with the first). Before the talk the airman is in the shut cage (20984 in 20985, captured) and nobody is
+    outside. The client opens the cage and has the two guards (20400) aim by prerequisite 6896 (objective 0 done, the
+    quest neither achieved nor completed), and 20984's visibility gate 13335 is its opposite. The airman of the
+    interrogation, 17621, stands in the opening cage (sent 0.2 s after the talk: the client fades him in, and he is
+    seen after 0.6 to 0.9 s, as recorded), walks out at 2.1 s to the marker of the step
+    (WorldLocation2 12972), 9.8 m in 2.3 s (4.2 m/s, measured at 10 frames a second), and goes back in 0.2 s before
+    Radu's last line. The last step shuts the cage, and 20984 is in it again. Each player has their own 17621, spawned by
+    the script, because the conditions are each player's own (derived: neither recording shows two players on the
+    quest). He cannot be hurt and starts no fight (designed). The "Prisoner Tether" (20384) stands nowhere: neither recording nor any
+    capture has it.
   - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
-    him for 6 s (their number and ring are designed: the recording shows several); 3 s after the cast he answers
+    him, the first 0.35 s after the cast and the others half a second apart, each for 5 s, drifting away from him at
+    about 0.5 m/s (read off the recordings; the points about him, 1.5 m from him, are designed). For the first 5 s
+    a glow is about his head: VisualEffect 10754, which lasts 5 s and which no spell of the client's names (our
+    reading, compared in the client). 3 s after the cast he answers
     (158161, 158162, 158176, 158177) and 7 s after it Radu judges (158186; for the buzzbing 158185, which does "Use
     Radu's illusions", 6583). With his answer he laughs at the three (Emotes 29) and cries at the buzzbing (31), as
     animations without a chat line (ServerEmote's silent bit). Both play once and end with him standing, as recorded;
-    the cry is the recording's animation pose for pose, compared in the client. The buzzbing takes the bar away at
-    once. Using the airman does nothing (retail: only the threats).
+    the cry is the recording's animation pose for pose, compared in the client. Every threat takes the bar away at
+    once, and after a wrong one it is back 7.5 s after the cast. Using the airman does nothing (retail: only the
+    threats).
   - The capture (the zone ability 26751) uses the caught buzzbing (6606), takes it from the player's view and puts the
     Captive Honeysting Buzzbing 18400 in its place, on the leash beam 26753, following the player as a vanity pet does
     (every 0.5 s, to 3 m once 5 m away).
   - Within 8 m of the airman (designed: in the recording the step counted 6 to 8 m in front of him) the return
     (7525) is done; he confesses 3 s later (158431, crying again), Radu answers at 8 s (158432; the captive goes) and
     12 s (177403), and "Listen to Radu" (7551) is done at 14.5 s, not by its marker.
-  A player who comes back into the zone holding the return gets a captive at their side again; holding the last step
-  with its lines not under way (after a restart), hears them again. Lines go as NPC Say chat (the recording's chat
+  A player who comes back into the zone between the talk and the last step finds the airman at the place of the
+  interrogation, 0.9 s after they enter (designed: the client has been sent the creatures around it by then); holding the return, they get a captive at their side again; holding the last step
+  with its lines not under way, hears them again. Lines go as NPC Say chat (the recording's chat
   shows them as [NPC Say]). Checked in the game client by an automated run against the recording: the lines, the
   bar, the phantoms, the laugh and the cry, the captive on its leash and the times (7.0 s from the buzzbing to the
-  step, 14.5 s from the return to the last one, on a server without load). Not reproduced: the cyan glow on the
-  airman during a threat (no spell or creature in the data names it). Where: `Scripts.ShowAndTell`,
+  step, 14.5 s from the return to the last one, on a server without load). Where: `Scripts.ShowAndTell`,
   `Script.Registry`, `Quest.ObjectiveRules`. Status: reference (the order, the lines, the times); designed (the ranges,
-  the phantoms' number and ring, the captive's following, the return of a player who comes back).
+  the phantoms' places, the captive's following, the return of a player who comes back).
 - **The demonstrations of Training the XAS** (2026-12-14, GitHub #966): "Demonstrate proper weapon skills to the XAS
   Researchers" (Training the XAS 4621, QuestObjective 6342, ActivateEntity, data 0, count 5, TargetGroup 1624 = XAS
   Researcher 16950, 16951, no activate spell, gossip or prompt). The client holds the step's tools: Spell4 26544 "Q4621 -
