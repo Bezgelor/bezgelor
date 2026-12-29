@@ -17641,6 +17641,16 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   world connection closed this way logs its player out as any disconnect does. Where:
   `ConnectionLimits` (`idle_timeout_ms`), `GAME_IDLE_TIMEOUT_SECONDS`, `STS_IDLE_TIMEOUT_SECONDS`;
   `Connection` and `Sts.Connection` `:idle_check`. Status: designed.
+- **A player in the world who does nothing for 30 minutes is logged out, and is told 5 minutes before.** Basis: the
+  client has a text for it (ServerForceKick reason 7, text 680846: "You lost connection with the server due to
+  inactivity.") and the patch notes of 2 June 2014 name "AFK detection"; retail's times and its warning are not
+  known, so both are ours, and the warning is a line in the System channel. Every message counts as input except those
+  the client sends by itself, read from two recordings of a character standing still for 30 minutes: pings, the
+  keep-alive of the character screens, four of its statistics, and the two messages that mark the player as away after
+  about 5 minutes. Being pulled or falling may count and then only delays the logout. Waiting in a dungeon or PvP
+  queue counts as input for as long as it lasts; so do loading and the character screens. Where:
+  `BezgelorProtocol.Inactivity`, `ConnectionLimits` (`inactivity_warning_ms`, `inactivity_logout_ms`),
+  `GAME_INACTIVITY_WARNING_SECONDS`, `GAME_INACTIVITY_LOGOUT_SECONDS`, `Matching.Manager.waiting?/1`. Status: designed.
 - **A send to a realm or world client waits at most 30 s for room in the socket; then the socket
   closes and the connection ends.** A send only waits when the client has stopped reading and the
   socket buffers of both ends are full. While it waits the connection process handles no
