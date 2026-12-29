@@ -40,7 +40,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "apps", "bezgelor_world", "priv", "release_notes.json")
-REPO = "jrimmer/bezgelor"
+REPO = "Bezgelor/bezgelor"
 OWNER = "jrimmer"
 PLAYER_LABEL = "player-report"
 
