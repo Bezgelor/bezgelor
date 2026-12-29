@@ -373,7 +373,15 @@ defmodule BezgelorWorld.Quest.Abilities do
           quest_advances: quest_advances,
           unnamed: unnamed,
           hidden: hidden,
-          spell_advanced: spell_advanced(quest_advances, item_spells)
+          spell_advanced: spell_advanced(quest_advances, item_spells),
+          advanced:
+            for(
+              {_spell, by_quest} <- quest_advances,
+              {quest_id, indexes} <- by_quest,
+              i <- indexes,
+              into: MapSet.new(),
+              do: {quest_id, i}
+            )
         }
 
         :persistent_term.put({__MODULE__, :index}, index)
@@ -428,6 +436,10 @@ defmodule BezgelorWorld.Quest.Abilities do
     do:
       MapSet.member?(index().spell_advanced, objective_id) or
         Map.has_key?(@designed_casts, objective_id)
+
+  @doc "Does some spell's QuestAdvanceObjective effect (0x2A) name step `index` (from 0) of quest `quest_id`?"
+  @spec advances?(non_neg_integer(), non_neg_integer()) :: boolean()
+  def advances?(quest_id, index), do: MapSet.member?(index().advanced, {quest_id, index})
 
   @doc "The objective a designed quest ability's cast does (`@designed_casts`), or nil."
   @spec designed_cast_objective(non_neg_integer()) :: non_neg_integer() | nil

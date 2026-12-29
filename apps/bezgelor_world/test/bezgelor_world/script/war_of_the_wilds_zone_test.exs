@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
   import Bitwise
 
   alias BezgelorData.Instances
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Script.WarOfTheWildsZoneTest.Driver
   alias BezgelorWorld.Scripts.WarOfTheWilds, as: Adventure
   alias BezgelorWorld.Scripts.WarOfTheWilds.{Boss, Champion, Event, Spells}
@@ -551,13 +551,14 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
 
   describe "the level and the Chieftain" do
     test "the army's level changes the Chieftain's damage by the client's steps and is told to the HUD" do
+      held = HeldHazards.place(1393, "normal")
       {zone, _player} = adventure_zone()
       begin_war(zone)
       chief = map_state(zone).st.chieftain
-      assert_action(zone, {:set_damage_scale, ^chief, 0.08})
+      assert_action(zone, {:set_damage_scale, ^chief, ^held})
       signal(zone, "level_5")
       step_until(zone, fn -> map_state(zone).level == 5 end, "level 5")
-      assert eventually(fn -> Enum.any?(actions(zone), fn {_, a} -> match?({:set_damage_scale, ^chief, scale} when abs(scale - 0.052) < 0.0001, a) end) end, 3_000)
+      assert eventually(fn -> Enum.any?(actions(zone), fn {_, a} -> match?({:set_damage_scale, ^chief, scale} when abs(scale - 0.65 * held) < 0.0001, a) end) end, 3_000)
       signal(zone, "level_10")
       step_until(zone, fn -> map_state(zone).level == 10 and map_state(zone).reported[:progress] == [100] end, "level 10")
     end

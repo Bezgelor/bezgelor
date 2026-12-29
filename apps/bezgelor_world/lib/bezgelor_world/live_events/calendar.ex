@@ -9,8 +9,8 @@ defmodule BezgelorWorld.LiveEvents.Calendar do
   count), `yearly` (the days are then `MM-DD` and may run over the new year; else `YYYY-MM-DD`)
   and `utc_offset_hours`, the offset whose midnight bounds the days (0 unless given). The offset is fixed,
   not a time zone: Winterfest's -8 is Pacific Standard Time, which holds from November to March, so
-  daylight saving does not touch the shipped rule; a rule that crosses a change of clocks would be an
-  hour out on one side.
+  daylight saving does not touch that rule; a rule that crosses a change of clocks would be an
+  hour out on one side. Shade's Eve crosses it in some years, so a second rule names its last day at -8.
 
   One process checks as it starts and then every minute, and passes what should be on to
   `LiveEvents.schedule/1`. Events the configuration names (`LIVE_EVENTS`) and GM overrides stay in

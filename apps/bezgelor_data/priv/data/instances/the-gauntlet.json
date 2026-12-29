@@ -1643,7 +1643,7 @@
    "basis": "Creature2 48554 Shock King; archived page shock-king-134",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/shock-king-134 (health 82094, 42 Superior, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20211018/http://www.jabbithole.com/npcs/shock-king-134-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20211018). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/shock-king-134 (health 82094, 42 Superior, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20211018/http://www.jabbithole.com/npcs/shock-king-134-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20211018). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1730,7 +1730,7 @@
      "tuning": {
       "normal": {
        "health": 82094,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 117596
@@ -1753,7 +1753,7 @@
    "basis": "Creature2 48557 Slice; archived page slice-134",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/slice-134 (health 65807-94265, 50 Challenger, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20220123/http://www.jabbithole.com/npcs/slice-134-veteran (health 94265, 50 Challenger, last seen in Drop 5, snapshot 20220123). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/slice-134 (health 65807-94265, 50 Challenger, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20220123/http://www.jabbithole.com/npcs/slice-134-veteran (health 94265, 50 Challenger, last seen in Drop 5, snapshot 20220123). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1780,7 +1780,7 @@
         "linger_ms": 12300,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 51329 \"Storm of Vengeance\" ([TELEGRAPH](ct) Humanoid 2H Sword (Boss) (Air - DPS) - Storm of Vengea): cast 5.8 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of slice-134 (reference); the order and the timing are ours (guess)"
@@ -1797,7 +1797,7 @@
         "linger_ms": 8800,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 50007 \"Tempest Strike\" ([TELEGRAPH](ct) Humanoid 2H Sword (Air - DPS) - Tempest Strike - GTAE ): cast 4.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of slice-134 (reference); the order and the timing are ours (guess)"
@@ -1824,7 +1824,7 @@
      "tuning": {
       "normal": {
        "health": 65807,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 94265
@@ -1847,7 +1847,7 @@
    "basis": "Creature2 48558 Dice; archived page dice-134",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/dice-134 (health 55284-79191, 50 Grunt, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/dice-134-veteran (health 79191, 50 Grunt, last seen in Drop 5, snapshot 20170622). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/dice-134 (health 55284-79191, 50 Grunt, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/dice-134-veteran (health 79191, 50 Grunt, last seen in Drop 5, snapshot 20170622). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1884,7 +1884,7 @@
         "linger_ms": 8800,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 50007 \"Tempest Strike\" ([TELEGRAPH](ct) Humanoid 2H Sword (Air - DPS) - Tempest Strike - GTAE ): cast 4.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of dice-134 (reference); the order and the timing are ours (guess)"
@@ -1901,7 +1901,7 @@
         "linger_ms": 12300,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 51329 \"Storm of Vengeance\" ([TELEGRAPH](ct) Humanoid 2H Sword (Boss) (Air - DPS) - Storm of Vengea): cast 5.8 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of dice-134 (reference); the order and the timing are ours (guess)"
@@ -1918,7 +1918,7 @@
      "tuning": {
       "normal": {
        "health": 55284,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 79191
@@ -1941,7 +1941,7 @@
    "basis": "Creature2 48588 \"Bonebreaker\" Zoragg; archived page bonebreaker-zoragg-134",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/bonebreaker-zoragg-134 (health 33907, 42 Minion, last seen in Drop 5, snapshot 20170622). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/bonebreaker-zoragg-134 (health 33907, 42 Minion, last seen in Drop 5, snapshot 20170622). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1978,7 +1978,7 @@
      "tuning": {
       "normal": {
        "health": 33907,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      }
     }
@@ -2142,7 +2142,7 @@
         "linger_ms": 2800,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 36414 \"Snap Trap\" ([TELEGRAPH](ct) Chompacabra (Base - DPS) - Snap Trap - GTAE - Tier 1): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of chompers-134 (reference); the order and the timing are ours (guess)"
@@ -2198,7 +2198,7 @@
         "linger_ms": 2800,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 36414 \"Snap Trap\" ([TELEGRAPH](ct) Chompacabra (Base - DPS) - Snap Trap - GTAE - Tier 1): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of spud-134 (reference); the order and the timing are ours (guess)"
@@ -2352,7 +2352,7 @@
         "linger_ms": 4935,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 54827 \"Wild Barrage\" ([TELEGRAPH](ct) Humanoid Pistols (Shared) - Wild Barrage - Prog - Tier): cast 0.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of pistolier-jakra-134 (reference); the order and the timing are ours (guess)"
@@ -2496,7 +2496,7 @@
         "linger_ms": 4935,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 54827 \"Wild Barrage\" ([TELEGRAPH](ct) Humanoid Pistols (Shared) - Wild Barrage - Prog - Tier): cast 0.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of gunslinger-zynri-134 (reference); the order and the timing are ours (guess)"
@@ -2640,7 +2640,7 @@
         "linger_ms": 4935,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 54827 \"Wild Barrage\" ([TELEGRAPH](ct) Humanoid Pistols (Shared) - Wild Barrage - Prog - Tier): cast 0.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of darkspur-bandit-134 (reference); the order and the timing are ours (guess)"

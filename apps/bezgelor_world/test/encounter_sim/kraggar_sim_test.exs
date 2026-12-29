@@ -102,7 +102,7 @@ defmodule BezgelorWorld.EncounterSim.KraggarSimTest do
             "(one invocation per group size, each at most 10 minutes; SIM_PREVIOUS=<a.json>,<b.json> merges their reports into one document)",
         notes: [
           "Bots: level 50, purple dungeon gear (Warrior: 46,000 health, 10,000 armor; EncounterSim.Kit), unlimited resources, 0.7 chance to step out of a telegraph whose cast gives 0.5 s or more, one interrupt each when his armor is finite.",
-          "The boss is summoned through his map script in a zone of its own (no instance); his health (the client formula's 14,264,587 before the 2026-10-12 Stamina term, 16,781,287 now) and damage scale (0.35) are the `tuning` of his encounter in world-bosses.json.",
+          "The boss is summoned through his map script in a zone of its own (no instance); his health (the client formula's 14,264,587 before the 2026-10-12 Stamina term, 16,781,287 now) and damage scale (1.0, the retail formula) are the `tuning` of his encounter in world-bosses.json.",
           "One pull of at most 900 s per run: a run that ends without a kill timed out.",
           "A 'death' is a bot at 0 health; nobody is resurrected during the pull.",
           "No retail kill time is published; the 5-15 minute range is a guess for a world boss balanced for 20."

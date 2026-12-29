@@ -48,7 +48,7 @@ defmodule BezgelorWorld.Loot.Roller do
           item_id: non_neg_integer(),
           count: pos_integer(),
           quality: non_neg_integer(),
-          source: :credits | :junk | :material | :sign | :gear | :path_resource | :decor
+          source: :credits | :junk | :material | :sign | :gear | :path_resource | :decor | :fabkit
         }
 
   @doc """

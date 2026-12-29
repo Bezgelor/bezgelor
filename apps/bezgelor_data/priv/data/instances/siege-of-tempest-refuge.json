@@ -18482,7 +18482,7 @@
    },
    "notes": "The Warbot that always comes through the middle lane ([ML], [GS]): Exterminate (a tracking laser that can be interrupted), Repulse Field, Missile Swarm, Rock 'Em Sock 'Em and a melee swipe; veteran: Bomb Threat mines.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/advanced-warbot-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Repulse Field a push (Spell4 38738: 1.2 s cast, 2.5 s channel, circle r15); Rock 'Em Sock 'Em a 3.3 s cast cone of 180 degrees and a circle ahead of it (38749, 38757); Smash and Swipe are its melee (65779, 65780). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/advanced-warbot-23 (health 422570, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/advanced-warbot-23-veteran (health 933400, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/advanced-warbot-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Repulse Field a push (Spell4 38738: 1.2 s cast, 2.5 s channel, circle r15); Rock 'Em Sock 'Em a 3.3 s cast cone of 180 degrees and a circle ahead of it (38749, 38757); Smash and Swipe are its melee (65779, 65780). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/advanced-warbot-23 (health 422570, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/advanced-warbot-23-veteran (health 933400, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -18517,7 +18517,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 38573 \"Warbot (Dominion) - Exterminate - Telegraph 2\": 5.75 s cast, range 50, circle r3.5 on the target; the veteran rows 69203) / reference ([ML]: a tracking laser that an interrupt stops) / guess (cadence); A laser tracks a player for six seconds and then burns: interrupt the Warbot (interrupt armor 2) or keep moving",
        "provenance": "guess"
@@ -18537,7 +18537,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 38625 / 69210 \"Warbot - Missile Swarm - AE Proxy\": range 100, circle r4) / reference (the archived page lists it) / guess (cadence); Missiles on a player",
        "provenance": "guess"
@@ -18565,7 +18565,7 @@
      "tuning": {
       "normal": {
        "health": 422570,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 933400
@@ -18613,7 +18613,7 @@
    },
    "notes": "Moko / Alderblade: projections of herself (Face in the Crowd), Shadow Darts, Shadow Quake ([ML]: clones, darts, quake).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/esper-moko-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Shadow Darts is the cone auto-attack (53366, 53338); Unstable Vision a veteran 1 s cast circle with Blind 3 s (52776). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/esper-moko-23 (health 371600, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/esper-moko-23-veteran (health 371600-751920, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/esper-moko-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Shadow Darts is the cone auto-attack (53366, 53338); Unstable Vision a veteran 1 s cast circle with Blind 3 s (52776). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/esper-moko-23 (health 371600, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/esper-moko-23-veteran (health 371600-751920, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -18671,7 +18671,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 44486 \"Shadow Quake (Base)\": 1.1 s cast -> 44488 finds a player -> 44489 telegraph circle r5 -> 44490 damage and Disorient 8 s) / guess (cadence; the find-player step is the random player); A circle on a player that disorients everyone in it for 8 s",
        "provenance": "guess"
@@ -18688,7 +18688,7 @@
      "tuning": {
       "normal": {
        "health": 371600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 751920
@@ -18742,7 +18742,7 @@
    },
    "notes": "Vermilius / Blazewood: a fire bomb on a player and a fire aura ([ML]); 250,000 health, no shield, interrupt armor 2 in the guide (the Spell4 casts give no armor: built as 0).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-vermilius-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Arcane Bolt is the auto-attack (53368, 53340); Strike 65783 / 65784 his melee. The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-vermilius-23 (health 397610, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-vermilius-23-veteran (health 823200, Drop 5 snapshot 20170901)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-vermilius-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Arcane Bolt is the auto-attack (53368, 53340); Strike 65783 / 65784 his melee. The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-vermilius-23 (health 397610, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-vermilius-23-veteran (health 823200, Drop 5 snapshot 20170901)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -18777,7 +18777,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 29286 \"Living Fireball\": 2 s cast, circle r7 on the target, proxy 29287; the veteran row 52891 adds a circle of 60 m) / reference ([ML]: fire bomb on a player) / guess (cadence); A fire bomb on a player",
        "provenance": "guess"
@@ -18797,7 +18797,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "basis": "derived (Spell4 52891 \"Living Fireball - VETERAN\": 2 s cast, circle r60 and circle r7) / guess (cadence); Veteran: the fireball reaches the whole arena (a 60 m circle) with the 7 m centre",
@@ -18815,7 +18815,7 @@
      "tuning": {
       "normal": {
        "health": 397610,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 823200
@@ -18863,7 +18863,7 @@
    },
    "notes": "The tank that crushes the middle lane ([ML]): Missile Swarm, Pulse Burst, Shock Field; veteran: Assault Probes.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/legion-assault-tank-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Missile Swarm is six missiles on players (Spell4 69167 -> 35670-35675; 2.7 s cast); Pulse Burst a 2.5 s cast circle of 20 m that knocks down; Shock Field two 30 m lanes with a damage over time (derived: 63435, 66074); Energy Bolt 35171 the cannon. The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/legion-assault-tank-23 (health 271050, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/legion-assault-tank-23-veteran (health 1191950, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/legion-assault-tank-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Missile Swarm is six missiles on players (Spell4 69167 -> 35670-35675; 2.7 s cast); Pulse Burst a 2.5 s cast circle of 20 m that knocks down; Shock Field two 30 m lanes with a damage over time (derived: 63435, 66074); Energy Bolt 35171 the cannon. The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/legion-assault-tank-23 (health 271050, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/legion-assault-tank-23-veteran (health 1191950, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -18886,7 +18886,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -18947,7 +18947,7 @@
      "tuning": {
       "normal": {
        "health": 271050,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1191950
@@ -19001,7 +19001,7 @@
    },
    "notes": "Vizrek / Berog: Ground Fissure (a large cross), Skull Splitter (a leap to a small telegraph) ([ML]); veteran: The Big One.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/corporal-vizrek-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Ground Fissure 44513 is a 2 s cast of squares forming a cross; Skull Splitter 66016 a 2.5 s cast circle at a player (the leap), 66019 the veteran row; The Big One 52830 (veteran) an 8 s cast and a 30 m pull with a slow (derived). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/corporal-vizrek-23 (health 422570, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/corporal-vizrek-23-veteran (health 933400, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/corporal-vizrek-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Ground Fissure 44513 is a 2 s cast of squares forming a cross; Skull Splitter 66016 a 2.5 s cast circle at a player (the leap), 66019 the veteran row; The Big One 52830 (veteran) an 8 s cast and a 30 m pull with a slow (derived). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/corporal-vizrek-23 (health 422570, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/corporal-vizrek-23-veteran (health 933400, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19043,7 +19043,7 @@
      "tuning": {
       "normal": {
        "health": 422570,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 933400
@@ -19091,7 +19091,7 @@
    },
    "notes": "Razios / Blackwatch: Shadow Blink, Shadow Mines (tether) ([ML]); veteran: shadow traps.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/agent-razios-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Slice and Dice are the auto-attacks (53372, 53373 normal; 53344, 53345 veteran). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/agent-razios-23 (health 388780, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/agent-razios-23-veteran (health 895000, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/agent-razios-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Slice and Dice are the auto-attacks (53372, 53373 normal; 53344, 53345 veteran). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/agent-razios-23 (health 388780, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/agent-razios-23-veteran (health 895000, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19169,7 +19169,7 @@
      "tuning": {
       "normal": {
        "health": 388780,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 895000
@@ -19229,7 +19229,7 @@
    },
    "notes": "Vortec / Dax: the guide documents nothing ([ML]); the Engineer Boss rows give wrench strikes, turrets, Overcharge and the Uplink bots.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/chief-engineer-vortec-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Wrench Strike is the auto-attack (53374, 53375 normal; 53346, 53347 veteran). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/chief-engineer-vortec-23 (health 400460, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/chief-engineer-vortec-23-veteran (health 925430, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/chief-engineer-vortec-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Wrench Strike is the auto-attack (53374, 53375 normal; 53346, 53347 veteran). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/chief-engineer-vortec-23 (health 400460, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/chief-engineer-vortec-23-veteran (health 925430, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19333,7 +19333,7 @@
      "tuning": {
       "normal": {
        "health": 400460,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 925430
@@ -19393,7 +19393,7 @@
    },
    "notes": "Decimus / Sparks: a field in front of him, a blink stun, circles ([ML]); Sky Blast, Ride the Lightning (a multi-phase run along a lane).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/marksman-decimus-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Sky Blast 44435 is two squares ahead of him (1 s cast); Ride the Lightning 44461 a multi-phase circle and a 22 m lane (derived). Energy Pulse and Sky Blasted are damage over time they put on (38441, 79262). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/marksman-decimus-23 (health 423800, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/marksman-decimus-23-veteran (health 851070, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/marksman-decimus-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Sky Blast 44435 is two squares ahead of him (1 s cast); Ride the Lightning 44461 a multi-phase circle and a 22 m lane (derived). Energy Pulse and Sky Blasted are damage over time they put on (38441, 79262). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/marksman-decimus-23 (health 423800, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/marksman-decimus-23-veteran (health 851070, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19429,7 +19429,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -19445,7 +19445,7 @@
      "tuning": {
       "normal": {
        "health": 423800,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 851070
@@ -19493,7 +19493,7 @@
    },
    "notes": "Aria / Peale: Sonic Scream (a frontal cone), Deadly Acoustics (rings around him) ([ML]); veteran: Sound Tunnel, Sound Blast, the Signal Repeater.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/siren-aria-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Sonic Scream is a 3 s channel cone of 15 m, 30 degrees that knocks down; Deadly Acoustics a 1.75 s cast and 8 s channel of concentric rings (circle r2, then rings 3-5, 6-8, 9-11, 12-14, circle r14: stand in a gap) (derived: Spell4 29428, 29548, 44081). Zap and Jolt are the auto-attacks (53358, 53359, 53385, 53386). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/siren-aria-23 (health 244400, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/siren-aria-23-veteran (health 764500, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/siren-aria-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Sonic Scream is a 3 s channel cone of 15 m, 30 degrees that knocks down; Deadly Acoustics a 1.75 s cast and 8 s channel of concentric rings (circle r2, then rings 3-5, 6-8, 9-11, 12-14, circle r14: stand in a gap) (derived: Spell4 29428, 29548, 44081). Zap and Jolt are the auto-attacks (53358, 53359, 53385, 53386). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/siren-aria-23 (health 244400, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/siren-aria-23-veteran (health 764500, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19560,7 +19560,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "basis": "derived (Spell4 52851 \"Sound Blast (Base)\": 2 s cast, 10 s channel, circle r4 -> 52871 damage tech 4, a push and despawn) / guess (cadence); Veteran only: a Sound Blast on a player",
@@ -19578,7 +19578,7 @@
      "tuning": {
       "normal": {
        "health": 244400,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 764500
@@ -19632,7 +19632,7 @@
    },
    "notes": "A member of the Jaeger Guard (reference: archived Jabbithole physician-astius-23).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/physician-astius-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/physician-astius-23 (health 155910, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/physician-astius-23-veteran (health 516020, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/physician-astius-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/physician-astius-23 (health 155910, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/physician-astius-23-veteran (health 516020, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19673,7 +19673,7 @@
      "tuning": {
       "normal": {
        "health": 155910,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 516020
@@ -19727,7 +19727,7 @@
    },
    "notes": "A member of the Jaeger Guard (reference: archived Jabbithole bruiser-shuni-23).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bruiser-shuni-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bruiser-shuni-23 (health 167940, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bruiser-shuni-23-veteran (health 531800, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bruiser-shuni-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bruiser-shuni-23 (health 167940, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bruiser-shuni-23-veteran (health 531800, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19759,7 +19759,7 @@
      "tuning": {
       "normal": {
        "health": 167940,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 531800
@@ -19807,7 +19807,7 @@
    },
    "notes": "A member of the Jaeger Guard (reference: archived Jabbithole bloodshaman-vakaza-23).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bloodshaman-vakaza-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bloodshaman-vakaza-23 (health 159840, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bloodshaman-vakaza-23-veteran (health 516020, Drop 5 snapshot 20160709)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bloodshaman-vakaza-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bloodshaman-vakaza-23 (health 159840, Drop 5 snapshot 20160709); http://web.archive.org/web/20160709/http://www.jabbithole.com/npcs/bloodshaman-vakaza-23-veteran (health 516020, Drop 5 snapshot 20160709)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19831,7 +19831,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -19867,7 +19867,7 @@
      "tuning": {
       "normal": {
        "health": 159840,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 516020
@@ -19915,7 +19915,7 @@
    },
    "notes": "A member of the Jaeger Guard (reference: archived Jabbithole saboteur-arminex-23).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20210614/http://www.jabbithole.com/npcs/saboteur-arminex-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20210614/http://www.jabbithole.com/npcs/saboteur-arminex-23 (health 159840, Drop 5 snapshot 20210614); http://web.archive.org/web/20210616/http://www.jabbithole.com/npcs/saboteur-arminex-23-veteran (health 531020, Drop 5 snapshot 20210616)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20210614/http://www.jabbithole.com/npcs/saboteur-arminex-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20210614/http://www.jabbithole.com/npcs/saboteur-arminex-23 (health 159840, Drop 5 snapshot 20210614); http://web.archive.org/web/20210616/http://www.jabbithole.com/npcs/saboteur-arminex-23-veteran (health 531020, Drop 5 snapshot 20210616)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -19941,7 +19941,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -19957,7 +19957,7 @@
      "tuning": {
       "normal": {
        "health": 159840,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 531020
@@ -20006,7 +20006,7 @@
    },
    "notes": "The Warbot that always comes through the middle lane ([ML], [GS]): Exterminate (a tracking laser that can be interrupted), Repulse Field, Missile Swarm, Rock 'Em Sock 'Em and a melee swipe; veteran: Bomb Threat mines.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/exile-warbot-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Repulse Field a push (Spell4 38738: 1.2 s cast, 2.5 s channel, circle r15); Rock 'Em Sock 'Em a 3.3 s cast cone of 180 degrees and a circle ahead of it (38749, 38757); Smash and Swipe are its melee (65779, 65780). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/exile-warbot-23 (health 422570, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/exile-warbot-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Repulse Field a push (Spell4 38738: 1.2 s cast, 2.5 s channel, circle r15); Rock 'Em Sock 'Em a 3.3 s cast cone of 180 degrees and a circle ahead of it (38749, 38757); Smash and Swipe are its melee (65779, 65780). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/exile-warbot-23 (health 422570, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -20041,7 +20041,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 38727 \"Warbot (Exile) - Exterminate - Telegraph 2\": 5.75 s cast, range 50, circle r3.5 on the target; the veteran rows 69203) / reference ([ML]: a tracking laser that an interrupt stops) / guess (cadence); A laser tracks a player for six seconds and then burns: interrupt the Warbot (interrupt armor 2) or keep moving",
        "provenance": "guess"
@@ -20061,7 +20061,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 38625 / 69210 \"Warbot - Missile Swarm - AE Proxy\": range 100, circle r4) / reference (the archived page lists it) / guess (cadence); Missiles on a player",
        "provenance": "guess"
@@ -20089,7 +20089,7 @@
      "tuning": {
       "normal": {
        "health": 422570,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 933400
@@ -20138,7 +20138,7 @@
    },
    "notes": "Moko / Alderblade: projections of herself (Face in the Crowd), Shadow Darts, Shadow Quake ([ML]: clones, darts, quake).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150418/http://www.jabbithole.com/npcs/esper-alderblade-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Shadow Darts is the cone auto-attack (53366, 53338); Unstable Vision a veteran 1 s cast circle with Blind 3 s (52776). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150418/http://www.jabbithole.com/npcs/esper-alderblade-23 (health 337860-751920, Drop live snapshot 20150418)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150418/http://www.jabbithole.com/npcs/esper-alderblade-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Shadow Darts is the cone auto-attack (53366, 53338); Unstable Vision a veteran 1 s cast circle with Blind 3 s (52776). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150418/http://www.jabbithole.com/npcs/esper-alderblade-23 (health 337860-751920, Drop live snapshot 20150418)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -20185,7 +20185,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 44486 \"Shadow Quake (Base)\": 1.1 s cast -> 44488 finds a player -> 44489 telegraph circle r5 -> 44490 damage and Disorient 8 s) / guess (cadence; the find-player step is the random player); A circle on a player that disorients everyone in it for 8 s",
        "provenance": "guess"
@@ -20202,7 +20202,7 @@
      "tuning": {
       "normal": {
        "health": 371600,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 751920
@@ -20257,7 +20257,7 @@
    },
    "notes": "Vermilius / Blazewood: a fire bomb on a player and a fire aura ([ML]); 250,000 health, no shield, interrupt armor 2 in the guide (the Spell4 casts give no armor: built as 0).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-blazewood-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Arcane Bolt is the auto-attack (53368, 53340); Strike 65783 / 65784 his melee. The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-blazewood-23 (health 397610, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-blazewood-23-veteran (health 823200, Drop 5 snapshot 20170901)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-blazewood-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Arcane Bolt is the auto-attack (53368, 53340); Strike 65783 / 65784 his melee. The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-blazewood-23 (health 397610, Drop 5 snapshot 20170901); http://web.archive.org/web/20170901/http://www.jabbithole.com/npcs/elementalist-blazewood-23-veteran (health 823200, Drop 5 snapshot 20170901)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -20292,7 +20292,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 29286 \"Living Fireball\": 2 s cast, circle r7 on the target, proxy 29287; the veteran row 52891 adds a circle of 60 m) / reference ([ML]: fire bomb on a player) / guess (cadence); A fire bomb on a player",
        "provenance": "guess"
@@ -20312,7 +20312,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "basis": "derived (Spell4 52891 \"Living Fireball - VETERAN\": 2 s cast, circle r60 and circle r7) / guess (cadence); Veteran: the fireball reaches the whole arena (a 60 m circle) with the 7 m centre",
@@ -20330,7 +20330,7 @@
      "tuning": {
       "normal": {
        "health": 397610,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 823200
@@ -20379,7 +20379,7 @@
    },
    "notes": "The tank that crushes the middle lane ([ML]): Missile Swarm, Pulse Burst, Shock Field; veteran: Assault Probes.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/fcon-defense-tank-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Missile Swarm is six missiles on players (Spell4 69167 -> 35670-35675; 2.7 s cast); Pulse Burst a 2.5 s cast circle of 20 m that knocks down; Shock Field two 30 m lanes with a damage over time (derived: 63435, 66074); Energy Bolt 35171 the cannon. The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/fcon-defense-tank-23 (health 271050, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/fcon-defense-tank-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Missile Swarm is six missiles on players (Spell4 69167 -> 35670-35675; 2.7 s cast); Pulse Burst a 2.5 s cast circle of 20 m that knocks down; Shock Field two 30 m lanes with a damage over time (derived: 63435, 66074); Energy Bolt 35171 the cannon. The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/fcon-defense-tank-23 (health 271050, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -20402,7 +20402,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -20463,7 +20463,7 @@
      "tuning": {
       "normal": {
        "health": 271050,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1191950
@@ -20518,7 +20518,7 @@
    },
    "notes": "Vizrek / Berog: Ground Fissure (a large cross), Skull Splitter (a leap to a small telegraph) ([ML]); veteran: The Big One.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/sergeant-berog-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Ground Fissure 44513 is a 2 s cast of squares forming a cross; Skull Splitter 66016 a 2.5 s cast circle at a player (the leap), 66019 the veteran row; The Big One 52830 (veteran) an 8 s cast and a 30 m pull with a slow (derived). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/sergeant-berog-23 (health 422570, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/sergeant-berog-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Ground Fissure 44513 is a 2 s cast of squares forming a cross; Skull Splitter 66016 a 2.5 s cast circle at a player (the leap), 66019 the veteran row; The Big One 52830 (veteran) an 8 s cast and a 30 m pull with a slow (derived). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/sergeant-berog-23 (health 422570, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -20560,7 +20560,7 @@
      "tuning": {
       "normal": {
        "health": 422570,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 933400
@@ -20609,7 +20609,7 @@
    },
    "notes": "Razios / Blackwatch: Shadow Blink, Shadow Mines (tether) ([ML]); veteran: shadow traps.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/agent-blackwatch-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Slice and Dice are the auto-attacks (53372, 53373 normal; 53344, 53345 veteran). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/agent-blackwatch-23 (health 388780-895000, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/agent-blackwatch-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Slice and Dice are the auto-attacks (53372, 53373 normal; 53344, 53345 veteran). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/agent-blackwatch-23 (health 388780-895000, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -20687,7 +20687,7 @@
      "tuning": {
       "normal": {
        "health": 388780,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 895000
@@ -20748,7 +20748,7 @@
    },
    "notes": "Vortec / Dax: the guide documents nothing ([ML]); the Engineer Boss rows give wrench strikes, turrets, Overcharge and the Uplink bots.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/dynamite-dax-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Wrench Strike is the auto-attack (53374, 53375 normal; 53346, 53347 veteran). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/dynamite-dax-23 (health 400460-925430, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/dynamite-dax-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Wrench Strike is the auto-attack (53374, 53375 normal; 53346, 53347 veteran). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/dynamite-dax-23 (health 400460-925430, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -20852,7 +20852,7 @@
      "tuning": {
       "normal": {
        "health": 400460,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 925430
@@ -20913,7 +20913,7 @@
    },
    "notes": "Decimus / Sparks: a field in front of him, a blink stun, circles ([ML]); Sky Blast, Ride the Lightning (a multi-phase run along a lane).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/sharpshooter-sparks-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Sky Blast 44435 is two squares ahead of him (1 s cast); Ride the Lightning 44461 a multi-phase circle and a 22 m lane (derived). Energy Pulse and Sky Blasted are damage over time they put on (38441, 79262). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/sharpshooter-sparks-23 (health 423800-851070, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/sharpshooter-sparks-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Sky Blast 44435 is two squares ahead of him (1 s cast); Ride the Lightning 44461 a multi-phase circle and a 22 m lane (derived). Energy Pulse and Sky Blasted are damage over time they put on (38441, 79262). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/sharpshooter-sparks-23 (health 423800-851070, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -20939,7 +20939,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -20965,7 +20965,7 @@
      "tuning": {
       "normal": {
        "health": 423800,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 851070
@@ -21014,7 +21014,7 @@
    },
    "notes": "Aria / Peale: Sonic Scream (a frontal cone), Deadly Acoustics (rings around him) ([ML]); veteran: Sound Tunnel, Sound Blast, the Signal Repeater.",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/evoker-peale-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Sonic Scream is a 3 s channel cone of 15 m, 30 degrees that knocks down; Deadly Acoustics a 1.75 s cast and 8 s channel of concentric rings (circle r2, then rings 3-5, 6-8, 9-11, 12-14, circle r14: stand in a gap) (derived: Spell4 29428, 29548, 44081). Zap and Jolt are the auto-attacks (53358, 53359, 53385, 53386). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/evoker-peale-23 (health 244400-764500, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/evoker-peale-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). Sonic Scream is a 3 s channel cone of 15 m, 30 degrees that knocks down; Deadly Acoustics a 1.75 s cast and 8 s channel of concentric rings (circle r2, then rings 3-5, 6-8, 9-11, 12-14, circle r14: stand in a gap) (derived: Spell4 29428, 29548, 44081). Zap and Jolt are the auto-attacks (53358, 53359, 53385, 53386). The guides' figures differ from the pages' (Drop 5: https://web.archive.org/web/20260516233708/http://wildstar.mmorpg-life.com/guides/siege-tempest-refuge-adventure-guide/: 264,000 for the Berserkers, 153,000 for the Sonic bosses, 250,000 / 212,000 / 243,000 / 243,000 for the others). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/evoker-peale-23 (health 244400-764500, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21081,7 +21081,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "difficulty": "veteran",
        "basis": "derived (Spell4 52851 \"Sound Blast (Base)\": 2 s cast, 10 s channel, circle r4 -> 52871 damage tech 4, a push and despawn) / guess (cadence); Veteran only: a Sound Blast on a player",
@@ -21099,7 +21099,7 @@
      "tuning": {
       "normal": {
        "health": 244400,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 764500
@@ -21154,7 +21154,7 @@
    },
    "notes": "A member of the FCON Commandos (reference: archived Jabbithole medic-springwell-23).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/medic-springwell-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/medic-springwell-23 (health 155910-516020, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/medic-springwell-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/medic-springwell-23 (health 155910-516020, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21195,7 +21195,7 @@
      "tuning": {
       "normal": {
        "health": 155910,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 516020
@@ -21250,7 +21250,7 @@
    },
    "notes": "A member of the FCON Commandos (reference: archived Jabbithole trooper-bashok-23).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/trooper-bashok-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/trooper-bashok-23 (health 167940-531800, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/trooper-bashok-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/trooper-bashok-23 (health 167940-531800, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21282,7 +21282,7 @@
      "tuning": {
       "normal": {
        "health": 167940,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 531800
@@ -21331,7 +21331,7 @@
    },
    "notes": "A member of the FCON Commandos (reference: archived Jabbithole elementalist-frostleaf-23).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/elementalist-frostleaf-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/elementalist-frostleaf-23 (health 159840-516020, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/elementalist-frostleaf-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/elementalist-frostleaf-23 (health 159840-516020, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21375,7 +21375,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -21391,7 +21391,7 @@
      "tuning": {
       "normal": {
        "health": 159840,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 516020
@@ -21440,7 +21440,7 @@
    },
    "notes": "A member of the FCON Commandos (reference: archived Jabbithole reaper-ludov-23).",
    "script": {
-    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/reaper-ludov-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 0.08 on normal like the other dungeons (GitHub #169 / #230: the client's level x Group tier damage kills a level-appropriate group within seconds), veteran untuned. Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/reaper-ludov-23 (health 159840-531020, Drop live snapshot 20150417)",
+    "basis": "derived (Spell4 casts, telegraphs, effects) / reference (the boss uses it: archived Jabbithole page) / guess (first cast, repeat); Ability list: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/reaper-ludov-23 (reference); casts, telegraphs, cooldowns and interrupt windows are the spells' own (derived). The four A-team members are fought together ([ML]: a commando group mimicking player classes: a medic, a tank, a mage, a melee); when one falls the others rage (Enraged In Memoriam 52873: damage x1.25, derived). health: archived Jabbithole pages (reference); damage scale 1.0 on both difficulties, the retail formula unscaled (the dungeons' former 0.08 on normal was a bot-simulator stopgap, GitHub #169 / #230). Health: http://web.archive.org/web/20150417/http://www.jabbithole.com/npcs/reaper-ludov-23 (health 159840-531020, Drop live snapshot 20150417)",
     "encounter": {
      "leash_range": 90.0,
      "auto_attack": [
@@ -21465,7 +21465,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       }
@@ -21481,7 +21481,7 @@
      "tuning": {
       "normal": {
        "health": 159840,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 531020
@@ -21728,7 +21728,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -22033,7 +22033,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 45845: a 5 m circle, 15 s channel, 10 s cooldown, physical damage over time \"Hellfire Flame Scorch - Hellfire Tank\") / guess (cadence); Flames on the ground under a player: the group moves out of the fire",
        "provenance": "guess"
@@ -22342,7 +22342,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -22650,7 +22650,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 45845: a 5 m circle, 15 s channel, 10 s cooldown, physical damage over time \"Hellfire Flame Scorch - Hellfire Tank\") / guess (cadence); Flames on the ground under a player: the group moves out of the fire",
        "provenance": "guess"

@@ -38,11 +38,13 @@ defmodule BezgelorWorld.Spell.IllusionaryBladesTest do
     player =
       enter_player(zone, 1,
         position: @pos,
-        health: 100_000,
         class: 3,
         level: 20,
         connection: conn
       )
+
+    # Entering gives the health of the level, and the creature would kill the Esper before the last stack is due.
+    :ok = Instance.update_entity(zone, player, &%{&1 | health: 100_000, max_health: 100_000})
 
     mob = spawn_creature(world_id, ahead(@pos, 0.0, 4.0), health: 100_000, level: 20)
     {:ok, zone: zone, player: player, mob: mob}

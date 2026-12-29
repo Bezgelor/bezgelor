@@ -120,6 +120,8 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
   defp rename_creature(creature, old, new) do
     creature = Map.update!(creature, :ai, &rename_ai(&1, old, new))
     creature = rename_part(creature, :auras, &rename_auras(&1, old, new))
+    creature = rename_part(creature, :hit_at, &rename_stamp(&1, old, new))
+    creature = rename_part(creature, :helped, &rename(&1, old, new))
     keys = if owned?(creature, old), do: [:spawn_def | @creature_keys], else: @creature_keys
 
     Enum.reduce(keys, creature, fn key, creature ->
@@ -137,10 +139,16 @@ defmodule BezgelorWorld.Zone.ReturningPlayer do
   defp busy?(creature, guid), do: Map.get(creature, :busy_by) == guid
   defp fixed?(creature, guid), do: match?(%{fixate: {^guid, _until}}, creature)
 
-  defp fought?(%{ai: %{threat_table: threat, combat_participants: participants}}, guid),
-    do: is_map_key(threat, guid) or MapSet.member?(participants, guid)
+  defp fought?(%{ai: %{threat_table: threat, combat_participants: participants}} = creature, guid),
+    do:
+      is_map_key(threat, guid) or MapSet.member?(participants, guid) or
+        is_map_key(Map.get(creature, :hit_at, %{}), guid) or
+        MapSet.member?(Map.get(creature, :helped, MapSet.new()), guid)
 
   defp fought?(_creature, _guid), do: false
+
+  defp rename_stamp(stamps, old, new),
+    do: Map.new(stamps, fn {id, at} -> {rename(id, old, new), at} end)
 
   # A unit shown to the player alone, or one that is to open something for the player who found it.
   defp owned?(%{spawn_def: %{only_for: guid}}, guid), do: true

@@ -326,6 +326,21 @@
       }
     },
     {
+      "id": 523,
+      "name": "Guardians of the Grove (Blighthaven, Grove of Hope)",
+      "provenance": "guess",
+      "basis": "derived: the event's objectives with their timers and texts, the tree's centre (WorldLocation2 43383) as its anchor, and that the Tree of Life by it (Creature2 56145, Spell4 62587 'PE523 - Begin Event - Y/N CSI') starts it; designed: the battle itself, which the scripts run (Scripts.GuardiansOfTheGrove): the 200 m area (the four quadrants 45436 to 45439 lie 151 m from the tree), that a lost round fails no more than itself, that the seeds are counted by the form chosen for them and not by their use, that the challenge of the Special Sproutlings opens with the first round, and the medal by how many of them stand at the end (docs/design/designed-values.md, Guardians of the Grove)",
+      "start": {"kind": "script"},
+      "anchor": [3604.0, -927.2, -5649.5],
+      "radius": 200,
+      "script_activates": [2598],
+      "script_counts": [2582, 2592, 2595],
+      "may_fail": [2401, 2402, 2404, 2405, 2407, 2444, 2538, 2539, 2590, 2591, 2593, 2594, 2596, 2639, 2640, 2641, 2642, 2643, 2644, 2645, 2646, 2647, 2648, 2649, 2650],
+      "medal": "points",
+      "points": {"2415": 10},
+      "thresholds": [10, 20, 30]
+    },
+    {
       "id": 733,
       "name": "Snowtron Smash (Illium)",
       "provenance": "guess",
@@ -358,6 +373,72 @@
       "abilities": {"4869": {"spell4_id": 80191}},
       "music": 83876,
       "no_complete": [4869]
+    },
+    {
+      "id": 702,
+      "name": "Weaver Ward (Grimvault)",
+      "provenance": "guess",
+      "basis": "a ward of 'Defense of the Lightspire' (9792), hand-written because the generator reads 'Collect' and 'Return' as activations of target group 12368, whose rift 68231 the client offers only while objective 4507 of the Ward of the Archon (event 700) is active (prerequisite 36574). derived: the event's WorldLocation2 48953 is its anchor; the Coherence Fragment 68282 (\"WS0 - Weaver - Logic Shard\", recorded in the event by Jabbithole's players) is offered while objective 4533 is active and its user is not under Spell4 77359 (prerequisite 36101); its use (77585) despawns it and casts 77359 on the user, whose text says to touch the weaver rift; objectives 4532 'Collect Coherence Fragments' (count 1) and 4533 'Return Coherence Fragments to the Dimensional Rift' (count 6) both open with the event (their initial flag), so the first use counts for 4532 and each fragment brought to the rift for 4533 (BezgelorWorld.Scripts.WeaverWard); objective 4534 TimedWin: timer 120 s, during which the quest's rift 68283 can be used (its activation prerequisite 36240 is objective 4534 active). Guesses: proximity start, area radius and cooldown (its sisters'), twelve fragments for the six needed (one that is lost does not come back) 14 m round the rift, that the touch is coming within 5 m (docs/design/designed-values.md, The Ward of the Weaver)",
+      "start": {"kind": "proximity"},
+      "anchor": [2638.8, -900.2, -3565.6],
+      "radius": 100,
+      "cooldown_ms": 300000,
+      "objective_spawns": {
+        "4533": [{"creature_id": 68282, "count": 12, "radius": 14.0, "aggro": false, "offset": [0.0, 0.0, 0.0]}]
+      },
+      "credit": {"4532": {"activate": [68282]}},
+      "sequence": [[4532, 4533], [4534]]
+    },
+    {
+      "id": 703,
+      "name": "Evoker Ward (Grimvault)",
+      "provenance": "guess",
+      "basis": "the sixth ward of 'Defense of the Lightspire' (9792); its sisters 699 to 701 and 704 are generated (public_event_open_world.json), 702 stands above, and this one is written by hand because no target group or spell advances two of its objectives. derived: the event's WorldLocation2 48848 is its anchor; objective 4565 KillClusterTargetGroup: target group 12397, Creature2 68395 (Umbral Leech); objective 4560 TimedWin: timer 120 s, during which the quest's rift 68318 can be used (its activation prerequisite 36222 is objective 4560 active). Guesses: proximity start, area radius and cooldown (its sisters'), three leeches 14 m round the anchor, the order of the steps. Named, not built (omit): 4538 'Catch Ephemeral Flares' (its text names the flare 68320, which has no activate spell) and 4536 'Seal the Dimensional Rift' (evidently the rift 68318, shown until 4538 is done, prerequisite 36259); 68313, 68452, 68455 and 68457 belong to them (docs/design/designed-values.md, Public events)",
+      "start": {"kind": "proximity"},
+      "anchor": [1917.0, -900.8, -3213.1],
+      "radius": 100,
+      "cooldown_ms": 300000,
+      "omit": [4536, 4538],
+      "objective_spawns": {
+        "4565": [{"creature_id": 68395, "count": 3, "radius": 14.0, "aggro": true, "offset": [0.0, 0.0, 0.0]}],
+        "4560": [{"creature_id": 68318, "count": 1, "radius": 0, "aggro": false, "offset": [0.0, 0.0, 0.0]}]
+      },
+      "sequence": [[4565], [4560]]
+    },
+    {
+      "id": 203,
+      "name": "Assault on Kel Voreth (Southern Auroria, Ruins of Kel Voreth)",
+      "provenance": "guess",
+      "basis": "our own design (GitHub #369): no capture or recording of the event is known. derived: the 21 objectives with their texts, counts, places and target groups, the 45 minutes, and that Toric Antevian's own yes/no window begins it (Spell4 42454); the units of the four counted Script objectives (credit) are those their target groups 3510, 3520 and 3600 name, and the Chain Bases (30803) the capture holds in the Kennels. designed: the order of the steps (the client's display order of the places, one after the other), that everyone in the Ruins of Kel Voreth (WorldZone 1546 with its staging ground) sees the event and takes part by doing something for it (takes_part), that a rally point is reached within 12 m of its marker, that everyone who took part has bronze (thresholds: a healer earns no contribution, which only a kill or a use that counts gives), and that it ends without a result five minutes after the last one who takes part has left. The 30 minutes between two starts are the script's. The course is played by BezgelorWorld.Scripts.AssaultOnKelVoreth.Event (docs/design/designed-values.md, The Assault on Kel Voreth)",
+      "start": {"kind": "script", "zone_id": 1546},
+      "scope": "zone",
+      "takes_part": "by_deed",
+      "thresholds": [0, 50, 100],
+      "idle_reset_ms": 300000,
+      "sequence": [
+        [1434],
+        [703],
+        [683, 686],
+        [689],
+        [1435],
+        [731],
+        [708, 704, 705, 706, 707],
+        [723],
+        [1436],
+        [735],
+        [732, 733],
+        [734],
+        [1437],
+        [737],
+        [738]
+      ],
+      "radii": {"703": 12, "731": 12, "735": 12, "737": 12},
+      "credit": {
+        "683": {"kill": [30803]},
+        "686": {"kill": [30386, 30377, 30359]},
+        "689": {"kill": [30394, 30433]},
+        "708": {"kill": [30347, 30558, 30549, 61989]}
+      }
     },
     {
       "id": 379,

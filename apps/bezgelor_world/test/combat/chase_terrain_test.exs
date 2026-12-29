@@ -1,18 +1,20 @@
 defmodule BezgelorWorld.Combat.ChaseTerrainTest do
   @moduledoc """
-  A chase over rising ground (`BezgelorWorld.Zone.ChaseTerrain`, switch `:creature_chase_terrain`),
-  on a written heightmap: a creature goes over a hill, not through it, and the straight line stays
-  where the terrain does not describe the ground the units stand on (a cave, a bridge) or with the
-  switch off.
+  A chase over rising ground (`BezgelorWorld.Zone.ChaseTerrain`), on a written heightmap: a creature
+  goes over a hill, not through it, and the straight line stays where the terrain does not describe
+  the ground the units stand on (a cave, a bridge) or where the map has no terrain file.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorCore.{AI, Entity}
+  alias BezgelorData.Terrain
   alias BezgelorWorld.Zone.{ChaseTerrain, CreatureCombat}
 
   @tmp Path.join(System.tmp_dir!(), "bezgelor_chase_terrain_#{System.unique_integer([:positive])}")
   # World 51's map is "Eastern" (World.assetPath); the test writes its own Eastern.bzt.
   @world 51
+  # World 22's is "Western", which has no file in the test's directory.
+  @no_file 22
   @player 10
   @z 100.0
 
@@ -44,13 +46,10 @@ defmodule BezgelorWorld.Combat.ChaseTerrainTest do
   setup do
     write_map()
     dir = Application.get_env(:bezgelor_data, :terrain_dir)
-    switch = Application.get_env(:bezgelor_world, :creature_chase_terrain)
     Application.put_env(:bezgelor_data, :terrain_dir, @tmp)
-    Application.put_env(:bezgelor_world, :creature_chase_terrain, true)
 
     on_exit(fn ->
       restore(:bezgelor_data, :terrain_dir, dir)
-      restore(:bezgelor_world, :creature_chase_terrain, switch)
       File.rm_rf!(@tmp)
     end)
   end
@@ -69,18 +68,32 @@ defmodule BezgelorWorld.Combat.ChaseTerrainTest do
     }
   end
 
-  defp player(position),
-    do: %{position: position, hit_radius: 1.0, faction: 166, alive?: true, level: 3, connection: nil, unseen: MapSet.new(), world_id: @world}
+  defp player(position, world),
+    do: %{
+      position: position,
+      hit_radius: 1.0,
+      faction: 166,
+      alive?: true,
+      level: 3,
+      connection: nil,
+      unseen: MapSet.new(),
+      world_id: world
+    }
 
   # Chase a still player for 5 s; every 50 ms where the creature is, and the legs it took.
-  defp chase(from, to) do
+  defp chase(from, to, world \\ @world) do
     c = creature(from)
     c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat(from)
 
     {seen, _} =
       Enum.map_reduce(0..100, c, fn n, c ->
         now = 1_000_000 + n * 50
-        c = if rem(n, 5) == 0, do: c |> CreatureCombat.tick(%{@player => player(to)}, now) |> elem(0), else: c
+
+        c =
+          if rem(n, 5) == 0,
+            do: c |> CreatureCombat.tick(%{@player => player(to, world)}, now) |> elem(0),
+            else: c
+
         {{CreatureCombat.current_position(c, now), Map.get(c, :move)}, c}
       end)
 
@@ -106,11 +119,11 @@ defmodule BezgelorWorld.Combat.ChaseTerrainTest do
     assert depth(positions) < 0.7, "it went #{depth(positions)} m under the ground"
   end
 
-  test "switched off, the leg is the straight line" do
-    Application.put_env(:bezgelor_world, :creature_chase_terrain, false)
-    {positions, [leg | _]} = chase({100.0, -100.0, @z}, {140.0, -100.0, @z})
+  test "on a map with no terrain file the leg is the straight line" do
+    assert is_binary(Terrain.map_name(@no_file))
+    {positions, [leg | _]} = chase({100.0, -100.0, @z}, {140.0, -100.0, @z}, @no_file)
 
-    assert depth(positions) > 5.0
+    assert Enum.all?(positions, fn {_, y, _} -> y == -100.0 end)
     refute Map.has_key?(leg, :points)
   end
 
