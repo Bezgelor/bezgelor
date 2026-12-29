@@ -537,19 +537,28 @@ Within each area the most gameplay-relevant entries come first.
   (data value, behaviour ours).
 - **Gate's stun lies on the path from where Gate was pressed, also on the run** (GitHub #1230): the stun is a Proxy at
   140 ms (Spell4 30436 and its tiers, TelegraphDamage 400: 1 to 20 m ahead of the caster), before the ForcedMove at
-  200 ms. It keeps the place and facing its caster had as Gate went off. When the client has already reported the blink,
-  the path is cut to how far along it the caster has come, so a blink that stopped at a wall stuns nobody behind the
-  wall. Up to **5.5 m** ahead, or any step to the side or back, counts as the player's own running, and the path stays
-  whole: some 7 m/s, times 1.5 with the sprint and 1.3 with a Swiftness, for the 140 ms and the up to 250 ms since the
-  last report is 5.3 m. A blink stopped by a wall within 5.5 m therefore stuns behind that wall. Before, 0.5 m was
-  enough to cut the path, and a run stunned nobody. Basis: recorded fights (public WildStar combat logs, 658 stuns by
-  Gate, Tier 0 to 8): of the 476 with a speed for the caster, 236 landed on the run (3 m/s or more, median 7.0 m/s),
-  ahead, to the side and back, on targets as far away (median 12 m) as those of a caster who stood (152, median 11.7 m).
-  No other live player spell has an area Proxy before its ForcedMove (all rows of Spell4Effects searched). Where:
-  `spell/caster.ex` `@walked_at_most`, `pre_move_telegraphs/4`; tests `test/spell/gate_while_moving_test.exs` and
-  `test/spell/moving_abilities_on_the_run_test.exs`. Status: reference (it stuns on the run), derived (the timing),
-  designed (the cut, the 5.5 m, and the place: the logs do not say whether the path starts where Gate was pressed or
-  where the runner is 140 ms later, about 1 m apart).
+  200 ms. It keeps the place and facing its caster had as Gate went off. Release 1.2.1 has it end where the player lands,
+  so once the client has reported the blink the path is cut to how far along it the landing lies.
+  - *What is a blink:* one step of more than **5.5 m** between two reports. A run is no such step: some 7 m/s, times 1.5
+    with the sprint and 1.3 with a Swiftness, for the 140 ms and the up to 250 ms since the last report is 5.3 m. Behind
+    a stalled link the reports arrive together, and each is still a short step. Before, 0.5 m from the press was enough,
+    and a run stunned nobody.
+  - *A landing beside the path* (more than **3 m**, or behind) leaves it whole: a player who turned just before the blink
+    went another way, which says nothing about a wall on the pressed path.
+  - *Known limits.* The server looks for no wall itself: its own ForcedMove adds the 20 m along the facing
+    (`SupportEffects.self_move`), and the client alone knows where the blink stopped. The client blinks half a round trip
+    after the press goes off and its report takes the other half, so only a report within the 140 ms cuts the path: from a
+    round trip of about 140 ms on, a foe behind the wall is stunned. A wall within 5.5 m does not cut it either. A run
+    of more than 5.5 m in one single report (a client that hung, not a slow link) is taken for a blink. The time
+    since the last report does not tell the two apart: a player who stood still has not reported for long either.
+  - *Basis:* recorded fights (public WildStar combat logs, 2014 to 2017): 647 stuns by Gate in 538 presses, one stun
+    uploaded twice counted once. Of the 470 with a speed for the caster, 237 (203 presses) landed on the run (3 m/s or
+    more, median 7.0 m/s), ahead, to the side and back, on targets a median 12.0 m away; 148 (118 presses) by a caster
+    who stood, 11.6 m. No other live player spell has an area Proxy before its ForcedMove (all rows of Spell4Effects).
+  - *Where:* `spell/caster.ex` `note_blink/2`, `pre_move_telegraphs/5`; tests `test/spell/gate_while_moving_test.exs`,
+    `test/spell/moving_abilities_on_the_run_test.exs`. *Status:* reference (it stuns on the run), derived (the timing),
+    designed (the cut, the 5.5 m and the 3 m, and the place: the logs do not say whether the path starts where Gate was
+    pressed or where the runner is 140 ms later, about 1 m apart).
 - **A player's pull brings in the group members it reaches** (GitHub #2618; the group limit 2026-12-22): a ForcedMove
   of kind 8, 9, 10 or 13 cast by a player moves a target player of the caster's own group (a raid is one group), or of
   the caster's team in a battleground or an arena (a match makes no group), whatever their faction and whom the
