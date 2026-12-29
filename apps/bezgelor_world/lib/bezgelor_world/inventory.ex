@@ -1207,11 +1207,11 @@ defmodule BezgelorWorld.Inventory do
     cond do
       not write_behind?(cid, opts) ->
         # Queued commits first: these changes may refer to their rows.
-        if is_integer(cid) and Keyword.get(opts, :flush_pending, true),
-          do: WriteBehind.flush(cid, [:inventory])
+        flush? = is_integer(cid) and Keyword.get(opts, :flush_pending, true)
 
-        # `apply_changes/1` drops the session cache once the transaction has ended.
-        with {:ok, _rows, shifts} <- Db.write_changes(changes),
+        # `write_changes/2` drops the session cache once the transaction has ended.
+        with :ok <- if(flush?, do: WriteBehind.flush(cid, [:inventory]), else: :ok),
+             {:ok, _rows, shifts} <- Db.write_changes(changes),
              do: {:ok, stored_counts(cid, shifts)}
 
       WriteBehind.session?(cid) ->

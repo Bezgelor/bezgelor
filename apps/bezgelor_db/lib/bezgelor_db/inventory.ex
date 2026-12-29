@@ -125,13 +125,14 @@ defmodule BezgelorDb.Inventory do
   with no flush and no query when the cache holds them, and read from the
   database (flush, then query) and cached when it does not. `version` is what
   `BezgelorDb.WriteBehind.session_put/4` needs to know the cache is unchanged
-  since. The order of `items` is not specified.
+  since; it is nil when the queued writes were not made in time, and `items` lack
+  them then. The order of `items` is not specified.
 
   `:closed` when the character has no session, and inside a transaction (which
   must see its own writes and must not show its uncommitted ones to anyone
   else): the caller reads the database.
   """
-  @spec load_items(integer()) :: {:session, [InventoryItem.t()], integer()} | :closed
+  @spec load_items(integer()) :: {:session, [InventoryItem.t()], integer() | nil} | :closed
   def load_items(character_id) do
     if Repo.transacting?() do
       :closed
@@ -142,9 +143,16 @@ defmodule BezgelorDb.Inventory do
 
         {:miss, version} ->
           # The version was taken before the read: a write in between keeps this from landing.
-          items = get_items(character_id)
-          WriteBehind.session_fill(character_id, :inventory, version, items)
-          {:session, items, version}
+          flushed = WriteBehind.flush(character_id, [:inventory])
+          items = get_items(character_id, flush_pending: false)
+
+          if flushed == :ok do
+            WriteBehind.session_fill(character_id, :inventory, version, items)
+            {:session, items, version}
+          else
+            # These rows lack what still waits: they aren't kept, nor is a state built on them.
+            {:session, items, nil}
+          end
 
         :closed ->
           :closed

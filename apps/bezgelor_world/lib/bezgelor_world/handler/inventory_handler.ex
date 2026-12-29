@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   alias BezgelorDb.{Characters, Repo, WriteBehind}
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
-  alias BezgelorProtocol.Packets.World.ServerGenericError
+  alias BezgelorProtocol.Packets.World.{ServerGenericError, ServerItemError}
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, Vendor}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
@@ -109,7 +109,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
           {:save_failed, reason} ->
             Logger.warning("[Inventory] #{label} failed to save: #{inspect(reason)}")
             Vendor.restore_session(vendor_session)
-            reply(before ++ if(reason == :timeout, do: [still_saving()], else: []), state)
+            reply(before ++ not_saved(reason), state)
 
           # a refusal is any packet struct: a ServerItemError, or a guild result for a repair a guild won't pay
           {:error, %{__struct__: _} = error} ->
@@ -125,6 +125,13 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
         end
     end
   end
+
+  # What the player is told of a change that was refused as it was written.
+  defp not_saved(:timeout), do: [still_saving()]
+  defp not_saved(:item_inventory_full), do: [%ServerItemError{error_code: :item_inventory_full}]
+  # Something else took from the stack, or moved the item, since the change was planned.
+  defp not_saved(stale) when stale in [:stale_stack, :stale_item], do: [%ServerItemError{error_code: :item_unknown_item}]
+  defp not_saved(_reason), do: []
 
   defp plan(character_id, operation, locked?) do
     read_opts = [flush_pending: not locked?]
