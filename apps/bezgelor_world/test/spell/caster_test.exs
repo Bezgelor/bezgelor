@@ -951,6 +951,41 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert {_, []} = Caster.execute(caster, id, @player, 3_000, @act_world)
     end
 
+    test "Kick, Relentless Strikes and the default Sword Strike cancel the bar and leave the unit reusable" do
+      for request <- [
+            %{spell4_base_id: 38_017},
+            %{spell4_base_id: 18_309},
+            %{spell4_id: 55_543, default_attack: 55_543}
+          ] do
+        {caster, first} = run(86_744)
+        {caster, actions} = Caster.cast(caster, request, @player, 500)
+        assert List.keymember?(actions, :server_spell_start, 1)
+        for packet <- ended_early(first, 0x06, @player.guid), do: assert(packet in actions)
+        assert {_, []} = Caster.execute(caster, first, @player, 2_000, @act_world)
+
+        {caster, actions} = Caster.cast(caster, activation(86_744), @player, 3_000)
+        {:schedule, delay, again} = List.keyfind(actions, :schedule, 0)
+        {_, actions} = Caster.execute(caster, again, @player, 3_000 + delay, @act_world)
+        assert {:unit_activated, @player.guid, 77} in actions
+      end
+    end
+
+    test "a refused Atomize, a permitted Atomize, a proc, an item and a repeat leave the bar running" do
+      for {request, unit, starts?} <- [
+            {%{spell4_base_id: 25_692}, Map.put(@player, :auras, []), false},
+            {%{spell4_base_id: 25_692}, Map.put(@player, :auras, [54_913]), true},
+            {%{spell4_base_id: 38_017, user_initiated: false}, @player, true},
+            {%{spell4_base_id: 38_017, item_use: %{guid: 1, item_id: 1}}, @player, true},
+            {%{spell4_base_id: 38_017, held_resend: true}, @player, true}
+          ] do
+        {caster, first} = run(86_744)
+        {caster, actions} = Caster.cast(caster, request, unit, 500)
+        assert List.keymember?(actions, :server_spell_start, 1) == starts?
+        refute List.keymember?(actions, :server_spell_interrupted1, 1)
+        assert Map.has_key?(caster.pending, first)
+      end
+    end
+
     test "a re-press of the unit replaces the cast in flight, so it credits once" do
       {caster, first} = run(86_744)
       {caster, actions} = Caster.cast(caster, activation(86_744), @player, 100)
