@@ -757,7 +757,9 @@ the Vacuum key. Now the player never waits for the disk.
   waits until nothing with those tags is queued or running for the character.
   Login, a zone change, the quest log and currency reads flush first; so does
   every path that moves value (below), before it opens its transaction
-  (`WriteBehind.transaction/3` does both).
+  (`WriteBehind.transaction/3` does both). When the writes are not made in time
+  (`flush_timeout`), the transaction is not opened: the player is told, and
+  nothing is taken or given.
 
 **Batches and asynchronous commit.** A writer takes its queued jobs a batch at
 a time (`batch_max_jobs`, 50, or `batch_max_ms`, 250 ms of work) and runs them in

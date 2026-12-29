@@ -2,7 +2,7 @@ defmodule BezgelorDb.TradesTest do
   use BezgelorDb.DataCase
   import Ecto.Query
 
-  alias BezgelorDb.{Inventory, Repo, Trades}
+  alias BezgelorDb.{Inventory, Repo, Trades, WriteBehind}
   alias BezgelorDb.Schema.InventoryItem
 
   setup do
@@ -194,6 +194,33 @@ defmodule BezgelorDb.TradesTest do
              Trades.execute(%{character_id: a.id}, %{character_id: b.id, credits: 1})
 
     assert bid == b.id
+  end
+
+  @tag :capture_log
+  test "a player's queued writes that are not made in time refuse the trade", %{a: a, b: b} do
+    credits(a, 500)
+    offered = put_item(a, 0, 100)
+    before = snapshot([a, b])
+    settings = Application.get_env(:bezgelor_db, :write_behind, [])
+    write = fn -> WriteBehind.enqueue(b.id, :held, fn -> :ok end) end
+    :ok = write.()
+    :ok = WriteBehind.flush(b.id)
+    [{writer, _}] = Registry.lookup(WriteBehind.registry(), b.id)
+
+    on_exit(fn ->
+      Application.put_env(:bezgelor_db, :write_behind, settings)
+      :sys.resume(writer)
+      WriteBehind.flush(b.id)
+    end)
+
+    :ok = :sys.suspend(writer)
+    :ok = write.()
+    Application.put_env(:bezgelor_db, :write_behind, Keyword.put(settings, :flush_timeout, 50))
+
+    assert {:error, :timeout} =
+             Trades.execute(%{character_id: a.id, item_ids: [offered.id], credits: 100}, %{character_id: b.id})
+
+    assert snapshot([a, b]) == before
   end
 
   test "degenerate offers", %{a: a, b: b} do

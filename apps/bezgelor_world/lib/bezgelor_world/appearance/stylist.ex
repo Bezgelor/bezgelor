@@ -82,6 +82,7 @@ defmodule BezgelorWorld.Appearance.Stylist do
   alias BezgelorProtocol.Customization
   alias BezgelorProtocol.Packets.World.{ServerCombatReward, ServerRealmBroadcast}
   alias BezgelorWorld.Account.Currencies
+  alias BezgelorWorld.Handler.InventoryHandler
 
   require Logger
 
@@ -145,7 +146,7 @@ defmodule BezgelorWorld.Appearance.Stylist do
           character_id: character.id
         )
 
-        {[], []}
+        {if(reason == :timeout, do: [InventoryHandler.still_saving()], else: []), []}
     end
   end
 

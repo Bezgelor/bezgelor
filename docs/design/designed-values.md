@@ -18149,7 +18149,10 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   and the guild registration fee. Each first waits for the character's queued
   writes (`WriteBehind.flush/2`), before it opens its transaction, so it sees
   them and a crash never leaves an item or credits in two places
-  (`BezgelorWorld.WriteBehind.NoDuplicateTest`). Status: designed.
+  (`BezgelorWorld.WriteBehind.NoDuplicateTest`). Writes that are not made
+  within `flush_timeout` (15 s) refuse it: the player gets an answer, nothing
+  is taken or given, and a trade stays open to try again
+  (`BezgelorWorld.WriteBehind.WritesNotMadeTest`). Status: designed.
 - **Told once it is stored: quest hand-ins and Wake Here.** The zone checks
   the request, gives the write to the character's writer as one transaction of its own that waits for the disk
   (`WriteBehind.confirm/4`), and goes on for everyone else. The player is told, and has the reward, when the writer
