@@ -1,0 +1,2103 @@
+{
+ "description": [
+  "What stays at the damage scale it had before the dungeons, adventures, expeditions and world bosses went to the client's own damage (BezgelorWorld.Script.HeldHazards; docs/design/designed-values.md, 'Attacks held at the old damage scale').",
+  "places: a whole instance. scale: what every damage scale its document names is multiplied by on normal; veteran: the same for the scales both difficulties share (thrown spells, enrages; a veteran boss's own swings and casts had the full damage already), null: none. except: the creatures that had the full damage before; nothing of theirs is lowered. bosses: one creature on normal, with what its script gives its adds. A place or a boss comes off the list when a played fight shows that a group of its level manages the full damage.",
+  "hazards: a spell thrown from a unit beside or on a player, on normal and veteran, wherever an encounter throws it; it keeps the level its document names too, where any other hazard is never of a lower level than its boss. attacks: a creature's own, on normal; they count as soon as its place or boss is off the list.",
+  "scale: the damage scale kept. spells: those that carry the damage row. warning_s: seconds from what a player is shown to the first hit. left_s: the last moment to start walking that still ends alive, less 0.2 s (0: none, null: lives), for light, medium and heavy armor. share_of_health: what a whole cast at the full damage takes on the worst spot, shield down (1.0: all of it). Reckoned, not measured. own_script: the attack is probably too hard because of our script, not the client's rows: what the two do. until: what ends the hold; those with the same words go together. The ones that name #2304 are fields that the server puts on whoever stands in them as they land, for as long as they lie: walking out ends nothing. The ones held for one release are what five players in quest gear of the level do not manage at the full damage."
+ ],
+ "hazards": [
+  {
+   "name": "Missile Swarm",
+   "spell4_id": 38625,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 32326,
+     "name": "Axiom",
+     "where": "Rage Logic"
+    },
+    {
+     "creature_id": 69099,
+     "name": "Axiom (veteran)",
+     "where": "Rage Logic"
+    },
+    {
+     "creature_id": 21544,
+     "name": "Exile Warbot",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 51576,
+     "name": "Exile Warbot (veteran)",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 22244,
+     "name": "Advanced Warbot",
+     "where": "the Siege of Tempest Refuge"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0,
+   "share_of_health": {
+    "light": 0.07,
+    "medium": 0.06,
+    "tank": 0.05
+   },
+   "provenance": "guess",
+   "basis": "hits as soon as it is cast, 4 m, no warning"
+  },
+  {
+   "name": "Exterminate",
+   "spell4_id": 38727,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 32326,
+     "name": "Axiom",
+     "where": "Rage Logic"
+    },
+    {
+     "creature_id": 69099,
+     "name": "Axiom (veteran)",
+     "where": "Rage Logic"
+    },
+    {
+     "creature_id": 21544,
+     "name": "Exile Warbot",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 51576,
+     "name": "Exile Warbot (veteran)",
+     "where": "the Siege of Tempest Refuge"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0,
+   "share_of_health": {
+    "light": 0.34,
+    "medium": 0.3,
+    "tank": 0.24
+   },
+   "provenance": "guess",
+   "basis": "the first of ten hits at 1.47 s, its circle drawn from 1.5 s"
+  },
+  {
+   "name": "Exterminate",
+   "spell4_id": 38573,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 22244,
+     "name": "Advanced Warbot",
+     "where": "the Siege of Tempest Refuge"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0,
+   "share_of_health": {
+    "light": 0.34,
+    "medium": 0.3,
+    "tank": 0.24
+   },
+   "provenance": "guess",
+   "basis": "the Dominion Warbot's: the times and damage of 38727, its circle (display flags 0) not seen in a client"
+  },
+  {
+   "name": "Skuttling Barrage",
+   "spell4_id": 41827,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 49407,
+     "name": "Steelfin Typhoon",
+     "where": "Deep Space Exploration"
+    },
+    {
+     "creature_id": 69296,
+     "name": "Steelfin Typhoon (veteran)",
+     "where": "Deep Space Exploration"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0,
+   "share_of_health": {
+    "light": 0.05,
+    "medium": 0.04,
+    "tank": 0.04
+   },
+   "provenance": "guess",
+   "basis": "hits as soon as it is cast, 4 m, no warning"
+  },
+  {
+   "name": "Caustic Leap",
+   "spell4_id": 42560,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 46721,
+     "name": "Hookfoot Nightmare",
+     "where": "Space Madness"
+    },
+    {
+     "creature_id": 69207,
+     "name": "Hookfoot Nightmare (veteran)",
+     "where": "Space Madness"
+    }
+   ],
+   "set_off": [
+    32493
+   ],
+   "warning_s": 1.1,
+   "share_of_health": {
+    "light": 0.18,
+    "medium": 0.15,
+    "tank": 0.14
+   },
+   "provenance": "guess",
+   "basis": "the ring of its second hit shows 1.1 s before it"
+  },
+  {
+   "name": "Firestorm",
+   "spell4_id": 55848,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 46714,
+     "name": "Blazing Crewman",
+     "where": "Space Madness"
+    },
+    {
+     "creature_id": 69205,
+     "name": "Blazing Crewman (veteran)",
+     "where": "Space Madness"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0.6,
+   "share_of_health": {
+    "light": 0.15,
+    "medium": 0.13,
+    "tank": 0.12
+   },
+   "provenance": "guess",
+   "basis": "the first hit at 0.6 s"
+  },
+  {
+   "name": "Tempest Strike",
+   "spell4_id": 50007,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 48557,
+     "name": "Slice",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 69306,
+     "name": "Slice (veteran)",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 48558,
+     "name": "Dice",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 69307,
+     "name": "Dice (veteran)",
+     "where": "The Gauntlet"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 1.0,
+   "share_of_health": {
+    "light": 0.16,
+    "medium": 0.14,
+    "tank": 0.13
+   },
+   "provenance": "guess",
+   "basis": "each of its nine circles shows 1.0 s before it hits"
+  },
+  {
+   "name": "Storm of Vengeance",
+   "spell4_id": 51329,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 48557,
+     "name": "Slice",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 69306,
+     "name": "Slice (veteran)",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 48558,
+     "name": "Dice",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 69307,
+     "name": "Dice (veteran)",
+     "where": "The Gauntlet"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 1.75,
+   "share_of_health": {
+    "light": 0.24,
+    "medium": 0.22,
+    "tank": 0.2
+   },
+   "provenance": "guess",
+   "basis": "20 m round the player, the first hit at 1.75 s, 2.9 s to run out of it"
+  },
+  {
+   "name": "Wild Barrage",
+   "spell4_id": 54827,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 48689,
+     "name": "Pistolier Jakra",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 69286,
+     "name": "Pistolier Jakra (veteran)",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 48721,
+     "name": "Gunslinger Zynri",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 69289,
+     "name": "Gunslinger Zynri (veteran)",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 49209,
+     "name": "Darkspur Bandit",
+     "where": "The Gauntlet"
+    },
+    {
+     "creature_id": 69274,
+     "name": "Darkspur Bandit (veteran)",
+     "where": "The Gauntlet"
+    }
+   ],
+   "set_off": [
+    69505
+   ],
+   "warning_s": 0.53,
+   "share_of_health": {
+    "light": 0.2,
+    "medium": 0.18,
+    "tank": 0.16
+   },
+   "provenance": "guess",
+   "basis": "the first hit at 0.53 s"
+  },
+  {
+   "name": "Hellfire Flame Scorch",
+   "spell4_id": 45845,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 22198,
+     "name": "Dominion Hellfire Tank",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 21497,
+     "name": "Exile Hellfire Tank",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 51538,
+     "name": "Exile Hellfire Tank (veteran)",
+     "where": "the Siege of Tempest Refuge"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0.25,
+   "share_of_health": {
+    "light": 0.35,
+    "medium": 0.32,
+    "tank": 0.25
+   },
+   "provenance": "guess",
+   "basis": "the first tick 0.25 s after its circle shows, a tick every 0.25 s for 2 s; the way out takes 0.8 s"
+  },
+  {
+   "name": "Ride the Lightning",
+   "spell4_id": 44461,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 22171,
+     "name": "Marksman Decimus",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 21552,
+     "name": "Sharpshooter Sparks",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 51584,
+     "name": "Sharpshooter Sparks (veteran)",
+     "where": "the Siege of Tempest Refuge"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 1.0,
+   "share_of_health": {
+    "light": 0.22,
+    "medium": 0.2,
+    "tank": 0.16
+   },
+   "provenance": "guess",
+   "basis": "hits 1.0 s after its circle shows; from 3 to 4 m away its lane hits as well"
+  },
+  {
+   "name": "Living Fireball",
+   "spell4_id": 52891,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 51578,
+     "name": "Elementalist Blazewood (veteran)",
+     "where": "the Siege of Tempest Refuge"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0,
+   "share_of_health": {
+    "light": 0.04,
+    "medium": 0.04,
+    "tank": 0.03
+   },
+   "provenance": "guess",
+   "basis": "hits before anything is drawn; on veteran alone"
+  },
+  {
+   "name": "Ice Storm",
+   "spell4_id": 44449,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 22174,
+     "name": "Bloodshaman Vakaza",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 21555,
+     "name": "Elementalist Frostleaf",
+     "where": "the Siege of Tempest Refuge"
+    },
+    {
+     "creature_id": 51588,
+     "name": "Elementalist Frostleaf (veteran)",
+     "where": "the Siege of Tempest Refuge"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 1.0,
+   "share_of_health": {
+    "light": 0.01,
+    "medium": 0.01,
+    "tank": 0.01
+   },
+   "provenance": "guess",
+   "basis": "hits 1.0 s after its circle shows; the way out takes 1.5 s"
+  },
+  {
+   "name": "Molten Gold",
+   "spell4_id": 38567,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 24489,
+     "name": "Mordechai Redmoon",
+     "where": "Skullcano"
+    },
+    {
+     "creature_id": 24895,
+     "name": "Mordechai Redmoon (veteran)",
+     "where": "Skullcano"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0,
+   "share_of_health": {
+    "light": 3.35,
+    "medium": 3.03,
+    "tank": 2.36
+   },
+   "provenance": "guess",
+   "basis": "lands on a player with no warning of its own, 3.8 m, a hit every second for 20 s: dead after leaving it at once, light armor in 11 s on normal and 7 s on veteran",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Unstable Razordisk Volley",
+   "spell4_id": 49293,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 48617,
+     "name": "Lieutenant Feraakh",
+     "where": "the Hycrest Insurrection"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 1.0,
+   "share_of_health": {
+    "light": 0.2,
+    "medium": 0.17,
+    "tank": 0.13
+   },
+   "provenance": "guess",
+   "basis": "one hit 1.0 s after its circle shows, 2 m; less than 1 s left after the reaction. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Anti-Personnel Blast",
+   "spell4_id": 27539,
+   "scale": 0.08,
+   "thrown_by": [
+    {
+     "creature_id": 50758,
+     "name": "Suppressionbot Mk. II",
+     "where": "the Hycrest Insurrection"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0.75,
+   "share_of_health": {
+    "light": 0.02,
+    "medium": 0.02,
+    "tank": 0.01
+   },
+   "provenance": "guess",
+   "basis": "three circles 10 m apart, 3 to 4 m each, hit once 0.75 s after they show; a player stands in one of them. The way out takes 0.7 to 0.84 s. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Splattering Slime",
+   "spell4_id": 57129,
+   "scale": 1.0,
+   "thrown_by": [
+    {
+     "creature_id": 26833,
+     "name": "Cyclopean Parasite",
+     "where": "Infestation"
+    },
+    {
+     "creature_id": 69019,
+     "name": "Cyclopean Parasite (veteran)",
+     "where": "Infestation"
+    }
+   ],
+   "set_off": [],
+   "warning_s": 0,
+   "provenance": "guess",
+   "basis": "burns from the moment it lands, 8 m, no warning of its own; it had the full damage before, so only its level is held (Scripts.InfestationCyclopean lands it)"
+  }
+ ],
+ "attacks": [
+  {
+   "name": "Carbonated Destruction",
+   "creature_id": 61463,
+   "creature": "Bev-O-Rage",
+   "where": "Ultimate Protogames",
+   "world_id": 2980,
+   "spell4_id": 79320,
+   "spells": [
+    79320
+   ],
+   "scale": 0.08,
+   "warning_s": 10.0,
+   "left_s": null,
+   "share_of_health": {
+    "light": 5.71,
+    "medium": 5.16,
+    "tank": 4.01
+   },
+   "provenance": "guess",
+   "basis": "a 50 m circle on the boss, 225,000 before armor (Spell4Effects 208688): out of it, or an interrupt within the 10 s cast; held until it has been fought"
+  },
+  {
+   "name": "Devour",
+   "creature_id": 61468,
+   "creature": "Slimy Feast",
+   "where": "Ultimate Protogames",
+   "world_id": 2980,
+   "spell4_id": 71350,
+   "spells": [
+    71350
+   ],
+   "scale": 0.08,
+   "warning_s": 7.0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 2.0,
+    "medium": 2.0,
+    "tank": 2.0
+   },
+   "provenance": "guess",
+   "basis": "aimed at its target with no telegraph, twice the target's maximum health, through armor and shield (Spell4Effects 182994): only an interrupt within the 7 s cast"
+  },
+  {
+   "name": "Heat Wave",
+   "creature_id": 61468,
+   "creature": "Slimy Feast",
+   "where": "Ultimate Protogames",
+   "world_id": 2980,
+   "spell4_id": 72475,
+   "spells": [
+    72492,
+    72493,
+    72494,
+    72495,
+    72318,
+    72332,
+    72333,
+    72334
+   ],
+   "scale": 0.08,
+   "warning_s": 0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 1.29,
+    "medium": 1.17,
+    "tank": 1.07
+   },
+   "provenance": "guess",
+   "basis": "nothing is drawn before it: whoever stands within about 4 m of him as the cast starts takes four auras that hit at 1, 2, 3 and 4 s wherever they go. On this server it hit nobody when this was reckoned: its two proxy rows (Spell4Effects 186899 and 186985) ask prerequisites 30961 and 30960, of type 47, which the server does not know and takes as not met. The hold is for the day it does"
+  },
+  {
+   "name": "Singularity",
+   "creature_id": 44195,
+   "creature": "Mechathorn",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 66731,
+   "spells": [
+    66731
+   ],
+   "scale": 0.35,
+   "warning_s": 10.0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 1.36,
+    "medium": 1.21,
+    "tank": 1.09
+   },
+   "provenance": "guess",
+   "basis": "a 100 m circle on the boss (TelegraphDamage 10850): nobody walks out of it. On this server it hit nobody when this was reckoned: the spell asks its targets to take part in the boss's public event and to be in combat (prerequisite 38983), and a cast is not told that of a player. The hold is for the day it is"
+  },
+  {
+   "name": "Encircling Swarm",
+   "creature_id": 29688,
+   "creature": "King Honeygrave",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 83335,
+   "spells": [
+    83335
+   ],
+   "scale": 0.35,
+   "warning_s": 2.0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 6.14,
+    "medium": 5.45,
+    "tank": 4.91
+   },
+   "provenance": "guess",
+   "basis": "its rings close in on the boss and the last of its five telegraphs is a 100 m circle on him (TelegraphDamage 15610)"
+  },
+  {
+   "name": "Icy Veins",
+   "creature_id": 70445,
+   "creature": "Tower-Engineer Renhakul",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 81697,
+   "spells": [
+    81697
+   ],
+   "scale": 0.35,
+   "warning_s": 1.5,
+   "left_s": {
+    "light": 1.05,
+    "medium": 2.05,
+    "tank": 2.05
+   },
+   "share_of_health": {
+    "light": 8.29,
+    "medium": 7.36,
+    "tank": 6.63
+   },
+   "provenance": "guess",
+   "basis": "the circle has not been seen in a real client: 3 m on the boss (TelegraphDamage 15323), eight hits a second apart. The hold does not touch his healing, which is the script's"
+  },
+  {
+   "name": "Flame Paths",
+   "creature_id": 53918,
+   "creature": "Scorchwing",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 69980,
+   "spells": [
+    69980,
+    69993
+   ],
+   "scale": 0.35,
+   "warning_s": 2.0,
+   "left_s": {
+    "light": 0.94,
+    "medium": 0.94,
+    "tank": 1.0
+   },
+   "share_of_health": {
+    "light": 16.58,
+    "medium": 14.72,
+    "tank": 13.26
+   },
+   "provenance": "guess",
+   "basis": "a lane 10 m wide and 50 m long, three or four hits from 2.0 to 2.5 s after the cast starts, and the ground burns on for 20 s"
+  },
+  {
+   "name": "Fiery Crash",
+   "creature_id": 53918,
+   "creature": "Scorchwing",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 69942,
+   "spells": [
+    69956
+   ],
+   "scale": 0.35,
+   "warning_s": 1.8,
+   "left_s": {
+    "light": 0.98,
+    "medium": 0.98,
+    "tank": 0.98
+   },
+   "share_of_health": {
+    "light": 2.24,
+    "medium": 1.99,
+    "tank": 1.79
+   },
+   "provenance": "guess",
+   "basis": "four hits from 1.8 to 3.4 s after the cast starts, the first at the landing place; less than that is left for a target 2 m from her"
+  },
+  {
+   "name": "Earth Surge",
+   "creature_id": 26732,
+   "creature": "Kraggar the Earth-Render",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 66675,
+   "spells": [
+    66675
+   ],
+   "scale": 0.35,
+   "warning_s": 1.5,
+   "left_s": {
+    "light": 0.87,
+    "medium": 0.87,
+    "tank": 0.87
+   },
+   "share_of_health": {
+    "light": 2.11,
+    "medium": 1.88,
+    "tank": 1.69
+   },
+   "provenance": "guess",
+   "basis": "spikes that hit from 1.5 s after the cast starts, one hit takes more than a player has without a shield"
+  },
+  {
+   "name": "Intimidating Bellow",
+   "creature_id": 19665,
+   "creature": "Ob'mar",
+   "where": "the Malgrave Trail",
+   "world_id": 1181,
+   "spell4_id": 65972,
+   "spells": [
+    65972
+   ],
+   "scale": 0.08,
+   "warning_s": 2.4,
+   "left_s": {
+    "light": 0.56,
+    "medium": 0.56,
+    "tank": 0.56
+   },
+   "share_of_health": {
+    "light": 3.92,
+    "medium": 3.49,
+    "tank": 3.18
+   },
+   "provenance": "guess",
+   "basis": "four pulses from 2.4 to 3.0 s after the cast starts in a 6.5 m circle on the boss and a 26 m cone of 90 degrees ahead of him; the first knocks down for 5 s"
+  },
+  {
+   "name": "Longshot",
+   "creature_id": 19818,
+   "creature": "Blisterbone Dreglord",
+   "where": "the Malgrave Trail",
+   "world_id": 1181,
+   "spell4_id": 66104,
+   "spells": [
+    66104
+   ],
+   "scale": 0.08,
+   "warning_s": 0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": null
+   },
+   "share_of_health": {
+    "light": 1.16,
+    "medium": 1.03,
+    "tank": 0.94
+   },
+   "provenance": "guess",
+   "basis": "the first hit takes the whole lane, 4 x 22 m, as the cast begins and knocks down for 3 s, up to three more follow from 1.0 to 1.25 s"
+  },
+  {
+   "name": "Lightning Zap",
+   "creature_id": 34427,
+   "creature": "Skywing Stormmother",
+   "where": "the Malgrave Trail",
+   "world_id": 1181,
+   "spell4_id": 66368,
+   "spells": [
+    66368
+   ],
+   "scale": 0.08,
+   "warning_s": null,
+   "left_s": {
+    "light": 0.33,
+    "medium": 2.08,
+    "tank": 2.08
+   },
+   "share_of_health": {
+    "light": 1.68,
+    "medium": 1.5,
+    "tank": 1.36
+   },
+   "provenance": "guess",
+   "basis": "light armor is dead 1.0 s after the cast starts"
+  },
+  {
+   "name": "Gastrolith",
+   "creature_id": 35468,
+   "creature": "Sunfeather Eviscerator",
+   "where": "the Malgrave Trail",
+   "world_id": 1181,
+   "spell4_id": 66385,
+   "spells": [
+    66385
+   ],
+   "scale": 0.08,
+   "warning_s": null,
+   "left_s": {
+    "light": 0.81,
+    "medium": 0.81,
+    "tank": 1.48
+   },
+   "share_of_health": {
+    "light": 1.76,
+    "medium": 1.57,
+    "tank": 1.43
+   },
+   "provenance": "guess",
+   "basis": "light and medium armor are dead 1.7 s after the cast starts"
+  },
+  {
+   "name": "Wild Thrashing",
+   "creature_id": 68325,
+   "creature": "Augmented Darkclaw Alpha",
+   "where": "the Bay of Betrayal",
+   "world_id": 3176,
+   "spell4_id": 78345,
+   "spells": [
+    78345,
+    78349,
+    78350,
+    78351,
+    78352,
+    78353,
+    78354
+   ],
+   "scale": 0.08,
+   "warning_s": 0.7,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 3.24,
+    "medium": 2.93,
+    "tank": 2.28
+   },
+   "provenance": "guess",
+   "basis": "ten hits from 0.7 to 1.2 s after the cast starts; only the 10 m circle is drawn, not the strips that reach 25 m and deal most of it"
+  },
+  {
+   "name": "Wild Thrashing",
+   "creature_id": 69994,
+   "creature": "Augmented Darkclaw",
+   "where": "the Bay of Betrayal",
+   "world_id": 3176,
+   "spell4_id": 78345,
+   "spells": [
+    78345,
+    78349,
+    78350,
+    78351,
+    78352,
+    78353,
+    78354
+   ],
+   "scale": 0.08,
+   "warning_s": 0.7,
+   "left_s": {
+    "light": 0.42,
+    "medium": 0.42,
+    "tank": 0.42
+   },
+   "share_of_health": {
+    "light": 2.02,
+    "medium": 1.83,
+    "tank": 1.42
+   },
+   "provenance": "guess",
+   "basis": "ten hits from 0.7 to 1.2 s after the cast starts; only the 10 m circle is drawn, not the strips that reach 25 m and deal most of it"
+  },
+  {
+   "name": "Sky Blast",
+   "creature_id": 22171,
+   "creature": "Marksman Decimus",
+   "where": "the Siege of Tempest Refuge",
+   "world_id": 1233,
+   "spell4_id": 44435,
+   "spells": [
+    44435,
+    79262
+   ],
+   "scale": 0.08,
+   "warning_s": null,
+   "left_s": {
+    "light": 0.64,
+    "medium": 0.64,
+    "tank": 0.64
+   },
+   "share_of_health": {
+    "light": 2.45,
+    "medium": 2.11,
+    "tank": 1.88
+   },
+   "provenance": "guess",
+   "basis": "a lane and nine circles, eight of them drawn only as or after they hit at 1.2 s, with a knockdown"
+  },
+  {
+   "name": "Sky Blast",
+   "creature_id": 21552,
+   "creature": "Sharpshooter Sparks",
+   "where": "the Siege of Tempest Refuge",
+   "world_id": 1233,
+   "spell4_id": 44435,
+   "spells": [
+    44435,
+    79262
+   ],
+   "scale": 0.08,
+   "warning_s": null,
+   "left_s": {
+    "light": 0.64,
+    "medium": 0.64,
+    "tank": 0.64
+   },
+   "share_of_health": {
+    "light": 2.45,
+    "medium": 2.11,
+    "tank": 1.88
+   },
+   "provenance": "guess",
+   "basis": "a lane and nine circles, eight of them drawn only as or after they hit at 1.2 s, with a knockdown"
+  },
+  {
+   "name": "Kozrek Slice",
+   "creature_id": 39096,
+   "creature": "Assassin Kozrek",
+   "where": "the Crimelords of Whitevale",
+   "world_id": 1323,
+   "spell4_id": 41256,
+   "spells": [
+    41256
+   ],
+   "scale": 0.08,
+   "warning_s": 1.0,
+   "left_s": {
+    "light": 0.98,
+    "medium": 0.98,
+    "tank": 0.98
+   },
+   "share_of_health": {
+    "light": 1.96,
+    "medium": 1.74,
+    "tank": 1.53
+   },
+   "provenance": "guess",
+   "basis": "its boxes hit from 1.0 s after the cast starts on; between two of them a player is dead at 1.47 s, by the fourth hit, in every armor"
+  },
+  {
+   "name": "Kozrek's Toxin",
+   "creature_id": 39096,
+   "creature": "Assassin Kozrek",
+   "where": "the Crimelords of Whitevale",
+   "world_id": 1323,
+   "spell4_id": 41259,
+   "spells": [
+    41259
+   ],
+   "scale": 0.08,
+   "warning_s": 0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": null,
+   "provenance": "guess",
+   "basis": "on a random player with no cast and no telegraph, and set off by his Leap, Wave and Slice as well: 5 % of the maximum health a second, through the shield, for as long as the fight lasts, so about 30 s to live without healing"
+  },
+  {
+   "name": "Tri-Plasma Beam",
+   "creature_id": 26190,
+   "creature": "Metal Maw Prime",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 66458,
+   "spells": [
+    66459
+   ],
+   "scale": 0.35,
+   "warning_s": 0,
+   "left_s": {
+    "light": 0.16,
+    "medium": 0.16,
+    "tank": 0.16
+   },
+   "share_of_health": {
+    "light": 12.83,
+    "medium": 11.56,
+    "tank": 10.54
+   },
+   "provenance": "guess",
+   "basis": "three lines more than 100 m long that burn for 27 s and hit every second; every 10 s they turn a quarter at one blow, and whoever a line then lies on is dead at the third hit",
+   "own_script": "The client's rows name three moves (66460, 66467, 66468), a quarter turn in 2 s each. Our script turns the lines at once every 10 s and sends the client nothing, so no player sees it."
+  },
+  {
+   "name": "Gastric Rupture",
+   "creature_id": 61468,
+   "creature": "Slimy Feast",
+   "where": "Ultimate Protogames",
+   "world_id": 2980,
+   "spell4_id": 74681,
+   "spells": [
+    74681
+   ],
+   "scale": 0.08,
+   "warning_s": 7.0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 1.29,
+    "medium": 1.17,
+    "tank": 1.07
+   },
+   "provenance": "guess",
+   "basis": "a 100 m circle on the boss for more than a player's whole health: only an interrupt within the 7 s cast"
+  },
+  {
+   "name": "Seized Earth",
+   "creature_id": 26732,
+   "creature": "Kraggar the Earth-Render",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 83070,
+   "spells": [
+    83070
+   ],
+   "scale": 0.35,
+   "warning_s": 0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": null,
+   "provenance": "guess",
+   "basis": "a field of 4 m that lies where a Rock Toss landed, while the rock's own circle shows only 2 m: whoever stepped out of that circle and no farther is slowed by 90 % and hit every 0.5 s without a warning, and dead 2 s later (light armor; 2.5 s in heavy)"
+  },
+  {
+   "name": "Manifest Cyclone",
+   "creature_id": 24474,
+   "creature": "Arcanist Breeze-Binder",
+   "where": "Stormtalon's Lair",
+   "world_id": 382,
+   "spell4_id": 63477,
+   "spells": [
+    39984
+   ],
+   "scale": 0.08,
+   "warning_s": 2.0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 1.47,
+    "medium": 1.22,
+    "tank": 1.02
+   },
+   "provenance": "guess",
+   "basis": "lands on its target wherever they are when the 2 s cast ends (Spell4Effects 159524), and hits every 0.5 s for 15 s; light armor of level 20 is dead 10.5 s after leaving it at once",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Rapid Overgrowth",
+   "creature_id": 63319,
+   "creature": "Elemental Master",
+   "where": "Ultimate Protogames",
+   "world_id": 2980,
+   "spell4_id": 75929,
+   "spells": [
+    51334
+   ],
+   "scale": 0.08,
+   "warning_s": 0,
+   "left_s": {
+    "light": 0,
+    "medium": 2.2,
+    "tank": null
+   },
+   "share_of_health": {
+    "light": 1.24,
+    "medium": 1.12,
+    "tank": 0.87
+   },
+   "provenance": "guess",
+   "basis": "9 m round the boss from the start of the cast, a hit every 0.5 s for 3 s; light armor is dead at the last, wherever it goes. The blow at the end of the cast (50201) is not held",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Root Eruption",
+   "creature_id": 62451,
+   "creature": "Smoldering Stumpkin",
+   "where": "Ultimate Protogames",
+   "world_id": 2980,
+   "spell4_id": 72948,
+   "spells": [
+    76061
+   ],
+   "scale": 0.08,
+   "warning_s": 2.0,
+   "left_s": {
+    "light": 0.75,
+    "medium": 0.75,
+    "tank": 0.75
+   },
+   "share_of_health": {
+    "light": 1.45,
+    "medium": 1.31,
+    "tank": 1.02
+   },
+   "provenance": "guess",
+   "basis": "9 m round the caster, a hit every 0.5 s for 10 s: 1.1 times the health of light armor after leaving it at once. The blow that lays it (72948) is not held",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Razor Wind",
+   "creature_id": 62473,
+   "creature": "Storm Raptor",
+   "where": "Ultimate Protogames",
+   "world_id": 2980,
+   "spell4_id": 72993,
+   "spells": [
+    76064
+   ],
+   "scale": 0.08,
+   "warning_s": 2.4,
+   "left_s": {
+    "light": 1.25,
+    "medium": 1.25,
+    "tank": 2.05
+   },
+   "share_of_health": {
+    "light": 1.69,
+    "medium": 1.53,
+    "tank": 1.19
+   },
+   "provenance": "guess",
+   "basis": "6.5 m round the caster, a hit every 0.5 s for 10 s: 1.1 times the health of light armor after leaving it at once. The blows before it (72993) are not held",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Toxic Web",
+   "creature_id": 28801,
+   "creature": "Corrupted Terrorantula",
+   "where": "the Sanctuary of the Swordmaiden",
+   "world_id": 1271,
+   "spell4_id": 43845,
+   "spells": [
+    43846
+   ],
+   "scale": 0.08,
+   "warning_s": 1.0,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.93,
+    "medium": 0.83,
+    "tank": 0.73
+   },
+   "provenance": "guess",
+   "basis": "lands on its target wherever they are (Spell4Effects 100579), and hits every 0.5 s for 5 s: 93 % of the health of light armor of level 40 after leaving it at once",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Honey Blast",
+   "creature_id": 29688,
+   "creature": "King Honeygrave",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 41430,
+   "spells": [
+    42305
+   ],
+   "scale": 0.35,
+   "warning_s": 1.2,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 1.94,
+    "medium": 1.74,
+    "tank": 1.59
+   },
+   "provenance": "guess",
+   "basis": "five patches in 3 s, each on its target wherever they are (Spell4Effects 93064); together a hit every second for 9 s, dead after 5 s in light armor. On this server it hit nobody when this was reckoned: each patch asks its targets to take part in the boss's public event (prerequisite 38806), and a cast is not told that of a player. The hold is for the day it is",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Flash Flood",
+   "creature_id": 43506,
+   "creature": "Zoetic",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 48128,
+   "spells": [
+    48120,
+    82476,
+    82477,
+    82478
+   ],
+   "scale": 0.35,
+   "warning_s": 3.0,
+   "left_s": {
+    "light": 7.15,
+    "medium": 7.15,
+    "tank": 7.15
+   },
+   "share_of_health": {
+    "light": 8.72,
+    "medium": 7.86,
+    "tank": 7.16
+   },
+   "provenance": "guess",
+   "basis": "waves round the boss every 2.5 s; those of every third wave go on hitting whoever they caught, every 1.5 s for 7 s, dead after 4.5 s in light armor. The single blows of the other cones (48124, 48125, 48133, 48137, 48138) are not held",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Conduction",
+   "creature_id": 43506,
+   "creature": "Zoetic",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 82551,
+   "spells": [
+    82700
+   ],
+   "scale": 0.35,
+   "warning_s": 4.0,
+   "left_s": {
+    "light": 3.05,
+    "medium": 3.05,
+    "tank": 3.05
+   },
+   "share_of_health": {
+    "light": 1.89,
+    "medium": 1.7,
+    "tank": 1.55
+   },
+   "provenance": "guess",
+   "basis": "in his basin (WorldZone 4847) it lies where the 4 s cast drew its warning on the target (Spell4Effects 217669; both spells have TelegraphDamage 11025), so the target can walk out of it in time. Whoever stands in it as the cast ends is hit every second for 10 s, dead after 7 s in light armor. The blow of the cast (82551) is not held",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Rampant Growth",
+   "creature_id": 43506,
+   "creature": "Zoetic",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 82684,
+   "spells": [
+    82698,
+    82697
+   ],
+   "scale": 0.35,
+   "warning_s": 4.0,
+   "left_s": {
+    "light": 3.2,
+    "medium": 3.2,
+    "tank": 3.2
+   },
+   "share_of_health": {
+    "light": 2.13,
+    "medium": 1.92,
+    "tank": 1.75
+   },
+   "provenance": "guess",
+   "basis": "outside his basin (WorldZone 4847) the roots (82698) lie where the 4 s cast drew its warning on the target (Spell4Effects 217663; both spells have TelegraphDamage 11049, 15441 and 15442), so the target can walk out of them in time. Whoever stands in them as the cast ends is hit every 2 s for 10 s: 91 % of the health of light armor after leaving them at once. The seeds they set (82697) hit every second as well until the player is in the basin; those are the client's own and stay when the roots no longer do, so they need a look of their own before the hold goes",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Contaminated Containment",
+   "creature_id": 56829,
+   "creature": "Gargantua",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 82916,
+   "spells": [
+    82938
+   ],
+   "scale": 0.35,
+   "warning_s": 1.0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 3.9,
+    "medium": 3.52,
+    "tank": 3.2
+   },
+   "provenance": "guess",
+   "basis": "23 m round the boss himself 1 s after the cast begins, a hit every 2 s for 30 s, dead after 14 s in light armor. The bubble that his script lays 30 m away hits by the same spell, and is held with it",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Languid Spores",
+   "creature_id": 56829,
+   "creature": "Gargantua",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 82980,
+   "spells": [
+    82917
+   ],
+   "scale": 0.35,
+   "warning_s": 3.0,
+   "left_s": {
+    "light": 2.3,
+    "medium": 2.3,
+    "tank": 2.3
+   },
+   "share_of_health": {
+    "light": 13.12,
+    "medium": 11.82,
+    "tank": 10.77
+   },
+   "provenance": "guess",
+   "basis": "lies where the 3 s cast drew its warning on the target (Spell4Effects 218505; both spells have TelegraphDamage 15489), so the target can walk out of it in time. Whoever stands in it as the cast ends is hit every second for 30 s, wherever they go then: dead after 4 s in light armor at the full damage, and after 9 s at the old one already, so the hold does not make it fair. The line that his script burns hits by the same spell, and is held with it",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Windbreak",
+   "creature_id": 71731,
+   "creature": "King Plush",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 82568,
+   "spells": [
+    82453
+   ],
+   "scale": 0.35,
+   "warning_s": 1.0,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.64,
+    "medium": 0.58,
+    "tank": 0.53
+   },
+   "provenance": "guess",
+   "basis": "300 degrees round the boss, 60 m, a hit every 0.5 s for 15 s: 65 % of the health of light armor after leaving it at once",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Radioactive Waste",
+   "creature_id": 61468,
+   "creature": "Slimy Feast",
+   "where": "Ultimate Protogames",
+   "world_id": 2980,
+   "spell4_id": 71191,
+   "spells": [
+    71228
+   ],
+   "scale": 0.08,
+   "warning_s": 0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 14.56,
+    "medium": 13.17,
+    "tank": 12.03
+   },
+   "provenance": "guess",
+   "basis": "a crystal he eats makes him lay a 5 m circle where he stands every second (Spell4Effects 182517), each a hit every 0.5 s for 30 s; the first already stays on whoever stood in it, and kills light armor at the old scale too, after 26 s (2.5 s at the full damage). The client's row asks for him to be moving (prerequisite 30963, type 87), which the server does not check: it lays one while he stands as well",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Plasma Beam",
+   "creature_id": 24740,
+   "creature": "Metal Maw",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 41304,
+   "spells": [
+    40793
+   ],
+   "scale": 0.35,
+   "warning_s": 2.5,
+   "left_s": {
+    "light": 1.5,
+    "medium": 1.5,
+    "tank": 1.5
+   },
+   "share_of_health": {
+    "light": 5.89,
+    "medium": 5.31,
+    "tank": 4.83
+   },
+   "provenance": "guess",
+   "basis": "five parts of a line 10 m wide and 100 m long (40813 and 80137 to 80140) lie for 46 to 48 s and put Plasma Burns on whoever stood in one as it landed, again every 1.9 s, a hit every 2 s: light armor is dead 12 s after leaving it (30 s at the old scale, which killed as well). What is held is the burn (40793), so the one his script gives inside its own 12 s line is held with it",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Veggie Dash",
+   "creature_id": 57055,
+   "creature": "Impossibly Large Vegetable",
+   "where": "world boss",
+   "world_id": null,
+   "spell4_id": 80088,
+   "spells": [
+    80089
+   ],
+   "scale": 0.35,
+   "warning_s": 0,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.6,
+    "medium": 0.54,
+    "tank": 0.5
+   },
+   "provenance": "guess",
+   "basis": "Dreamspore's vegetable, set on one player: whoever stands within 4.5 m of it as it dashes takes a hit every second for 9 s, wherever they go",
+   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
+  },
+  {
+   "name": "Unearthing Smash (the rocks)",
+   "creature_id": 25967,
+   "creature": "Lord Hoarfrost",
+   "where": "War of the Wilds",
+   "world_id": 1393,
+   "spell4_id": 66137,
+   "spells": [
+    38484
+   ],
+   "scale": 0.08,
+   "warning_s": 0.6,
+   "left_s": {
+    "light": 0,
+    "medium": null,
+    "tank": null
+   },
+   "share_of_health": {
+    "light": 1.13,
+    "medium": 0.95,
+    "tank": 0.8
+   },
+   "provenance": "guess",
+   "basis": "five rocks fall on the target 0.6 s after their first circle, 3.5 m each, with a knockdown of 2 s: the way out takes as long. The blow before them (66137) is not held. Five players in quest gear win one fight in ten at the full damage and all of them with the rocks held. Reckoned, not run.",
+   "own_script": "An archived guide puts six telegraphs on a hexagon round him; the client's rows name no place. Our server drops all five rocks on the target.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Ground Slam (the trail)",
+   "creature_id": 25968,
+   "creature": "Glaciax",
+   "where": "War of the Wilds",
+   "world_id": 1393,
+   "spell4_id": 66096,
+   "spells": [
+    37317
+   ],
+   "scale": 0.08,
+   "warning_s": 0.37,
+   "left_s": {
+    "light": 0.27,
+    "medium": 0.27,
+    "tank": null
+   },
+   "share_of_health": {
+    "light": 1.41,
+    "medium": 1.18,
+    "tank": 0.99
+   },
+   "provenance": "guess",
+   "basis": "nine hits within 3 m of his centre, three each at 0.37, 0.67 and 0.97 s after the cone; heavy armor lives through all nine only at full health. The cone (66096) is not held. Five players in quest gear lose someone in half of the fights at the full damage, and win one in four when the tank stays that close. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Dark Energy",
+   "creature_id": 25958,
+   "creature": "Samu-Samu Chieftain",
+   "where": "War of the Wilds",
+   "world_id": 1393,
+   "spell4_id": 31711,
+   "spells": [
+    31711
+   ],
+   "scale": 0.08,
+   "warning_s": 3.0,
+   "left_s": {
+    "light": 0,
+    "medium": 0,
+    "tank": 0
+   },
+   "share_of_health": {
+    "light": 1.0,
+    "medium": 1.0,
+    "tank": 1.0
+   },
+   "provenance": "guess",
+   "basis": "a share of the maximum health of a random player every 8 s, past armor, with no telegraph: all of it at army level 0, 35 % from level 9 on. Only an interrupt within the 3 s cast stops it. Archived guides say that he kills with one cast until the army has grown, so this hold departs from them for one release. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Swing",
+   "creature_id": 21553,
+   "creature": "Medic Springwell",
+   "where": "the Siege of Tempest Refuge",
+   "world_id": 1233,
+   "spell4_id": 53378,
+   "spells": [
+    53378,
+    53351
+   ],
+   "scale": 0.08,
+   "warning_s": null,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.04,
+    "medium": 0.04,
+    "tank": 0.03
+   },
+   "provenance": "guess",
+   "basis": "every swing of theirs in turn, all of the same damage: none kills, but the four of the Exile A-team together outlast the healer of five players in quest gear at the full damage (0.8 of it would do). Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Swing",
+   "creature_id": 21554,
+   "creature": "Trooper Bashok",
+   "where": "the Siege of Tempest Refuge",
+   "world_id": 1233,
+   "spell4_id": 53379,
+   "spells": [
+    53379,
+    53380,
+    53352,
+    53353
+   ],
+   "scale": 0.08,
+   "warning_s": null,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.04,
+    "medium": 0.03,
+    "tank": 0.03
+   },
+   "provenance": "guess",
+   "basis": "every swing of theirs in turn, all of the same damage: none kills, but the four of the Exile A-team together outlast the healer of five players in quest gear at the full damage (0.8 of it would do). Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Swing",
+   "creature_id": 21555,
+   "creature": "Elementalist Frostleaf",
+   "where": "the Siege of Tempest Refuge",
+   "world_id": 1233,
+   "spell4_id": 53381,
+   "spells": [
+    53381,
+    53354
+   ],
+   "scale": 0.08,
+   "warning_s": null,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.04,
+    "medium": 0.04,
+    "tank": 0.03
+   },
+   "provenance": "guess",
+   "basis": "every swing of theirs in turn, all of the same damage: none kills, but the four of the Exile A-team together outlast the healer of five players in quest gear at the full damage (0.8 of it would do). Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Swing",
+   "creature_id": 21556,
+   "creature": "Reaper Ludov",
+   "where": "the Siege of Tempest Refuge",
+   "world_id": 1233,
+   "spell4_id": 53383,
+   "spells": [
+    53383,
+    53384,
+    53357
+   ],
+   "scale": 0.08,
+   "warning_s": null,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.04,
+    "medium": 0.04,
+    "tank": 0.03
+   },
+   "provenance": "guess",
+   "basis": "every swing of theirs in turn, all of the same damage: none kills, but the four of the Exile A-team together outlast the healer of five players in quest gear at the full damage (0.8 of it would do). Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Eradicate",
+   "creature_id": 50758,
+   "creature": "Suppressionbot Mk. II",
+   "where": "the Hycrest Insurrection",
+   "world_id": 1149,
+   "spell4_id": 66395,
+   "spells": [
+    66395
+   ],
+   "scale": 0.08,
+   "warning_s": 0.4,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.64,
+    "medium": 0.53,
+    "tank": 0.41
+   },
+   "provenance": "guess",
+   "basis": "six hits from 0.4 to 4.15 s, cone 15 m, 120 degrees; no single cast kills; with the two waves before it the fight outlasts a healer at full damage. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Exterminate",
+   "creature_id": 50758,
+   "creature": "Suppressionbot Mk. II",
+   "where": "the Hycrest Insurrection",
+   "world_id": 1149,
+   "spell4_id": 66397,
+   "spells": [
+    66397,
+    69335
+   ],
+   "scale": 0.08,
+   "warning_s": 0.63,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.82,
+    "medium": 0.68,
+    "tank": 0.52
+   },
+   "provenance": "guess",
+   "basis": "six hits from 0.63 to 4.65 s on a random player, 4 m; no single cast kills; with the two waves before it the fight outlasts a healer at full damage. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Chain Lightning Shot",
+   "creature_id": 48778,
+   "creature": "Twilo Pim",
+   "where": "the Hycrest Insurrection",
+   "world_id": 1149,
+   "spell4_id": 66288,
+   "spells": [
+    66288,
+    69308
+   ],
+   "scale": 0.08,
+   "warning_s": 1.2,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.43,
+    "medium": 0.36,
+    "tank": 0.28
+   },
+   "provenance": "guess",
+   "basis": "two hits at 1.2 s, cone 23 m; no single cast kills; the three waves come in a row, and at full damage they outlast a healer. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Suppressing Fire",
+   "creature_id": 48778,
+   "creature": "Twilo Pim",
+   "where": "the Hycrest Insurrection",
+   "world_id": 1149,
+   "spell4_id": 69307,
+   "spells": [
+    69307
+   ],
+   "scale": 0.08,
+   "warning_s": 0.25,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.43,
+    "medium": 0.36,
+    "tank": 0.28
+   },
+   "provenance": "guess",
+   "basis": "eight hits from 0.25 to 2.0 s, cone 20 m; no single cast kills; the three waves come in a row, and at full damage they outlast a healer. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Eradicate",
+   "creature_id": 18509,
+   "creature": "Shatterforce Responsebot",
+   "where": "the Hycrest Insurrection",
+   "world_id": 1149,
+   "spell4_id": 66395,
+   "spells": [
+    66395
+   ],
+   "scale": 0.08,
+   "warning_s": 0.4,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.6,
+    "medium": 0.5,
+    "tank": 0.38
+   },
+   "provenance": "guess",
+   "basis": "as the Suppressionbot's; no single cast kills; the three waves come in a row, and at full damage they outlast a healer. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  },
+  {
+   "name": "Exterminate",
+   "creature_id": 18509,
+   "creature": "Shatterforce Responsebot",
+   "where": "the Hycrest Insurrection",
+   "world_id": 1149,
+   "spell4_id": 66397,
+   "spells": [
+    66397,
+    69335
+   ],
+   "scale": 0.08,
+   "warning_s": 0.63,
+   "left_s": null,
+   "share_of_health": {
+    "light": 0.76,
+    "medium": 0.64,
+    "tank": 0.48
+   },
+   "provenance": "guess",
+   "basis": "as the Suppressionbot's; no single cast kills; the three waves come in a row, and at full damage they outlast a healer. Reckoned, not run.",
+   "until": "one release; then a fight that was played decides"
+  }
+ ],
+ "bosses": [
+  {
+   "creature_id": 17160,
+   "name": "Blade-Wind the Invoker",
+   "where": "Stormtalon's Lair",
+   "adds": [],
+   "scale": 0.08,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 17163,
+   "name": "Stormtalon",
+   "where": "Stormtalon's Lair",
+   "adds": [],
+   "scale": 0.08,
+   "provenance": "guess",
+   "basis": "its health is 2.9 times what it had in the original game (225,000), raised together with the lowered damage after simulated fights; raised health and full damage never belong together, so all it deals stays at the old scale until it has its original health back"
+  },
+  {
+   "creature_id": 17166,
+   "name": "Aethros",
+   "where": "Stormtalon's Lair",
+   "adds": [],
+   "scale": 0.05,
+   "provenance": "guess",
+   "basis": "its health is 1.6 times what it had in the original game (137,250), raised together with the lowered damage after simulated fights; raised health and full damage never belong together, so all it deals stays at the old scale until it has its original health back"
+  },
+  {
+   "creature_id": 24474,
+   "name": "Arcanist Breeze-Binder",
+   "where": "Stormtalon's Lair",
+   "adds": [],
+   "scale": 0.08,
+   "provenance": "guess",
+   "basis": "its health is 2.0 times what it had in the original game (128,375), raised together with the lowered damage after simulated fights; raised health and full damage never belong together, so all it deals stays at the old scale until it has its original health back"
+  },
+  {
+   "creature_id": 24740,
+   "name": "Metal Maw",
+   "where": "the open world (world boss)",
+   "adds": [
+    56918
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 26190,
+   "name": "Metal Maw Prime",
+   "where": "the open world (world boss)",
+   "adds": [
+    58649
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 26732,
+   "name": "Kraggar the Earth-Render",
+   "where": "the open world (world boss)",
+   "adds": [],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 29688,
+   "name": "King Honeygrave",
+   "where": "the open world (world boss)",
+   "adds": [
+    72182
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 30921,
+   "name": "Dreamspore",
+   "where": "the open world (world boss)",
+   "adds": [
+    57012,
+    57055
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 33361,
+   "name": "Overseer Drift-Catcher",
+   "where": "Stormtalon's Lair",
+   "adds": [],
+   "scale": 0.08,
+   "provenance": "guess",
+   "basis": "its health is 2.0 times what it had in the original game (128,375), raised together with the lowered damage after simulated fights; raised health and full damage never belong together, so all it deals stays at the old scale until it has its original health back"
+  },
+  {
+   "creature_id": 33734,
+   "name": "Grendelus the Guardian",
+   "where": "the open world (world boss)",
+   "adds": [
+    57006,
+    56993
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 43506,
+   "name": "Zoetic",
+   "where": "the open world (world boss)",
+   "adds": [
+    59029
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 44195,
+   "name": "Mechathorn",
+   "where": "the open world (world boss)",
+   "adds": [
+    58574
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 44661,
+   "name": "Sulak the Xenophage",
+   "where": "the open world (world boss)",
+   "adds": [
+    73249,
+    73216,
+    73227
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 53918,
+   "name": "Scorchwing",
+   "where": "the open world (world boss)",
+   "adds": [
+    59738,
+    59744
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 56829,
+   "name": "Gargantua",
+   "where": "the open world (world boss)",
+   "adds": [],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 70445,
+   "name": "Tower-Engineer Renhakul",
+   "where": "the open world (world boss)",
+   "adds": [
+    70582,
+    70584
+   ],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  },
+  {
+   "creature_id": 71731,
+   "name": "King Plush",
+   "where": "the open world (world boss)",
+   "adds": [],
+   "scale": 0.35,
+   "provenance": "guess",
+   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
+  }
+ ],
+ "places": [
+  {
+   "slug": "hycrest-insurrection",
+   "name": "The Hycrest Insurrection",
+   "world_id": 1149,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [
+    17824,
+    17857,
+    17929,
+    17954,
+    19115,
+    50465,
+    50466,
+    50676
+   ],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "malgrave-trail",
+   "name": "The Malgrave Trail",
+   "world_id": 1181,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "siege-of-tempest-refuge",
+   "name": "The Siege of Tempest Refuge",
+   "world_id": 1233,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "skullcano",
+   "name": "Skullcano",
+   "world_id": 1263,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [
+    24488
+   ],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "sanctuary-of-the-swordmaiden",
+   "name": "Sanctuary of the Swordmaiden",
+   "world_id": 1271,
+   "scale": 0.08,
+   "veteran": null,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and veteran had the full damage already"
+  },
+  {
+   "slug": "crimelords-of-whitevale",
+   "name": "Crimelords of Whitevale",
+   "world_id": 1323,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "war-of-the-wilds",
+   "name": "War of the Wilds",
+   "world_id": 1393,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "rage-logic",
+   "name": "Rage Logic",
+   "world_id": 1627,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "space-madness",
+   "name": "Space Madness",
+   "world_id": 2149,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "the-gauntlet",
+   "name": "The Gauntlet",
+   "world_id": 2183,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "deep-space-exploration",
+   "name": "Deep Space Exploration",
+   "world_id": 2188,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "ultimate-protogames",
+   "name": "Ultimate Protogames",
+   "world_id": 2980,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  },
+  {
+   "slug": "bay-of-betrayal",
+   "name": "Bay of Betrayal",
+   "world_id": 3176,
+   "scale": 0.08,
+   "veteran": 0.08,
+   "except": [
+    68326
+   ],
+   "provenance": "guess",
+   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
+  }
+ ]
+}

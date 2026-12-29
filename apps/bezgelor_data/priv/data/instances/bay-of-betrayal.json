@@ -4421,7 +4421,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (Spell4 78674 \"Variance Protocol - Field\": 1.87 s cast, a circle r3 with two 20 m beams and four 5 m beams; 78673 is the base) / reference ([QT]) / guess (cadence); Tendrils grow from a player: the player runs out of them, the others stay clear (never interrupted)",
        "provenance": "guess"
@@ -4906,7 +4906,7 @@
      "tuning": {
       "normal": {
        "health": 405880,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 405880
@@ -4969,7 +4969,7 @@
      "tuning": {
       "normal": {
        "health": 269400,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 269400
@@ -5032,7 +5032,7 @@
      "tuning": {
       "normal": {
        "health": 269060,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 269060
@@ -5089,7 +5089,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -5115,7 +5115,7 @@
      "tuning": {
       "normal": {
        "health": 269390,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 269390
@@ -5274,7 +5274,7 @@
      "tuning": {
       "normal": {
        "health": 284060,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 284060
@@ -5338,7 +5338,7 @@
      "tuning": {
       "normal": {
        "health": 272060,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 272060
@@ -5401,7 +5401,7 @@
      "tuning": {
       "normal": {
        "health": 353520,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 353520
@@ -5458,7 +5458,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -5539,7 +5539,7 @@
      "tuning": {
       "normal": {
        "health": 338840,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 338840
@@ -5722,7 +5722,7 @@
      "tuning": {
       "normal": {
        "health": 269400,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 269400
@@ -5909,7 +5909,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -6219,7 +6219,7 @@
      "tuning": {
       "normal": {
        "health": 329980,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 329980
@@ -6269,7 +6269,7 @@
      "tuning": {
       "normal": {
        "health": 329980,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 329980
@@ -6330,7 +6330,7 @@
      "tuning": {
       "normal": {
        "health": 178930,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 178930
@@ -6391,7 +6391,7 @@
      "tuning": {
       "normal": {
        "health": 178930,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 178930
@@ -6436,7 +6436,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -6462,7 +6462,7 @@
      "tuning": {
       "normal": {
        "health": 215330,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 215330
@@ -6507,7 +6507,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -6533,7 +6533,7 @@
      "tuning": {
       "normal": {
        "health": 208010,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 208010
@@ -6594,7 +6594,7 @@
      "tuning": {
       "normal": {
        "health": 173240,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 173240
@@ -6675,7 +6675,7 @@
      "tuning": {
       "normal": {
        "health": 329980,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 329980
@@ -6870,7 +6870,7 @@
      "tuning": {
       "normal": {
        "health": 197988,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 197988
@@ -6931,7 +6931,7 @@
      "tuning": {
       "normal": {
        "health": 109690,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 109690
@@ -6992,7 +6992,7 @@
      "tuning": {
       "normal": {
        "health": 109690,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 109690
@@ -7053,7 +7053,7 @@
      "tuning": {
       "normal": {
        "health": 158300,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 158300
@@ -7114,7 +7114,7 @@
      "tuning": {
       "normal": {
        "health": 158300,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 158300
@@ -7224,7 +7224,7 @@
      "tuning": {
       "normal": {
        "health": 266435,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 266435
@@ -7275,7 +7275,7 @@
      "tuning": {
       "normal": {
        "health": 106574,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 106574
@@ -7326,7 +7326,7 @@
      "tuning": {
       "normal": {
        "health": 146539,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 146539
@@ -7377,7 +7377,7 @@
      "tuning": {
       "normal": {
        "health": 141500,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 141500
@@ -7421,7 +7421,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -7441,7 +7441,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess"
       },
@@ -7477,7 +7477,7 @@
      "tuning": {
       "normal": {
        "health": 213148,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 213148
@@ -7547,7 +7547,7 @@
      "tuning": {
       "normal": {
        "health": 171000,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 171000

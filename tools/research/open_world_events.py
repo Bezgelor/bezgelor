@@ -38,7 +38,7 @@ from scope import Ours  # noqa: E402
 
 OUT = os.path.join(g.DATA, 'public_event_open_world.json')
 DOC = os.path.join(ROOT, 'docs', 'research', '2026-10-14-open-world-events.md')
-ISSUES = 'https://github.com/jrimmer/bezgelor/issues/'
+ISSUES = 'https://github.com/Bezgelor/bezgelor/issues/'
 
 # A map a player walks is a World row of type 0. Farside, Star-Comm Basin, Crimson Badlands and Arcterra have no
 # captured creature spawns yet (#309): an event there spawns everything it needs.
@@ -68,6 +68,15 @@ SPAWN_RING = 14.0          # units the event spawns stand on a ring this wide ro
 EXTERMINATE_COUNT = 6      # an Exterminate objective with no count: the event spawns this many
 COOLDOWN_MS = 300_000      # a proximity event can start again after five minutes
 MAX_SPAWN = 40
+# Units a quest needs while an event's last countdown runs. "Defense of the Lightspire" (9792) seals a Dimensional Rift
+# at the Ward of the Archon (68422) and the Ward of the Watcher (68429), whose Creature2 visibility prerequisites (36238,
+# 36268) are the countdown "The ward has been defended" being active: the event spawns each with that objective, 3 m from
+# its WorldLocation2, where the event's own rift (68231, 68244) stands: the server sends a player both, as it does not
+# judge a visibility prerequisite that names an event. Objective -> (the unit, why).
+QUEST_UNITS = {
+    4511: (68422, 'the rift that quest 9792 seals (objective 18763), shown while objective 4511 is active (prerequisite 36238)'),
+    4512: (68429, 'the rift that quest 9792 seals (objective 18768), shown while objective 4512 is active (prerequisite 36268)'),
+}
 REGION = 2500.0            # how far from an event we look for a creature kind the tables name but do not place in its area
 
 ZONE_ORDER = [z[0] for z in fm.ZONES]
@@ -537,11 +546,13 @@ def plan_event(ctx, ev):
             cid = max(ids, key=lambda c: (static[c], -c)) if have else ids[0]
             extra = need - have
             key = (cid, 'start' if o['initial'] else o['id'])
-            if key in spawned_for:
-                # (two objectives active together for one kind of unit, e.g. one per team: they share the units)
+            if key in spawned_for and o['type'] not in EVENT_UNITS:
+                # (two objectives active together for one kind of unit, e.g. one per team: they share the units. Not a
+                # KillEventObjectiveUnit and its like, which counts only the unit spawned for it: the Ward of the
+                # Maker, 701, has a womb on each of its four markers)
                 txt += ', shares the %d Creature2 %d units of objective %d' % (min(extra, MAX_SPAWN), cid, spawned_for[key])
             else:
-                spawned_for[key] = o['id']
+                spawned_for.setdefault(key, o['id'])
                 spawns.setdefault(o['id'], []).append(spec(cid, extra, offset=offset_of(o['wl']), aggro=aggro))
                 txt += ', the event spawns %d more (Creature2 %d, %s)' % (min(extra, MAX_SPAWN), cid, ctx.cname(cid))
         return txt
@@ -671,6 +682,11 @@ def build_definition(ctx, ev):
         d['units'] = ev.units
     if ev.spawns:
         d['objective_spawns'] = {str(k): v for k, v in sorted(ev.spawns.items())}
+    quest_units = [(o['id'],) + QUEST_UNITS[o['id']] for o in objs if o['id'] in QUEST_UNITS]
+    for oid, cid, _why in quest_units:
+        spawns = dict(d.get('objective_spawns', {}))
+        spawns[str(oid)] = [{'creature_id': cid, 'count': 1, 'radius': 0, 'aggro': False, 'offset': [3.0, 0.0, 0.0]}]
+        d['objective_spawns'] = dict(sorted(spawns.items()))
     if ev.credit:
         d['credit'] = {str(k): v for k, v in sorted(ev.credit.items())}
     if ev.enter:
@@ -700,6 +716,8 @@ def build_definition(ctx, ev):
     parts = ['derived: ' + src]
     for o in ev.required:
         parts.append('objective %d %s: %s' % (o['id'], o['tname'], ev.plans[o['id']][1]))
+    for _oid, cid, why in quest_units:
+        parts.append('Creature2 %d: %s' % (cid, why))
     guesses = ['zone entry start' if ev.zone_start else 'proximity start', 'area radius']
     if ev.spawns:
         guesses.append('where and how many of the spawned units')

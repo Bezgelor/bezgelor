@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorData.Store
+  alias BezgelorProtocol.Handler.CastSpellHandler
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Zone.{Duels, Instance}
 
@@ -134,7 +135,8 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
       request = %{@request | spell4_base_id: @charged_shot} |> Map.put(:hold, true)
       Instance.cast_spell(zone, guid, request)
       assert %{cast_id: cast_id} = player_info(zone, guid).caster.thresholds[@charge_root]
-      assert @charged_shot in held_bases(zone, guid)
+      # (its key charges it: the zone does not press it again)
+      refute @charged_shot in held_bases(zone, guid)
 
       # Stop a charge after its initial execution, when only the held window and Fluff remain.
       eventually(fn -> @charge_root in auras(zone, guid) end, 2_000, "charge Fluff never landed")
@@ -165,7 +167,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
       zone_state(zone)
     end
 
-    defp assert_charge_ended(zone, guid, cast_id, result) do
+    defp assert_charge_ended(zone, guid, cast_id, result, cooldown? \\ false) do
       assert_receive {:sent, @slinger_id, :server_spell_threshold_clear, _}, 2_000
 
       assert_receive {:sent, @slinger_id, :server_spell_interrupted1,
@@ -177,6 +179,8 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
       caster = player_info(zone, guid).caster
       refute Map.has_key?(caster.thresholds, @charge_root)
       refute Map.has_key?(caster.finishing, cast_id)
+      # A cancelled charge costs no cooldown, one that a foe interrupted does (#2868).
+      assert Map.has_key?(caster.cooldowns, @charge_root) == cooldown?
       refute @charged_shot in held_bases(zone, guid)
       refute @charge_root in auras(zone, guid)
     end
@@ -203,7 +207,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
       assert_no_charge_stage()
     end
 
-    test "an interrupting knockdown closes the held window and removes its Fluff", %{
+    test "a foe's knockdown closes the held window, removes its Fluff and starts the cooldown", %{
       zone: zone,
       guid: warrior
     } do
@@ -233,7 +237,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
         "Kick never knocked down the caster"
       )
 
-      assert_charge_ended(zone, guid, cast_id, 0x101)
+      assert_charge_ended(zone, guid, cast_id, 0x101, true)
     end
 
     for revive_before_expiry? <- [true, false] do
@@ -279,6 +283,100 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
       assert held(destination, guid) == nil
       refute @charge_root in auras(destination, guid)
       assert_no_charge_stage()
+    end
+  end
+
+  describe "Charged Shot's key, by the client's casting options" do
+    # Flag 0x8: "press and hold a key rather than double-tapping"; 0x2: "continuously cast".
+    @options [
+      {"both off", 0x0, :single},
+      {"press and hold on", 0x8, :single},
+      {"both on", 0xA, :continuous}
+    ]
+
+    defp session({world_id, instance_id}, guid, options) do
+      %{
+        session_data: %{
+          world_id: world_id,
+          instance_id: instance_id,
+          entity_guid: guid,
+          abilities: [@charged_shot],
+          options: %{0 => options}
+        }
+      }
+    end
+
+    # What the client sends as the key goes down and up (both off: per tap), as its handler gets it.
+    defp send_key(session, :single, id, _down?),
+      do: CastSpellHandler.handle_cast_packet(:client_cast_spell, <<id::little-32, 0::16, 0::32, 1>>, session)
+
+    defp send_key(session, :continuous, _id, down?) do
+      bit = if down?, do: 1, else: 0
+      CastSpellHandler.handle_cast_packet(:client_cast_spell_continuous, <<0::16, 0::32, bit>>, session)
+    end
+
+    defp goes(packets), do: Enum.count(packets, &match?({:server_spell_go, _}, &1))
+
+    defp charging?(zone, guid),
+      do: Map.has_key?(player_info(zone, guid).caster.thresholds, @charge_root)
+
+    for {name, options, packets} <- @options do
+      test "#{name}: it charges, and the second packet fires it", %{zone: zone} do
+        guid = enter_player(zone, @slinger_id, class: 7, level: 10)
+        session = session(zone, guid, unquote(options))
+
+        send_key(session, unquote(packets), 11, true)
+        assert charging?(zone, guid)
+        collect(1_200, @slinger_id)
+        assert %{index: 1} = player_info(zone, guid).caster.thresholds[@charge_root]
+
+        send_key(session, unquote(packets), 12, false)
+        refute charging?(zone, guid)
+        assert goes(collect(500, @slinger_id)) > 0
+        assert Map.has_key?(player_info(zone, guid).caster.cooldowns, @charge_root)
+      end
+    end
+
+    # A player's report: two taps in about 0.1 s fired the first shot, then left the second charging
+    # to full with the key up.
+    for {name, options, packets} <- tl(@options) do
+      test "#{name}: a fast double tap fires two shots and leaves none charging", %{zone: zone} do
+        guid = enter_player(zone, @slinger_id, class: 7, level: 10)
+        session = session(zone, guid, unquote(options))
+        collect(300, @slinger_id)
+
+        for {id, down?} <- [{11, true}, {12, false}, {13, true}, {14, false}] do
+          send_key(session, unquote(packets), id, down?)
+          Process.sleep(35)
+        end
+
+        assert map_size(player_info(zone, guid).caster.queued) == 1, "the second tap is not queued"
+        ops = for {op, _} <- collect(2_000, @slinger_id), do: op
+        assert Enum.count(ops, &(&1 == :server_spell_threshold_start)) == 2
+        refute :server_spell_threshold_update in ops
+        refute charging?(zone, guid)
+        assert player_info(zone, guid).caster.queued == %{}
+      end
+    end
+
+    for {name, options, packets} <- tl(@options) do
+      test "#{name}: a tap during the global cooldown fires as it ends", %{zone: zone} do
+        guid = enter_player(zone, @slinger_id, class: 7, level: 10)
+        session = session(zone, guid, unquote(options))
+        Instance.cast_spell(zone, guid, %{@request | spell4_base_id: 27_638})
+
+        send_key(session, unquote(packets), 11, true)
+        send_key(session, unquote(packets), 12, false)
+        assert map_size(player_info(zone, guid).caster.queued) == 1
+
+        # The release came before the charge began: it opens and fires at once, and is not left charging.
+        ops = for {op, _} <- collect(1_500, @slinger_id), do: op
+        opened = Enum.find_index(ops, &(&1 == :server_spell_threshold_start))
+        assert opened, "the queued tap never fired"
+        assert :server_spell_threshold_clear in Enum.drop(ops, opened)
+        assert player_info(zone, guid).caster.queued == %{}
+        refute charging?(zone, guid)
+      end
     end
   end
 

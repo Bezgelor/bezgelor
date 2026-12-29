@@ -200,7 +200,7 @@ glue section.
   from outsiders on a duellist; duel opponents are hostile to CC); class
   pets carry their owner for it.
 * **Creature CC immunities** (Creature2.ccStateImmunitiesFlags) aren't
-  extracted yet, and creature shields (spawn stat 20) aren't modelled.
+  extracted yet. (Creature shields, spawn stat 20: docs/research/2026-12-22-creature-shields.md.)
 * **Dispel limits by caster/target hostility** follow the effect's target
   flags only.
 

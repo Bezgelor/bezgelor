@@ -42,6 +42,10 @@ the docstring names those looked at and left out). Step 7 corrects names that se
 Step 8 leaves out the creatures at places where recordings show nobody (`clear_places`).
 `--share-only` runs steps 5 to 8 on the file as it is.
 
+The archive's heights are whole metres too, so a creature is up to half a metre off its floor. `floor_heights.py` (step 9) puts
+those within 0.6 m of the terrain, or 0.5 m of a building's or a prop's floor, on it, and leaves alone what hovers, floats or swims and every unit
+another file or a test names by its exact place. It needs the client's files and changes nothing the second time.
+
 ## Credit
 
 The rows are [NexusForever](https://github.com/NexusForever/NexusForever)'s

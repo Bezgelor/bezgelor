@@ -83,7 +83,7 @@ defmodule BezgelorWorld.Script.MalgraveTest do
       for s <- doc()["spawns"], do: assert({:ok, _} = BezgelorData.Store.get_creature_full(first_id(s["creature_id"])), "spawn #{s["id"]}")
     end
 
-    test "tuning: the health of the archived pages (reference), a 0.08 damage scale on normal; the adventure's creatures have one row for both difficulties" do
+    test "tuning: the health of the archived pages (reference), the retail damage scale 1.0; the adventure's creatures have one row for both difficulties" do
       health = %{
         "gurk" => {1_137_139, 1_663_332}, "murk" => {1_137_139, 1_663_332}, "elemental_horror" => {464_517, 616_528}, "dreglord" => {521_809, 764_752},
         "obmar" => {1_336_090, 1_663_332}, "stormmother" => {352_010, 515_898}, "eviscerator" => {531_161, 661_240}
@@ -94,7 +94,7 @@ defmodule BezgelorWorld.Script.MalgraveTest do
       for {id, {n, v}} <- health do
         t = script_of(by_id[id])["tuning"]
         assert t["normal"]["health"] == n and t["veteran"]["health"] == v, "#{id}"
-        assert t["normal"]["damage_scale"] == 0.08
+        assert t["normal"]["damage_scale"] == 1.0
         assert Map.keys(by_id[id]["creature_id"]) == ["normal"], "#{id}: one row for both difficulties"
       end
     end

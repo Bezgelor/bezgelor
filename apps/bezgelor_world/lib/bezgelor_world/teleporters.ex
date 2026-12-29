@@ -392,7 +392,7 @@ defmodule BezgelorWorld.Teleporters do
       provenance: e["provenance"],
       world_id: from["world_id"],
       position: to_position(from["position"]),
-      to: designed_arrival(location(to), e["designed_arrival"]),
+      to: to |> location() |> designed_arrival(e["designed_arrival"]) |> cut(e["cut"]),
       to_pad: to_position(to["position"]),
       exit: nil,
       reverse: e["reverse"],
@@ -411,6 +411,10 @@ defmodule BezgelorWorld.Teleporters do
       default_off: e["default_off"] == true
     }
   end
+
+  # A pad whose way is a cut from one place to the other (`"cut": true`, from a recording): no loading picture.
+  defp cut(location, true), do: Map.merge(location, %{loading_screen: false, turn_camera: true})
+  defp cut(location, _), do: location
 
   # The teleport lands on the destination pad's top (`arrival`), not at its trigger: a captured pad unit
   # stands at the foot of its pad, and landing there put the player under the pad (report 45).
