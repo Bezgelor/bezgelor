@@ -19,7 +19,10 @@ defmodule BezgelorWorld.Scripts.BossKit do
   (properties 141 physical, 142 tech, 143 magic: where the encounter's
   `damage_scale` lives) x GameFormula 1266, before the player's armor of that
   school, the same rule the damage calculator applies to a creature's Damage
-  row; it has no variance and cannot crit (designed).
+  row; it has no variance and cannot crit (designed). A power may name the spell
+  it stands for, `{spell4_id, power}`: an attack of the boss that is held at an
+  old damage scale is lowered here (`Script.HeldHazards`), as the damage
+  calculator lowers a cast's.
 
   A zone is a map in the module's `zones` state:
 
@@ -35,8 +38,8 @@ defmodule BezgelorWorld.Scripts.BossKit do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Spell.DamageCalculator
+  alias BezgelorWorld.Script.{Context, HeldHazards}
+  alias BezgelorWorld.Spell.{DamageCalculator, Unit}
 
   @physical 1
   @tech 2
@@ -57,10 +60,13 @@ defmodule BezgelorWorld.Scripts.BossKit do
 
   @doc """
   `power` x the owner's assault power (support power for magic), before armor:
-  the damage of a Damage row with that coefficient (see the moduledoc).
+  the damage of a Damage row with that coefficient (see the moduledoc), or
+  `{spell4_id, power}`.
   """
   def raw_damage(ctx, power, school \\ @physical) do
-    with %{entity: entity} <- ctx.owner && ctx.z.zone_creatures.creatures[ctx.owner] do
+    with %{entity: entity} = creature <- ctx.owner && ctx.z.zone_creatures.creatures[ctx.owner] do
+      power = held_power(power, creature)
+
       props =
         BezgelorWorld.CreatureProperties.properties(entity.creature_id, entity.level || 50)
         |> Map.merge(Map.get(entity, :properties) || %{})
@@ -77,6 +83,13 @@ defmodule BezgelorWorld.Scripts.BossKit do
       _ -> 0
     end
   end
+
+  defp held_power({spell4_id, power}, %{entity: entity} = creature) do
+    held = HeldHazards.attacks(entity.creature_id, Unit.difficulty(creature)) || %{}
+    power * Map.get(held, spell4_id, 1.0)
+  end
+
+  defp held_power(power, _creature), do: power
 
   @doc "The share of a hit the player's own armor leaves, for the school (the damage formula's mitigation)."
   def mitigated(ctx, player, raw, school \\ @physical) do
@@ -216,7 +229,7 @@ hit some of them (`on_cast_completed`'s `hit` list).
   @doc """
   Add a zone to `state.zones` and start its timer. Returns `{state, id, actions}`.
   `spec` takes `kind`, `position`, `yaw`, `shapes` (TelegraphDamage ids), `ms` (how long
-  it lasts), `delay_ms` (before it starts: the cast that draws it), `power` (nil: no damage),
+  it lasts), `delay_ms` (before it starts: the cast that draws it), `power` (or `{spell4_id, power}`; nil: no damage),
   `school`, `tick_ms`, `turn_every_ms` and `turn` (it turns by `turn` radians that often), `aura` (a Spell4 the boss casts on the players inside, at most once
   per `aura_every_ms` each: a DoT from the spell tables, so its damage is the spell's own)
   and `tag`.

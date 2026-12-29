@@ -90,6 +90,8 @@ defmodule BezgelorWorld.PublicEvent do
             members: %{},
             participants: %{},
             run_paid: false,
+            # who is rewarded, %{character_id => unit id}, when a script names them (`reward_only/2`)
+            rewarded: nil,
             units: %{},
             ability_units: %{},
             virtual_items: %{},
@@ -488,6 +490,96 @@ defmodule BezgelorWorld.PublicEvent do
   @doc "Is `guid` a member?"
   def member?(%__MODULE__{members: m}, guid), do: Map.has_key?(m, guid)
 
+  # -- who takes part -----------------------------------------------------------------
+
+  @doc """
+  Has member `guid` taken part in the event? With `takes_part: :by_deed` in its definition: one who hit a unit the event
+  asks for (`fought/5`), helped somebody who did (`helped/3`), did what its script calls a deed (`deed/2`) or earned a
+  contribution. Those are the ones the end pays.
+  """
+  @spec took_part?(t(), non_neg_integer()) :: boolean()
+  def took_part?(%__MODULE__{definition: %{takes_part: :by_deed}} = e, guid) do
+    case participant(e, guid) do
+      nil -> false
+      p -> did_something?(e, p)
+    end
+  end
+
+  def took_part?(%__MODULE__{} = e, guid), do: member?(e, guid)
+
+  defp did_something?(%__MODULE__{definition: %{takes_part: :by_deed}}, p),
+    do: Map.get(p, :deed, false) or Map.get(p.stats, :contributions, 0) > 0
+
+  defp did_something?(_e, _p), do: true
+
+  @doc "Is somebody there who takes part, or who began it (`began/2`)? With nobody the event runs out its idle time."
+  @spec attended?(t()) :: boolean()
+  def attended?(%__MODULE__{definition: %{takes_part: :by_deed}} = e) do
+    Enum.any?(e.members, fn {guid, _} ->
+      took_part?(e, guid) or match?(%{began: true}, participant(e, guid))
+    end)
+  end
+
+  def attended?(%__MODULE__{members: members}), do: map_size(members) > 0
+
+  @doc "Member `guid` began the event (Toric's yes): somebody to wait for, though not yet somebody to pay."
+  @spec began(t(), non_neg_integer()) :: t()
+  def began(%__MODULE__{} = e, guid), do: note(e, guid, :began)
+
+  @doc "Member `guid` did something for the event that only its script knows of (picked up a Warbot Part)."
+  @spec deed(t(), non_neg_integer()) :: t()
+  def deed(%__MODULE__{} = e, guid), do: note(e, guid, :deed)
+
+  @doc """
+  Member `guid` hit `unit_guid` (Creature2 `creature_id` of the TargetGroups `groups`). Noted for an event with
+  `takes_part: :by_deed`, and only when one of its objectives asks for the unit. Whether that objective is open does not
+  matter: who fights on when a count is full, or on the way to the next step, takes part as well.
+  """
+  @spec fought(t(), non_neg_integer(), non_neg_integer(), non_neg_integer(), [non_neg_integer()]) ::
+          t()
+  def fought(
+        %__MODULE__{status: :active, definition: %{takes_part: :by_deed}} = e,
+        guid,
+        unit_guid,
+        creature_id,
+        groups
+      ) do
+    unit = Map.get(e.units, unit_guid)
+    group_set = MapSet.new(groups)
+
+    asked? =
+      Enum.any?(e.objectives, fn {_id, o} ->
+        kill_matches?(e, o, unit, creature_id, group_set)
+      end)
+
+    if asked?, do: note(e, guid, :deed), else: e
+  end
+
+  def fought(e, _guid, _unit_guid, _creature_id, _groups), do: e
+
+  @doc "Member `guid` healed or shielded member `other` in a fight: with one who takes part, that is taking part."
+  @spec helped(t(), non_neg_integer(), non_neg_integer()) :: t()
+  def helped(
+        %__MODULE__{status: :active, definition: %{takes_part: :by_deed}} = e,
+        guid,
+        other
+      )
+      when guid != other,
+      do: if(took_part?(e, other), do: note(e, guid, :deed), else: e)
+
+  def helped(e, _guid, _other), do: e
+
+  defp participant(e, guid) do
+    with cid when not is_nil(cid) <- Map.get(e.members, guid), do: e.participants[cid]
+  end
+
+  defp note(e, guid, what) do
+    case Map.get(e.members, guid) do
+      nil -> e
+      cid -> update_participant(e, cid, &Map.put(&1, what, true))
+    end
+  end
+
   @doc "The team member `guid` joined (sent in its ServerPublicEventStart), nil for a non-member."
   @spec team_of(t(), non_neg_integer()) :: non_neg_integer() | nil
   def team_of(%__MODULE__{members: m, participants: p}, guid) do
@@ -799,6 +891,7 @@ defmodule BezgelorWorld.PublicEvent do
       for {id, o} <- e.objectives,
           o.status == :active,
           id not in except,
+          not script_counts?(e, id),
           not script_only?(e, id, what),
           not entry_done?(o, entry),
           n = credit_amount_for(e, o.def, what, guid),
@@ -847,9 +940,19 @@ defmodule BezgelorWorld.PublicEvent do
   @spec crediting(t(), tuple()) :: [non_neg_integer()]
   def crediting(%__MODULE__{status: :active} = e, what),
     do:
-      for({id, o} <- e.objectives, o.status == :active, not script_only?(e, id, what), credit_amount(e, o.def, what) > 0, do: id)
+      for(
+        {id, o} <- e.objectives,
+        o.status == :active,
+        not script_counts?(e, id),
+        not script_only?(e, id, what),
+        credit_amount(e, o.def, what) > 0,
+        do: id
+      )
 
   def crediting(_e, _what), do: []
+
+  # An objective of the definition's `script_counts`: a member's use of its unit adds nothing, its script counts.
+  defp script_counts?(e, id), do: id in Map.get(e.definition || %{}, :script_counts, [])
 
   defp credit_amount(e, d, {:activate, creature_id, groups}) do
     cond do
@@ -1470,6 +1573,31 @@ defmodule BezgelorWorld.PublicEvent do
     |> Enum.sum()
   end
 
+  @doc """
+  A script names who is rewarded when the event is won, `%{character_id => unit id}`: members it leaves out get no
+  medal and nothing else, and one it names is rewarded wherever they are in the zone, a member still or not. Without
+  it every member is rewarded.
+  """
+  @spec reward_only(t(), %{non_neg_integer() => non_neg_integer()}) :: {t(), out()}
+  def reward_only(%__MODULE__{} = e, %{} = characters), do: {%{e | rewarded: characters}, []}
+
+  defp rewarded?(%{rewarded: nil}, _character_id), do: true
+
+  defp rewarded?(%{rewarded: characters}, character_id),
+    do: Map.has_key?(characters, character_id)
+
+  # Those a script named who are not members any more (`reward_only/2`): no end window, the same reward.
+  defp rewarded_outside(%{rewarded: nil}), do: []
+
+  defp rewarded_outside(e) do
+    members = Map.values(e.members)
+
+    for {cid, guid} <- Enum.sort(e.rewarded), cid not in members do
+      contribution = contribution(e, cid)
+      {:reward, guid, cid, medal_tier(e, contribution), contribution}
+    end
+  end
+
   defp bonus_tier(e) do
     bonus =
       Enum.filter(
@@ -1987,7 +2115,7 @@ defmodule BezgelorWorld.PublicEvent do
   Finish the event (NF `Finish`): `:success` or `:failure`. Each member gets
   ServerPublicEventEnd with its own stats, every participant's stats and the
   objectives, and (on success) a reward by its contribution tier; spawned
-  units are removed.
+  units are removed. A member who did not take part (`took_part?/2`) gets the end, no reward.
   """
   @spec finish(t(), :success | :failure, integer()) :: {t(), out()}
   def finish(%__MODULE__{status: :active} = e, result, now), do: finish_out({e, []}, result, now)
@@ -2052,7 +2180,9 @@ defmodule BezgelorWorld.PublicEvent do
       for {guid, cid} <- e.members do
         p = e.participants[cid]
         contribution = trunc(Map.get(p.stats, :contributions, 0))
-        tier = if result == :success, do: medal_tier(e, contribution), else: 0
+        # (who did nothing for a `takes_part: :by_deed` event sees no medal either)
+        rewarded? = result == :success and took_part?(e, guid) and rewarded?(e, cid)
+        tier = if rewarded?, do: medal_tier(e, contribution), else: 0
 
         end_packet = %World.ServerPublicEventEnd{
           event_id: e.id,
@@ -2068,8 +2198,10 @@ defmodule BezgelorWorld.PublicEvent do
         }
 
         [{:send, guid, end_packet} | music(e, guid, false)] ++
-          if(result == :success, do: [{:reward, guid, cid, tier, contribution}], else: [])
+          if(rewarded?, do: [{:reward, guid, cid, tier, contribution}], else: [])
       end
+
+    outside = if result == :success, do: rewarded_outside(e), else: []
 
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
 
@@ -2078,7 +2210,9 @@ defmodule BezgelorWorld.PublicEvent do
     # spawn (the festival's Snowtron) is left standing. A player's virtual items belong to the
     # event: they go when it ends.
     {%{e | virtual_items: %{}},
-     out ++ List.flatten(ends) ++ [{:despawn_units, spawned}, {:transition, {:finished, result}}]}
+     out ++
+       List.flatten(ends) ++
+       outside ++ [{:despawn_units, spawned}, {:transition, {:finished, result}}]}
   end
 
   defp finish_out({e, out}, _result, _now), do: {e, out}
@@ -2457,7 +2591,9 @@ defmodule BezgelorWorld.PublicEvent do
         if(e.status == :success,
           do:
             Map.new(e.participants, fn {cid, p} ->
-              {cid, medal_tier(e, trunc(Map.get(p.stats, :contributions, 0)))}
+              points = trunc(Map.get(p.stats, :contributions, 0))
+              paid? = did_something?(e, p) and rewarded?(e, cid)
+              {cid, if(paid?, do: medal_tier(e, points), else: 0)}
             end),
           else: %{}
         ),

@@ -88,8 +88,8 @@ defmodule BezgelorWorld.Challenge do
   @flags_current_count 0x140
 
   # The XpMultiplier that is one of a Combat challenge's count where no recording shows it
-  # (`weight_per_count/1`): what Buzz Off and Bot Basher have, next to the median of the fifteen
-  # measured ones, 0.525.
+  # (`weight_per_count/1`): what Buzz Off and Bot Basher have, next to the median of the
+  # eighteen measured ones, 0.5225.
   @weight_per_count 0.52
   @kill_scales_file "designed_challenge_kill_scales.json"
 
@@ -937,7 +937,15 @@ defmodule BezgelorWorld.Challenge do
         r = record(s, id)
         run = s.active[id]
         cooldown_left = if r.cooldown_until, do: max(r.cooldown_until - now, 0), else: 0
-        tier = if run, do: run.tier, else: 0
+
+        # (Over but cooling down: the tier it ended with. The banner is drawn again from the client's
+        # copy when the mouse passes over it, and a teleport in between had set that copy to tier 0.)
+        tier =
+          cond do
+            run -> run.tier
+            cooldown_left > 0 -> r.last_tier
+            true -> 0
+          end
 
         %{
           id: id,
@@ -945,7 +953,7 @@ defmodule BezgelorWorld.Challenge do
           target_group_id: info.target,
           # (Not above the goal sent: a kill can pass it, and the next medal takes another kill.)
           current_count: if(run, do: min(trunc(run.count), goal(info, tier)), else: 0),
-          goal_count: goal(info, tier),
+          goal_count: goal(info, if(run, do: tier, else: 0)),
           objective_completion: objective_completion(info, run),
           current_tier: tier,
           last_reward_tier: r.last_tier,
@@ -987,16 +995,6 @@ defmodule BezgelorWorld.Challenge do
 
   defp update_packet(s, id, now),
     do: {:send, %ServerChallengeUpdate{challenges: Enum.reject([entry(s, id, now)], &is_nil/1)}}
-
-  # The update after Completed: no longer active, but it keeps the tier it was completed with.
-  # The HUD's Complete button reads GetCurrentTier from the client's copy, which this update
-  # overwrites; with tier 0 the button showed 0 points and the star went (player report 1126).
-  defp completed_update(s, id, now, tiers) do
-    challenges =
-      for %{} = e <- [entry(s, id, now)], do: %{e | current_tier: tiers}
-
-    {:send, %ServerChallengeUpdate{challenges: challenges}}
-  end
 
   defp result(id, r, data \\ 0),
     do: {:send, %ServerChallengeResult{challenge_id: id, result: r, data: data}}
@@ -1833,7 +1831,25 @@ defmodule BezgelorWorld.Challenge do
 
   defp run_tier(s, id), do: s.active[id].tier
 
-  defp complete(s, run, tiers, now) do
+  # The run is over with `tiers`. `ended`: the results that say why, when the goal was not what ended it.
+  #
+  # The client draws the banner ("Completed" or "Failed") when a result arrives, from the state it
+  # holds then (WildStar64.exe 0x14048e2b0; ChallengeDisplay.lua), so the state that says the run is
+  # over goes first:
+  #
+  #   * its 15 s timer that closes the banner starts only when no challenge is activated. An update
+  #     without Activated fires no ChallengeUpdated (0x14048ded0), so one sent after the result is
+  #     never looked at, and the banner stayed (#1403);
+  #   * the medal and the points of the banner come from CurrentTier (0 there said "0 points",
+  #     production report 15), and so does the Complete button's when it is pressed (#1442).
+  #
+  # The update before it fills the count of the run.
+  # Completed carries the tier 0-based, like TierAchieved: the client takes Data + 1 as the tier
+  # reached and, when that is the last tier (or the challenge is time-tiered), fires
+  # ChallengeTierAchieved with it, whose sound is the bronze, silver or gold voice line
+  # (0x14048e2b0 case 8). Sent 1-based, a silver run that the timer ended announced
+  # gold and a gold run announced nothing (#1816).
+  defp complete(s, run, tiers, now, ended \\ []) do
     id = run.id
     r = record(s, id)
 
@@ -1845,56 +1861,76 @@ defmodule BezgelorWorld.Challenge do
       cooldown_until: now + @cooldown_ms
     }
 
-    # The client builds the "Completed" pop-up when the Completed result arrives, from the state it
-    # holds then (ChallengeDisplay:SetChallengeView: the medal and tFinal[GetCurrentTier()] points),
-    # and skips updates of a challenge it has marked completed (OnChallengeUpdated). So an update
-    # with the run's final count and tier goes first; it said tier 0 and "0 points" while the
-    # challenge log got the points (production report 15, bez-gdfd). The update after Completed
-    # (the cooldown) keeps the tier too: the Complete button reads GetCurrentTier() from the
-    # client's copy when pressed, and a tier-0 update there showed 0 points (#1442).
-    # Completed carries the tier 0-based, like TierAchieved: the client takes Data + 1 as the tier
-    # reached and, when that is the last tier (or the challenge is time-tiered), fires
-    # ChallengeTierAchieved with it, whose sound is the bronze, silver or gold voice line
-    # (WildStar64.exe 0x14048e2b0 case 8). Sent 1-based, a silver run that the timer ended announced
-    # gold and a gold run announced nothing (#1816).
-    final = %{s | active: Map.put(s.active, id, %{run | tier: tiers})}
+    final = %{s | active: Map.put(s.active, id, %{run | tier: tiers, area_fail_at: nil})}
     s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
+    {over, after_result} = over_packets(s, run, now)
 
     {s,
-     [
-       update_packet(final, id, now),
-       result(id, :completed, tiers - 1),
-       completed_update(s, id, now, tiers),
-       {:save, id,
-        Map.merge(changes, %{
-          last_completed_at: DateTime.utc_now(),
-          cooldown_until: from_ms(changes.cooldown_until)
-        })},
-       {:reward, id, tiers, tiers >= 3 and r.best_tier < 3},
-       {:log, :info, "completed #{id} with #{tiers} tiers"}
-     ]}
+     [update_packet(final, id, now), over] ++
+       ended ++
+       [result(id, :completed, tiers - 1)] ++
+       after_result ++
+       [
+         {:save, id,
+          Map.merge(changes, %{
+            last_completed_at: DateTime.utc_now(),
+            cooldown_until: from_ms(changes.cooldown_until)
+          })},
+         {:reward, id, tiers, tiers >= 3 and r.best_tier < 3},
+         {:log, :info, "completed #{id} with #{tiers} tiers"}
+       ]}
   end
 
-  # A failure with no tier reached carries no cooldown
-  # (designed, player report 1078): the failed-challenge panel's Retry button starts it again.
+  # The state that says the run is over, and what goes after the result. The client draws the star of a
+  # time-tiered challenge from its timer when Completed arrives (ChallengeTierAchieved,
+  # ChallengeDisplay:UpdateActiveListItem), and the timer of a challenge that is over is its cooldown:
+  # with half an hour there the star was one medal too high. So the time that was left on the run stands
+  # there until the result is out.
+  defp over_packets(s, run, now) do
+    over = update_packet(s, run.id, now)
+
+    if info(run.id).time_tiered do
+      {:send, %ServerChallengeUpdate{challenges: [c]}} = over
+      left = %{c | time_cooldown_dt: max(run.deadline - now, 0)}
+      {{:send, %ServerChallengeUpdate{challenges: [left]}}, [over]}
+    else
+      {over, []}
+    end
+  end
+
+  # A run that ends with a medal is completed with it, whatever ended it: for the timer, the area and
+  # the raid group alike the client then says "Complete!" or "Achieved", plays the completed sound, and
+  # does not list it as a failure (0x14048e2b0 cases 4, 5, 6 and 17; ChallengeLog:OnChallengeFail).
+  # Without one it fails, with no cooldown (designed, player report 1078): the failed-challenge panel's
+  # Retry button starts it again. The state goes before the result, as in `complete/5`.
   defp fail(s, id, reason, now, data \\ 0) do
-    r = record(s, id)
-    reached = if run = s.active[id], do: run.tier, else: 0
+    case s.active[id] do
+      %{tier: tier} = run when tier >= 1 ->
+        complete(s, run, tier, now, [result(id, reason, data)])
 
-    until =
-      if reached == 0, do: nil, else: now + @cooldown_ms
+      run ->
+        changes = %{failure_count: record(s, id).failure_count + 1, cooldown_until: nil}
+        s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
 
-    changes = %{failure_count: r.failure_count + 1, cooldown_until: until}
-    s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
-
-    {s,
-     [
-       result(id, reason, data),
-       update_packet(s, id, now),
-       {:save, id, Map.merge(changes, %{cooldown_until: until && from_ms(until)})},
-       {:log, :info, "failed #{id} (#{reason})"}
-     ]}
+        {s,
+         back_in_area(s, run, now) ++
+           [
+             update_packet(s, id, now),
+             result(id, reason, data),
+             {:save, id, changes},
+             {:log, :info, "failed #{id} (#{reason})"}
+           ]}
+    end
   end
+
+  # The "out of bounds" line under the banner is hidden only when an activated challenge is drawn whose
+  # area timer does not run (ChallengeDisplay:UpdateActiveListItem), so such a state goes ahead.
+  defp back_in_area(s, %{area_fail_at: at} = run, now) when at != nil do
+    s = %{s | active: Map.put(s.active, run.id, %{run | area_fail_at: nil})}
+    [update_packet(s, run.id, now)]
+  end
+
+  defp back_in_area(_s, _run, _now), do: []
 
   @doc "Careful Descent fails if the player loses health to a fall during the attempt."
   def fall_damaged(%__MODULE__{} = s, now) do
@@ -1910,8 +1946,8 @@ defmodule BezgelorWorld.Challenge do
   @doc """
   Once a second: timers (expiry: TimerExpired, completed with the tiers
   reached or failed), the area (leaving: LeftAreaWarning and the area timer;
-  its end: LeftArea), a spell the challenge forbids, reaching a General challenge's indicator, share offers
-  that timed out. `ctx` = `%{position, zones, spells, fall_pending?}`.
+  its end: LeftArea, completed or failed likewise), a spell the challenge forbids, reaching a
+  General challenge's indicator, share offers that timed out. `ctx` = `%{position, zones, spells, fall_pending?}`.
   """
   def tick(%__MODULE__{} = s, now, ctx) do
     {s, out} =
@@ -1924,14 +1960,7 @@ defmodule BezgelorWorld.Challenge do
             {s, out ++ more}
 
           now >= run.deadline ->
-            {s, more} =
-              if run.tier >= 1 and not info.time_tiered do
-                {s, done} = complete(s, run, run.tier, now)
-                {s, [result(run.id, :timer_expired) | done]}
-              else
-                fail(s, run.id, :timer_expired, now)
-              end
-
+            {s, more} = fail(s, run.id, :timer_expired, now)
             {s, out ++ more}
 
           run.area_fail_at && now >= run.area_fail_at ->

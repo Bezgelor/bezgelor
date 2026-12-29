@@ -81,12 +81,13 @@ class Files(unittest.TestCase):
 
     def test_every_entry_says_how_sure_it_is(self):
         entries = [FINDS['world'], FINDS['home_challenges'], FINDS['matches'], *FINDS['bosses'], *FINDS['events'],
-                   *FINDS['challenges'], *FINDS['chests'], *VENDORS['vendors'], *VENDORS['prices']]
+                   *FINDS['challenges'], *FINDS['chests'], *VENDORS['vendors'], *VENDORS['prices'],
+                   FINDS['kits']['world'], FINDS['kits']['matches'], *FINDS['kits']['creatures']]
         self.assertEqual({e['provenance'] for e in entries}, {'reference', 'derived', 'guess'})
         self.assertTrue(all(len(e['basis']) > 20 for e in entries))
 
     def test_ratios_are_proportions(self):
-        for entry in [FINDS['world'], *FINDS['bosses'], *FINDS['events']]:
+        for entry in [FINDS['world'], *FINDS['bosses'], *FINDS['events'], FINDS['kits']['world'], *FINDS['kits']['creatures']]:
             self.assertTrue(0 < entry['ratio'] <= 1, entry['basis'])
 
     def test_a_good_has_one_price_of_ours(self):
@@ -126,7 +127,7 @@ class Count(unittest.TestCase):
                 self.assertIsNone(ds.withheld(self.data, decor), item)
 
     def test_nobody_sells_a_waiting_bags_decor(self):
-        goods = {self.data.decor_of[g['item_id']] for v in VENDORS['vendors'] for g in v['goods']}
+        goods = {self.data.decor_of.get(g['item_id']) for v in VENDORS['vendors'] for g in v['goods']}
         self.assertEqual([d for d, r in self.result.items() if r['group'] == 'waiting' and d in goods], [])
 
 
