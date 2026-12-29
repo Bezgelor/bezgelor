@@ -1057,8 +1057,6 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   # This runs in the zone's process, so a database that fails must not take the zone down.
   defp buy(info, cost, reason, save) do
     character_id = character_id(info)
-    # Path writes still in the queue go first: the payment does not wait for them while it holds the balance.
-    BezgelorDb.WriteBehind.flush(character_id, [:paths])
     account_id = Map.get(info.character, :account_id)
 
     result =
@@ -1068,6 +1066,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
         Mode.free?() ->
           with :ok <- save.(character_id), do: {:ok, []}
+
+        # Path writes still in the queue go first: the payment does not wait for them while it holds the balance.
+        BezgelorDb.WriteBehind.flush(character_id, [:paths]) != :ok ->
+          {:error, :path_writes_waiting}
 
         true ->
           opts = [actor: "character #{character_id}", write: fn -> save.(character_id) end]
