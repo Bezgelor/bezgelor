@@ -149,8 +149,11 @@ defmodule BezgelorWorld.Quest.Abilities do
   # The kill does the step, with the blaster or without it. It fires in the quest's own zone (Quest2 worldZoneId 2067) and
   # the areas inside it, where all its map markers are (`fires_in?/2`).
   @blasters %{14_232 => 41_085, 14_583 => 41_925}
-  @blaster_spells Map.values(@blasters)
-  @blaster_zone 2067
+
+  # Quest abilities that fire only in a zone and the areas inside it, by WorldZone (`fires_in?/2`): the two blasters, and the
+  # flamethrowers of And Don't Come Back (6941, Grimhaven) and Tinder (6904, Northeastern Celestion). The zone is Quest2's
+  # worldZoneId; every map marker of the steps that use them is in it.
+  @fires_in %{41_085 => 2067, 41_925 => 2067, 36_077 => 1664, 39_991 => 1675}
 
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
@@ -517,14 +520,16 @@ defmodule BezgelorWorld.Quest.Abilities do
     do: Enum.any?(wanted(log), fn {spell, _} -> spell == spell4_id end)
 
   @doc """
-  Whether quest spell `spell4_id` can be cast in `area` (a WorldZone, nil where none is known): the "Big Mama" Blaster only in
-  Southern Grimvault, every other one anywhere this module knows of.
+  Whether quest spell `spell4_id` can be cast in `area` (the player's WorldZone, nil when no zone is known of them): one of `@fires_in` only in its
+  quest's zone, every other one anywhere this module knows of.
   """
   @spec fires_in?(non_neg_integer(), non_neg_integer() | nil) :: boolean()
-  def fires_in?(spell4_id, area) when spell4_id in @blaster_spells,
-    do: is_integer(area) and (area == @blaster_zone or @blaster_zone in WorldZone.ancestors(area))
-
-  def fires_in?(_spell4_id, _area), do: true
+  def fires_in?(spell4_id, area) do
+    case @fires_in do
+      %{^spell4_id => zone} -> is_integer(area) and (area == zone or zone in WorldZone.ancestors(area))
+      _ -> true
+    end
+  end
 
   @doc "Whether an open shortcut is a spell cast or uses one of the given item IDs."
   @spec cast_source(QuestLog.t(), non_neg_integer()) ::

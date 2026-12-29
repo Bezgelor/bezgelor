@@ -13188,11 +13188,16 @@ defmodule BezgelorWorld.Zone.Instance do
     MapSet.new(worn ++ casting)
   end
 
-  # Whether quest spell `spell4_id` can be cast where the player stands (`Quest.Abilities.fires_in?/2`).
+  # Whether quest spell `spell4_id` can be cast where the player stands (`Quest.Abilities.fires_in?/2`). On ground the
+  # client's map has no area for (30 m of the Grimhold are such a gap) it is the zone the player came from, as for
+  # everything else that goes by the player's zone (`BezgelorProtocol.WorldZone.moved/2` keeps it there).
   defp fires_here?(state, guid, info, spell4_id) do
     case Map.get(state.entities, guid) do
       %Entity{position: position} ->
-        BezgelorWorld.Quest.Abilities.fires_in?(spell4_id, step_form_place(state, info, position).area)
+        area =
+          step_form_place(state, info, position).area || info[:world_zone_id] || Map.get(info.character, :world_zone_id)
+
+        BezgelorWorld.Quest.Abilities.fires_in?(spell4_id, area)
 
       _ ->
         true
