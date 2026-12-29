@@ -18381,6 +18381,8 @@ stated.
   `amount x multiplier x quantity` for every currency and ignored damage.
   Where: `vendor.ex` `sale_currency/3`, `durability.ex` `sell_price/4`.
   Status: client rule (NF deviation).
+- **No vendor buys an item that can be claimed again from a Multi-Claim account item.** See
+  "Vendors and salvage give nothing" under Daily login. Status: designed, our own choice.
 - **Buyback list lives with the connection**, 30 minutes (as NF), checked when
   used, not on a tick; a full inventory on buyback sends ItemInventoryFull
   (NF: ServerGenericError). Where: `vendor.ex` `@buyback_lifetime_ms`. Status:
@@ -25118,6 +25120,56 @@ rules**; everything below is ours.
   gives nothing and every day stays waiting (GenericFail), also our choice. Where:
   `Rewards.DailyLogin.claim/1`.
   Status: designed on client evidence; retail behaviour not confirmed by a capture.
+- **A Multi-Claim account item (AccountItem flags bit 1) stays in the account inventory when a
+  character takes it, with no limit on uses, and is never bound to one character.** Basis: client
+  texts 615280 ("unlimited number of uses for your account ... bind a Multi-Claim item to all of your
+  characters") and 758584 (the copy in the account inventory "can be used by your alternate
+  characters"). What refuses a second one is the item's own prerequisite: 246 (not held) and the
+  "not learned yet" types. Where: `Account.Items.take/2`. Status: client evidence, no capture.
+- **For a Multi-Claim account item the Ok goes to the client before the item.** After an Ok to a take the
+  client's Account Inventory waits for the next bag update to draw its list again
+  (`OnAccountOperationResults` in the client's AccountInventory.lua), and only then shows the lock on what
+  the character can't take. With the item first, no bag update followed and the lock showed only when the
+  window was opened again. Any other item keeps the order removal, item, Ok. Where: `Account.Items` (`taken/3`).
+  Status: client evidence, seen in a real client on December 28, 2026.
+- **An account gets the Multi-Claim account items it lost before they stayed back, once.** Our own repair,
+  nothing retail did. It runs at the account's character list, the first time only: a migration would run
+  while the version that deletes the items still serves players, and going over all accounts at the start
+  would hold the server up. The mark (`multi_claim_give_backs`) and the items are saved in one transaction.
+  An account gets one unbound row of each Multi-Claim item that its records name and that is neither in its
+  account inventory nor among its pending items: the login days up to `claimed_through`, the store's
+  completed purchases (a gift for its receiver) and the claimed Cosmic Rewards. Not known, and not given back:
+  an item from a decor chest or from staff, and what was claimed before staff set the login days anew. Not
+  known, and given back: an item staff removed on purpose. Where: `Account.GiveBack`,
+  `BezgelorDb.MultiClaimGiveBacks`. Status: designed.
+- **The same Multi-Claim row taken twice within 1,000 ms on one connection is a double click; the
+  second is AlreadyClaimed.** It matters only for the rows whose prerequisite does not say "not held".
+  The number is ours. Where: `Account.Items` (`@double_click_ms`). Status: designed.
+- **Vendors and salvage give nothing for an item that can be claimed again from a Multi-Claim account
+  item.** This is our own choice, not retail's: no source says what retail did. The account item stays
+  when it is taken, so its item could be sold or salvaged, taken again and sold or salvaged for ever. An
+  item is refused in three cases:
+  - **the server hands its account item out**: the store, the daily login, the reward tracks or a chest.
+    Refused for everyone, as an item is only its id and does not say how it was got. 32 of the 97
+    Multi-Claim items with a price;
+  - **a player can pass it on** (Item2 bindFlags without bind on pickup), so a friend, whose account has no
+    row, could sell it. Refused for everyone, except junk (Item2Category 94), which creatures drop. 18 of the
+    others. Three vendors sell one of them, Ground Mount Side Flair: Dreg, which can't be sold back;
+  - **the seller's account still holds its account item**, whichever character sells. This is the only
+    reason for 47 of the 97: 45 bind on pickup, so they can't be passed on, and 2 are junk. The store sold
+    those 47, and the 18 above that can be passed on, until v1.1.3 brought retail's catalog, and staff can
+    give any. An account without the row
+    sells and buys back such an item as any other (Hoverboard (Flux) 19183, see Inventory and vendors).
+  A vendor refuses with the client's own "Item cannot be sold" (GenericError Vendor_IWontBuyThat) and the
+  item stays; it is not bought for 0, because the client works out and shows a price of its own. Sell Junk
+  leaves a refused item in the bags. Salvage refuses the materials roll and says so in the chat (the
+  client's own icon is grey for the login rewards' Welder, so only a request the client does not offer
+  gets there). A bag with contents still opens: the Fringer and Techno-Phage Weapon Chests give a costume
+  weapon each time, which no vendor buys and nothing salvages. Buyback is unchanged: one sold before the
+  rule costs what was paid. What the server hands out is read from the store's file and the client's
+  tables once per load of the game data; the database is asked only about an item of the last kind that has
+  a price or would give materials. Where: `Account.Items.claimable_again?/2`, `Vendor.sell/4`, `Crafting.Salvage`.
+  Status: designed.
 - **The lockbox key status is always Disabled (5).** Status: designed.
 - **`ServerDailyLoginUpdate` field order**: total, streak, rewards available,
   (milestone days, 0), milliseconds to the next UTC midnight. The streak and the
