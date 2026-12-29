@@ -182,6 +182,8 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
           %{spawn_def: %{swims: surface}} = c when is_float(surface) <- Creatures.list(cs),
           CreatureCombat.combatant?(c),
           {far, wet, dry, inland} <- shores(c, surface),
+          # (at a place of its own it swims whatever the terrain says: `ServerEntityCreate.idle_mode/2`)
+          Enum.all?([c.spawn_position | c.spawn_def[:raised] || []], &(AI.distance(&1, dry) > 3.0)),
           do: {far, c, wet, dry, inland}
         )
         |> Enum.min_by(&elem(&1, 0))
