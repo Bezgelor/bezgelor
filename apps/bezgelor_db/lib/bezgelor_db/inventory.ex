@@ -556,6 +556,7 @@ defmodule BezgelorDb.Inventory do
 
     result =
       Repo.transaction(fn ->
+        lock_rows(checks ++ changes)
         check_stacks!(checks)
 
         for {:place, item, _, _} <- changes do
@@ -654,6 +655,24 @@ defmodule BezgelorDb.Inventory do
   """
   @spec items_changed([integer()]) :: :ok
   def items_changed(character_ids), do: session_changed(character_ids)
+
+  # Two changes of the same items take their rows in one order.
+  defp lock_rows(changes) do
+    ids = for change <- changes, elem(change, 0) != :insert, uniq: true, do: elem(change, 1).id
+
+    if length(ids) > 1 do
+      Repo.all(
+        from(i in InventoryItem,
+          where: i.id in ^ids,
+          order_by: i.id,
+          select: i.id,
+          lock: "FOR NO KEY UPDATE"
+        )
+      )
+    end
+
+    :ok
+  end
 
   defp check_stacks!([]), do: :ok
 

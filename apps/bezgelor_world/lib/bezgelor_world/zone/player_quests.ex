@@ -607,6 +607,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     Process.put(:quest_tx, true)
     id = character_id(info)
 
+    # The character's row first, as every other request does, then its items and its wallet.
+    if is_integer(id), do: BezgelorDb.Characters.lock_for_write(id)
+
     {result, announce} =
       Bezgelor.Events.hold(fn ->
         result = fun.()

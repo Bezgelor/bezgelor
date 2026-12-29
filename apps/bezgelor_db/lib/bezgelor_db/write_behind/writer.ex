@@ -242,6 +242,8 @@ defmodule BezgelorDb.WriteBehind.Writer do
   # the character (including a foreign-key check) or take the other lock.
   defp lock_group(:currency), do: :currency
   defp lock_group(:inventory), do: :inventory
+  # Takes the character's row, then the slots, as a craft does.
+  defp lock_group(:satchel), do: :satchel
   # Takes the character's row, then the account's wallet.
   defp lock_group(:rewards), do: :rewards
   defp lock_group(_tag), do: :other
