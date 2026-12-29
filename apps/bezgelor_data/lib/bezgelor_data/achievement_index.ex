@@ -5,7 +5,8 @@ defmodule BezgelorData.AchievementIndex do
   built once when the game data loads).
 
   Only player achievements (not `AchievementFlags.Guild`) whose type is
-  implemented (`BezgelorData.AchievementTypes`) are indexed. An index entry is
+  implemented (`BezgelorData.AchievementTypes`) are indexed, but for those
+  retail withdrew (`AchievementTypes.retired?/1`). An index entry is
 
       %{def: definition, row: checklist_row | nil}
 
@@ -43,6 +44,7 @@ defmodule BezgelorData.AchievementIndex do
     defs =
       for a <- Store.list(:achievements),
           band(a.flags, AchievementTypes.guild_flag()) == 0,
+          not AchievementTypes.retired?(a.id),
           type = AchievementTypes.info(a.achievementTypeId),
           do: definition(a, type, Map.get(checklists, a.id, []))
 

@@ -18,8 +18,8 @@ defmodule BezgelorWorld.Quest.Communicator do
       WorldZone (`server_calls/3`), e.g. "Reporting for Duty" (7057, Northern
       Wilds, while the quest is unknown). A row with no WorldZone that
       delivers a quest waited on a script event we don't have; it is sent when
-      the player enters the delivered quest's own WorldZone (Quest2
-      `worldZoneId`, `call_zone/1`), a designed reading. Without it a quest
+      the player enters the zone `@call_zones` gives it, else the delivered
+      quest's own WorldZone (Quest2 `worldZoneId`, `call_zone/1`), a designed reading. Without it a quest
       only such a call Mentions is never offered: "Research, Interrupted"
       (5548, Auroria) has no giver but the communicator-only Director Kalea
       25088, and its giver offers a flag-0x400 quest such as "Yeti
@@ -47,8 +47,11 @@ defmodule BezgelorWorld.Quest.Communicator do
   import Bitwise
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Quest.{Info, QuestLog, UncountedSteps}
 
+  # Server-started rows without a zone, and the WorldZone they ring in (designed): Avra Darkos' call for "Freedom at
+  # Snowshadow" (5315), in the Junction Snowshadow Cave, where its prisoners are.
+  @call_zones %{2201 => 1365}
   @server_triggered 0x01
   @quest_conditions [{:quest00, :state00}, {:quest01, :state01}, {:quest02, :state02}]
 
@@ -98,6 +101,8 @@ defmodule BezgelorWorld.Quest.Communicator do
         m <- Map.get(index().server_by_zone, zone, []),
         f(m, :questIdDelivered) != 0,
         meets?(m, player),
+        # Its quest would be refused (`QuestLog.accept/3`, `:step_not_counted`).
+        UncountedSteps.offerable?(f(m, :questIdDelivered)),
         uniq: true,
         do: m.id
   end
@@ -233,6 +238,7 @@ defmodule BezgelorWorld.Quest.Communicator do
             delivered = f(m, :questIdDelivered),
             QuestLog.quest_state(log, delivered) == nil,
             Enum.any?(players, &meets?(m, &1)),
+            UncountedSteps.offerable?(delivered),
             uniq: true,
             do: delivered
     end
@@ -249,12 +255,14 @@ defmodule BezgelorWorld.Quest.Communicator do
   its call 2220 is not needed, and ringing it with the needed ones hid them), a quest with no zone
   and a test or deleted quest (its title starts with "[") have none. A row that a touch rings
   (`BezgelorWorld.Zone.SpeedPads.calls/0`) still has its zone here, but entering it does not ring it.
+  A row in `@call_zones` rings in the zone given there, whatever its quest.
   """
   @spec call_zone(map()) :: non_neg_integer() | nil
   def call_zone(m) do
     cond do
       (f(m, :flags) &&& @server_triggered) == 0 -> nil
       f(m, :worldZoneId) != 0 -> f(m, :worldZoneId)
+      is_map_key(@call_zones, m.id) -> @call_zones[m.id]
       f(m, :questIdDelivered) != 0 -> quest_zone(f(m, :questIdDelivered))
       true -> nil
     end

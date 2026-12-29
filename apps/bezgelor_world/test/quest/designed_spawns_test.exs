@@ -137,7 +137,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   test "every designed spawn says where its position comes from and names a real creature" do
     # 1658 (Northern Wastes), 2997 (Crimson Badlands) and 3335 (Arcterra) have no captured spawns: their
     # designed units are the derived ways back of the one-way ships, each at its ship's arrival marker
-    # (designed_scenery.json, tools/transport_returns). Farside (1421) has the Jabbithole sightings, and the
+    # (designed_scenery.json, tools/transport_returns), in the last two the level 50 quest units written by hand
+    # (quest/level_50_quest_units_test.exs), and in Arcterra the units of three challenges
+    # (quest/arcterra_challenge_units_test.exs). Farside (1421) has the Jabbithole sightings, and the
     # quest units they lack (#309). Star-Comm Basin (2979) has its Jabbithole sightings too (PR #2145), so its quests get
     # the units they lack. The Wurm Tunnels (3158-3170, 3187, 3457) stand on their escape ropes and nodes
     # (wurm_tunnels.json) and the Omni-Plasm Laboratories (3262, 3284, 3300-3302) on their relic nodes (relic_labs.json).
