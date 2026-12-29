@@ -28,13 +28,15 @@ defmodule BezgelorWorld.Zone.Creatures do
     Auras,
     DesignedLinks,
     DiminishingReturns,
-    InterruptArmor
+    InterruptArmor,
+    Unit
   }
 
   alias BezgelorWorld.Zone.{
     CorpseFall,
     CreatureActivity,
     CreatureCombat,
+    CreatureGreetings,
     CreatureIndex,
     CreatureRest,
     CreatureShield,
@@ -101,7 +103,9 @@ defmodule BezgelorWorld.Zone.Creatures do
             far_view: MapSet.new(),
             # player guid => the last ability of a kit cast at it (`CreatureCombat.t:pack/0`)
             kit_casts: %{},
-            wanderers: %{}
+            wanderers: %{},
+            # who notices a player that walks up to them (`CreatureGreetings.t()`), nil before `CreatureGreetings.mark/1`
+            greetings: nil
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -2734,7 +2738,91 @@ defmodule BezgelorWorld.Zone.Creatures do
         tick_one(acc, guid, creature_state, ctx, now)
       end)
 
-    {wander(cs, ctx, now), casts}
+    {cs |> wander(ctx, now) |> greet(ctx, now), casts}
+  end
+
+  # People notice a player who walks up to them (`Zone.CreatureGreetings`).
+  defp greet(%{greetings: %{turned: _}} = cs, %{idle?: true, players?: true} = ctx, now) do
+    cs = turn_back(cs, now)
+    person = &Map.get(cs.creatures, &1)
+    {greetings, met} = CreatureGreetings.step(cs.greetings, ctx.players, {person, &greets?(&1, &2, ctx, now)}, now)
+
+    Enum.reduce(met, %{cs | greetings: greetings}, fn {player, c}, cs ->
+      if ctx.seed?, do: :rand.seed(:exsss, {c.entity.guid, now, 12})
+      greeting(cs, c, player, ctx.players, now)
+    end)
+  end
+
+  defp greet(cs, _ctx, _now), do: cs
+
+  # It stands there with nothing else to do, and the player has it in view, is in no fight, and is one it would greet: it is no enemy
+  # of theirs, and they could not attack it (neutral people a quest sends them to kill, say).
+  defp greets?(c, guid, ctx, now) do
+    player = Map.fetch!(ctx.players, guid)
+    {faction, _} = ServerEntityCreate.creature_factions(c)
+    pid = Map.get(player, :connection)
+    attacker = %{type: :player, faction: player.faction, reputation: Map.get(player, :reputation) || %{}}
+
+    stands?(c, now) and may_emote?(c, now) and is_pid(pid) and Map.get(player, :alive?, true) and
+      not Map.get(player, :stealthed?, false) and not Map.has_key?(ctx.fighters, guid) and
+      pid in CreatureViewers.viewers(c.entity.guid) and
+      BezgelorWorld.Faction.client_disposition(faction, player.faction) != :hostile and
+      not BezgelorWorld.Faction.units_hostile?(attacker, Unit.target_fields(c))
+  end
+
+  defp greeting(cs, %{entity: %{guid: guid, creature_id: id, position: at}} = c, player, players, now) do
+    entry = BezgelorData.AmbientEmotes.get(id)
+    watchers = watchers(%{within: CreatureGreetings.shown()}, c, players)
+
+    cs =
+      if CreatureGreetings.turns?(c) do
+        yaw = CreatureGreetings.yaw(at, players[player].position)
+        send_facing(guid, {yaw, 0.0, 0.0}, watchers)
+        put_in(cs.greetings.turned[guid], {now + CreatureGreetings.turned_ms(), watchers})
+      else
+        cs
+      end
+
+    play_emote(guid, BezgelorCore.AmbientEmotes.pick(CreatureGreetings.gestures(entry)), watchers)
+
+    put(
+      cs,
+      Map.merge(c, %{
+        greeted_at: now,
+        emote_ends_at: now + BezgelorCore.AmbientEmotes.hold_ms(entry.gap_ms),
+        emote_for: watchers,
+        next_emote_at: now + entry.gap_ms
+      })
+    )
+  end
+
+  # Who turned to a player looks where it looked before. (The server's own facing of it never changed. After a fight it is turned
+  # back anyway, and one that is busy waits until it is done.)
+  defp turn_back(cs, now) do
+    Enum.reduce(cs.greetings.turned, cs, fn {guid, {until, watchers}}, cs ->
+      c = Map.get(cs.creatures, guid)
+
+      cond do
+        until > now ->
+          cs
+
+        c != nil and c.ai.state == :idle and not stands?(c, now) ->
+          cs
+
+        true ->
+          if c != nil and c.ai.state == :idle, do: send_facing(guid, c.entity.rotation, watchers)
+          update_in(cs.greetings.turned, &Map.delete(&1, guid))
+      end
+    end)
+  end
+
+  defp send_facing(guid, rotation, watchers) do
+    data = CreatureMovement.encode(guid, CreatureMovement.face_commands(rotation))
+
+    for pid <- watching(guid, watchers),
+        do: BezgelorProtocol.Connection.send_packet(pid, :server_entity_command, data)
+
+    :ok
   end
 
   # How many creatures fight each player (the one each is turned to since its last tick).
@@ -3435,7 +3523,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # Whether a player is sent the creature with something in its hand: it holds an item (Creature2.itemIdDisplayItemRight), and its spawn
   # doesn't say Sheathed.
-  defp weapon_out?(%{entity: %{creature_id: creature_id}} = c) do
+  @doc false
+  def weapon_out?(%{entity: %{creature_id: creature_id}} = c) do
     sheathed = StatUpdate.stat_sheathed()
 
     held? =
