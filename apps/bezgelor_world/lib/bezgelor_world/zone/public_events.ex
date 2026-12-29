@@ -236,7 +236,26 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: state
   end
 
+  # Somebody began it: they count as present although they have done nothing yet (`PublicEvent.began/2`).
+  def script_op(state, :start, id, {:by, guid}, effect) do
+    case start(state, id, :script, effect) do
+      {state, :ok} ->
+        with_event(state, id, effect, fn e, _now -> {PublicEvent.began(e, guid), []} end)
+
+      {state, _error} ->
+        state
+    end
+  end
+
   def script_op(state, :start, id, _arg, effect), do: elem(start(state, id, :script, effect), 0)
+
+  # (with the player whose doing it was, who is credited with it as for any other step)
+  def script_op(state, :advance, id, {objective_id, amount, guid}, effect),
+    do: with_event(state, id, effect, &PublicEvent.advance(&1, objective_id, amount, &2, guid))
+
+  # A deed only the script knows of (`PublicEvent.deed/2`).
+  def script_op(state, :took_part, id, guid, effect),
+    do: with_event(state, id, effect, fn e, _now -> {PublicEvent.deed(e, guid), []} end)
 
   # Who takes part in an event whose script says so (`scope: :script`): these players and nobody else.
   def script_op(state, :members, id, guids, effect) when is_list(guids) do
@@ -277,6 +296,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # objectives (the Ruins of Kel Voreth: two optional objectives are veteran's) sets its own on normal.
   def script_op(state, :thresholds, id, [_, _, _] = thresholds, effect),
     do: with_event(state, id, effect, fn e, _now -> {%{e | thresholds: thresholds}, []} end)
+
+  # Who is rewarded when it is won, instead of every member (`PublicEvent.reward_only/2`).
+  def script_op(state, :rewarded, id, %{} = characters, effect),
+    do: with_event(state, id, effect, fn e, _now -> PublicEvent.reward_only(e, characters) end)
 
   def script_op(state, :fail, id, objective_id, effect),
     do: with_event(state, id, effect, &PublicEvent.fail(&1, objective_id, &2))
@@ -637,27 +660,32 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       false ->
         state
 
-      %PublicEvent{members: members} = event when map_size(members) == 0 ->
-        since = Map.get(pe.empty_since, id, now)
-        idle = Map.get(event.definition, :idle_reset_ms, 180_000)
-
-        if now - since >= idle do
-          Logger.info(
-            "[PublicEvent] #{name(id)} (#{id}) reset: nobody took part for #{div(idle, 1000)} s",
-            zone_id: state.zone_id
-          )
-
-          {event, out} = PublicEvent.reset(event, now)
-          state |> put_event(id, event) |> apply_out(id, out, effect)
-        else
-          put(state, %{pe | empty_since: Map.put_new(pe.empty_since, id, since)})
-        end
-
-      %PublicEvent{} ->
-        put(state, %{pe | empty_since: Map.delete(pe.empty_since, id)})
+      %PublicEvent{} = event ->
+        if PublicEvent.attended?(event),
+          do: put(state, %{pe | empty_since: Map.delete(pe.empty_since, id)}),
+          else: unattended(state, id, event, now, effect)
 
       nil ->
         state
+    end
+  end
+
+  # Nobody in it (or nobody who takes part): after its idle time it ends quietly.
+  defp unattended(state, id, event, now, effect) do
+    pe = get(state)
+    since = Map.get(pe.empty_since, id, now)
+    idle = Map.get(event.definition, :idle_reset_ms, 180_000)
+
+    if now - since >= idle do
+      Logger.info(
+        "[PublicEvent] #{name(id)} (#{id}) reset: nobody took part for #{div(idle, 1000)} s",
+        zone_id: state.zone_id
+      )
+
+      {event, out} = PublicEvent.reset(event, now)
+      state |> put_event(id, event) |> apply_out(id, out, effect)
+    else
+      put(state, %{pe | empty_since: Map.put_new(pe.empty_since, id, since)})
     end
   end
 
@@ -914,12 +942,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     if map_size(pe.events) == 0 do
       state
     else
-      # A veteran twin counts for its normal row's TargetGroups (`BezgelorData.Instances.normal_rows/1`).
-      groups =
-        [cid | BezgelorData.Instances.normal_rows(cid)]
-        |> Enum.flat_map(&Relations.target_groups/1)
-        |> Enum.uniq()
-
+      groups = target_groups(cid)
       killer = Enum.find(List.wrap(credited), &Map.has_key?(state.player_info, &1))
 
       Enum.reduce(Map.keys(pe.events), state, fn id, state ->
@@ -956,10 +979,42 @@ defmodule BezgelorWorld.Zone.PublicEvents do
             do: join(state, id, attacker, effect),
             else: state
 
+        state = hit(state, id, attacker, target)
         event = get(state).events[id]
         put_event(state, id, PublicEvent.damaged(event, attacker, target, amount, health))
       end)
     end
+  end
+
+  # A hit is a deed of an event whose members take part by what they do (`takes_part`); one is enough.
+  defp hit(state, id, attacker, target) do
+    event = get(state).events[id]
+
+    with true <-
+           PublicEvent.member?(event, attacker) and not PublicEvent.took_part?(event, attacker),
+         %{entity: %Entity{creature_id: cid}} when is_integer(cid) <-
+           state.zone_creatures.creatures[target] do
+      put_event(state, id, PublicEvent.fought(event, attacker, target, cid, target_groups(cid)))
+    else
+      _ -> state
+    end
+  end
+
+  @doc """
+  A player healed or shielded somebody whom a creature fights (`Zone.HealThreat`): whoever helps one who takes part in
+  an event takes part in it as well.
+  """
+  def fighter_healed(state, healer, target) do
+    Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
+      put_event(state, id, PublicEvent.helped(get(state).events[id], healer, target))
+    end)
+  end
+
+  # A veteran twin counts for its normal row's TargetGroups (`BezgelorData.Instances.normal_rows/1`).
+  defp target_groups(creature_id) do
+    [creature_id | BezgelorData.Instances.normal_rows(creature_id)]
+    |> Enum.flat_map(&Relations.target_groups/1)
+    |> Enum.uniq()
   end
 
   @doc """
@@ -987,7 +1042,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
             &PublicEvent.credit(&1, guid, {kind, creature_id, groups}, &2, except, entry)
           )
 
-        if depot,
+        # (a part counts when it is handed in: `ScriptHooks.hands_in?/5`)
+        if depot && ScriptHooks.hands_in?(state, id, guid, kind, creature_id),
           do: with_event(state, id, effect, &PublicEvent.credit(&1, guid, {:depot, depot}, &2)),
           else: state
       end)
@@ -1062,7 +1118,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   @doc """
   The objectives of the running events that using (`:activate`, `:interact`) a unit of
   `creature_id` would advance: ids of PublicEventObjective. (The depot credit is not
-  among them: it counts each use.)
+  among them: it counts each use that hands something in.)
   """
   @spec crediting(map(), :activate | :interact, non_neg_integer()) :: [non_neg_integer()]
   def crediting(state, kind, creature_id) when kind in [:activate, :interact] do
@@ -1077,7 +1133,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   # PublicEventDepot rows by depot creature: interacting with it counts for
-  # InteractDepot objectives (designed: without taking the item).
+  # InteractDepot objectives (designed: without taking the item, unless the event's script does).
   defp depot_for(creature_id) do
     case :persistent_term.get({__MODULE__, :depots}, nil) do
       nil ->

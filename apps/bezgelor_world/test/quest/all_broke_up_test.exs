@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Quest.AllBrokeUpTest do
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog}
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Scripts.AllBrokeUp
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.VisibilityGates
 
@@ -150,6 +151,7 @@ defmodule BezgelorWorld.Quest.AllBrokeUpTest do
       home = unit(zone, leg).entity.position
       collect_packets(300)
 
+      pressed = System.system_time(:millisecond)
       hook(zone, guid, leg)
 
       assert eventually(
@@ -158,8 +160,11 @@ defmodule BezgelorWorld.Quest.AllBrokeUpTest do
              ),
              "the leg stayed at #{inspect(unit(zone, leg).entity.position)}"
 
-      assert hooked(id) == 0
+      # It counts as the leg lands and not before: by the quest's own time of the use, however late this test reads it.
       assert eventually(fn -> hooked(id) == 1 end, 3_000)
+      assert {@hook_step, _leg, counted} = List.keyfind(quest(id).used_units, @hook_step, 0)
+      assert counted - pressed >= AllBrokeUp.landed_ms()
+
       assert eventually(fn -> unit(zone, leg).entity.position == home end, 1_000)
 
       assert eventually(
