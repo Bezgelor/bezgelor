@@ -15,6 +15,8 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
   (`complete: false`).
   """
 
+  import Bitwise
+
   alias BezgelorProtocol.PacketReader
 
   @set_time 0
@@ -63,10 +65,24 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
           time: non_neg_integer(),
           command_count: non_neg_integer(),
           commands: [command()],
-          complete: boolean()
+          complete: boolean(),
+          clock_bits: [non_neg_integer()],
+          commands_bits: non_neg_integer()
         }
 
-  defstruct time: 0, command_count: 0, commands: [], complete: true
+  # `clock_bits` is where the commands' times on the client's clock start (uint32 each), and `commands_bits`
+  # how long the commands are, both in bits from the first command: the relay needs them
+  # (`relayed_commands/3`).
+  defstruct time: 0,
+            command_count: 0,
+            commands: [],
+            complete: true,
+            clock_bits: [],
+            commands_bits: 0
+
+  # Before the commands: Time and CommandCount.
+  @header_bits 64
+  @header_bytes 8
 
   @doc "Parse a ClientEntityCommand payload."
   @spec read(binary()) :: {:ok, t()} | {:error, term()}
@@ -75,9 +91,40 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
 
     with {:ok, time, reader} <- PacketReader.read_uint32(reader),
          {:ok, count, reader} <- PacketReader.read_uint32(reader) do
-      {commands, complete} = read_commands(reader, count, [])
-      {:ok, %__MODULE__{time: time, command_count: count, commands: commands, complete: complete}}
+      packet = %__MODULE__{time: time, command_count: count}
+      packet = read_commands(reader, count, packet)
+
+      {:ok,
+       %{
+         packet
+         | commands: Enum.reverse(packet.commands),
+           clock_bits: Enum.reverse(packet.clock_bits)
+       }}
     end
+  end
+
+  @doc """
+  The commands of `payload` (which `packet` was read from, complete) for the players who watch the mover: each time
+  on the client's clock goes through `to_time`, the rest stays bit for bit. Returns the commands as a number, first
+  bit lowest, and how many bits they are; the padding of the payload's last byte is not among them.
+
+  The times are SetTime's and those of the keys (SetPositionKeys and the others): the client puts every one of them
+  through the unit's clock (WildStar64.exe 0x1405b4ab0 case 0, 0x140783910, 0x140786b60). The time offsets of
+  the path, spline and key commands are durations.
+  """
+  @spec relayed_commands(t(), binary(), (non_neg_integer() -> non_neg_integer())) ::
+          {non_neg_integer(), non_neg_integer()}
+  def relayed_commands(%__MODULE__{complete: true} = packet, payload, to_time) do
+    <<_header::binary-size(@header_bytes), commands::binary>> = payload
+    commands = :binary.decode_unsigned(commands, :little) &&& (1 <<< packet.commands_bits) - 1
+
+    commands =
+      Enum.reduce(packet.clock_bits, commands, fn at, commands ->
+        time = commands >>> at &&& 0xFFFF_FFFF
+        commands + ((to_time.(time) - time) <<< at)
+      end)
+
+    {commands, packet.commands_bits}
   end
 
   @doc "Last position in the packet, if any."
@@ -140,16 +187,42 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommand do
     end)
   end
 
-  defp read_commands(_reader, 0, acc), do: {Enum.reverse(acc), true}
+  # The commands and their clock bits are collected last first.
+  defp read_commands(reader, 0, packet), do: %{packet | commands_bits: commands_bit(reader)}
 
-  defp read_commands(reader, remaining, acc) do
-    with {:ok, id, reader} <- PacketReader.read_bits(reader, 5),
-         {:ok, command, reader} <- read_model(id, reader) do
-      read_commands(reader, remaining - 1, [command | acc])
+  defp read_commands(reader, remaining, packet) do
+    with {:ok, id, model} <- PacketReader.read_bits(reader, 5),
+         {:ok, command, reader} <- read_model(id, model) do
+      read_commands(reader, remaining - 1, %{
+        packet
+        | commands: [command | packet.commands],
+          clock_bits: Enum.reverse(clock_bits(id, model), packet.clock_bits)
+      })
     else
-      _ -> {Enum.reverse(acc), false}
+      _ -> %{packet | complete: false}
     end
   end
+
+  # Where the times on the client's clock are in a command, whose model starts at `model`: a SetTime is one, and the
+  # keys commands have one per key, after their count.
+  defp clock_bits(@set_time, model), do: [commands_bit(model)]
+
+  defp clock_bits(id, model)
+       when id in [@set_position_keys, @set_velocity_keys, @set_move_keys, @set_rotation_keys],
+       do: key_bits(model, 10)
+
+  defp clock_bits(id, model) when id in [@set_scale_keys, @set_state_keys, @set_mode_keys],
+    do: key_bits(model, 8)
+
+  defp clock_bits(_id, _model), do: []
+
+  defp key_bits(model, count_bits) do
+    {:ok, count, times} = PacketReader.read_bits(model, count_bits)
+    first = commands_bit(times)
+    for key <- 0..(count - 1)//1, do: first + key * 32
+  end
+
+  defp commands_bit(reader), do: PacketReader.position(reader) - @header_bits
 
   defp read_model(@set_position, r) do
     with {:ok, v, r} <- read_vector3(r), {:ok, _blend, r} <- PacketReader.read_bit(r) do

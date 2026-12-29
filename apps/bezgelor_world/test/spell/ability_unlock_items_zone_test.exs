@@ -31,6 +31,10 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
   @warrior_inlaid_amp_item 30_463
 
   setup tags do
+    # What the Path Hoard-O-Tron asks for its goods, whether or not it is closed for now.
+    Application.put_env(:bezgelor_world, :closed_vendors, [])
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :closed_vendors) end)
+
     {:ok, account} =
       Accounts.create_account("unlock#{System.unique_integer([:positive])}@test.com", "password123")
 

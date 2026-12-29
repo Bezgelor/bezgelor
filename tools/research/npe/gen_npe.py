@@ -275,8 +275,6 @@ def turret(eid, name, creature_id, charging, objective):
                 'creature_id': creature_id, 'name': 'Sim-Turret', 'aggressive': True, 'aggro_range': 30.0,
                 'stationary': True, 'auto_attack': False, 'interrupt_armor': 0, 'despawn_on_reset': False,
                 'passives': [TURRET_IMMUNE], 'moo_spell': TURRET_MOO,
-                # The Moment of Opportunity's Turret Immune comes back after its Proxy's 15 s delay.
-                'on_spawn': [{'flags': {'delay_proxies': True}}],
                 'abilities': [ability(charging, 1000, 10000, 'target', jitter_ms=0)],
             },
         },

@@ -128,11 +128,11 @@ defmodule BezgelorWorld.Loot.InstanceAddsLootTest do
   # An add (a creature another unit summoned or a creature script spawned: its spawn def's `summon` or `add_of`) goes
   # with its summoner and drops nothing at all; a boss the instance names drops even when a script brought it out.
   test "a summoned add drops nothing, not even trash loot; a summoned boss still drops", ctx do
-    # (housing decor as often as it can be: every kill that gives loot has some)
+    # (housing decor and FABkits as often as they can be: every kill that gives loot has some)
     trash = %{junk: 1.0, material: 0.0, sign: 0.0, gear: [], gear_rolls: 0, gear_guaranteed: 1, gear_weights: [{2, 1}]}
     boss_tier = Map.merge(trash, %{junk: 0.0, gear_weights: [{4, 1}]})
     Application.put_env(:bezgelor_world, :loot, %{decor: 1.0e4, tiers: %{group_boss: boss_tier, group_trash: trash}})
-    decor = fn guid -> Enum.filter(items(ctx.pid, guid), &(&1.drop.source == :decor)) end
+    decor = fn guid -> Enum.filter(items(ctx.pid, guid), &(&1.drop.source in [:decor, :fabkit])) end
 
     me = join(ctx.zone, player("Summoned", level: 10))
 

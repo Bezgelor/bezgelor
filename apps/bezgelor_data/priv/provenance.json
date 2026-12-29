@@ -72,6 +72,12 @@
     "creatures"
    ]
   },
+  "creature_ability_kits.json": {
+   "area": "Combat and classes: Creature abilities",
+   "sections": [
+    "creatures"
+   ]
+  },
   "housing_residence_plugs.json": {
    "area": "Housing",
    "sections": [
@@ -320,6 +326,15 @@
     "anomaly_chases"
    ]
   },
+  "held_attacks.json": {
+   "area": "Instances and bosses: Attacks held at the old damage scale",
+   "sections": [
+    "places",
+    "bosses",
+    "hazards",
+    "attacks"
+   ]
+  },
   "spell_effect_overrides.json": {
    "area": "Open world and spawns: Speed pads",
    "sections": [
@@ -424,6 +439,11 @@
    "provenance": "reference",
    "basis": "Emotes, weights and gaps per creature reported by a contributor (quanticascience) as counted from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and numbers only."
   },
+  "creature_gestures.json": {
+   "area": "Open world and spawns: Creature ambient emotes",
+   "provenance": "guess",
+   "basis": "Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave; for two kinds a drink) for 848 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json (tools/ambient_gestures/generate.py). Our choice, not a record of what they did on retail: each has the weights and the gap of the recorded people of its name, else of its role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of its race did. Three kinds whose name was recorded at something else do as the recorded people of their own series, at the same place, do. 25 of the kinds are people we placed ourselves (designed_spawns.json). Who guards or fights has none. The bounds of the gap (8 to 30 s), the 45 s of who has a weapon or a tool in the hand, and the range (80 m) are ours. Ids and numbers only."
+  },
   "creature_visual_effects.json": {
    "area": "Open world and spawns: Creature visual effects",
    "provenance": "reference",
@@ -512,7 +532,7 @@
   "creature_spawns_jabbithole.json": {
    "area": "Open world and spawns: Creature spawns",
    "provenance": "derived",
-   "basis": "Farside (world 1421), the Northern Wastes (world 1658), Star-Comm Basin (world 2979) and the Crimson Badlands (world 2997), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar)."
+   "basis": "Farside (world 1421), the Northern Wastes (world 1658), Star-Comm Basin (world 2979) and the Crimson Badlands (world 2997), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar). The creatures that were within 0.6 m of the terrain or 0.5 m of a building's or a prop's floor in the client's collision geometry have that floor's height (floor_heights.py)."
   },
   "scan_targets_reference.json": {
    "area": "Quests and paths: Path missions",
@@ -608,6 +628,11 @@
    "area": "Quests: Collect item drops",
    "provenance": "reference",
    "basis": "The creatures archived Jabbithole quest pages recorded for a quest (quest_creatures), matched to Creature2 by name and world, for VirtualCollect objectives that name no unit (tools/ground_truth/jabbithole_virtual_collect.py)."
+  },
+  "idle_wander.json": {
+   "area": "Open world and spawns: Creature movement",
+   "provenance": "derived",
+   "basis": "Which captured creatures walk about while idle, by the share of their kind that the archived Jabbithole NPC pages show at one place (tools/idle_wander/kinds.json; of a kind part of which stood, the other part walks), and the straight walks round each one's captured position that the client's floors, walls, props and water and the units that stand there leave free (tools/idle_wander/generate.py). Each entry says whether the share is its own name's, only its race's, or ours: 415 ordinary animals that no page shows walk by our choice, from a named list (designed), with the median share of the names that moved. 4,205 more (guards, soldiers and other kinds that stood on the pages or that no page shows) walk by our choice too, half of each camp, and three quarters of a camp of plain wild creatures that no page shows (designed, against the pages where they have figures), and so do small animals that players click, catch or kill, from a list picked by hand; the flitterflies among them fly (designed). Creatures whose row in the client names no model walk by the same rules, at the walking speed of their look (`speeds`, m/s by creature: worked out from the client's look table by tools/idle_wander; derived), but for a list picked by hand that stands (designed). Of the people who still stood after that three quarters of a camp walk, half at the least of kinds with figures of their own, and who is one of a kind takes a few steps (designed). Last, the lower limits aside, three quarters of every camp walk, also of kinds of which the pages show less, up to 150 walkers in sight of a place, and animals and monsters that found no way in the usual circle try one of 4 m (designed). Who stood only because a script holds the same number for something else, a spell or a time, walks by the same rules (designed). The creatures of the starting station (an instance) walk by the same rules (designed). Of the creatures we placed by hand (designed_spawns.json) those that are there to be fought walk by the same rules (designed), and 11 of the citizens we placed in Thayd stroll (designed). On Farside, which nobody captured, the creatures walk by the same rules round the places where players saw them (creature_spawns_jabbithole.json; designed). So do those of the Crimson Badlands, the Northern Wastes and the Star-Comm Basin, which nobody captured either (designed). The figures behind the choice are the archive's; the limits (the shares, which units of a camp walk, the circle, the slope, the step and the 15 m a creature that starts fights keeps from the people players come to) are ours. Ids, distances, speeds and shares only."
   }
  },
  "excluded": {

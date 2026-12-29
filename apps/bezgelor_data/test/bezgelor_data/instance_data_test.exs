@@ -277,7 +277,7 @@ defmodule BezgelorData.InstancesTest do
     # mission's own 23591, whose 4106 never holds, so the client kept the door drawn shut).
     # In the zone: outpost_m13_bridge_door_test.
     # The barracks gate on the surface (map prop 2502137) stands closed from the start; its Door Controls
-    # (41221) appear with phase 8, when "search the mine" (1439) opens, and open it (Scripts.OutpostM13).
+    # (41221) appear with phase 8, when the ten datachrons (656) are in, and open it (Scripts.OutpostM13).
     assert [
              %{
                "creature_id" => 22_494,

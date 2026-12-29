@@ -117,7 +117,7 @@ def rival_kits():
         _cj.ABIL[slug] = rival_abilities(key, cid, klass, role, page, extra)
         hp = None
         if page and page in JH and JH[page][1]:
-            hp = {N: {'health': JH[page][1], 'damage_scale': 0.08}, V: {'health': JH[page][1]}}
+            hp = {N: {'health': JH[page][1], 'damage_scale': 1.0}, V: {'health': JH[page][1]}}
         note = RIVAL_BASIS % (cid, cname(cid), tx(row('Creature2', cid)['description']) if False else row('Creature2', cid)['description'].replace('[NORMAL]', '').strip(),
                               ('abilities: archived Jabbithole %s (reference), matched to the class rows' % page) if page else 'abilities: the class\'s basic set (guess: no page of this acolyte survives)',
                               klass.capitalize() if klass != 'slinger' else 'Spellslinger', '' if hp is None else '; health: archived page ' + page + ' (reference)', role)
@@ -146,7 +146,7 @@ def _hp(slug, ratio=1.0):
     h = JH.get(slug)
     if not h or not h[1]:
         return None
-    return {N: {'health': int(h[1] * ratio), 'damage_scale': 0.08}, V: {'health': int(h[1] * ratio)}}
+    return {N: {'health': int(h[1] * ratio), 'damage_scale': 1.0}, V: {'health': int(h[1] * ratio)}}
 
 
 def trash_kit(tid, cid, slug, note, role='trash', **kw):
