@@ -107,6 +107,10 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # edge, and a crate stands at the landing's edge south of the ramp. The cargo patrol walks and runs over them too.
   @bay_parasites [0, 1, 2]
   @bay_floors [
+    # the Blue Sparrow, the stairs up from it and their gate (4 m wide)
+    {{-18.0, 16.0}, {66.0, 92.8}, -500.05},
+    {{-2.0, 2.0}, {92.8, 98.0}, {:z, -500.05, -497.25}},
+    {{-2.0, 2.0}, {98.0, 103.5}, -497.25},
     # the dock and the way from there, its gate (6 m wide), the walkway, the heads of the north and the south flight
     {{-5.0, 10.0}, {103.5, 146.0}, -497.25},
     {{-53.0, -5.0}, {136.0, 144.0}, -497.25},
@@ -335,11 +339,15 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
 
   def on_signal(_name, _data, _ctx), do: :ok
 
-  # A healed shiphand: a Lashing Horror and two Scuttling Shredders burst out of them (a community tester on retail).
+  # A healed shiphand: a Lashing Horror and two Scuttling Shredders burst out of them (a community tester on retail). They
+  # run over the ship's floors, and follow as far as the bay's parasites: a shiphand stands on the walkway, and the way
+  # from there to a player who jumped down into the bay leads 48 m off.
   defp out_of_shiphand(ctx, {x, y, z}) do
+    opts = Map.merge(@bay, %{level: level(ctx), faction: 218, aggro: true})
+
     for {cid, dx} <- [{creature(ctx, 36_506, 69_021), 0.0}, {creature(ctx, 36_505, 69_020), 1.5},
                       {creature(ctx, 36_505, 69_020), -1.5}],
-        do: {:spawn, cid, {x + dx, y, z}, %{level: level(ctx), faction: 218, aggro: true}}
+        do: {:spawn, cid, {x + dx, y, z}, opts}
   end
 
   @impl true
@@ -458,7 +466,13 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       {[
          vent,
          {:spawn, creature(ctx, 36_506, 69_021), @dock_vent.place,
-          %{tag: :dock_vent_horror, level: level(ctx), faction: 218, aggro: true}},
+          %{
+            tag: :dock_vent_horror,
+            level: level(ctx),
+            faction: 218,
+            aggro: true,
+            floor_plan: @bay_floors
+          }},
          {:timer, :dock_vent_reset, @dock_vent_reset_ms}
        ], s |> mark(:dock_vent) |> mark(:dock_vent_spawned)}
     else

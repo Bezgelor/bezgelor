@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     flight? = (z >= 106 and z <= 121) or (z >= 157 and z <= 172)
 
     cond do
-      x >= -62 -> [@walkway, behind_the_door(x, z)]
+      x >= -62 -> [dock(z), behind_the_door(x, z)]
       x <= -113 -> [@landing]
       flight? and x <= -87 -> [@walkway - 0.5 * (-87 - x)]
       flight? or x >= -76 -> [@walkway, @bay]
@@ -38,6 +38,9 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
       true -> [-510.2]
     end
   end
+
+  # The dock, and north of it five metres of stairs down to the Blue Sparrow.
+  defp dock(z), do: @walkway - min(max((98 - z) * 0.54, 0.0), 2.8)
 
   # East of the bay's door: a hall two steps down, and a corridor that falls to the Medical Bay in the north.
   defp behind_the_door(x, z) do
@@ -125,6 +128,30 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
 
     assert length(groups) == 7
     groups
+  end
+
+  # A Lashing Horror and a Scuttling Shredder of the three that come out of a shiphand healed at `at`.
+  defp out_of_shiphand(zone, at) do
+    trigger(zone, "InfestationShip", :on_timer, [{:burst, 0}, %{at: at}])
+    near = fn id -> creatures_of(zone, id, at, 3.0) end
+    assert eventually(fn -> near.(36_506) != [] and near.(36_505) != [] end, 3_000)
+    [hd(near.(36_506)), hd(near.(36_505))]
+  end
+
+  # The Lashing Horror out of the Cargo Dock's vent, which opens for a player who passes it.
+  defp dock_horror(zone, player) do
+    trigger(zone, "InfestationShip", :on_public_event_objective, [95, 228, :succeeded, 3])
+    move(zone, player, {-4.0, -497.25, 130.0})
+    vent = {-9.07, -497.34, 131.9}
+    assert eventually(fn -> creatures_of(zone, 36_506, vent, 8.0) != [] end, 5_000)
+    hd(creatures_of(zone, 36_506, vent, 8.0))
+  end
+
+  # It stands at `from`, in no fight yet.
+  defp fresh(c, from) do
+    entity = %{c.entity | position: from}
+    ai = AI.new(from, wander_enabled: false)
+    c |> Map.delete(:move) |> Map.merge(%{ai: ai, entity: entity, spawn_position: from})
   end
 
   # Where a patrol is on the leg it is on, every 100 ms.
@@ -330,6 +357,63 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
       assert_on_the_floor(positions, "home, #{what}")
       assert away(List.last(positions), from) < 0.1
       assert home.ai.state == :idle
+    end
+  end
+
+  test "what comes out of a healed shiphand or the dock's vent runs over the floors, and home" do
+    zone =
+      start_zone(scripts: [{:map, :all, Infestation, nil}, {:map, :all, InfestationShip, nil}])
+
+    player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_733)
+
+    # (the five shiphands' places, on their floors)
+    shiphands = %{
+      corridor: {-33.0, -515.45, 139.0},
+      bay: {-100.0, -512.9, 147.0},
+      hall: {-53.0, -514.15, 142.0},
+      walkway: {-71.0, -497.25, 114.0},
+      dock: {3.0, -497.25, 111.0}
+    }
+
+    players = %{
+      sparrow: {0.0, -500.05, 75.0},
+      dock: {4.0, -497.25, 125.0},
+      walkway: {-67.0, -497.25, 140.0},
+      bay: {-93.0, -512.9, 132.0},
+      corridor: {-33.0, -515.45, 125.0},
+      medbay: {-34.0, -522.1, 94.0}
+    }
+
+    fights =
+      for {place, from} <- shiphands, c <- out_of_shiphand(zone, from), do: {place, from, c}
+
+    vent = {:vent, {-9.07, -497.25, 131.9}, dock_horror(zone, player)}
+
+    # (who is reached on another deck: the horror of the vent gives up at 40 m, the others at 60 m)
+    reached = [
+      corridor: :bay,
+      corridor: :medbay,
+      bay: :walkway,
+      hall: :bay,
+      hall: :medbay,
+      walkway: :bay,
+      walkway: :corridor,
+      dock: :sparrow
+    ]
+
+    for {place, from, c} <- [vent | fights], {deck, at} <- players do
+      what = "#{c.entity.creature_id} from the #{place} to a player: #{deck}"
+      {positions, fighting} = fight(fresh(c, from), from, at, 25)
+      assert_on_the_floor(positions, what)
+
+      if {place, deck} in reached do
+        assert away(List.last(positions), at) < @beside,
+               "#{what}: it stands #{inspect(List.last(positions))}"
+      end
+
+      {positions, _} = run(fighting, fn _ -> %{} end, 1_100_000, 25)
+      assert_on_the_floor(positions, "home, #{what}")
+      assert away(List.last(positions), from) < 0.1
     end
   end
 
