@@ -151,8 +151,9 @@ defmodule BezgelorWorld.DesignedSpawns do
   # Somebody a quest needs to speak with comes back when killed, as a captured quest giver does: most of their entries
   # give no respawn time, and with 0 the zone drops a dead unit for good (`Zone.Creatures`), so their quest could be neither taken
   # nor handed in until the zone started again. A creature's area spell aimed at a player is enough to kill one (#3602).
-  # Designed, docs/design/designed-values.md, "Designed spawns".
-  @people ["giver", "receiver", "talk"]
+  # Designed, docs/design/designed-values.md, "Designed spawns". The citizens of our own design (`citizen`, `talker`) come back
+  # as well, and pay nothing.
+  @people ["giver", "receiver", "talk", "citizen", "talker"]
   @people_respawn_ms 60_000
 
   defp respawn_time(role, 0) when role in @people, do: @people_respawn_ms

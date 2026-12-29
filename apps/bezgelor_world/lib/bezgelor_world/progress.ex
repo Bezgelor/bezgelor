@@ -40,6 +40,10 @@ defmodule BezgelorWorld.Progress do
       {:craft, item_id, count}                crafts of a schematic that makes item_id (BezgelorWorld.Crafting)
       {:tradeskill_tier, tier_id}             a TradeskillTier reached (learning is tier 1)
       {:tradeskill_tiers, tiers}              the character's tiers (`%{tradeskill_id => tier}`); every tier reached counts
+      {:housing_plugs, plug_ids, different}   plugs the owner placed, and how many different ones in all (at tracker start: all)
+      {:housing_neighbour}                    a neighbour set (at tracker start: the residence has one)
+      {:housing_visitors, n}                  players in the character's residence at once
+      {:housing_decor_bought, count}          decor bought for the character's own residence
 
   `achievement criteria` that no event feeds yet are listed in
   `BezgelorData.AchievementTypes` and the research doc.
@@ -128,6 +132,7 @@ defmodule BezgelorWorld.Progress do
     case result do
       {:ok, pid} ->
         initial_tiers(character.id)
+        BezgelorWorld.Housing.count_home(character.id)
         {:ok, pid}
 
       {:error, {:already_started, pid}} ->

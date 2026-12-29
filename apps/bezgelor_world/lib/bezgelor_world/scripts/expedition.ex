@@ -76,6 +76,29 @@ defmodule BezgelorWorld.Scripts.Expedition do
       else: replaced ++ spawn_actions
   end
 
+  @doc """
+  The difficulty of the run a script is in (`:normal` or `:veteran`, Prime included): what `phase_actions/3`
+  must be given, or a veteran run gets the normal creatures and their level.
+  """
+  @spec difficulty(BezgelorWorld.Script.Context.t() | map()) :: :normal | :veteran
+  def difficulty(ctx) do
+    instance = BezgelorWorld.Script.Context.instance(ctx)
+    if ((instance && instance[:difficulty]) || 0) == 1, do: :veteran, else: :normal
+  end
+
+  @doc """
+  The level the creatures of `world_id` have in this run (the instance document's, by difficulty): for the
+  creatures a script brings in itself, so that a veteran run has none of the normal level.
+  """
+  @spec creature_level(non_neg_integer(), BezgelorWorld.Script.Context.t() | map()) ::
+          pos_integer() | nil
+  def creature_level(world_id, ctx) do
+    levels = (Instances.for_world(world_id) || %{})["level"] || %{}
+
+    if(difficulty(ctx) == :veteran, do: levels["veteran_creature_level"]) ||
+      levels["normal_creature_level"]
+  end
+
   @doc "The position of the first spawn of a creature in a phase (where a script puts something related)."
   @spec position_of(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: {float(), float(), float()} | nil
   def position_of(world_id, phase, creature_id) do
