@@ -96,6 +96,9 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         ]
 
   # GenericError
+  # PathMission.pathMissionTypeEnum: an Explorer's power map (tracking).
+  @power_map 18
+
   @ok 0x00
   @path_already_unlocked 0xA2
   @path_insufficient_funds 0xA3
@@ -1153,7 +1156,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
                 {row.id,
                  %{
                    row: row,
-                   progress: running(Map.get(path.missions, row.id) || Missions.new(row), info)
+                   progress: running(Map.get(path.missions, row.id) || Missions.new(row), row, info)
                  }}
 
         _ ->
@@ -1174,11 +1177,15 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
   def unit_view(_info), do: %{}
 
-  # The power map whose run goes on reads as started, as the client's own object answers.
-  defp running(%{mission_id: id} = progress, %{power_map_running: id}),
-    do: Missions.advance(progress, nil, :start)
+  # A power map reads as started while its run goes on, as the client's own object answers, and only then: what an
+  # earlier version saved of a press of Start does not count.
+  defp running(progress, %{pathMissionTypeEnum: @power_map, id: id}, info) do
+    if info[:power_map_running] == id,
+      do: Missions.advance(progress, nil, :start),
+      else: %{progress | state_flags: progress.state_flags &&& bnot(1)}
+  end
 
-  defp running(progress, _info), do: progress
+  defp running(progress, _row, _info), do: progress
 
   @doc "The active path's level."
   @spec level(map(), 0..3) :: pos_integer()

@@ -388,7 +388,7 @@ defmodule BezgelorWorld.Path.TrackingTest do
     # The server once counted each press as a cloud, and saved it.
     test "a log with presses counted before can still be done", %{id: id, zone: zone, plan: plan} do
       row = BezgelorData.Paths.mission(@mission)
-      MemoryStore.save_mission(id, %{BezgelorWorld.Path.Missions.new(row) | objective_flags: 3})
+      MemoryStore.save_mission(id, %{BezgelorWorld.Path.Missions.new(row) | objective_flags: 3, state_flags: 1})
       guid = start(zone, id, plan)
       hold_look(zone)
       at_end(zone, guid, plan)
