@@ -720,6 +720,10 @@ SCRIPT_SPAWNED = {
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
     (33720, 6972): 'BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player who reaches the silo (GitHub #2502)',
     (33887, 6972): 'BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player as the showdown ends (GitHub #2502)',
+    # The Greenbough Guardian of the Shrine of the Guardian, and the one of the same name for another call (retail recordings:
+    # nobody stands there before the call, nor at Woodhaven, where 47728's marker is the end of the ride).
+    (31734, 6805): 'BezgelorWorld.Scripts.JourneyToWoodhaven spawns it for the player who calls it (GitHub #1295)',
+    (47728, 6805): 'BezgelorWorld.Scripts.JourneyToWoodhaven spawns it for the player who calls another (GitHub #1295)',
 }
 # Units a zone script spawns when their moment comes, so no designed spawn stands for them: (world, creature, quest).
 # "Spy Hunter" (5075; GitHub #3741): the saboteur of the step (21599) comes out only when the player's device finds the hidden one

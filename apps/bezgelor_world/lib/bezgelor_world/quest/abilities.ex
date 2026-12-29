@@ -130,7 +130,12 @@ defmodule BezgelorWorld.Quest.Abilities do
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
   # {spell, its steps}.
-  @quest_line_devices %{5074 => {@covert_a_tron, [7272, 7491, 7492]}}
+  # Journey to Woodhaven (6805; GitHub #1295): so is the call of the Greenbough Guardian, Spell4 35424 (Locb3H-F3X4 0:04 to
+  # 1:32), with which a player calls another when the first is gone (`BezgelorWorld.Scripts.JourneyToWoodhaven`).
+  @quest_line_devices %{
+    5074 => {@covert_a_tron, [7272, 7491, 7492]},
+    6805 => {35_424, [11_577, 11_578, 11_579]}
+  }
   @quest_line_steps for {quest_id, {_, steps}} <- @quest_line_devices, step <- steps, into: %{}, do: {step, quest_id}
 
   # Quest2's objective columns.

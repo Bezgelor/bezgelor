@@ -37,6 +37,12 @@ two Lopp Caravans of "Convoy to Wigwalli" (5669) apart: 25221 "[Exiles]" (25) an
 Spawn" (25), 25417 "[Dominion]" (24) and 51506 "[Dominion] Ravel Spawn" (24). An ActivateTargetGroup
 objective names the twins its TargetGroup (`data`) holds: 8437's is 2705, both caravans.
 
+A Taxi that a zone script brings to the player who calls it (`unplaced` in `designed_spawns.json`, with the script's name)
+stands at the marker of the step that names it: the Greenbough Guardian of "Journey to Woodhaven" (6805), 31734. Another
+one the script brings, of the same name, model, display and level, takes the same route (`called_again`): 47728, which
+the TargetGroup of the ride's own step holds. Such a vehicle is under way as its rider climbs on, as the recordings of
+31734 have it.
+
 Rule `spline` (derived): the route is a Spline2 of the vehicle's world that
 
   * no TaxiRoute and no captured creature (`entity_splines.json`) uses, and has no camera field of
@@ -120,6 +126,7 @@ OUT = os.path.join(PRIV, 'vehicle_routes.json')
 DATA_HOME = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor')
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'terrain'))
 
+BY_SCRIPT = 'BezgelorWorld.Scripts.'  # the reason of a unit of `unplaced` that a zone script brings
 TAXI = 9                 # Creature2 CreationTypeEnum: EntityType 9 Taxi
 START_RANGE = 30.0       # a route's first travelled node is this close to the vehicle, sideways
 END_RANGE = 40.0         # ... and its last this close to where the quest goes: 29977 lands 39.0 m from its receiver
@@ -162,6 +169,11 @@ MEASURED = {
             ' A recording of the retail ride (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:49.2 to 1:52.2) has it made at '
             'the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider '
             'dropping to the ground; `seat_height` is read from the fall and is a guess.'),
+    31734: ({'seat_height': 4.0},
+            ' Two recordings of the retail ride (https://www.youtube.com/watch?v=Locb3H-F3X4, 0:19.7 to 1:28.0, and '
+            'https://www.youtube.com/watch?v=UAxCB21ogxQ) have it under way as its rider climbs on, 68.3 s on the road '
+            '(10 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is read from the fall and is a '
+            'guess.'),
 }
 TALK_TO = 3                  # QuestObjectiveType: talk to creature `data`
 CSI = 5                      # Spell4Base castMethod: a window the client answers
@@ -244,6 +256,8 @@ class Tables:
         for name in ('designed_spawns.json', 'designed_scenery.json'):
             for s in read_json(os.path.join(PRIV, name))['spawns']:
                 self.spawns.append((s['world_id'], s['creature_id'], tuple(s['position'])))
+        self.called = sorted({u['creature_id'] for u in read_json(os.path.join(PRIV, 'designed_spawns.json'))['unplaced']
+                              if u['reason'].startswith(BY_SCRIPT)})
         self.target_groups = {
             g['ID']: {v for k, v in g.items() if k.startswith('data') and v} if g.get('type') == 1 else set()
             for g in load(d, 'TargetGroup.json')}
@@ -255,6 +269,12 @@ class Tables:
             for k in ('preq_quest0', 'preq_quest01', 'preq_quest02'):
                 if q.get(k):
                     self.next_quests.setdefault(q[k], []).append(q['ID'])
+        for cid in self.called:
+            if self.is_ridden_taxi(cid):
+                for _qid, oid in self.objective_naming(cid)[:1]:
+                    for wid in self.markers(oid)[:1]:
+                        world, at = self.location(wid)
+                        self.spawns.append((world, cid, at))
 
     def location(self, wid):
         w = self.locations.get(wid)
@@ -279,6 +299,16 @@ class Tables:
         q = self.quests.get(qid) or {}
         keys = ['WorldLocation2IdReceiver'] + ['worldLocation2IdAltReceiver0%d' % i for i in range(3)]
         return [q[k] for k in keys if q.get(k)]
+
+    def called_again(self, cid):
+        """The one other Taxi a script brings in place of `cid`, which it brings too, or None."""
+        found = [o for o in self.called if o != cid and self.is_ridden_taxi(o) and self.look(o) == self.look(cid)]
+        return found[0] if cid in self.called and len(found) == 1 else None
+
+    def look(self, cid):
+        c = self.creatures[cid]
+        return (self.texts.get(str(c.get('localizedTextIdName') or 0)),
+                *(c.get(k) for k in ('creature2ModelInfoId', 'creature2DisplayGroupId', 'minLevel', 'maxLevel')))
 
     def twin(self, cid):
         """The units Taxi `cid`, which has no activate spell, is boarded from (see the docstring)."""
@@ -628,6 +658,8 @@ def build(d, terrain_dir, report=False):
                   'at': [r(v) for v in at]}
         if twin:
             record['boarded_from'] = twin
+        if t.called_again(cid):
+            record['called_again'] = t.called_again(cid)
         asker, question = asked_by.get((cid, world), (None, None))
         if asker:
             record['boarded_from'] = asker

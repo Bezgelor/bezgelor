@@ -11,7 +11,10 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorProtocol.{Connection, PacketReader, TaxiFlight}
+  alias BezgelorProtocol.Packets.World
   alias BezgelorProtocol.Packets.World.ServerQuestSpellShortcut
+  alias BezgelorWorld.Cinematic
+  alias BezgelorWorld.Cinematic.ForestFightsBack
   alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog}
 
   @moduletag timeout: 120_000
@@ -109,12 +112,12 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
     test "a player who died at the shrine calls again once they are back", %{zone: zone, id: id} do
       guid = at_the_shrine(zone, id, [0, 0, 0])
       call(zone, guid, @called)
-      damage(zone, guid, guid, 1_000_000)
+      {world_id, instance_id} = zone
 
-      assert eventually(
-               fn -> match?({:ok, %{health: 0}}, Instance.get_entity(zone, guid)) end,
-               2_000
-             )
+      :sys.replace_state(
+        Instance.via_tuple(world_id, instance_id),
+        &put_in(&1.entities[guid].health, 0)
+      )
 
       # They wake at a Holo-Crypt, out of the shrine's subzone.
       Instance.zone_entered(zone, guid, @celestion)
@@ -160,6 +163,54 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
           do: assert(shortcuts(log(objectives, state)) == button, inspect(objectives))
 
       assert shortcuts(log([1, 1, 1], 3)) == []
+    end
+  end
+
+  describe "the scene" do
+    test "is the ten actors' five sequences in order, each with its camera, and hides the world once it is black" do
+      viewer = %{guid: 0x2000_0042, position: @shrine, faction: 167, race: 1}
+      packets = viewer |> ForestFightsBack.build() |> Cinematic.packets(viewer)
+      lead = ForestFightsBack.lead_ms()
+
+      actors = for %World.ServerCinematicActorAdd{} = a <- packets, do: a.creature2_id
+      assert Enum.sort(actors) == Enum.to_list(42_000..42_009)
+
+      # VisualEffect rows whose modelSequenceIdTarget00 is ModelSequence 5645 to 5649 (Cinematic_Misc_01 to 05). The cuts
+      # of the recording (https://www.youtube.com/watch?v=Locb3H-F3X4) fall on these times, counted from 0:22.07.
+      played =
+        for %World.ServerCinematicVisualEffectAdd{} = e <- packets,
+            e.visual_effect_id in [11_096, 11_097, 11_098, 15_318, 15_319],
+            uniq: true,
+            do: {e.delay - lead, e.visual_effect_id}
+
+      assert played == [
+               {0, 11_096},
+               {11_500, 11_097},
+               {18_700, 11_098},
+               {22_533, 15_318},
+               {24_933, 15_319}
+             ]
+
+      attached =
+        for %World.ServerCinematicCameraAttach{} = a <- packets, do: {a.delay - lead, a.attach_id}
+
+      assert attached == [{-lead, 7}, {11_500, 8}, {18_700, 9}, {22_533, 10}, {24_933, 11}]
+
+      # The first camera comes through black (type 2), from the climb on: 1.5 s to black, 0.9 s of it, 1.4 s out of it
+      # (0:19.65, 0:21.2 and 0:22.07 to 0:23.5 of the recording). The others are cuts.
+      changes =
+        for %World.ServerCinematicCameraTransition{} = t <- packets,
+            do: {t.delay, t.type, t.duration_start, t.duration_mid, t.duration_end}
+
+      assert [{0, 2, to_black, black, 1_400} | cuts] = changes
+      assert {to_black, black, to_black + black} == {1_500, 900, lead}
+      assert Enum.map(cuts, &Tuple.delete_at(&1, 0)) == List.duplicate({0, 0, 0, 0}, 4)
+
+      hidden =
+        for %World.ServerCinematicActorVisibility{unit_id: 0} = v <- packets,
+            do: {v.delay, v.hide}
+
+      assert hidden == [{to_black, true}]
     end
   end
 
@@ -297,18 +348,24 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
     guid
   end
 
-  # The quest ability, 2 s of casting: the Guardian it brings.
+  # The quest ability, 2 s of casting: the Guardian it brings, for the caller.
   defp call(zone, guid, creature_id) do
+    before = at_shrine(zone)
     cast(zone, guid)
-    assert eventually(fn -> match?([_], guids(zone, guid)) end, 5_000), "nobody came to the call"
+    assert eventually(fn -> at_shrine(zone) -- before != [] end, 5_000), "nobody came to the call"
+    assert [{^creature_id, unit}] = at_shrine(zone) -- before
 
-    assert [guardian] =
-             Enum.filter(
-               creatures_of(zone, creature_id, @shrine, 30.0),
-               &(&1.spawn_def[:only_for] == guid)
-             )
+    [guardian] =
+      Enum.filter(creatures_of(zone, creature_id, @shrine, 30.0), &(&1.entity.guid == unit))
 
+    assert guardian.spawn_def[:only_for] == guid, "it came for everybody"
     guardian
+  end
+
+  defp at_shrine(zone) do
+    for creature <- [@called, @called_again],
+        unit <- creatures_of(zone, creature, @shrine, 30.0),
+        do: {creature, unit.entity.guid}
   end
 
   defp cast(zone, guid),

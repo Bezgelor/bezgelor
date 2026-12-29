@@ -39,6 +39,11 @@ defmodule BezgelorWorld.VehicleRoutes do
   The tours of Thayd and Illium explain their stops: the route's `lines` are the client's LocalizedText
   lines for the numbered nodes (Spline2Node `eventId`) of its spline, which the vehicle says to its
   rider as it gets there (`lines/2`).
+
+  A route with `called_again` starts from a vehicle that stands nowhere until its player calls it: the Greenbough Guardian
+  of "Journey to Woodhaven" (6805, 31734; `BezgelorWorld.Scripts.JourneyToWoodhaven`). The unit `called_again` names, which
+  the script brings for another call, flies the same route, in a copy of the first. It is under way as its rider climbs on
+  and gone as it arrives (`as_recorded/2`).
   """
 
   alias BezgelorCore.Spline
@@ -66,7 +71,7 @@ defmodule BezgelorWorld.VehicleRoutes do
   @spec flight(non_neg_integer(), non_neg_integer(), non_neg_integer(), map()) :: map() | nil
   def flight(world_id, creature_id, vehicle_id, unit) do
     with {:ok, %{world_id: ^world_id, destination: [_, _, _] = destination} = route} <-
-           Store.get_vehicle_route(creature_id),
+           route(creature_id),
          true <- beside?(route, unit.position),
          {:ok, [_ | _] = hops} <- hops(route) do
       %{
@@ -81,7 +86,7 @@ defmodule BezgelorWorld.VehicleRoutes do
           rotation: {(route[:destination_yaw] || 0.0) / 1, 0.0, 0.0}
         },
         vehicle: %{
-          creature_id: creature_id,
+          creature_id: route.creature_id,
           vehicle_id: vehicle_id,
           display_info: Map.get(unit, :display_info) || 0,
           faction: Map.get(unit, :faction) || 0,
@@ -91,8 +96,19 @@ defmodule BezgelorWorld.VehicleRoutes do
           set_down_ms: if(route[:taken_in_air] == true, do: @whirl_stands_ms)
         }
       }
+      |> as_recorded(route)
     else
       _ -> nil
+    end
+  end
+
+  # The route of a vehicle, or the one it takes for the vehicle it is brought in place of (`called_again`).
+  defp route(creature_id) do
+    with :error <- Store.get_vehicle_route(creature_id) do
+      case Enum.find(Store.list(:vehicle_routes), &match?(%{called_again: ^creature_id}, &1)) do
+        nil -> :error
+        route -> {:ok, route}
+      end
     end
   end
 
@@ -164,7 +180,8 @@ defmodule BezgelorWorld.VehicleRoutes do
     * `seat_height`: it is gone the moment it arrives, and its rider drops from there, that many metres over the
       `destination`, which is the rider's stored place until they are down (as at a `let_off_event`).
 
-  Any other route's flight is returned as it is.
+  A vehicle its player calls (`called_again`: the Greenbough Guardian of "Journey to Woodhaven", 6805) is `from_start` by
+  that. Any other route's flight is returned as it is.
   """
   @spec as_recorded(map(), map()) :: map()
   def as_recorded(
@@ -181,6 +198,9 @@ defmodule BezgelorWorld.VehicleRoutes do
       vehicle: Map.merge(flight.vehicle, %{set_down_ms: 0, park_ms: 0})
     })
   end
+
+  def as_recorded(flight, %{called_again: _} = route) when not is_map_key(route, :from_start),
+    do: as_recorded(flight, Map.put(route, :from_start, true))
 
   def as_recorded(flight, _route), do: flight
 

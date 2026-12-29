@@ -164,8 +164,8 @@ class RealData(unittest.TestCase):
                          {29977: [9513], 25119: [10591], 25120: [10590]})
 
     def test_a_hovering_end_lands_on_the_units_ground(self):
-        # 9066 ends 8.6 m above the Shrine of the Guardian, where the Greenbough Guardian stands.
-        self.assertAlmostEqual(self.routes[30875]['destination'][1], -879.082, places=2)
+        # 9066 ends 8.7 m above the Shrine of the Guardian: the captured 69093 stands on its ground, at -879.148.
+        self.assertAlmostEqual(self.routes[30875]['destination'][1], -879.148, places=2)
 
     @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
     def test_ground_routes_at_the_models_land_speed_flights_at_its_air_speed(self):
@@ -203,9 +203,20 @@ class RealData(unittest.TestCase):
             self.assertEqual((route['boarded_from'], route['spline_ids']), (tram, [spline]))
             self.assertEqual(route['speed'], gen.OWN_TIMES)
 
-    def test_a_vehicle_no_objective_names_has_no_route(self):
-        # The Greenbough Guardian at Woodhaven (47728), a Taxi spawned for 6805's arrival.
+    def test_a_vehicle_that_is_called_starts_from_its_steps_marker(self):
+        # The Greenbough Guardian of 6805 stands nowhere until the quest's script brings it: its place is WorldLocation2
+        # 24672, the marker of the climb. The one brought for another call, 47728, has no route of its own.
+        guardian = self.routes[31734]
+        self.assertEqual((guardian['at'], guardian['called_again']), ([1568.969, -879.082, -3033.37], 47728))
+        self.assertEqual((guardian['spline_ids'], guardian['seat_height']), ([9447], 4.0))
         self.assertNotIn(47728, self.routes)
+        self.assertEqual([c for c, r in self.routes.items() if 'called_again' in r], [31734])
+
+    @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
+    def test_its_committed_record_is_the_generators(self):
+        routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
+        committed = next(r for r in gen.read_json(gen.OUT)['vehicle_routes'] if r['creature_id'] == 31734)
+        self.assertEqual(committed, routes[31734])
 
     def test_a_tour_stop_has_two_lines_when_it_waits_for_two(self):
         tables = gen.Tables(gen.data_dir(None))
