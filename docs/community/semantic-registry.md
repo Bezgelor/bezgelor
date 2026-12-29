@@ -11,7 +11,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 19 | 10 | 3 | 8053 of 10031 (80%) | 78 |
-| Prerequisites | 273 | 65 | 31 | 137 | 40 | 43184 of 49184 (88%) | 7 |
+| Prerequisites | 273 | 65 | 31 | 137 | 40 | 43185 of 49184 (88%) | 7 |
 | Spell effects | 151 | 16 | 46 | 17 | 72 | 128243 of 131010 (98%) | 175 |
 | Public event objectives | 33 | 11 | 17 | 5 | 0 | 1314 of 3703 (35%) | 277 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
@@ -215,7 +215,7 @@ Registry: [`apps/bezgelor_data/priv/semantics/prerequisites.json`](../../apps/be
 
 Coverage (data conditions our implementation handles generically, from the generalisation test):
 
-* all conditions: **43184 of 49184** (88%);
+* all conditions: **43185 of 49184** (88%);
 * conditions of established or probable values: **42361 of 42602** (99%);
 * special cases: **17** registered; the lint finds 7 per-id code paths in the implementation (0 unlisted).
 

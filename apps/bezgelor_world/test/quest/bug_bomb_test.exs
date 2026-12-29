@@ -120,7 +120,7 @@ defmodule BezgelorWorld.Quest.BugBombTest do
     Process.sleep(1_000)
 
     assert Enum.map(others, &health(zone, &1)) == [10_000, 10_000, 10_000]
-    assert health(zone, hive) in 9_000..10_000
+    assert health(zone, hive) in 9_000..9_999
   end
 
   test "without the quest the ability is not cast" do
