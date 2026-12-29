@@ -38,6 +38,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   alias BezgelorWorld.{Cinematic, CreatureViewers}
   alias BezgelorWorld.Script.{Actions, Context}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Platforms, QuestFoes, Scripts}
+  alias BezgelorWorld.Zone.EventFoes
   alias BezgelorWorld.Zone.PlayerChallenges
 
   @max_depth 8
@@ -3210,6 +3211,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           state =
             put(state, Scripts.update(scripts(state), key, &tag_spawn(&1, opts[:tag], guid)))
 
+          state = EventFoes.placed(state, guid)
           Logger.debug("[Script] Spawned #{creature_id} (#{guid}) at #{inspect(position)}")
 
           state =

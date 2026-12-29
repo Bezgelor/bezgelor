@@ -61,7 +61,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
       interact: [ids], collect: [item ids], amount: n, amounts: %{creature_id => n}}}`: what else counts;
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
-      whose creatures weigh differently).
+      whose creatures weigh differently). A unit of `kill` that no player can fight turns hostile when the objective opens
+      (`BezgelorWorld.Zone.EventFoes`).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
     * `retry` - objectives with a failure time that do not fail when it runs out: they stay active, with nothing counted and
       the clock started again. A script hears it as the status `:retry` when something had been counted. For a

@@ -240,6 +240,16 @@ defmodule BezgelorData.Instances do
   def phase_spawns(instance, difficulty, phase),
     do: Enum.filter(spawns(instance, difficulty), &(&1.phase == phase))
 
+  @doc "The spawns of one event of an adventure (its `adventure` block), of every variant and step; none for another event."
+  @spec event_spawns(instance() | nil, non_neg_integer()) :: [map()]
+  def event_spawns(instance, event_id) do
+    variants =
+      get_in(instance || %{}, ["adventure", "events", to_string(event_id), "variants"]) || []
+
+    phases = for v <- variants, {_step, phase} <- v["phases"] || %{}, uniq: true, do: phase
+    if phases == [], do: [], else: Enum.filter(spawns(instance, :normal), &(&1.phase in phases))
+  end
+
   @doc "The phases an instance's spawns are in, ascending."
   @spec phases(instance() | nil) :: [non_neg_integer()]
   def phases(instance), do: instance |> spawns(:normal) |> Enum.map(& &1.phase) |> Enum.uniq() |> Enum.sort()
