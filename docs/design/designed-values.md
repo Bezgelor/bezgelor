@@ -4043,11 +4043,13 @@ Within each area the most gameplay-relevant entries come first.
   a point beside the plan counts as on its nearest rectangle. A `:patrol` it is given goes over them too. Without the
   option nothing changes. Used by the three Lumbering Parasites of Infestation's Cargo Bay and by its cargo patrol
   (`Scripts.InfestationShip`), which also give up 60 m from where the fight began, not 40 m: the foot of the stairs is
-  up to 55 m from the walkway's ends. Basis: the plan's heights and edges are the client's floors, and its ways were
+  up to 55 m from the walkway's ends. The two groups on the bay's landing, which the instance document places, are given
+  the plan as well (action `:set_floor_plan`) and keep the 40 m. Basis: the plan's heights and edges are the client's floors, and its ways were
   walked against the client's walls, rails and props; the patrol's two ends (a community tester who saw it on retail)
   lie on two decks with the south stairs between them, so it walks those (derived); that a retail creature takes the
   stairs in a fight, and how far it follows, no recording at hand shows, so both the rule and the 60 m are chosen.
-  Where: `CreatureCombat.way_round/4`, `AI.patrol_way/3`, spawn options `floor_plan` and `leash`. Status: designed.
+  Where: `CreatureCombat.way_round/4`, `AI.patrol_way/3`, spawn options `floor_plan` and `leash`, action
+  `:set_floor_plan`. Status: designed.
 - **A jumping target is chased at its footing** (2026-12-09). A chase and a keep-pace aim at the height the target
   stands at, and are led up and down by that height's vertical speed, not the target's own. A step of the target
   that rises more than 0.5 m for each metre along the ground, and 0.25 m more, leaves the ground; its footing stays

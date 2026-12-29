@@ -1936,6 +1936,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:set_leash, who, range}, _e),
     do: update_creatures(state, units(state, key, who), &Map.put(&1, :leash_range, range / 1))
 
+  # (kept where a spawn's own `floor_plan:` is: Zone.CreatureCombat and the :patrol action read it there)
+  defp apply_action(state, key, {:set_floor_plan, who, plan}, _e) do
+    update_creatures(state, units(state, key, who), fn c ->
+      Map.put(c, :spawn_def, Map.put(Map.get(c, :spawn_def) || %{}, :floor_plan, plan))
+    end)
+  end
+
   defp apply_action(state, key, {:set_run_speed, who, speed}, _e)
        when is_number(speed) and speed > 0,
        do: update_creatures(state, units(state, key, who), &Map.put(&1, :run_speed, speed / 1))

@@ -94,6 +94,27 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     walking.()
   end
 
+  # The seven that stand on the landing, from the mission's own data: four Scuttling Shredders, and two with a Lashing Horror.
+  defp landing_groups(difficulty) do
+    zone =
+      start_zone(
+        world_id: 1232,
+        instance_id: 892_000 + System.unique_integer([:positive]),
+        instance: %{kind: :expedition, owner: {:solo, 1}, difficulty: difficulty},
+        scripts: [{:map, :all, Infestation, nil}, {:map, :all, InfestationShip, nil}]
+      )
+
+    [shredder, horror] = if difficulty == 1, do: [69_020, 69_021], else: [36_505, 36_506]
+
+    groups =
+      creatures_of(zone, shredder, {-126.5, -510.21, 137.88}, 3.0) ++
+        creatures_of(zone, shredder, {-132.34, -510.26, 106.77}, 3.0) ++
+        creatures_of(zone, horror, {-132.34, -510.26, 106.77}, 3.0)
+
+    assert length(groups) == 7
+    groups
+  end
+
   # Where a patrol is on the leg it is on, every 100 ms.
   defp leg(ai) do
     for ms <- 0..ai.movement_duration//100,
@@ -247,6 +268,34 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
 
       {:start_patrol, ai} = AI.tick(home.ai, %{position: home.entity.position})
       assert_on_the_floor(leg(ai), "on along its way, #{what}")
+    end
+  end
+
+  test "the groups on the landing take the floors to a player on another deck, and home" do
+    # (on the two flights of stairs, in the bay, and gone up the stairs to the walkway)
+    players = [
+      {-100.0, -503.75, 164.0},
+      {-104.0, -505.75, 118.4},
+      {-98.0, -512.9, 150.0},
+      {-70.0, -497.25, 140.0}
+    ]
+
+    for difficulty <- [0, 1], c <- landing_groups(difficulty), at <- players do
+      from = c.entity.position
+      what = "#{c.entity.creature_id} from #{inspect(from)} to #{inspect(at)}"
+      {positions, fighting} = fight(c, from, at, 25)
+      assert_on_the_floor(positions, what)
+
+      # (it gives up 40 m from its place)
+      if away(from, at) <= 35.0 do
+        assert away(List.last(positions), at) < @beside,
+               "#{what}: it stands #{inspect(List.last(positions))}"
+      end
+
+      {positions, home} = run(fighting, fn _ -> %{} end, 1_100_000, 25)
+      assert_on_the_floor(positions, "home, #{what}")
+      assert away(List.last(positions), from) < 0.1
+      assert home.ai.state == :idle
     end
   end
 

@@ -127,6 +127,10 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # The landing is up to 55 m from the walkway's ends, past the 40 m at which a creature gives up (designed).
   @bay_leash 60.0
   @bay %{floor_plan: @bay_floors, leash: @bay_leash}
+  # The two groups that stand on the landing (the instance document's spawns, by their middles) run over them too. They
+  # keep the usual 40 m: the longest class spell reaches 40 m, and the way to a player that near ends within 38 m.
+  @landing_groups [{-126.50, 137.88}, {-132.34, 106.77}]
+  @landing_group_range 4.0
 
   @medbay_door {-34.13, -522.84, 86.57}
   @behind_medbay_door {-34.19, -522.65, 82.23}
@@ -227,7 +231,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
 
   @impl true
   def on_load(ctx) do
-    {patrol(ctx) ++ veteran_cargo(ctx) ++ [{:timer, :tick, @tick_ms}],
+    {landing_groups(ctx) ++ patrol(ctx) ++ veteran_cargo(ctx) ++ [{:timer, :tick, @tick_ms}],
      %{breaches: Enum.take_random(@breach_places, @breaches), opened: 0, victims: %{}, flags: MapSet.new(), meters: %{}, closed: MapSet.new()}}
   end
 
@@ -463,6 +467,14 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
 
   defp door(ctx, how) do
     for d <- Context.creatures(ctx, @door), Context.distance(d.position, @medbay_door) <= 1.0, do: {:door, d.guid, how}
+  end
+
+  # (told by their places: the groups beside the vents are the same creatures, off this plan)
+  defp landing_groups(ctx) do
+    for cid <- [creature(ctx, 36_505, 69_020), creature(ctx, 36_506, 69_021)],
+        at <- @landing_groups,
+        guid <- Context.placed_at(ctx, cid, at, @landing_group_range),
+        do: {:set_floor_plan, guid, @bay_floors}
   end
 
   defp patrol(ctx) do

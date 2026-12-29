@@ -179,6 +179,8 @@ defmodule BezgelorWorld.Script.Actions do
       creature once more (one with any flag, even a `false` one, has no threat timeout and is ticked with nobody near)
     * `{:set_leash, who, range}` - reset when farther than `range` from where
       combat started
+    * `{:set_floor_plan, who, plan}` - the floors and stairs of its place, as `floor_plan:` of a `:spawn`, for a
+      creature the script did not spawn (one of the instance's own data)
     * `{:set_run_speed, who, metres_per_second}` - the pace it chases and runs home at, in place of its
       model's (`Zone.CreatureCombat`); a Snare still slows it
     * `{:auto_attack, who, true | false | [spell4_id]}` - keep, disable or
@@ -426,7 +428,7 @@ defmodule BezgelorWorld.Script.Actions do
   """
 
   @verbs ~w(say yell whisper emote spawn despawn leave cast apply_aura move_to put patrol pause_patrol stop stop_casting hold
-            set_faction set_flags clear_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
+            set_faction set_flags clear_flags set_leash set_floor_plan set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
             evade set_health kill door ride_route advance_objective reset_objective fail_quest quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
