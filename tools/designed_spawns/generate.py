@@ -452,6 +452,11 @@ CORRECTED_PLACES = {
     (1061, 64870, 9618): ((4615.161, -943.983, -4430.596), MARKER_FACING, 1.2867),
     (1061, 63555, 9618): ((4331.522, -930.287, -4267.64), MARKER_FACING, 0.4749),
     (1061, 64847, 9618): ((4355.912, -946.79, -4493.479), MARKER_FACING, 2.5397),
+    # "Light the Sky" (6181), Vicious Vlogg beside his wreck: Kirsti's camera looks west there (her minimap has north up),
+    # and he is on his hands and knees with his head to the left of the picture.
+    (1421, 28105, 6181): ((3963.254, -746.534, -6093.0),
+                          "facing south, as Kirsti's recording shows him "
+                          "(https://www.youtube.com/watch?v=BLIwDKDgPAk&t=246)", 3.1416),
     # "Burn Them Out" (7162, Malgrave, world 1061, GitHub #1157): the belongings to burn (42237, 42239: an invisible unit
     # with a prompt) stood on rings of 12 m round the markers of objectives 13224 "dwelling tents" and 13225 "storage
     # tents", in the open; the storage ring hung 2.4 m over the floor. The client's map has the camp there: two Dreg

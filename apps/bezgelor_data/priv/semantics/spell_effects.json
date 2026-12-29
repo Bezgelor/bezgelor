@@ -8920,6 +8920,15 @@
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@closed_taxis",
+            "ids": [
+              27757
+            ],
+            "issue": "#3901",
+            "reason": "The starship of Light the Sky (6181, 6518), a taxi whose rider sits unseen in it: the packets of its rockets name the ship. No client table says whether a taxi's rider is seen."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
             "match": "@fighting_vehicles",
             "ids": [
               38378,

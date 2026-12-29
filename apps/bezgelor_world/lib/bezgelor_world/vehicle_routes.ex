@@ -38,7 +38,8 @@ defmodule BezgelorWorld.VehicleRoutes do
   `BezgelorWorld.Scripts.WhatGoesUp`) and the butterfly after path mission 1317 (`BezgelorWorld.Scripts.PathTracking`).
 
   A route with `hover_ms` lets its rider off in the air too, that long after its vehicle has come to the end of the spline
-  and stands there: the chopper of "Escape from Junction Snowshadow" (5112, 20367), over the pads of Thermock Hold.
+  and stands there: the chopper of "Escape from Junction Snowshadow" (5112, 20367), over the pads of Thermock Hold, and
+  the starship of "Light the Sky" (6181, `BezgelorWorld.Scripts.LightTheSky`).
 
   The tours of Thayd and Illium explain their stops: the route's `lines` are the client's LocalizedText
   lines for the numbered nodes (Spline2Node `eventId`) of its spline, which the vehicle says to its

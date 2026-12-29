@@ -1554,7 +1554,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     entity = creature_state.entity
     health = max((entity.health || 0) - amount, 0)
     yields? = yields?(creature_state, health)
-    health = if yields?, do: max(health, 1), else: health
+    health = if yields? or undying?(creature_state), do: max(health, 1), else: health
     creature_state = %{creature_state | entity: %{entity | health: health}}
     creature_state = if amount > 0, do: CreatureShield.damaged(creature_state, now), else: creature_state
 
@@ -1603,6 +1603,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     do: health * 100 < max * pct
 
   defp yields?(_creature_state, _health), do: false
+
+  # Is it hit as any other and never killed (a script spawned it with `undying: true`)?
+  defp undying?(creature_state), do: match?(%{spawn_def: %{undying: true}}, creature_state)
 
   # (Hits and kills go on the event stream from the zone, which knows the
   # attacker's character: Zone.EventHooks, combat.damage_dealt and combat.kill.)
@@ -3702,7 +3705,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   widest, 500 m.
   """
   @spec seen_from_afar?(creature_state(), {float(), float(), float()}, {float(), float(), float()}) :: boolean()
-  def seen_from_afar?(creature_state, at, position), do: AI.distance(at, position) <= far_range(creature_state)
+  def seen_from_afar?(creature_state, at, position), do: AI.distance(at, position) <= (far_range(creature_state) || @far_view_range)
 
   @doc """
   Does a client that has the unit keep it? Up to a tenth farther than it is first seen, as the other units are kept
@@ -3710,10 +3713,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   """
   @spec kept_from_afar?(creature_state(), {float(), float(), float()}, {float(), float(), float()}) :: boolean()
   def kept_from_afar?(creature_state, at, position),
-    do: AI.distance(at, position) <= far_range(creature_state) * 1.1
+    do: AI.distance(at, position) <= (far_range(creature_state) || @far_view_range) * 1.1
 
-  defp far_range(%{spawn_def: %{far_view: range}}) when is_number(range), do: range
-  defp far_range(_creature_state), do: @far_view_range
+  @doc "How far off a unit spawned with `far_view` is first seen, nil for any other."
+  @spec far_range(map()) :: number() | nil
+  def far_range(%{spawn_def: %{far_view: range}}) when is_number(range), do: range
+  def far_range(%{spawn_def: %{far_view: true}}), do: @far_view_range
+  def far_range(_creature), do: nil
 
   @doc false
   # A spawn definition with the steps of spawn_creature_from_def/2 that read only the definition and the
@@ -3993,10 +3999,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   """
   @spec launch_spline(map(), non_neg_integer(), number()) :: map()
   def launch_spline(%{entity: entity} = creature_state, spline_id, speed) do
-    with [_ | _] = opts <- table_spline_opts(spline_id, entity.position, 0, speed),
+    # (one already on its way, as one that changes its speed on the same spline, goes on from where it is now)
+    at = position_now(creature_state, System.monotonic_time(:millisecond))
+
+    with [_ | _] = opts <- table_spline_opts(spline_id, at, 0, speed),
          # (a one-shot spline starts at its first node by itself)
-         opts = Keyword.put(opts, :patrol_spline_elapsed, Spline.elapsed_beside(opts[:patrol_spline], entity.position)),
-         {:start_spline_patrol, ai, position} <- AI.tick(AI.new(entity.position, [wander_enabled: false] ++ opts), %{}) do
+         opts = Keyword.put(opts, :patrol_spline_elapsed, Spline.elapsed_beside(opts[:patrol_spline], at)),
+         {:start_spline_patrol, ai, position} <- AI.tick(AI.new(at, [wander_enabled: false] ++ opts), %{}) do
       {_elapsed, t} = AI.spline_progress(ai, System.monotonic_time(:millisecond))
       broadcast_entity_commands(entity.guid, CreatureMovement.spline_commands(ai.patrol_spline, t))
       %{creature_state | ai: ai, entity: %{entity | position: position}} |> Map.put(:move, nil)

@@ -196,6 +196,32 @@
    "basis": "Spline2 7567, which nothing else uses, starts 0.3 m from the vehicle and ends 11.0 m from the receiver of 3900 (WorldLocation2 10017), 852 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 1446 runLand 12 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
   },
   {
+   "creature_id": 27757,
+   "world_id": 1421,
+   "quest_id": 6181,
+   "objective_id": 9467,
+   "at": [
+    3516.062,
+    -680.44,
+    -6039.521
+   ],
+   "taken_in_air": true,
+   "spline_ids": [
+    7892
+   ],
+   "destination": [
+    3644.697,
+    -735.125,
+    -6087.332
+   ],
+   "destination_yaw": 0.9218,
+   "speed": 55.0,
+   "hover_ms": 500,
+   "ground": false,
+   "provenance": "derived",
+   "basis": "No spawn. Spline2 7892, which nothing else uses, starts in the air near the giver of quest 6181 and ends 7.8 m over the ground beside it, 4510 m of travel. Three recordings of the retail flight (https://www.youtube.com/watch?v=hQAoL32hfV0&t=861, https://www.youtube.com/watch?v=utqLhp-9PjI&t=460, https://www.youtube.com/watch?v=1cH0q-cNA1I) have it under way in the air as the quest is taken, 82 to 84 s on the way (55 u/s; the half second at the end is what the spline leaves of it) and gone as its rider drops to the ground."
+  },
+  {
    "creature_id": 29977,
    "world_id": 22,
    "quest_id": 6562,

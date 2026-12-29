@@ -163,6 +163,12 @@ class RealData(unittest.TestCase):
     def test_the_two_blimps_fly_to_a_camp_whose_marker_is_75_m_wide(self):
         self.assertEqual([self.routes[c]['spline_ids'] for c in (75500, 75504)], [[22896], [22897]])
 
+    def test_the_starship_flies_as_its_recordings_show_it(self):
+        ship = self.routes[27757]
+        self.assertEqual((ship['spline_ids'], ship['speed'], ship['hover_ms'], ship['taken_in_air']),
+                         ([7892], 55.0, 500, True))
+        self.assertEqual((ship['quest_id'], ship['objective_id'], ship['provenance']), (6181, 9467, 'derived'))
+
     @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
     def test_the_blimps_riders_are_let_off_in_the_air_a_guess(self):
         routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
