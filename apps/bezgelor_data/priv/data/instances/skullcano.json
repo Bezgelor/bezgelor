@@ -7131,11 +7131,11 @@
    "sources": [],
    "script": {
     "module": "Skullcano.Tugga",
-    "basis": "derived (spells, telegraphs, interrupt armor spells, texts) / reference (phases, Into the Stew, meat) / guess (cadence, health, how the quick-time break ends); Optional boss, always spawns. Spell4 \"e321 - Tugga - ...\" rows are his kit (derived); how they combine is https://wildstaronline-archive.fandom.com/wiki/Skullcano and https://wildstar.fandom.com/wiki/Stew-Shaman_Tugga. Feeding Frenzy at 75% (\"Stew-Shaman Tugga enters a feeding frenzy!\", client text 291636). health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, interrupt armor spells, texts) / reference (phases, Into the Stew, meat) / guess (cadence, health, how the quick-time break ends); Optional boss, always spawns. Spell4 \"e321 - Tugga - ...\" rows are his kit (derived); how they combine is https://wildstaronline-archive.fandom.com/wiki/Skullcano and https://wildstar.fandom.com/wiki/Stew-Shaman_Tugga. Feeding Frenzy at 75% (\"Stew-Shaman Tugga enters a feeding frenzy!\", client text 291636). health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 1.0, the retail formula unscaled (the former 0.08 on normal was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -7981,11 +7981,11 @@
    "sources": [],
    "script": {
     "module": "Skullcano.Thunderfoot",
-    "basis": "derived (spells, telegraphs, Moment of Opportunity) / reference (mushrooms, tremors, Enraging Fury) / guess (cadence, health, how a jump is read); Spell4 \"e322 - Thunderfoot - ...\" rows. https://wildstaronline-archive.fandom.com/wiki/Skullcano: he cannot be interrupted; a Thunder Pound or Pulverize that destroys a Colossal Mushroom stuns him into a Moment of Opportunity (31147, 5 s); both are followed by Seismic Tremor (a 100 m circle) that is dodged by jumping; Enraging Fury stacks. Veteran: no new mushrooms after the first, Moodies join. health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, Moment of Opportunity) / reference (mushrooms, tremors, Enraging Fury) / guess (cadence, health, how a jump is read); Spell4 \"e322 - Thunderfoot - ...\" rows. https://wildstaronline-archive.fandom.com/wiki/Skullcano: he cannot be interrupted; a Thunder Pound or Pulverize that destroys a Colossal Mushroom stuns him into a Moment of Opportunity (31147, 5 s); both are followed by Seismic Tremor (a 100 m circle) that is dodged by jumping; Enraging Fury stacks. Veteran: no new mushrooms after the first, Moodies join. health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 1.0, the retail formula unscaled (the former 0.08 on normal was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 110.0,
@@ -9283,11 +9283,11 @@
    "sources": [],
    "script": {
     "module": "Skullcano.Octog",
-    "basis": "derived (spells, telegraphs, Moment of Opportunity, Broken Armor) / reference (phases, Hookshot then Shred, mines, challenge) / guess (cadence, health, ink shield timing); Spell4 \"e323 - Bosun Octog - ...\" rows. https://wildstaronline-archive.fandom.com/wiki/Skullcano: phase 1 Hookshot (always followed by an interruptible Shred), Scab Stab lines, Razooki dropping in a pod; below 70% the Ink Shield with Squirgs and ink trails; Monkey Mines give Octog Broken Armor, and https://wildstar.fandom.com/wiki/Bury_the_Bosun (challenge 943) wants ten stacks at his death. health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, Moment of Opportunity, Broken Armor) / reference (phases, Hookshot then Shred, mines, challenge) / guess (cadence, health, ink shield timing); Spell4 \"e323 - Bosun Octog - ...\" rows. https://wildstaronline-archive.fandom.com/wiki/Skullcano: phase 1 Hookshot (always followed by an interruptible Shred), Scab Stab lines, Razooki dropping in a pod; below 70% the Ink Shield with Squirgs and ink trails; Monkey Mines give Octog Broken Armor, and https://wildstar.fandom.com/wiki/Bury_the_Bosun (challenge 943) wants ten stacks at his death. health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 1.0, the retail formula unscaled (the former 0.08 on normal was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 100.0,
@@ -9419,7 +9419,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (spell 41455: a 12.5 m circle, chan 11.2 s, knockdown) / reference (Razooki drops in a pod) / guess (cadence; the pod is a hazard unit on the player); Spell4 41454 / 41455 \"e323 - Bosun Octog - Radio Dispatch / Drop Pod Proxy - Monkey\"; the module sends Razooki (39419 / 56779) to land there",
        "provenance": "guess"
@@ -9528,7 +9528,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "burst": {
         "count": {
@@ -9714,11 +9714,11 @@
    "sources": [],
    "script": {
     "module": "Skullcano.Gruhar",
-    "basis": "derived (spells, telegraphs) / reference (Kneecap then Dead Eye, Fatal Shot on veteran, 3 interrupt armor) / guess (cadence, health); Optional miniboss, objective 440. Spell4 \"Miniboss - Quartermaster Gruh - ...\" rows (derived); https://wildstaronline-archive.fandom.com/wiki/Skullcano: Kneecap (7 s snare) then Dead Eye; veteran Fatal Shot disarms everyone and kills its target unless interrupted. health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs) / reference (Kneecap then Dead Eye, Fatal Shot on veteran, 3 interrupt armor) / guess (cadence, health); Optional miniboss, objective 440. Spell4 \"Miniboss - Quartermaster Gruh - ...\" rows (derived); https://wildstaronline-archive.fandom.com/wiki/Skullcano: Kneecap (7 s snare) then Dead Eye; veteran Fatal Shot disarms everyone and kills its target unless interrupted. health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 1.0, the retail formula unscaled (the former 0.08 on normal was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 70.0,
@@ -10778,11 +10778,11 @@
    "sources": [],
    "script": {
     "module": "Skullcano.Mordechai",
-    "basis": "derived (spells, telegraphs, Moment of Opportunity, texts) / reference (phases, lasers, overcharge, Big Bang, Vicious Barrage) / guess (cadence, laser geometry as crosses in turn, health, phase thresholds); Spell4 \"e324 - Mordechai - ...\" rows. https://wildstaronline-archive.fandom.com/wiki/Skullcano: a laser phase (the X of four beams rotating from the central Terraformer, a lava pit in the middle that kills, Gold Swells), then the boss phase; the Terraformer overcharges and blinds whoever faces it, and Mordechai too if he faces it (a Moment of Opportunity); after the second laser phase Vicious Barrage. The client has no rotating telegraph, so each beam is a Molten Torrent cross cast in turn by an invisible unit at the Terraformer. health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 0.08 on normal (GitHub #169), veteran untuned",
+    "basis": "derived (spells, telegraphs, Moment of Opportunity, texts) / reference (phases, lasers, overcharge, Big Bang, Vicious Barrage) / guess (cadence, laser geometry as crosses in turn, health, phase thresholds); Spell4 \"e324 - Mordechai - ...\" rows. https://wildstaronline-archive.fandom.com/wiki/Skullcano: a laser phase (the X of four beams rotating from the central Terraformer, a lava pit in the middle that kills, Gold Swells), then the boss phase; the Terraformer overcharges and blinds whoever faces it, and Mordechai too if he faces it (a Moment of Opportunity); after the second laser phase Vicious Barrage. The client has no rotating telegraph, so each beam is a Molten Torrent cross cast in turn by an invisible unit at the Terraformer. health: the server's creature formula on both difficulties (the final build's tables, BaseHealth' + 14 x Stamina'; it gives the https://wildstar.fandom.com/wiki/ boss pages' launch numbers for Thunderfoot, Octog and Mordechai; Jabbithole's veteran pages (Drop 5) are an older era); damage scale 1.0, the retail formula unscaled (the former 0.08 on normal was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -11021,7 +11021,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "burst": {
         "count": 2,
@@ -11050,7 +11050,7 @@
          "veteran": 50
         },
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "basis": "derived (spell: a 3 m circle, 1 s cast + 1.5 s channel) / reference (Turret Grenade) / guess (cadence); Spell4 39492 \"e324 - Mordechai - Turret Grenade - Auto Attack - Base\"; hazard units on players",
        "provenance": "guess"
@@ -11168,7 +11168,7 @@
      "stationary": true,
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      }
     },

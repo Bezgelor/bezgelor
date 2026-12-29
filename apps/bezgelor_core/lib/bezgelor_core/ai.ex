@@ -95,6 +95,7 @@ defmodule BezgelorCore.AI do
             patrol_current_index: 0,
             patrol_speed: 2.0,
             patrol_mode: :cyclic,
+            patrol_always: false,
             patrol_direction: :forward,
             patrol_pause_until: nil,
             patrol_leg: [],
@@ -118,6 +119,8 @@ defmodule BezgelorCore.AI do
   - `:patrol_spline` - a `BezgelorCore.Spline` the client follows by itself
     (takes precedence over waypoints)
   - `:patrol_spline_elapsed` - where on the spline to start, in ms from its start
+  - `:patrol_started_at` - the monotonic time at which it set out along `:patrol_spline`: it is under way from the
+    start, whether or not anybody ticks it (default: it sets out on its first tick)
   - `:patrol_ground` - `fn x, z -> y end`, the ground height a waypoint patrol follows: each point of
     a leg takes its height from it (default: legs run between the waypoints' own heights)
   """
@@ -139,11 +142,21 @@ defmodule BezgelorCore.AI do
       patrol_waypoints: patrol_waypoints,
       patrol_speed: Keyword.get(opts, :patrol_speed, 2.0),
       patrol_mode: Keyword.get(opts, :patrol_mode, :cyclic),
+      # (one that set out without a tick does so again at its respawn)
+      patrol_always: is_integer(Keyword.get(opts, :patrol_started_at)),
       patrol_spline: patrol_spline,
       patrol_spline_elapsed: Keyword.get(opts, :patrol_spline_elapsed, 0.0) / 1,
       patrol_ground: Keyword.get(opts, :patrol_ground)
     }
+    |> under_way(Keyword.get(opts, :patrol_started_at))
   end
+
+  @doc "A creature set out along its `:patrol_spline` at `at` (monotonic ms), without a tick; one without a spline, or without a time, stays as it is."
+  @spec under_way(t(), integer() | nil) :: t()
+  def under_way(%__MODULE__{patrol_spline: %BezgelorCore.Spline{}} = ai, at) when is_integer(at),
+    do: %{ai | state: :patrol, movement_start_time: at - trunc(ai.patrol_spline_elapsed)}
+
+  def under_way(%__MODULE__{} = ai, _at), do: ai
 
   @doc """
   Get current AI state.
@@ -175,6 +188,10 @@ defmodule BezgelorCore.AI do
   # Threat the unit that starts a fight has at least (an aggro with no blow struck yet).
   @opening_threat 100
 
+  @doc "The threat of a target that did nothing yet but be there (`enter_combat/2`)."
+  @spec opening_threat() :: pos_integer()
+  def opening_threat, do: @opening_threat
+
   @doc """
   Enter combat with a target. The target has at least #{@opening_threat} threat;
   threat it already has (the hit that pulled the creature, added just before)
@@ -192,7 +209,8 @@ defmodule BezgelorCore.AI do
       ai
       | state: :combat,
         target_guid: target_guid,
-        combat_start_time: now,
+        # One already fighting is still in the same fight: a follow-up it has on its way belongs to that.
+        combat_start_time: (ai.state == :combat && ai.combat_start_time) || now,
         threat_table:
           Map.update(ai.threat_table, target_guid, @opening_threat, &max(&1, @opening_threat)),
         combat_participants: MapSet.put(ai.combat_participants, target_guid)
@@ -254,7 +272,7 @@ defmodule BezgelorCore.AI do
   end
 
   @doc """
-  Respawn creature (transition from dead to idle).
+  Respawn creature: it is idle again, or under way at once if it had set out without a tick (`:patrol_started_at`).
   Clears combat participants for fresh combat tracking.
   """
   @spec respawn(t()) :: t()
@@ -272,6 +290,8 @@ defmodule BezgelorCore.AI do
         patrol_spline_done: false,
         movement_start_time: nil
     }
+    # (`Map.get`: a unit that a running zone made before a hot deploy does not have the field)
+    |> under_way(if Map.get(ai, :patrol_always), do: clock())
   end
 
   @doc """

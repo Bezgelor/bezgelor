@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Why.Quest do
   server's own rules and invents none:
 
     * `blockers/2` walks the checks of `BezgelorWorld.Quest.QuestLog.accept/3` in their order
-      (already in the log or done, its live event, faction, race, class, level, the previous quests, quests that
+      (already in the log or done, its live event, not served here, faction, race, class, level, the previous quests,
+      quests that
       exclude each other, the quest's Prerequisite.tbl entry through
       `BezgelorWorld.Why.Prereq`, the size of the quest log) and says in words what fails.
       It then asks the server's own verdict (`QuestLog.meets_prerequisites?/3`): if the server
@@ -24,7 +25,18 @@ defmodule BezgelorWorld.Why.Quest do
 
   alias BezgelorWorld.BugReport.Context
   alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.Quest.{Info, LiveEventGivers, ObjectiveRules, QuestLog, Relations}
+
+  alias BezgelorWorld.Quest.{
+    Info,
+    LiveEventGivers,
+    ObjectiveRules,
+    QuestLog,
+    Relations,
+    TaskHandIn,
+    UncountedSteps,
+    UnservedDailies
+  }
+
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.WorkOrders
   alias BezgelorWorld.Why.{Hidden, Prereq}
@@ -32,6 +44,7 @@ defmodule BezgelorWorld.Why.Quest do
   @accepted 1
   @achieved 2
   @completed 3
+  @botched 4
   @exile 167
   @dominion 166
 
@@ -56,7 +69,10 @@ defmodule BezgelorWorld.Why.Quest do
         if state == [] or match?([%{tag: :wait}], state) do
           found =
             live_event(info) ++
+              not_served(info) ++
               work_order(info) ++
+              uncounted_step(info) ++
+              hand_in_missing(quest, info) ++
               identity(info, character) ++
               level_and_previous(log, info, snap) ++
               exclusions(log, info) ++
@@ -122,6 +138,13 @@ defmodule BezgelorWorld.Why.Quest do
     end
   end
 
+  # `QuestLog.accept/3` refuses it: a rotating daily or a story quest that has no end here (`Quest.UnservedDailies`).
+  defp not_served(info) do
+    if UnservedDailies.unserved?(info.id) or UnservedDailies.unserved_story?(info.id),
+      do: [reason(nil, "it is not offered yet: it cannot be completed on this server")],
+      else: []
+  end
+
   defp work_order(info) do
     case WorkOrders.refusal(info) do
       nil ->
@@ -143,6 +166,23 @@ defmodule BezgelorWorld.Why.Quest do
           )
         ]
     end
+  end
+
+  defp uncounted_step(info) do
+    if UncountedSteps.offered?(info),
+      do: [],
+      else: [reason(nil, "it is not offered yet: one of its steps cannot be done on this server")]
+  end
+
+  # One the player failed can be started again (`QuestLog.accept/3`).
+  defp hand_in_missing(%{state: @botched}, _info), do: []
+
+  defp hand_in_missing(_quest, info) do
+    if TaskHandIn.offered?(info),
+      do: [],
+      else: [
+        reason(nil, "it is not offered yet: there is nobody on this server to hand it in to")
+      ]
   end
 
   defp identity(info, character) do
@@ -251,11 +291,20 @@ defmodule BezgelorWorld.Why.Quest do
   @doc """
   Why the quest in the log cannot be handed in now. `{:ok, result}`: `result`
   `:handed_in` (already done), `{:ready, receivers}` (nothing is wrong; `receivers` names where),
-  `{:objectives, [text]}` (what is still to do), or `{:far, receivers}` (done, but the receiver is
-  not nearby); `:error` when the player has no such quest.
+  `{:objectives, [text]}` (what is still to do), `{:far, receivers}` (done, but the receiver is
+  not nearby), `:communicator` (done, and handed in from the communicator, not to a person) or `:nobody` (done, and
+  nobody on this server takes it: a quest from before `Quest.TaskHandIn` or `Quest.UnservedDailies` refused it);
+  `:error` when the player has no such quest.
   """
   @spec hand_in(non_neg_integer(), map()) ::
-          {:ok, :handed_in | {:ready, [String.t()]} | {:objectives, [String.t()]} | {:far, [String.t()]}} | :error
+          {:ok,
+           :handed_in
+           | :nobody
+           | :communicator
+           | {:ready, [String.t()]}
+           | {:objectives, [String.t()]}
+           | {:far, [String.t()]}}
+          | :error
   def hand_in(quest_id, snap) do
     with %{state: state} = quest <- Map.get(snap.log.quests, quest_id),
          {:ok, info} <- Info.get(quest_id) do
@@ -268,8 +317,17 @@ defmodule BezgelorWorld.Why.Quest do
 
         @achieved ->
           cond do
-            Info.auto_complete?(info) or near != [] -> {:ok, {:ready, names(if near == [], do: receivers, else: near)}}
-            true -> {:ok, {:far, names(receivers)}}
+            Info.auto_complete?(info) or near != [] ->
+              {:ok, {:ready, names(if near == [], do: receivers, else: near)}}
+
+            nobody_takes?(info) ->
+              {:ok, :nobody}
+
+            receivers == [] and by_communicator?(info) ->
+              {:ok, :communicator}
+
+            true ->
+              {:ok, {:far, names(receivers)}}
           end
 
         _ ->
@@ -280,24 +338,35 @@ defmodule BezgelorWorld.Why.Quest do
     end
   end
 
-  @doc "The objectives still to do: `[\"Kill 3 Yetis (1 of 3)\"]`."
+  # The two rules that refuse a quest because nobody would take it back.
+  defp nobody_takes?(info) do
+    not TaskHandIn.offered?(info) or
+      match?({:no_receiver, _}, Map.get(UnservedDailies.all(), info.id))
+  end
+
+  defp by_communicator?(info), do: Info.communicator_received?(info) or Info.call_turn_in?(info)
+
+  @doc """
+  The objectives still to do: `["Kill 3 Yetis (1 of 3)"]`. A hidden one, whose text is a note of the developers, is named
+  only when nothing the player sees is left.
+  """
   @spec unfinished(map(), Info.t()) :: [String.t()]
   def unfinished(quest, info) do
-    info.objectives
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {o, i} ->
-      progress = Enum.at(quest.objectives, i, 0)
-      max = Info.max_progress(o)
+    open =
+      for {o, i} <- Enum.with_index(info.objectives),
+          progress = Enum.at(quest.objectives, i, 0),
+          progress < Info.max_progress(o) and not Info.optional?(o) and not Info.undriven?(o),
+          do: {o, i, progress}
 
-      if progress >= max or Info.optional?(o) or Info.undriven?(o) do
-        []
-      else
-        text = Context.objective_text(WorkOrders.shown_row(o, quest))
-        text = if text, do: Hidden.plain(text), else: "Objective #{i + 1}"
-        text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
-        [text <> emote_hint(o, text)]
-      end
-    end)
+    shown = Enum.reject(open, fn {o, _, _} -> Info.hidden?(o) end)
+
+    for {o, i, progress} <- if(shown == [], do: open, else: shown) do
+      max = Info.max_progress(o)
+      text = Context.objective_text(WorkOrders.shown_row(o, quest))
+      text = if text, do: Hidden.plain(text), else: "Objective #{i + 1}"
+      text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
+      text <> emote_hint(o, text)
+    end
   end
 
   # A step done with an emote names its command, unless its text already does ("Perform a /kneel ...").

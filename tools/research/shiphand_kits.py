@@ -119,7 +119,7 @@ def boss(eid, name, objective, creature, slug, slug_vet=None, level=None, phases
     if scale == 1.0:
         scale_basis = 'the damage scale is 1.0, the retail formula unscaled (the dungeons\' 0.08 was a bot-simulator stopgap, GitHub #169)'
     else:
-        scale_basis = 'the damage scale is the dungeons\' 0.08 (guess, designed-values.md)'
+        scale_basis = 'the damage scale is %s (designed, designed-values.md)' % scale
     basis = ('%s. Abilities: the archived page lists them (reference), the client tables give each spell\'s numbers (derived); the rotation is ours (guess, '
              'tools/research/shiphand_kits.py). Health is the page\'s (reference); %s%s' % (cite, scale_basis, label_extra))
     enc_extra = {}

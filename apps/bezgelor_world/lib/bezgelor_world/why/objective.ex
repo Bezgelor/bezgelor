@@ -164,10 +164,24 @@ defmodule BezgelorWorld.Why.Objective do
       {:ok, {:ready, names}} ->
         {"ready", ["Every step of #{title} is done: hand it in#{to(names)}."], :nothing_wrong}
 
+      {:ok, {:far, []}} ->
+        {"ready", ["Every step of #{title} is done. The one who takes it is not near you."],
+         :blocked}
+
       {:ok, {:far, names}} ->
         {"ready",
          ["Every step of #{title} is done. Hand it in to #{join(names)}, who is not near you."],
          :blocked}
+
+      {:ok, :nobody} ->
+        {"ready",
+         [
+           "Every step of #{title} is done, but there is nobody on this server to hand it in to. You can abandon it."
+         ], :blocked}
+
+      {:ok, :communicator} ->
+        {"ready", ["Every step of #{title} is done: hand it in from your communicator."],
+         :nothing_wrong}
 
       _ ->
         {"ready", ["Every step of #{title} is done."], :nothing_wrong}
@@ -210,13 +224,14 @@ defmodule BezgelorWorld.Why.Objective do
     progress = Enum.at(quest.objectives, i, 0)
     max = Info.max_progress(o)
     done? = progress >= max or quest.state == @achieved
-    ids = creatures(o, opts)
+    ids = o |> creatures(opts) |> usable_first(o)
     {counts, unknown?} = counts(o, quest, ids)
     units = units(ids, snap, opts)
 
     {waiting, blocked?} =
       cond do
         done? -> {["This step is done."], false}
+        ObjectiveRules.by_chance?(o) -> {["It may happen while you do the other steps. The quest does not need it."], false}
         Info.undriven?(o) -> {["It finishes by itself when you finish the other steps."], false}
         not QuestLog.can_update?(quest, info, o, i) -> {[earlier(info, quest, i)], false}
         true -> waiting(o, progress, max, units)
@@ -311,6 +326,12 @@ defmodule BezgelorWorld.Why.Objective do
        "Use Bingberry Toss on the quest tracker.", false}
   end
 
+  # Spy Hunter's saboteurs come out when the device finds a hidden one (`BezgelorWorld.Scripts.CovertATron`).
+  defp counts_text(%{id: 7306}, _ids) do
+    {"Go near a hidden, see-through Snowshadow Saboteur in Thermock Hold and use the Covert-A-Tron on the quest tracker. " <>
+       "It counts when you defeat the Snowshadow Saboteur who comes out.", false}
+  end
+
   # Raving Ravenok's catch and return (`BezgelorWorld.Scripts.RavingRavenok`).
   defp counts_text(%{id: 12_876}, _ids) do
     {"Target an Escaped Ravenok and use Throw Splorg Bait on the quest tracker: it then follows you. " <>
@@ -327,6 +348,12 @@ defmodule BezgelorWorld.Why.Objective do
   defp counts_text(%{id: 13_589}, _ids) do
     {"Talk to the Protostar Formbot and answer its question, one question a talk, four in all. " <>
        "A yes and a no both count.", false}
+  end
+
+  # The Kurg Caravan Dealer's question (`BezgelorWorld.Scripts.OnToSylvanGlade`), whose script owns the step.
+  defp counts_text(%{id: 12_987}, _ids) do
+    {"Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes: the step counts with the yes, and the ride to " <>
+       "Sylvan Glade starts.", false}
   end
 
   # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
@@ -418,6 +445,23 @@ defmodule BezgelorWorld.Why.Objective do
        "If you left the zone before that, fight her again.", false}
   end
 
+  # "Side Effects" (`BezgelorWorld.Scripts.SideEffects`).
+  defp counts_text(%{id: id}, _ids) when id in [15_927, 15_931] do
+    {"Fight Researcher Anton at the Abandoned Research Camp. It counts when he gives up the fight. If he is not there, " <>
+       "he was just taken away: he is back a minute later.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [18_007, 14_316] do
+    {"After Researcher Anton gives up, two Containment Specialists come for him. It counts when they teleport away with him. " <>
+       "If you were not in the zone then, fight him again.", false}
+  end
+
+  # "Boon of Hydris" (`BezgelorWorld.Scripts.WaterTempleDoor`).
+  defp counts_text(%{id: 11_479}, _ids) do
+    {"It counts when you arrive in the Water Temple. The way in is the Eldan Door on the bed of Lake Larallen, which " <>
+       "opens as you swim up to it.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->
@@ -438,12 +482,24 @@ defmodule BezgelorWorld.Why.Objective do
       ObjectiveRules.launch_step?(o, o.data) ->
         {"It counts when you jump on the middle of this and it throws you up: " <> names(ids) <> ".", false}
 
+      ids != [] and ObjectiveRules.done_by_use?(o.id) ->
+        {used, others} = Enum.split_with(ids, &ObjectiveRules.usable?/1)
+        fought = Enum.filter(others, &BezgelorWorld.Faction.kill_target?/1)
+
+        {"It counts when you use: " <>
+           names(used) <> "." <> if(fought == [], do: "", else: " Killing does not count: " <> names(fought) <> "."), false}
+
       ids != [] ->
         {"It counts when you " <> kinds_text(o, ids) <> ": " <> names(ids) <> ".", false}
 
       true ->
         {"I can't tell from the game data what this step counts.", true}
     end
+  end
+
+  # Where a use alone counts, the units to use come first, before those of the step nothing uses.
+  defp usable_first(ids, o) do
+    if ObjectiveRules.done_by_use?(o.id), do: Enum.sort_by(ids, &if(ObjectiveRules.usable?(&1), do: 0, else: 1)), else: ids
   end
 
   defp kinds_text(o, ids) do

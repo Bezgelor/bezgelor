@@ -74,4 +74,11 @@ defmodule BezgelorWorld.Zone.EmptyZoneTest do
     quiet = %Scripts{instances: %{{:zone, 1} => %{update?: false, disabled: false, key: {:zone, 1}}}}
     assert EmptyZone.rest?(Map.put(state, :scripts, quiet), 1)
   end
+
+  test "no map script of Malgrave's world runs on every tick (its 22,500 creatures rest while nobody is there)" do
+    scripts = for {module, _args} <- BezgelorWorld.Script.Registry.lookup(:map, 1061), do: module
+    assert BezgelorWorld.Scripts.WhatGoesUp in scripts
+
+    assert for(module <- scripts, Code.ensure_loaded?(module) and function_exported?(module, :update, 2), do: module) == []
+  end
 end

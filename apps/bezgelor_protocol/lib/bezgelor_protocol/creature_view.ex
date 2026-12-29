@@ -20,6 +20,7 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityCreate,
     ServerEntityDestroy,
     ServerEntityStandState,
+    ServerEntityStatUpdateInteger,
     ServerEntityVisualUpdate,
     ServerSpellFinish,
     ServerSpellGo,
@@ -112,7 +113,7 @@ defmodule BezgelorProtocol.CreatureView do
 
   def shown_to?(_creature_state, _player_guid), do: true
 
-  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path."
+  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path and the casts it holds on."
   @spec packets_for(map()) :: [{atom(), binary()}]
   def packets_for(creature_state) do
     create = ServerEntityCreate.from_creature(creature_state)
@@ -132,6 +133,8 @@ defmodule BezgelorProtocol.CreatureView do
         display when is_integer(display) -> %{create | display_info: display}
         _ -> create
       end
+
+    create = %{create | visible_items: with_worn(create.visible_items, creature_state)}
 
     # One that dug itself out and ran (BezgelorWorld.Zone.Creatures.maybe_scurry/3) stands as a crab.
     scurried? = Map.get(creature_state, :scurried) == true
@@ -175,6 +178,10 @@ defmodule BezgelorProtocol.CreatureView do
         _ -> []
       end
 
+    # One in a staged fight has its weapons out (BezgelorWorld.Zone.Sparring, told once a bout): the create carries the
+    # spawn's own stats, and many of them are put away.
+    weapons_out = if Map.get(creature_state, :spar_stance) == true and ai.state == :idle, do: weapons_out(create.guid), else: []
+
     # A resting creature (BezgelorWorld.Zone.CreatureRest): its pose. The create carries only the
     # StandState; the emote that picks the looping animation comes with this packet.
     rest_pose =
@@ -190,10 +197,20 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: node_pose_packet(create)
 
+    # The casts it holds on (`BezgelorWorld.Spell.Caster.held_view/1`): a beam's circle, for who comes later.
+    held_casts =
+      for {opcode, %module{} = packet} <- Map.get(creature_state, :held_casts, []), ai.state != :dead do
+        {:ok, writer} = module.write(packet, PacketWriter.new())
+        {opcode, PacketWriter.to_binary(writer)}
+      end
+
     [
       create_packet
       | mimic_packets(creature_state) ++
-          flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand ++ standing_aura_packets(creature_state)
+          flags ++
+            effects ++
+            rest_pose ++
+            node_pose ++ movement ++ weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
     ]
   end
 
@@ -287,8 +304,47 @@ defmodule BezgelorProtocol.CreatureView do
     end
   end
 
+  # The outfits a unit wears by an aura (DisguiseOutfit, Spell4 effect 112) over its own visuals, slot by slot, the newest on
+  # top: the squirg on a soldier's head (45290, "The Squirg and I"). The client does not draw them from the spell; it does
+  # from the unit's visuals (seen in the client, 2026-12-26). A player's are `BezgelorWorld.Zone.OutfitAuras`'. A unit a script
+  # brings in wearing one (`wears` in its spawn definition) is created with it: sent right after the create, the client
+  # lost it when the unit's model was not loaded yet. The dead wear none.
+  defp with_worn(visuals, creature_state) do
+    Enum.reduce(worn(creature_state), visuals, fn {slot, display, colour}, visuals ->
+      List.keystore(visuals, slot, 0, {slot, display, colour, 0})
+    end)
+  end
+
+  # ItemSlot WeaponPrimary, as for a player's (`BezgelorWorld.Zone.OutfitAuras`).
+  @weapon_slot 20
+
   @doc """
-  What a unit's viewers are sent when its `look/1` came or went: the display it shows now (ServerEntityVisualUpdate).
+  The item visuals of the outfits a unit wears over its own (a DisguiseOutfit's), `[]` for the dead and for one under
+  another look (`look/1`): that is another body, as a player's disguise shows none of their gear.
+  """
+  @spec worn(map()) :: [{non_neg_integer(), non_neg_integer(), non_neg_integer()}]
+  def worn(%{ai: %{state: :dead}}), do: []
+
+  def worn(creature_state) do
+    worn = for {_id, %{outfit_info: _} = aura} <- Map.get(creature_state, :auras) || %{}, do: aura
+    brought = Map.get(Map.get(creature_state, :spawn_def) || %{}, :wears)
+
+    # The weapon such a row puts in the hand (dataBits01, an ItemDisplay): the training spells of the Siege of Tempest Refuge
+    # (34372 to 34395) give a trooper outfit and weapon.
+    held = for %{weapon_display: display} when display > 0 <- worn, do: {@weapon_slot, display, 0}
+
+    # (nearly every unit wears none, and each is asked as it comes into somebody's view)
+    if (worn == [] and brought == nil) or look(creature_state) != nil do
+      []
+    else
+      [brought | worn |> Enum.sort_by(&(Map.get(&1, :applied_at) || 0)) |> Enum.map(& &1.outfit_info)]
+      |> Enum.flat_map(&BezgelorData.Store.outfit_visuals/1)
+      |> Kernel.++(held)
+    end
+  end
+
+  @doc """
+  What a unit's viewers are sent when its `look/1` or an outfit it wears came or went: what it shows now (ServerEntityVisualUpdate).
   The client drops the unit's lasting effects with the model: back in its own look it needs them again
   (`lasting_effects_packets/1`, `Zone.Creatures`).
   """
@@ -303,7 +359,7 @@ defmodule BezgelorProtocol.CreatureView do
       creature_id: Map.get(creature_state.entity, :creature_id) || 0,
       display_info: look(creature_state) || node_display(creature_state) || create.display_info,
       outfit_info: create.outfit_info,
-      item_visuals: create.visible_items
+      item_visuals: with_worn(create.visible_items, creature_state)
     }
 
     {:ok, writer} = ServerEntityVisualUpdate.write(visual, PacketWriter.new())
@@ -342,6 +398,17 @@ defmodule BezgelorProtocol.CreatureView do
     packet = %ServerEntityStandState{unit_id: guid, stand_state: state, emote_id: emote}
     {:ok, writer} = ServerEntityStandState.write(packet, PacketWriter.new())
     {:server_entity_stand_state, PacketWriter.to_binary(writer)}
+  end
+
+  # As `BezgelorWorld.Zone.CreatureCombat.combat_stance/2` tells those who are there when it begins.
+  defp weapons_out(guid) do
+    sheathed = %ServerEntityStatUpdateInteger{unit_id: guid, stat: ServerEntityStatUpdateInteger.stat_sheathed(), value: 0}
+    {:ok, writer} = ServerEntityStatUpdateInteger.write(sheathed, PacketWriter.new())
+
+    [
+      pose_packet(guid, ServerEntityStandState.stand(), 0),
+      {ServerEntityStatUpdateInteger.opcode(), PacketWriter.to_binary(writer)}
+    ]
   end
 
   defp node_pose_packet(%ServerEntityCreate{entity_type: 5, guid: guid, creature_id: creature_id}) do
@@ -444,11 +511,12 @@ defmodule BezgelorProtocol.CreatureView do
 
   # A creature following a client table spline: send the spline from where it is
   # now; the client carries on from that time parameter.
-  defp spline_movement(%{ai: ai, entity: entity}) do
+  defp spline_movement(%{ai: ai, entity: entity} = creature_state) do
     case BezgelorCore.AI.spline_progress(ai, now()) do
       {_elapsed, t} ->
-        {:server_entity_command,
-         CreatureMovement.encode(entity.guid, CreatureMovement.spline_commands(ai.patrol_spline, t))}
+        mode = ServerEntityCreate.movement_mode(creature_state)
+        commands = CreatureMovement.spline_commands(ai.patrol_spline, t, mode)
+        {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
 
       nil ->
         nil
@@ -568,7 +636,16 @@ defmodule BezgelorProtocol.CreatureView do
       # Only send if we have a valid path
       if length(adjusted_path) >= 2 do
         # Same commands as CreatureManager.broadcast_creature_movement
-        data = CreatureMovement.encode(guid, CreatureMovement.path_commands(adjusted_path, speed))
+        mode =
+          if ai.state == :wandering,
+            do: ServerEntityCreate.walk_mode(creature_state),
+            else: ServerEntityCreate.movement_mode(creature_state)
+
+        data =
+          CreatureMovement.encode(
+            guid,
+            CreatureMovement.path_commands(adjusted_path, speed, mode)
+          )
 
         [{:server_entity_command, data}]
       else

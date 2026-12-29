@@ -180,9 +180,9 @@ defmodule BezgelorWorld.Expeditions.CreepyCaveTest do
     # Nobody goes to the bot: the totems stand all the same, and he is still not to be hurt.
     await(run, 2356, :active, 20_000)
     await_units(run, @totem, 4)
-    assert hurt?(run)
 
-    # The darkness hurts who is not in the bot's light, and kills.
+    # The darkness hurts who is not in the bot's light, and kills. (Its first hit comes about when the totems do.)
+    until(fn -> hurt?(run) end)
     frail(run)
     until(fn -> health(run) == 0 end)
     until(fn -> units(run, @totem) == [] end, 40_000)

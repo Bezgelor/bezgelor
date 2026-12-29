@@ -50,6 +50,23 @@ defmodule BezgelorWorld.Housing do
   def residence_of(character_id), do: safe(fn -> Db.get_by_owner(character_id) end)
 
   @doc """
+  What a character's home counts for already, told to its progression as its tracker starts: the plugs and houses it has
+  placed and its neighbours, for one who had them before achievements counted them. Retail checked its achievements at
+  login too (patch notes of 2015-02-03). Counting them again changes nothing.
+  """
+  @spec count_home(integer()) :: :ok
+  def count_home(character_id) do
+    with %{id: rid, placed_plugs: plugs} <- residence_of(character_id) do
+      if plugs != [], do: BezgelorWorld.Progress.publish(character_id, {:housing_plugs, plugs, length(plugs)})
+
+      if (safe(fn -> Db.neighbour_count(rid) end) || 0) > 0,
+        do: BezgelorWorld.Progress.publish(character_id, {:housing_neighbour})
+    end
+
+    :ok
+  end
+
+  @doc """
   A character's residence, created if it has none (NexusForever
   `GlobalResidenceManager.CreateResidence`): `{:ok, residence}` or
   `{:error, reason}`. `character` needs `id` and `name`. At any level: for a GM,

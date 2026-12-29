@@ -315,6 +315,17 @@ defmodule BezgelorWorld.Zone.TaxiVehicleTest do
     refute :server_entity_destroy in ops(collect_for(:rider, 300))
   end
 
+  test "a quest vehicle shows its creature's level, a taxi the placeholder", %{vehicle: vehicle} do
+    player = %{guid: @rider, position: @pos, rotation: {0.0, 0.0, 0.0}}
+    # "On to Sylvan Glade": the Caravan Kurg is of level 9 on the recording.
+    kurg = %{creature_id: 34_531, vehicle_id: 420, kind: :quest_vehicle}
+
+    for {vehicle, level} <- [{kurg, 9}, {vehicle, 3}] do
+      {_taxi, [{:all, %ServerEntityCreate{stats: stats}} | _]} = TaxiVehicle.board(player, vehicle, 0x6000_0001)
+      assert {10, 0, level} in stats
+    end
+  end
+
   test "the taxi's stand state: created on the ground, takes off, seen flying or landed", %{
     vehicle: vehicle
   } do

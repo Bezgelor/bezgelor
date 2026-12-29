@@ -13,7 +13,6 @@ defmodule BezgelorPortalWeb.SettingsLive do
   use BezgelorPortalWeb, :live_view
 
   alias BezgelorDb.{Accounts, Authorization, TwoFactor}
-  alias BezgelorCrypto.Password
   alias BezgelorPortal.{Discord, Notifier, RateLimiter, TOTP}
   alias BezgelorPortalWeb.{ClientIp, DiscordLinkController}
 
@@ -411,7 +410,6 @@ defmodule BezgelorPortalWeb.SettingsLive do
                 type="password"
                 label="New Password"
                 placeholder={"8 to #{max_password_length()} characters"}
-                maxlength={max_password_length()}
                 required
                 autocomplete="new-password"
                 phx-debounce="300"
@@ -895,12 +893,12 @@ defmodule BezgelorPortalWeb.SettingsLive do
       password = params["password"] || ""
 
       with :ok <- RateLimiter.check_account_password(account.id, client_ip),
-           true <- Password.verify_password(account.email, password, account.salt, account.verifier) do
+           {:ok, _} <- Accounts.matching_password(account, password) do
         RateLimiter.clear_account_password(account.id, client_ip)
         :ok
       else
         {:error, :rate_limited} -> {:error, "Too many wrong passwords. Wait 15 minutes, then try again."}
-        false -> {:error, "Current password is incorrect."}
+        :error -> {:error, "Current password is incorrect."}
       end
     end
   end
@@ -934,11 +932,13 @@ defmodule BezgelorPortalWeb.SettingsLive do
   defp change_password(params, account, socket) do
     current_password = params["current_password"]
 
-    if Password.verify_password(account.email, current_password, account.salt, account.verifier) do
-      RateLimiter.clear_account_password(account.id, socket.assigns.client_ip)
-      set_password(params, account, socket)
-    else
-      {:noreply, assign(socket, password_error: "Current password is incorrect.", password_success: nil)}
+    case Accounts.matching_password(account, current_password) do
+      {:ok, _} ->
+        RateLimiter.clear_account_password(account.id, socket.assigns.client_ip)
+        set_password(params, account, socket)
+
+      :error ->
+        {:noreply, assign(socket, password_error: "Current password is incorrect.", password_success: nil)}
     end
   end
 
@@ -950,7 +950,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
       String.length(new_password) < @min_password_length ->
         {:noreply, assign(socket, password_error: "New password must be at least #{@min_password_length} characters.", password_success: nil)}
 
-      String.length(new_password) > @max_password_length ->
+      Accounts.client_password(new_password) != new_password ->
         {:noreply, assign(socket, password_error: "New password must be at most #{@max_password_length} characters (the game client takes no more).", password_success: nil)}
 
       new_password != confirmation ->

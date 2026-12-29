@@ -51,24 +51,31 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
   is_locked        : 1 bit       - Character locked
   requires_rename  : 1 bit       - Needs rename
   gear_mask        : uint32      - Gear visibility mask
-  label_count      : 4 bits      - Customization labels
-  labels           : uint32[]    - Label IDs
-  values           : uint32[]    - Label values
+  costume_count    : 4 bits      - Pieces of the worn costume (7, or 0 with none worn)
+  costume_items    : uint32[]    - Item2 IDs: chest, legs, head, shoulder, feet, hands, weapon
+  costume_dyes     : uint32[]    - Their packed dyes (`BezgelorProtocol.Appearance`)
   bone_count       : uint32      - Bone customizations
   bones            : float32[]   - Bone values
   last_logged_out  : float32     - Days since last login
   ```
+
+  ## The worn costume
+
+  The client keeps `gear_mask`, seven `costume_items` and seven `costume_dyes` for each character and
+  dresses its model from them (`ApplyCharacterToActor`, 0x140027380). For each costume slot: a clear
+  mask bit hides the slot; else an item it knows is shown in place of the listed gear, with its dyes; else
+  the listed gear shows. So any other numbers sent here are worn as items. The look's labels and values
+  were: label 1 is an item, a chest, and hid the equipped one (#1463). The client draws the face and body
+  from `appearance` and `bones`, and has no labels in this message.
   """
 
   @behaviour BezgelorProtocol.Packet.Writable
 
-  alias BezgelorProtocol.PacketWriter
-
-  require Logger
+  alias BezgelorProtocol.{Appearance, PacketWriter}
 
   @max_look_pairs 15
 
-  @doc "The appearance pairs the character list can carry for one character."
+  @doc "The most appearance pairs (labels and values) a stored look may have."
   def max_look_pairs, do: @max_look_pairs
 
   defstruct server_time: 0,
@@ -108,8 +115,8 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
       is_locked: false,
       requires_rename: false,
       gear_mask: 0,
-      labels: [],
-      values: [],
+      costume_items: [],
+      costume_dyes: [],
       bones: [],
       last_logged_out_days: 0.0
     ]
@@ -134,8 +141,8 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
             is_locked: boolean(),
             requires_rename: boolean(),
             gear_mask: non_neg_integer(),
-            labels: [non_neg_integer()],
-            values: [non_neg_integer()],
+            costume_items: [non_neg_integer()],
+            costume_dyes: [non_neg_integer()],
             bones: [float()],
             last_logged_out_days: float()
           }
@@ -243,24 +250,6 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
 
   # Write a single character entry (bit-packed)
   # All writes use bit-stream functions to maintain continuous bit stream
-  # The client reads the pair count in 4 bits and then that many labels and values (its per-character
-  # reader, struct 0x010f). A longer list would be counted modulo 16 and the rest of the message read
-  # out of step, so the first 15 pairs are sent.
-  defp sendable_look(char) do
-    labels = char.labels || []
-    values = char.values || []
-    pairs = Enum.zip(labels, values)
-
-    if length(pairs) > @max_look_pairs do
-      Logger.warning(
-        "[CharacterList] character #{char.id}: #{length(pairs)} appearance pairs, " <>
-          "the list carries #{@max_look_pairs}; the rest are not sent"
-      )
-    end
-
-    pairs |> Enum.take(@max_look_pairs) |> Enum.unzip()
-  end
-
   defp write_character(char, writer) do
     # ID (uint64) - use bits version to maintain continuous stream
     writer = PacketWriter.write_uint64_bits(writer, char.id)
@@ -309,17 +298,11 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
     # GearMask (uint32)
     writer = PacketWriter.write_bits(writer, char.gear_mask || 0, 32)
 
-    # Labels/Values (one 4-bit count for both: see `sendable_look/1`)
-    {labels, values} = sendable_look(char)
-    writer = PacketWriter.write_bits(writer, length(labels), 4)
+    # The worn costume's items, then their dyes (one 4-bit count for both)
+    writer = PacketWriter.write_bits(writer, length(char.costume_items), 4)
 
     writer =
-      Enum.reduce(labels, writer, fn label, w ->
-        PacketWriter.write_bits(w, label, 32)
-      end)
-
-    writer =
-      Enum.reduce(values, writer, fn value, w ->
+      Enum.reduce(char.costume_items ++ char.costume_dyes, writer, fn value, w ->
         PacketWriter.write_bits(w, value, 32)
       end)
 
@@ -357,11 +340,13 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
   - `max_characters` - Maximum character slots (default 12)
   - `opts` - Options map with:
     - `:gear` - Map of character_id => [ItemVisual] for equipped gear
+    - `:costumes` - Map of character_id => the worn costume (`BezgelorDb.Costumes`), or nil
   """
   @spec from_characters([map()], non_neg_integer(), map()) :: t()
   def from_characters(characters, max_characters \\ 12, opts \\ %{}) do
     server_time = System.system_time(:millisecond)
     gear_by_character = Map.get(opts, :gear, %{})
+    costume_by_character = Map.get(opts, :costumes, %{})
 
     entries =
       Enum.map(characters, fn char ->
@@ -402,13 +387,15 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
           end
 
         # Extract customization data from appearance association
-        {labels, values, bones, visuals} = get_customization_data(char)
+        {bones, visuals} = get_customization_data(char)
 
         # Convert stored visuals to ItemVisual structs
         appearance_items = convert_visuals_to_item_visuals(visuals)
 
         # Get gear visuals from the provided gear map (keyed by character_id)
         gear_items = Map.get(gear_by_character, char.id, [])
+        costume = Map.get(costume_by_character, char.id)
+        {costume_items, costume_dyes} = costume_pieces(costume)
 
         %CharacterEntry{
           id: char.id,
@@ -431,12 +418,9 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
           path: char.active_path || 0,
           is_locked: false,
           requires_rename: false,
-          # Gear visibility: set bit = visible, 0xFFFFFFFF = all visible
-          # Database stores as signed (-1 = all visible), convert to unsigned for client
-          # Treat 0 as "all visible" for backward compatibility (old records have 0)
-          gear_mask: normalize_gear_mask(Map.get(char, :gear_mask, -1)),
-          labels: labels,
-          values: values,
+          gear_mask: gear_mask(char, costume),
+          costume_items: costume_items,
+          costume_dyes: costume_dyes,
           bones: bones,
           last_logged_out_days: last_logged_out_days
         }
@@ -458,23 +442,31 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
     }
   end
 
-  # Extract customization data (labels, values, bones, visuals) from character appearance association
+  # The item and the dyes of each costume slot, in the client's order: 0 for an empty one. Nothing
+  # with no costume worn: the client then shows the listed gear.
+  defp costume_pieces(nil), do: {[], []}
+
+  defp costume_pieces(%{items: items}) do
+    0..(Appearance.slot_count() - 1)
+    |> Enum.map(fn slot ->
+      piece = Map.get(items, slot, %{})
+      {Map.get(piece, :item2_id, 0), Map.get(piece, :dye_data, 0)}
+    end)
+    |> Enum.unzip()
+  end
+
+  # Extract the bones and visuals from the character's appearance association
   defp get_customization_data(char) do
     case Map.get(char, :appearance) do
-      %{labels: labels, values: values, bones: bones, visuals: visuals}
-      when is_list(labels) and is_list(values) and is_list(bones) and is_list(visuals) ->
-        {labels, values, bones, visuals}
-
-      %{labels: labels, values: values, bones: bones}
-      when is_list(labels) and is_list(values) and is_list(bones) ->
-        {labels, values, bones, []}
+      %{bones: bones, visuals: visuals} when is_list(bones) and is_list(visuals) ->
+        {bones, visuals}
 
       %{bones: bones} when is_list(bones) ->
         # Legacy: only bones stored
-        {[], [], bones, []}
+        {bones, []}
 
       _ ->
-        {[], [], [], []}
+        {[], []}
     end
   end
 
@@ -495,6 +487,11 @@ defmodule BezgelorProtocol.Packets.World.ServerCharacterList do
   end
 
   defp convert_visuals_to_item_visuals(_), do: []
+
+  # Gear visibility: set bit = visible, 0xFFFFFFFF = all visible. A worn costume's own mask stands as saved, so
+  # 0 hides all of it, as in the world.
+  defp gear_mask(_char, %{visibility_mask: mask}), do: mask
+  defp gear_mask(char, nil), do: normalize_gear_mask(Map.get(char, :gear_mask, -1))
 
   # Convert gear_mask from database (signed) to protocol (unsigned)
   # -1 (signed) = 0xFFFFFFFF (unsigned) = all visible

@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Zone.BotAttackPaceTest do
     }
   end
 
-  # Summon with the client's own SummonPet row, a hostile creature 3 m ahead as the target.
+  # Summon with the client's own SummonPet row, a hostile creature 3 m ahead as the target, in a fight with the owner.
   defp fight(spell4_id) do
     effect = Enum.find(Store.get_spell4_effects(spell4_id), &(&1.effectType == @summon_pet))
     state = Pets.summon(state(), @owner, %{effect: effect, spell4_id: spell4_id})
@@ -58,6 +58,7 @@ defmodule BezgelorWorld.Zone.BotAttackPaceTest do
         stat_overrides: [%{stat_id: 10, value: 20.0}]
       })
 
+    zone_creatures = Creatures.enter_combat(zone_creatures, foe, @owner, System.monotonic_time(:millisecond))
     put_in(%{state | zone_creatures: zone_creatures}.player_info[@owner][:target], foe)
   end
 

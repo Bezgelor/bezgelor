@@ -39,6 +39,12 @@ RUNS = {
     520: ((3, 5, 7), [([CHALLENGER], 0, 88), ([CHALLENGER], 1, 100), ([CHALLENGER], 2, 100), ([CHALLENGER], DONE, None)]),
     1044: ((6, 10, 20), [([FODDER], 0, (6 * n, 7 * n)) for n in (1, 2, 3, 4)]),
     1086: ((5, 10, 20), [([FODDER] * 2, 0, 16), ([GRUNT], 0, 32), ([FODDER], 0, 39)]),
+    1127: ((7, 14, 21), [([CHALLENGER], 0, 33), ([GRUNT], 0, 51), ([GRUNT], 0, 68), ([CHALLENGER], 1, 1), ([SUPERIOR], 1, 55),
+                         ([CHALLENGER], 1, 88), ([SUPERIOR], 2, 42), ([GRUNT], 2, 61), ([GRUNT], 2, 79)]),
+    1128: ((7, 14, 21), [([SUPERIOR], 0, 33), ([MINION], 0, 42), ([MINION] * 2, 0, 59), ([CHALLENGER], 0, 84), ([MINION], 0, 93),
+                         ([MINION], 1, 1), ([SUPERIOR, CHALLENGER], 1, 65), ([CHALLENGER], 1, 85), ([SUPERIOR], 2, 27),
+                         ([SUPERIOR], 2, 69), ([CHALLENGER], 2, 93), ([MINION], DONE, None)]),
+    1130: ((7, 14, 21), [([SUPERIOR], 0, 53)]),
 }
 
 

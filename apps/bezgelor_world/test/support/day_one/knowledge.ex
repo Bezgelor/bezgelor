@@ -528,10 +528,12 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   end
 
   # The quest vehicle whose route belongs to objective `o` (vehicle_routes.json `objective_id`), or nil. One
-  # boarded from its twin (`boarded_from`: the housing trams) is not in the world: the objective's own units are.
+  # boarded from its twin (`boarded_from`: the housing trams) is not in the world: the objective's own units are. Nor
+  # is one that takes its rider in the air (`taken_in_air`: the leap of 7414).
   defp boarding_vehicle(%{id: objective_id}) when is_integer(objective_id) do
     Enum.find_value(Store.list(:vehicle_routes), fn
       %{boarded_from: _twin} -> nil
+      %{taken_in_air: true} -> nil
       %{objective_id: ^objective_id, creature_id: creature_id} -> creature_id
       _ -> nil
     end)
@@ -568,7 +570,9 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
       # A ride (BezgelorWorld.Escorts): board the quest vehicle (ClientVehicleBoard) and stay on to
       # the end of its route.
-      (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil ->
+      # (One that a yes to a question starts stands nowhere to board, the Caravan Kurg 34531: its step is a place too.)
+      (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil and
+          not match?({:ok, %{asked_by: _}}, BezgelorData.Store.get_vehicle_route(vehicle)) ->
         {:ride, vehicle}
 
       # An ActivateEntity with no TargetGroup that is no place and that the server credits on a designed unit
@@ -872,6 +876,7 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   """
   def usable?(creature_id) do
     activatable?(creature_id) or starts_holdout?(creature_id) or
+      BezgelorWorld.Quest.ObjectiveRules.press_collectable?(creature_id) or
       case creature(creature_id) do
         nil -> false
         c -> Map.get(c, :localizedTextIdActivateSpellText, 0) != 0

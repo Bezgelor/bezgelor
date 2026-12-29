@@ -134,32 +134,29 @@ defmodule BezgelorWorld.Expeditions.TestLabTest do
     [turret] = await_units(run, 54_258)
     {x, y, z} = turret.entity.position
 
-    # From twelve metres away: beside it, not past it, and 21% of its health for each of its two roles (aimed at, and in the way).
+    # From twelve metres away: beside it, not past it, and 21% of its health, once: the row that hits it names the target
+    # and the area (targetFlags 6), and such a row takes a unit once.
     share = fn ->
       before = health_of(run, turret)
       go(run, {x + 12.0, y, z})
       Instance.update_entity(run.key, run.guid, &%{&1 | rotation: {:math.pi() / 2, 0.0, 0.0}})
       cast(run, 45_849, turret.entity.guid)
 
-      until(fn -> health_of(run, turret) != before end, 5_000, fn ->
-        "the turret is unharmed, the player at #{inspect(position(run))}"
-      end)
-
+      # (longer than the dash, its hit and the power's cooldown)
+      Process.sleep(2_000)
       assert health_of(run, turret), "the turret is destroyed by one hit"
-      # (longer than the power's cooldown)
-      Process.sleep(1_000)
       before - health_of(run, turret)
     end
 
-    # A turret deflects a hit now and then, as any creature: a cast that lost one of the two is made again.
+    # A turret deflects a hit now and then, as any creature: a cast that took nothing is made again.
     shares =
       Enum.reduce_while(1..3, [], fn _, acc ->
-        with(s <- share.(), do: {if(s > 0.3, do: :halt, else: :cont), [s | acc]})
+        with(s <- share.(), do: {if(s > 0.0, do: :halt, else: :cont), [s | acc]})
       end)
 
     assert_in_delta hd(shares),
-                    0.42,
-                    0.1,
+                    0.21,
+                    0.03,
                     "the turret lost #{inspect(shares)} of its health, the last cast first"
 
     {x_now, _, _} = position(run)

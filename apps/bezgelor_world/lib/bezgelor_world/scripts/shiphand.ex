@@ -1055,20 +1055,22 @@ defmodule BezgelorWorld.Scripts.Shiphand do
   put up when the mission's event has ended, in success or in failure, so a group is never left on the asteroid with nothing to
   click. Without a block, or with the block's `switch` (a `:bezgelor_world` key, `fragment_zero_exit`) false, nothing is put up.
   Designed (docs/design/designed-values.md, "Shiphand exits"): the client has the object but no spawn of it survives.
+
+  The block may be a list. An exit that is no portal has an `entity_type` of its own and may stand on a prop of the client's map
+  (`active_prop_id`, `pitch`, `roll`): Rage Logic's Escape Pods, whose activate spell takes the player out (`Scripts.RageLogicExit`).
   """
   def exit_ship(world) do
-    with %{"creature" => creature, "at" => at} = block <- config(world)["exit"],
-         true <- exit_switch?(block) do
-      [
-        {:spawn, creature, position(at),
-         %{
-           entity_type: @instance_portal,
-           tag: :exit,
-           yaw: (block["yaw"] || 0.0) * :math.pi() / 180
-         }}
-      ]
-    else
-      _ -> []
+    for %{"creature" => creature, "at" => at} = block <- List.wrap(config(world)["exit"]), exit_switch?(block) do
+      turn = &((block[&1] || 0.0) * :math.pi() / 180)
+      opts = %{entity_type: block["entity_type"] || @instance_portal, tag: :exit, yaw: turn.("yaw")}
+
+      # (on a prop of the client's map, with the prop's tilt)
+      on_prop =
+        if prop = block["active_prop_id"],
+          do: %{active_prop_id: prop, pitch: turn.("pitch"), roll: turn.("roll")},
+          else: %{}
+
+      {:spawn, creature, position(at), Map.merge(opts, on_prop)}
     end
   end
 

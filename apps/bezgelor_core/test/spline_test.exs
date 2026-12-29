@@ -34,6 +34,21 @@ defmodule BezgelorCore.SplineTest do
     x
   end
 
+  describe "next_pass_ms/3" do
+    test "counts to the next pass of a node on a round, in this lap or the next" do
+      round = spline(2)
+      # Nodes at 0, 10, 20 and 30 m, 3 m/s.
+      assert_in_delta Spline.next_pass_ms(round, 1, 0), 3_333, 2
+      assert_in_delta Spline.next_pass_ms(round, 1, 5_000), 8_333, 2
+      assert_in_delta Spline.next_pass_ms(round, 2, 25_000), 1_667, 2
+    end
+
+    test "nothing for a way back, or a node the spline does not have" do
+      assert Spline.next_pass_ms(spline(8), 1, 0) == nil
+      assert Spline.next_pass_ms(spline(2), 4, 0) == nil
+    end
+  end
+
   describe "new/5" do
     test "needs the two control nodes plus at least two travelled nodes" do
       assert {:error, :too_few_nodes} = Spline.new(1, Enum.take(nodes(), 3), 0, 2, 3.0)
@@ -218,6 +233,42 @@ defmodule BezgelorCore.SplineTest do
       assert_in_delta x, 30.0, 0.01
       assert ai.state == :idle
       assert AI.tick(ai, %{}) == :none
+    end
+  end
+
+  describe "a route timed by the nodes (speed -1)" do
+    test "a step that takes no time is a jump, and the rest keeps its timing" do
+      timed =
+        for {x, at} <- [
+              {-5.0, 0.0},
+              {0.0, 0.0},
+              {2.0, 0.0},
+              {12.0, 1.0},
+              {22.0, 3.0},
+              {30.0, 0.0}
+            ],
+            do: %{position: {x, 0.0, 0.0}, delay: 0.0, frame_time: at}
+
+      {:ok, route} = Spline.new(1, timed, 0, 2, -1)
+      assert route.cycle_ms == 3_000.0
+      assert_in_delta x_at(route, 0.5), 7.0, 0.01
+      assert_in_delta x_at(route, 2.0), 17.0, 0.01
+    end
+
+    test "a point timed later than the one after it takes that one's time" do
+      timed =
+        for {x, at} <- [{-5.0, 0.0}, {0.0, 0.0}, {10.0, 1.0}, {20.0, 4.0}, {30.0, 2.0}, {40.0, 3.0}, {50.0, 3.0}],
+            do: %{position: {x, 0.0, 0.0}, delay: 0.0, frame_time: at}
+
+      {:ok, route} = Spline.new(1, timed, 0, 2, -1)
+      assert route.cycle_ms == 3_000.0
+      assert_in_delta x_at(route, 1.5), 15.0, 0.01
+      assert_in_delta x_at(route, 2.5), 35.0, 0.01
+    end
+
+    test "a route without times goes at a walk" do
+      {:ok, route} = Spline.new(1, nodes(), 0, 2, -1)
+      assert route.cycle_ms == 10_000.0
     end
   end
 end

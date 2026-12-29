@@ -220,9 +220,10 @@ defmodule BezgelorWorld.Semantics.GeneralisationTest do
 
     routes =
       for {caster, targets} <- scenarios do
-        # RapidTransport travels to the cast's TaxiNode (node 1 here).
+        # RapidTransport travels to the cast's TaxiNode (node 1 here). Every cast has an id, which the
+        # message that sets off a delayed launch names (the XAS cannon's rows 108600 and 108601).
         {after_targets, actions, proxies} =
-          Caster.run_effect(effect, spell4, caster, {targets, [], []}, world, %{taxi_node: 1})
+          Caster.run_effect(effect, spell4, caster, {targets, [], []}, world, %{taxi_node: 1, cast_id: 1})
 
         cond do
           actions != [] -> :action
