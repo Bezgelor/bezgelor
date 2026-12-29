@@ -12181,15 +12181,17 @@ defmodule BezgelorWorld.Zone.Instance do
             into: MapSet.new(),
             do: guid
       end,
-      # The casts a unit's auras of a spell come from.
-      aura_casts: fn guid, spell4_id ->
+      # The casts a unit's auras of a spell come from, those that one from `caster` would take off, and whether they tick.
+      aura_casts: fn guid, spell4_id, caster ->
         auras =
           case Map.get(state.player_info, guid) || Map.get(state.zone_creatures.creatures, guid) do
             %{auras: %{} = auras} -> auras
             _ -> %{}
           end
 
-        for {_, %{spell4_id: ^spell4_id} = aura} <- auras, do: Map.get(aura, :cast_id)
+        for {_, %{spell4_id: ^spell4_id} = aura} <- auras,
+            BezgelorWorld.Spell.Auras.one_place?(spell4_id, aura.caster_guid, caster),
+            do: %{cast_id: Map.get(aura, :cast_id), ticks?: is_map(Map.get(aura, :periodic))}
       end,
       # Every player in the instance (a script's `all_players` cast).
       players: fn ->

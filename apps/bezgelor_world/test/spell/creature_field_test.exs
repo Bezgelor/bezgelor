@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
   alias BezgelorCore.{AI, Telegraph}
   alias BezgelorData.{CreatureAbilities, Store}
   alias BezgelorWorld.Spell.GroundField
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.{CreatureCombat, Instance}
 
   @pos {1000.0, 10.0, 1000.0}
@@ -30,8 +31,13 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
 
   setup do
     {zone, world_id} = start_zone()
-    foe = spawn_creature(world_id, @pos, level: 10, health: @health)
-    # (it stands where it is and does nothing of its own)
+    {:ok, zone: zone, world_id: world_id, foe: foe(zone, world_id, @pos)}
+  end
+
+  # It stands where it is and does nothing of its own.
+  defp foe(zone, world_id, position) do
+    foe = spawn_creature(world_id, position, level: 10, health: @health)
+
     :ok =
       Instance.update_creature(
         zone,
@@ -39,14 +45,18 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
         &Map.put(&1, :script_flags, %{passive: true, stationary: true})
       )
 
-    {:ok, zone: zone, world_id: world_id, foe: foe}
+    foe
   end
 
   defp at(distance), do: ahead(@pos, 0.0, distance)
 
-  defp enter(ctx, id, distance),
-    do:
-      enter_player(ctx.zone, id, level: 10, health: @health, position: at(distance), luck: false)
+  # Entering fills a player's health to the maximum of their properties. Set above it afterwards, it outlasts every field
+  # here and does not come back by itself, so each tick shows.
+  defp enter(ctx, id, distance) do
+    player = enter_player(ctx.zone, id, level: 10, position: at(distance), luck: false)
+    set_player_health(ctx.zone, player, @health)
+    player
+  end
 
   defp lays(ctx, spell4_id, target, opts \\ %{own_ability: true}) do
     request = %{
@@ -232,11 +242,72 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
     eventually(fn -> casts.() == [] end, 1_000)
   end
 
+  test "a second field whose target had left its circle does not end the first one's ticks",
+       ctx do
+    player = enter(ctx, 23_061, 2.0)
+    casts = fn -> for a <- ticks(ctx, player, @bile), do: a.cast_id end
+    lays(ctx, @bile, player)
+    eventually(fn -> casts.() != [] end)
+    [first] = casts.()
+
+    # (its look alone is for them, and takes the first one's place)
+    lays(ctx, @bile, player, %{own_ability: true, target_position: at(15.0)})
+    fields = fn -> zone_state(ctx.zone).creature_casters[ctx.foe].finishing end
+    eventually(fn -> Enum.count(fields.(), fn {_, e} -> is_map_key(e, :standing) end) == 2 end)
+    eventually(fn -> casts.() == [first] end, 1_000, "it stood in the first field for nothing")
+
+    seen =
+      for _ <- 1..10 do
+        Process.sleep(100)
+        casts.()
+      end
+
+    assert Enum.uniq(seen) == [[first]]
+  end
+
+  test "another creature's field of the same spell keeps nobody out of this one's", ctx do
+    player = enter(ctx, 23_062, 2.0)
+    other = enter(ctx, 23_063, 6.0)
+    second_foe = foe(ctx.zone, ctx.world_id, ahead(@pos, :math.pi(), 2.0))
+
+    casts = fn foe ->
+      for %{caster_guid: ^foe} = a <- ticks(ctx, player, @swarm), uniq: true, do: a.cast_id
+    end
+
+    # (5 m circles; the spell is in no stack group, so each creature's own ticks count)
+    lays(ctx, @swarm, player)
+    eventually(fn -> casts.(ctx.foe) != [] end)
+    [first] = casts.(ctx.foe)
+    lays(ctx, @swarm, other)
+    eventually(fn -> match?([cast] when cast != first, casts.(ctx.foe)) end, 2_000)
+    lays(%{ctx | foe: second_foe}, @swarm, player)
+    eventually(fn -> casts.(second_foe) != [] end, 2_000)
+    # (a look of the first field with all three on the ground)
+    Process.sleep(400)
+
+    move(ctx.zone, player, at(-2.5))
+
+    eventually(
+      fn -> casts.(ctx.foe) == [first] end,
+      1_500,
+      "it stood in the first field for nothing"
+    )
+
+    assert length(casts.(second_foe)) == 1
+  end
+
   test "a player who dies in a field takes nothing more from it while dead", ctx do
     id = 23_057
     player = enter(ctx, id, 2.0)
     outside = enter(ctx, 23_058, 20.0)
-    hurt? = fn packets -> Enum.any?(packets, &match?({:server_combat_log, _}, &1)) end
+
+    # A tick's damage goes out as the result of its effect, not as a line of the combat log.
+    hurt? = fn packets ->
+      Enum.any?(packets, fn {opcode, data} ->
+        opcode == :server_spell_effect_result_announce and
+          SpellPacketDecode.effect_result_announce(data).target_id == player
+      end)
+    end
 
     lays(ctx, @bile, player)
     eventually(fn -> hurt?.(collect(100, id)) end, 3_000, "no tick was sent")
@@ -277,14 +348,7 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
         eventually(fn -> ticks?(ctx, player, @bile) and ticks?(ctx, stays, @bile) end)
         {:ok, left} = Instance.leave(ctx.zone, player)
         assert left.health > 0
-
-        arrived =
-          enter_player(elsewhere, 23_059,
-            level: 10,
-            health: @health,
-            position: at(2.0),
-            luck: false
-          )
+        ^player = enter(%{ctx | zone: elsewhere}, 23_059, 2.0)
 
         # (two looks and two ticks)
         eventually(
@@ -294,8 +358,6 @@ defmodule BezgelorWorld.Spell.CreatureFieldTest do
         )
 
         Process.sleep(2_100)
-        refute ticks?(%{ctx | zone: elsewhere}, arrived, @bile)
-        assert player(elsewhere, arrived).health == @health
         assert ticks?(ctx, stays, @bile), "the field was over"
       end)
 

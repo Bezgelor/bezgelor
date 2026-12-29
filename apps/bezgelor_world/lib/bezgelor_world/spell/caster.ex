@@ -564,8 +564,8 @@ defmodule BezgelorWorld.Spell.Caster do
   `units_near_where.(position, radius, keep?)`, when given, is `units_near` filtered by
   `keep?`, which reads only a unit's `guid`, `position`, `hit_radius`, `field_unit?` and, by
   `Unit.shown_to_caster?/2`, `spawn_def`. `in_view.(guid, position)` names the players on their own feet that have that
-  creature, standing there, in view, a `MapSet` of guids. `aura_casts.(guid, spell4_id)` lists the casts the unit's auras of
-  a spell come from.
+  creature, standing there, in view, a `MapSet` of guids. `aura_casts.(guid, spell4_id, caster_guid)` lists the unit's auras of
+  a spell that one from that caster shares a place with (`Spell.Auras.one_place?/3`), each `%{cast_id, ticks?}`.
   `random` (C# `Random.Next` semantics) and `effect_id` let tests fix the
   damage rolls and effect ids.
   """
@@ -575,7 +575,8 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:nearest_where) => (tuple(), float(), (map() -> boolean()) -> map() | nil),
           optional(:unit) => (non_neg_integer() -> map() | nil),
           optional(:in_view) => (non_neg_integer(), tuple() -> MapSet.t(non_neg_integer())),
-          optional(:aura_casts) => (non_neg_integer(), non_neg_integer() -> [non_neg_integer() | nil]),
+          optional(:aura_casts) => (non_neg_integer(), non_neg_integer(), non_neg_integer() ->
+                                      [%{cast_id: non_neg_integer() | nil, ticks?: boolean()}]),
           optional(:footing) => (non_neg_integer() -> :ground | :air | :carried | :swimming),
           optional(:random) => (integer(), integer() -> integer()),
           optional(:effect_id) => (-> non_neg_integer())
@@ -1979,33 +1980,44 @@ defmodule BezgelorWorld.Spell.Caster do
   defp takes_in?(_field, _guid, _unit, _world), do: true
 
   # Two fields of one spell share one aura on a unit: the later one's takes the earlier one's off (`Auras`), so nobody takes
-  # both. Who still stands in this field once the other's is gone is taken in again; not who lost the aura in another way
-  # (a cleanse).
-  defp taken_back(%{shown: _, cast: cast, inside: inside} = field, cast_id, world) do
+  # both. Who still stands in this field once the other's is gone is taken in again, however it went; who lost this field's
+  # own aura (a cleanse) is not. A target who had left the other field's circle before it landed has its look alone, which
+  # took this field's ticks off as well: they are given back, once (the two would take turns on a unit no tick can be on).
+  defp taken_back(%{shown: _, cast: cast, inside: inside} = field, cast_id, unit_guid, world) do
     held =
       case Map.get(world, :aura_casts) do
-        casts when is_function(casts, 2) -> Map.new(inside, &{&1, casts.(&1, cast.spell4.id)})
+        casts when is_function(casts, 3) -> Map.new(inside, &{&1, casts.(&1, cast.spell4.id, unit_guid)})
         _ -> %{}
       end
 
-    back = for guid <- Map.get(field, :yielded, []), held[guid] == [], do: guid
-    yielded = for {guid, [_ | _] = casts} <- held, cast_id not in casts, do: guid
-    field |> Map.put(:yielded, yielded) |> Map.put(:inside, inside -- back)
+    was_yielded = Map.get(field, :yielded, [])
+    given_back = Map.get(field, :given_back, [])
+    gone = for guid <- was_yielded, held[guid] == [], do: guid
+
+    look_alone =
+      for {guid, [_ | _] = auras} <- held,
+          guid not in given_back,
+          Enum.all?(auras, &(not &1.ticks? and &1.cast_id != cast_id)),
+          do: guid
+
+    yielded = for {guid, auras} <- held, Enum.any?(auras, & &1.ticks?), Enum.all?(auras, &(&1.cast_id != cast_id)), do: guid
+
+    Map.merge(field, %{yielded: yielded, given_back: given_back ++ look_alone, inside: inside -- (gone ++ look_alone)})
   end
 
-  defp taken_back(field, _cast_id, _world), do: field
+  defp taken_back(field, _cast_id, _unit_guid, _world), do: field
 
   # When a field looks again, nil for never. A creature's field looks once more just before its end, so that who has left
   # it is spared the last tick, and no more when nobody is in it and nobody can come.
   @last_look_ms 20
 
-  defp next_look(%{shown: shown, inside: inside, until: until}, unit, now) do
+  defp look_again(%{shown: shown, inside: inside, until: until}, unit, now) do
     wait = min(@field_check_ms, until - now - @last_look_ms)
     nobody? = inside == [] and (Map.get(unit, :alive?) == false or (shown != :all and MapSet.size(shown) == 0))
     if wait > 0 and not nobody?, do: wait
   end
 
-  defp next_look(field, _unit, now), do: if(now + @field_check_ms < field.until, do: @field_check_ms)
+  defp look_again(field, _unit, now), do: if(now + @field_check_ms < field.until, do: @field_check_ms)
 
   # Of a look only who stands in the field counts, so a creature's field is not asked for the unit it was cast at.
   defp looking(%{shown: _, cast: cast, inside: inside}), do: Map.merge(cast, %{spared: inside, target_id: 0})
@@ -2035,7 +2047,7 @@ defmodule BezgelorWorld.Spell.Caster do
     do: Bitwise.band(flags, @target_telegraph) != 0 and not FieldUnit.field_unit?(unit)
 
   defp check_field(caster, cast_id, %{cast: cast} = field, unit, now, world) do
-    %{inside: inside} = field = field |> field_now(unit, world) |> taken_back(cast_id, world)
+    %{inside: inside} = field = field |> field_now(unit, world) |> taken_back(cast_id, unit.guid, world)
     {stayed, left} = Enum.split_with(inside, &still_in_field?(&1, field, unit, world))
 
     # Who is inside keeps their place among the spell's AoE target count.
@@ -2072,7 +2084,7 @@ defmodule BezgelorWorld.Spell.Caster do
         |> Map.update(:aura_targets, came, &Enum.uniq(&1 ++ came))
       end)
 
-    again = for wait <- [next_look(field, unit, now)], wait != nil, do: {:schedule, wait, cast_id}
+    again = for wait <- [look_again(field, unit, now)], wait != nil, do: {:schedule, wait, cast_id}
     {caster, off ++ on ++ again}
   end
 

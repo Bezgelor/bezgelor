@@ -3199,8 +3199,9 @@ Within each area the most gameplay-relevant entries come first.
   coming in again. What such a tick casts on them with a time of its own (Angry Swarm's 56442, 5 s) runs that time out,
   also outside. Who stands in it from its start to its end takes what they took before, no more and no less. A field laid by
   a cast that showed a circle lies in that circle, not where its target has run to since (Angry Swarm: 2 s), and a target
-  who has left it by then takes nothing. Two fields of one spell on one unit hurt once, the later one, as before; who steps
-  out of the later one and still stands in the earlier one takes that one's ticks again. It takes in only players whose
+  who has left it by then takes nothing but the look its row for the target alone gives them. Two fields of one spell on one
+  unit hurt once, the later one, as before (two of one creature, or of any two when the spell's stack group is shared); who
+  steps out of the later one and still stands in the earlier one takes that one's ticks again. It takes in only players whose
   client was sent the cast and only while and where the client draws
   it (telegraphDamageFlags 0x40, telegraphTimeStartMs, telegraphTimeEndMs), nobody on a taxi or in a vehicle, and nobody
   new once its creature is dead or has given up the fight. A field whose rows lie at the caster without a flag that fixes
