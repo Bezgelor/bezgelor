@@ -18,8 +18,13 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, CreatureWander}
 
   @moduletag timeout: 300_000
-
   @olyssia 22
+  # The water's surfaces are in the terrain directory's `.bzw` files, one a map: Olyssia's lakes, and Algoroc's (51) for a route.
+  @no_water (for world <- [@olyssia, 51],
+                 file = "#{Terrain.map_name(world)}.bzw",
+                 not File.regular?(Path.join(Terrain.dir(), file)),
+                 do: file)
+            |> then(&(&1 != [] and "no #{Enum.join(&1, ", ")} in the terrain directory (tools/terrain/extract_terrain.py)"))
   @levian_bay 1387
   @swimmer 0x200
   @player 7_702
@@ -97,6 +102,7 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
       assert %{mode: @swim} = ServerEntityCreate.from_creature(cs.creatures[guid])
     end
 
+    @tag skip: @no_water
     test "its water is the lake's, and that of a fish out at sea the sea's", %{
       cs: cs,
       c: c,
@@ -109,6 +115,7 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
       assert sea != [] and Enum.uniq(sea) == [-1000.0]
     end
 
+    @tag skip: @no_water
     test "attacked where it rests or on its way, it swims on", %{cs: cs, c: c, guid: guid} do
       rested = Creatures.enter_combat(cs, guid, @player, 1_000_000)
       assert told(guid) == []
@@ -120,6 +127,7 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
       assert told(guid) == [{@swim, :default}]
     end
 
+    @tag skip: @no_water
     test "killed in its water it lies as one that swims, and so begins a new life", %{
       cs: cs,
       guid: guid
@@ -166,6 +174,7 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
   end
 
   describe "at the shore" do
+    @describetag skip: @no_water
     setup %{cs: cs} do
       # The swimmer nearest to a shore, the last point in the water on the way there, and the first out of it, by the terrain.
       {_far, c, wet, dry, inland} =
@@ -353,6 +362,7 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
     end
   end
 
+  @tag skip: @no_water
   test "every route of a fish stays under water" do
     routed =
       for zone <- Store.get_all_spawn_zones(),
@@ -360,27 +370,42 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
           Fish.fish?(spawn.creature_id),
           path = spawn[:patrol_path_id],
           is_integer(path) and path > 0,
-          do: {zone.world_id, path, spawn[:patrol_mode] || 0}
+          do: {zone.world_id, path, spawn}
 
     assert length(routed) == 34
 
-    for {world, path, mode} <- routed do
+    # (One whose route has its way points in its spawn walks straight from one to the next; `Zone.Creatures.patrol_opts/4`.)
+    {straight, curved} =
+      Enum.split_with(routed, fn {_, _, spawn} -> is_list(spawn[:patrol_waypoints]) end)
+
+    for {world, path, %{patrol_waypoints: points} = spawn} <- straight,
+        # (one that goes round walks from the last to the first, too)
+        round = if(spawn[:patrol_mode] in [:cyclic, :cyclic_reverse], do: Enum.take(points, 1), else: :discard),
+        [%{position: {ax, ay, az}}, %{position: {bx, by, bz}}] <- Enum.chunk_every(points, 2, 1, round),
+        i <- 0..20 do
+      t = i / 20
+      under_water!(world, path, {ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t})
+    end
+
+    for {world, path, spawn} <- curved do
       {:ok, %{nodes: nodes, spline_type: type}} = Store.get_spline(path)
 
       nodes =
         for n <- nodes,
             do: %{position: {n.position0, n.position1, n.position2}, delay: 0.0, frame_time: 0.0}
 
-      {:ok, spline} = Spline.new(path, nodes, type || 1, mode, 5.0)
+      {:ok, spline} = Spline.new(path, nodes, type || 1, spawn[:patrol_mode] || 0, 5.0)
 
       for i <- 0..400 do
-        {_, y, _} = at = Spline.position_at(spline, spline.cycle_ms * i / 400)
-
-        assert y < Fish.sea_level() or
-                 match?({:ok, depth} when depth > 1.0, Water.depth(world, at)),
-               "route #{path} of world #{world} at #{inspect(at)}"
+        under_water!(world, path, Spline.position_at(spline, spline.cycle_ms * i / 400))
       end
     end
+  end
+
+  defp under_water!(world, path, {_, y, _} = at) do
+    assert y < Fish.sea_level() or
+             match?({:ok, depth} when depth > 1.0, Water.depth(world, at)),
+           "route #{path} of world #{world} at #{inspect(at)}"
   end
 
   test "a fish that stands still swims where it is", %{cs: cs} do
@@ -405,10 +430,20 @@ defmodule BezgelorWorld.Zone.SwimWanderTest do
     others =
       for %{wander: %{raised: true, swims: false}} = c <- Creatures.list(cs),
           not Fish.fish?(c.entity.creature_id),
-          do: ServerEntityCreate.from_creature(c)
+          do: {ServerEntityCreate.movement_mode(c), ServerEntityCreate.from_creature(c)}
 
-    assert others != []
-    assert Enum.all?(others, &(&1.mode == nil and &1.initial_commands == :explicit))
+    # (some hover by their Creature2 row)
+    walk = for {0, packet} <- others, do: packet
+    assert walk != []
+
+    assert for(
+             p <- walk,
+             p.mode != nil or p.initial_commands != :explicit,
+             do: {p.creature_id, p.mode}
+           ) == []
+
+    refute Enum.any?(others, fn {_, packet} -> packet.mode == @swim end)
+    assert for({mode, p} <- others, mode != 0, p.mode != mode, do: {p.creature_id, p.mode}) == []
 
     for mode <- [0, 2, :raised], do: assert(CreatureMovement.mode_commands(mode) == [])
   end
