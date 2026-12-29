@@ -753,6 +753,55 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Enum.any?(DropLog.recent(5), &match?(%{how: {:mail, :pickup}}, &1))
   end
 
+  test "full bags and little room in the satchel: the mail holds what the satchel left", ctx do
+    alias BezgelorWorld.SupplySatchel
+
+    p = player("Smelter", level: 10)
+    for _ <- 1..16, do: give(p, 1, 1, 1)
+    cid = p.character.id
+    # Iron Chunk
+    material = SupplySatchel.material_id(81_821)
+    BezgelorDb.Tradeskills.put_satchel(cid, %{material => SupplySatchel.limit() - 2})
+    a = join(ctx.zone, p, :a)
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    [%{id: id}] = Enum.filter(drops(ctx.pid), &(&1.drop.source == :gear))
+
+    :sys.replace_state(ctx.pid, fn state ->
+      drops = Map.update!(state.loot.drops, id, &%{&1 | drop: Map.merge(&1.drop, %{item_id: 81_821, count: 5})})
+      %{state | loot: %{state.loot | drops: drops}}
+    end)
+
+    Instance.loot(ctx.zone, a.guid, {:loot_item, id})
+    packet(:a, :server_loot_grant)
+
+    :ok = BezgelorDb.WriteBehind.flush(cid)
+    assert SupplySatchel.count(SupplySatchel.load(cid), 81_821) == SupplySatchel.limit()
+
+    assert [3] = for(m <- BezgelorDb.Mail.list_all(cid), %{item_id: 81_821} = i <- m.attachments, do: i.quantity)
+  end
+
+  test "a pickup while the database is away leaves the drop, and the zone runs on", ctx do
+    alias BezgelorWorld.AwayDatabase
+
+    p = player("Patient", level: 10)
+    a = join(ctx.zone, p, :a)
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    [gear] = Enum.filter(drops(ctx.pid), &(&1.drop.source == :gear))
+    away = AwayDatabase.options()
+    start_supervised!({BezgelorDb.Repo, away})
+
+    AwayDatabase.set(ctx.pid, away[:name])
+    Instance.loot(ctx.zone, a.guid, {:loot_item, gear.id})
+    assert gear.id in Enum.map(drops(ctx.pid), & &1.id)
+    refute_packet(:a, :server_loot_grant)
+
+    AwayDatabase.set(ctx.pid, BezgelorDb.Repo)
+    Instance.loot(ctx.zone, a.guid, {:loot_item, gear.id})
+    packet(:a, :server_loot_grant)
+    refute gear.id in Enum.map(drops(ctx.pid), & &1.id)
+    assert Enum.count(bag(a.cid), &(&1.item_id == gear.drop.item_id)) == 1
+  end
+
   test "a vacuum with full bags mails the item and counts the quest's pieces from all bags at once", ctx do
     alias BezgelorWorld.Quest.MemoryStore
 
