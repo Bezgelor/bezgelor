@@ -8176,6 +8176,19 @@ first; everything after them is ours and gives way to any recording of the event
   parts keep theirs above the ground (`KEEP_HEIGHT`), and the Holoprojector of WorldLocation2 44243, 1.4 m over the floor, is
   lowered onto it by the client itself. The baseline of `tools/placement_check` has that Holoprojector and two of the parts as
   floating. Where: `tools/designed_spawns/generate.py` (`UNITS_OF_DIRECTION`). Status: reference.
+- **The use of a Soul Sprout does its hidden ward step** (The Cries of the Forest 5118, Whitevale; 2026-12-28, GitHub #2470
+  and #1677). The quest counts the five sprouts (7341) and has a hidden step for the ward of each (7344 to 7348), a
+  SucceedCSI with no `data` and no TargetGroup, which nothing did: with 5/5 on the tracker the quest could not be handed in.
+  Each sprout can be used only while its own ward step is not done (Prerequisites 17564 to 17568), and the text of its use
+  is that of the ward (LocalizedText 407448 to 407454), so its use does that step (`ObjectiveRules.shuts_step?/2`; derived,
+  over the client data these five pairs alone). A recording of the live game shows the rest
+  (https://www.youtube.com/watch?v=S7_c_-wqYuo): the fifth ward makes the quest ready to hand in (8:56), and a sprout with
+  its ward still stands there, without its glow and its prompt (4:05 to 4:09), so it stays in the player's view
+  (`PlayerQuests.kept_when_used?/1`; reference). A quest saved before this has its sprouts counted and the wards open: the
+  ward steps also finish with the sprouts' step (`Info.undriven?/1`), so it is ready to hand in as the player enters the
+  world; with fewer, every sprout whose ward is open can be used again (designed). Where:
+  `docs/design/quest-5118-flora-ward.md`, test `bezgelor_world/test/quest/cries_of_the_forest_test.exs`. Status: derived,
+  reference and designed as marked.
 - **A Rose Forgotten (Exile 9614, Dominion 9615; The Defile, GitHub #3574, report 3943).** Evidence: the client's rows tagged
   Q9614 and Q9615, and a recording of the Exiles' quest on the live servers, from the cryo pod to the hand-in
   (https://www.youtube.com/watch?v=wH6_A-pAxMw&t=5532, 1:32:12 to 1:40:22, 360 lines). No recording of the Dominion's quest is
@@ -22279,6 +22292,13 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   choice (what retail did is unknown). Where: `Zone.Harvest.destroyed/3`,
   `Zone.Instance` `credit_kill`. Status: derived (breaking), designed (no kill
   experience); client check.
+- **After a database read that failed, a zone refuses to gather for 10 s before it asks again.** Who may gather
+  a node (the character's tradeskills, the tool slot) is read from the database at each hit and press, in the zone's own
+  process. While the database is away or has no free connection, such a read holds up the whole zone for 4 to 6 s
+  (measured with two clients), so the zone does not repeat it at every hit; the player is told "You cannot gather this
+  right now. Try again in a moment." Basis: a compromise between that wait and how long gathering stays off once the
+  database answers again. Where: `Zone.Harvest:@database_retry_ms`, config `:bezgelor_world,
+  :harvest_database_retry_ms`. Status: designed; to tune.
 - **A dug-in node's stone gets smaller as it is hit, and it breaks without dying**
   (`BezgelorData.BurrowedNodes`, `Zone.Creatures`). An ore or relic node steps to its
   next smaller display (its model's displays in id order) at 1/3, 2/3 and 80 % of its

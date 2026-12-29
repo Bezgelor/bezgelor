@@ -1411,7 +1411,7 @@
   },
   "12": {
    "name": "SucceedCSI",
-   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first). The use of the stones of \"Sanctuary Enshrined\" (6618) starts a holdout, which does the step (BezgelorData.QuestHoldouts).",
+   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first). The use of the stones of \"Sanctuary Enshrined\" (6618) starts a holdout, which does the step (BezgelorData.QuestHoldouts). A hidden one with neither `data` nor TargetGroup is done by the use of the unit whose activate condition asks that the step is not complete.",
    "status": "established",
    "hypotheses": [
     {
@@ -1445,13 +1445,24 @@
      "kind": "observation",
      "source": "https://www.youtube.com/watch?v=vy4R4hTk2cI (2016)",
      "note": "the three steps of 6618 are done by the victory of the holdout that using the stone starts, not by the use"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Creature2.tbl (prerequisiteIdActivateSpell00) and Prerequisite.tbl 17564 to 17568",
+     "note": "the five hidden rows with neither data nor TargetGroup (7344 to 7348, quest 5118) are each named by the activate condition of one Soul Sprout (20201, 20203 to 20206): objective n not complete"
+    },
+    {
+     "kind": "observation",
+     "source": "https://www.youtube.com/watch?v=S7_c_-wqYuo&t=533 (2014)",
+     "note": "the use of the fifth Soul Sprout makes quest 5118 ready to hand in; no other step stands between"
     }
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
     "BezgelorWorld.Scripts.QuestHoldouts",
     "BezgelorWorld.Tutorial",
-    "BezgelorWorld.Quest.ObjectiveRules.trail?/1"
+    "BezgelorWorld.Quest.ObjectiveRules.trail?/1",
+    "BezgelorWorld.Quest.ObjectiveRules.shuts_step?/2"
    ],
    "tests": [
     "apps/bezgelor_world/test/quest/quest_log_test.exs",
@@ -1459,7 +1470,8 @@
     "apps/bezgelor_world/test/bezgelor_world/tutorial/tutorial_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/quest/levelling_blockers_test.exs",
-    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs"
+    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs",
+    "apps/bezgelor_world/test/quest/cries_of_the_forest_test.exs"
    ],
    "special_cases": [
     {
@@ -1544,7 +1556,7 @@
     }
    ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
-   "coverage": "an :activate of creature `data` matches, or its holdout's victory does it (BezgelorData.QuestHoldouts)"
+   "coverage": "an :activate of creature `data` matches, or its holdout's victory does it (BezgelorData.QuestHoldouts), or the use of the unit its own step shuts (ObjectiveRules.shuts_step?/2)"
   },
   "13": {
    "name": "SpellSuccess2",
