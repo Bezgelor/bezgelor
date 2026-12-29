@@ -41,6 +41,7 @@ defmodule BezgelorWorld.Spell.CastGroups do
     39_908 => 3548,
     42_691 => 5456,
     # Damage by a share of maximum health.
+    8_298 => 890,
     26_967 => 5210,
     27_434 => 2738,
     27_648 => 2270,
@@ -49,6 +50,7 @@ defmodule BezgelorWorld.Spell.CastGroups do
     29_855 => 2423,
     30_193 => 2448,
     32_565 => 3102,
+    33_961 => 3353,
     34_435 => 10_844,
     34_684 => 3570,
     34_695 => 4639,
