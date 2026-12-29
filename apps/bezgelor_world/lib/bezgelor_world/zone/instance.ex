@@ -107,7 +107,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.Arrival
   alias BezgelorWorld.Quest.{LiveEventGivers, PrimalLifeEnergy, QuestLog, Relations}
   alias BezgelorWorld.Zone.PathHooks
-  alias BezgelorWorld.Zone.{KillClusters, QuestFoes}
+  alias BezgelorWorld.Zone.{EventFoes, KillClusters, QuestFoes}
   alias BezgelorWorld.Progress.{ReputationCache, ReputationOverrides}
   alias BezgelorWorld.Zone.DuelHooks
   alias BezgelorWorld.Zone.TradeHooks
@@ -6528,7 +6528,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # zone does not keep a caster for every creature that ever cast. (A dead creature keeps its own until
     # now, for its casts still waiting for their finish. Casts not gone off yet were interrupted at death.)
     state = %{state | creature_casters: Map.delete(state.creature_casters, guid)}
-    state = QuestFoes.respawned(state, guid)
+    state = state |> QuestFoes.respawned(guid) |> EventFoes.placed(guid)
     state = ScriptHooks.creature_respawned(state, guid)
 
     # Its next life: a player who had used it up sees it again unless it is still spent for them

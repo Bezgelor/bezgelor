@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.Loot.DecorFinds
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Auras
-  alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
+  alias BezgelorWorld.Zone.{Creatures, EventFoes, ScriptHooks}
 
   @tick_ms 1_000
   @leave_margin 1.25
@@ -951,12 +951,27 @@ defmodule BezgelorWorld.Zone.PublicEvents do
             do: join(state, id, killer, effect),
             else: state
 
-        with_event(state, id, effect, &PublicEvent.unit_killed(&1, guid, cid, groups, killer, &2))
+        with_event(
+          state,
+          id,
+          effect,
+          &PublicEvent.unit_killed(&1, guid, cid, groups, killer, &2, called_by(state, guid))
+        )
       end)
     end
   end
 
   def creature_killed(state, _credited, _creature, _effect), do: state
+
+  # The creature id of the unit whose script called creature `guid` into its fight (`add_of`), if one did.
+  defp called_by(state, guid) do
+    creatures = state.zone_creatures.creatures
+
+    with %{spawn_def: %{add_of: caller}} <- creatures[guid],
+         %{entity: %Entity{creature_id: id}} <- creatures[caller],
+         do: id,
+         else: (_ -> nil)
+  end
 
   @doc "A player damaged a creature: stats, contribution, health bars; hitting an event unit joins the event."
   def creature_damaged(state, attacker, target, amount, effect) do
@@ -1219,6 +1234,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   defp apply_item(state, _id, {:transition, t}, ts, _effect), do: {state, [t | ts]}
+
+  defp apply_item(state, id, {:foes_wanted, objective_id}, ts, _effect),
+    do: {EventFoes.opened(state, id, objective_id), ts}
 
   defp apply_item(state, id, {:spawn, objective_id, spec}, ts, effect) do
     {spawn_units(state, id, objective_id, spec, effect), ts}
