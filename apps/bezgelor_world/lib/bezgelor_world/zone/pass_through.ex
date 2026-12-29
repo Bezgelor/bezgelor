@@ -35,6 +35,11 @@ defmodule BezgelorWorld.Zone.PassThrough do
   game (2016-06-04, https://www.youtube.com/watch?v=SmNwsCNnzAQ, 25:47 to 25:50) a player hanging
   above one gets nothing until the fall takes them into it.
 
+  A unit that bursts as it is taken (`BezgelorWorld.Quest.ObjectiveRules.bursting_unit?/1`: the Eldan Energy Shards of
+  "Tresayne's Late Arrival", 7759) is a narrower column, of its hit radius alone (2.0 m): on a recording of the live
+  game (https://www.youtube.com/watch?v=Tqs8uenz6b4, 23:44 to 23:57) a jump over one shard takes it and leaves the one
+  2.7 m from it, which a column of 4.0 m would take as well.
+
   A step longer than 20 m in one update is a relocation (a teleport, a projector),
   not a run: only where it ends counts.
 

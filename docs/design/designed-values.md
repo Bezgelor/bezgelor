@@ -9069,6 +9069,17 @@ first; everything after them is ours and gives way to any recording of the event
   visual and three RavelSignals) belongs to the quest but nothing links it, so it is
   not cast. The cheer, its delay and the 1.5-unit trap radius are our choices. Where:
   `zone/instance.ex` `passed_unit_spent/5`, `captive_freed/4`. Status: designed.
+- **An Eldan Energy Shard bursts as it is taken** (2026-12-28, #2483, "Tresayne's Late Arrival" 7759, objective 18016).
+  The shard (58900) a player passes through is dead for that player's client (ServerEntityDeathState) and is hidden from
+  that player alone 1,000 ms later. Basis: in a recording of the live quest
+  (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1424, 23:44 to 24:01) each of the five bursts into light cubes as it
+  counts, the last one too, the cubes are gone 0.7 s later and that shard is not seen again; the client's tables say what
+  bursts it: the one row of the shard's own Creature2ActionSet (3914) is "SFX on Death" (event 1, VisualEffect 43699), and
+  its model's Default_Death lasts 667 ms. Of the 17 units a player passes through, five have an action set, and only this
+  one has a row for death. The delay is that animation and a third of a second for the packet's way, our choice; the
+  shard that ends the step, whose gate (prerequisite 28688) closes with it, stays that long too. Where:
+  `quest/objective_rules.ex` `bursting_unit?/1`, `zone/instance.ex` `passed_unit_spent/5`. Status: reference (that it
+  bursts and goes), derived (how), designed (the 1,000 ms).
 - **A checklist objective's progress is a bitmask on the wire** (reports 20
   and 21, "Lighting the Way" 6780): for QuestObjectiveType 10, 13, 14 and 18
   the client keeps the progress as one bit per unit, the unit's
@@ -13027,10 +13038,24 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   the rest of the sentence), a kill target when the full text says to kill or defeat it, else an activation. The
   Eldan Energy Shards (58900) of "Tresayne's Late Arrival" (7759, objective 18016, "Jump through
   $m(creature=58900)") are shown only to a player on the quest (prerequisiteIdVisibility 28688), so the capture never
-  saw one; five stand on the objective's marker (WorldLocation2 44922) in the Strange Glade, round the three captured
-  Primal Capacitors (58867) the full text names. They are passed through (`ObjectiveRules.pass_through_unit?/1` reads
-  the same text units). Of the 24 such objectives, only 18016 had a unit the world did not spawn: 5 entries.
-  Status: derived (positions from the client's marker).
+  saw one; five stand round the objective's marker (WorldLocation2 44922) in the Strange Glade, among the three captured
+  Primal Capacitors (58867) the full text names (where: next entry). They are passed through
+  (`ObjectiveRules.pass_through_unit?/1` reads the same text units). Of the 24 such objectives, only 18016 had a unit
+  the world did not spawn: 5 entries. Status: derived (which units, and how many).
+- **The Eldan Energy Shards hang over the pond, where a recording has them** (2026-12-28, #2483, #2644). The marker lies
+  on the bed of the glade's pond (y -685.375; the water stands at -683.69), so the shards on it and on the rule's ring
+  were half buried under 1.7 m of dark water, and players reported them as missing or as lying in the ground.
+  `CORRECTED_PLACES` of the spawn generator puts the five at (1430.7, -683.4, -3476.3), (1439.0, -682.5, -3481.2),
+  (1452.6, -682.35, -3472.9), (1439.5, -682.8, -3451.6) and (1431.3, -684.1, -3473.7), 1.2 to 2.7 m over the bed below
+  them. Basis: the five a player finds in a recording of the live quest
+  (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417, 23:37 to 23:42). The camera of eleven of its frames was solved
+  from the pond's rim, the capacitors and the statue of the client's map, and the balls' centres with it: within 0.6 m
+  across and 0.15 m in height. The model's origin is its centre, so the centre is the spawn point. The live game also
+  took shards away and showed others at other places while the player went round (three such places seen); ours stay
+  where they are. A jump there takes one shard and leaves the one 2.7 m from it, so a shard's column has its hit radius
+  alone (**2.0 m**, Creature2DisplayInfo 34984 x model scale 2) and not the 4.0 m of the other units passed through
+  (`Zone.PassThrough`); it reaches as high as theirs, for a jump passes up to 3 m over a shard (measured in the client).
+  Status: reference (the places), derived (the reach).
 - **A checklist objective's units stand on the captured checklist units its QuestDirection points at** (2026-12-13,
   report 2023, issue 1261). An ActivateTargetGroupChecklist objective (type 14) whose units the capture never saw, whose
   QuestDirection has one entry per unit of its count, each within 8 m of a captured unit of one creature with a

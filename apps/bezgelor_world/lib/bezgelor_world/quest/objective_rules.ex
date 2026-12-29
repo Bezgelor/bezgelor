@@ -2498,6 +2498,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec jump_crystal?(non_neg_integer()) :: boolean()
   def jump_crystal?(creature_id), do: creature_id in @jump_crystals
 
+  # Units that die as they are passed through. The Eldan Energy Shard of "Tresayne's Late Arrival" (7759, 18016): the one
+  # row of its own Creature2ActionSet (3914) is "SFX on Death" (event 1, VisualEffect 43699), nothing can fight it, and in a
+  # recording of the live game each shard bursts into light cubes as it counts
+  # (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1424, 23:44 to 24:01; GitHub #2483). The action sets of the other
+  # pass-through units (13, 82, 367, 2963) have no such row.
+  @bursting_units [58_900]
+
+  @doc """
+  Does the unit of `creature_id` burst for the player who passes through it: dead for that player's client, whose model
+  and action set then play its death, and gone from their view once that has played (`Zone.Instance`,
+  `passed_unit_spent/5`)?
+  """
+  @spec bursting_unit?(non_neg_integer()) :: boolean()
+  def bursting_unit?(creature_id), do: creature_id in @bursting_units
+
   # -- passing through ------------------------------------------------------------
 
   # An objective text that has the player move through its target: "Jump through stasis

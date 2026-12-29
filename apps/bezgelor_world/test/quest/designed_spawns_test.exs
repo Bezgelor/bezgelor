@@ -747,6 +747,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             e["basis"] =~ "corrected by hand: where a recording of the quest has him" -> "reference"
             # A unit for each place of its step's direction, which are the places of the sightings (#3491).
             e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
+            # Units stood by hand where a recording of the live quest has them (the Eldan Energy Shards, #2483).
+            e["basis"] =~ ~r/corrected by hand: .*where a recording of the quest has the five/ -> "reference"
             e["basis"] =~ ~r/: guess$/ -> "guess"
             true -> "derived"
           end

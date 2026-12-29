@@ -14038,6 +14038,7 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Enum.reduce(state, fn {unit_position, {unit_id, creature_id, _}}, state ->
       state =
         state
+        |> used_look(guid, unit_id, burst_ms(creature_id))
         |> update_quests(
           guid,
           &PlayerQuests.activated(
@@ -14078,7 +14079,7 @@ defmodule BezgelorWorld.Zone.Instance do
           passed_unit_spent(state, guid, unit_position, unit_id, creature_id)
 
         true ->
-          state
+          no_used_look(state, guid, unit_id)
       end
     end)
   end
@@ -14227,12 +14228,24 @@ defmodule BezgelorWorld.Zone.Instance do
   # the soldiers and the beams share the visibility prerequisite 19523 (shown while the
   # freeing objective is active), so retail took them away together; the cheer and the
   # delay are designed (docs/design/designed-values.md, Quests).
+  #
+  # A unit that bursts (`ObjectiveRules.bursting_unit?/1`: the Eldan Energy Shards) is dead for the player's client alone,
+  # and leaves their view when the burst has played: a shard's model plays its death (Default_Death) in 667 ms. The
+  # shard that ends its step closes its own gate; `used_look/4` keeps it in view for that long.
   @trap_radius 1.5
   @freed_emote 28
   @freed_captive_ms 2_000
+  @burst_ms 1_000
+
+  defp burst_ms(creature_id),
+    do: if(ObjectiveRules.bursting_unit?(creature_id), do: @burst_ms, else: 0)
 
   defp passed_unit_spent(state, guid, position, unit_id, creature_id) do
     cond do
+      ObjectiveRules.bursting_unit?(creature_id) ->
+        send_packet_to_player(state, guid, %ServerEntityDeathState{unit_id: unit_id, dead: true})
+        hide_after_activation(state, guid, unit_id, @burst_ms)
+
       ObjectiveRules.scenery_object?(creature_id) or
         ObjectiveRules.touch_collectable?(creature_id) or
         ObjectiveRules.gathered_unit?(creature_id) or
@@ -15371,6 +15384,10 @@ defmodule BezgelorWorld.Zone.Instance do
           ObjectiveRules.means_target?(creature_id) ->
         {:sphere, PassThrough.radius(creature_id)}
 
+      # An Eldan Energy Shard: two of them hang 2.7 m apart, and a jump over one takes that one.
+      ObjectiveRules.bursting_unit?(creature_id) ->
+        {PassThrough.hit_radius(creature_id), PassThrough.height()}
+
       ObjectiveRules.pass_through_unit?(creature_id) or
         PrimalLifeEnergy.anomaly?(creature_id) or
         ObjectiveRules.stand_in_step(creature_id) != nil or
@@ -15445,6 +15462,14 @@ defmodule BezgelorWorld.Zone.Instance do
        do: update_in(state.player_info[guid], &Map.put(&1, :used_look, unit_id))
 
   defp used_look(state, _guid, _unit_id, _delay), do: state
+
+  # The use counted for nothing: the unit has no look to wait for.
+  defp no_used_look(state, guid, unit_id) do
+    case state.player_info[guid] do
+      %{used_look: ^unit_id} -> update_in(state.player_info[guid], &Map.delete(&1, :used_look))
+      _ -> state
+    end
+  end
 
   defp hide_after_activation(state, guid, unit_id, 0), do: hide_spent_unit(state, guid, unit_id)
 

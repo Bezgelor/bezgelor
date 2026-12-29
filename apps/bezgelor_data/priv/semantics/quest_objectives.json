@@ -2455,6 +2455,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@bursting_units",
+     "ids": [
+      58900
+     ],
+     "issue": "#2483",
+     "reason": "The Eldan Energy Shard of Tresayne's Late Arrival (7759, objective 18016) bursts for the player who passes through it: in a recording of the live quest (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1424) each one does as it counts (reference; docs/design/designed-values.md, \"An Eldan Energy Shard bursts as it is taken\"). The client's own row says so as well, a \"SFX on Death\" in the shard's Creature2ActionSet 3914, which no other unit a player passes through has; the server has no table of the action sets, and with one the row would replace the list."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@uncovering_units",
      "ids": [
       13216,
