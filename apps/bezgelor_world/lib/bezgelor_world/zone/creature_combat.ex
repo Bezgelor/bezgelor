@@ -2271,14 +2271,20 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     speed = (speed || base_run_speed(c, profile(c))) / 1
     path = [from | points]
     finish = List.last(points)
-
-    send_commands(
-      c,
-      CreatureMovement.path_commands(path, speed, ServerEntityCreate.walk_mode(c, path))
-    )
+    mode = ServerEntityCreate.walk_mode(c, path)
+    send_commands(c, CreatureMovement.path_commands(path, speed, mode))
 
     duration = trunc(path_length(path) / speed * 1000)
-    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, points: path, aim: finish}
+
+    move = %{
+      from: from,
+      to: finish,
+      started_at: now,
+      arrives_at: now + duration,
+      mode: mode,
+      points: path,
+      aim: finish
+    }
 
     c |> Map.put(:move, move) |> then(&%{&1 | entity: %{&1.entity | position: finish}})
   end
@@ -2561,14 +2567,13 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     # (The way home ends on the prop of one that walks there: with the ground bit it would go through the prop and come up at the end.)
     points = if c.ai.state == :evade, do: nil, else: path
 
-    send_commands(
-      c,
-      CreatureMovement.path_commands(path, speed, ServerEntityCreate.walk_mode(c, points))
-    )
+    mode = ServerEntityCreate.walk_mode(c, points)
+    send_commands(c, CreatureMovement.path_commands(path, speed, mode))
 
     finish = List.last(path)
     duration = trunc(path_length(path) / speed * 1000)
-    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration}
+    # (the mode it was sent in goes to who comes into view on the way: `BezgelorProtocol.CreatureView`)
+    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, mode: mode}
     # A lifted leg keeps its points (`current_position/2`) and the end asked for (`off/2`).
     move = if path == [from, to], do: move, else: Map.merge(move, %{points: path, aim: to})
 

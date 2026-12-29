@@ -919,6 +919,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :entity,
     :template,
     :ai,
+    :move,
     :spawn_def,
     :tag,
     :node_display,
@@ -1003,6 +1004,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     |> project(:entity, @view_entity_keys)
     |> project(:ai, @view_ai_keys)
     |> project_route()
+    |> project_move()
     |> project(:spawn_def, @view_spawn_keys)
     |> project_pet()
     |> project_look(Map.get(creature_state, :auras))
@@ -1095,6 +1097,10 @@ defmodule BezgelorWorld.Zone.Creatures do
     do: %{view | ai: %{ai | patrol_spline: %{route | points: [], tangents: [], arrive: [], depart: []}}}
 
   defp project_route(view), do: view
+
+  # A scene's motion is not sent to who comes into view during it, and it may have many points.
+  defp project_move(%{move: %{posed: true}} = view), do: Map.delete(view, :move)
+  defp project_move(view), do: view
 
   # The spawn's `:pet` is read for its owner only (`get_in(spawn_def, [:pet, :owner])`).
   defp project_pet(%{spawn_def: %{pet: %{} = pet} = spawn_def} = view),

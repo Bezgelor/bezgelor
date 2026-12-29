@@ -44,6 +44,14 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
     %{creature | ai: ai}
   end
 
+  # As a script's `{:move_path, ...}` leaves it (`Zone.CreatureCombat.script_path/4`).
+  defp on_its_way do
+    now = System.monotonic_time(:millisecond)
+    points = [{10.0, 0.0, 10.0}, {310.0, 0.0, 10.0}, {310.0, 0.0, 310.0}]
+    ends = %{from: hd(points), to: List.last(points), aim: List.last(points)}
+    Map.merge(ends, %{points: points, mode: 0, started_at: now - 1_000, arrives_at: now + 59_000})
+  end
+
   defp put_spawn(creature, key, value), do: put_in(creature, [:spawn_def, key], value)
 
   # {name, the creature without the key, the creature with it}
@@ -80,6 +88,7 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"spawn_def scale", plain, put_spawn(plain, :scale, 1.5625)},
       {"spawn_def interrupt_armor_max", plain, put_spawn(plain, :interrupt_armor_max, 3)},
       {"a patrol spline", plain, spline_patrol(plain)},
+      {"move", plain, Map.put(plain, :move, on_its_way())},
       # (A corpse is sent without its rest pose: the case shows that the AI's state goes along.)
       {"a corpse", Map.put(plain, :pose, {8, 0}),
        %{Map.put(plain, :pose, {8, 0}) | ai: %{plain.ai | state: :dead}}}
