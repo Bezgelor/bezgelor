@@ -5593,13 +5593,21 @@ Within each area the most gameplay-relevant entries come first.
   times, distances and slope limits are ours. Where: `BezgelorCore.RestCycle`, `BezgelorData.RestCycles`,
   `Zone.CreatureRest`. Status: designed (schedule).
 - **Creature ambient emote hold:** a played ambient emote is followed, 3 s later (or half the creature's gap, when
-  that is shorter), by the creature's return to State0 with no emote (`ServerEntityStandState`, stand state 3, emote
-  0). Basis: 1,545 of the 1,546 creatures in `creature_ambient_emotes.json` have only emotes whose Emotes row sets
-  ChangesStandState with StandState 7, and the client keeps such a unit in that stand state, looping the animation
-  and sound, until its stand state changes (WildStar64 0x1404739b0 calls 0x14045bf30, which stores state and emote
-  on the unit). Nothing in the client tables gives an emote's length (it is in each model's own animation), so the
-  hold is our choice. Where: `BezgelorCore.AmbientEmotes.hold_ms/1`, `Zone.Creatures` `end_emote/3`. Status:
-  designed; not tried in a client.
+  that is shorter), by the creature's return to the stand state it was created in with no emote
+  (`ServerEntityStandState`: its spawn's stat 12, else Stand, 0; emote 0). Basis: 1,545 of the 1,546 creatures in
+  `creature_ambient_emotes.json` have only emotes whose Emotes row sets ChangesStandState with StandState 7, and the
+  client keeps such a unit in that stand state, looping the animation and sound, until its stand state changes
+  (WildStar64 0x1404739b0 calls 0x14045bf30, which stores state and emote on the unit). The client itself ends an
+  emote so: for an emote of 0, 0x1404739b0 calls 0x14045bf30 with Stand and no emote. State0, which was sent before,
+  is wholly another animation than Stand in 3 of the 110 models of these creatures: the hologram of the Caretaker of
+  The Strange Glade (38401, `EldanCaretaker.m3`) is off in it, so the Caretaker came and went (#2482), and in a
+  recording of 2015 he stays lit at all three of his places
+  (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1159). Nothing in the client tables gives
+  an emote's length (it is in each model's own animation), so the hold is our choice. Where:
+  `BezgelorCore.AmbientEmotes.hold_ms/1`, `Zone.Creatures` `end_emote/3`. Status: designed (the hold), derived (the
+  stand state); seen in a client (38401 at his three places, and the Torine Lifecaller 40964). A gesture of our choice
+  (`creature_gestures.json`) ends so too, for those who were shown it: all these people are created in Stand; seen in a
+  client with 56168, whose spear is back in the hand as the gesture ends.
 - **Corpse despawn:** min(30 s, respawn / 2), so a corpse never visibly stands
   up. A HarvestUnit (entity type 5) leaves no corpse: killed, it goes at once (ServerEntityDestroy) and comes
   back on its respawn timer. Basis: such a unit is an object whose model does not fall when it dies, so its

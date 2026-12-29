@@ -3223,7 +3223,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # The client holds an emote that changes the stand state until the stand state changes again: the creature is put
-  # back to its idle one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
+  # back to its own one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
   defp end_emote(cs, guid, now) do
     case Map.get(cs.creatures, guid) do
       # It began to fight this very tick: its combat stance has ended the emote, and the idle one would undo that.
@@ -3232,7 +3232,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       %{emote_ends_at: ends_at} = c when ends_at <= now ->
         watchers = Map.get(c, :emote_for, :all)
-        idle_stand_state(guid, watchers)
+        idle_stand_state(guid, spawn_stand_state(Map.get(c, :spawn_def)), watchers)
 
         # Only after a gesture of our choice: many who hold something were recorded emoting every ten seconds or so, and
         # a weapon that goes and comes back so often looks wrong.
@@ -3362,11 +3362,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     :ok
   end
 
-  # Back to State0, standing idle, and no emote (what `CreatureCombat.combat_stance/2` sends on leaving combat).
-  defp idle_stand_state(guid, watchers) do
+  # Back to its own stand state (`spawn_stand_state/1`) and no emote.
+  defp idle_stand_state(guid, stand_state, watchers) do
     alias BezgelorProtocol.Packets.World.ServerEntityStandState
 
-    packet = %ServerEntityStandState{unit_id: guid, stand_state: ServerEntityStandState.state0(), emote_id: 0}
+    packet = %ServerEntityStandState{unit_id: guid, stand_state: stand_state, emote_id: 0}
     {:ok, writer} = ServerEntityStandState.write(packet, BezgelorProtocol.PacketWriter.new())
     data = BezgelorProtocol.PacketWriter.to_binary(writer)
 
@@ -3785,6 +3785,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp spawn_level(spawn_def, default) do
     Enum.find_value(spawn_def[:stat_overrides] || [], default, fn
       %{stat_id: 10, value: level} when level > 0 -> trunc(level)
+      _ -> nil
+    end)
+  end
+
+  # The StandState (stat 12) a spawn is created in, as sent in ServerEntityCreate: Stand unless the spawn says another.
+  # Not State0, which some models draw as another look: the Caretaker's hologram is off in it (#2482).
+  defp spawn_stand_state(spawn_def) do
+    Enum.find_value(spawn_def[:stat_overrides] || [], 0, fn
+      %{stat_id: 12, value: state} -> trunc(state)
       _ -> nil
     end)
   end

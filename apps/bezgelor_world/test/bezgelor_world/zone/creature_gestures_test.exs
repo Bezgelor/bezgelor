@@ -301,6 +301,45 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
     assert got == [near: :server_entity_stand_state, near: {:sheathed, 0}]
   end
 
+  # Not in State0 for all: a few models draw that differently (GitHub #2482, `AmbientEmoteResetTest`).
+  test "after a gesture one stands as it was created, for who was shown the gesture", %{
+    cs: cs,
+    guid: guid
+  } do
+    # The packets as they are.
+    :ok = CreatureViewers.add(guid, self())
+    {far, player} = viewer(guid, 85.0, :far)
+
+    for {stats, state} <- [
+          {nil, 0},
+          {[%{stat_id: 10, value: 5.0}], 0},
+          {[%{stat_id: 12, value: 4.0}], 4}
+        ],
+        shown_to <- [self(), far] do
+      shown = %{
+        spawn_def: stats && %{stat_overrides: stats},
+        emote_ends_at: 1_001_000,
+        emote_for: %{shown_to => true}
+      }
+
+      {cs, _casts} =
+        cs
+        |> Creatures.update(guid, &Map.merge(&1, shown))
+        |> Creatures.tick(%{9_001 => player}, 1_001_000, idle: true)
+
+      refute is_map_key(cs.creatures[guid], :emote_for)
+      # Unit, StandState (4 bits), emote (14 bits).
+      own = <<guid::little-32, state::little-24>>
+
+      if shown_to == self() do
+        assert_receive {:"$gen_cast", {:send_packet, :server_entity_stand_state, got}}
+        assert got == own, "#{inspect(stats)}: #{inspect(got)}, not #{inspect(own)}"
+      else
+        refute_receive {:"$gen_cast", {:send_packet, :server_entity_stand_state, _}}, 20
+      end
+    end
+  end
+
   # The client puts what is in the hand away for a gesture and leaves it there.
   test "someone with a tool in the hand has it back after each gesture", %{cs: cs, guid: guid} do
     cs = person(cs, guid, @miner)
