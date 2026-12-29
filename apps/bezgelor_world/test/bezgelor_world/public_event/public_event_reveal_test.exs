@@ -397,6 +397,17 @@ defmodule BezgelorWorld.PublicEvent.RevealTest do
     end
   end
 
+  describe "script_counts under reveal" do
+    test "a use does not open a gated objective that only its script counts" do
+      {e, _} = new(gated_definition(%{"script_counts" => [@event_room]}))
+      what = {:activate, @console_creature, [@console_group]}
+      refute @event_room in PublicEvent.crediting(e, what)
+      {e, out} = PublicEvent.credit(e, @player.guid, what, 5_000)
+      assert status(e, @event_room) == :inactive, "a use opened a script_counts objective"
+      assert updated(out) == []
+    end
+  end
+
   describe "succeed/3 on a gated objective" do
     test "a closed gated objective that succeeds is no longer gated" do
       {e, _} = new(gated_definition())
