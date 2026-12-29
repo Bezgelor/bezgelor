@@ -69,6 +69,10 @@ defmodule BezgelorData.ExpeditionLoot do
   defp equips?(%{family_id: @gear}, _class), do: true
   defp equips?(_item, _class), do: false
 
+  @doc "Build the lists, which read the whole item table, before a player finishes an expedition."
+  @spec warm() :: non_neg_integer()
+  def warm, do: map_size(lists())
+
   # Read once: the item table is large. Nothing is kept while it is empty (not loaded yet, or no client tables).
   defp lists do
     case :persistent_term.get(__MODULE__, nil) do

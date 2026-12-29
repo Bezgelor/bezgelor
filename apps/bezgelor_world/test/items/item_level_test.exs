@@ -239,6 +239,15 @@ defmodule BezgelorWorld.ItemLevelTest do
       assert packet.effective_item_level == 80 + 5 * 65_536
     end
 
+    test "a purple copy the server mails has three once it is taken", %{p: p} do
+      saved = purple(@claws, 80)
+      {:ok, mail} = Mail.send_system(p.character.id, subject: "Your bags were full", items: [Map.merge(saved, %{item_id: @claws, quantity: 1})])
+      Mail.take_attachment(ctx(p), %{mail_id: mail.id, index: 0, mailbox_unit_id: 99})
+      row = find(p, @claws)
+      assert Map.take(row, Map.keys(saved)) == saved
+      assert %{max: 3, slots: [_, _, _]} = slots(row)
+    end
+
     test "an orange copy has no more than three either (the client's own limit, GameFormula 2382)" do
       {:ok, saved} = ScaledItems.at_level(@claws, 80, 6)
 
