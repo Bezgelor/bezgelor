@@ -27572,6 +27572,16 @@ how the steps are ordered where the tables do not say, every wave size and caden
   they start, the theme's boss in the sixth) come one after the other: a wave 4 s after the one before is dead, each counted when cleared.** Basis: derived (the creature rows "Lab Wave 3 ...", "Lab Event Boss",
   "Fire / Electric / Shadow Wave 2 to 6 BOSS"; the objectives count 4 and 6), reference (the Shiphand Missions page: some have random elements). Wave 1 of each theme and the lab's waves 1 and 2 are
   ours. Where: `space-madness.json` `shiphand.holdouts`. Status: guess.
+- **Space Madness's nine doors on the way, each a door unit bound to its prop by ActivePropId. Open from the start: the Shuttle Corridor's (prop 135 of the station's layout, placed as 5799525), the
+  Hazmat Storage Closet's (2801029), the Research Lab's way out (2801024), the Livestock Containment's (2800992) and Engineering's (2800572). Opening by themselves within 10 m of a player, looked at four
+  times a second, and shutting when nobody is there: the airlock's outer door (2801146), Access Control's (2801138) and the Research Lab's (2801064). The airlock's inner door (2801143) opens when the
+  group has gathered in the airlock (1602) and stays open.** Issue 3747: reports 4093, 4273 and 4282 stood before the Shuttle Corridor's shut door, behind which Major Lee Barmy waits for the next step.
+  Basis: derived (the props of Map/ShiphandSpaceMadness's area and layout files), reference (which door does which: recordings of 2014-05-18, fmjwmw9I-Pw, 2014-06-11, 7ieC9Iman2M, and on veteran
+  2015-05-24, XEB1TLO5KuE), designed (the 10 m: in the recordings the door begins to sink with the running player 6 to 8 m away; and the closet: on retail it opens when the lab's last wave is dead, but
+  here its panel and the suit stand inside and come before the waves), guess (the unit: the mission's own 45811 carries the animation prerequisite 4106 that the client draws shut for every player, so
+  Infestation's 22494, the same display 24764, stands in; and that the last three were open before the recordings show them). Where: `space-madness.json` (`active_prop_id`, `open`, `shiphand.doors`),
+  `Scripts.Shiphand.Doors`, `tools/research/expedition_door_props.py`, `shiphand_space_madness.py`. Status: designed, seen in the client (normal as
+  far as Access Control, veteran every door).
 - **Deep Space Exploration: the ship is shown in three positions (right side up, on end, upside down) and the Steel Serpent; the group is teleported between the four places as the steps begin
   (39183, 39172, 39178, 39512).** Basis: derived (the anchors and the creature descriptions "Vertical Ship", "Upsidedown Ship", the transition spells), guess (the order and the teleports). Status: guess.
 - **The Gauntlet: a run is the Proving Ground, the Swarm Pit, the Chamber of Choices, Faction Friction and the Main Event's three rounds (the Goon Squad, Slice and Dice, the Shock King), then the
