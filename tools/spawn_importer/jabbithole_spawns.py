@@ -115,7 +115,7 @@ units per captured spawn there):
   10. Units an ability makes for a while and the archive typed as plain creatures are left out too (`transient`): the
       Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)"), or it is
       one of `TRANSIENT_UNITS`. The server makes each when the ability is cast. The check: of the 78,027 captured spawns
-      of the other worlds 12 have such a description. A unit a quest step counts stays, and so does what players set up
+      of the other worlds 10 have such a description. A unit a quest step counts stays, and so does what players set up
       and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
       step 5: these units have no sightings to give away.
 
