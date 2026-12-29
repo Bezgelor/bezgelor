@@ -5446,8 +5446,8 @@ Within each area the most gameplay-relevant entries come first.
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/4`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
-- **Gestures of people nobody recorded:** 848 kinds of people of the open worlds without an entry in
-  `creature_ambient_emotes.json` (1,256 of the 7,381 units without one that are on no round, and 27 we placed ourselves) play the gestures in
+- **Gestures of people nobody recorded:** 850 kinds of people of the open worlds without an entry in
+  `creature_ambient_emotes.json` (1,256 of the 7,381 units without one that are on no round, and 29 we placed ourselves) play the gestures in
   `creature_gestures.json`, on the schedule above. Only what a person makes standing: talk, laugh, nod, shake of the head,
   shrug, point and wave. The weights and the gap are those of the recorded people of the same name who gesture, else of the
   same role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of the
@@ -5469,7 +5469,7 @@ Within each area the most gameplay-relevant entries come first.
   kinds with such a name (17 units: 32007, 34277, 36628) do gesture, as the recorded people of their own series do (`series`:
   the last three parts of Creature2.description are the same, and they stand at the same place, 1 to 19 m from one of those), and
   34277 and 36628 raise a cup with it (Emotes 381, Default_Emote_Drink_Loop), which the recorded ones do most. Of the people we placed
-  ourselves (`designed_spawns.json`) 21 kinds (27 units) gesture by the same rules, among them the givers of the paths' first quests in the
+  ourselves (`designed_spawns.json`) 23 kinds (29 units) gesture by the same rules, among them the givers of the paths' first quests in the
   four starting areas: those of a role `giver`, `receiver` or `talk`, everywhere they stand, with no pose, height, walk or event of their
   own and no weapon in their row (`ours`). Which way one of them should look is not known, so whom they stand beside was read by
   hand; eleven are left out by that. Quest
@@ -11322,9 +11322,9 @@ first; everything after them is ours and gives way to any recording of the event
 - **A task that nobody would take back is not handed out** (2026-12-22). A task (Quest2 type 11) needs no giver, so a
   player could take one, do its steps and then have nobody to hand it in to. The client tables decide: no creature
   receives it (Creature2 `questIdReceive`), it is not handed in to a call (Quest2 flags 0x8, 0x10000), the server
-  does not finish it (an imbuement quest) and no call brings it. A task with flag 0x1 (it may be completed without
-  having been accepted) is left alone for now: 37 of them have no receiver either, and `QuestLog.complete/5` refuses
-  their hand-in. Of the 1,578 tasks 171 are refused by this rule, among them the Winterfest tasks Jingle Sells (9752,
+  does not finish it (a quest that an item's imbuement asks for) and no call brings it. A task with flag 0x1 (it may
+  be completed without having been accepted) is left alone for now: 37 of them have no receiver either, and
+  `QuestLog.complete/5` refuses their hand-in. Of the 1,578 tasks 175 are refused by this rule, among them the Winterfest tasks Jingle Sells (9752,
   9753), Limited Time Only (9754, 9755) and Many Happy Returns (9756), and Touring Bloodfire Village (9170); most of the
   others have no title or a zone the client does not have. Four more have a receiver in the tables who stands nowhere,
   and are named by number: Many Happy Returns (9757, Gift Recoverbot 67510), Trick or Treat (9732, Connoisseur Nibbles
@@ -12607,6 +12607,17 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   it (`TERRAIN_MARKERS` 47586, 47186, 47187, 44019, 44021). The quest text ties Assemble Your Crew to the "Siege of
   the Lightspire" public event (528), which the server does not run: its units stand all the time, as the whims do
   outside Shade's Eve. Status: designed (positions on the ring, standing all the time), derived (markers).
+- **"A Sister Signal" (9270 Exile, 9277 Dominion) has its researchers** (2026-12-28, GitHub #2448, player reports 2923,
+  3232, 4154 and 4335). The second step of the level 50 pair is to speak to Sera Melfield (56782) or Researcher Babbit
+  (58309) in Wilderrun Chase, and neither stood anywhere. The quests' Quest2 zone, 4162, has no WorldZone row, and the
+  generator leaves out a quest above level 20 whose zone it does not know. Now both quests are in `EXTRA_QUESTS`, for
+  world 22. Each researcher stands on the step's marker (WorldLocation2 43951 and 44829, 161 and 154 m over the
+  terrain, on a floor of the client's map). Jabbithole's users saw both for these quests: Sera in the marker's square
+  metre, Babbit 1 to 2 m from the marker (https://datacube.nexus, creatures 20081 and 19737). Not a rule for every
+  quest whose zone has no row: 212 quests have 4162 and 1,026 have 1480, and reading the zone from their markers would
+  place units that belong elsewhere, such as a "[STUB]" crystal beside Tresayne Toria for "The Gauntlet Project"
+  (9204), whose step names a quest (9296), not a creature. Status: derived (positions, which the sightings confirm);
+  their facing (0) is ours.
 - **A live event's quests are offered only while the event is on** (2026-12-22). Which quests: those an event names
   (`quest_ids`), those a unit it puts up gives, those of its QuestCategory rows (`quest_category_ids`), and those with a
   step on a decoration only the event unlocks. The last two are the client's own statements. Quest2 `questCategoryId`
@@ -29330,8 +29341,11 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   completes the quest itself. Offered are quests whose objectives are all kills, and the collecting ones below;
   activate, enter, dungeon and PvP imbuements, and rewards other than a property or an item special (quality, item level, rune slot), are not
   done. The client's tooltip never marks an imbuement done: its stat code reads the count from a field that no path
-  found in the client fills. Where: `BezgelorWorld.Imbuements`, `Zone.PlayerQuests.imbuements_changed/1`. Status:
-  designed.
+  found in the client fills. An imbuement quest is one that an `ItemImbuement` row names, 189 of the 212 in the
+  category "ItemImbuements" (62). The other 23 are the story around them and tests, which no item asks for ("A Sister
+  Signal" 9270 and 9277, "The Gauntlet Project" 9204): their steps count as those of any quest (2026-12-28, GitHub
+  #2448; before, the worn item was asked for there too, so no use, kill or talk ever counted). Where:
+  `BezgelorWorld.Imbuements`, `Zone.PlayerQuests.imbuements_changed/1`. Status: designed.
 
 - **Collecting imbuements** (2026-12-23). A VirtualCollect (32) step of an imbuement is done as any other: a kill
   leaves the item as loot and the pickup counts ("A kill leaves a collecting step's item as loot"), an object counts

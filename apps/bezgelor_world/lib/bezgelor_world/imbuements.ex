@@ -60,9 +60,6 @@ defmodule BezgelorWorld.Imbuements do
   # ItemImbuementReward type 1: an ItemSpecial, whose `spell4IdOnEquip` is a passive on the wearer while it is worn.
   @reward_special 1
 
-  # Quest2 questCategoryId: ItemImbuements.
-  @quest_category 62
-
   @quest_columns for n <- 0..14, do: :"quest2Id#{String.pad_leading("#{n}", 2, "0")}"
   @reward_columns for n <- 0..14, do: :"itemImbuementRewardId#{String.pad_leading("#{n}", 2, "0")}"
   @columns Enum.zip(@quest_columns, @reward_columns)
@@ -81,12 +78,33 @@ defmodule BezgelorWorld.Imbuements do
     end
   end
 
-  @doc "Whether `quest_id` is an imbuement quest."
+  @doc """
+  Whether `quest_id` is an imbuement quest: an `ItemImbuement` row names it. The quest category of that name (62) does not
+  tell: it also holds the story around them, which no item asks for ("A Sister Signal" 9270 and 9277, GitHub #2448).
+  """
   @spec quest?(non_neg_integer()) :: boolean()
-  def quest?(quest_id) do
-    case Info.get(quest_id) do
-      {:ok, info} -> Info.field(info, :questCategoryId) == @quest_category
-      _ -> false
+  def quest?(quest_id), do: MapSet.member?(quest_ids(), quest_id)
+
+  # The quests of every row, built once from the client table.
+  defp quest_ids do
+    case :persistent_term.get({__MODULE__, :quest_ids}, nil) do
+      nil ->
+        rows = Store.list(:item_imbuements)
+
+        ids =
+          for row <- rows,
+              column <- @quest_columns,
+              id = Map.get(row, column, 0),
+              id > 0,
+              into: MapSet.new(),
+              do: id
+
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if rows != [], do: :persistent_term.put({__MODULE__, :quest_ids}, ids)
+        ids
+
+      ids ->
+        ids
     end
   end
 
