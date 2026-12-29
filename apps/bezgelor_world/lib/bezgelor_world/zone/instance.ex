@@ -3515,6 +3515,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = ReturningPlayer.returned(state, entity.guid)
     # Re-entering (e.g. back to character select and in again on the same
     # connection) replaces the previous registration.
+    state = end_casts_on_reenter(state, entity.guid)
     state = drop_player(state, entity.guid, :reenter, :reload)
     # Whatever changed its equipment while it was away is read again.
     BezgelorDb.WornCache.invalidate(Map.get(character, :id))
@@ -4614,12 +4615,18 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:spell_impact, guid, target, landed, blocked}, state),
     do: handle_info({:spell_impact, guid, target, landed, blocked, nil}, state)
 
-  def handle_info({:spell_impact, guid, target, landed, blocked, ride}, state) do
+  def handle_info({:spell_impact, guid, target, landed, blocked, ride}, state),
+    do: handle_info({:spell_impact, guid, target, landed, blocked, ride, get_in(state.player_info, [guid, :monitor])}, state)
+
+  # (`visit`: the caster's monitor as the hit set out. One who left and came back has another, and none of the casts.)
+  def handle_info({:spell_impact, guid, target, landed, blocked, ride, visit}, state) do
     {state, actions} = take_closing_row(state, landed)
 
     state =
       with true <- actions != nil and impact_target?(state, target),
            %{} = info <- Map.get(state.player_info, guid) do
+        actions = if info.monitor == visit, do: actions, else: Caster.landing_results(:gone, actions)
+
         landed =
           state |> impact_actions(guid, target, actions, blocked) |> still_piloting(info, ride)
 
@@ -7338,9 +7345,18 @@ defmodule BezgelorWorld.Zone.Instance do
   # covers (BezgelorWorld.Sight.clear?/3, where both stand now), `blocked` instead: the hit
   # misses. Telegraph hits have no check. A unit no longer found counts as clear.
   defp impact_actions(state, caster, target, landed, blocked) do
+    landed = Caster.landing_results(caster_of(state, caster), landed)
+
     if hostile_impact_allowed?(state, caster, target, landed),
       do: impact_in_sight(state, caster, target, landed, blocked),
       else: []
+  end
+
+  defp caster_of(state, guid) do
+    case Map.get(state.player_info, guid) do
+      %{caster: caster} -> caster
+      _ -> Map.get(state.creature_casters, guid)
+    end
   end
 
   # Rejuvenator's heal over time and Nullifier's Affliction each have one slot across Medics (stack
@@ -7914,6 +7930,23 @@ defmodule BezgelorWorld.Zone.Instance do
       {:despawn_field_unit, unit_id, delay_ms}, state ->
         Process.send_after(self(), {:despawn_field_unit, unit_id}, delay_ms)
         state
+
+      # (its cast was over before: `{:cast_over, id}`)
+      {:late_finish, data}, state ->
+        send_near_creature(state, guid, :server_spell_finish, data)
+        state
+
+      # A multiphase cast is over and its Finish waits for its auras: its facing goes as if that had gone out.
+      {:cast_over, _cast_id}, state ->
+        %{
+          state
+          | zone_creatures:
+              Creatures.update(
+                state.zone_creatures,
+                guid,
+                &BezgelorWorld.Zone.CreatureCombat.cast_finished(&1, now())
+              )
+        }
 
       # A cast finished: a facing held for it goes shortly after (CreatureCombat.cast_finished/2).
       {:to_all, :server_spell_finish, data}, state ->
@@ -9437,12 +9470,34 @@ defmodule BezgelorWorld.Zone.Instance do
   # animation, until a ServerSpellFinish or an interrupt; a teleport sends neither, and the
   # caster's removal is not sent to its own client. The viewers are told as well
   # (`Caster.interrupt/3` -> `ended_early/3`). Report 1551: a cast animation kept looping after a
-  # dungeon teleport.
+  # dungeon teleport. A cast that only waits for its last hits gets its Finish (`Caster.leave/4`).
   defp end_casts_on_leave(state, entity, %{caster: caster} = info, now) do
     unit = spell_unit(state, entity, info)
-    {caster, actions} = Caster.interrupt(caster, @cast_result_caster_movement, unit, now)
+    {caster, actions} = Caster.leave(caster, @cast_result_caster_movement, unit, now)
     state = put_in(state.player_info[entity.guid].caster, caster)
     perform_ended_cast_actions(state, entity.guid, info, actions)
+  end
+
+  # A player who enters again in place of its old unit: nobody is told that the old one went (`drop_player/4` with
+  # `:reenter`), so the others would keep its casts. Its own client starts afresh and is told nothing.
+  defp end_casts_on_reenter(state, guid) do
+    case {state.entities[guid], state.player_info[guid]} do
+      {%Entity{} = entity, %{caster: caster} = info} ->
+        {caster, actions} = Caster.leave(caster, @cast_result_caster_movement, spell_unit(state, entity, info), now())
+
+        actions =
+          Enum.flat_map(actions, fn
+            {:to_all, opcode, data} -> [{:to_others, opcode, data}]
+            {:to_caster, _opcode, _data} -> []
+            action -> [action]
+          end)
+
+        state = put_in(state.player_info[guid].caster, caster)
+        perform_ended_cast_actions(state, guid, info, actions)
+
+      _ ->
+        state
+    end
   end
 
   defp stop_dead_creature_casts(state, guid) do
@@ -11972,6 +12027,12 @@ defmodule BezgelorWorld.Zone.Instance do
   defp perform_spell_action(state, guid, _info, {:to_all, opcode, data}),
     do: send_near_player(state, guid, opcode, data, nil)
 
+  defp perform_spell_action(state, guid, _info, {:late_finish, data}),
+    do: send_near_player(state, guid, :server_spell_finish, data, nil)
+
+  # (what waits for a player's cast is the caster's own business)
+  defp perform_spell_action(_state, _guid, _info, {:cast_over, _cast_id}), do: :ok
+
   # Everyone but the caster (ServerSpellStart beside the caster's ServerSpellConfirmCast).
   defp perform_spell_action(state, guid, _info, {:to_others, opcode, data}),
     do: send_near_player(state, guid, opcode, data, guid)
@@ -12007,7 +12068,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     Process.send_after(
       self(),
-      {:spell_impact, guid, target, landed, blocked, ride},
+      {:spell_impact, guid, target, landed, blocked, ride, info.monitor},
       max(delay_ms, 0)
     )
   end
@@ -15219,7 +15280,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # and the camera stayed on it (test report N20, 2026-12-05; the probable cause, not confirmed
   # in the client). A cast that only an aura on another creature keeps open is finished here
   # (`SpellFinish.leave/3`): a Land Mine (34807) stood there for the 5 s its blast stuns a Rockshell Skitter
-  # (GitHub #3709).
+  # (GitHub #3709). One a player's aura keeps open holds the creature, a multiphase cast that is over for the server too:
+  # its Finish would drop that player's buff early.
   defp despawn_after_casts(state, guid, incarnation, deadline) do
     state =
       if open_casts?(state, guid),
@@ -15235,15 +15297,20 @@ defmodule BezgelorWorld.Zone.Instance do
 
       state
     else
+      # (the wait ran out: a cast that waits only for its auras ends on the clients before its unit goes)
+      state = if state.creature_casters[guid], do: finish_over_casts(state, guid), else: state
       state = release_riders(state, guid)
       %{state | zone_creatures: Creatures.despawn_unit(state.zone_creatures, guid)}
     end
   end
 
+  defp finish_over_casts(state, guid), do: update_creature_caster(state, guid, &Caster.finish_over/1)
+
+  # (a used unit's hiding does not wait for the auras of a multiphase cast, this does: `cast_open?/2`)
   defp open_casts?(state, guid) do
     case Map.get(state.creature_casters, guid) do
       nil -> false
-      caster -> map_size(Caster.finishing(caster)) > 0
+      caster -> Caster.holds_unit?(caster)
     end
   end
 
@@ -15280,7 +15347,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp cast_open?(state, unit_id) do
     case Map.get(state.creature_casters, unit_id) do
       nil -> false
-      caster -> Caster.casting?(caster) or map_size(Caster.finishing(caster)) > 0
+      caster -> Caster.open_casts?(caster)
     end
   end
 
