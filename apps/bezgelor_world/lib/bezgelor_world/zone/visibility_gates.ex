@@ -192,12 +192,6 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   A unit can also be shown only from one step of a quest on (`{:from_step, quest, index}`: while that
   objective is the player's current step, and while the quest is achieved, until it is handed in):
 
-    * 47728, the second Greenbough Guardian of "Journey to Woodhaven" (6805): the Guardian that waits at
-      Woodhaven, the target of the third step, 11579 (TargetGroup 7658, whose only member it is), which
-      comes after climbing onto the first Guardian. Its row has no visibility prerequisite and no quest;
-      its designed spawn stood at the marker from the start (reports 538, 591, 1187, 1616). It shows
-      while 11579 is the current step and stays once the quest is achieved, until the hand-in, so it
-      does not vanish under a rider. `config :bezgelor_world, step_gates_off: [47728]` turns it off.
     * 36601, the Building Teleporter of "Horizon" (6959), a build animation prop at the marker of the
       wait 13760 (index 4): the construction. A recording of the quest on the retail servers shows no
       construction before the materials are used, and the construction standing in their place, with
@@ -380,8 +374,6 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     31_923 => {:objective_active, 6810, 1},
     # The Harmonious Portal of Power Uncorrupts (bez-933): shown while the quest is held.
     59_643 => {:quest_held, 9068},
-    # The second Greenbough Guardian of Journey to Woodhaven: from its step (11579, index 2) on.
-    47_728 => {:from_step, 6805, 2},
     # Spirit Guardian Bohumir of Sylvan Test of Courage: from the stone's use to his kill.
     33_560 => 13_084,
     # The Stormwing attackers of Skywatch Must Hold (#2153): while their kill (6538, index 1) is the step.

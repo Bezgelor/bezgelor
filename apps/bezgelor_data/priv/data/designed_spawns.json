@@ -37642,56 +37642,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 31734,
-   "entity_type": 0,
-   "position": [
-    1571.969,
-    -879.204,
-    -3033.37
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2839,
-   "display_info": 21921,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 7,
-   "respawn_time_ms": 60000,
-   "quest_id": 6805,
-   "role": "activate",
-   "basis": "objective 11578 marker WorldLocation2 24672 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 47728,
-   "entity_type": 0,
-   "position": [
-    1245.04,
-    -949.091,
-    -2578.234
-   ],
-   "rotation": [
-    -0.335023,
-    0.0,
-    0.0
-   ],
-   "area_id": 1559,
-   "display_info": 21921,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 7,
-   "respawn_time_ms": 60000,
-   "quest_id": 6805,
-   "role": "activate",
-   "basis": "objective 11579 marker WorldLocation2 24596 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 32221,
    "entity_type": 8,
    "position": [
@@ -79611,6 +79561,12 @@
    "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (30542) within 5 m of where a rule placed it"
   },
   {
+   "creature_id": 31734,
+   "role": "activate",
+   "quest_id": 6805,
+   "reason": "BezgelorWorld.Scripts.JourneyToWoodhaven spawns it for the player who calls it (GitHub #1295)"
+  },
+  {
    "creature_id": 31899,
    "role": "giver",
    "quest_id": 6632,
@@ -79741,6 +79697,12 @@
    "role": "activate",
    "quest_id": 8607,
    "reason": "objective 15366 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 47728,
+   "role": "activate",
+   "quest_id": 6805,
+   "reason": "BezgelorWorld.Scripts.JourneyToWoodhaven spawns it for the player who calls another (GitHub #1295)"
   },
   {
    "creature_id": 50989,

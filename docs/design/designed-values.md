@@ -6986,15 +6986,34 @@ first; everything after them is ours and gives way to any recording of the event
   and taken again. Switch `config :bezgelor_world, step_gates_off: [33560]`. Status: designed; client check: in the
   den with 7024 taken the stone is offered and Bohumir appears once it is used.
 
-  **Our choice: the Woodhaven Greenbough Guardian appears from the ride step** (2026-12-10, report 1295; player reports
-  538, 591, 1187, 1616). "Journey to Woodhaven" (6805): 11577, then "Climb onto the Guardian's back" (11578, Creature2
-  31734, the first Guardian), then "Travel with the Greenbough Guardian to Woodhaven" (11579, TargetGroup 7658, whose
-  only member is 47728). 47728 has no visibility prerequisite and no quest fields; its only spawn is designed, at
-  Woodhaven, and stood there for everyone. Ours: it is shown from the third step on and while the quest is achieved,
-  until the hand-in (`Zone.VisibilityGates` `@step_gates`, `{:from_step, 6805, 2}`, a general gate kind). It is no
-  giver or receiver. Basis: the objective order and target group (client data); when retail showed it is our reading.
-  Switch `config :bezgelor_world, step_gates_off: [47728]`. Status: designed; client check: at Woodhaven with 6805 at
-  its first steps no Guardian stands there, and one is there once the ride step begins.
+  **"Journey to Woodhaven": the Greenbough Guardian comes when it is called** (2026-12-29, quest 6805, GitHub #1295;
+  player reports 538, 591, 1187, 1616, 4451). A Guardian (31734) stood at the Shrine of the Guardian for everyone at
+  every time and a second one (47728) at Woodhaven, both designed spawns; the call did its step and brought nobody,
+  and the ride stood 3 s before it went. Two recordings of the retail quest
+  (https://www.youtube.com/watch?v=Locb3H-F3X4, 0:04 to 1:32, and https://www.youtube.com/watch?v=UAxCB21ogxQ) have
+  nobody at either place, and as `Scripts.JourneyToWoodhaven` now does it: the quest ability (Spell4 35424, 2 s) at
+  the shrine brings a Guardian out of the ground (its model's birth, 5.7 s) on the marker of the climb (WorldLocation2
+  24672), 0.75 s after the step on the recording; it can be climbed from its first second on; it is under way as its
+  rider is on it, goes the whole of Spline2 9447 (676 m) in 68.3 s at the 10 u/s of its model, and is gone as it
+  stops, its rider dropping to the ground, and the last step (11579) counts there. The button is on the quest's own
+  line in every step and on the finished quest, dark while a Guardian of theirs is there and away from the shrine.
+  `vehicle_routes.json` has `seat_height`, the height the rider drops from, and `called_again`, the vehicle that takes
+  the same route on another call. The gate `{:from_step, 6805, 2}` that hid 47728 until the ride is gone with its
+  spawn. The scene over the first 41 s of the ride: "Forest Fights Back (GC068)", in "Zone scripting (F3) and
+  encounters". Read from the client data: while a player's Guardian is there they have Spell4 46158 "Q6805 - Summoned
+  Greenbough Guardian", which 35424's cast prerequisite (19492) refuses to have, so there is one at a time and the
+  button is dark; and one can be called again, by the texts 508718 "You have left the area. You will need to summon
+  another ..." and 508619 "Summon another ... if you would like to travel to Woodhaven now". So a Guardian goes when
+  its player leaves the shrine's WorldZone (2839), the zone or the quest, and the button brings the next one, until
+  the hand-in: nobody is stuck in a step whose Guardian is gone, saves from before included. Chosen: the called
+  Guardian is seen and climbed by its caller alone (all of them come up on one marker, and the recordings have no
+  other caller; a ridden one is seen by everybody, as one walks along the road at 1:01.5 of the first); 508718 as an
+  Urgent story panel; whoever has climbed already is brought 47728, the only unit of the last step's TargetGroup
+  (7658), of the same name, model and display, and rides it without the scene; a player who logs out on the way comes
+  back at Woodhaven with the last step open; the rider drops from **4 m** (read from the fall, as the Caravan Kurg's).
+  Not reproduced: the leaves and the green glow the Guardian goes in at Woodhaven (1:28.2 to 1:29.6), which no spell,
+  visual or action set of the client's tables names for it. Status: derived, the choices named above designed; client
+  check: the quest from the accept to the hand-in, a call and a ride on the finished quest, leaving the shrine.
 
   **Our choice: Skywatch's attackers come for the player on the kill step** (2026-12-14, GitHub #2153). "Skywatch
   Must Hold" (4733, Galeras): "Fall back to Skywatch" (7835), then "Kill the Stormwing Falkrin and Murgh attacking
@@ -8569,8 +8588,8 @@ first; everything after them is ours and gives way to any recording of the event
   `objective_id` is the generator's reading of the text. A vehicle with no
   spline would get a designed straight line to its quest's receiver, 20 m above
   the highest terrain within 20 m (`guess` records); none does today. A Taxi
-  with no route (the Greenbough Guardian waiting at Woodhaven, 47728) keeps the
-  5 s standing ride. Ours, not the client's: flying it at all as a taxi flight
+  with no route (the lift of Farside's Bio-Dome 3, 45642) keeps the 5 s standing
+  ride. Ours, not the client's: flying it at all as a taxi flight
   (the copy, the takeoff and landing StandStates of Mount_Taxi.m3 sent to
   other models, how the copy ends: above), that the model's run speed is the
   speed it was driven at (the Spline2 tables have no speed: frameTime is
@@ -19759,6 +19778,7 @@ The scripting layer's own choices (`BezgelorWorld.Script`, `Zone.Scripts`,
 - `Everstar Grove's second camera: spline mode 0, delay 4133` — NF passes 4133 as the mode; its transition is at 4133 ms, so the delay is probably what was intended — `Cinematic.EverstarGroveOnCreate` — NF deviation
 - `Elderoot's cinematics (GC036 on "Waking Elderoot" 6302, GC037 on "Everything You Ever Wanted to Know" 8784) play when the quest goes from Accepted to Achieved; GC037's first shot (Spline2 12358, 4 s), its sky shot (a fixed camera 3 units above Spline2 12368's and 5 back, looking along it), its sound timings (bed 4 s, roar 14.6 s, laugh 24 s, the first reply from 0.5 s) and its end 2 s before its last sequence's` — no capture of either cinematic; the cinematic ids, texts, actors, sequences, cameras and sound effects are the client's, these timings and shots were chosen in game on the Wildstarproject's NexusForever server against a retail video, from which both are ported. That server credits the step when the cinematic ends; here the step is done when the player does it and the cinematic follows — `Cinematic.ElderootAwakens`, `Cinematic.ElderootBurns`, `Scripts.ElderootCinematics` — guess (the timings and the two shots), NF deviation (the credit)
 - `Calidor's Augmentation (GC065) plays when the Exit Teleporter Panel step of "Blinding Light" (6882, objective 2) is done: ten takes at 0, 4.367, 10.3, 17, 24.033, 28.033, 30.367, 41.5, 49.533 and 52.867 s, 59.967 s in all; lines at 42.4, 44.4, 46.8, 50.8 and 53.8 s; Calidor makes way for his augmented self at 30.367 s` — no capture. The takes, their lengths, the cameras (7 to 16 of Calidor's model), the actors, the sound and the texts are the client's; a retail recording (https://www.youtube.com/watch?v=B46Igugjx3c, 14:49 to 15:49) shows the cuts on the same times to within 0.1 s, gives the lines to a third of a second, and the trigger. The machine, the map's prop 2643522, plays on the captured unit bound to it (34156), as the Northern Wilds drop pod does in its capture — `Cinematic.CalidorsAugmentation`, `Scripts.BlindingLight` — derived (the takes), reference (the trigger, the lines), guess (the moment of the swap; that the full mix holds the voice). To confirm in a client
+- `Forest Fights Back (GC068) plays as the player climbs onto the Guardian of "Journey to Woodhaven" (6805), over the ride: five takes at 0, 11.5, 18.7, 22.533 and 24.933 s, 39 s in all; from the climb to black in 1.5 s, 0.9 s of black, the first take out of it in 1.4 s; to black in the last 1.3 s, and the ride back 0.4 s after the end, in 0.9 s` — no capture. The takes, their lengths, the cameras (7 to 11 of the actor 42002), the ten actors (42000 to 42009) and the sound (29994) are the client's; two retail recordings (https://www.youtube.com/watch?v=Locb3H-F3X4, 0:19.7 to 1:02.3, https://www.youtube.com/watch?v=UAxCB21ogxQ) have the cuts on the same times to within 0.1 s, and give the fades and the trigger. The origin is WorldLocation2 33677, which no table names: the models' feet stand on the terrain there — `Cinematic.ForestFightsBack`, `Scripts.JourneyToWoodhaven` — derived (the takes, the origin), reference (the trigger, the fades)
 - `Crimson Isle's cinematics: the shield generator (GC007) when "Powering Down" 5573 or "Seizing Power" 5575 goes from Accepted to Achieved, the Dominion fleet (GC008) when "Tactical Demolitions" 5604 does, the Eldan weapon (GC009) when "Last Resistance" 5594's ship is launched (objective 8366)` — no capture holds them. Actors, sequences, cameras, lengths, cuts, texts, sounds and music are the client's (21853 mutes the game under them, as in the captured Levian Bay arrival); the subtitle times were read off a retail video (https://www.youtube.com/watch?v=4UHJH34Y1OU, 9:24, 35:20 and 43:14). The first three quests each end in a hidden objective with no data (12870, 12871, 15918), taken to stand for the cinematic — `Scripts.CrimsonIsleCinematics`, `Cinematic.CrimsonIsleShieldGenerator`, `Cinematic.CrimsonIsleDominionInvasion`, `Cinematic.CrimsonIsleEldanAnnihilator` — derived; guess: the fades, that the shield's fading sky (VisualEffect 36672, 13 s to WorldSky 248) starts with GC007, in GC009 that the weapon's beams are the Spell4ClientMissiles 3444 and 3445 with the VisualEffects 12184 and 12182 (the client's red Destroyer_Laser at its eyes, 2.2 s and 2 s, fired at 11.3, 16.789 and 24.032 s as in the video; their ends run along the client's Spline2 10161 and 10162, which are as long as the scene and start at its origin), which of the rig's nine places holds which running soldier and what their run animation is (VisualEffect 45854)
 - `The Crimson Isle arrival (GC011): the map's own drill (prop 1622093, played by the controller 34156) with the cameras Spline2 9859, 9860 and 9861, the music 19968 and sounds 22516, the player's own character shown from the last cut (13.333 s), the white-out over the last second, 21 s in all` — NF named Spline2 72364, which does not exist (it is a Creature2), and had no drill, so the scene had no picture and ended at 18.5 s. The three splines are as long as the three shots of the drill's model and start at one point, the drill's; the last one ends looking at the spot the player arrives on — `Cinematic.CrimsonIsleOnCreate` — derived, NF deviation; guess: the white-out's length
 - `A quest step that moves the player (objective_teleports.json) can wait for a cinematic: a map script that answers on_objective_teleport with actions keeps the player and sends them on with {:objective_teleport, player, objective_id}. Crimson Isle's ship leaves when GC009 ends or is skipped, or 30.2 s after it started (its 25.2 s and 5 s of grace) if the client never reports the end` — the move used to come at once, and would have cut the scene off. A player who logs out meanwhile uses the Ship Controls again (their entry for anyone) — `Zone.ScriptHooks.objective_teleport/4`, `Scripts.CrimsonIsleCinematics` — designed

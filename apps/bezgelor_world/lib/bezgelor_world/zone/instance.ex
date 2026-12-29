@@ -14983,7 +14983,7 @@ defmodule BezgelorWorld.Zone.Instance do
          %{unit_vehicle_id: vehicle_id} <- VehicleSeats.vehicle(vehicle_creature_id),
          %{} = flight <-
            VehicleRoutes.flight(state.zone_id, vehicle_creature_id, vehicle_id, VehicleRoutes.own_look(unit, vehicle_creature_id)) do
-      flight = flight |> VehicleRoutes.as_recorded(route) |> Map.put(:map_entry_ref, info[:map_entry_ref])
+      flight = Map.put(flight, :map_entry_ref, info[:map_entry_ref])
       send(connection, {:vehicle_route, flight})
 
       Logger.info(

@@ -39,7 +39,7 @@ follows), at least 50 m long and without a camera field of view (`fovy`).
 |---|---|---|---|---|---|---|
 | The Stinger 20169 | 4767 Pack Your Bags | 5470 | 5.0 m | 22.9 m from 4767's receiver (WL2 12912, Tempest Refuge) | 2,080 m, up to 73 m high | 69 s |
 | Fire Suppressor 30875 | 6673 Firefighting | 9066 | 1.0 m | 4.8 m from 6805's first marker (WL2 24672, the Shrine of the Guardian) | 1,790 m, up to 170 m high, over Emberwood | 60 s |
-| Greenbough Guardian 31734 | 6805 Journey to Woodhaven | 9447 | 4.5 m | 0.1 m from objective 11579's marker (WL2 24596, Woodhaven) | 676 m | 23 s |
+| Greenbough Guardian 31734, called to objective 11578's marker | 6805 Journey to Woodhaven | 9447 | 3.7 m | 0.1 m from objective 11579's marker (WL2 24596, Woodhaven) | 676 m | 23 s |
 | Hoverbike 34026 | 6997 Wayfarer's Passage | 10208 | 13.7 m | 0.9 m from objective 12984's marker (WL2 26433, "your destination") | 1,235 m | 41 s |
 | Hoverbike 34027 | 7055 Wayfarer's Passage | 10209 | 4.8 m | 0.6 m from objective 12986's marker (WL2 26432) | 448 m | 15 s |
 | Jakke's Tour Grinder 69653 | 9898 Thayd Tour 1 | 22053 | 3.1 m | 6.1 m from 9898's receiver (WL2 49454, the second tour's Grinder) | 2,577 m, 63 s of stops at 7 nodes | 149 s |
@@ -62,7 +62,7 @@ Every one is found; none needs the designed fallback. What makes these readings 
   mean of 46 m from the camera against 59 m (4923) and 104 m (5462).
 * **Chains.** 9066 (the Fire Suppressor) ends 12 m from where 9447 (the Greenbough Guardian)
   starts: 6673 hands over to 6805 at the Shrine of the Guardian, and 9447 ends on the marker
-  where the second Guardian (47728) waits at Woodhaven. The Thayd tours 22053 -> 22091 -> 22092
+  of 6805's last step at Woodhaven. The Thayd tours 22053 -> 22091 -> 22092
   and the Illium tours 22113 -> 22114 -> 22115 are consecutive rows, each starting within 10 m
   of the previous one's end. 22113 (Illium Tour 1, 9902, Aexa's Hot Rod 69791) starts at 9904's
   receiver; that vehicle had no spawn (18912's TargetGroup 12582 holds the tour's sights, not the

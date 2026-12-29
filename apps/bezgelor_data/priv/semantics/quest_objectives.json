@@ -959,13 +959,18 @@
      "match": "@quest_line_devices",
      "ids": [
       5074,
+      6805,
       7272,
       7491,
       7492,
-      28343
+      11577,
+      11578,
+      11579,
+      28343,
+      35424
      ],
      "issue": "#3742",
-     "reason": "Bug Sweep (5074): the same device is on the quest's own line in two recordings, in one of them until the hand-in. No table says on which line a quest ability goes."
+     "reason": "Bug Sweep (5074): the same device is on the quest's own line in two recordings, in one of them until the hand-in. Journey to Woodhaven (6805, #1295): so is the call of the Greenbough Guardian in two recordings, in every step and on the finished quest. No table says on which line a quest ability goes."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
