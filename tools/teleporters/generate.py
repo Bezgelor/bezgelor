@@ -137,6 +137,13 @@ CHAIN_ZONES = {
            '(https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the '
            'Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers '
            'one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions'),
+    # The way into the Phagelab (GitHub #2453), two rooms in a row under Western Grimvault: "Down into the Phagelabs" (8164).
+    2299: ({8164},
+           'A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:46), from the '
+           'platform of Bio-Mech Facility Alpha to the south pad of the Divergence'),
+    2298: ({8164},
+           'A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 2:36), from the '
+           'north-east pad of the Divergence to the first level of the Phagelab, where the step "Enter the Phagelabs" is done'),
 }
 # Markers that stand on a teleport pad of the client's map (rule `map_pads`): WorldLocation2 -> the uid of the prop,
 # art/prop/constructed/floors/eldan/prp_floor_pod_teleport_002.m3. The marker is at the height of the pad's flat top, at

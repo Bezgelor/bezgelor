@@ -4244,9 +4244,11 @@ Within each area the most gameplay-relevant entries come first.
   the Skull's Eye (world 930, not run), attacked everyone in the settlement
   (report 609). 6 designed spawns are such stand-ins. A guessed kill target on
   its own ground is none: its entry says `"stand_in": false`, and it attacks on
-  sight (13 corrupted Pell of the Nursery, of whom only the number is a guess).
+  sight (13 corrupted Pell of the Nursery, of whom only the number is a guess;
+  the 14 enemies of the Phagelab's first hall, of whom only the kind is one).
   Where: `zone/creature_combat.ex` `holds_fire?/1`, `designed_spawns.ex`
-  `stand_in`, `COUNTED_ROOMS` of `tools/designed_spawns/generate.py`.
+  `stand_in`, `COUNTED_ROOMS` and the option `{'stand_in': False}` of
+  `CORRECTED_PLACES` in `tools/designed_spawns/generate.py`.
   Status: designed.
 - **A creature that stands where it was put turns back to its captured
   facing** when it gets home from a fight (blended SetRotation with the
@@ -15303,6 +15305,28 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   That the pad asks for no quest is our choice, as for the vault's other pads. Where: `eldan_teleporters.json`
   (`wl20585-wl19336:out`, rule designed), `test/bezgelor_world/zone/elder_vault_surface_pad_test.exs`. Status: derived
   (the pad, the far end) / designed (no quest needed).
+- **The platform of Bio-Mech Facility Alpha (Western Grimvault) leads into the Divergence, and the Divergence into the
+  Phagelab** (2026-12-28, GitHub #2453, reports 2928, 3651, 3976 and 4317 on "Down into the Phagelabs" 8164). "Enter the
+  Phagelabs" (15231) asks for WorldZone 2819, and nothing led there. QuestDirection 492 names the way: from the hall to
+  WorldLocation2 33429, from the Divergence (WorldZone 2299, exit marker 33438) to 33463, and the first level of the Phagelab
+  (WorldZone 2336) has the exit marker 33464. All four markers stand on teleporter pads of the client's own map. A [recording
+  of the live game](https://www.youtube.com/watch?v=Lrd1_zXyoVw&t=80s) takes both pads (1:46 and 2:36) and shows the step
+  open in the Divergence and done on the arrival in the Phagelab (2:41). The ways back are read from the same pairs. The
+  third pad of the Divergence (33437, north-west) and those between the levels of the Phagelab are not joined. Where:
+  `CHAIN_ZONES` in `tools/teleporters/generate.py`, `eldan_teleporters.json` (`wl33429-wl33438`, `wl33463-wl33464`),
+  `test/quest/into_the_phagelabs_test.exs`. Status: reference (the ways in) / derived (the ways back).
+- **The units of "Protected Light" (8155) and "Shadows Over Eldan" (8156) stand in the Divergence and the Phagelab, not
+  on the pad that leads there** (2026-12-28, GitHub #2453). The steps of both quests have one marker, WorldLocation2 33429, the
+  way into the lab, and the rules stood the Caretaker (41405), one Exanite Lantern (41696) and fourteen enemies round it.
+  Where they stand now comes from a recording of the live game (https://www.youtube.com/watch?v=Lrd1_zXyoVw). The Caretaker
+  is in the Divergence, on WorldLocation2 34780 (1:50 to 2:36). The enemies stand where its minimap shows enemies in the first
+  hall of the lab (3:16 to 3:58), up to 4 m aside where a prop fills the place, and the lantern inside the hall's door, where
+  the player lights one (4:04). Which enemy stands at which place is a guess; the [BAM] Phagelab Instigator (62249) has a
+  place far off the way through. The fourteen are on their own ground, so they attack on sight as before (`"stand_in":
+  false`). Their number is as before too: one lantern for a step of sixteen, and enemies enough to do both steps of 8156
+  once, all back a minute after their use or death. Seven of the enemies walk about, as the rules for idle creatures
+  (`tools/idle_wander`) pick them; none comes nearer than 53 m to a pad or to where it sets a player down. Where: `CORRECTED_PLACES` in `tools/designed_spawns/generate.py`, test
+  `test/quest/phagelab_units_test.exs`. Status: reference (the Caretaker) / guess (the others).
 - **The Eldan teleport platforms of Facility Beta and Facility Gamma (Grimvault) lead into the Conduit, and its two pods
   lead back** (2026-12-15, report 2639 on 1.2.2, "On Through the Light" 8598). The platforms (43098 "Phagelab Surface to
   Spire Teleport", no activate spell) credited "Use the Eldan teleport platform to enter the Conduit" (15346) and moved

@@ -718,6 +718,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             String.starts_with?(e["basis"], "Jabbithole's database") -> "reference"
             # A unit stood by hand where Jabbithole's users saw it (the Fuses of Redmoon's Ruin, #2077).
             e["basis"] =~ "corrected by hand: where Jabbithole's users saw" -> "reference"
+            # The same for a recording of the retail quest (the Caretaker of the Divergence, #2453).
+            e["basis"] =~ "corrected by hand: where a recording of the quest has him" -> "reference"
             # A unit for each place of its step's direction, which are the places of the sightings (#3491).
             e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
             e["basis"] =~ ~r/: guess$/ -> "guess"
