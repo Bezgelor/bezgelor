@@ -3558,6 +3558,46 @@ Within each area the most gameplay-relevant entries come first.
 - **Health one player takes from another lands only between two who may fight** (2026-12-25), as Damage does (SapVital
   with vital 1, Spell4EffectType 30). Where: `caster.ex` `may_take_health?/2`. Status: designed.
 
+## Telegraphs: squares and rectangles
+
+- **A Square's param00 and param02 are its whole width and length; a Rectangle's param00 is its whole width, its
+  length runs from the caster** (GitHub #2288, #170). NexusForever's `Telegraph` reads each as the distance to either
+  side of the middle, so a 10 x 10 square covered 20 x 20, and a lane was twice as wide as its drawing. Status:
+  derived, from the client. Basis:
+  * The client builds the shapes it draws in the function at 0x14054D170 (WildStar64.exe, build 16042; the switch on
+    damageShapeEnum is at 0x14054D243, its table at 0x14054D9E0), into one field of half sizes (+0x230). Square
+    (0x14054D387), Cross (0x14054D4F8) and Rectangle (0x14054D433) multiply param00, param01 and param02 by 0.5 (the
+    constant at 0x140B7AC50); Circle (0x14054D25F) and Ellipsoid (0x14054D30A) store them as they are, which are
+    their radii. A Rectangle is then moved ahead by half its length (0x14054D4DF), so it starts at the caster. The
+    code that joins neighbouring telegraphs reads the field the same way, as the distance from the middle to the edge
+    (0x140548AB4), and halves a Rectangle's param00 itself (0x140548A83).
+  * The far corner of a square then lies at the ability's range: Mending Probes 15.0 of 15 m, Empowering Probes 25.0 of
+    25, Flash 17.5 of 17.5, Crisis Wave 17.6 of 17.5, Atomize 15.0 of 15, Calm 10.6 of 10.5.
+  * Superheated Vapor Dispersion (47469), a 19.052 x 11 square and two 120 degree cones of 11 m, is a hexagon with
+    sides of 11 m only at whole sizes.
+  * Retail logs with positions: of 1,790 heals by Flash on other players, 1,777 landed within its 17.5 m corner and 4
+    more than 1 m beyond it, where 1,336 of 7,078 heals by six circles of 25 m in the same logs landed beyond
+    17.5 m, so allies did stand there. Creatures' small squares
+    and creatures' small circles are both exceeded by moving players, by about as much (the logged places are late).
+    The logs hold no facing, so they say little of a lane's width; that rests on the client.
+- **A Square's and a Rectangle's height stays param01 up and param01 down.** The client draws half of it each way (the
+  same 0.5), but it paints the ground, which does not say whether a unit in the air above the paint, or on a step, was
+  hit: a square of 20 m placed 7.5 m under its caster (Mending Probes) would end 2.5 m above their feet. Status:
+  guess (NexusForever's reading, kept). A retail recording of a unit hit, or missed, between a half and the whole of
+  param01 above a square settles it.
+- **The hit radius added at the edge stays half the unit's** (NexusForever). The client draws every shape wider by a
+  whole radius it takes from the viewing player's own unit (`0x14054DA10`), so a drawn edge can lie up to half a
+  radius outside ours. Status: open; it concerns every shape alike and is not changed here.
+- **LongCone (8), Cone (4) and Pie (5) are not changed.** Their param00 and param01 are radii in the client too. A
+  LongCone's param03, param04 and param05 are the whole width, height and length of a box its drawing is cut to
+  (0x14054D7D6 on), which our hit test does not read: 73 of its 79 rows have one. Status: open.
+- **A square's reach** (`Telegraph.reach/1`, what a stationary creature gives its target up by) is its corner plus its
+  offsets, as squares are also used as lanes laid ahead (Laser Blast 60437: 12 x 130, 65 ahead); its search radius, and
+  a rectangle's, is its farthest corner instead of its height. Status: derived.
+
+Where: `BezgelorCore.Telegraph` (`inside_box?/4`, `box_reach/1`). Tests: `bezgelor_core/test/telegraph_test.exs`,
+"whole sizes", and `bezgelor_world/test/spell/square_telegraph_size_test.exs` (the client's rows and ranges).
+
 ## Combat: creatures
 
 - **Stormtalon's Lair: Blade-Wind's Lightning Strike and Stormtalon's Lightning Rod (2026-12-13, #1946, #1947).**
@@ -26051,7 +26091,7 @@ one); the Jabbithole kit lists (Drop 5, before the final tables) and the Gaiscio
 - `Gargantua's bubble: a Containment Vein 30 m from him toward a player, a 23 m circle round it for 30 s, 1.0 x support power (magic) every 2 s and Lethargic on whoever stands in it` — the spells give the 30 s cast, the 23 m circle, the 2 s tick and the 30 m distance (posAoe 30); toward a player is ours — `Scripts.Gargantua` — derived values, designed place
 - `The Vein casts Euthanize (27 s); if it lives when the cast ends everyone within 23 m is killed` — the table's Euthanize has a signal and a despawn and no damage; "kill the centre of his bubble" (Gaiscioch) needs a cost for not doing it — `Scripts.Gargantua` — guess
 - `Lethargic (no duration in the tables, removed in retail by a dash) wears off 10 s after a player last stood in the bubble` — the server has no dash — `Scripts.Gargantua:@lethargic_ms` — guess
-- `Languid Spores: the 10 x 45 m line burns for 30 s from the end of its 3 s cast, 1.0 x support power every second` — the spell's duration, shape and Damage tick — `Scripts.Gargantua` — derived values, designed delivery
+- `Languid Spores: the 5 x 45 m line burns for 30 s from the end of its 3 s cast, 1.0 x support power every second` — the spell's duration, shape and Damage tick — `Scripts.Gargantua` — derived values, designed delivery
 - `Isolation: the Isolation Barrier unit stands where the victim was 2 s after the cast, for 7.1 s` — the tracking circle's 2 s and the aura's 7.1 s — `Scripts.Gargantua` — derived
 - `Grendelus: Infuse Ground pools last the spell's 180 s, tick 1.0 x assault power a second, at most six at a time (the seventh takes the oldest down)` — the cap is ours — `Scripts.Grendelus:@max_pools` — derived values, designed cap
 - `Augmentation Bomb: set down where the player stood after the 1.55 s cast; unstopped, it explodes after the 15 s cast, 4.0 x assault power physical within 30 m; killing it stops it` — the explosion row has no telegraph; "interrupt his bomb immediately" (Gaiscioch) read as stopping it — `Scripts.Grendelus` — guess
@@ -26122,7 +26162,7 @@ ours**, labelled in the JSON.
 - `Dreadphage Ohmna 11,025,000 stays untuned: the 20-bot raid did not kill her at 7,000,000, 5,000,000 or 3,000,000` — it left her at 32, 27 (or 14) and 22 % with 8 to 19 deaths: the raid dies of her Body Slams, Torrents and the Maws before the health matters, so the lever is the bots' play of the cores and leeches, not her health (#212) — `genetic-archives.json` tuning — to tune
 - `X-89's floor: 61 hexagonal platforms (circumradius 11, 19.05 m apart, four rings) around the encounter anchor` — one platform is Superheated Vapor Dispersion's footprint (47469: 19.05 x 11 square + two 120-degree r11 cones = a hexagon, derived); four rings fill the radius-80 arena (guess) — `GeneticArchives.ExperimentX89.hexes/1` — guess (client check: the real platforms are map props)
 - `A player on no standing platform at two floor checks 1 s apart falls (killed); a Strain Bomb carrier doesn't` — the check reads no floor geometry, one stride over a gap is allowed — `ExperimentX89` — designed
-- `Shattering Shockwave destroys the farthest platform its 85 m x 24 m line touches; Corruption Globule (5 s) the platform under its target; Strain Bomb (10 s, every 4th on the tank) every platform within 30 m of its carrier, 40 % health to players within 50 m, the carrier put back on the nearest platform` — reference mechanics; 30 m is our reading of "about 10 hexes"; 47286 has no telegraph to deliver its damage — `ExperimentX89` — guess / designed
+- `Shattering Shockwave destroys the farthest platform its 85 m x 12 m line touches; Corruption Globule (5 s) the platform under its target; Strain Bomb (10 s, every 4th on the tank) every platform within 30 m of its carrier, 40 % health to players within 50 m, the carrier put back on the nearest platform` — reference mechanics; 30 m is our reading of "about 10 hexes"; 47286 has no telegraph to deliver its damage — `ExperimentX89` — guess / designed
 - `X-89 cadences: Shout 30 s, Spew 25 s, Shockwave 12 s, Globule 15 s, Strain Bomb 40 s, Vapor 20 s; Mighty Leap when the tank is more than 30 m away` — no published timers — `genetic-archives.json`, `ExperimentX89` — guess
 - `Kuralak: six outer pillars on a 45 m ring; inner pillars cast Tainted Ventilation every 20 s in phase 1; phase 2 at 70 %; interrupt armor 1 while she hides, 0 for DNA Siphon's channel, infinite otherwise` — RaidCore warns at 74 %; outer pillar positions unknown — `GeneticArchives.Kuralak` — guess
 - `Kuralak's eggs: Cultivate incubates 1, 2, 4, 8 players (not her two highest threats: an incubated tank left her nobody to fight and she reset in the simulator); each cocoon (100,000 health) casts Putrid Discharge 10 s after it appears, timed 6 s by the script; interrupted or killed: the player is free; completed: the player dies and everyone loses 15 % health; the fifth Cultivate (16) kills the raid` — reference (doubling, 16 = wipe); the cocoon's cast and the delay are ours — `Kuralak`, `PulsatingCocoon` — designed
