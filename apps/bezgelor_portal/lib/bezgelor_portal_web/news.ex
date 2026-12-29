@@ -56,7 +56,7 @@ defmodule BezgelorPortalWeb.News do
         ],
         [
           "The code is public at ",
-          {:link, "https://github.com/jrimmer/bezgelor", "github.com/jrimmer/bezgelor"},
+          {:link, "https://github.com/Bezgelor/bezgelor", "github.com/Bezgelor/bezgelor"},
           " under the AGPL-3.0 licence. It is built on the work of the NexusForever project, and we are grateful to its authors. What we know and what we guessed are written down in the ",
           {:link, "/community/docs/fidelity-map", "Fidelity Map"},
           "."

@@ -106,7 +106,7 @@ You need:
 The steps:
 
 ```bash
-git clone https://github.com/jrimmer/bezgelor.git
+git clone https://github.com/Bezgelor/bezgelor.git
 cd bezgelor
 mise install && eval "$(mise env -s bash)"
 
@@ -240,7 +240,7 @@ thanks the people whose work is in the project.
 * **In the game:** type `/c bug` in chat and answer the questions, or use the Field Kit's report window. The
   [reporting page](https://bezgelor.com/help/reporting-bugs) explains what to include.
 * **On Discord:** the community talks there; the current invite is on the [Community page](https://bezgelor.com/community).
-* **On GitHub:** open an [issue](https://github.com/jrimmer/bezgelor/issues) with what you did, what you expected
+* **On GitHub:** open an [issue](https://github.com/Bezgelor/bezgelor/issues) with what you did, what you expected
   and what happened. Name the character, zone or quest if you can.
 
 ## License and credits

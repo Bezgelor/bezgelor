@@ -44,7 +44,7 @@ An installer script for this platform is planned. Until then, the steps are manu
 
    ```bash
    cd ~/bezgelor
-   git clone https://github.com/jrimmer/bezgelor.git src
+   git clone https://github.com/Bezgelor/bezgelor.git src
    ```
 
    Without git, download the repository as a ZIP file in the browser and unpack it so that

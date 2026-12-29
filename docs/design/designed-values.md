@@ -6381,7 +6381,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   a full sprint meter from empty in about 4.4 s. Basis: retail timing, not
   client data. Fuzznip timed the
   server's refill at about 44 s from empty and old retail recordings at about
-  4.4 s ([PR 447 comment](https://github.com/jrimmer/bezgelor/pull/447#issuecomment-7369133747)).
+  4.4 s ([PR 447 comment](https://github.com/Bezgelor/bezgelor/pull/447#issuecomment-7369133747)).
   Only the seed is read per 100 ms, before aura modifiers: flat modifiers keep
   their per-second effect (Sprint Regeneration I, Spell4 56942, +0.07: 35 a
   second, not about 460 a second as a per-100 ms reading would give), since
