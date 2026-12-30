@@ -128,6 +128,16 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
       call(zone, guid, @called)
     end
 
+    test "the Guardian goes with a player whose connection is lost", %{zone: zone, id: id} do
+      guid = at_the_shrine(zone, id, [0, 0, 0])
+      call(zone, guid, @called)
+      client = info(zone, guid).connection
+      Process.unlink(client)
+      Process.exit(client, :kill)
+      assert eventually(fn -> guids(zone, guid) == [] end, 2_000)
+      assert info(zone, guid) == nil
+    end
+
     test "the Guardian goes with a quest that is dropped", %{zone: zone, id: id} do
       guid = at_the_shrine(zone, id, [0, 0, 0])
       call(zone, guid, @called)
@@ -343,6 +353,9 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
         health: 1_000
       )
 
+    # (the tests share the zone, and it may hear of a lost connection only during the next one: the player leaves, and the
+    # Guardian with them, before that)
+    on_exit(fn -> Instance.leave(zone, guid) end)
     Instance.zone_entered(zone, guid, @shrine_zone)
     collect_packets(200)
     guid
@@ -399,10 +412,12 @@ defmodule BezgelorWorld.Quest.JourneyToWoodhavenTest do
         do: unit.entity.guid
   end
 
-  defp summoned?({world_id, instance_id}, guid) do
-    info = GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state).player_info[guid]
-    Enum.any?(info[:auras] || %{}, fn {_, aura} -> aura.spell4_id == @summoned end)
-  end
+  defp summoned?(zone, guid),
+    do:
+      Enum.any?(info(zone, guid)[:auras] || %{}, fn {_, aura} -> aura.spell4_id == @summoned end)
+
+  defp info({world_id, instance_id}, guid),
+    do: GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state).player_info[guid]
 
   defp objectives(id), do: saved(id)[:objectives]
   defp quest_state(id), do: saved(id)[:state]
