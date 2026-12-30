@@ -30911,9 +30911,14 @@ What the server does with the game client's crash uploads when it already holds 
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
 
-### Esper: Bolster's healing numbers
+### Healing numbers of heals over time
 
-Derived: while the caster is present, report a single cast's periodic Bolster health heal with
-ServerSpellEffectResultAnnounce, as for delayed direct heals. It supplies the primary log entry too.
-Keep the explicit log if the cast is unavailable. No change to the amounts in rows 80077 and
-123108–123122 (even ids), or to absorb and shield conversion.
+- **A tick of a heal over time is sent as its result** (GitHub #1388, reported for Bolster). While the caster is in the
+  zone, each tick of a single cast's Heal row goes out as a ServerSpellEffectResultAnnounce in place of its first combat
+  log entry, as a damage tick and a delayed direct heal do; the client draws the number and writes the line from it. For
+  the combat log entry alone it shows no number (its number event, DamageOrHealingDone, is not raised by
+  ServerCombatLog). It holds for every such heal, not Bolster alone: Mending Probes, Astral Infusion and the others had
+  the same gap. The ticks of channels and multiphase casts, whose cast the client has dropped by then, and those of a
+  caster who has left keep the entry, as do the shield's part of a heal and a Multi-Heal. No amount changes: Bolster's
+  rows (80077 and 123108 to 123122, even ids) are those its tooltips print at every tier. Where: `spell/caster.ex`
+  `periodic_tick/3`, `announce_heal_tick/5`. Status: derived, not checked in a client.

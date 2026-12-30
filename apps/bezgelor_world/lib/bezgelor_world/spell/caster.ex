@@ -10270,19 +10270,9 @@ defmodule BezgelorWorld.Spell.Caster do
           [periodic: true] ++ opts
         )
 
-      # Bolster's single cast stays on the target for its ticks. As for a delayed
-      # direct heal, the result draws the number and supplies the primary log.
-      # Leave shield conversion and any additional logs in their original order.
-      case actions do
-        [{:to_all, :server_combat_log, _} | rest]
-        when p.spell4.base_spell_id == 19_031 and aura.single_cast and aura.cast_id > 0 ->
-          if opts[:caster_present],
-            do: [announce_effect_result(aura.cast_id, p.effect.id, victim.guid, info.damage) | rest],
-            else: actions
-
-        _ ->
-          actions
-      end
+      if Keyword.get(opts, :caster_present, false) and announced_cast?(aura),
+        do: announce_heal_tick(actions, aura, p.effect, victim, info),
+        else: actions
     else
       []
     end
@@ -10327,10 +10317,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # builds a damage object for (0x140718120: Damage 8,
   # DistanceDependentDamage 12, DistributedDamage 33, 138; not Transference 5), and a caster still
   # in the zone (the zone says, `caster_present:`). Any other tick keeps its combat log entry.
-  defp announced?(aura, effect) do
-    Map.get(aura, :single_cast, false) and (Map.get(aura, :cast_id) || 0) > 0 and
-      announce_damage_effect?(effect)
-  end
+  defp announced?(aura, effect), do: announced_cast?(aura) and announce_damage_effect?(effect)
+
+  defp announced_cast?(aura),
+    do: Map.get(aura, :single_cast, false) and (Map.get(aura, :cast_id) || 0) > 0
 
   # A captured Blade tick must not build Rage once the cutoff holds or Blade
   # has already been removed. 37374 is the cutoff proc's prerequisite.
@@ -10361,6 +10351,14 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp announce_tick(actions, _aura, _effect, _victim, _info), do: actions
+
+  # A tick of a heal over time is told as a delayed direct heal is (`resolve_health_heal/3`): its result, in place of
+  # the first combat log entry, which is that heal's own. For the entry alone the client shows no number. The
+  # shield's part of the heal and a Multi-Heal keep their entries, in their order.
+  defp announce_heal_tick([{:to_all, :server_combat_log, _} | rest], aura, effect, victim, %{damage: result}),
+    do: [announce_effect_result(aura.cast_id, effect.id, victim.guid, result) | rest]
+
+  defp announce_heal_tick(actions, _aura, _effect, _victim, _info), do: actions
 
   defp announce_effect_result(cast_id, effect_id, target, result) do
     announce =

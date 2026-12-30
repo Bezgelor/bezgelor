@@ -38,6 +38,28 @@ defmodule BezgelorWorld.Spell.BolsterCastGateTest do
     end
   end
 
+  test "a tick of any heal over time is announced, at full health with its overheal; a channel's keeps its entry" do
+    caster = player(1, {0.0, 0.0, 0.0})
+    # The Medic's Mending Probes heal, every 2 s for 12 s.
+    {:ok, spell} = BezgelorData.get_spell(41_334)
+    row = Enum.find(Store.get_spell4_effects(41_334), &(&1.effectType == 10))
+    targets = [%{unit: caster, flags: 3, effects: []}]
+    {_, [{:apply_aura, 1, aura}], _} = Caster.run_effect(row, spell, caster, {targets, [], []})
+    opts = [caster_present: true, random: fn _, _ -> 100 end, crit: false]
+    full = %{caster | health: caster.max_health}
+
+    told = fn aura ->
+      for {:to_all, kind, packet} <- Caster.periodic_tick(aura, full, opts), do: {kind, packet}
+    end
+
+    assert [{:server_spell_effect_result_announce, packet}] = told.(Map.merge(aura, %{cast_id: 42, single_cast: true}))
+    assert %{results: [result]} = BezgelorWorld.Test.SpellPacketDecode.effect_result_announce(packet)
+    assert result.adjusted_damage == 0 and result.overkill_amount > 0
+
+    # The client drops a result for a cast it no longer has, so such a tick keeps its combat log entry.
+    assert [{:server_combat_log, _}] = told.(Map.merge(aura, %{cast_id: 42, single_cast: false}))
+  end
+
   test "Tier 8 Bolster admits two applications per caster, not one cast with two effects" do
     assert %{prerequisiteIdTargetCast: 43_878} = Store.get_spell4_casting(@bolster)
 
