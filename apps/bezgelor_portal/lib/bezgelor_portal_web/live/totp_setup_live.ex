@@ -171,7 +171,7 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
       </div>
 
       <div class="bg-base-200 rounded-lg p-6 mb-6">
-        <div class="grid grid-cols-2 gap-3">
+        <div id="backup-codes" class="grid grid-cols-2 gap-3">
           <%= for code <- @backup_codes do %>
             <code class="bg-base-100 p-2 rounded text-center font-mono select-all">
               {code}
@@ -181,9 +181,16 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
       </div>
 
       <div class="flex gap-3">
-        <button type="button" class="btn btn-outline" phx-click="copy_codes">
+        <button
+          type="button"
+          id="copy-backup-codes"
+          class="btn btn-outline group"
+          phx-hook="CopyButton"
+          data-copy-lines="#backup-codes code"
+        >
           <.icon name="hero-clipboard-document" class="size-4 mr-2" />
-          Copy Codes
+          <span class="group-data-[copied]:hidden">Copy Codes</span>
+          <span data-copy-feedback aria-live="polite"></span>
         </button>
         <button type="button" class="btn btn-outline" phx-click="download_codes">
           <.icon name="hero-arrow-down-tray" class="size-4 mr-2" />
@@ -242,15 +249,6 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
     end
   end
 
-  def handle_event("copy_codes", _params, socket) do
-    codes = socket.assigns.backup_codes |> Enum.join("\n")
-
-    {:noreply,
-     socket
-     |> push_event("copy_to_clipboard", %{text: codes})
-     |> put_flash(:info, "Backup codes copied to clipboard")}
-  end
-
   def handle_event("download_codes", _params, socket) do
     codes = socket.assigns.backup_codes
 
@@ -269,9 +267,11 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
     any remaining old codes).
     """
 
-    {:noreply, push_event(socket, "download_file", %{
-      filename: "bezgelor-backup-codes.txt",
-      content: content
-    })}
+    {:noreply,
+     push_event(socket, "download", %{
+       filename: "bezgelor-backup-codes.txt",
+       content: content,
+       content_type: "text/plain"
+     })}
   end
 end
