@@ -28,8 +28,8 @@ defmodule BezgelorWorld.Path.Explorer do
     * a scavenger hunt starts when its start creature is activated and stays
       started (`Missions.hunt_started?/1`, saved with the mission); an
       ActivateCreature clue is solved by activating one of its units, a
-      CreatureDrop clue by killing one, a Dig clue by searching within its
-      radius (at least #{20}) of its place;
+      CreatureDrop clue by killing one, a Dig clue by searching inside its
+      place's circle, where the client offers the search (`at_dig?/2`);
     * a power map counts each ClientPathExplorerPowerMapProgress;
     * a door completes when one of its targets is activated or killed, or its
       surface entrance is activated.
@@ -50,7 +50,6 @@ defmodule BezgelorWorld.Path.Explorer do
 
   @slack 10.0
   @vertical 25.0
-  @dig_radius 20.0
 
   def node_types, do: [@area, @vista, @scout]
   def hunt_type, do: @hunt
@@ -142,14 +141,48 @@ defmodule BezgelorWorld.Path.Explorer do
     end)
   end
 
-  @doc "Creature2 ids that solve a clue."
+  # ActivateCreature clues whose row names neither a creature nor a target group, and the unit made for them that stands
+  # at their place: `clue => Creature2`. Read from the unit's name or description, its place and the clue's own text; for
+  # 713, 796 and 880 an archived page of Jabbithole names the hunt as what the unit is for (designed-values.md).
+  # The first five are usable for nothing else: the client only offers them while the server has sent them as a clue
+  # (their AnimState prerequisite 14638 is type 171). Only 21180, 22310, 28194 and 58706 have an activate spell; the client
+  # offers any unit sent as a clue all the same (WildStar64.exe `0x140571850`, interaction 0x23) and reports a press
+  # without one as a plain ClientActivateUnit (`0x14039d4a0`).
+  @clue_units %{
+    # 787 "check the buzzbing honeycombs": Buzzbing Honey, "Galeras - Explorer - Scavenger"
+    31 => 21_180,
+    # 796 "The security crates throughout the encampment": Security Crate, "m796 - Explorer Scavenger Hunt"
+    38 => 21_253,
+    # 880 "stored in a lockbox, now hidden somewhere in Sunderstone Hold": Dominion Lockbox, "m880"
+    68 => 23_136,
+    # 1483 "under the roots of a Bingberry Sapling": Bingberry Sapling, "Explorer Scavenger Hunt Target"
+    214 => 28_194,
+    # 2082: Chompacabra Mound, "m2082 - Scavenger Hunt"
+    295 => 58_706,
+    # 815 "The Darkspur Cartel might have already secured a piece in a crate": Secured Crate, "Scavenger Hunt Creature"
+    46 => 21_530,
+    # 831: Excavator's Lockbox, "Scavenger Hunt Creature"
+    51 => 21_930,
+    # 2311 "they use drum near big fire forge": Ancient War Drum, "m2311 - Scavenger Hunt"
+    342 => 39_637,
+    # 713: Slush Crate, "Explorer Mission 713"
+    15 => 22_310
+  }
+
+  @doc "The clues whose unit the client's row leaves out, `%{clue => Creature2}`."
+  def clue_units, do: @clue_units
+
+  @doc "Creature2 ids that solve a clue: the row's creature and target group, or the unit made for it (`clue_units/0`)."
   def clue_creatures(clue) do
-    [
-      Map.get(clue, :creature2Id, 0)
-      | PathData.target_group_creatures(Map.get(clue, :targetGroupId, 0))
-    ]
-    |> Enum.reject(&(&1 == 0))
-    |> Enum.uniq()
+    named =
+      [
+        Map.get(clue, :creature2Id, 0)
+        | PathData.target_group_creatures(Map.get(clue, :targetGroupId, 0))
+      ]
+      |> Enum.reject(&(&1 == 0))
+      |> Enum.uniq()
+
+    if named == [], do: @clue_units |> Map.get(Map.get(clue, :id)) |> List.wrap(), else: named
   end
 
   @doc """
@@ -161,13 +194,16 @@ defmodule BezgelorWorld.Path.Explorer do
   def clue_kind(%{explorerScavengerClueTypeEnum: 2}), do: :dig
   def clue_kind(_), do: :activate
 
-  @doc "The place of a Dig clue `%{position, radius}` (its minimap location), or nil."
+  @doc """
+  The place of a Dig clue `%{position, radius}`, or nil: its minimap location and that location's own radius, or the
+  clue's activeRadius where that is larger (one clue, 67).
+  """
   def dig_site(clue) do
     case Store.get(:world_locations, Map.get(clue, :worldLocation2IdMiniMap, 0)) do
       {:ok, wl} ->
         %{
           position: {wl.position0, wl.position1, wl.position2},
-          radius: max(Map.get(clue, :activeRadius, 0) / 1, @dig_radius)
+          radius: max(wl.radius, Map.get(clue, :activeRadius, 0)) / 1
         }
 
       _ ->
@@ -175,9 +211,30 @@ defmodule BezgelorWorld.Path.Explorer do
     end
   end
 
-  @doc "Is `position` at a dig site?"
-  def at_dig?(%{position: {nx, ny, nz}, radius: r}, {x, y, z}),
-    do: (x - nx) * (x - nx) + (z - nz) * (z - nz) <= r * r and abs(y - ny) <= r + @vertical
+  @doc """
+  Is `position` at a dig site? The client shows the dig button (PathExplorerMissions.lua, a clue's ratio above 0) inside
+  the location's radius, measured in three dimensions (GetExplorerClueRatio, WildStar64.exe `0x140571c60`: 1 -
+  distance / radius). The same here, with the slack of the other Explorer places for a player who is moving.
+  """
+  def at_dig?(%{position: {nx, ny, nz}, radius: r}, {x, y, z}) do
+    {dx, dy, dz} = {x - nx, y - ny, z - nz}
+    dx * dx + dy * dy + dz * dz <= (r + @slack) * (r + @slack)
+  end
+
+  @doc """
+  The Spell4 the client casts for a dig of radius band 0 (outside the circle), 1 (inside) or 2 (further in): GameFormula
+  1012, "Searching - Global - Explorer Path Spell". The bands (`0x14056ff88`) and the constants (`0x14039bf20`) are the
+  client's own (WildStar64.exe).
+  """
+  def search_spell(band) do
+    spells =
+      case Store.get_game_formula(1012) do
+        {:ok, row} -> [row.dataint0, row.dataint01, row.dataint02]
+        :error -> [27_712, 27_713, 27_714]
+      end
+
+    Enum.at(spells, band, 0)
+  end
 
   # -- Doors ----------------------------------------------------------------------------
 

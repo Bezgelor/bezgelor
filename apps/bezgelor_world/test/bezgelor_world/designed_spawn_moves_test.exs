@@ -7,6 +7,7 @@ defmodule BezgelorWorld.DesignedSpawnMovesTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Zone.Creatures
 
@@ -140,6 +141,57 @@ defmodule BezgelorWorld.DesignedSpawnMovesTest do
 
     assert [%{position: [0.0, -6.0, 0.0], rotation: [2.0, 0.0, 0.0]}] =
              DesignedSpawns.apply_moves([kept], 1, moves)
+  end
+
+  # A move without its world is in nobody's list, and does nothing.
+  test "every designed move names its world" do
+    for {world_id, moves} <- DesignedSpawns.moves(), move <- moves do
+      assert is_integer(world_id), "#{move.creature_id} at #{inspect(move.from)} names no world"
+    end
+  end
+
+  # "Ashes to Ashes" (5754): "Burn Dead Plague Victims in Hycrest Cemetery" (GitHub #1319).
+  test "the eight Deceased Plague Victims of Hycrest Cemetery are created lying dead, where the capture has them" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
+    {:ok, %{creature_spawns: captured}} = BezgelorData.Store.get_creature_spawns(22)
+    victims = for d <- defs, d.creature_id in 25_264..25_267, do: d
+
+    assert length(victims) == 8
+
+    assert Enum.sort(Enum.map(victims, & &1.position)) ==
+             Enum.sort(for(c <- captured, c.creature_id in 25_264..25_267, do: c.position))
+
+    for victim <- victims do
+      # StandState 9, and only one: the client's State_Dead (ModelSequence 1213).
+      assert [%{value: 9}] = Enum.filter(victim.stat_overrides, &(&1.stat_id == 12))
+      # Sheathed stays the capture's.
+      assert Enum.any?(victim.stat_overrides, &(&1.stat_id == 13))
+    end
+  end
+
+  test "a victim lies in the create packet the client gets" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
+    victim = Enum.find(defs, &(&1.creature_id == 25_264))
+    [x, y, z] = victim.position
+
+    state = %{
+      entity: %BezgelorCore.Entity{
+        guid: 1,
+        type: :creature,
+        level: 15,
+        position: {x, y, z},
+        rotation: {0.0, 0.0, 0.0},
+        health: 100,
+        max_health: 100,
+        creature_id: 25_264,
+        faction: 170
+      },
+      template: %{display_info: 23_407, max_health: 100, level: 15, faction: :neutral},
+      spawn_def: victim
+    }
+
+    packet = ServerEntityCreate.from_creature(state)
+    assert {12, _type, 9} = List.keyfind(packet.stats, 12, 0)
   end
 
   # The Shindig Hollow group of Shade's Eve faced away from the plaza (owner's test of 1.2.7): the capture

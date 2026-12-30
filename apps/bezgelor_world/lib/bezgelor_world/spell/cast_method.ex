@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Spell.CastMethod do
       damage row hits three times, as its tooltip says).
 
   Channels and multiphase casts end with ServerSpellFinish (the client's
-  0x14053e1b0 finishes the cast and shows a channel's cooldown).
+  0x14053e1b0 finishes the cast and shows a channel's cooldown). When it may
+  wait for a channel's auras: `finish_waits_for_auras?/1`.
 
   Channel columns belong to channels only. When the client loads its spells
   (WildStar64.exe 0x14055e1a4) it builds a spell's channel data (initial
@@ -94,6 +95,30 @@ defmodule BezgelorWorld.Spell.CastMethod do
   """
   @spec repress_belongs_to_cast?(map()) :: boolean()
   def repress_belongs_to_cast?(spell4), do: of(spell4) in [@rapid_tap, @charge_release, @press_hold]
+
+  # TelegraphDamage telegraphDamageFlags of a drawing that does not end when its channel's time is up: 0x1000000 is
+  # never filled and 0x2000000 never blinks out (0x14054b1b0). displayFlags 0xC: drawn during a cast.
+  @telegraph_stays 0x3000000
+  @telegraph_drawn 0xC
+
+  @doc """
+  May the ServerSpellFinish of this channel wait for the auras it left, with nothing of the channel left on screen?
+
+  Only a ChanneledField's. The client makes a cast the caster's own (unit +0x1600: cast bar, animation, "already casting")
+  by 0x1407a1820, which never does for method 3, and does for a Channeled one with a cast bar or pressed by the player;
+  that one is let go by its Finish alone (0x14053e1b0 -> 0x1404698a0). A field's visuals go at its last ServerSpellGo
+  (0x140541130), and a telegraph with no end time when the channel's time is up, except for the flags above: such a
+  field's Finish still comes at its last pulse.
+  """
+  @spec finish_waits_for_auras?(map()) :: boolean()
+  def finish_waits_for_auras?(spell4),
+    do: of(spell4) == @channeled_field and not Enum.any?(Store.get_spell4_telegraphs(spell4.id), &telegraph_stays?/1)
+
+  defp telegraph_stays?(row) do
+    (Map.get(row, :telegraphTimeEndMs, 0) || 0) == 0 and
+      Bitwise.band(Map.get(row, :displayFlags, 0) || 0, @telegraph_drawn) != 0 and
+      Bitwise.band(Map.get(row, :telegraphDamageFlags, 0) || 0, @telegraph_stays) != 0
+  end
 
   @doc "Is the cast interrupted when the caster moves (propertyFlags 0x200, the \"Stationary\" label)?"
   @spec moving_interrupted?(map()) :: boolean()
