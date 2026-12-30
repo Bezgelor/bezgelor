@@ -57,6 +57,8 @@ defmodule BezgelorData.AchievementTypes do
     54 => %{kind: :level, style: :reach, zero: :any, alt: :equal},
     # "You earned N titles"
     56 => %{kind: :title_count, style: :reach, zero: :any, alt: :equal},
+    # "You performed N Double Kills": objectId = CombatReward id
+    61 => %{kind: :combat_reward, style: :count, zero: :skip, alt: :equal},
     # objectId = Faction2 id, objectIdAlt = FactionLevel (10 = Beloved)
     42 => %{kind: :reputation, style: :count, zero: :skip, alt: :at_least},
     # "completed N <path> missions" (the path comes from the prerequisite)
@@ -166,7 +168,6 @@ defmodule BezgelorData.AchievementTypes do
     46 => {:items, "items collected and turned in to a quest giver (objectId = item)"},
     # PvP, duels, arenas, battlegrounds
     55 => {:pvp, "rated arena seasons"},
-    61 => {:pvp, "kill streaks"},
     87 => {:pvp, "player kills"},
     88 => {:pvp, "control point kills"},
     94 => {:pvp, "personal arena rating"},
@@ -215,6 +216,8 @@ defmodule BezgelorData.AchievementTypes do
     3 => %{kind: :quest_any, style: :count, zero: :any, alt: :equal},
     # public event medals, as for players
     57 => %{kind: :public_event, style: :count, zero: :skip, alt: :at_least},
+    # objectId = CombatReward id: members' multi-kills
+    61 => %{kind: :combat_reward, style: :count, zero: :skip, alt: :equal},
     # objectId = CurrencyType id: credits and renown earned by members
     75 => %{kind: :currency, style: :count, zero: :skip, alt: :equal},
     # influence the guild earned in all (objectId 1)

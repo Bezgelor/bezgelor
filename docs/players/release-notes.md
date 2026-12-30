@@ -77,7 +77,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these. D
 
 **Items**
 
-- Merchant Joka in Thayd and Merchant Zaraak in Illium now ask for one matching imprint for each raid set piece instead of gold, as in the original game, and no longer sell imprints. Raid bosses don't drop imprints yet; that comes next.
+- Merchant Joka in Thayd and Merchant Zaraak in Illium now ask for one matching imprint for each raid set piece instead of gold, as in the original game, and no longer sell imprints. Raid bosses don't drop imprints yet.
 - If you still have imprints or raid set pieces bought with gold, imprints are refunded in full, and each piece is swapped for a matching item level 90 one plus the price difference. It happens while you're offline, and a mail tells you more.
 
 ### 🔧 Fixes

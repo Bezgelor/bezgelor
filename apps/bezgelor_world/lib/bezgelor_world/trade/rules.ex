@@ -11,11 +11,12 @@ defmodule BezgelorWorld.Trade.Rules do
     * **soulbound** - the item row is `bound`, or its Item2 `bind_flags` has a
       bit of the bind-on-pickup mask (default `0x08`: the PvP and boss gear
       carries it, the bind-on-equip gear `0x10` doesn't). Bind-on-equip items
-      trade until they are equipped; nothing sets `bound` yet, so they trade
-      for good until equipping binds them.
+      trade until they are equipped, which binds them.
     * **quest items** - the item is pushed by a quest or collected by a
       CollectItem objective (Quest2 `pushed_itemId*`, QuestObjective type 4):
-      the quest needs them from this character.
+      the quest needs them from this character. Ordinary goods a quest merely
+      asks for (crafted gear, ore, medishots, decor) trade like any other
+      (`quest_items/0`).
     * an item the client tables don't know.
   """
 
@@ -23,6 +24,8 @@ defmodule BezgelorWorld.Trade.Rules do
 
   # QuestObjectiveType CollectItem.
   @collect_item 4
+  # Item2Family "Quest Item".
+  @quest_item_family 24
   @pushed_item_keys ~w(pushed_itemId0 pushed_itemId01 pushed_itemId02 pushed_itemId03 pushed_itemId04 pushed_itemId05)a
 
   @defaults [
@@ -121,11 +124,15 @@ defmodule BezgelorWorld.Trade.Rules do
   @spec bind_on_pickup?(map()) :: boolean()
   def bind_on_pickup?(item), do: Bitwise.band(Map.get(item, :bind_flags) || 0, setting(:bop_mask)) != 0
 
-  @doc "Is `item_id` an item some quest pushes or collects?"
+  @doc "Is `item_id` a quest's own item (`quest_items/0`)?"
   @spec quest_item?(non_neg_integer()) :: boolean()
   def quest_item?(item_id), do: MapSet.member?(quest_items(), item_id)
 
-  @doc "Every quest item id (computed once from the quest tables)."
+  @doc """
+  Every quest item id (computed once from the quest tables): what a quest
+  pushes, and what a CollectItem objective collects, unless that is ordinary
+  goods, neither of the client's quest item family nor bound when picked up.
+  """
   @spec quest_items() :: MapSet.t()
   def quest_items do
     case :persistent_term.get({__MODULE__, :quest_items}, nil) do
@@ -148,9 +155,18 @@ defmodule BezgelorWorld.Trade.Rules do
           Map.get(objective, :type) == @collect_item,
           id = Map.get(objective, :data, 0),
           id != 0,
+          not ordinary_goods?(id),
           do: id
 
     MapSet.new(pushed ++ collected)
+  end
+
+  # Crafting and gathering quests collect what anybody can make, find or buy.
+  defp ordinary_goods?(item_id) do
+    case Store.get(:items, item_id) do
+      {:ok, item} -> Map.get(item, :family_id) != @quest_item_family and not bind_on_pickup?(item)
+      :error -> false
+    end
   end
 
   @doc "Horizontal-and-vertical distance between two positions, or nil when one is unknown."

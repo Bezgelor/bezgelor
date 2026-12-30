@@ -17,5 +17,6 @@ defmodule BezgelorProtocol.Packets.World.ServerForceKickTest do
     assert ServerForceKick.for_disconnect("Your account has been banned") == 19
     assert ServerForceKick.for_disconnect("Your account has been suspended") == 19
     assert ServerForceKick.for_disconnect(:packet_flood) == 19
+    assert ServerForceKick.for_disconnect(:zone_not_loaded) == 15
   end
 end

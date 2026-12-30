@@ -57,6 +57,20 @@ defmodule BezgelorWorld.Spell.SpellFinishLeaveTest do
     end
   end
 
+  # A multiphase cast that is over for the server (`{:cast_over, id}`) waits with only its packet, which ends nothing else.
+  test "a multiphase cast that is over follows the same rule" do
+    over = %{outlived: true, over: true, impact_results: 0}
+
+    assert {left, [{:late_finish, <<@cast::little-32>>}]} =
+             SpellFinish.leave(zone(@creature), waiting(@creature, over), @unit)
+
+    assert Caster.finishing(left) == %{}
+
+    caster = waiting(@player, over)
+    refute Caster.open_casts?(caster)
+    assert SpellFinish.leave(zone(@player), caster, @unit) == {caster, []}
+  end
+
   test "so do the cast's own effects, a cast it proxied and an impact still to be sent" do
     running = caster(@creature)
     assert SpellFinish.leave(zone(@creature), running, @unit) == {running, []}

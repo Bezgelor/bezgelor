@@ -177,6 +177,14 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     end
   end
 
+  # The next money packet, skipping the banner of kills in quick succession (stat 25).
+  defp money do
+    case receive_packet(:server_combat_reward) do
+      %{stat: 25} -> money()
+      packet -> packet
+    end
+  end
+
   @tag no_client_data: :database
   test "the retry opcode restarts a botched quest and discards the old attempt", %{zone: zone} do
     quest_id = 0x7FFF
@@ -311,7 +319,7 @@ defmodule BezgelorWorld.Quest.ZoneQuestTest do
     # (The yetis gave kill experience, reason 2, on the way.)
     assert %{total: 152, rest: 0, signature: 0, reason: 3} = quest_experience()
 
-    assert %{stat: 0, value: 83} = receive_packet(:server_combat_reward)
+    assert %{stat: 0, value: 83} = money()
     assert %{quest_id: @quest, state: 3} = receive_packet(:server_quest_state_change)
 
     stored = MemoryStore.dump(@character_id)
