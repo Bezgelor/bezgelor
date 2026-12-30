@@ -654,8 +654,8 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     guid = state.session_data.entity_guid
     assert zone_seed(@world_a, guid) == QuestLog.daily_seed()
 
-    # Wednesday 30 December 2026: the daily and the weekly quests reset.
-    now = ~U[2026-12-30 10:00:05Z]
+    # Wednesday 23 December 2026: the daily and the weekly quests reset. A past day: on the real one nothing is new.
+    now = ~U[2026-12-23 10:00:05Z]
     seed = QuestLog.daily_seed(now)
     BezgelorWorld.Quest.DayReset.check(now)
     assert zone_seed(@world_a, guid) == seed
