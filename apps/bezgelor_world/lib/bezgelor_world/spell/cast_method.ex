@@ -120,6 +120,41 @@ defmodule BezgelorWorld.Spell.CastMethod do
       Bitwise.band(Map.get(row, :telegraphDamageFlags, 0) || 0, @telegraph_stays) != 0
   end
 
+  @ends_with_channel 0x20
+
+  @doc """
+  Does this row of a ChanneledField end with the field, whatever time it has left (Spell4Effects flags 0x20)?
+
+  Of the crowd control such fields put on, only Restraint's roots have the flag. On WildStar Logs the 27 that were still
+  on at the field's end were off 3,991 to 4,083 ms after the cast, most of them put on anew at 3 s for 3 s. Read from those (inferred: the bit is not
+  traced in the client).
+  """
+  @spec ends_with_channel?(map()) :: boolean()
+  def ends_with_channel?(row), do: Bitwise.band(Map.get(row, :flags) || 0, @ends_with_channel) != 0
+
+  @doc "Is it a ChanneledField that pulses more than once?"
+  @spec pulsing_field?(map()) :: boolean()
+  def pulsing_field?(spell4), do: of(spell4) == @channeled_field and pulse_count(spell4) > 1
+
+  @pulse_grace_ms 40
+
+  @doc "How much longer than its row a state is kept that ends as its field's next pulse comes (`lasts_to_pulse/3`)."
+  def pulse_grace_ms, do: @pulse_grace_ms
+
+  @doc """
+  `ms`, the time of a crowd control the pulse `index` of the field `spell4` puts on, with a little more when it would run
+  out in the very moment of a later pulse (Restraint's 3 s, Tether Mine's 1 s): the pulse comes a few ms late, and the
+  zone's sweep in between would free the unit and take the icon away.
+  """
+  @spec lasts_to_pulse(integer(), map(), non_neg_integer()) :: integer()
+  def lasts_to_pulse(ms, spell4, index) do
+    pulse = Map.get(spell4, :channel_pulse_time, 0) || 0
+
+    if pulsing_field?(spell4) and ms > 0 and rem(ms, pulse) == 0 and index + div(ms, pulse) < pulse_count(spell4),
+      do: ms + @pulse_grace_ms,
+      else: ms
+  end
+
   @doc "Is the cast interrupted when the caster moves (propertyFlags 0x200, the \"Stationary\" label)?"
   @spec moving_interrupted?(map()) :: boolean()
   def moving_interrupted?(%{id: id}) do

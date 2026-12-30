@@ -3111,6 +3111,8 @@ defmodule BezgelorWorld.Spell.Caster do
           periodic_origin: Map.get(cast, :periodic_origin, false),
           lethal_crit_group: Map.get(cast, :lethal_crit_group),
           announce_cast_id: announce_cast_id(cast, cast_id),
+          # (a field's last pulse: what ends with the field is over as it lands, `CastMethod.ends_with_channel?/1`)
+          field_over: last? and cast.kind == :channel and CastMethod.pulsing_field?(spell4),
           go_shift: Map.get(cast, :go_shift, 0),
           carried_rows: Map.get(cast, :carried_rows),
           ground_position: Map.get(cast, :ground_position),
@@ -3184,6 +3186,7 @@ defmodule BezgelorWorld.Spell.Caster do
               {:apply_aura, target,
                aura
                |> of_cast(cast, cast_id)
+               |> to_next_pulse(cast, spell4, index)
                |> with_closing_row(target, effect_actions)
                |> Tether.anchored(Map.get(cast, :origin_unit))
                # An unscripted creature's ability, or a player's: the Tether's anchor unit is placed (Zone.TetherAnchors).
@@ -3481,7 +3484,8 @@ defmodule BezgelorWorld.Spell.Caster do
             # (a script's `hold_finish_ms` holds a proxied cast's Finish too: Wrathbone's Magma Rock circle, 77000, a
             # proxy of his cast, was taken down at its last execution, before the rock landed, a tester, 2026-12-11)
             Map.get(cast, :kind, :single) != :single and script_finish_hold(cast) == [] ->
-              finish_after_impacts(caster, cast_id, ended, impact_results(effect_actions))
+              {caster, finish} = finish_after_impacts(caster, cast_id, ended, impact_results(effect_actions))
+              {caster, channel_rows_gone(ended, cast_id) ++ finish}
 
             true ->
               schedule_finish(caster, cast_id, ended, spell4, effect_actions, if(laid?, do: 0, else: children))
@@ -3814,6 +3818,13 @@ defmodule BezgelorWorld.Spell.Caster do
          (Map.get(effect, :tickTime) || 0) > 0)
   end
 
+  # A field's crowd control that ends as its next pulse comes holds until that pulse (`CastMethod.lasts_to_pulse/3`).
+  defp to_next_pulse(%{cc_state: cc, duration: ms} = aura, %{kind: :channel}, spell4, index)
+       when is_integer(cc) and is_integer(ms),
+       do: %{aura | duration: CastMethod.lasts_to_pulse(ms, spell4, index)}
+
+  defp to_next_pulse(aura, _cast, _spell4, _index), do: aura
+
   # The cast an aura belongs to, and whether the client keeps the cast while the aura lasts (`periodic_tick/3`).
   defp of_cast(aura, cast, cast_id) do
     aura
@@ -4099,7 +4110,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # listed, and on the retail servers Stagger's debuff stayed for its stun
   # (docs/design/designed-values.md, "A cast ends on the client"). Only the packet waits: for the server the cast is over
   # when its hits have landed (`let_go/2`).
-  # So does a ChanneledField's (Restraint, Tether Mine). A Channeled cast's does not: it is the caster's cast on the
+  # So does a ChanneledField's (Tether Mine). A Channeled cast's does not: it is the caster's cast on the
   # client until its Finish (`CastMethod.finish_waits_for_auras?/1`).
   defp finish_after_impacts(caster, cast_id, cast, count) do
     auras = Map.get(cast, :phase_auras, [])
@@ -4178,6 +4189,20 @@ defmodule BezgelorWorld.Spell.Caster do
     cast = if Map.get(cast, :kind) == :channel, do: Map.delete(cast, :phase_auras), else: cast
     finish_after_impacts(%{caster | pending: Map.delete(caster.pending, cast_id)}, cast_id, cast, 0)
   end
+
+  # A field is over, and with it what its pulses put on that ends with it (`CastMethod.ends_with_channel?/1`).
+  defp channel_rows_gone(%{kind: :channel, spell4: spell4} = cast, cast_id) do
+    if CastMethod.pulsing_field?(spell4) and
+         Enum.any?(Store.get_spell4_effects(spell4.id), &CastMethod.ends_with_channel?/1),
+       do:
+         for(
+           guid <- Map.get(cast, :phase_auras, []),
+           do: {:remove_auras, guid, {:channel_rows, cast_id}, :expired, [whole_application: false]}
+         ),
+       else: []
+  end
+
+  defp channel_rows_gone(_cast, _cast_id), do: []
 
   @doc false
   def finish_impact_result(caster, cast_id) do
@@ -7264,6 +7289,7 @@ defmodule BezgelorWorld.Spell.Caster do
     # A multiphase execution runs its phase's effects; an EMM spend picks
     # among the effects by how much it spent.
     |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
+    |> Enum.reject(&(Map.get(params, :field_over, false) and CastMethod.ends_with_channel?(&1) and AuraEffects.lasting?(&1)))
     |> Enum.flat_map(&field_row(&1, spell4, Map.get(params, :field)))
     |> Enum.map(
       &(&1

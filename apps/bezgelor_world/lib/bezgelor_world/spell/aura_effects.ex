@@ -365,12 +365,20 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     # The caster's persistence prerequisite is a gate on lasting effects only
     # (Power Charge's 903, in combat): an instant row that carries one still
     # runs, because nothing of it lasts to persist.
-    if Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), t.unit, caster_unit) and
+    if Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), gated(t.unit, type), caster_unit) and
          caster_persistence_holds?(effect, caster_unit) and
          not BezgelorWorld.Zone.Duels.interferes?(t.unit, caster_unit),
        do: run(type, effect, effect_id, t, index, spell4, caster_unit, acc),
        else: acc
   end
+
+  # The unit a row's target prerequisite looks at. A crowd control that lands only where there is none (Restraint's
+  # root, 29553) takes the place of one that is ending (`Auras.cc_ending/2`): refused, the unit would be free until the
+  # field's next pulse and then be held once more.
+  defp gated(%{cc_ending: [_ | _] = ending, cc_states: states} = unit, @effect_cc_state_set),
+    do: %{unit | cc_states: states -- ending}
+
+  defp gated(unit, _type), do: unit
 
   @doc """
   A lasting cooldown reduction is kept only while its aura gates hold.

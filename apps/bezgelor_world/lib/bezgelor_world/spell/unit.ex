@@ -228,7 +228,7 @@ defmodule BezgelorWorld.Spell.Unit do
       yields?: is_number(get_in(creature_state, [:spawn_def, :yields_at])),
       health: entity.health || 0,
       shield: shield,
-      cc_states: Auras.cc_states(auras),
+      cc_states: Auras.cc_states(auras, System.monotonic_time(:millisecond)),
       personal_mods: Auras.personal_mods(auras),
       personal_damage_modifiers: Auras.personal_damage_modifiers(auras)
     }
@@ -349,8 +349,10 @@ defmodule BezgelorWorld.Spell.Unit do
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
       # A script's `teleport_to` (Spell4 id => :location or position): the Teleports that move it (Spell.Caster).
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
-      # Crowd-control states it is under (Vulnerability: DamageCalculator).
-      cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
+      # Crowd-control states it is under now (Vulnerability: DamageCalculator): one that has run out no longer counts,
+      # whether the zone's sweep has taken it off or not.
+      cc_states: creature_state |> Map.get(:auras, %{}) |> Auras.cc_states(System.monotonic_time(:millisecond)),
+      cc_ending: creature_state |> Map.get(:auras, %{}) |> Auras.cc_ending(System.monotonic_time(:millisecond)),
       threat_control: ThreatControl.damage_auras(Map.get(creature_state, :auras, %{})),
       deflected_chance: ForcedAction.deflected_chance(Map.get(creature_state, :auras, %{})),
       personal_damage_modifiers:

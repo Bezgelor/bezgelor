@@ -43,6 +43,7 @@ defmodule BezgelorWorld.Spell.Auras do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Spell.CastMethod
 
   @type aura :: map()
   @type t :: %{non_neg_integer() => aura()}
@@ -148,8 +149,18 @@ defmodule BezgelorWorld.Spell.Auras do
           {Map.put(auras, lead.effect_unique_id, put_waiting_ticks(lead, waiting)), aura}
       end
 
-    {Map.put(auras, aura.effect_unique_id, aura), events}
+    {auras, renewed} = drop(auras, Enum.filter(rows, &renews?(aura, &1)), :replaced)
+    {Map.put(auras, aura.effect_unique_id, aura), renewed ++ events}
   end
+
+  # A later pulse or phase of the cast puts the crowd control of the same row on again: the new one takes the old one's
+  # place in the same moment, as on WildStar Logs (Restraint, 21 of 23 renewals), so a unit has one of it and not one
+  # that a sweep takes off after the other landed. One that would last longer than the new one stays.
+  defp renews?(%{cc_state: cc, effect_id: row, expires_at: until}, %{cc_state: cc, effect_id: row, expires_at: old})
+       when is_integer(cc) and is_integer(until) and is_integer(old),
+       do: old <= until
+
+  defp renews?(_aura, _earlier), do: false
 
   # The stacks a cast's application has once `aura` lands: one more than the copy an earlier phase of the cast
   # put on with the same row, if that copy still lasts. Another row of the same phase adds none.
@@ -595,6 +606,7 @@ defmodule BezgelorWorld.Spell.Auras do
     * `{:spell_class, class}` (SpellDispel: Spell4Base.spellClass),
     * `{:cc_mask, mask}` (CCStateBreak: the CC states whose bit is set),
     * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`,
+    * `{:channel_rows, cast_id}` (the cast's rows that end with its channel, `CastMethod.ends_with_channel?/1`),
     * `:breaks_on_damage` (the Stealth auras a hit ends, `Spell.AuraEffects`).
   """
   @spec selector((aura() -> boolean()) | term()) :: (aura() -> boolean())
@@ -612,6 +624,17 @@ defmodule BezgelorWorld.Spell.Auras do
   def selector(:all), do: fn _ -> true end
   def selector({:cast_id, id}), do: &(Map.get(&1, :cast_id) == id)
   def selector({:effect_unique_id, id}), do: &(&1.effect_unique_id == id)
+  def selector({:channel_rows, cast_id}) do
+    fn aura ->
+      with ^cast_id <- Map.get(aura, :cast_id),
+           {:ok, row} <- Store.get(:spell4_effects, Map.get(aura, :effect_id)) do
+        CastMethod.ends_with_channel?(row)
+      else
+        _ -> false
+      end
+    end
+  end
+
   def selector(_other), do: fn _ -> false end
 
   @doc "A Spell4's Spell4Base id (nil when unknown)."
@@ -824,6 +847,16 @@ defmodule BezgelorWorld.Spell.Auras do
         uniq: true,
         do: state
   end
+
+  # A field's pulse finds a state that ends with it as good as gone up to this long before its end. On WildStar Logs
+  # Restraint's pulse at 3 s renewed the root of 3 s from 2,956 ms on. More than `CastMethod.pulse_grace_ms/0`, which
+  # keeps that state on until the pulse; less than the 100 ms the root of Tier 2 has left there.
+  @cc_ending_ms 60
+
+  @doc "The crowd-control states of which nothing is left #{@cc_ending_ms} ms from `now`: a new one takes their place."
+  @spec cc_ending(t(), integer()) :: [non_neg_integer()]
+  def cc_ending(auras, _now) when map_size(auras) == 0, do: []
+  def cc_ending(auras, now), do: cc_states(auras, now) -- cc_states(auras, now + @cc_ending_ms)
 
   @doc "Where a unit's threat goes (ThreatTransfer auras): `[{caster_guid, share}]`."
   def threat_transfers(auras),

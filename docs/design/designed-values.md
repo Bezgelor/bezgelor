@@ -1788,8 +1788,8 @@ Within each area the most gameplay-relevant entries come first.
   Only the packet waits. For the server such a cast is over at its last execution, or once its last hit has landed
   (`{:cast_over, id}`): its caster's held facing, its field unit and the cast that proxied it are let go then. A
   creature due to leave waits for it as for a single cast: while a player still has its aura, for at most those 5 s, and
-  not for an aura on another creature (its Finish goes out first either way). A ChanneledField (castMethod 3: Restraint,
-  Tether Mine's field) waits for the auras its pulses put on in the same way, so their icons last as long as they do. A
+  not for an aura on another creature (its Finish goes out first either way). A ChanneledField (castMethod 3: Tether
+  Mine's field) waits for the auras its pulses put on in the same way, so their icons last as long as they do. A
   creature due to leave does not wait for one that is over. Reading the client shows that nothing of a completed field
   hangs on its Finish: it is never the caster's current cast (0x1407a1820), its visuals go at the last ServerSpellGo the
   client counts on (0x140541130), and a telegraph with no end time goes when the channel's time is up (0x14054b1b0).
@@ -1806,6 +1806,22 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `let_go/2`, `landing_results/2`, `leave/4`, `holds_unit?/1`,
   `spell/cast_method.ex` `finish_waits_for_auras?/1`, `zone/spell_finish.ex`. Status: derived (when; a field's auras), reference (a multiphase cast's auras), guess (cap,
   margin, re-check, waiting for proxied casts).
+- **Restraint's root is one root, and ends with its field.** Its field (38836, Tier 2 to 9 54539 to 54547) pulses at 0,
+  1, 2, 3 and 4 s and roots for 3 s (Tier 1) to 3.8 s (Tier 9), only where there is no root (Prerequisite 29553). On
+  WildStar Logs (55 casts, 53 of them of Tier 1, in 1,151 files with doubles left out) the root of Tier 1 stayed through
+  the pulses at 1 and 2 s, was renewed at 3 s (in the same moment 21 times of 23, 20 and 27 ms later twice) and, where it
+  was still on at the field's end (27 times), was off 3,991 to 4,083 ms after the cast. So: a root that has run out, or has 60 ms or less left, does not refuse a pulse; the
+  new one takes the old one's place in the same moment; a crowd control that would end just as a later pulse of its field
+  comes holds 40 ms longer, until that pulse (Tether Mine's field at Tier 4 as well, 1 s from a pulse every second); a
+  ChanneledField's row with Spell4Effects flag 0x20 ends at the field's last pulse, which puts none on. Tier 1 roots
+  for 4 s, the others for the time their tooltip gives (3.1 to 3.8 s). Before, the pulse at 3 s was refused by a creature's root
+  that had run out, and the one at 4 s rooted it again for the full time. Basis: the logs for Tier 1. The logs' two casts
+  of Tier 4 were at units whose root did not hold, so that the last pulse leaves the other tiers alone is ours: by the
+  rows alone they would be rooted again for a moment at 4 s. What flag 0x20 means is inferred: of the ChanneledFields only
+  Restraint's have it on a crowd control. The 40 and 60 ms are ours (the logs' earliest renewal came at 2,956 ms). Where: `spell/cast_method.ex`
+  `ends_with_channel?/1`, `lasts_to_pulse/3`, `spell/auras.ex` `cc_ending/2`, `renews?/2`, `spell/aura_effects.ex`
+  `gated/2`, `spell/caster.ex` `channel_rows_gone/2`. Status: reference (Tier 1), designed (the other tiers' last pulse, the
+  margins), derived (the flag).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
   very spell pressed or its class mechanic's alternate (a Spell Surge press), gets
