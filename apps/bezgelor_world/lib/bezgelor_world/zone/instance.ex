@@ -4851,7 +4851,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         request =
           request
-          |> Map.drop([:proxy_point, :parent_cast_id, :holds_channel])
+          |> Map.drop([:proxy_point, :parent_cast_id])
           |> Map.put(:ground_position, point)
 
         {:noreply, update_creature_caster(state, helper, &Caster.cast(&1, request, &2, now))}

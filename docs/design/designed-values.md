@@ -792,9 +792,11 @@ Within each area the most gameplay-relevant entries come first.
   the hit a click casts starts it and every ability after it waits. Before, the key and the click each waited for a
   channel of their own and stepped the same chain, so Psychic Frenzy's second blade could be cast right after the first
   and strike before it. Retail logs agree: of 5,337 spans of four Psychic Frenzy blades 29 (0.5 %) are under 1300 ms,
-  where the chain takes 1500. That the reports in #1465 come from using both is inferred.
+  where the chain takes 1500; they do not show who used clicks. That the reports in #1465 come from using both is inferred.
   Ours: a click that comes early waits on the server until the end, however early; it never takes the place of a waiting
-  key press, which goes first; a waiting click does not stop a held key's repeats. A click also waits for the cast bar
+  key press, which goes first; a waiting click does not stop a held key's repeats, and is dropped when it wakes more
+  than 1.5 s after the last click (`@attack_waits_ms`: a held button is resent about every 380 ms, and the client sends
+  nothing when it is let go, 0x140397ab9). A click also waits for the cast bar
   of its own builder: the client lets it through during a cast (propertyFlags 0x1), but Telekinetic Strike's bar (1250
   ms) outlasts its global cooldown (1000 ms), and in the logs those hits are 1200 to 1299 ms apart. While that bar runs, a press
   of the builder's own key (Telekinetic Strike, Pulse Blast, Quick Draw, Discharge) is refused as already casting, not

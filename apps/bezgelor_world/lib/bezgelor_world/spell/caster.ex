@@ -404,6 +404,10 @@ defmodule BezgelorWorld.Spell.Caster do
   @gcd_own 2
   @gcd_none 3
 
+  # How long after the last click a default attack may still wait (`queue_attack/5`; designed: the client resends a
+  # held button about every 380 ms and says nothing when it is let go).
+  @attack_waits_ms 1_500
+
   defstruct global_cooldowns: %{},
             cooldowns: %{},
             shared_cooldowns: %{},
@@ -1101,8 +1105,9 @@ defmodule BezgelorWorld.Spell.Caster do
   that is no proxy or threshold step of another: `root_spell4_id` 0): a repeat would
   take the queued press's place, or start a cast that cuts the other one short. The
   held ability's own cast is left to `cast/4`, which knows its taps and charges. A waiting
-  default attack does not hold it up: a repeat never takes its place, and with the mouse button
-  down as well one always waits.
+  default attack does not hold it up: with the mouse button down as well one always waits. It has a
+  place of its own, except an unarmed punch, whose place on the abilities' channel a repeat can take;
+  the next click brings it back.
 
   It waits too while a channel the held ability's press set off through a proxy still
   runs (Flak Cannon: an instant press, 25623, whose Proxy casts the 2.5 s channel 41090):
@@ -1289,7 +1294,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # The attack may have changed cooldown channels. Don't let an old
         # default-attack press replace an ability queued on the new channel.
         cond do
-          stale_default_attack?(request, unit) ->
+          stale_default_attack?(request, unit) or now - Map.get(request, :clicked_at, now) > @attack_waits_ms ->
             {caster, []}
 
           # A key press whose wait is over goes first, whichever of the two timers fires first.
@@ -1812,8 +1817,12 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # A default attack that has to wait until `until`. One waits at a time. It never takes the place of a key
-  # press: when one waits on its channel (an unarmed punch shares the abilities'), it waits beside it.
+  # press: when one waits on its channel (an unarmed punch shares the abilities'), it waits beside it. A held key's presses go
+  # first again and again, so it keeps the time of its click and is dropped when that is too long ago
+  # (`cast_queued/5`); each new click takes its place.
   defp queue_attack(caster, channel, request, until, now) do
+    request = Map.put_new(request, :clicked_at, now)
+
     case Enum.find(caster.queued, fn {_channel, queued} -> default_attack?(queued) end) do
       {slot, _older} ->
         {%{caster | queued: Map.put(caster.queued, slot, request)}, []}
