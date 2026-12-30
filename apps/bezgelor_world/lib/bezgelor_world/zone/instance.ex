@@ -4631,6 +4631,16 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     case state.player_info[guid] do
+      # A class's field is on the ground: it lets go of who leaves it also while its caster is dead (it takes in nobody then).
+      %{ghost: ghost, caster: %Caster{} = caster} when ghost != nil ->
+        if Caster.class_field_lies?(caster, cast_id),
+          do:
+            {:noreply,
+             update_finishing_caster(state, guid, fn caster, unit ->
+               Caster.execute(caster, cast_id, unit, now, spell_world(state))
+             end)},
+          else: {:noreply, state}
+
       %{caster: %{pending: %{^cast_id => %{spell4: %{id: @horn}}}}} ->
         # Share one live query between the cone and the 12 m awakening circle for this pulse.
         # TelegraphDamage 2520 reaches 13 m with a 1 m offset, plus Caster's 20 m search margin.

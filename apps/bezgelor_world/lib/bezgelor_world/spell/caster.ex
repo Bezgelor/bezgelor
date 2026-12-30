@@ -1902,6 +1902,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # The hole Portable Black Hole opens at a foe (`@fields_at_target`) stands so too, for the foes in it.
   # So does a field that a creature's own ability lays to hurt who stands in it (`own_ability`, `Spell.GroundField`, GitHub
   # #2304): who leaves is rid of its ticks, and who comes in while the client draws it takes them for the time left.
+  # And so do the fields of the classes that hurt or heal at their ticks (`class_field`, `GroundField.class_field?/1`:
+  # Telekinetic Storm, Pyrokinetic Flame, Polarity Field, Radiate, Nullifier, Rejuvenator, Unsteady Miasma).
   @field_check_ms 250
 
   defp stand_field(caster, next, cast_id, cast, targets, telegraphs, params, unit, world, now) do
@@ -1917,7 +1919,12 @@ defmodule BezgelorWorld.Spell.Caster do
         inside: for(t <- targets, in_field?(t), do: t.unit.guid)
       }
 
-      field = if ground_harm?(cast), do: harmful_field(field, targets, unit, world), else: field
+      field =
+        cond do
+          ground_harm?(cast) -> harmful_field(field, targets, unit, world)
+          class_field?(cast) -> class_field(field, targets, unit)
+          true -> field
+        end
 
       # Its Finish, which takes the field unit away, waits for the field's end even with nobody left in it.
       next =
@@ -1941,7 +1948,25 @@ defmodule BezgelorWorld.Spell.Caster do
   defp stands?(%{spell4: spell4} = cast),
     do:
       field_at_target?(spell4) or (Map.get(cast, :owns_field_unit) == true and field_at_caster?(spell4)) or
-        ground_harm?(cast)
+        ground_harm?(cast) or class_field?(cast)
+
+  defp class_field?(cast), do: Map.get(cast, :class_field, false) == true
+
+  # Whoever it took is looked at, the foe it was cast at too; its caster only when its area took them (Rejuvenator).
+  # Everybody sees it where its caster is seen, and the last look is as for a creature's field (`shown`).
+  defp class_field(%{cast: cast, telegraphs: telegraphs} = field, targets, unit) do
+    inside =
+      for t <- targets,
+          in_field?(t) or (t.unit.guid != unit.guid and not FieldUnit.field_unit?(t.unit)),
+          uniq: true,
+          do: t.unit.guid
+
+    goes_with =
+      if Map.get(cast, :ground_position) == nil and GroundField.goes_with_target?(cast.spell4, telegraphs),
+        do: Map.get(cast, :aimed_at)
+
+    Map.merge(field, %{inside: inside, shown: :all, goes_with: goes_with})
+  end
 
   defp ground_harm?(%{own_ability: true, spell4: spell4}), do: GroundField.field?(spell4)
   defp ground_harm?(_cast), do: false
@@ -1960,6 +1985,8 @@ defmodule BezgelorWorld.Spell.Caster do
     Map.merge(field, %{inside: inside, shown: in_view(world, unit)})
   end
 
+  defp in_view(_world, %{type: :player}), do: :all
+
   defp in_view(world, unit) do
     case Map.get(world, :in_view) do
       in_view when is_function(in_view, 2) -> in_view.(unit.guid, unit.position)
@@ -1967,12 +1994,16 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # Where a creature's field lies at this look, and who is still shown it; any other field stays as it was laid.
+  # Where a creature's or a class's field lies at this look, and who is still shown it; any other field stays as it was laid.
   defp field_now(%{shown: shown, cast: cast, telegraphs: telegraphs} = field, unit, world) do
-    telegraphs =
-      if GroundField.goes_with_caster?(telegraphs),
-        do: cast.spell4 |> telegraphs(unit) |> Enum.filter(&CastMethod.in_phase?(&1.telegraph_damage, field.params.phase)),
-        else: telegraphs
+    now =
+      cond do
+        GroundField.goes_with_caster?(telegraphs) -> telegraphs(cast.spell4, unit)
+        at = carrier_position(field, world) -> telegraphs(cast.spell4, unit, at)
+        true -> telegraphs
+      end
+
+    telegraphs = Enum.filter(now, &CastMethod.in_phase?(&1.telegraph_damage, field.params.phase))
 
     shown =
       case {shown, in_view(world, unit)} do
@@ -1986,8 +2017,24 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp field_now(field, _unit, _world), do: field
 
+  # Where the foe a class's field goes with stands now, nil for a field without one. Once that foe is dead or gone the
+  # field stays where it last was (designed).
+  defp carrier_position(%{goes_with: guid}, world) when is_integer(guid) do
+    with lookup when is_function(lookup, 1) <- Map.get(world, :unit),
+         %{alive?: true, position: {_, _, _} = at} <- lookup.(guid) do
+      at
+    else
+      _ -> nil
+    end
+  end
+
+  defp carrier_position(_field, _world), do: nil
+
   # The telegraphs that take who comes in: of a creature's field those the client draws now, none once its creature is
-  # dead or has given up the fight.
+  # dead or has given up the fight. A class's field has no such times, and Radiate's only row is one the client never draws.
+  defp taking_in(%{cast: %{class_field: true}, telegraphs: telegraphs}, unit, _now),
+    do: if(Map.get(unit, :alive?) == false, do: [], else: telegraphs)
+
   defp taking_in(%{shown: _, cast: cast, telegraphs: telegraphs}, unit, now) do
     if Map.get(unit, :alive?) == false or Map.get(unit, :evading?) == true,
       do: [],
@@ -2097,10 +2144,11 @@ defmodule BezgelorWorld.Spell.Caster do
       |> Enum.filter(&(in_field?(&1) and &1.unit.guid not in inside and takes_in?(field, &1.unit.guid, unit, world)))
       |> Enum.take(field_places(cast.spell4, stayed))
 
-    off = for guid <- left, do: {:remove_auras, guid, {:cast_id, cast_id}, :removed, []}
+    off = for guid <- left, do: field_left(cast, cast_id, guid)
 
-    # (a row with a time of its own ends with the field as well: the hole's tier 4 mark, row 231493, 6 s)
-    lasting = put_in(field.params[:aura_duration_ms], field.until - now)
+    # (a row with a time of its own ends with the field as well: the hole's tier 4 mark, row 231493, 6 s; but not a class
+    # field's, which is what a hit leaves on a foe: Pyrokinetic Flame's tier 8 Weaken, rows 160298 and 160299, 4 s)
+    lasting = if class_field?(cast), do: field, else: put_in(field.params[:aura_duration_ms], field.until - now)
     {caster, on} = enter_field(caster, cast_id, lasting, entered, unit, now, world)
     came = Enum.map(entered, & &1.unit.guid)
 
@@ -2116,6 +2164,28 @@ defmodule BezgelorWorld.Spell.Caster do
     again = for wait <- [look_again(field, unit, now)], wait != nil, do: {:schedule, wait, cast_id}
     {caster, off ++ on ++ again}
   end
+
+  # What goes from a unit that is no longer in a field. A class field's row with a time of its own runs that out.
+  defp field_left(cast, cast_id, guid) do
+    if class_field?(cast),
+      do: {:remove_auras, guid, {:field_rows, cast_id}, :removed, [whole_application: false]},
+      else: {:remove_auras, guid, {:cast_id, cast_id}, :removed, []}
+  end
+
+  # The class fields of a caster who leaves the zone end with them, for the units in them and for who sees them.
+  defp end_class_fields(caster) do
+    fields = for {id, %{standing: %{cast: %{class_field: true} = cast} = field}} <- caster.finishing, do: {id, cast, field}
+
+    Enum.reduce(fields, {caster, []}, fn {id, cast, field}, {caster, actions} ->
+      {caster, finish} = finish_without_hits(caster, id)
+      {caster, actions ++ Enum.map(field.inside, &field_left(cast, id, &1)) ++ finish}
+    end)
+  end
+
+  @doc "Is cast `cast_id` a class's field that lies on the ground? It is looked at also while its caster is dead."
+  @spec class_field_lies?(t(), pos_integer()) :: boolean()
+  def class_field_lies?(%__MODULE__{finishing: finishing}, cast_id),
+    do: match?(%{standing: %{cast: %{class_field: true}}}, Map.get(finishing, cast_id))
 
   defp field_places(spell4, stayed) do
     case Store.spell4_aoe_target_constraints(spell4.id) do
@@ -2141,7 +2211,13 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # Whether a unit inside is still one the field is for: a foe for the black hole and a creature's field, an ally
-  # for Defense Grid.
+  # for Defense Grid. A class's field that heals is for allies, any other for foes.
+  defp field_for?(%{class_field: true, spell4: spell4}, held, unit) do
+    if AoeTargets.disposition(spell4) == :allies,
+      do: SupportEffects.healable?(held, unit),
+      else: can_damage?(held, unit)
+  end
+
   defp field_for?(%{spell4: spell4} = cast, held, unit) do
     if field_at_target?(spell4) or Map.get(cast, :own_ability) == true,
       do: can_damage?(held, unit),
@@ -2712,9 +2788,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # walks in takes them from then on. Without it the engine puts such a row as an aura on the units in the telegraphs at
   # the one execution (`bound_periodic_damage/2`): it ticked on them for the whole duration wherever they went, and on
   # nobody who walked in later (Darkwitch Gurka's Afflicted Soil, upstream #2456). Designed (opt-in, the encounter
-  # ability's `"field": true`; class fields such as Telekinetic Storm keep the aura). The field a Medic's Restrictor
-  # leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its Snare at each tick. So are
-  # Field Probes' two fields (`probe_field?/3`).
+  # ability's `"field": true`; class fields such as Telekinetic Storm keep an aura on who is inside, `stand_field/10`). The
+  # field a Medic's Restrictor leaves behind is one too (`laid_field?/3`): its periodic row is a Proxy, which casts its
+  # Snare at each tick. So are Field Probes' two fields (`probe_field?/3`).
   #
   # The Medic's Fusion Probe (Spell.FusionProbe) is a laid field that flies: its launch lasts until removed, so its rows
   # say when it ends, and its area is where the probe is at each tick.
@@ -4855,10 +4931,11 @@ defmodule BezgelorWorld.Spell.Caster do
   @spec leave(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
   def leave(%__MODULE__{} = caster, cast_result, unit, now) do
     {caster, actions} = interrupt(caster, cast_result, unit, now)
+    {caster, fields} = end_class_fields(caster)
     {caster, over} = finish_over(caster)
     waiting = for {id, %{impact_results: n}} when n > 0 <- caster.finishing, do: id
 
-    Enum.reduce(waiting, {caster, actions ++ over}, fn id, {caster, actions} ->
+    Enum.reduce(waiting, {caster, actions ++ fields ++ over}, fn id, {caster, actions} ->
       {caster, finish} = finish_without_hits(caster, id)
       {caster, actions ++ finish}
     end)
@@ -5820,6 +5897,12 @@ defmodule BezgelorWorld.Spell.Caster do
       field: laid? or Map.get(request, :field, false) == true,
       # A field a player's ability left behind (`laid_field?/3`) or Field Probes laid (`probe_field?/3`).
       laid_field: laid?,
+      # A class's field that hurts or heals who stands in it (`stand_field/10`), but for those above and Portable Black
+      # Hole's, which stands by a rule of its own (`@fields_at_target`).
+      class_field:
+        Map.get(unit, :type) == :player and not laid? and not carried? and not field_at_target?(spell4) and
+          Map.get(request, :field, false) != true and Map.get(request, :visual_only, false) != true and
+          GroundField.class_field?(spell4),
       # (the Medic's Fusion Probe, which flies off from there: Spell.FusionProbe)
       flying_field: laid? and FusionProbe.launch?(spell4),
       # The stacks its lasting effects land with, when the Proxy row that cast it says (`proxied_spell/1`).
