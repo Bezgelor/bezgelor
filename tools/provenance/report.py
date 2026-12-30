@@ -540,7 +540,7 @@ DIFFERENT = [
      'No vendor sells them for now, because we do not know what was in them and they cannot be opened yet'),
     # public_event_definitions.json, public_event_open_world.json (events 699 to 704); release 1.2.13
     ('The six wards of the Lightspire', 'How long they rested between two attacks is not known',
-     'A ward rests for 30 minutes after it has been defended, and for 5 minutes when nobody took part'),
+     'A ward rests for 30 minutes after a run, won or not, and for 5 minutes when nobody did anything in it'),
     # KillExperience (@designed_weights), designed-values.md "The Bug Bomb and the Dreadwatcher"; release 1.2.13
     ('The Dreadwatcher in The Defile', 'The last boss of a large event, the Siege of the Lightspire',
      'The event does not run yet. The Dreadwatcher stands there without it, returns every hour, and gives about a tenth '
