@@ -500,8 +500,9 @@ Within each area the most gameplay-relevant entries come first.
 - **An area spell takes only units that meet its AoE target prerequisite** (Spell4 `prerequisiteIdAoeTarget`), when
   every condition of it has a rule (`Spell.Prerequisite.handled?/1`; otherwise the units it took before). Basis:
   derived (Super-Invulnotron's Pillar - Damage 77139 names one that takes players; it hit his Energized Generator
-  for 5,880 in a playtest, 2026-12-09). Only for a creature's cast: 55 class spells name one too (Stalker Pounce, Nano
+  for 5,880 in a playtest, 2026-12-09). Only for a creature's cast: 55 class spells name one too (Stalker Nano
   Field, Spellslinger Affinity, Esper Mirage's heal) and keep the units they took before until tested on their own.
+  Two player spells are exceptions: Magnum's void casing and Pounce's leap (their own entries).
   Where: `Spell.AoeTargets` (`required_prerequisite/2`). Status: designed.
 - **An encounter hazard of faction "owner" takes its boss's faction**, so it spares the boss and the boss's adds.
   Protogames Academy's hazards are all "owner": the invisible casters' faction 691 is not friendly to the bosses,
@@ -3543,12 +3544,20 @@ Within each area the most gameplay-relevant entries come first.
   designed. The pane units of 674, 742 and 138 have no captured spawns, so only 708 is reachable
   in the captured data today.
 - **Pounce takes foes within its targeting range** (#2532). All nine tiers of the leap
-  (26865) take one foe within 25 m, excluding prerequisite 29445's groups. Both landings
-  (26872 and 55762) check 5 m from the Stalker, including the original target. The latter
-  takes four other foes beside that target. Basis: tooltip 385821 and Spell4AoeTargetConstraints
+  (26865) take one foe within 25 m and inside its telegraph, a 20 m cone, excluding
+  prerequisite 29445's groups. Both landings
+  (26872 and 55762) take foes within 5 m of the Stalker, and the latter takes four of them
+  beside the foe leapt to. Basis: tooltip 385821 and Spell4AoeTargetConstraints
   404, 260 and 641; the hidden circle 5691 alone would reach 25 m. Status: derived.
-  Measuring centre to centre, omitting harvest nodes and treating attackable neutral creatures
-  as foes only while fighting are designed rules for Pounce. PvP and duel checks still apply.
+  The rest is designed. The foe's hit radius is added to these ranges, as `AoeTargets` does. The foe
+  leapt to is not held to the 5 m, only to the spell's own range (25 m and the usual margins,
+  `Sight.reaches/4`): a position report sent before the leap can put the Stalker back at the start when
+  the landing executes, 250 ms later. The other four are then chosen round that point.
+  Harvest nodes are left out. An attackable neutral creature is a foe while it fights, when some content asks
+  the player to kill it (`Faction.kill_target?/1`), or when it is a target dummy (`Faction.target_dummy?/1`: a
+  home's, or a Creature2 whose internal name says "Target Dummy", of faction 1277 or of none), because a player who
+  tests on a dummy expects to hit it. Other neutral creatures are bystanders. A dummy the player cannot
+  attack stays out of reach. PvP and duel checks still apply.
   Where: `spell/caster.ex` `pounce_targets/4`, `spell/aoe_targets.ex` `required_prerequisite/2`.
 - **Pounce with no foe in reach leaps forward** (2026-12-08, player
   reports 596, 599, 1143, 1428; issue 1001 expects the leap). Pounce (Spell4Base 26865) takes the nearest foe within 25 m

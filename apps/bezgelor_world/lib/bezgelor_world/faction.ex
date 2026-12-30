@@ -315,6 +315,25 @@ defmodule BezgelorWorld.Faction do
   def kill_target?(creature_id) when is_integer(creature_id), do: MapSet.member?(kill_targets(), creature_id)
   def kill_target?(_), do: false
 
+  @doc """
+  Is this spell unit a target dummy: its spawn says so (`training_dummy: true`, a home's), or its Creature2
+  is a "Target Dummy" by the client's internal name (`description`)? Most of those a player can hit are neutral:
+  faction 1277 "Neutral to Players, Friendly to NPCs" (Everstar Grove 30006, Celestion 34600, the Holo-Targets) or
+  none (2958 and the other global ones, which stand nowhere). Designed, for spells that leave neutral
+  bystanders alone (`Spell.Caster`, Pounce); it does not make a unit attackable.
+  """
+  @spec target_dummy?(map()) :: boolean()
+  def target_dummy?(%{spawn_def: %{training_dummy: true}}), do: true
+
+  def target_dummy?(%{creature_id: id}) when is_integer(id) do
+    case Store.get_creature_full(id) do
+      {:ok, row} -> String.contains?(Map.get(row, :description) || "", "Target Dummy")
+      _ -> false
+    end
+  end
+
+  def target_dummy?(_unit), do: false
+
   # Built once from the static tables (a few thousand objectives).
   defp kill_targets do
     case :persistent_term.get({__MODULE__, :kill_targets}, nil) do

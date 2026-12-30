@@ -6753,35 +6753,41 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # Pounce: the leap takes one foe; both landing spells share hidden circle 5691
-  # (25 m), but their constraints and tooltip 385821 agree on 5 m. The targeted
-  # landing has four places in addition to its primary, which can have moved.
+  # (25 m), but their constraints and tooltip 385821 agree on 5 m, plus
+  # the foe's hit radius, as `AoeTargets` reads such a range. The targeted
+  # landing has four places in addition to its primary, the foe leapt to. That one
+  # is held to the spell's range alone (`primary_reach/4`), not to the 5 m: a position
+  # report sent before the leap can put the Stalker back at the start when it lands.
   defp pounce_targets(%{base_spell_id: base} = spell, %{type: :player} = caster, primary, area)
        when base in [26_865, 26_872, 55_762] do
     range = Store.spell4_aoe_target_constraints(spell.id)[:maxRange] || 0
 
-    eligible = fn %{unit: target} ->
-      Telegraph.distance(caster.position, target.position) <= range and
-        can_damage?(target, caster) and pounce_foe?(target, caster)
+    foe? = fn %{unit: target} -> can_damage?(target, caster) and pounce_foe?(target, caster) end
+
+    near? = fn %{unit: target} ->
+      Telegraph.distance(caster.position, target.position) <= range + (target[:hit_radius] || 1.0)
     end
 
     if base == 55_762 do
-      primary = Enum.filter(primary, eligible)
+      primary = Enum.filter(primary, foe?)
       others = Enum.reject(area, fn t -> Enum.any?(primary, &(&1.unit.guid == t.unit.guid)) end)
-      {primary, Enum.filter(others, eligible)}
+      {primary, Enum.filter(others, &(near?.(&1) and foe?.(&1)))}
     else
-      {primary, Enum.filter(area, eligible)}
+      {primary, Enum.filter(area, &(near?.(&1) and foe?.(&1)))}
     end
   end
 
   defp pounce_targets(_spell, _caster, primary, area), do: {primary, area}
 
-  # A neutral bystander can be attackable without being a foe. PvP, duels and
-  # their pets already passed the combat checks above.
+  # A neutral bystander can be attackable without being a foe. One that some content asks
+  # the player to kill is a foe, and so is a target dummy. PvP, duels and their pets already
+  # passed the combat checks above.
   defp pounce_foe?(%{entity_type: 5}, _caster), do: false
 
   defp pounce_foe?(target, caster) do
     Faction.player_side?(target) or Map.get(target, :fighting?, false) or
-      Faction.client_disposition(caster[:faction] || 166, target[:faction] || 166, caster[:reputation] || %{}) == :hostile
+      Faction.client_disposition(caster[:faction] || 166, target[:faction] || 166, caster[:reputation] || %{}) == :hostile or
+      Faction.kill_target?(target[:creature_id]) or Faction.target_dummy?(target)
   end
 
   # A hostile primary target between a player and a creature, either way, is hit only within

@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       (Spell4TargetMechanics `flags` 0x10 foes, else 0x8 allies), else any unit;
     * only units that meet the spell's `prerequisiteIdAoeTarget`, when every condition of it has a rule
       (`Prerequisite.handled?/1`), for a creature's cast (a player's keeps the units it took before, but
-      for Magnum's void casing): Super-Invulnotron's Pillar - Damage 77139 takes players only;
+      for Magnum's void casing and Pounce's leap): Super-Invulnotron's Pillar - Damage 77139 takes players only;
     * the preferred units first, then by `targetSelection` (`order/3`); a tie goes to the nearer
       unit, then the lower guid; distances are from the cast's point, else the caster;
     * at most `targetCount` different units; a unit in two hit areas keeps both entries;
@@ -299,10 +299,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # taken. Checked only when every condition has a rule here (`Prerequisite.handled?/1`), so a prerequisite
   # with no rule keeps the units it took before. Super-Invulnotron's Pillar - Damage 77139 hurt his own
   # Energized Generator (Protogames Academy playtest, 2026-12-09: 5,880).
-  # Player exceptions: casings and Pounce (29445 excludes eight target groups from the leap).
+  # Read for a creature's cast only, once per selection: 55 class spells name one too (Stalker Nano Field,
+  # Spellslinger Affinity, Esper Mirage's heal), and a player's areas keep taking the units they took before until
+  # that is tested on its own (review of 2026-12-12). Two player spells are exceptions: Pounce's leap (26865), whose
+  # prerequisite 29445 leaves out eight target groups, the Esper's and the Stalker's class pets, and Magnum's
+  # void casing (below).
   defp required_prerequisite(%{base_spell_id: 26_865} = spell4, _caster), do: handled_prerequisite(spell4)
 
-  # The exception is Magnum's void casing, whose prerequisite says who may catch it: a unit that carries the
+  # Magnum's void casing: its prerequisite says who may catch it, a unit that carries the
   # marker a Magnum shot puts on its shooter (`DesignedLinks.casing/1`). It does not ask whose shot it was, so
   # another Spellslinger with a marker of their own may catch this casing; an ally without one may not.
   defp required_prerequisite(spell4, caster) do
