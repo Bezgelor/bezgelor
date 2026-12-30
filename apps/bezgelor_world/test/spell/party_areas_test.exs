@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Spell.PartyAreasTest do
   @mate 0x2000_0002
   @stranger 0x2000_0003
   @bot 0x4000_0001
+  @pet 0x4000_0002
+  @names %{@mate => :mate, @stranger => :stranger, @bot => :bot, @pet => :pet}
   @pos {100.0, 0.0, 100.0}
 
   # {name, class, Spell4Base of the area, its tier indexes}. Reverie has one spell for each number of Psi Points spent.
@@ -35,14 +37,21 @@ defmodule BezgelorWorld.Spell.PartyAreasTest do
     {"Extricate", 4, 26_433, 1..9},
     {"Sentinel", 1, 35_501, 1..9},
     # Tier 4 and up: "Grant Emergency Reserves to 4 party members" (text 518120).
-    {"Emergency Reserves", 1, 18_585, 5..9}
+    {"Emergency Reserves", 1, 18_585, 5..9},
+    # "Only affects the caster and their group mates" (text 501097).
+    {"Explorer's Safe Fall", 1, 37_303, 1..3},
+    # "Use this to take you and your group to a safe area" (text 566051). The PvP form: its row asks for the PvP flag or
+    # zone 140 (prerequisite 29136), where the caster below is. The other form's (46796, 29135) asks for the flag and
+    # not that zone, and the server has no rule for the flag (type 217), so that row reaches nobody yet.
+    {"Bail Out", 1, 46_798, 1..3}
   ]
 
   for {name, class, base, tiers} <- @areas do
-    test "#{name} takes the party member at every tier, not the stranger nor the friendly bot" do
+    test "#{name} takes the party member at every tier, not the stranger, the friendly bot nor the caster's pet" do
       for tier <- unquote(Macro.escape(tiers)) do
         id = spell4_id(unquote(base), tier)
-        assert taken(id, unquote(class), [@mate]) == [@mate], "Spell4 #{id}, tier index #{tier}"
+        names = for guid <- taken(id, unquote(class), [@mate]), do: Map.fetch!(@names, guid)
+        assert {id, tier, names} == {id, tier, [:mate]}
       end
     end
 
@@ -61,13 +70,13 @@ defmodule BezgelorWorld.Spell.PartyAreasTest do
     assert taken(sentinel, 1, []) == []
   end
 
-  test "control: an area for allies (Mending Probes) takes the stranger and the bot too" do
-    assert Enum.sort(taken(41_333, 4, [@mate])) == Enum.sort([@mate, @stranger, @bot])
+  test "control: an area for allies (Mending Probes) takes the stranger, the bot and the pet too" do
+    assert Enum.sort(taken(41_333, 4, [@mate])) == Enum.sort([@mate, @stranger, @bot, @pet])
   end
 
   describe "for_party?/1" do
     test "the areas whose text says so: also Power Link, Transfusion, Safe Fall and Bail Out" do
-      bases = for({_, _, base, _} <- @areas, do: base) ++ [55_436, 55_439, 53_688, 37_303, 46_796, 46_798]
+      bases = for({_, _, base, _} <- @areas, do: base) ++ [55_436, 55_439, 53_688, 46_796]
       for base <- bases, do: assert(AoeTargets.for_party?(%{base_spell_id: base}), "Spell4Base #{base}")
     end
 
@@ -76,7 +85,7 @@ defmodule BezgelorWorld.Spell.PartyAreasTest do
       assert {:ok, %{spell4ValidTargetId: 3}} = Store.get_spell4_base(25_613)
     end
 
-    test "not Defense Grid's field, which has the bit: its text says allies, and logs have it on others' pets" do
+    test "not Defense Grid's field, which has the bit: left alone by choice, its text says allies" do
       assert {:ok, %{spell4ValidTargetId: 3}} = Store.get_spell4_base(35_526)
       refute AoeTargets.for_party?(%{base_spell_id: 35_526})
     end
@@ -97,12 +106,14 @@ defmodule BezgelorWorld.Spell.PartyAreasTest do
   end
 
   # Whom else than its caster one cast of the area takes, as its ServerSpellGo names them. All stand in a line before
-  # the caster (Extricate's area is a lane): the bot nearest, then the stranger, who is hurt worst, then the mate.
+  # the caster (Extricate's area is a lane): the caster's pet and the bot nearest, then the stranger, who is hurt worst,
+  # then the mate.
   defp taken(spell4_id, class, party) do
-    caster = unit(@caster, :player, class, @pos, 50_000)
+    caster = unit(@caster, :player, class, @pos, 50_000) |> Map.put(:world_zone_id, 140)
 
     units = [
       caster,
+      unit(@pet, :creature, nil, ahead(2.0), 60_000) |> Map.put(:owner_guid, @caster),
       unit(@bot, :creature, nil, ahead(3.0), 60_000),
       unit(@stranger, :player, 1, ahead(5.0), 20_000),
       unit(@mate, :player, 1, ahead(8.0), 40_000)

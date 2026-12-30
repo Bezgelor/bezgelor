@@ -2829,16 +2829,21 @@ Within each area the most gameplay-relevant entries come first.
   `targetType` 2). These are Reverie (text 245171), Protection Probes (361398), Volatile Injection
   (366562), Bloodthirst (322585), Empowering Probes, Extricate (its heal too, not the pull alone), Void
   Pact, Sentinel, Power Link, Emergency Reserves from Tier 4, Transfusion, Explorer's Safe Fall and Bail
-  Out. Members are checked before the places are given out, so a stranger takes none; pets and NPCs are
-  no members. Status: derived. The bit has no name in the client; the test spells "Group Spell AE" (42834)
-  and "Group Spell Targeted" (42835) have it, as has Safe Fall, "Only affects the caster and their group
-  mates" (501097). 949 different retail fights have at most five players each, so they cannot show what
-  happens to a player outside the group. They have none of 10,234 events of Reverie, 2,150 of Protection
-  Probes, 642 of Bloodthirst and 139 of Volatile Injection on a pet, while areas without the bit
-  land on pets often (Mending Probes 3,820 of 48,065). Exceptions: Defense Grid's field (54475) has the
-  bit, but its text says "allies" and the logs have it on other players' pets (49 events), so it keeps
-  taking any ally. Mental Boon, Cellular Regeneration, the gadgets Guiding Light, Beneficence and Brace
-  for Impact, and Defense Grid's Tier 8 shield say "party members" without the bit and are unchanged.
+  Out (which moves nobody yet: the server only lists its signal for the client). Members are checked before the places are given out, so a stranger takes none. The bit's meaning is
+  reference: the client copies it into its spell record (WildStar64.exe 0x140569179), tests it when it
+  checks a cast (0x1403b0960) and refuses a target outside the group with cast result 286,
+  TargetNotInSameGroup, "Target must be a group member" (text 418248); its test spells 42834 and 42835 say
+  "only hits group members" (390941, 390942). Holding the units of an area to it on the server is derived:
+  that client code checks one target. That pets are no members rests on the logs, not on the bit: 949
+  different retail fights have none of 10,234 events of Reverie, 2,150 of Protection Probes, 642 of
+  Bloodthirst and 139 of Volatile Injection on a pet, while Mending Probes, for allies, has 3,820 of
+  48,065. The fights have at most five players each and none outside the group, so they cannot show what
+  happened to a stranger. Defense Grid's field (54475) has the bit too and is left alone by choice: its text
+  says "allies" and the logs can't settle it. Unchanged, as their text names the party or group but they lack
+  the bit: Mental Boon, Mirage, Rejuvenator (the traps of these two ask for the party by a prerequisite),
+  Cellular Regeneration, Booster Shot, Mental Acuity, Dual Shock's heal, Defense Grid's Tier 8 shield, the
+  Shadow Gorge set, the potion Medispray (35008) and the gadgets Guiding Light, Beneficence, Brace for Impact
+  and Safeguard.
   Where: `spell/aoe_targets.ex` `for_party?/1`, `spell/caster.ex`.
 - **In a battleground or an arena a player's party is their team** (designed). A match puts its
   teams in no group, so a check of the group alone left Empowering Probes on the Medic only. Two
