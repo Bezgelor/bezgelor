@@ -3544,7 +3544,8 @@ Within each area the most gameplay-relevant entries come first.
   designed. The pane units of 674, 742 and 138 have no captured spawns, so only 708 is reachable
   in the captured data today.
 - **Pounce takes foes within its targeting range** (#2532). All nine tiers of the leap
-  (26865) take one foe within 25 m and inside its telegraph, a 20 m cone, excluding
+  (26865) take one foe within 25 m and inside its telegraph, a lane 3 m to each side that runs
+  from 1 m to 25 m ahead (rows 3578 and 3579, a rectangle, as the server reads their sizes), excluding
   prerequisite 29445's groups. Both landings
   (26872 and 55762) take foes within 5 m of the Stalker, and the latter takes four of them
   beside the foe leapt to. Basis: tooltip 385821 and Spell4AoeTargetConstraints
