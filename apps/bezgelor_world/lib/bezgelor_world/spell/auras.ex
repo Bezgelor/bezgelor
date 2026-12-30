@@ -88,10 +88,30 @@ defmodule BezgelorWorld.Spell.Auras do
   lasting-until-removed aura stays, as before.
   """
   @spec ends_on_death?(aura()) :: boolean()
-  def ends_on_death?(aura) do
-    is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus) and
-      not BezgelorWorld.Spell.CarriedBuffs.licence?(aura[:spell4_id])
+  def ends_on_death?(aura), do: is_integer(aura[:expires_at]) and not outlasts_death?(aura)
+
+  defp outlasts_death?(aura) do
+    Map.has_key?(aura, :reward_bonus) or
+      BezgelorWorld.Spell.CarriedBuffs.licence?(aura[:spell4_id])
   end
+
+  @doc """
+  The selector for `remove/4` at the death of the player who has `auras`: those that end (`ends_on_death?/1`), but none of a
+  cast that also put on one that outlasts it. A removal takes a cast's auras together, so the store's experience
+  flasks (81727 to 81729, 87210: a reward bonus and two timed properties) were lost whole at every death (GitHub #4278).
+  """
+  @spec ending_at_death(t()) :: (aura() -> boolean())
+  def ending_at_death(auras) do
+    kept =
+      for {_id, aura} <- auras,
+          outlasts_death?(aura),
+          into: MapSet.new(),
+          do: application_of(aura)
+
+    &(ends_on_death?(&1) and not MapSet.member?(kept, application_of(&1)))
+  end
+
+  defp application_of(aura), do: {aura[:cast_key], aura[:spell4_id]}
 
   @doc "An empty container."
   @spec new() :: t()

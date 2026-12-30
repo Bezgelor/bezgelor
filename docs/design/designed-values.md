@@ -30767,7 +30767,9 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   auras and stance passives stay), except a reward bonus: an aura carrying a RewardPropertyModifier
   (`reward_bonus`, Spell4Effects 50), such as the Flask of Experience (Item2 31443, Spell4 52848, +0.1 experience for
   4 hours), a Settler's Experience Station or a store boost and except a mount licence's
-  buff (`Spell.Auras.ends_on_death?/1`). Report 2421: a used
+  buff (`Spell.Auras.ends_on_death?/1`). What the same cast put on beside it stays too (`ending_at_death/1`, 2026-12-29,
+  GitHub #4278): the store's four experience flasks (Spell4 87210, 81727 to 81729) have two timed properties beside the
+  bonus, and as a removal takes the auras of one cast together, each death took the whole flask. Report 2421: a used
   flask was gone after the player died. No client table or function settles what retail did; Spell4 propertyFlags
   0x8000000 is set on the flasks, the housing and settler buffs and the store boosts, but also on class abilities, so
   it is not read as "survives death". Status: designed.

@@ -11239,7 +11239,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # Death ends its timed auras and dismisses every pet, including its limiter stack (designed:
     # lasting-until-removed auras, stance passives, stay, and so do mount licences and reward bonuses
-    # such as a Flask of Experience, `Spell.Auras.ends_on_death?/1`; NexusForever keeps no auras).
+    # such as a Flask of Experience, `Spell.Auras.ending_at_death/1`; NexusForever keeps no auras).
     state =
       state
       |> change_player_auras(
@@ -11247,7 +11247,7 @@ defmodule BezgelorWorld.Zone.Instance do
         &PlayerAuras.remove(
           &1,
           guid,
-          fn a -> BezgelorWorld.Spell.Auras.ends_on_death?(a) end,
+          BezgelorWorld.Spell.Auras.ending_at_death(Map.get(&1, :auras) || %{}),
           :death
         )
       )
