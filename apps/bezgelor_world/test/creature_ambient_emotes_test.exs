@@ -21,4 +21,10 @@ defmodule BezgelorWorld.CreatureAmbientEmotesTest do
     stunned = Map.put(plain, :auras, %{1 => %{cc_state: 0, expires_at: nil}})
     refute Creatures.may_emote?(stunned, 0)
   end
+
+  test "not a staged fighter between two swings: an emote ends in the idle stance" do
+    fighter = %{entity: %{creature_id: 1}, ai: %{state: :idle}, spar_partner: 2}
+    assert Creatures.may_emote?(fighter, 0)
+    refute Creatures.may_emote?(Map.put(fighter, :spar_stance, true), 0)
+  end
 end

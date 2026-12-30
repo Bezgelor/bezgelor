@@ -691,6 +691,7 @@
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@designed_credit_units",
      "ids": [
+      11509,
       12584,
       14398,
       14588,
@@ -699,7 +700,7 @@
       16587
      ],
      "issue": "bez-bchk",
-     "reason": "Designed credit units, our choice and not retail evidence (docs/design/designed-values.md, Quests): a kill of the Webwood Cocoon 32512 counts for 12584 (Out For Lunch); using the Lightreach mailbox, taxi kiosk and transmat terminal (47108, 33199, 34955) counts for 16585, 16586 and 16587 (The Amenities of Lightreach 9165, bez-fgs0). A use of the Genetic Analysis Probe 39208 counts for 14398 and 14588 (7753, 8075, reports 670 and 1996; switch genetic_probe_credit)."
+     "reason": "Designed credit units, our choice and not retail evidence (docs/design/designed-values.md, Quests): a kill of the Webwood Cocoon 32512 counts for 12584 (Out For Lunch); using the Lightreach mailbox, taxi kiosk and transmat terminal (47108, 33199, 34955) counts for 16585, 16586 and 16587 (The Amenities of Lightreach 9165, bez-fgs0). A use of the Genetic Analysis Probe 39208 counts for 14398 and 14588 (7753, 8075, reports 670 and 1996; switch genetic_probe_credit). A use of the circuit's pieces 31416, 31518 and 31558 counts for 11509 (The Sunken Temple 6794); this one is derived from the client's prerequisites, not a chosen rule."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -943,6 +944,27 @@
      ],
      "issue": "#3741",
      "reason": "Spy Hunter (5075): the kill step has the Covert-A-Tron Detection Device (Spell4 28343, tagged Q5074/Q5075, granted by no table) on its line in three recordings. The device brings the hidden saboteur out; the kill does the step, so no rule links the two."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "def done_look?(21_511)",
+     "ids": [
+      21511
+     ],
+     "issue": "#2183",
+     "reason": "Nobody Left Behind (5254): a Fallen Crewman's row has no animation priority that reads his checklist bit, by which the general rule knows a unit with a look of its own for done; his script has him stand up."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@blasters",
+     "ids": [
+      14232,
+      14583,
+      41085,
+      41925
+     ],
+     "issue": "#4060",
+     "reason": "I Shall Call Her... (7668, 8058): the last step asks for the \"Big Mama\" Blaster, Spell4 41085 and 41925, granted by no table. 14232 names 41085 in `data` and is not done by its cast alone; 14583 names no spell. The kill does the step, so no rule links the two."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
@@ -1356,6 +1378,23 @@
      ],
      "issue": "#3054",
      "reason": "Firebomb the Forges 7911: the hidden 'Invisible Script checklist for Forge destroyed state' has neither data, TargetGroup nor marker, the shape of a step the server finishes by itself. Its units are known: the Kel Ulgar Forges 38061, whose destroyed look reads their bit of it (prerequisite 15935). A recording of the live game has the quest done with the fourth explosion, not with the fourth bomb."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/temple_circuit.ex",
+     "match": "@parts",
+     "ids": [
+      2116,
+      2117,
+      2118,
+      2119,
+      2120,
+      2121,
+      2122,
+      4423,
+      4424
+     ],
+     "issue": "#2697",
+     "reason": "The connecting parts of the circuit of The Sunken Temple (6794), captured with index 0, read their own bit of 11509 (prerequisite 11375) and light up with the piece before them, as a recording of the live game shows."
     }
    ],
    "next_experiment": "Find the client's text for the data-0 rows and whether a spell effect advances them.",
@@ -1393,7 +1432,7 @@
   },
   "12": {
    "name": "SucceedCSI",
-   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first). The use of the stones of \"Sanctuary Enshrined\" (6618) starts a holdout, which does the step (BezgelorData.QuestHoldouts).",
+   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first). The use of the stones of \"Sanctuary Enshrined\" (6618) starts a holdout, which does the step (BezgelorData.QuestHoldouts). A hidden one with neither `data` nor TargetGroup is done by the use of the unit whose activate condition asks that the step is not complete.",
    "status": "established",
    "hypotheses": [
     {
@@ -1427,13 +1466,24 @@
      "kind": "observation",
      "source": "https://www.youtube.com/watch?v=vy4R4hTk2cI (2016)",
      "note": "the three steps of 6618 are done by the victory of the holdout that using the stone starts, not by the use"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Creature2.tbl (prerequisiteIdActivateSpell00) and Prerequisite.tbl 17564 to 17568",
+     "note": "the five hidden rows with neither data nor TargetGroup (7344 to 7348, quest 5118) are each named by the activate condition of one Soul Sprout (20201, 20203 to 20206): objective n not complete"
+    },
+    {
+     "kind": "observation",
+     "source": "https://www.youtube.com/watch?v=S7_c_-wqYuo&t=533 (2014)",
+     "note": "the use of the fifth Soul Sprout makes quest 5118 ready to hand in; no other step stands between"
     }
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
     "BezgelorWorld.Scripts.QuestHoldouts",
     "BezgelorWorld.Tutorial",
-    "BezgelorWorld.Quest.ObjectiveRules.trail?/1"
+    "BezgelorWorld.Quest.ObjectiveRules.trail?/1",
+    "BezgelorWorld.Quest.ObjectiveRules.shuts_step?/2"
    ],
    "tests": [
     "apps/bezgelor_world/test/quest/quest_log_test.exs",
@@ -1441,7 +1491,8 @@
     "apps/bezgelor_world/test/bezgelor_world/tutorial/tutorial_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/quest/levelling_blockers_test.exs",
-    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs"
+    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs",
+    "apps/bezgelor_world/test/quest/cries_of_the_forest_test.exs"
    ],
    "special_cases": [
     {
@@ -1523,14 +1574,17 @@
       19368,
       19369,
       19379,
-      23593
+      23593,
+      31416,
+      31518,
+      31558
      ],
      "issue": "#1479",
-     "reason": "The two consoles of Terminated! (5696), the two panels of Symptoms May Include (7754, #3344) and the four units of Closing the Circuit (4825, #3602) stay in view once used, as the recording of each quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
+     "reason": "The two consoles of Terminated! (5696), the two panels of Symptoms May Include (7754, #3344), the four units of Closing the Circuit (4825, #3602) and the pieces of the circuit of The Sunken Temple (6794) stay in view once used, as the recording of each quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
     }
    ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
-   "coverage": "an :activate of creature `data` matches, or its holdout's victory does it (BezgelorData.QuestHoldouts)"
+   "coverage": "an :activate of creature `data` matches, or its holdout's victory does it (BezgelorData.QuestHoldouts), or the use of the unit its own step shuts (ObjectiveRules.shuts_step?/2)"
   },
   "13": {
    "name": "SpellSuccess2",
@@ -1620,6 +1674,15 @@
      ],
      "issue": "#3318",
      "reason": "The Poison Barrel that gives Little Barrels of Death (5265) counts for its step as the quest is accepted, as a recording of the live game shows (2014-10-03). The cage that gives Release the Hounds (4948, type 12) does not count on its recording. No rule that tells such quests apart is known."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/communicator.ex",
+     "match": "@call_zones",
+     "ids": [
+      2201
+     ],
+     "issue": "#3743",
+     "reason": "Designed: the WorldZone in which a server-started call without one rings. Avra Darkos' call for \"Freedom at Snowshadow\" (5315) rings in the Junction Snowshadow Cave, where the quest's prisoners are. The client's row names no zone and what retail's script waited for is not known; a quest's own zone is the rule for the quests whose giver waits for a call (Communicator.call_zone/1)."
     }
    ],
    "next_experiment": "Client test: watch the tracker of 'Burn Skeech' while activating (count or checklist?).",
@@ -2780,6 +2843,16 @@
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/unserved_dailies.ex",
     "match": "@quests",
     "reason": "quests whose accept is refused because they cannot be finished here; no objective rule"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/unserved_dailies.ex",
+    "match": "@stories",
+    "reason": "story quests whose accept is refused because they cannot be finished here; no objective rule"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/uncounted_steps.ex",
+    "match": "@placed_worlds",
+    "reason": "World ids (Arcterra 3335), not objective ids: the worlds that hold only what we placed, where a quest whose units do not stand is not handed out"
    },
    {
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/task_hand_in.ex",

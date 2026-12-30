@@ -1124,9 +1124,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -2904,9 +2904,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -4170,9 +4170,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "Encounter simulator. 2026-10-12 (docs/community/test-reports/kraggar-sim-2026-10-12.md): 20 level-50 bots in purple dungeon gear killed him in 6:32 with 6 deaths at 0.4 (5:38 with 7 joining mid-fight, 3:21 with 30; 10 bots did not kill him in 10 minutes). At 1.0 the 20 die in under 3 minutes, at 0.25 nobody dies; the bots lack shields, tiered abilities and defensive cooldowns, so the scale stands in for them; no retail kill time or death count is published. 2026-10-15 rerun at 0.4 with the corrected health (the client formula now adds 14 x Stamina: 16,781,287, about 18% more, GitHub #254) and the bots' 1 m hit radius (93fcd042) wiped the 20 and timed out with 31 deaths, so the scale comes down to 0.35: about the 0.85 health ratio of the old kill, with margin (0.4 x 0.85 = 0.34). Health itself is not tuned. Confirmed: the 2026-10-15 rerun at 0.35 (SIM_LIMIT_S=900, 20 bots, 4 joining mid-fight) killed him in 456.6 s with 0 deaths and 0 wipes; an earlier 0.35 pull that timed out at 585 s ran while the machine carried a second heavy suite."
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the simulator's scale was a stopgap for bots (GitHub #169). Earlier simulator tuning: 2026-10-12 (docs/community/test-reports/kraggar-sim-2026-10-12.md): 20 level-50 bots in purple dungeon gear killed him in 6:32 with 6 deaths at 0.4 (5:38 with 7 joining mid-fight, 3:21 with 30; 10 bots did not kill him in 10 minutes). At 1.0 the 20 die in under 3 minutes, at 0.25 nobody dies; the bots lack shields, tiered abilities and defensive cooldowns, so the scale stands in for them; no retail kill time or death count is published. 2026-10-15 rerun at 0.4 with the corrected health (the client formula now adds 14 x Stamina: 16,781,287, about 18% more, GitHub #254) and the bots' 1 m hit radius (93fcd042) wiped the 20 and timed out with 31 deaths, so the scale comes down to 0.35: about the 0.85 health ratio of the old kill, with margin (0.4 x 0.85 = 0.34). Health itself is not tuned. Confirmed: the 2026-10-15 rerun at 0.35 (SIM_LIMIT_S=900, 20 bots, 4 joining mid-fight) killed him in 456.6 s with 0 deaths and 0 wipes; an earlier 0.35 pull that timed out at 585 s ran while the machine carried a second heavy suite."
         }
        },
        "provenance": "guess",
@@ -5076,9 +5076,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -6249,9 +6249,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -7200,9 +7200,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -8823,9 +8823,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -9682,9 +9682,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -10258,9 +10258,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -11153,9 +11153,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -12181,9 +12181,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -13111,9 +13111,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",
@@ -13988,9 +13988,9 @@
        ],
        "tuning": {
         "normal": {
-         "damage_scale": 0.35,
-         "provenance": "guess",
-         "basis": "As Kraggar (the same creature class, Raid Prime, level 50): the simulator tuned him to 0.4 for about 20 players (kraggar-sim-2026-10-12), and the 2026-10-15 rerun with the corrected health formula and the bots 1 m hit radius brought him down to 0.35, so these follow; the official 2015 post says bosses are balanced for 20; not simulated (#278)"
+         "damage_scale": 1.0,
+         "provenance": "derived",
+         "basis": "Damage scale 1.0, the retail formula unscaled; the former 0.35 followed Kraggar's encounter-simulator tuning, a stopgap for bots without shields, tiered abilities or defensive cooldowns (GitHub #169); the official 2015 post says bosses are balanced for 20 (#278)"
         }
        },
        "provenance": "guess",

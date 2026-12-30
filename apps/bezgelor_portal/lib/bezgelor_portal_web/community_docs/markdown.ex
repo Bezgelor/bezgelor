@@ -6,7 +6,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Markdown do
 
   alias BezgelorPortalWeb.CommunityDocs.Pages
 
-  @github "https://github.com/jrimmer/bezgelor/blob/main"
+  @github "https://github.com/Bezgelor/bezgelor/blob/main"
   @routes Pages.routes()
 
   @doc false

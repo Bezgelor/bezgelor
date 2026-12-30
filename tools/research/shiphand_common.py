@@ -40,7 +40,7 @@ V = 'veteran'
 DEFINITIONS = os.path.join(DATA, 'public_event_expeditions.json')
 HOSTILE = 691  # Creature2 faction of the invisible hazard casters (hostile to players), as the dungeons use
 HAZARD = 56572  # "Suppression Field": an invisible caster that stands where a telegraph must be
-DAMAGE_SCALE_NORMAL = 0.08  # the dungeons' normal-difficulty damage scale (GitHub #169 / #230)
+DAMAGE_SCALE_NORMAL = 1.0  # the retail formula unscaled (the dungeons' former 0.08 was a bot-simulator stopgap, GitHub #169 / #230)
 
 PATCH_2015_09 = 'https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded'
 SHIPHAND_WIKI = 'https://web.archive.org/web/20250815110929/https://wildstaronline-archive.fandom.com/wiki/Shiphand_Missions'

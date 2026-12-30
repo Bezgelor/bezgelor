@@ -77,10 +77,11 @@ where the quest says they are, from the client's own tables:
     (SIGHTED_QUEST_PROPS: the Primal Storm Emitters of 6576), provenance reference;
   * units of an activation or kill objective the captures have too few of, where the archive saw them
     (jabbithole_quest_places.json, tools/ground_truth/quest_places.py: the jars of A Farmer's Secret 6198, the units
-    of 38 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
+    of 39 more quests), provenance reference: one unit on every place for a thing that stands still, no more than the objective
     needs for a unit that walks. The marker and the top-up below then add only what is still missing;
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
+  * a unit of a path mission whose places an archived page of Jabbithole shows (SIGHTED_UNITS), provenance reference;
   * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
     with no marker first takes its QuestDirection's location, and no unit is guessed beside a
     giver when its quest has a place of its own in another world, when the giver stands outside
@@ -92,7 +93,7 @@ catch-all entry), places its units at that direction's first location instead (B
 
 A unit a rule places where no player can use it is stood by hand, after all the rules, on the spot
 the client data and the capture give (CORRECTED_PLACES, each with its reason and reports). One that belongs on a prop of
-the map is bound to it (ACTIVE_PROPS, or a correction's own `prop`), so the client draws it in place of that prop.
+the map is bound to it (ACTIVE_PROPS), so the client draws it in place of that prop.
 The quest units in SCRIPT_SPAWNED, which a map script spawns, are written to `unplaced` with that script as the reason.
 
 An activation objective needs its `count` in distinct live units (a used unit
@@ -332,12 +333,6 @@ POINTED_DOWN = {54696: 15.0}
 # a creature the rules placed several times for the quest, with an optional rotation (a yaw alone, or yaw, pitch and roll)
 # and an optional provenance ('reference' for a retail sighting). A correction that matches a different number of placed
 # units stops the run. Captured units are moved in designed_spawn_moves.json instead.
-# "I Shall Call Her..." (7668), objective 14229 "Acquire a suitable barrel at the Radiant Beta Down" (the Big Bored
-# Barrel 38720, no capture): the rule stood the barrel on the centre of the marker (WorldLocation2 49372, radius 70 m),
-# 4.9 m from a captured Cinderskin Slitherer (37963) and 3.4 m from a task node, and a creature at the barrel stood
-# inside it (#2082). Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of
-# the centre: it stands at the nearest, beside a captured Ship Debris (37981, 5.6 m), 0.5 m under the stored height.
-BARREL_SEEN = "where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)"
 FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
 CAGE_SEEN = ("where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the "
              "Snowshadow cave compound (#2597)")
@@ -358,6 +353,28 @@ CAMP_FACING = "facing as its receiver location (WorldLocation2 %d) does"
 MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
 BOTS_SEEN = ("where Jabbithole's users saw it outside Exo-Lab 14 (https://datacube.nexus/#/creatures/%d, whole metres); where in "
              "that metre and how it is turned: matched in the client against a recording of the quest (#3602)")
+# Units of a path mission that no rule finds and the captures lack, at the places an archived page of Jabbithole shows for
+# them: (world, creature) -> (places, why, page). A page gives x and z in whole metres and no height; each height here is
+# the nearest captured unit's, 2 to 7 m away, or the client's ground where that is under the floor.
+# "Hunt for Gallow's Lost Relic" (713, Algoroc), clue 15: its row names no unit; the page of the Slush Crate names the hunt.
+# Of the page's 13 places six are the captured crates of the same name (37507, "Crowe Crate - Raw Scan", each within 1 m).
+# One of the other seven, (4150, -4751), lies outside the clue's circle (WorldLocation2 16225, radius 116 m); the one at
+# (4065, -4556) is inside a rock of the map, so its crate stands beside the rock, 2.2 m away.
+SIGHTED_UNITS = {
+    (51, 22310): ([(4055.0, -987.107, -4578.0), (4063.0, -978.44, -4634.0), (4067.0, -988.94, -4555.0),
+                   (4082.0, -999.049, -4503.0), (4083.0, -968.587, -4688.0), (4165.0, -983.899, -4607.0)],
+                  "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height "
+                  "is the nearest captured unit's or the ground's",
+                  'https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17'),
+}
+# Units of an Explorer hunt that no capture and no archived page has: (creature, {WorldLocation2 row of the clue's circle:
+# the spot}, why). The client gives the circle to search, not the spot in it: that the unit stands in the middle is a
+# guess. `None` is the middle itself; where that hangs in the air or is under the floor, the spot is the nearest one that
+# `tools/placement_check` finds free.
+CLUE_UNITS = [
+    # "Delaying DRED Disaster!" (3209, Illium; GitHub #3873), clue 516 "a surprise for Malvolio".
+    (61375, {42371: (-3280.84, -896.25, -1147.75)}, 'clue 516 of path mission 3209'),
+]
 CORRECTED_PLACES = {
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
     # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
@@ -508,7 +525,6 @@ CORRECTED_PLACES = {
     # 2016, 38:07 and 38:58) he lies where he lay.
     (22, 30248, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
     (22, 30561, 6589): ((-2948.0706, -818.9601, -3661.3374), SPIRIT_WALKER, -0.222859),
-    (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
     # "The Calmwater Ritual" (5853), objective 8895: the rule stood the three Lightning-Chanters (34846) all round the circle.
     # A recording of the retail quest (F2_qgcXwiBA, 2018) shows exactly three, side by side,
     # with the gong players opposite; Jabbithole's users and Datacube have them at (2724, 1177), (2714, 1184) and (2734, 1183)
@@ -543,18 +559,11 @@ CORRECTED_PLACES = {
     # player stood 1 m from the captured one). Jabbithole's users saw the cage at three places: the captured one's and
     # these two, each with an Exile Prisoner beside it at (5900, -146). Each stands on the origin of the cage prop the
     # client's map has there, as the captured one does to the millimetre; the sightings, stored without fractions, are
-    # within 1 m of them. Provenance reference. Each is bound to that prop and turned as the captured one is: unbound, it
-    # stood inside the prop, and the client refused its hack ("Your target must be within line of sight", #3996).
-    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, -3.141593, 'reference',
-                                              {'prop': 970431}),
-    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, -3.141593, 'reference',
-                                              {'prop': 970432}),
-    # The prisoners in those two (OWN_POINTS): the client's points for them, WorldLocation2 15161 and 15162, are 5.7 and
-    # 2.1 m from the cages the map has now, that of the captured prisoner (15160) 0.4 m from him.
-    (51, 20426, 5315): ([(5899.946, -951.6928, -144.2052), (5950.851, -949.9298, -175.1962)],
-                        "in the cage nearest to that point, standing in it as the captured prisoner stands in his; in a "
-                        "recording of the quest a freed prisoner speaks for each of the three cages "
-                        "(https://www.youtube.com/watch?v=cEjp957jYxA, 14:49, 15:06 and 15:28; #3996)", -1.500186),
+    # within 1 m of them. Provenance reference. The captured unit is bound to its prop (970429), which is turned as these
+    # two are, and faces -3.141593: so both are bound to theirs (ACTIVE_PROPS) and face as it does (#3996). Their
+    # prisoners stand in designed_scenery.json.
+    (51, 20427, 5315, (5912.052, -151.832)): ((5899.805, -952.605, -144.358), CAGE_SEEN, -3.141593, 'reference'),
+    (51, 20427, 5315, (5930.052, -162.224)): ((5950.71, -950.842, -175.349), CAGE_SEEN, -3.141593, 'reference'),
     # "Striking at the Snake" (5111): WorldLocation2 14910, where the direction of objective 7334 leads, is inside the edge of
     # the bunker's landing pad (PRP_LandingPad_Imperium_001, 1.6 to 2.6 m over the floor there in the client's collision mesh).
     (51, 19903, 5111): ((6366.57, -891.058, -96.052),
@@ -747,6 +756,11 @@ PLACED_ELSEWHERE = {(51, 18409, 4899), (22, 31857, 6794)}
 # Jabbithole's users saw it 90 times (https://datacube.nexus/#/creatures/8477), never outside. The mission's marker is the lab's
 # door on the surface; the one the rule stood there killed Rusty and Bolt, 13 m away, with its area spells (#3602).
 PLACED_ELSEWHERE |= {(51, 23850, 0)}
+# Avra Darkos offers "Breaking and Entering" (5078) and takes it in over the datachron (CommunicatorMessages 2009 and 2010 deliver
+# it, Quest2 flag 0x8). The giver 19935 stood in Thermock Hold and the receiver 20767 in the informant's house: three recordings
+# show nobody there (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=900s, https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=551s,
+# https://www.youtube.com/watch?v=pMD7xT6GlF4&t=2192s), and Jabbithole's users never saw her in the town (GitHub #3743).
+PLACED_ELSEWHERE |= {(51, 19935, 5078), (51, 20767, 5078)}
 # Perfect Blemishes (9002) and its Exile twin Components for Life (8994): what comes out of a used Terrain Tremor. The
 # "Grimwort - Base" 52631 is an invisible unit, the ground it grows from (BezgelorWorld.Scripts.TerrainTremors).
 SCRIPTED_UNITS |= {(1061, creature, quest) for creature in (52631, 52647, 53452) for quest in (8994, 9002)}
@@ -814,8 +828,11 @@ PATROLS = {
 KEEP_HEIGHT = {(51, 35249, 5261), (51, 16838, 5500), (1061, 70247, 9958), (1061, 70248, 9958), (1061, 70249, 9958)}
 # Units of CORRECTED_PLACES bound to a prop of the client's map (`active_prop_id`, the prop's id): the client draws the
 # unit in place of that prop (BezgelorWorld.PropBindings). The correction gives the prop's own place and turn, so the unit
-# is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it).
+# is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it). A key with a place, as in
+# CORRECTED_PLACES, picks one of several units of a creature.
 ACTIVE_PROPS = {
+    (51, 20427, 5315, (5912.052, -151.832)): 970431,
+    (51, 20427, 5315, (5930.052, -162.224)): 970432,
     (1061, 52589, 9014): 7090994534983,
     (1061, 56101, 9183): 6066913,
     (1061, 56102, 9183): 6066973,
@@ -1272,9 +1289,6 @@ OWN_POINTS = [
     (9614, 63334, 'activate', 3018, 46687),   # at her camp fire
     (9614, 63334, 'activate', 3018, 46707),
     (9614, 63334, 'activate', 3018, 46708),   # among the dead Highland Grabbers
-    # "Freedom at Snowshadow" (5315; GitHub #3996): the prisoners in the two cages the capture has not (CORRECTED_PLACES).
-    (5315, 20426, 'display', 1365, 15161),
-    (5315, 20426, 'display', 1365, 15162),
 ]
 # Quest units the capture has none of, each a prop of the client's map where the Jabbithole archive saw the unit:
 # objective -> (quest, creature, area id, how the archive is cited, places). A place is (the prop's position, facing, prop
@@ -1315,6 +1329,32 @@ FACTION_GATES = (18, 19)
 # Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
 # and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
 SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
+# Citizens of Thayd of our own design, no captured or client data place them: a few who stroll (role `citizen`, tools/idle_wander makes their
+# walks) and pairs and threes who stand in a talk (role `talker`), at places where the people of Shade's Eve stood all year. Printed by
+# citizens.py: role, place, creature, x, y, z, yaw, and a look of that creature as captured in Thayd (display, outfit, level).
+CITIZENS_WORLD = 51
+CITIZENS = [
+    ('talker', "Fortune's Ground", 19770, 3925.36, -842.875, -1794.92, 0.8394, 27523, 8330, 14),
+    ('talker', "Fortune's Ground", 47978, 3924.8, -842.875, -1796.65, 2.9312, 31418, 9751, 16),
+    ('talker', "Fortune's Ground", 47977, 3923.58, -842.875, -1795.29, -1.252, 33534, 9855, 35),
+    ('talker', "Fortune's Ground", 48013, 3865.73, -842.875, -1853.05, -1.9665, 27196, 9020, 10),
+    ('talker', "Fortune's Ground", 47978, 3867.31, -842.875, -1852.39, 1.1751, 30154, 9757, 28),
+    ('citizen', "Fortune's Ground", 47978, 3940.26, -842.875, -1714.02, -1.8076, 33539, 9184, 12),
+    ('citizen', "Fortune's Ground", 19772, 3939.22, -842.761, -1748.18, 0.0424, 25755, 8332, 14),
+    ('citizen', "Fortune's Ground", 47981, 3883.34, -842.875, -1845.1, -1.0496, 25987, 9020, 15),
+    ('citizen', "Fortune's Ground", 47980, 3867.38, -842.875, -1860.34, -1.2496, 30996, 7829, 25),
+    ('citizen', "Fortune's Ground", 47982, 3831.72, -842.26, -1724.16, 0.9804, 29840, 9737, 25),
+    ('citizen', "Fortune's Ground", 47983, 4014.34, -826.421, -1717.62, -0.7296, 33535, 9845, 16),
+    ('talker', 'the Transmat square and the east auction', 47975, 4232.97, -814.875, -2440.35, -2.7677, 26198, 9001, 16),
+    ('talker', 'the Transmat square and the east auction', 19770, 4233.59, -814.875, -2438.77, 0.3739, 26095, 8330, 14),
+    ('talker', 'the Transmat square and the east auction', 47978, 4361.83, -788.125, -2291.8, 1.3343, 33539, 9184, 12),
+    ('talker', 'the Transmat square and the east auction', 47977, 4360.17, -788.125, -2292.2, -1.8073, 30697, 9184, 48),
+    ('citizen', 'the Transmat square and the east auction', 48013, 4236.56, -804.423, -2284.68, 1.0654, 31465, 9020, 10),
+    ('citizen', 'the Transmat square and the east auction', 47979, 4199.88, -814.773, -2402.48, -0.0136, 29239, 9494, 45),
+    ('citizen', 'the Transmat square and the east auction', 47978, 4331.94, -788.125, -2289.78, 1.0084, 30154, 9757, 28),
+    ('citizen', 'the Transmat square and the east auction', 19772, 4228.42, -803.5, -2336.26, -2.3226, 31262, 8332, 14),
+    ('citizen', 'the Transmat square and the east auction', 47980, 4302.26, -803.434, -2329.06, 2.1834, 30996, 9482, 15),
+]
 # How near a WorldLocation2 row a unit stands on it (`face_as_markers`); the tool puts a unit exactly there.
 ON_MARKER = 0.15
 RESPAWN_MS = 60_000              # kill targets and objects to use
@@ -4108,6 +4148,20 @@ def main():
 
     place_challenge_units()
 
+    # (after the challenges' units: a page's places, one spawn each)
+    for (world, cid), (places, why, page) in sorted(SIGHTED_UNITS.items()):
+        for pos in places:
+            place(world, cid, pos, 0, 0, 'activate', '%s (%s)' % (why, page), RESPAWN_MS, repeat=True,
+                  provenance='reference')
+
+    for cid, marks, why in CLUE_UNITS:
+        for mark, spot in marks.items():
+            m = wl[mark]
+            if not place(m['worldId'], cid, spot or (m['position0'], m['position1'], m['position2']), m['worldZoneId'], 0,
+                         'activate', 'the middle of the circle of %s (WorldLocation2 %d)' % (why, mark), RESPAWN_MS, repeat=True,
+                         provenance='guess'):
+                sys.exit('CLUE_UNITS: creature %d at WorldLocation2 %d stands on another unit' % (cid, mark))
+
     # A receiver that only receives, placed at a hand-in where another receiver of the same
     # quest stands (one a later rule placed as the quest's giver): two copies of one NPC side
     # by side, either of which takes the hand-in. Scout Furlo 10278 gives and receives 3297
@@ -4156,21 +4210,20 @@ def main():
         A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
         element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
         a list of rotations, one for each position of a list.
-        {'prop': id} at the end binds the unit to that prop of the map, as ACTIVE_PROPS does by name.
         A correction may end with its provenance ('reference' for a retail sighting; derived otherwise), and may name the
         WorldZone it moves the unit to as {'area': id}, the entity type to create it as {'type': n}, and the StandState it
         rests in as {'stand_state': n} (1 sits).
         A unit named in ACTIVE_PROPS is bound to that prop of the map."""
-        if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES}:
+        if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES} - set(CORRECTED_PLACES):
             sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
         for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
             how = [x for x in extra if isinstance(x, str)]
-            prop = next((x['prop'] for x in extra if isinstance(x, dict) and 'prop' in x), None)
             area = next((x['area'] for x in extra if isinstance(x, dict) and 'area' in x), None)
             kind = next((x['type'] for x in extra if isinstance(x, dict) and 'type' in x), None)
             stand = next((x['stand_state'] for x in extra if isinstance(x, dict) and 'stand_state' in x), None)
             turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
+            prop = ACTIVE_PROPS.get(key) or ACTIVE_PROPS.get(key[:3])
             targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
                     and (len(key) == 3 or math.dist((e['position'][0], e['position'][2]), key[3]) <= 1.0)]
@@ -4184,8 +4237,6 @@ def main():
                 to_world, pos = t if len(t) == 2 else (world, t)
                 e['world_id'] = to_world
                 e['position'] = [round(v, 4) for v in pos]
-                if prop is not None:
-                    e.update(active_prop_id=prop, keep_height=True)
                 if area:
                     e['area_id'] = area
                 if kind is not None:
@@ -4194,9 +4245,9 @@ def main():
                     e['stand_state'] = stand
                 if rotation:
                     e.update(rotation=[round(v, 6) for v in rotation], faced=True)
-                if (world, cid, qid) in ACTIVE_PROPS:
-                    e['active_prop_id'] = ACTIVE_PROPS[world, cid, qid]
-                if (world, cid, qid) in KEEP_HEIGHT or (world, cid, qid) in ACTIVE_PROPS:
+                if prop:
+                    e['active_prop_id'] = prop
+                if (world, cid, qid) in KEEP_HEIGHT or prop:
                     e['keep_height'] = True
                 e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
                 # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the
@@ -4210,6 +4261,14 @@ def main():
             for key in PLACED_ELSEWHERE_AT)
 
     out = [e for e in out if not placed_elsewhere(e)]
+    # A unit guessed round a giver who is not placed after all says so.
+    standing = {(e['world_id'], e['creature_id']) for e in out}
+    for e in out:
+        named = re.search(r'around the quest giver (\d+): guess$', e['basis'])
+        unit = named and (e['world_id'], int(named.group(1)))
+        if unit and unit not in standing and any(unit == key[:2] for key in PLACED_ELSEWHERE):
+            e['basis'] = e['basis'].replace('around the quest giver', 'around the place the rules give the quest giver').replace(
+                ': guess', ', who is not placed: guess')
     correct_places()
 
     def leave_to_scripts():
@@ -4438,6 +4497,19 @@ def main():
                      'objective %d: on map prop %d, %s inside the area of WorldLocation2 %d; that it counts is our choice, '
                      'not retail data: guess' % (oid, prop, what, m['ID']), RESPAWN_MS, repeat=True):
                 out[-1]['hit_radius'] = radius
+
+    # Our own citizens come last: no rule finds them standing.
+    streets = [(s['position'], s['area_id']) for z in world_zone_spawns() if z['world_id'] == CITIZENS_WORLD
+               for s in z['creature_spawns'] if s.get('area_id')]
+    for role, where, cid, x, y, z, yaw, display, outfit, level in CITIZENS:
+        area = min(streets, key=lambda a: math.dist(a[0], (x, y, z)))[1]
+        what = 'strolls' if role == 'citizen' else 'stands in a talk'
+        if not place(CITIZENS_WORLD, cid, (x, y, z), area, 0, role,
+                     'a citizen who %s, at %s: our own design, not retail\'s, no capture or table has anybody there '
+                     '(tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess' % (what, where),
+                     0, repeat=True):
+            sys.exit('CITIZENS: creature %d at %s stands on another unit' % (cid, (x, y, z)))
+        out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True, display_info=display, outfit_info=outfit, level=level)
 
     # The relic displays (#1544). A "Relic Quest End" unit (Creature2, "... - Relic Quest End Qnnnn - ...") is the object a
     # relic stands as in the museum once its quest is handed in. It is shown by its own quest gate

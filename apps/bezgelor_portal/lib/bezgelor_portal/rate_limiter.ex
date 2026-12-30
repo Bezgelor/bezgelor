@@ -9,6 +9,8 @@ defmodule BezgelorPortal.RateLimiter do
     password): 5 per 15 minutes per client; after 20 from all clients, 1 per client
   - Password reset: 3 attempts per hour per email, 10 per hour per IP
   - Password on the change-of-address page: 5 attempts per 15 minutes per account
+  - Crash reports (Plugs.CrashReport): 10 older reports deleted per hour per IP to make
+    room in a full store, and 10 bug reports per hour per IP for crashes without an open one
   - Signing in to another site (OidcController): 60 requests per 15 minutes per visitor's IP,
     20 sign-ins and 3 mails to confirm the address per 15 minutes per account, and 20 wrong client passwords per 15 minutes per IP; a right one is never counted or refused
 
@@ -179,6 +181,38 @@ defmodule BezgelorPortal.RateLimiter do
   def check_activity_export(account_id, per_hour) when is_integer(account_id) and is_integer(per_hour) do
     check_rate("activity_export:#{account_id}", per_hour, 60_000 * 60)
   end
+
+  # A crash that a player runs into again and again is a few reports an hour.
+  @crash_limit 10
+  @crash_window_ms 60_000 * 60
+
+  @doc """
+  Check if `reports` older crash reports may go for one from the given IP in a full store
+  (`BezgelorPortal.CrashReportRetention.keep/3`).
+
+  Allows #{@crash_limit} per hour per IP address. What it refuses is not counted. One call at a time: the caller holds
+  the store's lock.
+  """
+  @spec check_crash_room(String.t(), pos_integer()) :: :ok | {:error, :rate_limited}
+  def check_crash_room(ip, reports) when is_binary(ip) and is_integer(reports) do
+    bucket = "crash_room:#{ip}"
+
+    with {:ok, {_count, left, _, _, _}} when left >= reports <-
+           Hammer.inspect_bucket(bucket, @crash_window_ms, @crash_limit),
+         {:allow, _count} <- Hammer.check_rate_inc(bucket, @crash_window_ms, @crash_limit, reports) do
+      :ok
+    else
+      _ -> {:error, :rate_limited}
+    end
+  end
+
+  @doc """
+  Check if a crash report from the given IP may file a new bug report, for a crash that has no open one.
+
+  Allows #{@crash_limit} per hour per IP address.
+  """
+  @spec check_new_crash(String.t()) :: :ok | {:error, :rate_limited}
+  def check_new_crash(ip) when is_binary(ip), do: check_rate("crash_new:#{ip}", @crash_limit, @crash_window_ms)
 
   @doc """
   Check if an email verification resend is allowed for the given email.

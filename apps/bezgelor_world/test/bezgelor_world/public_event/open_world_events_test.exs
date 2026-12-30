@@ -142,6 +142,32 @@ defmodule BezgelorWorld.PublicEvent.OpenWorldEventsTest do
     refute e["basis"] =~ "Jabbithole"
   end
 
+  # A KillEventObjectiveUnit counts only the units spawned for it (`PublicEvent.unit_killed/6`), so two such objectives
+  # cannot share one: the Ward of the Maker (701) has four, with a womb on each one's marker.
+  test "every step that wants its own unit dead has one" do
+    for e <- generated(),
+        o <- EventData.template(e["id"]).objectives,
+        o.type in [:kill_event_objective_unit, :kill_cluster_event_objective_unit],
+        o.category == :main do
+      own =
+        Map.has_key?(e["objective_spawns"] || %{}, Integer.to_string(o.id)) or
+          Enum.any?(e["units"] || [], &(&1["objective"] == o.id)) or
+          get_in(e, ["credit", Integer.to_string(o.id), "kill"]) not in [nil, []]
+
+      assert own, "event #{e["id"]}: objective #{o.id} has no unit of its own"
+    end
+
+    maker = Enum.find(generated(), &(&1["id"] == 701))["objective_spawns"]
+
+    for {id, location} <- [{"4514", 48_949}, {"4521", 48_950}, {"4522", 48_951}, {"4523", 48_952}] do
+      assert [%{"creature_id" => 68_251, "offset" => [x, _, z]}] = maker[id]
+      {:ok, at} = BezgelorData.get_world_location(location)
+      {:ok, centre} = BezgelorData.get_world_location(48_946)
+      assert_in_delta x, at.position0 - centre.position0, 0.1
+      assert_in_delta z, at.position2 - centre.position2, 0.1
+    end
+  end
+
   describe "the pure engine plays each event from its start to a success" do
     for e <- Jason.decode!(File.read!(Path.join(Application.app_dir(:bezgelor_data, "priv/data"), "public_event_open_world.json")))["events"] do
       @event_id e["id"]

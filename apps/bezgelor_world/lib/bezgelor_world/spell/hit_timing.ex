@@ -4,8 +4,8 @@ defmodule BezgelorWorld.Spell.HitTiming do
   results it times (0x1405d77a0).
 
   On ServerSpellGo the client shows a Damage, Heal, DistanceDependentDamage, DistributedDamage,
-  HealShields or DamageShields result after a delay (the EffectInfo DelayTime, which we send as
-  0, plus its own part):
+  HealShields or DamageShields result after a delay (the EffectInfo DelayTime, in which we send how
+  much later than the Go the row is due, `Spell.Caster` `target_infos/5`, plus its own part):
 
     * a Spell4Effects row with flags 0x1 waits for the spell's first missile
       (`BezgelorWorld.Spell.Missile`), and, when that missile has a `modelEventIdDelayedBy`, for
