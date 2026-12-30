@@ -217,6 +217,14 @@ MEASURED = {
             ' Two recordings of the retail ride (https://www.youtube.com/watch?v=fQDqlfv93uA, 20:27.8 to 21:20.5, and '
             'https://www.youtube.com/watch?v=OXIxtCkO2M4, 4:56 to 5:49) have it under way at once, 51.5 s on the way '
             '(15 u/s) and gone as it arrives, its rider dropping to the ground; the step counts then, not on boarding.'),
+    25119: ({'speed': 30.0, 'from_start': True, 'seat_height': 2.0},
+            ' A recording of the retail ride (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5) has it under '
+            'way at once, 40.7 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground in 0.9 s; '
+            '`seat_height` is a guess from the picture.'),
+    25120: ({'speed': 30.0, 'from_start': True, 'seat_height': 2.0},
+            ' A recording of the retail ride (https://www.youtube.com/watch?v=uueIsInCGe8, 12:32.6 to 13:03.7) has it under '
+            'way at once, 31.1 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground in 0.8 s; '
+            '`seat_height` is a guess from the picture.'),
     34531: ({'speed': 15.0, 'from_start': True, 'seat_height': 4.0},
             ' A recording of the retail ride (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:49.2 to 1:52.2) has it made at '
             'the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider '

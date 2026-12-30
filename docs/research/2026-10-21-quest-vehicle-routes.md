@@ -156,7 +156,9 @@ tunnel, so the vehicle keeps the spline's heights.
 
 * **The speed** is the model's run speed: retail may have driven a tour slower (its walk speed is 3)
   or at a speed of its own script. The one ride in the air that is measured, the Stinger's to Skywatch (18515, model
-  3502), took 51.5 s: 15 u/s, half the model's runAir.
+  3502), took 51.5 s: 15 u/s, half the model's runAir. Rides on the ground are measured as well: the Caravan Kurg (34531) went
+  at 15 u/s, where its model's runLand is 10, and Krag's Hoverbike (25119, model 1913) and Kezzia's Mount (25120, model
+  902) both went at 30 u/s, where theirs are 16 and 12.
 * **The node events** (`eventId`) of the other vehicles' splines (the Stinger's 5470, the Fire
   Suppressor's 9066) are not read; nothing here sends them.
 * **Who sees it.** The server flies a copy of the vehicle that everyone sees, and the parked

@@ -300,6 +300,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Timeout for GenServer calls to prevent deadlocks (10 seconds)
   @call_timeout 10_000
+  # A boarding the zone comes to later than this after the call is not carried out: the player's flight has given up on
+  # the taxi, or is about to (`board_taxi/4`).
+  @board_by_ms @call_timeout - 1_000
   # When a player standing on a moving platform is shown on it again: to a viewer after its introduction, and to all
   # (the first) after it got on (a client test: two players on the Hycrest drop ship saw each other only after the jump).
   @rider_again_ms [500, 2_000, 5_000]
@@ -1706,6 +1709,8 @@ defmodule BezgelorWorld.Zone.Instance do
   it as its passenger (a mounted player dismounts first) and gets the
   vehicle's passenger spell. Returns the taxi's unit id, or `:error` when the
   player isn't here or already rides a taxi (`BezgelorWorld.Zone.TaxiVehicle`).
+  A zone that gets to it only after the caller has stopped waiting boards nobody: that taxi would have no flight, and
+  would stand there with its seat taken until the player left the zone.
   """
   @spec board_taxi({non_neg_integer(), instance_id()}, non_neg_integer(), map(), map() | nil) ::
           {:ok, non_neg_integer()} | :error
@@ -1713,7 +1718,7 @@ defmodule BezgelorWorld.Zone.Instance do
     do:
       GenServer.call(
         via_tuple(zone_id, instance_id),
-        {:board_taxi, guid, vehicle, at},
+        {:board_taxi, guid, vehicle, at, System.monotonic_time(:millisecond) + @board_by_ms},
         @call_timeout
       )
 
@@ -4254,8 +4259,12 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_call({:duels, :list}, _from, state), do: {:reply, DuelHooks.list(state), state}
   def handle_call({:pvp, :info}, _from, state), do: {:reply, PvpHooks.info(state), state}
 
-  def handle_call({:board_taxi, guid, vehicle, at}, _from, state) do
-    {reply, state} = board_taxi_vehicle(state, guid, vehicle, at)
+  def handle_call({:board_taxi, guid, vehicle, at, by}, _from, state) do
+    {reply, state} =
+      if System.monotonic_time(:millisecond) <= by,
+        do: board_taxi_vehicle(state, guid, vehicle, at),
+        else: {:error, state}
+
     {:reply, reply, state}
   end
 

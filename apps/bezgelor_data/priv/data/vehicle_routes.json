@@ -122,10 +122,12 @@
     180.808
    ],
    "destination_yaw": -2.7326,
-   "speed": 16.0,
+   "speed": 30.0,
    "ground": true,
-   "provenance": "derived",
-   "basis": "Spline2 10591, which nothing else uses, starts 2.5 m from the vehicle and ends 38.1 m from the receiver of 5529 (WorldLocation2 18178), 1198 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 1913 runLand 16 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+   "from_start": true,
+   "seat_height": 2.0,
+   "provenance": "guess",
+   "basis": "Spline2 10591, which nothing else uses, starts 2.5 m from the vehicle and ends 38.1 m from the receiver of 5529 (WorldLocation2 18178), 1198 m of travel; the rider gets off at its end (rule `spline`). A recording of the retail ride (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5) has it under way at once, 40.7 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground in 0.9 s; `seat_height` is a guess from the picture."
   },
   {
    "creature_id": 25120,
@@ -146,10 +148,12 @@
     192.183
    ],
    "destination_yaw": 3.0247,
-   "speed": 12.0,
+   "speed": 30.0,
    "ground": true,
-   "provenance": "derived",
-   "basis": "Spline2 10590, which nothing else uses, starts 2.6 m from the vehicle and ends 31.7 m from the receiver of 5716 (WorldLocation2 27987), 922 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 902 runLand 12 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+   "from_start": true,
+   "seat_height": 2.0,
+   "provenance": "guess",
+   "basis": "Spline2 10590, which nothing else uses, starts 2.6 m from the vehicle and ends 31.7 m from the receiver of 5716 (WorldLocation2 27987), 922 m of travel; the rider gets off at its end (rule `spline`). A recording of the retail ride (https://www.youtube.com/watch?v=uueIsInCGe8, 12:32.6 to 13:03.7) has it under way at once, 31.1 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground in 0.8 s; `seat_height` is a guess from the picture."
   },
   {
    "creature_id": 26359,

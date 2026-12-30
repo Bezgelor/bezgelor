@@ -249,6 +249,12 @@ class RealData(unittest.TestCase):
         self.assertEqual({c: self.routes[c].get('spline_ids') for c in (29977, 25119, 25120) if c in self.routes},
                          {29977: [9513], 25119: [10591], 25120: [10590]})
 
+    def test_the_vehicles_of_priorities_ride_as_recorded(self):
+        for cid in (25119, 25120):
+            route = self.routes[cid]
+            self.assertEqual((route['speed'], route['from_start'], route['seat_height'], route['provenance']),
+                             (30.0, True, 2.0, 'guess'), cid)
+
     def test_a_hovering_end_lands_on_the_units_ground(self):
         # 9066 ends 8.7 m above the Shrine of the Guardian: the captured 69093 stands on its ground, at -879.148.
         self.assertAlmostEqual(self.routes[30875]['destination'][1], -879.148, places=2)

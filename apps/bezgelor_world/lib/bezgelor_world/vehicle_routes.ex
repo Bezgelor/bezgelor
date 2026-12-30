@@ -22,8 +22,8 @@ defmodule BezgelorWorld.VehicleRoutes do
   quest vehicle (`kind: :quest_vehicle`) it turns to `destination_yaw` on the way down, sets the
   rider down without waiting for a taxi's landing, and parks instead of playing the taxi's exit
   (its death: the Stinger's explodes): `BezgelorWorld.Zone.TaxiVehicle`. The world vehicle stays
-  for the others. The Caravan Kurg of "On to Sylvan Glade" (7006) and the Stinger of "Getting Out Alive" (4930)
-  differ: `own_look/2`, `as_recorded/2`.
+  for the others. A route with `from_start` (a ride that a recording shows under way at once) differs: `as_recorded/2`.
+  One boarded from another unit (`boarded_from`) has the look of the vehicle's own Creature2: `own_look/2`.
   Designed: docs/design/designed-values.md ("Quest vehicles fly a route").
 
   A route whose spline ends in the air (`let_off_event`: Ish'amel's Leaky Blimp of "So, Ye Wanna Be a Pirate") lets
@@ -181,8 +181,9 @@ defmodule BezgelorWorld.VehicleRoutes do
 
   @doc """
   `flight` (`flight/4`) of a `route` whose ride a recording shows: the Caravan Kurg of "On to Sylvan Glade" (7006, 34531;
-  the unit it is `boarded_from` asks, `BezgelorWorld.Scripts.OnToSylvanGlade`) and the Stinger that flies from Stormwing
-  Fortress to Skywatch ("Getting Out Alive" 4930, 18515).
+  the unit it is `boarded_from` asks, `BezgelorWorld.Scripts.OnToSylvanGlade`), the Stinger that flies from Stormwing
+  Fortress to Skywatch ("Getting Out Alive" 4930, 18515), and Krag's Hoverbike and Kezzia's Mount of "Priorities"
+  (5529, 25119; 5716, 25120).
 
     * `from_start`: the vehicle is made at the start of the route, not where the unit stands, and is under way at once
       (one that is boarded where it is parked leaves its rider's view with that: `BezgelorWorld.Zone.Instance`);

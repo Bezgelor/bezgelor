@@ -8920,7 +8920,7 @@ first; everything after them is ours and gives way to any recording of the event
   climb to the route's start at `taxi_vertical_speed` (5 u/s), the route at the
   **vehicle's own speed** (the client spline's own node delays kept), then the
   end of the route at its `destination`. The Caravan Kurg starts, runs and ends as its recording shows ("On to
-  Sylvan Glade", above), and so does the Stinger to Skywatch ("Getting Out Alive", below). **The speed** (derived, bez-2m8): the
+  Sylvan Glade", above), and so do the Stinger to Skywatch ("Getting Out Alive", below) and the two vehicles of "Priorities" (below). **The speed** (derived, bez-2m8): the
   vehicle's model's run speed (Creature2ModelInfo), `runLand` for a route on
   the ground, `runAir` for one in the air (the route's `speed` and `ground`,
   `VehicleRoutes.speed/1`). 20221 and 20367 fly at speeds measured on recordings
@@ -9049,6 +9049,23 @@ first; everything after them is ours and gives way to any recording of the event
   Status: reference (the speed, the start, the end, when the step counts), derived (the spline, the 3.6 m), designed (the
   logout, the parked Stinger's absence), no switch. The ride was checked in the client: 51.5 s, and the step at the
   landing.
+- **"Priorities": Krag's Hoverbike and Kezzia's Mount ride as recorded** (2026-12-30, quests 5529 and 5716, GitHub #4307).
+  The hoverbike (25119) and the mount (25120) in Wigwalli Village stood for 2 s with their rider and then drove at their
+  models' runLand, 16 and 12 u/s: 79 s in all for the hoverbike. Two recordings
+  (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5, and
+  https://www.youtube.com/watch?v=uueIsInCGe8, 12:32.6 to 13:03.7) have them under way at once (`from_start`), 40.7 s for
+  the 1198 m of Spline2 10591 and 31.1 s for the 922 m of 10590, which is **30 u/s** for both, and gone as they stop, the
+  rider dropping to the ground within 0.9 s. No table gives that speed: UnitVehicle has none, and the frameTime of these
+  splines' nodes is their length in metres. The step counts on boarding, as recorded. The rider goes up from the seat a little before they
+  come down; here that is the way from the seat to the height they drop from (`seat_height`), **2 m**, a guess from the picture. The vehicle a rider sits in is in use for the client (ServerUnitInUse), so it
+  has neither the light nor the prompt of one to get into, on every quest vehicle's route. Other vehicles of the same models
+  keep the speed they had: no recording of them has been measured. The client does not offer the hoverbike to a player on a
+  mount (Prerequisite 5355, part of its `prerequisiteIdAnimState` 29463), as the first recording shows; the mount's own
+  (8681) asks for the quest alone. A boarding that the zone comes to more than **9 s** after it was
+  asked for is not carried out (`@board_by_ms`): the player's flight waits 10 s and then goes without the vehicle, which
+  would stand there with its seat taken until the player left the zone. Where: `tools/vehicle_routes/generate.py` `MEASURED`,
+  `Zone.TaxiVehicle` `in_use/1`, `Zone.Instance.board_taxi/4`. Status: reference (the speed, the start and the end), guess
+  (the 2 m), designed (the 9 s, the in-use mark on every quest vehicle's route), no switch.
 - **Escorts and tours** (bez-yvb): an objective that asks the player to go with
   a moving unit is done when the unit arrives, and by nothing else. No client
   table says how such an objective is done (the type is ActivateEntity or
