@@ -191,6 +191,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # Each takes one unit, the closest, which was a foe standing in the circle (GitHub #2911).
   @caster_areas [63_010, 63_239]
 
+  # The Spell4ValidTargets rows whose `targetBitmask` has 0x10, the caster's group: 3 (0x10) and 18 (0x114).
+  @group_targets [3, 18]
+
   @typedoc "Whom an area spell's limit counts."
   @type disposition ::
           :foes | :allies | :any | :caster | {:group, [non_neg_integer()], [non_neg_integer()]}
@@ -409,6 +412,38 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   end
 
   def counts_caster(_spell4, _caster), do: false
+
+  @doc """
+  Is the spell's area for the caster's party alone? Its Spell4Base names a Spell4ValidTargets row with the bit 0x10
+  (`@group_targets`) and its area starts at the caster (Spell4TargetMechanics targetType 2). The table has no name for
+  the bit; who carries it says what it is: the client's test spells "Group Spell AE" (42834) and "Group Spell Targeted"
+  (42835), Explorer's Safe Fall ("Only affects the caster and their group mates", text 501097), and the areas whose
+  tooltips say "party members": Reverie, Protection and Empowering Probes, Extricate, Transfusion, Volatile Injection,
+  Bloodthirst, Void Pact, Sentinel, Power Link, Emergency Reserves from Tier 4.
+
+  `false` for:
+
+    * the Warrior's Defense Grid (54475), which has the bit, but whose area is a field of its own (targetType 7): its
+      text says "allies" and retail logs have it on the pets of others;
+    * areas whose text says "party member" without the bit (Mental Boon 36562, Cellular Regeneration 60940): they take
+      any ally, as those of Mending Probes ("allies") do;
+    * spells cast at one unit (Critical Priority's 79900, Pyrokinetic Flame's 80479): no area chooses their target.
+
+  The caster's telegraph targets are held to it (`Spell.Caster`). Of the spells with the bit and no telegraph only
+  Transfusion's is cast (`Spell.Transfusion.eligible/4`).
+  """
+  @spec for_party?(map()) :: boolean()
+  def for_party?(%{base_spell_id: base}) do
+    with {:ok, %{spell4ValidTargetId: id, spell4TargetMechanicId: mechanic_id}} when id in @group_targets <-
+           Store.get_spell4_base(base),
+         {:ok, %{targetType: @target_type_self}} <- Store.get(:spell4_target_mechanics, mechanic_id) do
+      true
+    else
+      _ -> false
+    end
+  end
+
+  def for_party?(_spell4), do: false
 
   @doc """
   Is the spell's area one round its caster? It has no Spell4Telegraph row, its target mechanic is the caster itself

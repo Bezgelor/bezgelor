@@ -6570,17 +6570,14 @@ defmodule BezgelorWorld.Spell.Caster do
         do: Enum.filter(telegraphed, fn {_t, guid, target} -> aura_strikes?(cast, guid, target.unit) end),
         else: telegraphed
 
-    # Empowering Probes: "yourself and ... party members" (text 363752).
-    # The caster has its own row flag. Check membership before ranking the other 19.
+    # "Yourself and ... party members" (Empowering Probes, Reverie, Void Pact): the client's data names these areas
+    # (`AoeTargets.for_party?/1`). The caster has its own row flag. Checked before the places are given out, so a
+    # nearer or worse hurt stranger takes none.
     telegraphed =
-      case {cast.spell4, unit} do
-        {%{base_spell_id: 25_729}, %{type: :player}} ->
-          Enum.filter(telegraphed, fn {_t, _guid, target} ->
-            Unit.party_member?(target.unit, unit, world)
-          end)
-
-        _ ->
-          telegraphed
+      if telegraphed != [] and Map.get(unit, :type) == :player and AoeTargets.for_party?(cast.spell4) do
+        Enum.filter(telegraphed, fn {_t, _guid, target} -> Unit.party_member?(target.unit, unit, world) end)
+      else
+        telegraphed
       end
 
     # "Yourself or an ally" (Triage, Runic Healing, the Esper's banners): the caster is one of the units such an

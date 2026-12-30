@@ -17,6 +17,8 @@ defmodule BezgelorWorld.Combat.MatchPartyTest do
   @pos {1000.0, 10.0, 1000.0}
   @empowering 41_533
   @empowering_buff 41_534
+  @protection 41_416
+  @protection_buff 41_417
   @transfusion_area 77_769
   @transfer 60_902
   @mark_row 210_907
@@ -49,6 +51,15 @@ defmodule BezgelorWorld.Combat.MatchPartyTest do
   test "a group mate on the other team is no party member while the match lasts", ctx do
     group([@medic_id, @rival_id])
     assert empowered(ctx) == [ctx.medic, ctx.mate]
+  end
+
+  test "Protection Probes, by the same rule, protects the teammate alone", ctx do
+    assert buffed(ctx, @protection, @protection_buff) == [ctx.medic, ctx.mate]
+  end
+
+  test "Protection Probes in no match and no group protects the Medic alone", ctx do
+    team(ctx.zone, %{ctx.medic => nil, ctx.mate => nil, ctx.rival => nil})
+    assert buffed(ctx, @protection, @protection_buff) == [ctx.medic]
   end
 
   test "without a match the group decides", ctx do
@@ -88,10 +99,12 @@ defmodule BezgelorWorld.Combat.MatchPartyTest do
     assert eventually(fn -> holders(ctx, &(&1.effect_id == @empower_row)) == [mate] end)
   end
 
-  # The units that hold Empowering Probes' buff after one cast by the Medic.
-  defp empowered(ctx) do
-    cast(ctx.zone, ctx.medic, {:spell4, @empowering}, ctx.medic, 1)
-    held = &(&1.spell4_id == @empowering_buff)
+  defp empowered(ctx), do: buffed(ctx, @empowering, @empowering_buff)
+
+  # The units that hold `buff` after one cast of `spell4_id` by the Medic.
+  defp buffed(ctx, spell4_id, buff) do
+    cast(ctx.zone, ctx.medic, {:spell4, spell4_id}, ctx.medic, 1)
+    held = &(&1.spell4_id == buff)
     eventually(fn -> ctx.medic in holders(ctx, held) end)
     # One cast takes its units at once; time for a buff that comes later.
     Process.sleep(500)

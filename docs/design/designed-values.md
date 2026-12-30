@@ -2823,13 +2823,28 @@ Within each area the most gameplay-relevant entries come first.
   zone's group check before choosing the nearest eligible allies, as for Transfusion. This
   includes raid members and excludes pets and NPCs. Status: derived; counting the whole raid
   is inferred from the limit. Where: `spell/caster.ex`, `spell/unit.ex` `party_member?/3`.
-  Open: Protection Probes (text 361398), Volatile Injection (366562), Reverie (245171) and
-  Bloodthirst (322585) also say "party members" and have no such check: they take any ally.
+  The next entry has the rule for every such area.
+- **An area whose Spell4Base names the group takes the caster's party alone**: `spell4ValidTargetId`
+  3 (Spell4ValidTargets mask 0x10) or 18 (0x114), with its area round the caster (Spell4TargetMechanics
+  `targetType` 2). These are Reverie (text 245171), Protection Probes (361398), Volatile Injection
+  (366562), Bloodthirst (322585), Empowering Probes, Extricate (its heal too, not the pull alone), Void
+  Pact, Sentinel, Power Link, Emergency Reserves from Tier 4, Transfusion, Explorer's Safe Fall and Bail
+  Out. Members are checked before the places are given out, so a stranger takes none; pets and NPCs are
+  no members. Status: derived. The bit has no name in the client; the test spells "Group Spell AE" (42834)
+  and "Group Spell Targeted" (42835) have it, as has Safe Fall, "Only affects the caster and their group
+  mates" (501097). 949 different retail fights have at most five players each, so they cannot show what
+  happens to a player outside the group. They have none of 10,234 events of Reverie, 2,150 of Protection
+  Probes, 642 of Bloodthirst and 139 of Volatile Injection on a pet, while areas without the bit
+  land on pets often (Mending Probes 3,820 of 48,065). Exceptions: Defense Grid's field (54475) has the
+  bit, but its text says "allies" and the logs have it on other players' pets (49 events), so it keeps
+  taking any ally. Mental Boon, Cellular Regeneration, the gadgets Guiding Light, Beneficence and Brace
+  for Impact, and Defense Grid's Tier 8 shield say "party members" without the bit and are unchanged.
+  Where: `spell/aoe_targets.ex` `for_party?/1`, `spell/caster.ex`.
 - **In a battleground or an arena a player's party is their team** (designed). A match puts its
   teams in no group, so a check of the group alone left Empowering Probes on the Medic only. Two
   members of a match are party members when their team is the same, and only then, whatever group
   they are in; everywhere else the group decides. The rule is the one Extricate's pull has, and
-  applies to Empowering Probes, Transfusion and Critical Priority. Where: `zone/instance.ex`
+  applies to the areas of the entry above and to Critical Priority. Where: `zone/instance.ex`
   `same_group?/3`.
 - **Transfusion's one place goes to a hurt party member round the Medic, and
   its cost is a loss of health, not a hit** (2026-12-24, GitHub #2911). The
