@@ -299,14 +299,29 @@ defmodule BezgelorWorld.BugReport.Context do
   def quest_info(nil, _quest_id), do: nil
 
   def quest_info(character_id, quest_id) do
-    stored = QuestStore.impl().load(character_id)
+    case stored_quests(character_id) do
+      {:ok, stored} -> quest_info(stored, quest_id, quest_title(quest_id))
+      :error -> %{id: quest_id, title: quest_title(quest_id), state: "not read: the database did not answer"}
+    end
+  end
+
+  # A report goes out without its quests rather than not at all.
+  defp stored_quests(character_id) do
+    {:ok, QuestStore.impl().load(character_id)}
+  rescue
+    error ->
+      Logger.warning("[BugReport] quests not read: #{Exception.message(error)}", character_id: character_id)
+      :error
+  end
+
+  defp quest_info(stored, quest_id, title) do
     log = QuestLog.new(stored)
     quest = Map.get(log.quests, quest_id)
-    title = quest_title(quest_id)
 
     case {quest, Info.get(quest_id)} do
       {nil, _} ->
-        %{id: quest_id, title: title, state: "not in the quest log"}
+        state = if QuestLog.loaded?(log, quest_id), do: "not in the quest log", else: "saved, but could not be loaded"
+        %{id: quest_id, title: title, state: state}
 
       {quest, {:ok, info}} ->
         objectives = if progress_kept?(stored, quest_id), do: objectives(info, quest), else: []
@@ -384,8 +399,13 @@ defmodule BezgelorWorld.BugReport.Context do
   def current_quests(nil), do: []
 
   def current_quests(character_id) do
-    character_id
-    |> QuestStore.impl().load()
+    stored =
+      case stored_quests(character_id) do
+        {:ok, stored} -> stored
+        :error -> []
+      end
+
+    stored
     |> QuestLog.new()
     |> QuestLog.active()
     |> Enum.map(&{&1, Bitwise.band(&1.flags || 0, @tracked_flag) != 0})

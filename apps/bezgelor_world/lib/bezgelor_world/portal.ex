@@ -629,7 +629,7 @@ defmodule BezgelorWorld.Portal do
   offline one's from the database.
   """
   @spec progress_state(non_neg_integer()) ::
-          {:ok, BezgelorWorld.Progress.Engine.t(), boolean()} | {:error, :no_character}
+          {:ok, BezgelorWorld.Progress.Engine.t(), boolean()} | {:error, :no_character | :unavailable}
   def progress_state(character_id) do
     online? = BezgelorWorld.Progress.whereis(character_id) != nil
 

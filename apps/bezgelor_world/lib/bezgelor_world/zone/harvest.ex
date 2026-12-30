@@ -68,6 +68,10 @@ defmodule BezgelorWorld.Zone.Harvest do
   @gathering [13, 15, 18, 20]
   # Designed: a refused player is told again for the same node after this long, not at every hit.
   @refusal_repeat_ms 5_000
+  # Designed: after the database failed to answer, a zone refuses to gather for this long before it asks again.
+  @database_retry_ms 10_000
+  # When that was: in the zone's process dictionary, as `refusal/2` has no zone state.
+  @read_failed_at {__MODULE__, :read_failed_at}
   # A companion unit stands on its node; this far at most is "on" it (metres).
   @companion_reach 3.0
 
@@ -294,9 +298,11 @@ defmodule BezgelorWorld.Zone.Harvest do
   @doc """
   Why `attacker` may not damage `victim` (`BezgelorWorld.Spell.Unit` snapshots):
   nil when it may, or `victim` is no gathering node. `:not_a_gatherer` (a pet, a
-  creature), `:tradeskill` (not learned), `:tradeskill_tier` or `:level`.
+  creature), `:tradeskill` (not learned), `:tradeskill_tier`, `:level` or
+  `:unavailable` (the database did not answer).
   """
-  @spec refusal(map(), map()) :: nil | :not_a_gatherer | :tradeskill | :tradeskill_tier | :level
+  @spec refusal(map(), map()) ::
+          nil | :not_a_gatherer | :tradeskill | :tradeskill_tier | :level | :unavailable
   def refusal(%{entity_type: @harvest_unit, creature_id: creature_id}, attacker) do
     with false <- creature_id in OreWurms.wurm_creatures(),
          %{} = info <- gathering_node(creature_id),
@@ -363,16 +369,44 @@ defmodule BezgelorWorld.Zone.Harvest do
   # This gates every way of gathering, a hit as much as a press. A quest object of this unit type has no
   # tradeskill, but may have a condition that reads the player's quests (`quests`).
   defp may_gather(info, cid, character, quests \\ nil) do
-    tiers = Tradeskills.tiers(cid)
-
-    cond do
-      can_harvest?(info, character, tiers, quests) -> :ok
-      info.tradeskill_id == nil -> {:error, :quest_object}
-      not Map.has_key?(tiers, info.tradeskill_id) -> {:error, :tradeskill}
-      tiers[info.tradeskill_id] < (info.tier || 1) -> {:error, :tradeskill_tier}
-      true -> {:error, :level}
+    with {:ok, tiers} <- stored(cid, fn -> Tradeskills.tiers(cid) end) do
+      cond do
+        can_harvest?(info, character, tiers, quests) -> :ok
+        info.tradeskill_id == nil -> {:error, :quest_object}
+        not Map.has_key?(tiers, info.tradeskill_id) -> {:error, :tradeskill}
+        tiers[info.tradeskill_id] < (info.tier || 1) -> {:error, :tradeskill_tier}
+        true -> {:error, :level}
+      end
     end
   end
+
+  @doc """
+  What the database holds of character `cid`, read by `read` in the zone's own process: `{:ok, result}` or
+  `{:error, :unavailable}`. A database that is away or has no free connection raises there, and an error nothing
+  catches ends the zone and disconnects everyone in it: who may gather is not known then, so nobody does, and the
+  player is told to try again. The whole zone waits for such a read (4 to 6 s), and every hit on a node makes one, so
+  after a read that failed none is made for `@database_retry_ms`.
+  """
+  @spec stored(integer(), (-> result)) :: {:ok, result} | {:error, :unavailable} when result: var
+  def stored(cid, read) do
+    failed_at = Process.get(@read_failed_at)
+
+    if is_integer(failed_at) and now() - failed_at < database_retry_ms(),
+      do: {:error, :unavailable},
+      else: read_stored(cid, read)
+  end
+
+  defp read_stored(cid, read) do
+    {:ok, read.()}
+  rescue
+    error ->
+      Logger.error("[Harvest] #{cid}'s skills or tool not read: #{Exception.message(error)}")
+      Process.put(@read_failed_at, now())
+      {:error, :unavailable}
+  end
+
+  defp database_retry_ms,
+    do: Application.get_env(:bezgelor_world, :harvest_database_retry_ms, @database_retry_ms)
 
   # A press (F) also needs the node's tool (`tool_check/2`); breaking a node never does.
   defp press_check(info, cid, character, quests) do
@@ -386,8 +420,8 @@ defmodule BezgelorWorld.Zone.Harvest do
   defp tool_check(_cid, nil), do: :ok
 
   defp tool_check(cid, info) do
-    equipped = BezgelorDb.Inventory.get_items(cid, :equipped)
-    Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
+    with {:ok, equipped} <- stored(cid, fn -> BezgelorDb.Inventory.get_items(cid, :equipped) end),
+         do: Tools.check(info, Tools.equipped_tool(equipped, info.tradeskill_id))
   end
 
   @doc """
@@ -511,7 +545,15 @@ defmodule BezgelorWorld.Zone.Harvest do
       state
   end
 
-  # Tell the player why a node refused them when the reason is theirs to fix.
+  # Tell the player why a node refused them when the reason is theirs to fix, or will pass.
+  defp tell(state, guid, :unavailable, _info) do
+    text = "You cannot gather this right now. Try again in a moment."
+
+    with %{connection: conn} <- state.player_info[guid] do
+      send_packet(conn, BezgelorProtocol.Packets.World.Chat.ServerChat.system(text))
+    end
+  end
+
   defp tell(state, guid, reason, %{} = info) when reason in [:tradeskill, :tradeskill_tier, :level, :no_tool, :tool_tier] do
     skill = tradeskill_name(info.tradeskill_id)
 

@@ -63,7 +63,10 @@ defmodule BezgelorWorld.Why.Quest do
       quest = Map.get(log.quests, quest_id)
       character = snap.character
 
-      state = state_reasons(quest, info)
+      state =
+        if QuestLog.loaded?(log, quest_id),
+          do: state_reasons(quest, info),
+          else: [reason(:state, "your saved progress on it could not be loaded")]
 
       rest =
         if state == [] or match?([%{tag: :wait}], state) do
