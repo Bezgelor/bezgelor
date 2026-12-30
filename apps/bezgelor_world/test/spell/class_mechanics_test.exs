@@ -299,6 +299,26 @@ defmodule BezgelorWorld.Spell.ClassMechanicsTest do
       assert centre > rim and rim > 0
     end
 
+    test "Mortar Strike takes four other foes besides its target, and its target only once at the last tier" do
+      primary = creature(1, ahead(5.0))
+      others = for n <- 2..6, do: creature(n, ahead(4.0 + n * 0.6))
+      units = [primary | others]
+
+      for spell4_id <- [41_457, 55_516] do
+        request = %{spell4_id: spell4_id, target_id: primary.guid, user_initiated: false}
+        {_, _, timed} = run(Caster.new(), request, player(2, %{}), 0, world(units))
+
+        hits = for {_, {:damage, guid, _, %{spell4_id: ^spell4_id}}} <- timed, do: guid
+        assert length(hits) == 5, "Spell4 #{spell4_id} hit #{length(hits)} foes, not its target and four others"
+        assert Enum.uniq(hits) == hits
+        assert primary.guid in hits
+
+        # The last tier's burn (77145), which a Proxy row of each ring casts at the primary target as well.
+        burned = for {_, {:apply_aura, guid, %{spell4_id: 77_145}}} <- timed, do: guid
+        assert Enum.sort(burned) == if(spell4_id == 55_516, do: Enum.sort(hits), else: [])
+      end
+    end
+
     test "Pulse Blast builds 15 Volatility in combat (Spell.DesignedLinks: 42148, InCombat)" do
       target = creature(1, ahead(5.0))
       engineer = player(2, %{})
