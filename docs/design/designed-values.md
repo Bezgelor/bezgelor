@@ -26268,6 +26268,16 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   Security Chief; the spell is named for a Security Guard and he is the only
   Security creature in the map (that he casts it is a guess). Where:
   `evil-from-the-ether.json` kondovich. Status: designed (to tune).
+- **Security Sweep strikes whoever stands in its circle at each beat, he stands still for its 9 s, and an interrupt ends it
+  for everybody.** Basis: the whirlwind 87230 has a damage row every 0.5 s and a row that casts its knockback 87231 every
+  second, both at the units in its 10 m circle, a movement speed of 0 on its caster, and a duration of 9 s (derived:
+  Spell4Effects 227838, 227840, 227841); his Moment of Opportunity 88376 takes the whirlwind off him (derived). Before, both
+  rows stayed for 9 s on the players who stood in the circle when it began, wherever they went and after an interrupt, and
+  each knockback stopped what they were casting (issues 2559, 3808). Designed: the damage falls at 0, 0.5, ... 8.5 s and the
+  knockback at 1, 2, ... 8 s, he does not swing while he whirls, and a player who walks in late or comes back is hit again.
+  A wipe ends it too, also when he gives up where he was spawned, where the zone leaves a creature its auras.
+  The slide 87232 (effect 142, VectorSlide) does nothing on this server. Where: `Scripts.EvilFromTheEther.Kondovich`, the
+  ability's `stand_ms`. Status: derived (the rows), designed (the beats).
 - **Katja Zarkhov: two phases, the second at 50% health ("turned ravenous"
   with the client's text 690850 and Spell4 81706, Scale x1.4); phase 1 Etheric
   Burst every 14 s (first at 8 s); phase 2 Etheric Burst every 9 s and
