@@ -2654,7 +2654,9 @@ Within each area the most gameplay-relevant entries come first.
   stealths in a fight stays in it: the creature keeps them on its threat list
   and goes on swinging at them. Stealth only keeps a fight from starting. A user
   cast breaks stealth unless its Spell4.spellCastStealthChange is 2 (0 and 1
-  break it). A unit's hit that takes health breaks a stealth whose effect row has
+  break it), and so does the ability or hit a default attack casts: the armed Stalker's attack 55198 has 2, the Shred and
+  Whiplash it casts have 1, so a click ends stealth as their keys do, and one that casts nothing keeps it (derived; before, a click
+  broke it for a Lethal opener only, and every clicked Shred from Tier 4 on landed its row for an attack from stealth). A unit's hit that takes health breaks a stealth whose effect row has
   dataBits02 0 (GitHub #2911): Stealth On 38784 has one such row (83834) without
   the Assassin AMP (59389) and one with 1 (95774) with it, whose text 570537 says
   that after a time "taking damage will no longer break you out of Stealth". In

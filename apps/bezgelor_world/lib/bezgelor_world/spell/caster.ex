@@ -5492,8 +5492,6 @@ defmodule BezgelorWorld.Spell.Caster do
       class_default_attack?(spell4.id)
   end
 
-  @stalker_armed_attack 55_198
-
   @class_attack_fields [
     :spell4IdAttackPrimary00,
     :spell4IdAttackPrimary01,
@@ -5574,13 +5572,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
     lethal_crit_group = lethal_crit_group(request, unit, now)
 
-    # The armed Stalker default attack preserves stealth on its launcher.
-    # For a Lethal opener, let the selected attack's stealth rule run when
-    # that child starts. Do not mark the proxy's wire cast as a user press.
-    check_stealth =
-      user_initiated?(request) or
-        (is_integer(lethal_crit_group) and
-           Map.get(request, :parent_spell4_id) == @stalker_armed_attack)
+    # The armed Stalker default attack (55198) preserves stealth on its launcher. What it casts is
+    # asked as a press is, so a click breaks stealth as the key does. Do not mark the proxy's wire
+    # cast as a user press.
+    check_stealth = user_initiated?(request) or Map.get(request, :launched_by_attack, false)
 
     cast = %{
       spell4: spell4,
