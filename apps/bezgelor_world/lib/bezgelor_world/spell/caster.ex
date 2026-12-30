@@ -10190,7 +10190,10 @@ defmodule BezgelorWorld.Spell.Caster do
       ServerSpellEffectResultAnnounce instead of the log (`announced?/2`).
       With `damage_allowed?: false`, the tick produces no actions.
     * heal over time (`:heal`, Mending Probes): the combat log and
-      `{:heal, guid, amount}` (`SupportEffects.heal_target/6`);
+      `{:heal, guid, amount}` (`SupportEffects.heal_target/6`); with
+      `caster_present: true`, a tick of a single cast's aura goes as
+      ServerSpellEffectResultAnnounce instead of its first log entry
+      (`announced_cast?/1`), and the client draws its number from that;
     * periodic proxy (`:proxy`): `{:proxy_tick, caster_guid, request}`, the
       aura's caster casting `periodic.spell4_id` (at the holder when that is
       another unit), which the zone runs. Its descendants keep the periodic

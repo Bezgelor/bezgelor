@@ -30921,4 +30921,5 @@ What the server does with the game client's crash uploads when it already holds 
   the same gap. The ticks of channels and multiphase casts, whose cast the client has dropped by then, and those of a
   caster who has left keep the entry, as do the shield's part of a heal and a Multi-Heal. No amount changes: Bolster's
   rows (80077 and 123108 to 123122, even ids) are those its tooltips print at every tier. Where: `spell/caster.ex`
-  `periodic_tick/3`, `announce_heal_tick/5`. Status: derived, not checked in a client.
+  `periodic_tick/3`, `announce_heal_tick/5`. Status: derived; seen in the client (2026-12-29): one green number for each
+  tick of Bolster, Mending Probes and Rejuvenator.
