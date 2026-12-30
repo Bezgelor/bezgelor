@@ -28,6 +28,9 @@ defmodule BezgelorWorld.Spell.GroundField do
   @at_target 0x2
   # Spell4TargetMechanics targetType of a spell cast at a unit (a field cast at a point or a positional unit has 7 or 8).
   @target_type_unit 3
+  @target_type_positional_unit 8
+  # Spell4Effects types whose tick is the field's own hit, not a spell it casts.
+  @hit_effects [0x05, 0x08, 0x0A]
   # telegraphDamageFlags of a row that stays where the cast put it; without one the client draws it on its unit, moving
   # with it (0x1000 at the InitialPositions, 0x4000 at the TelegraphPositions).
   @stays 0x5000
@@ -78,6 +81,32 @@ defmodule BezgelorWorld.Spell.GroundField do
   end
 
   def class_field?(_spell4), do: false
+
+  @doc """
+  When the ticks of a field's row `effect_id` come on a unit it takes: `{first, at_end?}`, or nil for a row that does not
+  tick until the field is over. `first` is the wait after the unit is taken, which is the row's own delayTime (0 for most:
+  it ticks at once), less what the spell's execution waited for its earliest row. `at_end?`: does a tick fall due as the
+  field ends? Not one of a hit of a field that lies at a positional unit (Unsteady Miasma: 3 ticks in 3 s, not 4).
+  Retail logs: docs/design/designed-values.md, "Fields tick as they land".
+  """
+  @spec ticks(map(), pos_integer()) :: {non_neg_integer(), boolean()} | nil
+  def ticks(%{id: id} = spell4, effect_id) do
+    rows = Store.get_spell4_effects(id)
+    delay = &(Map.get(&1, :delayTime) || 0)
+
+    case Enum.find(rows, &(&1.id == effect_id)) do
+      %{tickTime: tick} = row when is_integer(tick) and tick > 0 ->
+        if (Map.get(row, :durationTime) || 0) == 0 and
+             band(Map.get(row, :flags) || 0, @until_removed) != 0,
+           do:
+             {delay.(row) - (rows |> Enum.map(delay) |> Enum.min()),
+              row.effectType not in @hit_effects or
+                Store.spell4_target_type(spell4) != @target_type_positional_unit}
+
+      _ ->
+        nil
+    end
+  end
 
   # A Proxy row casts dataBits01 at its ticks, dataBits00 once.
   defp casts_each_tick?(%{effectType: 0x1A} = row), do: (Map.get(row, :dataBits01) || 0) > 0

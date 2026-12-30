@@ -2079,7 +2079,13 @@ defmodule BezgelorWorld.Spell.Caster do
     ticked = for {guid, auras} <- held, Enum.any?(auras, &(&1.ticks? and &1.cast_id == cast_id)), do: guid
     yielded = for {guid, auras} <- held, Enum.any?(auras, & &1.ticks?), Enum.all?(auras, &(&1.cast_id != cast_id)), do: guid
 
-    Map.merge(field, %{yielded: yielded, ticked: ticked, given_back: look_alone, inside: inside -- (gone ++ look_alone)})
+    Map.merge(field, %{
+      yielded: yielded,
+      ticked: ticked,
+      given_back: look_alone,
+      back: gone ++ look_alone,
+      inside: inside -- (gone ++ look_alone)
+    })
   end
 
   defp taken_back(field, _cast_id, _unit_guid, _world), do: field
@@ -2269,8 +2275,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
     actions =
       Enum.map(actions, fn
-        {:apply_aura, target, aura} -> {:apply_aura, target, Map.merge(aura, %{cast_id: cast_id, single_cast: true})}
-        action -> action
+        {:apply_aura, target, aura} ->
+          aura = Map.merge(aura, %{cast_id: cast_id, single_cast: true})
+          {:apply_aura, target, field_ticks(aura, cast, target not in Map.get(field, :back, []))}
+
+        action ->
+          action
       end)
 
     {caster, proxied} =
@@ -3933,7 +3943,20 @@ defmodule BezgelorWorld.Spell.Caster do
       stacks: Map.get(cast, :aura_stacks, 1)
     })
     |> CarriedBuffs.mark(cast)
+    |> field_ticks(cast, true)
   end
+
+  # When a class's field ticks on a unit it takes (`GroundField.ticks/2`): at once for most rows, as in the retail logs.
+  # Who only gets this field's ticks back from another of the same spell (`taken_back/4`) waits a whole tick for the next.
+  defp field_ticks(%{periodic: %{tick_ms: tick}} = aura, cast, new?) do
+    with true <- class_field?(cast), {first, at_end?} <- GroundField.ticks(cast.spell4, aura.effect_id) do
+      Map.put(aura, :field_ticks, {if(new?, do: first, else: tick), at_end?})
+    else
+      _ -> aura
+    end
+  end
+
+  defp field_ticks(aura, _cast, _new?), do: aura
 
   # `Enum.map/2` over the actions of an execution and the crowd control that lands later (`land_later/4`).
   defp map_landed(actions, fun) do

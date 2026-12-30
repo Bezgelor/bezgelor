@@ -71,13 +71,14 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
         end
 
         timed = run(%{spell4_id: id, ground_position: point}, units)
-        assert ticks(timed, 1) == [1_000, 2_000, 3_000], "Spell4 #{id}"
-        assert ticks(timed, 2) == [1_000], "Spell4 #{id} went on hurting a foe who had left"
+        # (at once, and not as the field ends: 3 in 3 s)
+        assert ticks(timed, 1) == [0, 1_000, 2_000], "Spell4 #{id}"
+        assert ticks(timed, 2) == [0, 1_000], "Spell4 #{id} went on hurting a foe who had left"
 
-        assert ticks(timed, 3) == [1_750, 2_750],
+        assert ticks(timed, 3) == [750, 1_750, 2_750],
                "Spell4 #{id}: a foe who walked in took #{inspect(ticks(timed, 3))}"
 
-        assert ticks(timed, 4) == [1_000, 2_750],
+        assert ticks(timed, 4) == [0, 1_000, 1_750, 2_750],
                "Spell4 #{id}: a foe who came back took #{inspect(ticks(timed, 4))}"
       end
     end
@@ -100,15 +101,16 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
       units = fn t -> [ally.(if(t < 1_100, do: 15.0, else: 60.0)), foe(1, 15.0)] end
       timed = run(%{spell4_id: @rejuvenator, ground_position: point}, units, medic)
 
-      assert ticks_of(timed, @caster + 1) == [500, 1_000]
-      assert ticks_of(timed, @caster) == [1_500, 2_000, 2_500, 3_000]
+      assert ticks_of(timed, @caster + 1) == [0, 500, 1_000]
+      assert ticks_of(timed, @caster) == [1_000, 1_500, 2_000, 2_500, 3_000]
       assert ticks(timed, 1) == []
     end
   end
 
   describe "a field that goes with a unit" do
     test "follows the foe it was cast at, who takes every tick, and stays where that foe dies" do
-      for {id, seconds} <- [{@storm, 7}, {@flame, 6}, {38_975, 10}] do
+      # (the rows of Telekinetic Storm and Polarity Field have a delayTime of a tick, Pyrokinetic Flame's has none)
+      for {id, seconds, first} <- [{@storm, 7, 1_000}, {@flame, 6, 0}, {38_975, 10, 1_000}] do
         units = fn t ->
           far = if t < 1_100, do: 15.0, else: 50.0
 
@@ -122,11 +124,14 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
 
         timed = run(%{spell4_id: id, target_id: 0x4000_0001}, units)
 
-        assert Enum.take(ticks(timed, 1), 3) == [1_000, 2_000, 3_000],
+        assert Enum.filter(ticks(timed, 1), &(&1 <= 3_000)) == Enum.to_list(first..3_000//1_000),
                "Spell4 #{id} lost the foe it is on"
 
-        assert ticks(timed, 2) == [1_000], "Spell4 #{id} did not go with its foe"
-        assert ticks(timed, 3) == Enum.to_list(2_250..(seconds * 1_000)//1_000), "Spell4 #{id}"
+        assert ticks(timed, 2) == Enum.to_list(first..1_000//1_000),
+               "Spell4 #{id} did not go with its foe"
+
+        assert ticks(timed, 3) == Enum.to_list((1_250 + first)..(seconds * 1_000)//1_000),
+               "Spell4 #{id}"
       end
     end
 
@@ -136,9 +141,70 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
       end
 
       timed = run(%{spell4_id: @radiate}, fn _t -> [foe(1, 5.0), foe(2, 52.0)] end, warrior)
-      assert ticks(timed, 1) == [2_000]
-      assert ticks(timed, 2) == [4_250]
+      assert ticks(timed, 1) == [0, 2_000]
+      assert ticks(timed, 2) == [2_250, 4_250]
     end
+  end
+
+  describe "as in the retail logs, who stands in a field throughout is hit" do
+    # Pyrokinetic Flame 7 times in 6 s, Radiate 4 times, Unsteady Miasma 3 times in 3 s, Telekinetic Storm 7 times in
+    # 7 s, Polarity Field 10 times in 10 s; Rejuvenator and Nullifier cast their spell at once and until they end.
+    for {name, id, expected} <- [
+          {"Pyrokinetic Flame", 43_973, 0..6_000//1_000},
+          {"Radiate", 60_883, 0..6_000//2_000},
+          {"Unsteady Miasma", 41_491, 0..2_000//1_000},
+          {"Nullifier", 58_868, 0..6_000//1_000},
+          {"Telekinetic Storm", 32_834, 1_000..7_000//1_000},
+          {"Polarity Field", 38_975, 1_000..10_000//1_000}
+        ] do
+      test name do
+        near = fn _t -> [foe(1, 8.0)] end
+        request = %{spell4_id: unquote(id), target_id: 0x4000_0001}
+
+        request =
+          if unquote(id) == 41_491,
+            do: Map.merge(request, %{target_id: 0, ground_position: ahead(@pos, 0.0, 8.0)}),
+            else: request
+
+        assert ticks(run(request, near), 1) == Enum.to_list(unquote(Macro.escape(expected)))
+      end
+    end
+
+    test "Rejuvenator" do
+      point = ahead(@pos, 0.0, 15.0)
+      ally = %{caster(4) | guid: @caster + 1, position: point}
+      request = %{spell4_id: @rejuvenator, ground_position: point}
+      timed = run(request, fn _t -> [ally] end, fn _t -> caster(4) end)
+      assert ticks_of(timed, @caster + 1) == Enum.to_list(0..8_000//500)
+    end
+  end
+
+  test "who gets a field's ticks back from another field of the same spell is not hit for it at once" do
+    # From 1 s to 2 s foe 1 holds the ticks of another cast of the spell, as a second field's.
+    aura_casts = fn t ->
+      fn _guid, _spell4, _caster ->
+        if t in 1_000..1_999, do: [%{cast_id: -1, ticks?: true}], else: []
+      end
+    end
+
+    timed =
+      run(
+        %{spell4_id: @flame, target_id: 0x4000_0001},
+        fn _t -> [foe(1, 15.0)] end,
+        fn _t -> nil end,
+        aura_casts
+      )
+
+    assert [_, {back, aura}] =
+             for(
+               {t, {:apply_aura, 0x4000_0001, %{periodic: %{tick_ms: 1_000}} = a}} <- timed,
+               do: {t, a}
+             )
+
+    assert back == 2_000
+
+    assert %{next_tick_at: 3_000} = Auras.first_tick(aura, back),
+           "two fields taking turns would hit at every turn"
   end
 
   test "five foes at a time: the place of one who leaves goes to another" do
@@ -382,16 +448,26 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
 
   defp ticks(timed, n), do: ticks_of(timed, 0x4000_0000 + n)
 
-  # When a unit takes the field's ticks, in ms: each periodic aura's, up to its end or its removal.
+  # When a unit takes the field's ticks, in ms, as the zone counts them (`Auras`): each periodic aura's, up to its end or
+  # its removal.
   defp ticks_of(timed, guid) do
     for {t, {:apply_aura, ^guid, %{periodic: %{tick_ms: tick}} = aura}} <- timed,
         # (Pyrokinetic Flame heals round its foe by a row of its own, every 950 ms)
         tick != 950,
         gone = for({at, {:remove_auras, ^guid, _, _, _}} <- timed, at > t, do: at),
-        at <- (t + tick)..(t + aura.duration)//tick,
+        at <- due(Auras.new() |> Auras.add(aura, t) |> elem(0), t + aura.duration),
         Enum.all?(gone, &(at < &1)),
         uniq: true,
         do: at
+  end
+
+  defp due(auras, until) do
+    [%{next_tick_at: at}] = Map.values(auras)
+
+    case Auras.advance_ticks(auras, at) do
+      {auras, [_]} when at <= until -> [at | due(auras, until)]
+      _ -> []
+    end
   end
 
   # The field spell itself, as its ability casts it: it goes off at 0.
@@ -401,20 +477,27 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
     {caster, Enum.filter(actions, &match?({:schedule, _, _}, &1))}
   end
 
-  defp run(request, units, caster_at \\ fn _t -> nil end) do
+  defp run(request, units, caster_at \\ fn _t -> nil end, aura_casts \\ nil) do
     unit = &(caster_at.(&1) || caster(3))
     {caster, [{:schedule, delay, id} | _]} = start(request, unit.(0))
-    drain(caster, [{delay, id}], unit, units, delay, [])
+
+    world = fn t ->
+      if aura_casts,
+        do: Map.put(world(units.(t)), :aura_casts, aura_casts.(t)),
+        else: world(units.(t))
+    end
+
+    drain(caster, [{delay, id}], unit, world, delay, [])
   end
 
   # The field's own cast from its execution on (what it proxies is not run), times counted from there.
-  defp drain(_caster, [], _unit, _units, _from, done), do: done
+  defp drain(_caster, [], _unit, _world, _from, done), do: done
 
-  defp drain(caster, [{at, id} | rest], unit, units, from, done) do
+  defp drain(caster, [{at, id} | rest], unit, world, from, done) do
     t = at - from
-    {caster, actions} = Caster.execute(caster, id, unit.(t), at, world(units.(t)))
+    {caster, actions} = Caster.execute(caster, id, unit.(t), at, world.(t))
     looks = for {:schedule, wait, ^id} <- actions, do: {at + wait, id}
-    drain(caster, rest ++ looks, unit, units, from, done ++ Enum.map(actions, &{t, &1}))
+    drain(caster, rest ++ looks, unit, world, from, done ++ Enum.map(actions, &{t, &1}))
   end
 
   defp world(units) do
