@@ -19543,6 +19543,11 @@
         "reason": "the client's CCState and CastResult numbers, not content ids"
       },
       {
+        "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+        "match": "@caster_conditions",
+        "reason": "The client's CastResult codes for each Spell4Conditions bit (314 CasterCannotBeSprinting, 313 for a row that asks for the sprint), not spell ids."
+      },
+      {
         "where": "apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex",
         "match": "@regen_period_ms",
         "reason": "a vital id and its period in ms, not content ids"
