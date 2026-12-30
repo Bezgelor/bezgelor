@@ -69,7 +69,7 @@ defmodule BezgelorWorld.Matching.Core do
       random_pool: &Data.random_pool/3,
       available?: &Data.available?/1,
       ignores?: fn _, _ -> false end,
-      prerequisite_met?: fn _player, _id -> true end,
+      prerequisite_met?: &Data.side_met?(&2, &1.faction),
       shuffle: &Enum.shuffle/1
     }
 
@@ -133,7 +133,10 @@ defmodule BezgelorWorld.Matching.Core do
   def queue(state, req, now) do
     case validate(state, req, now) do
       {:error, code} ->
-        {state, [{:send, req.player.cid, Messages.result(Result.code(code), 0)}, {:log, :warning, "queue refused for #{req.player.name}: #{code}"}] ++ refusal_telemetry(req, code)}
+        {state,
+         [{:send, req.player.cid, Messages.result(Result.code(code), 0)}] ++
+           refusal_line(state, req, code) ++
+           [{:log, :warning, "queue refused for #{req.player.name}: #{code}"}] ++ refusal_telemetry(req, code)}
 
       {:ok, maps} ->
         if req.party? do
@@ -144,6 +147,19 @@ defmodule BezgelorWorld.Matching.Core do
         end
     end
   end
+
+  # Whose side the map is for, in chat (nothing we know of shows that the client puts the result into words).
+  defp refusal_line(state, req, code) when code in [:dungeon_prerequisite, :not_eligible_for_random] do
+    maps = if req.kind == :random, do: random_pool(state, req, req.members), else: asked_maps(state, req)
+
+    for m <- maps, side = Data.side(m.prerequisite_id), refused_to(state, req.members, [m]) do
+      # (a random request is refused only when no other map is left: which one opens next)
+      next = if code == :not_eligible_for_random, do: Data.next_map(req.match_type, req.members)
+      {:send, req.player.cid, Messages.one_side_only(m.name, side, next)}
+    end
+  end
+
+  defp refusal_line(_state, _req, _code), do: []
 
   defp refusal_telemetry(req, code),
     do: [{:telemetry, [:bezgelor, :matching, :refused], %{count: 1}, %{match_type: req.match_type, reason: code, characters: [req.player.cid]}}]
@@ -204,17 +220,19 @@ defmodule BezgelorWorld.Matching.Core do
     maps =
       case req.kind do
         :random ->
-          veteran? = flag?(req[:flags], :veteran)
-          state.opts.random_pool.(req.match_type, Enum.map(members, & &1.level), veteran?)
+          pool = random_pool(state, req, members)
+          # (a map one of them may not enter is left out, not a reason to refuse the others)
+          fits = Enum.reject(pool, &refused_to(state, members, [&1]))
+          if pool != [] and fits == [], do: :none_fits, else: fits
 
         :maps ->
-          cond do
-            (req[:game_type_id] || 0) != 0 -> state.opts.maps_for_game_type.(req.game_type_id)
-            true -> for id <- req[:map_ids] || [], m = state.opts.map.(id), do: m
-          end
+          asked_maps(state, req)
       end
 
     cond do
+      maps == :none_fits ->
+        {:error, :not_eligible_for_random}
+
       req.kind == :maps and length(maps) != length(Enum.uniq(req[:map_ids] || [])) and (req[:game_type_id] || 0) == 0 ->
         {:error, :invalid_game}
 
@@ -224,11 +242,23 @@ defmodule BezgelorWorld.Matching.Core do
     end
   end
 
-  defp check_prerequisites(state, members, maps) do
-    bad =
-      for m <- maps, m.prerequisite_id != 0, p <- members, not state.opts.prerequisite_met?.(p, m.prerequisite_id), do: :x
+  defp random_pool(state, req, members),
+    do: state.opts.random_pool.(req.match_type, Enum.map(members, & &1.level), flag?(req[:flags], :veteran))
 
-    if bad == [], do: :ok, else: {:error, :dungeon_prerequisite}
+  defp asked_maps(state, req) do
+    if (req[:game_type_id] || 0) != 0,
+      do: state.opts.maps_for_game_type.(req.game_type_id),
+      else: for(id <- req[:map_ids] || [], m = state.opts.map.(id), do: m)
+  end
+
+  defp check_prerequisites(state, members, maps),
+    do: check(refused_to(state, members, maps), :dungeon_prerequisite)
+
+  # Does one of `maps` ask for something one of `members` does not meet (MatchingGameMap.prerequisiteId)?
+  defp refused_to(state, members, maps) do
+    Enum.any?(maps, fn m ->
+      m.prerequisite_id != 0 and Enum.any?(members, &(not state.opts.prerequisite_met?.(&1, m.prerequisite_id)))
+    end)
   end
 
   defp penalized?(state, cid, match_type, now) do

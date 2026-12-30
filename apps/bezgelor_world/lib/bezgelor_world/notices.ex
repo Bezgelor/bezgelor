@@ -45,7 +45,12 @@ defmodule BezgelorWorld.Notices do
   @doc "Send the notices to `connection` now (what the delayed login does). Returns what was sent."
   @spec deliver(integer(), integer(), pid()) :: [{integer(), :high | :low}]
   def deliver(account_id, character_id, connection) do
-    Logger.metadata(account_id: account_id, character_id: character_id)
+    BezgelorWorld.LogPlayer.during([account_id: account_id, character_id: character_id], fn ->
+      send_notices(account_id, character_id, connection)
+    end)
+  end
+
+  defp send_notices(account_id, character_id, connection) do
     notices = Store.active()
     plan = Packets.in_world(notices, Store.seen_versions(account_id, Enum.map(notices, & &1.id)))
 
