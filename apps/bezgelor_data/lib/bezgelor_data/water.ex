@@ -11,8 +11,9 @@ defmodule BezgelorData.Water do
   repository. Where a map has no file, or the point has no water over or under it in the file (water
   that is a prop, not the map's), `depth/2` is `:unknown` and callers keep what they did without.
 
-  A lookup is made for swimmers only, once a second each, inside the zone's process
-  (`BezgelorWorld.Zone.Breath`). A cell is read from its file at the first lookup there and stays in
+  A lookup is made for swimmers only, inside the zone's process: once a second each
+  (`BezgelorWorld.Zone.Breath`), and per movement packet while a swimmer uses a unit
+  (`BezgelorWorld.Zone.Carried`). A cell is read from its file at the first lookup there and stays in
   memory, one copy for all zones. Most cells have a few dozen triangles; one with more (up to 16,000
   where the map's water is finely cut) gets an index by squares of 2 m, so that a lookup only tries
   the triangles near its point. A replaced file is read anew: its size and time are part of the key.

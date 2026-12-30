@@ -75,6 +75,10 @@ config :bezgelor_world, :warmup, false
 # the line set it themselves.
 config :bezgelor_world, zone_slow_tick_ms: nil
 
+# The tests of one file share one database connection: an answer that waits for it is not a slow database
+# (`BezgelorWorld.Zone.Stored`).
+config :bezgelor_world, database_slow_ms: 5_000
+
 # The VM allows one system monitor per node; a test that needs it starts its own
 # (BezgelorWorld.Telemetry.SysMonitorTest).
 config :bezgelor_world, :sys_monitor, enabled: false

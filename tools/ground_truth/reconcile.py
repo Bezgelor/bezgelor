@@ -745,7 +745,7 @@ def md(data):
               'The server gives a creature `CreatureProperties.max_health(creature, level)` and does not read the captured Health: the formula reproduces it, '
               'and the captures it does not reproduce are mostly creatures captured hurt (several healths for one creature and level, the largest equal to the formula) '
               'or scripted below full health. How the formula was found: [semantic registry](semantic-registry.md), "Creature max health"; '
-              '[#229](https://github.com/jrimmer/bezgelor/issues/229).', '']
+              '[#229](https://github.com/Bezgelor/bezgelor/issues/229).', '']
     if h['comparisons']:
         L += ['## Health: the formula against the archive (Jabbithole)', '',
               '%d comparisons at the source\'s own levels; median ratio ours/retail %.3f; %d within %.1f%%.' % (
@@ -771,7 +771,7 @@ def md(data):
         return out
 
     L += ['## Built-instance bosses and creatures', '',
-          'Tracked in [#230](https://github.com/jrimmer/bezgelor/issues/230) (health) and [#231](https://github.com/jrimmer/bezgelor/issues/231) (encounter numbers and ability lists).', '']
+          'Tracked in [#230](https://github.com/Bezgelor/bezgelor/issues/230) (health) and [#231](https://github.com/Bezgelor/bezgelor/issues/231) (encounter numbers and ability lists).', '']
     inst_rows = [r for r in data['creatures'] if r['instances']]
     L += listing('Health contradicted', inst_rows, 'health',
                  (['Creature', 'Instance', 'Level (retail)', 'Ours at that level', 'Retail health', 'Era (Jabbithole version)'],
@@ -824,7 +824,7 @@ def md(data):
             L += ['... %d more in the JSON.' % (len(sel) - 30), '']
     L += ['A vendor with an archived page gets exactly that list (`vendor_stock.json`, provenance `reference`, built by `tools/vendor_inventory_generator.py` from `jabbithole_vendors.json`). '
           'Every other vendor keeps the list generated from its type, provenance `guess`, filtered of the client rows retail never sold and the rows it cannot price; the server offers that filtered list '
-          '([#213](https://github.com/jrimmer/bezgelor/issues/213)). '
+          '([#213](https://github.com/Bezgelor/bezgelor/issues/213)). '
           '"confirmed" here measures the generator\'s output against the page it was built from, so a vendor with a page is expected to read confirmed; the open question is the vendors with no page and the era of the pages (2014-2017).', '',
           '## Drops', '']
     dr = [r for r in data['drops'] if r['status'] != 'no source']
@@ -872,11 +872,11 @@ def md(data):
                          len(set(r['our_reward_items']) & set(r['retail_reward_items']))) for r in sel[:15]]
                 L += [table(['Quest', 'Quest2', 'Our reward items', 'Retail', 'In both'], rows), '']
     L += ['## Proposed follow-ups (not done in this pass)', '',
-          '1. **Health** ([#229](https://github.com/jrimmer/bezgelor/issues/229), [#230](https://github.com/jrimmer/bezgelor/issues/230)): done for the formula (BaseHealth\' + 14 x Stamina\', with Creature2OverrideProperties; the server and these tools use it). Left: the built-instance rows above that differ are older-era pages or pages that pool several rows; the other override properties (interrupt armor, move speed) are [#240](https://github.com/jrimmer/bezgelor/issues/240).',
-          '2. **Vendor stock** ([#213](https://github.com/jrimmer/bezgelor/issues/213)): done for every vendor with an archived page (see Vendors above). Left: the vendors no page matched (a name the archive lacks, or two pages for one name that cannot be told apart).',
-          '3. **Abilities**: give open-world creatures the ability lists of `jabbithole_creatures.json` (Spell4 ids, checked against our Spell4 table in the coverage section; [#232](https://github.com/jrimmer/bezgelor/issues/232)).',
-          '4. **Loot pools**: add the retail items (quest, path, tradeskill and dungeon gear) to the pools of the creatures that drop them, keeping our rates, which stay designed values. The shares in `jabbithole_drops.json` give the relative frequency of items within one creature only ([#233](https://github.com/jrimmer/bezgelor/issues/233)).',
-          '5. **Quests** ([#239](https://github.com/jrimmer/bezgelor/issues/239)): the level, minimum level, giver, experience and credit checks above are a regression test for the quest formulas; look at the reward lists that differ, and extend the harvest to the quests no page matched by title.',
+          '1. **Health** ([#229](https://github.com/Bezgelor/bezgelor/issues/229), [#230](https://github.com/Bezgelor/bezgelor/issues/230)): done for the formula (BaseHealth\' + 14 x Stamina\', with Creature2OverrideProperties; the server and these tools use it). Left: the built-instance rows above that differ are older-era pages or pages that pool several rows; the other override properties (interrupt armor, move speed) are [#240](https://github.com/Bezgelor/bezgelor/issues/240).',
+          '2. **Vendor stock** ([#213](https://github.com/Bezgelor/bezgelor/issues/213)): done for every vendor with an archived page (see Vendors above). Left: the vendors no page matched (a name the archive lacks, or two pages for one name that cannot be told apart).',
+          '3. **Abilities**: give open-world creatures the ability lists of `jabbithole_creatures.json` (Spell4 ids, checked against our Spell4 table in the coverage section; [#232](https://github.com/Bezgelor/bezgelor/issues/232)).',
+          '4. **Loot pools**: add the retail items (quest, path, tradeskill and dungeon gear) to the pools of the creatures that drop them, keeping our rates, which stay designed values. The shares in `jabbithole_drops.json` give the relative frequency of items within one creature only ([#233](https://github.com/Bezgelor/bezgelor/issues/233)).',
+          '5. **Quests** ([#239](https://github.com/Bezgelor/bezgelor/issues/239)): the level, minimum level, giver, experience and credit checks above are a regression test for the quest formulas; look at the reward lists that differ, and extend the harvest to the quests no page matched by title.',
           '6. **Re-run**: `harvest.py fetch` is resumable; after more pages arrive, `build_facts.py`, `apply_facts.py` and `reconcile.py` refresh everything.', '']
     return '\n'.join(L).rstrip() + '\n'
 

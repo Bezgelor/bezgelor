@@ -782,8 +782,8 @@ defmodule BezgelorWorld.Quest.Info do
 
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
-      completed these. Not 14311 of "Firebomb the Forges" (7911): its units are known, the forges
-      (`ObjectiveRules`' designed credit units), and do it;
+      completed these. Not one whose units are known (`ObjectiveRules.designed_use_units/1`: the forges of "Firebomb
+      the Forges" 7911, 14311; the circuit of "The Sunken Temple" 6794, 11509), which do it;
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
@@ -800,6 +800,10 @@ defmodule BezgelorWorld.Quest.Info do
       Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
       18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
       count it too (#2010), and it still finishes with the visible steps. Our reading (docs/design/designed-values.md, Quests).
+    * a hidden SucceedCSI (12) with no data and no target group, with or without a map marker
+      (`ObjectiveRules.nameless_csi?/1`): the five wards of "The Cries of the Forest" (5118, GitHub #2470). The use of
+      their Soul Sprouts does them (`ObjectiveRules.shuts_step?/2`); a quest saved before that rule has its sprouts
+      counted and the wards open, and completes them here.
 
   Not one a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`): the hidden step of Anti-Air Support
   (4761, 7821) comes two seconds after the visible one.
@@ -810,8 +814,10 @@ defmodule BezgelorWorld.Quest.Info do
     not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       ((hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
           Map.get(objective, :locations, []) == [] and
+          BezgelorWorld.Quest.ObjectiveRules.designed_use_units(Map.get(objective, :id)) == [] and
           (objective.data == 0 or unsourced_virtual_collect?(objective))) or
          unitless_virtual_collect?(objective) or
+         BezgelorWorld.Quest.ObjectiveRules.nameless_csi?(objective) or
          BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective))
   end
 

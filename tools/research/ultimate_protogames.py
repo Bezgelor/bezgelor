@@ -109,7 +109,7 @@ SIGNAL_MAP = lambda name, boss: {'signal': 'map', 'name': name, 'data': {'boss':
 LEVEL = 50               # the instance is level 50 only (the client only queues it as Prime; creatures exist once)
 HOSTILE = 691            # Creature2 faction of the invisible hazard casters of Kel Voreth (hostile to players)
 HAZARD = 56572           # "Suppression Field" invisible unit: a caster that stands where a telegraph must be
-DAMAGE_SCALE = 0.08      # GitHub #169: the client's CreatureLevel x Group Prime damage kills a level-appropriate group in seconds
+DAMAGE_SCALE = 1.0       # the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169)
 ENRAGE_MIN = 10          # guess (see enrage())
 
 # Jabbithole health (archived creature pages through the Wayback Machine, level 50, Group; the fact store:
@@ -145,7 +145,7 @@ def tuning(key, health=None):
 
 
 def tuning_basis(key):
-    return ('health %d (reference, archived Jabbithole creature page %s%s, level 50, Group); damage scale %s (GitHub #169; the retail damage is not in any table)'
+    return ('health %d (reference, archived Jabbithole creature page %s%s, level 50, Group); damage scale %s, the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169)'
             % (HP[key], JH, HP_PAGE[key], DAMAGE_SCALE))
 
 
@@ -953,7 +953,9 @@ def rooms():
                  'client objective 2873; On Fire is Spell4 72628', spells=[72628], max=1, distinct=True),
             rule(2871, 'optional', 'no_death', 'No Deaths: complete the event without anyone in your group dying', 'derived (objective) / guess (scope)', 'client objective 2871'),
             unbuilt(2867, 'challenge', 'Incinerate: hit all 3 tanks with Incinerate without letting Incinerate hit more than one player', 'the Incinerator\'s line does not hurt the tanks'),
-            unbuilt(2870, 'challenge', 'Redemption Value: get all of the tanks to 50% health without destroying any of them', 'needs the tanks to share health tracking'),
+            rule(2870, 'challenge', 'health_low', 'Redemption Value: get all of the tanks to 50% health without destroying any of them', 'derived (objective) / guess (how it is counted)',
+                 'client objective 2870: Redemption Value: get all of the tanks to 50% health without destroying any of them. All three tanks stand at 50% of their health or less at one moment, looked at every 0.5 s; it is lost when one is destroyed before that',
+                 creatures=[62542, 62543, 62546], pct=50),
         ])
     R['petting_zoo'] = dict(
         name='Pest Control (Protostar Petting Zoo)', kind='event', objective=2672, extra_main=[], zone=4348, start=plus(A(41741), 5.0, 5.0),

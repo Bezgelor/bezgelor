@@ -15,6 +15,8 @@ defmodule BezgelorWorld.Group.Manager do
 
   use GenServer
 
+  import Bitwise
+
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorWorld.Group.Core
 
@@ -70,6 +72,19 @@ defmodule BezgelorWorld.Group.Manager do
     end
   rescue
     ArgumentError -> nil
+  end
+
+  @doc "Is the group a raid group (ETS read)? nil and unknown give false."
+  @spec raid?(non_neg_integer() | nil) :: boolean()
+  def raid?(nil), do: false
+
+  def raid?(group_id) do
+    case :ets.lookup(@table, {:flags, group_id}) do
+      [{_, flags}] when is_integer(flags) -> (flags &&& Core.flag(:raid)) != 0
+      _ -> false
+    end
+  rescue
+    ArgumentError -> false
   end
 
   @doc "Character ids in a character's group, itself included (ETS read); [] if ungrouped."
@@ -255,11 +270,14 @@ defmodule BezgelorWorld.Group.Manager do
     end
 
     # Each group's loot rules and leader, for the zones' loot (Zone.Loot).
-    for group_id <- Map.keys(old.groups), not Map.has_key?(new.groups, group_id),
-        do: :ets.delete(@table, {:group, group_id})
+    for group_id <- Map.keys(old.groups), not Map.has_key?(new.groups, group_id) do
+      :ets.delete(@table, {:group, group_id})
+      :ets.delete(@table, {:flags, group_id})
+    end
 
     for {group_id, group} <- new.groups do
       :ets.insert(@table, {{:group, group_id}, Map.take(group, @loot_fields)})
+      :ets.insert(@table, {{:flags, group_id}, group.flags})
     end
 
     :ok
