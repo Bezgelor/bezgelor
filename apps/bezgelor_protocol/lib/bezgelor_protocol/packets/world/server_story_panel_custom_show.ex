@@ -9,12 +9,10 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
 
     * a StoryMessage: `text_id` uint32 (a LocalizedText id), `random_text_line_id` uint32, the actor
       count (8 bits) and the actors. A `$(creature=id)` token names its creature itself; a named token
-      (`$(Beacon_Target.name)`) takes the actor of that token name. Two kinds of actor are written
-      (`:actors`): `player_actor/2`, NexusForever's PlayerActor (StoryTextSourceType 3): unit id uint32,
-      name wstring, level uint32, gender 2, race 5, class 5, faction 14, path 3, title 14 bits; and `number/2`
-      for a token that is a count (`$c(count)`), its CreatureActor (type 0) without a creature: creature id 18
-      bits. Then every actor's TokenReplacementValue uint32 and TokenName string (the client's union cases 3 and
-      0, Struct_140080d70).
+      (`$(Beacon_Target.name)`) takes the actor of that token name. Only player actors are written
+      (`:actors`, `player_actor/2`): NexusForever's PlayerActor (StoryTextSourceType 3): unit id uint32,
+      name wstring, level uint32, gender 2, race 5, class 5, faction 14, path 3, title 14 bits, then every
+      actor's TokenReplacementValue uint32 and TokenName string (the client's union case 3, Struct_140080d70).
     * `sound_context_event_id` uint32, `panel_type` uint32 (StoryPanelType, as StoryPanel's
       `windowTypeId`: 1 Default, 2 Low, 3 Center, 4 FullScreen, 5 Whiteout, 6 Urgent,
       7 FullScreenBlackNoFlash, 8 Informational), `duration_ms` uint32, `style` uint32
@@ -78,13 +76,6 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
     }
   end
 
-  @doc """
-  A number for the token `token` (`$c(count)`: "Dataset Loading in 3."): an actor that names nobody, with the number as
-  its TokenReplacementValue.
-  """
-  @spec number(String.t(), non_neg_integer()) :: map()
-  def number(token, n), do: %{number: n, token: token}
-
   defp num(n) when is_integer(n) and n >= 0, do: n
   defp num(_), do: 0
 
@@ -114,23 +105,14 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow do
      |> PacketWriter.write_bits(p.text_id, 32)
      |> PacketWriter.write_bits(p.random_text_line_id, 32)
      |> PacketWriter.write_bits(length(p.actors), 8)
-     |> then(&Enum.reduce(p.actors, &1, fn a, w -> write_actor(w, a) end))
+     |> then(&Enum.reduce(p.actors, &1, fn a, w -> write_player_actor(w, a) end))
      |> PacketWriter.write_bits(p.sound_context_event_id, 32)
      |> PacketWriter.write_bits(panel_type(p.panel_type), 32)
      |> PacketWriter.write_bits(p.duration_ms, 32)
      |> PacketWriter.write_bits(p.style, 32)}
   end
 
-  # (the union's case 0, a Creature2 id: none)
-  defp write_actor(writer, %{number: n, token: token}) do
-    writer
-    |> PacketWriter.write_bits(0, 3)
-    |> PacketWriter.write_bits(0, 18)
-    |> PacketWriter.write_bits(n, 32)
-    |> PacketWriter.write_string(token)
-  end
-
-  defp write_actor(writer, a) do
+  defp write_player_actor(writer, a) do
     writer
     |> PacketWriter.write_bits(3, 3)
     |> PacketWriter.write_bits(a.unit_id, 32)

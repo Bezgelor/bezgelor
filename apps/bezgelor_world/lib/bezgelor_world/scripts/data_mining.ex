@@ -4,18 +4,17 @@ defmodule BezgelorWorld.Scripts.DataMining do
   "Complete one session of Mining Data" (13554) and the hidden "Hit Colors at the right time" (12852, 30), name no unit
   and have a marker at the panel, so being there did them.
 
-  What the game is comes from the client's tables and two recordings:
+  What the game is comes from the client's tables and two recordings of the quest:
 
     * **The panel**, the Datapad Interface (33347), gives the buff "Data Mining" (Spell4 36494): a bar of three buttons,
       yellow, green and red, for as long as the player is within 16 m of it (Prerequisite 13920).
     * **The nodes** (33271 to 33273) rise from the bottom of the display through the File Selector Reticules, each colour
       in its own lane (WorldLocation2 25653 to 25655). A button pressed as a node of its colour is in its reticule
       mines it: the node bursts, which is its death.
-    * **The quest**, from its 12th last hit on (https://www.youtube.com/watch?v=0YyiRXI8Rsk): a node every 1.5 s, all at
-      one speed. With the last hit the step is done and the bar gone, while the nodes on their way still rise. Its
-      clock then says 2:09 of 3:00, which is 30 hits at that pace.
-    * **The challenge** of the same panel, "Dancing with Data" (https://www.youtube.com/watch?v=GEmSTyCnO6A&t=19): the
-      countdown, its texts, and 30 hits in a row. Its lines stand where the client has its Informational panel.
+    * **A whole session** (https://www.youtube.com/watch?v=ZhqN0-Uq1g4&t=722): the instruction for 10 s, a big 3, 2, 1
+      over the display, the first node 7 s after the bar, one more every 1.5 s, all at one speed, and 30 hits in a row.
+    * **Its end** (there and https://www.youtube.com/watch?v=0YyiRXI8Rsk): with the last hit the step is done and the
+      bar gone, while the nodes on their way still rise.
 
   Designed (docs/design/designed-values.md, "Data Mining's game"), as no recording shows it: the order of the colours,
   how far off a press still counts, what a missed node, a wrong button and the end of the time do, that a session
@@ -28,12 +27,13 @@ defmodule BezgelorWorld.Scripts.DataMining do
   use BezgelorWorld.Script, map: 51, objectives: [13_554, 12_852]
 
   alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
-  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Script.{Context, CountdownNumber}
 
   @accepted 1
 
   # One entry per game. Steps are `{objective, its index}`; a lane's node starts at `from` and is in its reticule at the
-  # height `reticule`; `top` is the height it stops at (WorldLocation2 49484, over the middle reticule).
+  # height `reticule`; `top` is the height it stops at (WorldLocation2 49484, over the middle reticule). The numbers of
+  # the countdown hang there too, with their middle at `numbers_at`, as high as the recording has it.
   @games [
     %{
       quest: 7027,
@@ -66,20 +66,19 @@ defmodule BezgelorWorld.Scripts.DataMining do
       ],
       top: -913.3782,
       speed: 1.53,
-      first_node_ms: 3_600,
+      countdown: %{from: 3, first_ms: 1_500, every_ms: 1_500},
+      numbers_at: {2417.4561, -915.35, -2478.7844},
+      first_node_ms: 7_000,
       node_every_ms: 1_500,
       # a press counts from so long before a node is in the middle of its reticule until so long after
       window_ms: -450..800,
-      # "Use the datapad's action bar buttons to extract Datapoints ...", "Dataset Loading in $c(count).",
-      # "Dataset Loaded! Begin Datamining.", "You missed a data node!"
-      texts: %{how: 340_820, loading: 339_670, loaded: 339_671, missed: 338_728}
+      # "Use the datapad's action bar buttons to extract Datapoints ...", "You missed a data node!"
+      texts: %{how: 340_820, missed: 338_728},
+      how_ms: 10_000
     }
   ]
 
-  @countdown 3
-  @count_ms 1_050
-  @how_ms 3_500
-  @panel_ms 2_000
+  @missed_ms 2_000
 
   @doc "The games: their quest, panel, buttons, places, pace and texts."
   def games, do: @games
@@ -115,17 +114,10 @@ defmodule BezgelorWorld.Scripts.DataMining do
   def on_objective_update(_player, _quest, _index, _progress, _ctx), do: :ok
 
   @impl true
-  def on_timer({:count, guid}, 0, ctx),
-    do: playing(ctx, guid, &[say(guid, :informational, &1.game.texts.loaded, @panel_ms)])
-
   def on_timer({:count, guid}, n, ctx) do
-    playing(ctx, guid, fn run ->
-      count = [ServerStoryPanelCustomShow.number("count", n)]
-
-      [
-        say(guid, :informational, run.game.texts.loading, @count_ms, count),
-        {:timer, {:count, guid}, @count_ms, n - 1}
-      ]
+    playing(ctx, guid, fn %{game: %{countdown: count} = game} ->
+      next = if n > 1, do: [{:timer, {:count, guid}, count.every_ms, n - 1}], else: []
+      [{:packet, guid, CountdownNumber.show(n, game.numbers_at)} | next]
     end)
   end
 
@@ -187,8 +179,8 @@ defmodule BezgelorWorld.Scripts.DataMining do
   defp start(guid, game) do
     [
       {:apply_aura, guid, game.bar},
-      say(guid, :default, game.texts.how, @how_ms),
-      {:timer, {:count, guid}, 0, @countdown},
+      say(guid, :default, game.texts.how, game.how_ms),
+      {:timer, {:count, guid}, game.countdown.first_ms, game.countdown.from},
       {:timer, {:node, guid}, game.first_node_ms},
       {:timer, {:time_up, guid}, game.time_ms}
     ]
@@ -277,12 +269,10 @@ defmodule BezgelorWorld.Scripts.DataMining do
     do: Enum.at(Context.quest_objectives(ctx, guid, game.quest) || [], index, 0)
 
   # (in the Informational window it would cover the middle reticule while nodes are in it)
-  defp missed(guid, game), do: say(guid, :center, game.texts.missed, @panel_ms)
+  defp missed(guid, game), do: say(guid, :center, game.texts.missed, @missed_ms)
 
-  defp say(guid, type, text_id, ms, actors \\ []),
-    do:
-      {:packet, guid,
-       ServerStoryPanelCustomShow.new(type, text_id, duration_ms: ms, actors: actors)}
+  defp say(guid, type, text_id, ms),
+    do: {:packet, guid, ServerStoryPanelCustomShow.new(type, text_id, duration_ms: ms)}
 end
 
 defmodule BezgelorWorld.Scripts.DataMining.Buttons do

@@ -10484,24 +10484,24 @@ first; everything after them is ours and gives way to any recording of the event
   - From the client: the panel (33347) and its buff "Data Mining" (Spell4 36494) with a bar of three buttons (36481 yellow,
     36482 green, 36483 red), which lasts within 16 m of the panel (Prerequisite 13920); the nodes (33271 to 33273), whose
     death is the burst; where each colour starts (WorldLocation2 25653 to 25655); thirty hits (12852) and three minutes
-    (`maxTimeAllowedMS` of 13554); the texts 340820, 339670, 339671 and 338728: reference. The three reticules (34323) are
-    captured units: reference.
-  - From two recordings: the quest from its nineteenth hit on
-    ([Mind The Gap, 2014-04-20](https://www.youtube.com/watch?v=0YyiRXI8Rsk)), and the challenge "Dancing with Data" at the
-    same panel ([2014-07-06](https://www.youtube.com/watch?v=GEmSTyCnO6A&t=19)). Yellow, green and red from left to right;
-    a node every 1.5 s in the quest (twelve of them, 1.525 s apart; 1.03 s in the challenge), all at one speed, 1.5 m/s;
-    presses that hit from 0.2 s before the middle of the reticule to 0.4 s after it; a node nobody mines is gone about
-    0.45 s after the middle; a mined node bursts in its reticule; the last hit ends the session at once, and the nodes on
-    their way still rise: reference. The countdown stands at the top of the screen, where the client has its Informational
-    panel (`StoryPanel.xml`): reference.
-  - Thirty hits are one session: the challenge's recording has exactly thirty. The quest's shows the last twelve, with the
-    clock at 2:09 of 3:00 after the last, which is where thirty nodes 1.5 s apart end: derived. That a node stops at the
-    height of WorldLocation2 49484, 0.69 m over the middle reticule, which no table names: derived.
-  - Designed, as no recording shows the start of the quest's session, a miss, a wrong button, the end of the time, a second
-    try or two players:
+    (`maxTimeAllowedMS` of 13554); the texts 340820 and 338728: reference. The three reticules (34323) are captured units:
+    reference.
+  - From two recordings of the quest: a whole session
+    ([CathbadGame, 2015-08-09](https://www.youtube.com/watch?v=ZhqN0-Uq1g4&t=722)), and one from its nineteenth hit on
+    ([Mind The Gap, 2014-04-20](https://www.youtube.com/watch?v=0YyiRXI8Rsk)). After the bar comes, the instruction for ten
+    seconds, a big orange 3, 2 and 1 over the display after 1.5, 3 and 4.5 s, each for a second, and the first node in the
+    middle of its reticule after 9.9 s, so it leaves after 7 s; no "Dataset Loading" line. Yellow, green and red from left
+    to right; a node every 1.5 s (twelve of them, 1.525 s apart), all at one speed, 1.5 m/s; presses that hit from 0.2 s
+    before the middle of the reticule to 0.4 s after it; a node nobody mines is gone about 0.45 s after the middle; a mined
+    node bursts in its reticule; thirty hits are one session, and the last one ends it at once, while the nodes on their
+    way still rise: reference.
+  - The numbers are VisualEffect 46205, 46204 and 46203 (`PRP_Warplots_Numbers_003.m3` and the next two, one second each,
+    played by no client table), put at a place in the world: at WorldLocation2 49484, which no table names, with their
+    middle at -915.35, 2 m lower: derived (measured in three frames of that recording, whose camera follows from the bolts
+    of the wall). The recording's are some 15% larger and turned with the wall, which a place in the world cannot give.
+    That a node stops at the height of 49484, 0.69 m over the middle reticule: derived.
+  - Designed, as no recording shows a miss, a wrong button, the end of the time, a second try or two players:
     - the colours come in random order (in both recordings no order is seen);
-    - the countdown of the challenge (3, 2, 1, "Dataset Loaded!") is the quest's too, and the first node leaves 3.6 s after
-      the start, as there;
     - a press counts from 0.45 s before the middle of the reticule to 0.8 s after it (`window_ms`): the seen range, wider on
       the late side for a slow connection. A node waits at its top for the rest of that time, so a late hit still shows;
     - a missed node and a press that mines nothing say "You missed a data node!" and cost nothing else. In three minutes

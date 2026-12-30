@@ -72,7 +72,7 @@ defmodule BezgelorWorld.Quest.DataMiningTest do
   end
 
   describe "a session" do
-    test "the panel gives the bar, says what to do, counts down and sends nodes up", %{
+    test "the panel gives the bar, says what to do, counts 3, 2, 1 and sends nodes up", %{
       zone: zone,
       id: id
     } do
@@ -81,12 +81,19 @@ defmodule BezgelorWorld.Quest.DataMiningTest do
       use_panel(zone, guid)
 
       assert eventually(fn -> bar?(zone, guid) end, @patience)
+      assert hd(timers(zone, {:node, guid})) == 7_000
       assert %{nodes: nodes} = await_nodes(zone, guid, 1)
-      assert texts(zone, guid) == [340_820, 339_670, 339_670, 339_670, 339_671]
-      assert counts(zone, guid) == [3, 2, 1]
+      # (the instruction to the left, for ten seconds, and no other line: the recording has it so)
+      assert [%{text_id: 340_820, panel_type: 1, duration_ms: 10_000}] = panels(zone, guid)
 
-      # (the instruction to the left, the rest in the Informational window: the recording has them there)
-      assert for(p <- panels(zone, guid), do: p.panel_type) == [1, 8, 8, 8, 8]
+      # The numbers hang over the middle lane, in the world: one each 1.5 s, and gone before the first node comes.
+      assert [{46_205, at}, {46_204, at}, {46_203, at}] = numbers(zone, guid)
+      {:ok, over} = Store.get_world_location(49_484)
+      {x, y, z} = at
+      assert_in_delta x, over.position0, 0.001
+      assert_in_delta z, over.position2, 0.001
+      assert_in_delta y, -915.35, 0.001
+      assert timers(zone, {:count, guid}) == [1_500, 1_500, 1_500]
 
       # A colour's node is in its own lane.
       [{n, node}] = Enum.to_list(nodes)
@@ -110,6 +117,7 @@ defmodule BezgelorWorld.Quest.DataMiningTest do
       press(zone, guid, node.button)
       assert eventually(fn -> objectives(id) == [1, 0, 1] end, @patience)
       assert_action(zone, {:kill, {:spawned, {^guid, ^n}}})
+
       # It bursts in its ring: the client is told to stop it there, in no state (in its default one it goes down).
       assert_receive {:"$gen_cast", {:send_packet, :server_entity_command, stop}}
       stop = SpellPacketDecode.entity_command(stop).commands
@@ -493,7 +501,19 @@ defmodule BezgelorWorld.Quest.DataMiningTest do
     do: for({"DataMining", {:packet, ^guid, %{text_id: _} = p}} <- actions(zone), do: p)
 
   defp texts(zone, guid), do: for(p <- panels(zone, guid), do: p.text_id)
-  defp counts(zone, guid), do: for(p <- panels(zone, guid), %{number: n} <- p.actors, do: n)
+
+  # The numbers of the countdown, `{VisualEffect, place}`: on nobody, so at the packet's place.
+  defp numbers(zone, guid) do
+    for {"DataMining", {:packet, ^guid, %{effects: effects}}} <- actions(zone),
+        %{unit_id: 0} = effect <- effects,
+        do: {effect.visual_effect_id, effect.position}
+  end
+
+  defp timers(zone, name) do
+    for {"DataMining", action} <- actions(zone),
+        elem(action, 0) == :timer and elem(action, 1) == name,
+        do: elem(action, 2)
+  end
 
   defp bar?(zone, guid) do
     [{pid, _}] = Elixir.Registry.lookup(BezgelorWorld.ZoneRegistry, zone)
