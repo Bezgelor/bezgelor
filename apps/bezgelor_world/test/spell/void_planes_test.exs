@@ -21,6 +21,7 @@ defmodule BezgelorWorld.Spell.VoidPlanesTest do
   @void_slip 58_428
   # "[Dungeon] Generic - Add Boss to Void": planes 5.
   @boss_to_void 79_236
+  @flamethrower 76_209
   @planes_opcode :server_plane_visibility_spell_slinger_void
 
   setup do
@@ -431,6 +432,63 @@ defmodule BezgelorWorld.Spell.VoidPlanesTest do
     eventually(fn -> planes(ctx.zone, guid) == Planes.world() end, 6_000)
     assert_receive {:sent, 1, :server_entity_create, <<^foe::little-32, _::binary>>}, 1_000
     assert_receive {:sent, 1, :server_spell_start, <<88_001::little-32, _::binary>>}, 1_000
+  end
+
+  # A beam a script holds on (Gromka's Flamethrower: a hit every half second, until its creature lets go).
+  test "a cast that is held on ends for the client that loses its caster, and is drawn once when it is back",
+       ctx do
+    foe = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 30.0), health: 1_000_000, level: 12)
+    passive(ctx.zone, foe)
+    {guid, conn} = enter(ctx.zone, 1)
+    # (somebody else who sees it all the while)
+    {_, other} = enter(ctx.zone, 2, near: 1.0)
+    shown(conn, [foe])
+    shown(other, [foe])
+
+    send(
+      GenServer.whereis(Instance.via_tuple(ctx.world_id, 1)),
+      {:creature_delayed_cast, foe,
+       %{
+         spell4_id: @flamethrower,
+         target_id: 0,
+         user_initiated: false,
+         repeat_ms: 500,
+         fight: nil
+       }}
+    )
+
+    held = fn ->
+      for {id, %{shown: [_, _]}} <-
+            (zone_state(ctx.zone).creature_casters[foe] || %{pending: %{}}).pending,
+          do: id
+    end
+
+    eventually(fn -> held.() != [] end, 3_000, "the beam is not held on")
+    [cast] = held.()
+    flush_sent()
+
+    slip(ctx.zone, guid)
+
+    assert_receive {:sent, 1, :server_spell_finish, <<^cast::little-32, _::binary>>},
+                   1_000,
+                   "the beam stays drawn"
+
+    assert_receive {:sent, 1, :server_entity_destroy, <<^foe::little-32, _::binary>>}, 1_000
+    refute_received {:sent, 2, :server_spell_finish, <<^cast::little-32, _::binary>>}
+    # (a hit on its way out as the planes changed)
+    flush_sent()
+
+    eventually(fn -> planes(ctx.zone, guid) == Planes.world() end, 6_000)
+    shown(conn, [foe])
+    assert held.() == [cast], "the beam was over before the slinger was back"
+
+    of_cast =
+      for {opcode, <<^cast::little-32, _::binary>>} <- collect(300, 1),
+          opcode in [:server_spell_start, :server_spell_go, :server_spell_finish],
+          do: opcode
+
+    assert [:server_spell_start, :server_spell_go | hits] = of_cast
+    assert Enum.all?(hits, &(&1 == :server_spell_go)), "drawn more than once: #{inspect(of_cast)}"
   end
 
   test "a player's pet goes and comes with its owner", ctx do

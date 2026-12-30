@@ -10,7 +10,9 @@ defmodule BezgelorWorld.Zone.PlaneViews do
       them from their beginning, and the hit comes when it is due;
     * `closed_casts/1` - the ServerSpellFinish of the same casts, for a client that loses the unit: the client drops a
       spell only when it is told to, so its telegraph would stay on the ground. That of a field a creature has laid
-      (`Spell.GroundField`) as well: it no longer takes in who lost sight of it, also once they are back.
+      (`Spell.GroundField`) as well: it no longer takes in who lost sight of it, also once they are back. And that of a
+      cast it holds on (`Spell.Caster` `held_view/1`): who gets its creature back is sent the start and the Go again
+      with it (`BezgelorProtocol.CreatureView`), so those are not among `open_starts/1`.
 
   A unit that comes into view by distance is sent none of this, as before.
   """
@@ -75,9 +77,13 @@ defmodule BezgelorWorld.Zone.PlaneViews do
   @doc "What ends those casts for a client that loses their caster, `[{opcode, data}]`."
   @spec closed_casts(map() | nil) :: [{atom(), binary()}]
   def closed_casts(caster) do
-    ids = Enum.map(open(caster), &elem(&1, 0)) ++ laid(caster)
+    ids = Enum.map(open(caster), &elem(&1, 0)) ++ held(caster) ++ laid(caster)
     for id <- ids, do: encode(%ServerSpellFinish{server_unique_id: id})
   end
+
+  # The casts it holds on, whether they have gone off or not.
+  defp held(%{pending: pending}), do: for({id, %{shown: [_ | _]}} <- pending, do: id)
+  defp held(_caster), do: []
 
   # The fields that take in only who is still shown them (`shown`, `Spell.Caster` `stand_field/10`). One that takes in
   # whoever is there (`:all`) stays drawn, since it hurts again who comes back.
