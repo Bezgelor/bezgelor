@@ -11,10 +11,10 @@ defmodule BezgelorWorld.Zone.Traps do
       off, when it meets the trap's prerequisite (`dataBits05`: not a class pet, for Tether Mine). A
       trap whose spell is for allies (`for: :allies`: Mirage, Rejuvenator) watches for the nearest
       unit the owner may heal instead (`Spell.SupportEffects.healable?/2`), the owner included.
-      The owner casts the trap's spell at that unit, placed at the trap
-      (`ground_position`), from the trap (`origin_unit`: a Tether it lands is anchored on it,
-      `Spell.Tether`), parented to the spell that placed it. A pickup (`Spell.Traps.pickup?/1`: the
-      Stalker's Suit Power Spark) is set off by its owner alone, never by a foe.
+      The owner casts the trap's spell at that unit, or at a positional unit at the trap, for a field
+      (`Spell.Traps.lays_field?/1`), placed at the trap (`ground_position`), from the trap (`origin_unit`: a
+      Tether it lands is anchored on it, `Spell.Tether`), parented to the spell that placed it. A pickup
+      (`Spell.Traps.pickup?/1`: the Stalker's Suit Power Spark) is set off by its owner alone, never by a foe.
     * **Spent** once it went off: it goes off no more, and stays while what its spell put on the
       unit lasts (the longest `durationTime` of the spell's effects: Tether Mine's 7.5 s Tether),
       so the tether has its anchor.

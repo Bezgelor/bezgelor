@@ -2378,8 +2378,8 @@ Within each area the most gameplay-relevant entries come first.
   lets a Medic without a party use one. So does Mirage's circle (1372, 30 s) as the Mirage heals.
   An activator nobody walks into lies there for its 60 s and goes without laying a field. The tooltips of all tiers name one
   way to set it off ("The first party member that walks into the activator triggers a field"), and no patch note names
-  another. The row's `dataBits07` is 1, which no other SummonTrap row in use has, and what it does is not known. In the
-  logs no Rejuvenator was seen to go off at a fixed time after its press, but they show the press only here and there.
+  another. The row's `dataBits07` is 1, which no other SummonTrap row in use has, and what it does is not known. The
+  logs do not show the press, so they cannot settle it.
   Where: `spell/traps.ex` `lays_field?/1`, `zone/traps.ex` `request/2`, `waiting_casts/1`, `zone/instance.ex`
   `end_placing_cast/2`, `zone/spell_finish.ex` `traps_gone/4`. Status: client (where the field is drawn, whose circle it
   is), designed (that the cast ends as its last trap goes off, that an untouched activator lays no field).
