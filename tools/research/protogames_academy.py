@@ -572,8 +572,8 @@ def mech_kit():
 def super_script():
     # (the fight from a tester's account of the live fight, 2026-12-10: he waits for a pull; no shield from the pull; at
     # 75%, 50% and 25% the shield and one pillar, in a quadrant of the room for the first two and in its middle for the
-    # last; the tank brings him to the pillar; two Botherbots 10 s into the fight and three more as each Moment of
-    # Opportunity ends, at the walls, which stay; a skipped step's pillar comes with the next shield)
+    # last; the tank brings him to the pillar; two Botherbots at 90% of his health (veteran: 10 s into the fight) and three
+    # more as each Moment of Opportunity ends, at the walls, which stay; a skipped step's pillar comes with the next shield)
     return {
         'module': 'ProtogamesAcademy.SuperInvulnotron',
         'label': 'derived (spells, shield, Moment of Opportunity, Botherbots, generator, Smashy) / reference (health, challenges) / guess (the fight: a tester\'s review of reference videos, 2026-12-08, and account of the live fight, 2026-12-10; the room) / designed (the pillars\' places, the Botherbots\' speed)',
@@ -581,7 +581,7 @@ def super_script():
                   'No walkthrough covers him (' + WG + ' stops earlier); the objective texts say "Defeat the Super-Invulnotron" and the challenge "without anyone being hit by Botherbots" (4519); veteran 4935 wants five Botherbots destroyed. '
                   'From a tester\'s review of reference videos (2026-12-08) and account of the live fight (2026-12-10): he appears when his ready circle fills and waits for a pull; he attacks only with his frontal cones (Smash 77033, Swipe 77034); no shield from the pull; at 75%, 50% and 25% he takes his Super ProtoShield and one Energized Generator pillar appears, for the first two in one of the room\'s four quadrants, for the last in its middle; '
                   'the tank brings him to the pillar, which explodes on him (Electrical Field 78985\'s proxy Electro Pulse 76981, only on him: target prerequisite 36882, derived), breaks the shield and gives the Moment of Opportunity 77002 (10 s); players do not destroy the pillar; no shield begins during his Moment of Opportunity; '
-                  'two Botherbots come 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step\'s pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. ' + tuning_basis('super_invulnotron')),
+                  'two Botherbots come as his health reaches 90% on normal (reference: seven retail recordings, 2015-08-31 to 2017-07-14, 2.5 to 23 s after the pull, each time as his health passes 90%) and 10 s into the fight on veteran (guess), and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step\'s pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. ' + tuning_basis('super_invulnotron')),
         'encounter': {
             'tuning': tuning('super_invulnotron'),
             'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
@@ -614,7 +614,9 @@ def super_script():
                 # (the quadrant spots a tester marked on the client, 2026-12-10, none at the front, NW; the middle: designed)
                 'pillars': {'quadrants': {'NE': [-19729.6, -946.41, -29490.59], 'SE': [-19739.12, -945.85, -29421.34], 'SW': [-19806.95, -946.77, -29416.12]},
                             'middle': [-19777.14, -29457.42]},
-                'bots': {'creature': nv(68101, 71213), 'count': 3, 'faction': 1322, 'speed': 10.0, 'edge_m': 2.5, 'first_ms': 10000, 'first_count': 2},
+                'bots': {'creature': nv(68101, 71213), 'count': 3, 'faction': 1322, 'speed': 10.0, 'edge_m': 2.5,
+                         # (normal: his health, seven retail recordings, 2015-08-31 to 2017-07-14; veteran: a clock, a guess)
+                         'first_below': nv(90, None), 'first_ms': nv(None, 10000), 'first_count': 2},
                 'texts': {'first_bots': 635016, 'more_bots': 635017},
                 'lines': {'speaker': 68342, 'first_bots': 642042},
                 # (the Seminar as a regular octagon about WL50174, its walls 70 m from it: guess, until a tester marks the walls)

@@ -26041,7 +26041,7 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   under 25% in one Moment of Opportunity: one shield, a quadrant pillar and the middle one; either breaks it, and only
   that one goes: the other stays, his line to it too, until he dies or the group wipes; brought to it unshielded, it
   explodes and goes as any pillar does, 76981's own DespawnUnit row, and nothing else happens).
-  Two Botherbots 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12: two at the start, then three),
+  Two Botherbots first (when: the next entry) and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12: two at the start, then three),
   which stay: the first wave shows 635016 "DANGER! Botherbot defensive measures enabled!" in the urgent story panel and
   Phineas says 642042, each later one shows 635017 "More Botherbots arrive to make your life miserable!". Players do not
   destroy the pillar: it takes no damage and no spell takes it as a target. Smash and Pound, Blast and Kinetic Lance are
@@ -26049,6 +26049,15 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   live fight, 2026-12-10), derived (77001, 77002 and its 10 s, 78985 and
   76981 with its target prerequisite 36882: only on him; the texts are the client's). Where:
   `Scripts.ProtogamesAcademy.SuperInvulnotron`, `.Generator`. Status: guess.
+- **On normal Super-Invulnotron's first two Botherbots come as his health reaches 90%; on veteran 10 s after the pull.**
+  Basis, normal: reference (seven retail recordings, 2015-08-31 to 2017-07-14: 635016 "DANGER! Botherbot defensive
+  measures enabled!" comes 2.5, 5, 11, 17, 20 and 23 s after the pull, in the seventh the pull is cut, and each time his
+  health is passing 90%. The closest reading is a number on his bar, https://youtu.be/hhahp97rHvw?t=498: 99.7k of 110k
+  half a second before the warning is seen, 97.3k as it is; the bars measured in the others give 90 to 92%. All seven
+  with their times: GitHub #226). An older recording (2015-02-25, https://youtu.be/ReNQAvbN86E?t=1109) has them at 75%
+  with another text, an earlier version of the fight. Veteran: guess (the 10 s both had before; its recordings have them
+  about 2 s after the pull, his health nearly full, GitHub #224). Where: `extra.bots` (`first_below`, `first_ms`),
+  `Scripts.ProtogamesAcademy.SuperInvulnotron` (`first_bots/1`). Status: reference (normal), guess (veteran).
 - **Super-Invulnotron appears facing his ready circle; he runs at 10 m/s (the encounter's `run_speed`).** The facing:
   designed, a boss that waits for a pull and whose data gives no yaw faces its circle (a tester on the client,
   2026-12-10: he faced away from it; `Scripts.ProtogamesAcademy` `facing_circle/3`). The speed: Basis: guess. His Creature2 row (68096 / 71209)
