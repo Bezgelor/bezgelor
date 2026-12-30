@@ -11,14 +11,16 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
     * "Listen to the priests recite the Litany of Korol" (Trial of Devotion 6342, 15974, the Vigilant Priests
       49414 and 49415).
 
-  Three are done with a spell of the client that no table grants (`ZoneAbilities`, `@designed`):
+  Four are done with a spell of the client that no table grants (`ZoneAbilities`, `@designed`):
 
     * "Place and detonate the munitions inside the Squirg Cave" (If You Can't Beat Them, Blow Them Up 5532 and
       5719, 8274 and 8531, the Bomb Marker 24343; GitHub #2480): Spell4 30716 "Plant Squirg Bomb";
     * "Encourage Dominion / Exile Soldiers" (Rallying the Troops 7709 and 8035, 14323 and 14528; GitHub #1162):
       Spell4 41204 "Rally";
     * "Use the bomb beacon to find Hidden Explosives" (Bomb Threat 8896, 15976, the Hidden Explosive 49672; GitHub
-      #1227): Spell4 47427, the Bomb Beacon.
+      #1227): Spell4 47427, the Bomb Beacon;
+    * "Use the CSP Disruptor to learn which of the XAS Staff has the Exo-Lab Key" (Spurious Logic 4850, 6845, the
+      nine XAS staff; GitHub #1644): Spell4 26955.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -53,6 +55,10 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
   @rally 41_204
   @bomb_beacon 47_427
   @hidden_explosive 49_672
+
+  @csp_disruptor 26_955
+  # TargetGroup 1775 (of 1781 and 1782): the XAS staff of Spurious Logic.
+  @xas_staff [18_004, 18_005, 18_318, 18_319, 18_320, 18_321, 18_322, 18_323, 18_324]
 
   defp hold(quest, objectives) do
     id = 76_000 + System.unique_integer([:positive])
@@ -298,6 +304,52 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
              inspect(objectives(id, 8896))
 
       assert script_errors(zone) == []
+    end
+  end
+
+  describe "Spurious Logic (4850)" do
+    test "each of the nine XAS staff has a place" do
+      placed =
+        for s <- DesignedSpawns.for_world(51), s.creature_id in @xas_staff, do: s.creature_id
+
+      assert Enum.sort(placed) == @xas_staff
+    end
+
+    test "the CSP Disruptor finds the key on one of the staff within 10 m and ends the quest" do
+      # The two steps after the first are hidden and optional (flags 0x28).
+      assert {@csp_disruptor, 6845} in Abilities.wanted(log(4850, [0, 0, 0]))
+      assert ZoneAbilities.radius(@csp_disruptor) == 10.0
+
+      for staff <- [18_004, 18_324] do
+        id = hold(4850, [0, 0, 0])
+        {world_id, _} = zone = start_zone()
+        at = {100.0, 0.0, 100.0}
+        unit = spawn_creature(world_id, at, creature_id: staff, faction: 171)
+
+        guid =
+          enter(zone, connection(),
+            id: id,
+            position: near(at, 18.0),
+            character: [level: 17, faction_id: 167]
+          )
+
+        collect_packets(200)
+        press(zone, guid, @csp_disruptor, 7)
+        assert cast_result(@csp_disruptor) == @prerequisites
+        assert objectives(id, 4850) == [0, 0, 0]
+
+        Instance.player_moved(zone, guid, near(at, 6.0), nil)
+        press(zone, guid, @csp_disruptor, 8)
+
+        assert eventually(fn -> hd(objectives(id, 4850) || [0]) == 1 end, 8_000),
+               "staff #{staff}: #{inspect(quest(id, 4850))}"
+
+        assert eventually(fn -> quest(id, 4850)[:state] == @achieved end, 2_000),
+               "staff #{staff}: #{inspect(quest(id, 4850))}"
+
+        refute_receive {:connection_message, {:hide_creature, ^unit}}
+        assert script_errors(zone) == []
+      end
     end
   end
 

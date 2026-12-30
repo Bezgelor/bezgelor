@@ -9,7 +9,9 @@ defmodule BezgelorProtocol.PlayedTime do
   update that stores the level (`BezgelorDb.Characters.set_experience/4`).
   """
 
-  alias BezgelorDb.Characters
+  alias BezgelorDb.{Characters, WriteBehind}
+
+  require Logger
 
   @interval_ms 300_000
 
@@ -36,15 +38,40 @@ defmodule BezgelorProtocol.PlayedTime do
   @spec save(map()) :: map()
   def save(%{played_counted_at: at, character: %{id: id}} = session) when is_integer(at) do
     now = now()
-    Characters.add_played(id, now - at)
-    %{session | played_counted_at: now}
+    if add(id, now - at), do: %{session | played_counted_at: now}, else: session
   end
 
   def save(session), do: session
 
-  @doc "The character left the world: save and stop counting."
+  # A database that does not answer ends no connection, nor the rest of what one does as it closes: the time stays
+  # uncounted and goes into the next save, at the end into the character's queue (`stop/1`).
+  defp add(id, seconds) do
+    Characters.add_played(id, seconds) == :ok
+  rescue
+    error -> not_added(id, seconds, Exception.message(error))
+  catch
+    :exit, reason -> not_added(id, seconds, inspect(reason, limit: 8))
+  end
+
+  defp not_added(id, seconds, reason) do
+    Logger.warning("[Played] #{seconds} s of character #{id} not added: #{reason}", character_id: id)
+    false
+  end
+
+  @doc "The character left the world: save and stop counting. What a database that is away did not take is queued."
   @spec stop(map()) :: map()
-  def stop(session), do: session |> save() |> Map.drop([:played_counted_at, :played_token])
+  def stop(session) do
+    session = save(session)
+
+    with %{played_counted_at: at, character: %{id: id}} when is_integer(at) <- session,
+         left when left > 0 <- now() - at,
+         do: queue(id, left)
+
+    Map.drop(session, [:played_counted_at, :played_token])
+  end
+
+  defp queue(id, seconds),
+    do: WriteBehind.enqueue(id, :character, fn -> Characters.add_played(id, seconds) end, what: "time played")
 
   @doc "Seconds played and not yet in the totals."
   @spec pending(map()) :: non_neg_integer()

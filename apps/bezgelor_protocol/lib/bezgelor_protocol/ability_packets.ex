@@ -67,6 +67,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   @max_action_sets 4
   # ServerSpellUpdate's set index for every set at once (the client's 0x1403baea0).
   @all_specs 4
+  # A Provisionary licence's spells ("[Rental Mount]", Spell4Group 576), each with the mount spell it goes with. The UnlockMount
+  # row of the three that unlock it (77357, 77503, 80223) lasts as long as the licence.
+  @rented_mounts %{77_357 => 77_358, 77_501 => 77_358, 77_503 => 77_504, 77_505 => 77_504, 80_223 => 80_222}
   # Prerequisite type 227 (EldanAugmentation): the AMP gate of the level 16 class abilities.
   @amp_gate_type 227
   # Spell.Prerequisite is in the world app, which depends on this one: called at run time.
@@ -271,6 +274,40 @@ defmodule BezgelorProtocol.AbilityPackets do
   end
 
   defp unlocked_mount_spells(_character), do: []
+
+  @doc "Which of these Spell4Base ids are the mounts of a Provisionary licence (`rented_mount/1`)."
+  @spec rented_mounts([non_neg_integer()]) :: [non_neg_integer()]
+  def rented_mounts(bases) do
+    rented = @rented_mounts |> Map.values() |> Enum.uniq() |> Enum.map(&spell4_base_id/1)
+    Enum.filter(bases, &(&1 in rented))
+  end
+
+  @doc "The Spell4Base id of the mount a Provisionary licence's spell rents out, or nil for any other spell."
+  @spec rented_mount(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def rented_mount(spell4_id) do
+    with mount when is_integer(mount) <- @rented_mounts[spell4_id], do: spell4_base_id(mount)
+  end
+
+  @doc "The Spell4Base id of a mount spell that a Provisionary licence rents out, or nil for any other spell."
+  @spec rented_mount_base(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def rented_mount_base(spell4_id) do
+    if spell4_id in Map.values(@rented_mounts), do: spell4_base_id(spell4_id)
+  end
+
+  @doc """
+  The update that puts a rented mount in the client's book (`known?`) or takes it out, in every action set. Its ability item
+  stays in its slot either way: only a spell that is in the book as not known can be made known again without a new item
+  (handler 0x1403b9410).
+  """
+  @spec rented_mount_packet(non_neg_integer(), boolean()) :: {atom(), binary()}
+  def rented_mount_packet(base, known?) do
+    encode(%ServerSpellUpdate{
+      spell4_base_id: base,
+      tier_index: if(known?, do: 1, else: 0),
+      spec_index: @all_specs,
+      activated: known?
+    })
+  end
 
   @doc "The Ability slot of a mount spell's item (`index` in mount_abilities/1)."
   @spec mount_slot(non_neg_integer()) :: non_neg_integer()
@@ -940,12 +977,15 @@ defmodule BezgelorProtocol.AbilityPackets do
   The ServerAbilityBook for a character whose class abilities are `abilities` (Spell4Base ids,
   without removed slots) in an action set state: the same entries `initial_packets/3` sends,
   mounts, vanity pets, recall spells and the locked AMP abilities (locked_abilities/2) included.
+  Rented mounts are left out, so that their entry stays as it is (`rented_mount_packet/2`).
   """
   @spec book_packet(map(), [non_neg_integer()], ActionSets.state()) :: %ServerAbilityBook{}
   def book_packet(character, abilities, state) do
+    mounts = mount_abilities(character)
+
     ability_book(
       abilities ++
-        mount_abilities(character) ++
+        (mounts -- rented_mounts(mounts)) ++
         pet_abilities(character) ++ system_abilities() ++ transmat_abilities(character),
       state,
       locked_abilities(character, abilities)

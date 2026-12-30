@@ -161,8 +161,9 @@ class May(unittest.TestCase):
             self.assertEqual(self.reason(name, description=words), 'in no mood for it, or busy')
         for words in ('Everstar_Mourning', 'Invis', 'Pie Eating Contest', 'Vending Kiosk'):
             self.assertEqual(self.reason(description=words), 'in no mood for it, or busy', words)
-        for column in ('prerequisiteIdAnimState', 'prerequisiteIdVisibility'):
-            self.assertEqual(self.reason(**{column: 5}), 'a quest scene', column)
+        self.assertEqual(self.reason(prerequisiteIdAnimState=5), 'a quest scene')
+        for name in ('Wounded Soldier', 'Hycrest Guard'):
+            self.assertIsNotNone(self.reason(name, prerequisiteIdVisibility=5), name)
         self.assertIsNone(self.reason('Illium Visitor', description='Chua_Citizen'))
         self.assertEqual(self.reason(of={'scripted': {1}}), 'named by a script, or read by hand')
         self.assertEqual(self.reason(of={'asleep': {1}}), 'dead, asleep or drawn as a thing')
@@ -176,6 +177,7 @@ class May(unittest.TestCase):
         self.assertEqual(self.reason('Rider', description='Rider on a mount'), 'held, kept or hurt')
         self.assertIsNone(self.reason(creature2ArcheTypeId=choose.OBJECT))
         self.assertIsNone(self.reason(**{choose.LINES: 5}, of={'told': {5}}))
+        self.assertIsNone(self.reason(prerequisiteIdVisibility=5), 'only some players see them')
 
     def test_two_who_face_each_other_talk_unless_they_quarrel(self):
         def why(name, faction, turned=math.pi / 2, squaring=True):
@@ -267,6 +269,7 @@ class May(unittest.TestCase):
             self.assertEqual(got(one), [], what)
         self.assertEqual(got(placed(1), placed(1, 'kill'), placed(2)), [2], 'one unit of another kind keeps the creature out')
         self.assertEqual(got(placed(1), placed(2), table={1: {'itemIdDisplayItemRight': 149}, 2: {'itemIdDisplayItemRight': 0}}), [2], 'a weapon')
+        self.assertEqual(got(placed(1), placed(2), table={1: {'prerequisiteIdVisibility': 5}, 2: {'prerequisiteIdVisibility': 0}}), [2], 'only some see them')
 
     def test_who_is_always_on_a_round_has_no_row(self):
         who = gen.Who(rules({1: row(), 2: row()}))
@@ -314,7 +317,9 @@ class TheFile(unittest.TestCase):
              # At a grave, throwing somebody out, beside the wounded, a commander, before a queen on the ground.
              44323, 42153, 17681, 53435, 34591,
              # Placed by us: a clan's lord, among fighters, twice at one spot, beside a poisoned farmer, nearly frozen, beside a cage, at a prison.
-             10476, 11904, 16814, 17498, 22695, 31234, 40432}
+             10476, 11904, 16814, 17498, 22695, 31234, 40432,
+             # Hunters alone round a refuge, the weapon drawn; beside a stunned patient.
+             36329, 22933}
     # At work or in trade, with a tool or a weapon in the hand.
     ARMED = {19584, 13366, 16687}
 
