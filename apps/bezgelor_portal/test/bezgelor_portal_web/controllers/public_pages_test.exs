@@ -628,7 +628,16 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       refute text =~ "only data that is anonymised first is shared"
       refute text =~ "agree to these terms and to the"
       assert html =~ ~s(href="/privacy#object")
-      assert text =~ "Draft of December 5, 2026."
+      assert text =~ "Draft of December 31, 2026."
+      # playing here is a privilege; exploiting bugs, decisions, and changes
+      assert text =~ "Playing here is a privilege, not a right."
+      assert text =~ "using a bug, a wrong price, or an oversight for gain, or showing others how, is not allowed"
+      assert text =~ "We may take back anything gained through a bug, whether or not it was done on purpose."
+      assert text =~ "Our decisions are final, and there is no appeal."
+      assert text =~ "A change takes effect as soon as it is published."
+      assert text =~ "All of these terms apply as far as the law where you live allows."
+      # an exploit is reported privately, not in public
+      refute text =~ "open a GitHub issue"
       assert html =~ "at least 13 years old, or the age of digital consent"
       refute html =~ "December 2024"
     end
