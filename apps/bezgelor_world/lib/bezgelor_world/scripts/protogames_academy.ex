@@ -1160,9 +1160,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
     Logger.info("[Dungeon] Protogames Academy cleared in #{div(elapsed, 1000)} s (timer bonus #{in_time?}, #{state.deaths} deaths)", zone_id: @world)
 
+    # (the timer bonus first: when Wrathbone's objective is the last required one it ends the event by itself, after which
+    # nothing can be advanced)
     actions =
-      ensure(ctx, 4346) ++
-        if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+      if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+        ensure(ctx, 4346) ++
         [{:public_event, :complete, @event, :success}, {:cancel_timers}, {:despawn, {:spawned, :ready_circle}}, {:despawn, {:spawned, :teleporter}}] ++ exit_portal() ++
         # The gate opens once he is down (GitHub #2281): the exit portal stands inside the arena, and a player left
         # outside when it shut (a late arrival, or one not in the ready circle) could not reach it.

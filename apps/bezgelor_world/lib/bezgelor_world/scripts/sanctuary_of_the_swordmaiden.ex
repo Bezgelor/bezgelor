@@ -533,9 +533,11 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
       zone_id: elem(Context.zone(ctx), 0)
     )
 
+    # (the timer bonus first: when Selene's objective is the last required one it ends the event by itself, after which
+    # nothing can be advanced)
     actions =
-      ensure(ctx, @selene_objective) ++
-        if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+      if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+        ensure(ctx, @selene_objective) ++
         [{:public_event, :complete, @event, :success}, {:cancel_timers}]
 
     {actions, %{state | complete: true}}

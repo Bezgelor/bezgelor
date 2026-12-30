@@ -295,9 +295,11 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
     in_time? = elapsed <= @timer_bonus_ms
     Logger.info("[Dungeon] Stormtalon's Lair cleared in #{div(elapsed, 1000)} s (timer bonus #{in_time?}, #{s.deaths} deaths)", zone_id: @world)
 
+    # (the timer bonus first: when Stormtalon's objective is the last required one it ends the event by itself, after which
+    # nothing can be advanced)
     actions =
-      ensure(ctx, @obj_stormtalon) ++
-        if(in_time?, do: [{:public_event, :advance, @event, @obj_timer_bonus, 1}], else: []) ++
+      if(in_time?, do: [{:public_event, :advance, @event, @obj_timer_bonus, 1}], else: []) ++
+        ensure(ctx, @obj_stormtalon) ++
         [
           {:public_event, :complete, @event, :success},
           {:door, {:spawned, {:door, 36_079}}, :open},
