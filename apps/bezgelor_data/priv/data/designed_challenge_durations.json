@@ -1114,6 +1114,13 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 35', 2018-11-22, https://www.youtube.com/watch?v=yfWlym6QxtE&t=157. Timer at the start: 5:00; 5:00 at 34% (kills started it and counted) from the banner's first frame at 157.75 (none at 157.5, 4 fps) to 158.25, 4:58 at 158.5. A Dominion playthrough: 535 is the Dominion copy, 1081 the Exile one."
   },
   {
+   "id": 536,
+   "name": "Dancing with Data",
+   "duration_ms": 120000,
+   "provenance": "reference",
+   "basis": "Retail recording: CathbadGame, 'Wildstar Gameplay Part 11', 2015-08-09, https://www.youtube.com/watch?v=ZhqN0-Uq1g4&t=796. Timer at the start: 2:00; 1:58 on the first HUD frame, a second after the bar came. The same time in: a run of 2014-07-06, https://www.youtube.com/watch?v=GEmSTyCnO6A&t=24 (1:59 on the first frame)."
+  },
+  {
    "id": 549,
    "name": "Who Ya Gunna Call?",
    "duration_ms": 300000,

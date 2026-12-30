@@ -265,6 +265,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   def signal(state, key, name, data, effect),
     do: fire(state, key, :on_signal, [name, data], effect)
 
+  @doc "Fire `on_signal` on the zone's map scripts."
+  def signal_maps(state, name, data, effect), do: fire_type(state, :map, :on_signal, [name, data], effect)
+
   @doc "Fire `on_signal` on the scripts of creature `guid`."
   def signal_unit(state, guid, name, data, effect),
     do: Enum.reduce(Scripts.creature_keys(scripts(state), guid), state, &signal(&2, &1, name, data, effect))
@@ -1276,7 +1279,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         {:ok, apply_action(state, nil, {:remove_aura, guid, spell4_id}, effect)}
 
       {:signal_maps, name, data} ->
-        {:ok, fire_type(state, :map, :on_signal, [name, data], effect)}
+        {:ok, signal_maps(state, name, data, effect)}
 
       # A tester starts the instance at boss `n`: its events count what comes before (`Instances.BossStart`).
       # Its map scripts hear that each boss before it fell, in order; then the events count what is left.

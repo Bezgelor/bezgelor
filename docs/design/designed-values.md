@@ -10516,6 +10516,37 @@ first; everything after them is ours and gives way to any recording of the event
     - the hits that walking past the panel gave before this change are taken back at the panel's first use. A quest that
       was done then stays done.
   Where: `Scripts.DataMining`, test/quest/data_mining_test.exs. Status: designed (the designed points), the rest as said.
+- **Dancing with Data (2026-12-30, #4054):** the challenge 536 at the panel of Data Mining's game, played by the same script.
+  Its row names no target and has a start place of 76 m around the panel (WorldLocation2 26775), so being there counted: a
+  whole tier each second, gold after three.
+  - From the client: thirty nodes, with medals at 10, 20 and 30 (ChallengeTier 1300 to 1302), "Consecutively mine Data Nodes
+    from Darkwhisper's database without missing one"; the texts 340821, 339679, 339671 and 338728; that the panel is offered
+    to who has done 7027 and does not know the challenge (Prerequisite 14323), and while it runs and there is no bar
+    (14346): reference.
+  - From two recordings ([CathbadGame, 2015-08-09](https://www.youtube.com/watch?v=ZhqN0-Uq1g4&t=794), with the panel, and
+    [2014-07-06](https://www.youtube.com/watch?v=GEmSTyCnO6A&t=19), with Start in the challenge log): both begin the clock
+    and the session; two minutes; the instruction for four seconds; "Dataset loading in 3.... 2.... 1...." with the big
+    numbers from 4.2 s on, 1.5 s apart (1 s in the older one), "Dataset Loaded!" after 8.7 s for five; the first node leaves
+    after 8.9 s, and one more every 1.03 s; the nodes come on through the medals; with the thirtieth hit the challenge is
+    complete, the bar goes, and the nodes on their way go at once: reference. That the use of the panel unlocks the
+    challenge, and its area does not: derived (14323, as with #3490's units).
+  - Designed, as no recording shows a miss, an empty press, the end of the time, a second try or two players:
+    - a miss begins the row again: the count is 0, the medals won stay, the clock runs on and the nodes keep coming;
+    - a miss is a node that leaves its reticule unmined, a press that mines nothing, and the end of the session before the
+      thirtieth hit (16 m from the panel, death). Each says "You missed a data node!" but the last. A press that mined
+      nothing has said the miss of the next node too, which does not count twice;
+    - a second press of the same button within 0.3 s of its hit is the finger's, not a miss. (The buttons' own cooldown,
+      1.5 s, does not hold a press up: its GlobalCooldownEnum is 1, and in the recordings presses 1.03 s apart hit.);
+    - the challenge started farther than 16 m from the panel, or by walking into its start place, has its clock running and
+      begins its session with the panel's use;
+    - while the challenge runs the session is the challenge's, and a hit counts for the quest too, if its step is open. The
+      challenge started in the middle of the quest's session takes its place;
+    - giving up and the end of the time end the session within a second. With no medal the challenge has failed, with no
+      cooldown (the general rule);
+    - who had it unlocked before this change keeps it.
+  Where: `Scripts.DataMining`, `Challenge` (`played_by_script?/1`, `restart/3`), `Zone.PlayerChallenges` (`choice/4`,
+  `scripted/5`), test/quest/data_mining_test.exs, test/bezgelor_world/zone/challenge_played_by_script_test.exs. Status:
+  designed (the designed points), the rest as said.
 - **Quest holdout "Rowsdower at Stake" (2026-12-17, #1346):** the monster's step of 7000 (12763, event 316) runs as the
   quest holdouts above. Coming to the post did the step until then, with no attacker.
   - From the client: the kind (Defend), the first wave's delay (0), 40 s between waves, the limit (120 s), the two

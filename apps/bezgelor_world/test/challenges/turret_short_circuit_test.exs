@@ -150,8 +150,11 @@ defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
       assert 112 in unlocked
       assert 494 in unlocked
 
+      # (these six, and Dancing with Data, which a map script gives: `Challenge.played_by_script?/1`)
+      refute 536 in unlocked
+
       assert length(unlocked) ==
-               length(Challenge.area_index() |> Map.values() |> List.flatten()) - 6
+               length(Challenge.area_index() |> Map.values() |> List.flatten()) - 7
     end
 
     test "start their challenge where they lie" do

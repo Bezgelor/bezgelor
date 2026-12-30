@@ -34,7 +34,8 @@ defmodule BezgelorWorld.Challenge do
       some, or with a reward pane the uses of the pane's units (Frantic Field
       Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), or the uses of the units
       labelled with it (Dig Site Security's lights; `labelled_creatures/1`) or chosen for it (Chasing Fireflies'
-      swarms; `@designed_units`), else reaching its indicator location; Item (4) and Collect (5) kills or
+      swarms; `@designed_units`), or what a map script counts (Dancing with Data; `played_by_script?/1`), else reaching
+      its indicator location; Item (4) and Collect (5) kills or
       uses (activations) of the
       units in the group of `targetGroupIdRewardPane` (`creature_groups/1`; designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
@@ -48,7 +49,8 @@ defmodule BezgelorWorld.Challenge do
     * unlocking on entering the challenge's area (`worldZoneIdRestriction`,
       else its zone; a housing plug's challenge on the plot holding its plug,
       `BezgelorWorld.Housing.PlugChallenges`), or on using the unit that gives it, and then not by
-      its area (`given_by/1`: Turret Short Circuit's EMP Pistol); starting from the log (Activate), within 30 units of
+      its area (`given_by/1`: Turret Short Circuit's EMP Pistol; `played_by_script?/1`); starting from the log
+      (Activate), within 30 units of
       `worldLocation2IdStartLocation` when it has one, by itself on its first
       counted kill, use, touch or cast when it has no flag 0x04 (Record Time's
       first Data Beacon), else on walking into its start place;
@@ -119,6 +121,9 @@ defmodule BezgelorWorld.Challenge do
   # "IMBUEMENT: An Urnest Request" (quest 9306)
   @urnest_request 1054
   @careful_descent_objective 250_553
+  # Challenges whose game a map script plays and counts, begun at a unit that gives them once its quest is done:
+  # "Dancing with Data" (536) at the Datapad Interface of "Data Mining" (`BezgelorWorld.Scripts.DataMining`).
+  @played_by_script [536]
 
   # `inside`: the challenges whose start place the player stood in at the last check, by position
   # alone (`arrived/3` starts a challenge on the way in, not while the player stays). nil until the
@@ -1003,11 +1008,11 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   The player is in these zones (its WorldZone and parents): unlock the challenges of those areas, but
-  not one that a unit gives (`given_by/1`), whether or not the player is offered that unit.
+  not one that a unit gives (`given_by/1`, `played_by_script?/1`), whether or not the player is offered that unit.
   """
   def zones_entered(%__MODULE__{} = s, zones, now) do
     index = area_index()
-    given = givers() |> Map.values() |> MapSet.new()
+    given = givers() |> Map.values() |> MapSet.new() |> MapSet.union(MapSet.new(@played_by_script))
 
     ids =
       zones
@@ -1033,6 +1038,15 @@ defmodule BezgelorWorld.Challenge do
   """
   @spec given_by(non_neg_integer()) :: non_neg_integer() | nil
   def given_by(creature_id), do: Map.get(givers(), creature_id)
+
+  @doc """
+  Does a map script play the game of challenge `id`? Then its unit gives it (`{:challenge, player, :give, id}`), being at
+  its indicator counts nothing, and the script hears of a run that the client's log or a group's offer begins
+  (`Zone.PlayerChallenges.choice/4`). The unit's Creature2 row asks for the challenge in its `prerequisiteIdAnimState`
+  alone, beside its quest, as about 140 do that give none: so these are named, not read.
+  """
+  @spec played_by_script?(non_neg_integer()) :: boolean()
+  def played_by_script?(id), do: id in @played_by_script
 
   # %{creature id => challenge id}
   defp givers do
@@ -1783,6 +1797,18 @@ defmodule BezgelorWorld.Challenge do
   def progress(%__MODULE__{} = s, id, n, now),
     do: advance(s, id, n, now, if(id == @bulls_eye, do: 1, else: :any))
 
+  @doc "The row of a running challenge begins again: its count is 0. The clock runs on, and a medal won stays."
+  def restart(%__MODULE__{} = s, id, now) do
+    case s.active[id] do
+      %{count: count} = run when count > 0 ->
+        s = %{s | active: Map.put(s.active, id, %{run | count: 0})}
+        {s, [update_packet(s, id, now)]}
+
+      _ ->
+        {s, []}
+    end
+  end
+
   # `medals`: how many tiers this step may give, or `:any`.
   defp advance(s, id, n, now, medals) do
     case s.active[id] do
@@ -1805,7 +1831,8 @@ defmodule BezgelorWorld.Challenge do
           end
         else
           reached = tiers_for(info, count)
-          tier = if medals == :any, do: reached, else: min(reached, run.tier + medals)
+          # (a row that began again, `restart/3`, is below the medal it has)
+          tier = max(run.tier, if(medals == :any, do: reached, else: min(reached, run.tier + medals)))
           run = %{run | count: count, tier: tier}
           max_tier = max(length(info.tiers), 1)
 
@@ -2018,6 +2045,9 @@ defmodule BezgelorWorld.Challenge do
   # "Land in the center of the pond after being fired out of the XAS Retrofitted Cannon": the cannon's script counts each
   # landing (`BezgelorWorld.Scripts.XasCannon`); being in the pond is none.
   defp reached?(%{id: @bulls_eye}, _ctx), do: false
+
+  # "Consecutively mine Data Nodes from Darkwhisper's database without missing one": the script counts each hit.
+  defp reached?(%{id: id}, _ctx) when id in @played_by_script, do: false
 
   # A General challenge with no target is reaching its indicator location (races, vistas), unless it
   # counts touches of its NPCs, uses of its reward pane's units or uses of the units that stand in for a

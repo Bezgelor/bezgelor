@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   alias BezgelorWorld.Loot.DecorFinds
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.Relations
-  alias BezgelorWorld.Zone.{Creatures, HousingPlugs}
+  alias BezgelorWorld.Zone.{Creatures, HousingPlugs, ScriptHooks}
 
   @share_range 60.0
   # UnitProperty2 131 (XpMultiplier).
@@ -169,15 +169,23 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   @doc """
   ClientChallengeChoice. A housing plug's challenge that begins this way has its plot's units told
-  (`HousingPlugs.challenge_started/4`): their scripts bring its minigame.
+  (`HousingPlugs.challenge_started/4`): their scripts bring its minigame. One that a map script plays
+  (`Challenge.played_by_script?/1`) is told to the zone's map scripts, with the same signal.
   """
   def choice(state, guid, %{challenge_id: id} = msg, effect) do
     ran? = running(state, guid, id) != nil
     state = chosen(state, guid, msg, effect)
 
-    if not ran? and running(state, guid, id) != nil,
-      do: HousingPlugs.challenge_started(state, guid, id, effect),
-      else: state
+    cond do
+      ran? or running(state, guid, id) == nil ->
+        state
+
+      Challenge.played_by_script?(id) ->
+        ScriptHooks.signal_maps(state, :challenge_started, %{player: guid, challenge: id}, effect)
+
+      true ->
+        HousingPlugs.challenge_started(state, guid, id, effect)
+    end
   end
 
   defp chosen(state, guid, %{challenge_id: id, choice: choice}, effect) do
@@ -440,8 +448,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   A script's `{:challenge, player, op, challenge_id}` (a housing plug's minigame,
   `BezgelorWorld.Scripts.Housing`): `:start` starts it as the client's Activate would, on its area's
   terms (unlocked there first: the player may act before the next tick unlocks it), with its cooldown
-  and its completion limit; `{:advance, n}` adds `n` to a running one; `:fail` ends a running one as
-  failed (Result Abandon, no cooldown). Nothing for a player without challenges here.
+  and its completion limit; `:give` unlocks and starts one the player does not know yet, as the use of a
+  giver does (`Challenge.given/4`); `{:advance, n}` adds `n` to a running one; `:restart` begins its row again
+  (`Challenge.restart/3`); `:fail` ends a running one as failed (Result Abandon, no cooldown). Nothing for a
+  player without challenges here.
   """
   def scripted(state, guid, op, id, effect) do
     if Challenge.info(id) == nil do
@@ -457,8 +467,14 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
               {s, started} = Challenge.activate(s, id, now, Map.put(ctx, :auto, true))
               {s, unlocked ++ started}
 
+            :give ->
+              Challenge.given(p.challenges, id, now, ctx)
+
             {:advance, n} when is_integer(n) and n > 0 ->
               Challenge.progress(p.challenges, id, n, now)
+
+            :restart ->
+              Challenge.restart(p.challenges, id, now)
 
             :fail ->
               Challenge.abandon(p.challenges, id, now)
