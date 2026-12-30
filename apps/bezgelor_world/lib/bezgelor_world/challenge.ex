@@ -795,7 +795,15 @@ defmodule BezgelorWorld.Challenge do
   # spawns) and the Mistymurk Slimer (61511), while most of the snoglugs on Mistymurk Shore are the Murkshore Snoglug
   # (46054, 17 spawns), the same quest unit (Q5698) that the quest groups 6500 and 7674 list with both; killing one
   # started nothing. It counts, as the quest's own groups say.
-  @designed_members %{1609 => [16_630, 16_631, 16_632], 4023 => [46_054]}
+  # Skeech Slayer (103), "Kill the Skeech": its target, group 8851, holds 2309 and 8852, both of type 9, whose
+  # values read as creatures are a weapon rack, a rock door and Shockwing Stormers, so no Skeech started or
+  # counted it (#3825). The client's group 1850 lists 2309 beside 1848 and 1849, the Skeech it names
+  # "NW_Skeech_Challenge_Full": those six count, and the Dagun Tracker (12518), as recordings show.
+  @designed_members %{
+    1609 => [16_630, 16_631, 16_632],
+    2309 => [11_907, 11_910, 11_912, 11_913, 11_917, 14_054, 12_518],
+    4023 => [46_054]
+  }
 
   defp group_members(id, groups, seen) do
     if MapSet.member?(seen, id) do
