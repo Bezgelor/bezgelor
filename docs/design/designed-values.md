@@ -6227,7 +6227,8 @@ table or NF data has drop rates) and **to tune**.
 - **Mental Overflow is used when a finisher executes** (2026-12-08). The AMP's proc (41594) names proc trigger 10,
   read as "the holder's cast executed", for this proc only, with the spell group the row names (236, the finishers).
   It is fired after the finisher has paid its Psi Points (tooltip text 364214), and only by the cast that paid: a
-  cast with an innate cost, in group 236 itself or casting a spell of that group by a Proxy row. Group 236 also holds
+  cast with an innate cost, in group 236 itself or casting a spell of that group by a Proxy row. "Paid" means the cost
+  in the client's table (`Vital.costs/1`), so a finisher that an AMP made free still counts. Group 236 also holds
   the free spells the finishers cast (Blade Dance's pulses 33009, Reverie's 33183-33187, Mending Banner's
   33346-33350 and 54497-54501, Telekinetic Storm's 32828-32834, Mental Boon's ticks 33258 and 36622-36625); each
   asked for the points again, and a request before the first had taken its last stack (77117 takes the second one
