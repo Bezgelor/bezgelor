@@ -544,9 +544,29 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     if airborne?(c, now), do: MapSet.union(states, MapSet.new(@cc_root)), else: states
   end
 
-  # Down again: the keys of its flight, which the client would hold it by, give way to a plain stand. One that a script
-  # has set moving since is left to that move.
-  defp landed(c, now) do
+  @doc """
+  Where a client shows the creature: on the arc it is thrown up (its place is the landing point from the start), else where
+  it is (`current_position/2`).
+  """
+  @spec shown_position(map(), integer()) :: {float(), float(), float()}
+  def shown_position(
+        %{thrown: %{from: from, to: to, at: at} = flight, airborne_until: until} = c,
+        now
+      )
+      when until > now do
+    if Map.get(c, :move) == nil,
+      do: BezgelorProtocol.Teleport.flight_position(from, to, flight, now - at),
+      else: current_position(c, now)
+  end
+
+  def shown_position(c, now), do: current_position(c, now)
+
+  @doc """
+  A thrown creature that is down again: the keys of its flight, which the client would hold it by, give way to a plain
+  stand. One that a script has set moving since is left to that move, and one still in the air to its flight.
+  """
+  @spec landed(map(), integer()) :: map()
+  def landed(c, now) do
     if Map.has_key?(c, :airborne_until) and not airborne?(c, now) do
       if Map.get(c, :move) == nil,
         do:
@@ -555,7 +575,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             | CreatureMovement.stop_commands(c.entity.position, ServerEntityCreate.rest_mode(c, c.entity.position))
           ])
 
-      Map.delete(c, :airborne_until)
+      Map.drop(c, [:airborne_until, :thrown])
     else
       c
     end

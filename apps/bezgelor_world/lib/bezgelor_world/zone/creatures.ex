@@ -1792,7 +1792,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               scurried: nil
             }
           )
-          |> Map.drop([:hit_at, :helped])
+          |> Map.drop([:hit_at, :helped, :airborne_until, :thrown, :off_spline])
           |> CreatureShield.reset()
           # A resting creature comes back standing and lies down (Zone.CreatureRest).
           |> CreatureRest.disturbed()
@@ -2640,13 +2640,17 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # The least time the client takes to slide a unit to a blended position (0x1407142a0).
+  @slide_ms 500
+
   @doc """
   A knockback or pull (ForcedMove) moves a living creature to `position`: it
   stops any movement and its viewers see it placed there (ServerEntityCommand
   SetPosition, blended). `blend: false` (a Teleport) places it there at once:
   a blended SetPosition is drawn as the unit sliding across. `arc: %{ms: ms, height: metres}`
-  throws it there up an arc (`Teleport.flight_commands/3`), and it starts no move of its own until
-  it has landed (`CreatureCombat.airborne?/2`). A creature a script stands in place for a
+  throws it there up an arc (`Teleport.flight_commands/3`) from where the clients show it, and it starts no move of its
+  own until it has landed (`CreatureCombat.airborne?/2`). A push ends the wander or the patrol leg it is on: the patrol
+  goes on from where it comes down (`off_its_way/3`). A creature a script stands in place for a
   cast (`stand_until`, the cast's `stand_ms:`) is not moved until then: Grond's Thrash holds a
   ForcedMove kind 9 on its caster, read elsewhere as a lunge to the target, which in retail he did not make
   (GitHub #2518).
@@ -2662,21 +2666,24 @@ defmodule BezgelorWorld.Zone.Creatures do
         cs
 
       %{ai: %{state: state}} = c when state != :dead ->
-        c = CreatureCombat.held(c, now)
-        mode = ServerEntityCreate.rest_mode(c, position)
-
         arc = Keyword.get(opts, :arc)
+        blend? = Keyword.get(opts, :blend, true)
+        # (read before its way ends: a creature on its way is stored where the way does)
+        from = CreatureCombat.shown_position(c, now)
+        c = CreatureCombat.held(c, now)
+        c = if blend?, do: off_its_way(c, now, if(arc, do: arc.ms, else: @slide_ms)), else: c
+        mode = ServerEntityCreate.rest_mode(c, position)
 
         commands =
           cond do
             arc != nil ->
               BezgelorProtocol.Teleport.flight_commands(
-                c.entity.position,
+                from,
                 position,
-                Map.put(arc, :clock, BezgelorCore.EntityClock.now())
+                Map.merge(arc, %{clock: BezgelorCore.EntityClock.now(), blend: true})
               )
 
-            Keyword.get(opts, :blend, true) ->
+            blend? ->
               CreatureMovement.stop_commands(position, mode)
 
             true ->
@@ -2689,13 +2696,35 @@ defmodule BezgelorWorld.Zone.Creatures do
           end
 
         broadcast_entity_commands(guid, commands)
-        c = if arc, do: Map.put(c, :airborne_until, now + arc.ms), else: Map.delete(c, :airborne_until)
+
+        c =
+          if arc,
+            do:
+              Map.merge(c, %{
+                airborne_until: now + arc.ms,
+                thrown: Map.merge(arc, %{from: from, to: position, at: now})
+              }),
+            else: Map.drop(c, [:airborne_until, :thrown])
+
         put(cs, %{c | entity: %{c.entity | position: position}})
 
       _ ->
         cs
     end
   end
+
+  # The wander, patrol leg or table spline it is on ends where it has got to. Left under way, it went on being where that
+  # way was while the clients showed it where it was pushed to. A wander is over; a patrol goes on after `ms`, a spline from
+  # the spot on it that it had reached.
+  defp off_its_way(%{ai: %AI{state: :wandering} = ai} = c, _now, _ms),
+    do: %{c | ai: AI.complete_wander(ai)}
+
+  defp off_its_way(%{ai: %AI{state: :patrol, patrol_enabled: true} = ai} = c, now, ms) do
+    c = %{c | ai: AI.pause_patrol(ai, now, ms)}
+    if ai.patrol_spline, do: Map.put(c, :off_spline, true), else: c
+  end
+
+  defp off_its_way(c, _now, _ms), do: c
 
   @doc "A pet creature's owner, or nil."
   @spec pet_owner(t(), non_neg_integer()) :: non_neg_integer() | nil
@@ -3279,6 +3308,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp quiet_idle?(%{ai: %{state: :idle} = ai} = c, scan?, now) do
     not scan? and not ai.patrol_enabled and not ai.wander_enabled and not Map.has_key?(c, :spar_partner) and
       not CreatureRest.rests?(c) and
+      not Map.has_key?(c, :airborne_until) and
       not Map.has_key?(c, :emote_ends_at) and
       ((is_integer(Map.get(c, :next_emote_at)) and c.next_emote_at > now) or
          BezgelorData.AmbientEmotes.get(c.entity.creature_id) == nil)
@@ -3326,6 +3356,9 @@ defmodule BezgelorWorld.Zone.Creatures do
           {:no_change, _} -> cs
           {:updated, new_creature_state} -> put_moved(cs, new_creature_state)
         end
+
+      Map.has_key?(creature_state, :airborne_until) ->
+        put(cs, CreatureCombat.landed(creature_state, now))
 
       true ->
         cs
@@ -3507,7 +3540,11 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # Who may walk about or lie down and get up: who may emote, but nobody of a quest scene, which has a place for each.
-  defp may_roam?(c, now), do: may_emote?(c, now) and not CreatureCombat.scene_creature?(c)
+  # (nor one that was thrown and is not down yet)
+  defp may_roam?(c, now),
+    do:
+      may_emote?(c, now) and not CreatureCombat.scene_creature?(c) and
+        not Map.has_key?(c, :airborne_until)
 
   # Is it one of a quest scene (only some players see it) that was recorded in a pose, not at a gesture: standing (Emotes 50),
   # a gun or a fist at the ready (39, 43), cowering (92), hurt on the ground or on its feet (98, 101), a prisoner on the knees (102)? An
@@ -3612,7 +3649,18 @@ defmodule BezgelorWorld.Zone.Creatures do
   # does not in a fight: the leg it is on ends where it has got to, and the next one starts when the crowd
   # control is over (a creature that is held lies where it was caught). One that is rooted or tethered stops too: a
   # stroll goes to a place chosen before, which may lie beyond the tether's length. A creature on a table spline is
-  # the client's to move and is left to it.
+  # the client's to move and is left to it. One that was thrown comes down first.
+  defp process_creature_ai(%{airborne_until: _} = creature_state, now) do
+    if CreatureCombat.airborne?(creature_state, now) do
+      {:no_change, creature_state}
+    else
+      {_, creature_state} =
+        creature_state |> CreatureCombat.landed(now) |> process_creature_ai(now)
+
+      {:updated, creature_state}
+    end
+  end
+
   defp process_creature_ai(%{ai: %{patrol_spline: nil, state: state}} = creature_state, now)
        when state in [:idle, :patrol, :wandering] do
     if CreatureCombat.incapacitated?(creature_state, now) or CreatureCombat.rooted?(creature_state, now) or
@@ -3687,9 +3735,15 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         broadcast_entity_commands(
           entity.guid,
-          CreatureMovement.spline_commands(new_ai.patrol_spline, t, mode)
+          CreatureMovement.spline_commands(
+            new_ai.patrol_spline,
+            t,
+            mode,
+            Map.has_key?(creature_state, :off_spline)
+          )
         )
 
+        creature_state = Map.delete(creature_state, :off_spline)
         {:updated, %{creature_state | ai: new_ai, entity: %{entity | position: position}}}
 
       {:spline_patrol_moved, new_ai, position} ->
@@ -4613,10 +4667,11 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Could this creature do something in a tick with no player near it and nothing fighting it: the AI says it
   # moves or may start to (patrol, wander, one under way), a script owns it, it spars, it is a hazard or it
   # has ambient emotes? Everything else standing idle does nothing until a player comes within reach of it
-  # (`CreatureCombat.aggro_scan_target/3`), whatever the time.
+  # (`CreatureCombat.aggro_scan_target/3`), whatever the time. One that was thrown has its landing to come.
   def autonomous?(%{ai: %AI{} = ai, entity: %{creature_id: creature_id}} = c) do
     ai.state in [:patrol, :wandering] or ai.patrol_enabled or ai.wander_enabled or
       Map.has_key?(c, :script_flags) or Map.has_key?(c, :spar_partner) or Hazards.hazard?(c) or
+      Map.has_key?(c, :airborne_until) or
       BezgelorData.AmbientEmotes.get(creature_id) != nil or CreatureRest.rests?(c)
   end
 

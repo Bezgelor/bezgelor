@@ -738,6 +738,9 @@ defmodule BezgelorProtocol.Teleport do
   The times of the keys are entity time: they count from `flight.clock` (0 when absent), and the
   callers give the entity clock (`BezgelorCore.EntityClock.now/0`), as NexusForever adds its
   movement time to each key.
+
+  `blend: true` on the flight lets the client join it from where it shows the unit, as a path's blend does; without it
+  the client puts the unit at the first key at once.
   """
   @spec flight_commands({number(), number(), number()}, {number(), number(), number()}, map()) ::
           [map()]
@@ -754,8 +757,7 @@ defmodule BezgelorProtocol.Teleport do
 
     arc =
       for at <- times do
-        t = at / ms
-        {at, {fx + dx * t, fy + dy * t + 4 * height * t * (1 - t), fz + dz * t}, length * t}
+        {at, flight_position({fx, fy, fz}, {tx, ty, tz}, flight, at), length * at / ms}
       end
 
     velocities =
@@ -796,9 +798,26 @@ defmodule BezgelorProtocol.Teleport do
     falling = Bitwise.bor(Bitwise.bor(@state_velocity, @state_fall), if(spins != 0, do: @state_rotation_while_falling, else: 0))
 
     [
-      %{type: :set_position_keys, keys: at_clock.(for({at, position, _} <- positions, do: {at, position})), blend: false},
+      %{
+        type: :set_position_keys,
+        keys: at_clock.(for({at, position, _} <- positions, do: {at, position})),
+        blend: flight[:blend] == true
+      },
       %{type: :set_velocity_keys, keys: at_clock.(velocities), blend: false}
     ] ++ turn ++ [%{type: :set_state_keys, keys: at_clock.([{0, falling}, {round(ms), 0}])}]
+  end
+
+  @doc "Where a unit thrown as `flight_commands/3` throws it is `at` ms after it set off."
+  @spec flight_position(
+          {number(), number(), number()},
+          {number(), number(), number()},
+          map(),
+          number()
+        ) ::
+          {float(), float(), float()}
+  def flight_position({fx, fy, fz}, {tx, ty, tz}, %{ms: ms, height: height}, at) do
+    t = at / ms
+    {fx + (tx - fx) * t, fy + (ty - fy) * t + 4 * height * t * (1 - t), fz + (tz - fz) * t}
   end
 
   # An angle in (-pi, pi].

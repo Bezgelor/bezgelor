@@ -988,9 +988,13 @@ Within each area the most gameplay-relevant entries come first.
   creatures' spells. Ours: the flight is a parabola sent as position keys (`Teleport.flight_commands/3`, as for a jump
   pad); a creature in the air swings and casts, but does not chase, follow its owner (a pet) or run home from a fight
   that ended until it is down, while a move its script gives it is not held back; its place is the landing point from
-  the start; the spin of `dataBits08` is not drawn. Where: `Spell.SupportEffects` `throw_arc/4`,
-  `Zone.Creatures.forced_move/5`, `Zone.CreatureCombat` `airborne?/2`. Status: derived (height and time), designed (the
-  rest), not checked in a client.
+  the start; the spin of `dataBits08` is not drawn. It sets off from where the clients show it: from where it has walked
+  to, or, thrown again in the air, from its place on the arc. The keys are sent with blend, so the client joins them from
+  where it draws the creature (WildStar64.exe 0x1407142a0). Any push or pull ends the wander or the patrol leg the
+  creature is on: a wander is over, a patrol goes on from the landing point to the waypoint it was walking to, and a table
+  spline from the spot it had reached. Where: `Spell.SupportEffects` `throw_arc/4`, `Zone.Creatures.forced_move/5`,
+  `Zone.CreatureCombat` `airborne?/2` and `shown_position/2`. Status: derived (height and time), designed (the rest), not
+  checked in a client.
 - **Regenerative Pulse casts its cooldown window from Tier 4 and its Spell Power at Tier 8** (2026-12-23, issue 2911).
   Text 506197 says the cooldown is only triggered by a second cast within the duration of row 204584, 5 s. That row
   belongs to Spell4 78082, which also sets shared cooldown 217 to 0. Spell4 83946 casts 78082 while the caster is not

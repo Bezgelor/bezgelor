@@ -109,13 +109,14 @@ defmodule BezgelorProtocol.CreatureMovement do
 
   `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`). It keeps it after the
   patrol: a hovering creature put in Walk has no hover animations any more, its death among them. The
-  state goes with it (`moving_state/1`).
+  state goes with it (`moving_state/1`). `blend`: the client brings it to the spline from where it shows it (one that was
+  pushed off its way), and does not put it there at once.
   """
-  @spec spline_commands(Spline.t(), float(), non_neg_integer() | :swim) :: [map()]
-  def spline_commands(spline, t, mode \\ @mode_walk)
-  def spline_commands(spline, t, :swim), do: spline_commands(spline, t, @mode_swim)
+  @spec spline_commands(Spline.t(), float(), non_neg_integer() | :swim, boolean()) :: [map()]
+  def spline_commands(spline, t, mode \\ @mode_walk, blend \\ false)
+  def spline_commands(spline, t, :swim, blend), do: spline_commands(spline, t, @mode_swim, blend)
 
-  def spline_commands(%Spline{} = spline, t, mode) do
+  def spline_commands(%Spline{} = spline, t, mode, blend) do
     [
       %{type: :set_mode, mode: mode},
       %{type: :set_state, state: moving_state(mode)},
@@ -128,7 +129,7 @@ defmodule BezgelorProtocol.CreatureMovement do
         position: within_period(t, spline.mode),
         mode: spline.mode,
         offset: 0,
-        blend: false,
+        blend: blend,
         is_continuing: false,
         adjust_speed_to_length: true
       }
