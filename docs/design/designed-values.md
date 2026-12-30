@@ -450,6 +450,16 @@ Within each area the most gameplay-relevant entries come first.
   retail damage. Where: `spell/damage_calculator.ex` `apply_shield/2`,
   `@shield_pierce_effects`. Status: client (row and amount), designed
   (formula).
+- **The three bolts of a Bolt Caster share one check of the Volatility range** (GitHub #990). The cast pays its 25
+  Volatility with its first bolt, and each bolt asked for the range anew, so a cast from 30 to 54 gave the Tier 8 bonus
+  to its first bolt alone and one from 71 to 95 to the other two. Now a multiphase cast that pays once, at its first
+  phase, answers its rows' conditions on that resource from the amount it paid from. Retail combat logs: in 4,369 casts
+  of 55552 with three single hits on one target, the later bolts dealt as much as the first at every Volatility
+  (median ratio 1.00 from 50 to 59, 1.04 from 80 to 89, where a check after the cost would give about 0.8 and
+  1.25). That the bolts agree is reference. That the amount before the cost decides is designed: the same logs show no
+  step in the damage at 30 or 70 for this ability, so they do not say which amount retail read. No other spell in the
+  client's tables has such a cost and a row under a condition on a resource. Where: `spell/caster.ex`
+  `keep_vitals_paid_from/3`.
 - **Charged Shot pierces the shield from Tier 4 on, by the same formula.**
   Tooltip 506145 says that C1, C2 and C3 each pierce the shield. The damage
   rows of those stages, normal and surged, hold 1.0, 0.75 and 0.5 in

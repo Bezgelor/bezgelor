@@ -2990,7 +2990,9 @@ defmodule BezgelorWorld.Spell.Caster do
               Map.put(
                 caster.pending,
                 cast_id,
-                %{cast | step: min(index + 1, length(steps) - 1)} |> Map.put(:went, true)
+                %{cast | step: min(index + 1, length(steps) - 1)}
+                |> Map.put(:went, true)
+                |> keep_vitals_paid_from(unit, cost_actions)
               )
 
         caster = %{caster | pending: pending}
@@ -3131,6 +3133,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # for the whole cast (Spell.StandingStill), for this cast's rows only.
         effect_caster = if opener, do: Map.put(unit, :stealthed?, true), else: unit
         effect_caster = StandingStill.caster(effect_caster, Map.get(cast, :standing_still))
+        effect_caster = with_vitals_paid_from(effect_caster, cast)
 
         {targets, effect_actions, proxies} =
           execute_effects(spell4, effect_caster, targets, world, params)
@@ -4404,6 +4407,26 @@ defmodule BezgelorWorld.Spell.Caster do
         end
     end
   end
+
+  # A multiphase cast that pays once, at its first phase, is one attack: what its rows ask of the resource it paid with
+  # is asked of the amount it was paid from, in every phase. Tier 8 Bolt Caster ("While between 30 and 70 Volatility,
+  # each hit deals ...") costs 25, so pressed at 50 its first bolt had the bonus and the other two, at 25, had not
+  # (GitHub #990). Of the client's spells only it has both such a cost and a row under a condition on a resource.
+  defp keep_vitals_paid_from(%{kind: :multiphase} = cast, unit, [_ | _] = cost_actions) do
+    if CastMethod.cost_phases(cast.spell4) == :first do
+      paid = for {:modify_vital, _guid, vital, _delta} <- cost_actions, do: vital
+      Map.put(cast, :vitals_paid_from, Map.take(Map.get(unit, :vitals) || %{}, paid))
+    else
+      cast
+    end
+  end
+
+  defp keep_vitals_paid_from(cast, _unit, _cost_actions), do: cast
+
+  defp with_vitals_paid_from(unit, %{vitals_paid_from: paid}),
+    do: Map.put(unit, :vitals, Map.merge(Map.get(unit, :vitals) || %{}, paid))
+
+  defp with_vitals_paid_from(unit, _cast), do: unit
 
   defp pays_in_phase?(cast, phase) do
     case CastMethod.cost_phases(cast.spell4) do
