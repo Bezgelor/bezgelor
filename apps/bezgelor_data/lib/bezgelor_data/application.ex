@@ -12,6 +12,7 @@ defmodule BezgelorData.Application do
 
     # The walks of idle creatures: read now, so a missing or broken file is in the log of every start.
     BezgelorData.IdleWander.load()
+    BezgelorData.IdleWander.load_streets()
 
     # The map cells swimmers have been in; the table belongs to this process, which lives as long as
     # the application.

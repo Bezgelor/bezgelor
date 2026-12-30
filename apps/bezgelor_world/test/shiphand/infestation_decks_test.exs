@@ -29,12 +29,24 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     flight? = (z >= 106 and z <= 121) or (z >= 157 and z <= 172)
 
     cond do
+      x >= -62 -> [@walkway, behind_the_door(x, z)]
       x <= -113 -> [@landing]
       flight? and x <= -87 -> [@walkway - 0.5 * (-87 - x)]
       flight? or x >= -76 -> [@walkway, @bay]
       x >= -102 -> [@bay]
       x >= -112 -> [-510.12 - (x + 112) * 0.276]
       true -> [-510.2]
+    end
+  end
+
+  # East of the bay's door: a hall two steps down, and a corridor that falls to the Medical Bay in the north.
+  defp behind_the_door(x, z) do
+    cond do
+      z < 118 -> max(-515.45 - (118 - z) * 0.275, -522.65)
+      x >= -37 -> -515.45
+      x >= -45 -> -514.15 - (x + 45) * 0.1625
+      x >= -57 -> -514.15
+      true -> @bay - (x + 62) * 0.25
     end
   end
 
@@ -153,6 +165,28 @@ defmodule BezgelorWorld.Shiphand.InfestationDecksTest do
     assert_on_the_floor(positions, "going home")
     assert away(List.last(positions), from) < 0.1
     assert c.ai.state == :idle
+  end
+
+  test "a player who leaves the bay by its door is followed through it, and one on the dock through its gate" do
+    [walkway, _, bay] = parasites()
+
+    # (the door and the gate are six metres wide)
+    for {c, from, at, x} <- [
+          {bay, {-84.36, -512.91, 139.16}, {-33.0, -515.45, 139.0}, -73.0},
+          {bay, {-84.0, -512.9, 150.0}, {-40.0, -515.0, 137.0}, -73.0},
+          {bay, {-70.0, -512.9, 139.0}, {-34.0, -522.0, 94.0}, -45.0},
+          {walkway, {-65.3, -497.23, 115.0}, {-25.0, -497.25, 130.0}, -55.0}
+        ] do
+      what = "from #{inspect(from)} to #{inspect(at)}"
+      {positions, _} = fight(c, from, at, 25)
+      assert_on_the_floor(positions, what)
+
+      assert away(List.last(positions), at) < @beside,
+             "#{what}: it stands #{inspect(List.last(positions))}"
+
+      {_, _, z} = Enum.find(positions, fn {px, _, _} -> px >= x end)
+      assert z > 135.5 and z < 142.5, "#{what}: at #{x} it is at #{z}, in the wall"
+    end
   end
 
   test "the parasites on the stairs and in the bay take the stairs up to a player on the walkway" do
