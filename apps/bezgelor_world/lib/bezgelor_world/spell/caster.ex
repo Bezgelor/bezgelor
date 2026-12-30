@@ -464,8 +464,11 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @type motion :: {integer(), {number(), number(), number()}, {number(), number(), number()}}
 
-  @typedoc "A global cooldown channel (GlobalCooldownEnum)."
-  @type channel :: non_neg_integer()
+  @typedoc """
+  A global cooldown channel (GlobalCooldownEnum), or the pace of one builder (a Spell4Base) as its key
+  (`:pressed`) or the default attack (`:attacked`) last cast it (`check_builder_pace/5`).
+  """
+  @type channel :: non_neg_integer() | {:pressed | :attacked, non_neg_integer()}
 
   @type request :: %{
           required(:spell4_base_id) => non_neg_integer(),
@@ -715,7 +718,8 @@ defmodule BezgelorWorld.Spell.Caster do
          :ok <- check_threshold_costs(threshold, unit),
          :ok <- check_not_casting(caster, spell4, cast_request, threshold, now),
          :ok <- triggered_target_limit(caster, spell4, cast_request, unit, world),
-         :ok <- check_cast(caster, spell4, cast_request, unit, now, world) do
+         :ok <- check_cast(caster, spell4, cast_request, unit, now, world),
+         :ok <- check_builder_pace(caster, pressed, request, unit, now) do
       cast_request =
         cast_request
         |> Map.put(:confirm_cast, confirm_cast?(cast_request, pressed, spell4))
@@ -730,6 +734,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
       cast_id = Map.get(cast_request, :aura_tick_of) || next_cast_id()
       {caster, actions} = start(caster, spell4, cast_request, unit, now, cast_id)
+      caster = pace_builder(caster, pressed, spell4, request, unit, now)
       {caster, charge_actions} = use_charge(caster, spell4, cast_request, unit, now)
 
       threshold =
@@ -760,6 +765,13 @@ defmodule BezgelorWorld.Spell.Caster do
       {:probe_gone, guid} ->
         log_refused(unit, request, "Fusion Probe #{guid} is gone")
         release_parents(caster, [request], [])
+
+      # The default attack's builder while a press of its key still paces it (`check_builder_pace/5`):
+      # the swing casts nothing, and an attack paced by its builder waits for it.
+      {:builder_busy, until} ->
+        log_refused(unit, request, "its key's cast still paces it")
+        held = hold_channel(caster.global_cooldowns, Map.get(request, :holds_channel), until)
+        release_parents(%{caster | global_cooldowns: held}, [request], [])
 
       # A press while a ChargeRelease spell charges (the zone's repeat of a
       # held key): it keeps charging.
@@ -5367,6 +5379,8 @@ defmodule BezgelorWorld.Spell.Caster do
     :spell4IdAttackUnarmed01
   ]
 
+  defp class_default_attack?(spell4_id) when spell4_id in [0, nil], do: false
+
   defp class_default_attack?(spell4_id) do
     Enum.any?(Store.list(:classes), fn class ->
       Enum.any?(@class_attack_fields, &(Map.get(class, &1) == spell4_id))
@@ -5383,6 +5397,54 @@ defmodule BezgelorWorld.Spell.Caster do
 
     max(global_cooldown, CastMethod.duration(spell4))
   end
+
+  # A builder on the action set is cast by its key and by the class's default attack (left click), and
+  # both step the same chain. The key's casts run on the abilities' global cooldown and the attack's on
+  # a channel of its own, so using both cast a second Psychic Frenzy blade 50 ms after the first: blades
+  # two and three struck before blade one, and the chain took a third of its time (GitHub #1465).
+  # Within the time one of the two holds the builder (`builder_hold/1`), the other does not cast it: a
+  # press of the key waits for the end, as behind a global cooldown, and the attack's builder is left
+  # out. Only the same builder: other abilities and the attack still do not wait for each other.
+  defp check_builder_pace(caster, pressed, request, unit, now) do
+    with source when source != nil <- builder_source(request, unit),
+         channel = {other_source(source), pressed.base_spell_id},
+         until = Map.get(caster.global_cooldowns, channel),
+         true <- active?(until, now) do
+      if source == :pressed,
+        do: {:error, @cast_result_spell_global_cooldown, channel},
+        else: {:builder_busy, until}
+    else
+      _ -> :ok
+    end
+  end
+
+  defp pace_builder(caster, pressed, spell4, request, unit, now) do
+    source = builder_source(request, unit)
+    hold = if source, do: builder_hold(spell4), else: 0
+
+    if hold > 0 and Map.get(spell4, :global_cooldown_enum) == @gcd_abilities do
+      channel = {source, pressed.base_spell_id}
+      %{caster | global_cooldowns: hold_channel(caster.global_cooldowns, channel, now + hold)}
+    else
+      caster
+    end
+  end
+
+  # What casts a player's ability: its key, the default attack, or neither (nil). Read from the request
+  # as it came: a later blade's own names the chain's first spell as its parent (`threshold_step/4`).
+  defp builder_source(request, %{type: :player}) do
+    cond do
+      ignores_global_cooldown?(request) -> nil
+      user_initiated?(request) -> if is_integer(Map.get(request, :spell4_base_id)), do: :pressed
+      class_default_attack?(Map.get(request, :parent_spell4_id, 0)) -> :attacked
+      true -> nil
+    end
+  end
+
+  defp builder_source(_request, _unit), do: nil
+
+  defp other_source(:pressed), do: :attacked
+  defp other_source(:attacked), do: :pressed
 
   defp start(caster, spell4, request, unit, now, cast_id) do
     spell4 = with_activate_cast_time(spell4, request)

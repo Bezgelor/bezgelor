@@ -790,6 +790,17 @@ Within each area the most gameplay-relevant entries come first.
   queued without a reply. Basis: the other classes' default attacks share their builder's global cooldown id; the
   client's own pacing of these two is not read. Where: `spell/caster.ex` `paces_builder?/2`, `builder_hold/1`.
   Status: designed.
+- **A builder has one pace, whether its key or the default attack casts it** (GitHub #1465). Both cast the ability on
+  the action set and step the same chain, but the key waits on the abilities' global cooldown and the attack on its own
+  channel, so using both doubled the rate: Psychic Frenzy's second blade was cast right after the first and struck
+  before it. Within the time one of them holds the builder (the longer of its global cooldown and cast bar) the other
+  does not cast it: the key's press is queued, the attack's builder is left out, and an Esper's or Engineer's attack
+  waits for the end. Other abilities are not held. Basis (reference): in 67 retail fights with Psychic Frenzy its blades
+  land 250, 250 and 1000 ms apart, which is the cast of 500 ms and the cooldowns of 750, 250 and 500 ms, and of 5,337
+  spans of four blades 29 (0.5 %) are under 1300 ms, where the chain takes 1500; of the gaps between Telekinetic Strikes
+  (1250 ms cast) fewer than 1 % are under 900 ms. That retail refused the second cast, rather than its client, is
+  inferred; the queue is ours, as for the global cooldown. Where: `spell/caster.ex` `check_builder_pace/5`,
+  `pace_builder/6`. Status: reference (rate), designed (the rest).
 - **UnderSpell (15) and Spell221 prerequisites:** 221 is read as "on the
   Limited Action Set" (from the Warrior auto-attack's proxy chain); UnderSpell
   reads the unit's auras (the aura framework, see "Spells: auras and
