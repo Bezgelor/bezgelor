@@ -535,6 +535,18 @@ Within each area the most gameplay-relevant entries come first.
 - **ForcedMove (Gate):** moves the caster `dataBits02` metres (20) along its
   facing, height kept. Where: `spell/support_effects.ex`. Status: designed
   (data value, behaviour ours).
+- **The hit that begins a fight puts the player in combat for all their casts** (GitHub #4255): the zone has a player in
+  combat from its next creature tick (up to 250 ms), so for 500 ms after a strike on a hostile unit the player's other
+  casts take them as in combat too, and the tick settles who is in combat before it takes the buffs that last in combat
+  only. Smackdown's counter (78236, Prerequisite 903) is due together with its hit (69574): a Smackdown that opened the
+  fight was not counted, and the next one did not reset Savage Strike and Tremor (text 517561, "Every other Smackdown").
+  On main a fight with two Smackdowns had no reset; in a longer one the third reset them. Basis: in the retail logs the
+  first Smackdown of a fight was counted in 28 of 29 cases, but none of them was seen to be the player's own first hit,
+  so that an opening one counts is derived, from that and the rows' order. The 500 ms (two ticks) are designed. They
+  reach every cast of the player that goes off in them, also those that ask for no combat: Explorer's Safe Fall (57781),
+  Stealth's cooldown row (38784, row 159128), the Engineer's loss of Volatility (34693) and the Medic's Series D5 (58929)
+  can be held back for up to 500 ms when the strike began no fight. A multiphase cast that begins in them counts as in
+  combat to its last phase. Where: `spell/caster.ex` `just_struck?/3`, `zone/instance.ex` `creature_tick`. Status: designed.
 - **A player's pull brings in the group members it reaches** (GitHub #2618; the group limit 2026-12-22): a ForcedMove
   of kind 8, 9, 10 or 13 cast by a player moves a target player of the caster's own group (a raid is one group), or of
   the caster's team in a battleground or an arena (a match makes no group), whatever their faction and whom the

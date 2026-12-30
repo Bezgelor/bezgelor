@@ -415,6 +415,7 @@ defmodule BezgelorWorld.Spell.Caster do
             cooldown_links: %{},
             pulsed: %{},
             pressed_at: nil,
+            struck_at: nil,
             stray_releases: %{}
 
   @type t :: %__MODULE__{
@@ -432,6 +433,8 @@ defmodule BezgelorWorld.Spell.Caster do
           pulsed: %{pos_integer() => integer()},
           # when the last cast began that the player started (not a proc's, a proxy's or a script's)
           pressed_at: integer() | nil,
+          # when an execution last struck a hostile unit while the zone had the player out of combat (`strikes?/5`)
+          struck_at: integer() | nil,
           stray_releases: %{non_neg_integer() => integer()}
         }
 
@@ -3069,9 +3072,11 @@ defmodule BezgelorWorld.Spell.Caster do
         log_zero_targets(spell4, unit, targets, step.phase, emm, {telegraphs, world})
 
         # A player whose execution strikes a hostile unit is in combat from that hit on
-        # (`strikes?/5`), and so are the casts it sets off, whenever they execute.
-        engaged? =
-          Map.get(cast, :engaged, false) or strikes?(unit, spell4, targets, step.phase, emm)
+        # (`strikes?/5`), and so are the casts it sets off, whenever they execute, and the
+        # player's other casts until the zone has them in combat (`just_struck?/3`).
+        strikes? = strikes?(unit, spell4, targets, step.phase, emm)
+        caster = if strikes?, do: %{caster | struck_at: now}, else: caster
+        engaged? = Map.get(cast, :engaged, false) or strikes? or just_struck?(caster, unit, now)
 
         unit = if engaged?, do: Map.put(unit, :in_combat?, true), else: unit
 
@@ -7221,7 +7226,16 @@ defmodule BezgelorWorld.Spell.Caster do
   # Blast at a new creature, and a Flak Cannon's first shot, built no Volatility ("Add N
   # Volatility", InCombat 903).
   # One that strikes nothing (a blast at the air) leaves the caster as the zone has it.
+  #
+  # Smackdown's hit (69574) and its counter (78236, InCombat 903) are two Proxy rows of one cast, due together: the
+  # counter is no cast of the hit's, and a Smackdown that opened the fight was not counted (`just_struck?/3`).
   @striking_effects [@effect_damage, 0x0C, @effect_transference, @effect_proxy]
+
+  # Two creature ticks (250 ms each): the zone has the player in combat by then, or the strike began no fight.
+  @struck_ms 500
+
+  defp just_struck?(%{struck_at: at}, %{type: :player}, now) when is_integer(at), do: now - at < @struck_ms
+  defp just_struck?(_caster, _unit, _now), do: false
 
   defp strikes?(%{type: :player, in_combat?: true}, _spell4, _targets, _phase, _emm), do: false
 

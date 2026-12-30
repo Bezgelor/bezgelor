@@ -7792,9 +7792,10 @@ defmodule BezgelorWorld.Zone.Instance do
       state
       # Before the persistence check, which takes a stopped rider's trail.
       |> settle_board_riders()
+      # Before it too: a buff that lasts in combat (903), put on by the hit that began the fight, stays.
+      |> update_players_in_combat()
       |> expire_player_auras(now)
       |> BezgelorWorld.Zone.AllyListeners.tick(now, ally_listener_ops(now))
-      |> update_players_in_combat()
       |> regenerate_players()
       |> regenerate_shields(now)
       |> arm_endurance_tick()
