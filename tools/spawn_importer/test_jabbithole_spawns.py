@@ -210,7 +210,7 @@ class ClearPlaces(unittest.TestCase):
 
 
 class PluralNames(unittest.TestCase):
-    """A unit whose client name carries its plural has no row in the extract (step 10, #3892)."""
+    """A unit whose client name carries its plural has no row in the extract (step 11, #3892)."""
     PLURAL = {(9, 600): ((40, 41), [(10.0, -1.0, 10.0), (50.0, -2.0, 10.0)])}
     CRATES = {(9, 602): ((43,), [(10.0, -1.0, 10.0), (26.0, -2.0, 10.0)])}
     TABLES = {"creatures": {600: {"factionId": 310}, 602: {"CreationTypeEnum": 8, "factionId": 219}},
@@ -250,7 +250,8 @@ class PluralNames(unittest.TestCase):
 
     def test_its_archive_rows_are_no_longer_left_out_in_that_world(self):
         rows = [{"jh_id": 40, "world_id": 9}, {"jh_id": 41, "world_id": 9}, {"jh_id": 42, "world_id": 9},
-                {"jh_id": 40, "world_id": 8}, {"jh_id": 40}]
+                {"jh_id": 40, "world_id": 8}, {"jh_id": 40},
+                {"creature_id": 600, "world_id": 9}]  # (step 10's entries name no archive row)
         self.assertEqual(js.still_left_out(rows, self.PLURAL), rows[2:])
 
     def test_the_places_keep_the_spacing_of_their_kind(self):
@@ -365,6 +366,50 @@ class Share(unittest.TestCase):
             self.assertEqual(js.share_sightings(zone, tables), [(1, 1, "e, left out", 2)])
             self.assertEqual(self.units(zone), [(1, 4.0), (10, 90.0)])
             self.assertEqual(js.share_sightings(zone, tables), [])
+
+
+class Transients(unittest.TestCase):
+    """Units an ability makes for a while (step 10)."""
+
+    def tables(self, objectives=(), **descriptions):
+        return {"creatures": {int(c[1:]): {"description": d} for c, d in descriptions.items()},
+                "objectives": {o["ID"]: o for o in objectives}, "groups": {}, "name": lambda c: "Unit %d" % c}
+
+    def zone(self, *units, world_id=2997):
+        return {"world_id": world_id, "object_spawns": [],
+                "creature_spawns": [{"id": i + 1, "creature_id": c} for i, c in enumerate(units)]}
+
+    def test_an_ability_s_unit_is_left_out_and_recorded_once(self):
+        zone = self.zone(1, 2, 1, 3)
+        tables = self.tables(c1="[SPELL](ct) Warbot - Anchor", c2="Warbot [CB-CBC]", c3="(ct) Shock Wave - Orbitog")
+        skipped = js.leave_out_transients(zone, tables)
+        self.assertEqual([s["creature_id"] for s in zone["creature_spawns"]], [2])
+        self.assertEqual([(e["creature_id"], e["world_id"]) for e in skipped], [(1, 2997), (3, 2997)])
+        self.assertEqual(js.leave_out_transients(zone, tables), [])
+
+    def test_a_creature_from_a_combat_template_stays(self):
+        zone = self.zone(1)
+        self.assertEqual(js.leave_out_transients(zone, self.tables(c1="Guard - [GUARDTEMPLATE](ct) PvE Chua")), [])
+        self.assertEqual(len(zone["creature_spawns"]), 1)
+
+    def test_what_players_set_up_for_others_stays(self):
+        zone = self.zone(28142, 25857, 59334, 70317)
+        tables = self.tables(c28142="Settler's Campfire - Tier 1", c59334="LB0004 - Soldier - Path Ability - Supply Drop",
+                             c25857="Settler Template - Improvement - Activate - Move Speed", c70317="Toy - Boom-box")
+        self.assertEqual(js.leave_out_transients(zone, tables), [])
+        self.assertEqual(len(zone["creature_spawns"]), 4)
+
+    def test_a_named_unit_is_left_out(self):
+        zone = self.zone(33916)
+        [entry] = js.leave_out_transients(zone, self.tables(c33916="Tether Anchor"))
+        self.assertEqual(zone["creature_spawns"], [])
+        self.assertIn("Tether", entry["reason"])
+
+    def test_a_unit_a_quest_step_counts_stays(self):
+        zone = self.zone(1)
+        step = {"ID": 5, "type": 2, "data": 1}
+        self.assertEqual(js.leave_out_transients(zone, self.tables([step], c1="[SUMMON](ct) Beast")), [])
+        self.assertEqual(len(zone["creature_spawns"]), 1)
 
 
 if __name__ == "__main__":

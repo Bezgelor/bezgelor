@@ -175,6 +175,9 @@ defmodule BezgelorWorld.Loot.RollerTest do
   test "an item with an imbuement that many creatures dropped is in the gear pool of its level" do
     # Shiny Loppstuff (40288, "Incongruous Implications" 9276): blue, required level 35.
     assert Enum.any?(Loot.gear(4, 32, 35), &(&1.id == 40_288))
+    # The eight Ancient Exanite chest pieces (40376 to 40383, "The Secret of Kel" 9312): purple, required level 19.
+    pool = MapSet.new(Loot.gear(4, 19, 19), & &1.id)
+    assert Enum.reject(40_376..40_383, &(&1 in pool)) == []
     assert Loot.boss_items(@snowstalker) == []
   end
 

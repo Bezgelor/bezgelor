@@ -29,8 +29,14 @@ defmodule BezgelorData.IdleWanderTest do
   # The real walks are for the whole test run: put them back.
   setup do
     before = IdleWander.all()
-    on_exit(fn -> :persistent_term.put({IdleWander, :all}, before) end)
-    {:ok, before: before}
+    streets = IdleWander.streets()
+
+    on_exit(fn ->
+      :persistent_term.put({IdleWander, :all}, before)
+      :persistent_term.put({IdleWander, :streets}, streets)
+    end)
+
+    {:ok, before: before, streets: streets}
   end
 
   # The app's own log formatter lives in bezgelor_core, which this app's test run does not have.
@@ -65,6 +71,7 @@ defmodule BezgelorData.IdleWanderTest do
              fly: false,
              quick: false,
              raised: false,
+             swims: false,
              radius: 6.5,
              speed: nil,
              places: {100, 0, 50},
@@ -79,6 +86,7 @@ defmodule BezgelorData.IdleWanderTest do
              fly: false,
              quick: false,
              raised: false,
+             swims: false,
              radius: 5.0,
              speed: nil,
              places: {100, 0, 0},
@@ -105,10 +113,16 @@ defmodule BezgelorData.IdleWanderTest do
   test "a walk on a prop of the map has a 1 behind its legs", %{tmp_dir: dir} do
     path = write(dir, put_in(@file_ok, ["worlds", "51"], [@row ++ [1]]))
     assert %{51 => units} = IdleWander.load(path)
-    assert [%{raised: true, places: {100, 0, 50}}] = Map.values(units)
+    assert [%{raised: true, swims: false, places: {100, 0, 50}}] = Map.values(units)
+
+    # A 2: its ways are in deep water.
+    assert %{51 => units} =
+             IdleWander.load(write(dir, put_in(@file_ok, ["worlds", "51"], [@row ++ [2]])))
+
+    assert [%{raised: true, swims: true}] = Map.values(units)
 
     assert {:error, "a broken entry" <> _} =
-             IdleWander.read(write(dir, put_in(@file_ok, ["worlds", "51"], [@row ++ [2]])))
+             IdleWander.read(write(dir, put_in(@file_ok, ["worlds", "51"], [@row ++ [3]])))
   end
 
   test "a missing file is one error in the log, and nobody walks", %{tmp_dir: dir} do
@@ -144,4 +158,106 @@ defmodule BezgelorData.IdleWanderTest do
       assert length(String.split(log, "[error]")) == 2, "#{inspect(content)}: #{log}"
     end
   end
+
+  # Those who walk a whole street (`street_walks.json`): in the other file too, with the walks they have without it.
+
+  @street [
+    7,
+    1.5,
+    2.0,
+    3.0,
+    "our choice: street",
+    "ours",
+    80.0,
+    [8000, 0, 0],
+    [[0, 1, [4000, 5, 0]]]
+  ]
+  @streets_ok %{
+    "kinds" => %{"our choice: street" => %{"home" => 0.12}},
+    "worlds" => %{"51" => [@street]}
+  }
+
+  defp write_streets(dir, content) do
+    path = Path.join(dir, "street_walks.json")
+    File.write!(path, Jason.encode!(content))
+    path
+  end
+
+  test "who walks a street has that walk, and all others theirs", %{tmp_dir: dir} do
+    IdleWander.load(write(dir, put_in(@file_ok, ["worlds", "51"], [@row, @ours])))
+    assert log_of(fn -> IdleWander.load_streets(write_streets(dir, @streets_ok)) end) == ""
+
+    assert %{street: true, kind: "our choice: street", places: {8000, 0, 0}, post: false} =
+             IdleWander.get(51, 7, {1.5, 2, 3})
+
+    assert %{kind: "our choice: animal"} = other = IdleWander.get(51, 8, {4, 0, 1})
+    refute Map.has_key?(other, :street)
+    # Another world's creature is not this one.
+    assert IdleWander.get(22, 7, {1.5, 2, 3}) == nil
+  end
+
+  test "without a whole file of the streets those people walk about like the rest", %{
+    tmp_dir: dir
+  } do
+    IdleWander.load(write(dir, @file_ok))
+    broken = put_in(@streets_ok, ["worlds", "51"], [@street, List.delete_at(@street, 5)])
+
+    for path <- [Path.join(dir, "gone.json"), write_streets(dir, broken)] do
+      log = log_of(fn -> assert IdleWander.load_streets(path) == %{} end)
+      assert length(String.split(log, "[error]")) == 2, log
+      assert log =~ path
+
+      assert log_of(fn ->
+               assert %{kind: "roan"} = walks = IdleWander.get(51, 7, {1.5, 2, 3})
+               refute Map.has_key?(walks, :street)
+             end) == ""
+    end
+  end
+
+  test "the streets the server ships: people who walk about anyway, up to 150 m in one go",
+       %{before: before, streets: streets} do
+    path = Application.app_dir(:bezgelor_data, "priv/data/street_walks.json")
+    assert {:ok, read} = IdleWander.read(path)
+
+    assert Map.new(read, fn {w, units} -> {w, Map.keys(units)} end) ==
+             Map.new(streets, fn {w, units} -> {w, Map.keys(units)} end)
+
+    all = for {world, units} <- streets, {unit, walks} <- units, do: {world, unit, walks}
+    assert all != []
+
+    for {world, unit, walks} <- all do
+      assert is_map_key(before[world], unit), "#{inspect(unit)} does not walk about"
+      # As fast as in its circle, also when its row names no model.
+      assert walks.speed == before[world][unit].speed
+      assert walks.street and not walks.post and not walks.fly and not walks.raised
+      # From the far end it goes home less often than not, but it does: `CreatureWander.way/4`.
+      assert walks.home < 0.5
+
+      reached = for {0, to, _bends} <- walks.legs, do: to
+      assert reached == Enum.to_list(1..div(tuple_size(walks.places), 3))
+
+      for {from, to, bends} <- walks.legs do
+        line = [place(walks, from)] ++ points(bends) ++ [place(walks, to)]
+
+        metres =
+          line |> Enum.zip(tl(line)) |> Enum.map(fn {a, b} -> apart(a, b) end) |> Enum.sum()
+
+        assert metres > 20.0 and metres <= 150.0, "#{inspect(unit)}: #{metres} m"
+        for p <- line, do: assert(apart(p, {0, 0, 0}) <= walks.radius + 0.1)
+      end
+    end
+  end
+
+  defp place(_walks, 0), do: {0, 0, 0}
+  defp place(walks, i), do: walks.places |> points() |> Enum.at(i - 1)
+
+  defp points(cm),
+    do:
+      cm
+      |> Tuple.to_list()
+      |> Enum.chunk_every(3)
+      |> Enum.map(fn [x, y, z] -> {x / 100, y / 100, z / 100} end)
+
+  defp apart({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 end

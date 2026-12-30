@@ -266,8 +266,13 @@ defmodule BezgelorWorld.Quest.ReleaseTheHoundsTest do
     use_cage(c, unit(c.zone, @cage, @cage_a))
     assert eventually(fn -> companion(c) != nil end, @patience)
     before = Map.new(marauders(c), &{&1.entity.guid, &1.entity.health})
+    assert before != %{}
     Process.sleep(3_000)
-    assert Map.new(marauders(c), &{&1.entity.guid, &1.entity.health}) == before
+    # (the same units, wherever they are now: one that strolls may have left the circle)
+    now = state(c.zone).zone_creatures.creatures
+
+    assert Map.new(before, fn {guid, _} -> {guid, now[guid] && now[guid].entity.health} end) ==
+             before
   end
 
   test "another player at the cage still has it shut with its dagun in it, and sees the one that follows",
