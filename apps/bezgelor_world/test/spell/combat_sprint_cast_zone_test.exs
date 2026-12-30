@@ -38,7 +38,12 @@ defmodule BezgelorWorld.Spell.CombatSprintCastZoneTest do
   end
 
   defp press(state, guid, base, extra \\ %{}),
-    do: handle(state, {:cast_spell, guid, Map.merge(%{spell4_base_id: base, tier: 1, target_id: 0, client_cast_id: 1}, extra)})
+    do:
+      handle(
+        state,
+        {:cast_spell, guid,
+         Map.merge(%{spell4_base_id: base, tier: 1, target_id: 0, client_cast_id: 1}, extra)}
+      )
 
   # The sprint key goes down in a fight, before the zone sees that nobody is fighting.
   defp sprint_in_combat({world_id, instance_id}, guid) do
@@ -56,7 +61,9 @@ defmodule BezgelorWorld.Spell.CombatSprintCastZoneTest do
 
   # Run `act` on the zone's state as soon as the player is under `sprint`, started by `start`.
   defp while_sprinting(zone, guid, sprint, start, act) do
-    {_, reply} = catch_state(zone, &under?(&1, guid, sprint), fn _, state -> act.(state) end, start)
+    {_, reply} =
+      catch_state(zone, &under?(&1, guid, sprint), fn _, state -> act.(state) end, start)
+
     reply
   end
 
@@ -101,13 +108,17 @@ defmodule BezgelorWorld.Spell.CombatSprintCastZoneTest do
 
   test "letting go of the sprint key allows the ability at once", %{zone: zone, guid: guid} do
     while_sprinting(zone, guid, @sprint, fn -> sprint_in_combat(zone, guid) end, fn state ->
-      {:ok, state |> handle({:mobility, guid, {:sprint, false}}) |> press(guid, @relentless_strikes)}
+      {:ok,
+       state |> handle({:mobility, guid, {:sprint, false}}) |> press(guid, @relentless_strikes)}
     end)
 
     assert started?(@relentless_strikes_spell, 5_000)
   end
 
-  test "an ability key held through the sprint casts when the sprint ends", %{zone: zone, guid: guid} do
+  test "an ability key held through the sprint casts when the sprint ends", %{
+    zone: zone,
+    guid: guid
+  } do
     while_sprinting(zone, guid, @sprint, fn -> sprint_in_combat(zone, guid) end, fn state ->
       state = press(state, guid, @relentless_strikes, %{hold: true})
       {:ok, handle(state, {:mobility, guid, {:sprint, false}})}
@@ -130,14 +141,20 @@ defmodule BezgelorWorld.Spell.CombatSprintCastZoneTest do
   # Sprint 1316's SpellCounter row (136625, aimed at its caster), as a dash's.
   test "starting the combat sprint ends a channel under way", %{zone: zone, guid: guid} do
     channeling? = fn state ->
-      Enum.any?(state.player_info[guid].caster.pending, fn {_id, cast} -> cast.spell4.base_spell_id == @whirlwind end)
+      Enum.any?(state.player_info[guid].caster.pending, fn {_id, cast} ->
+        cast.spell4.base_spell_id == @whirlwind
+      end)
     end
 
     start = fn ->
       {world_id, instance_id} = zone
 
       :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
-        state = state |> put_in([Access.key(:player_info), guid, :vitals, @kinetic_energy], 1000.0) |> press(guid, @whirlwind)
+        state =
+          state
+          |> put_in([Access.key(:player_info), guid, :vitals, @kinetic_energy], 1000.0)
+          |> press(guid, @whirlwind)
+
         assert channeling?.(state), "Whirlwind did not start"
 
         state
