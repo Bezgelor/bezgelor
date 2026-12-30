@@ -992,9 +992,12 @@ Within each area the most gameplay-relevant entries come first.
   to, or, thrown again in the air, from its place on the arc. The keys are sent with blend, so the client joins them from
   where it draws the creature (WildStar64.exe 0x1407142a0). Any push or pull ends the wander or the patrol leg the
   creature is on: a wander is over, a patrol goes on from the landing point to the waypoint it was walking to, and a table
-  spline from the spot it had reached. Where: `Spell.SupportEffects` `throw_arc/4`, `Zone.Creatures.forced_move/5`,
-  `Zone.CreatureCombat` `airborne?/2` and `shown_position/2`. Status: derived (height and time), designed (the rest), not
-  checked in a client.
+  spline from the spot it had reached. Limits: the landing point keeps the height the creature had and is not checked
+  against the terrain, and creatures on matching patrols drift apart when one of them is pushed. Where:
+  `Spell.SupportEffects` `throw_arc/4`, `Zone.Creatures.forced_move/5`, `Zone.CreatureCombat` `airborne?/2` and
+  `shown_position/2`. Status: derived (height and time), designed (the rest). In a client a player saw a standing target
+  thrown rightly, and a patrolling one jump to the end of its way and fly back (2026-12-29); the start from where it is
+  shown, which mends that, has not been seen in a client yet.
 - **Regenerative Pulse casts its cooldown window from Tier 4 and its Spell Power at Tier 8** (2026-12-23, issue 2911).
   Text 506197 says the cooldown is only triggered by a second cast within the duration of row 204584, 5 s. That row
   belongs to Spell4 78082, which also sets shared cooldown 217 to 0. Spell4 83946 casts 78082 while the caster is not

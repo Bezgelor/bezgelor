@@ -2715,14 +2715,16 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # The wander, patrol leg or table spline it is on ends where it has got to. Left under way, it went on being where that
   # way was while the clients showed it where it was pushed to. A wander is over; a patrol goes on after `ms`, a spline from
-  # the spot on it that it had reached.
+  # the spot on it that it had reached, also when it stood there for a script's pause (`:idle`).
   defp off_its_way(%{ai: %AI{state: :wandering} = ai} = c, _now, _ms),
     do: %{c | ai: AI.complete_wander(ai)}
 
-  defp off_its_way(%{ai: %AI{state: :patrol, patrol_enabled: true} = ai} = c, now, ms) do
-    c = %{c | ai: AI.pause_patrol(ai, now, ms)}
-    if ai.patrol_spline, do: Map.put(c, :off_spline, true), else: c
-  end
+  defp off_its_way(%{ai: %AI{state: state, patrol_enabled: true, patrol_spline: %{}} = ai} = c, now, ms)
+       when state in [:idle, :patrol],
+       do: c |> Map.put(:ai, AI.pause_patrol(ai, now, ms)) |> Map.put(:off_spline, true)
+
+  defp off_its_way(%{ai: %AI{state: :patrol, patrol_enabled: true} = ai} = c, now, ms),
+    do: %{c | ai: AI.pause_patrol(ai, now, ms)}
 
   defp off_its_way(c, _now, _ms), do: c
 
