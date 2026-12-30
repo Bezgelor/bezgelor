@@ -121,11 +121,22 @@ defmodule BezgelorWorld.Spell.AurasTest do
         assert [{:added, _}] = events
         assert auras[1].expires_at == 10_000
 
-        {auras, events} = add(auras, aura(@analyze_debuff, id: 3, cast: 2), 800)
+        {auras, events} = add(auras, aura(spell, id: 3, cast: 2), 800)
         assert [{:removed, %{effect_unique_id: 1}, :replaced}, {:added, _}] = events
         assert auras[2].expires_at == 10_500
         assert auras[3].expires_at == 10_800
       end
+    end
+
+    test "a higher rank of a Stalker's own Analyze Weakness takes the mark's place, a lower one does not" do
+      {auras, _} = add(%{}, aura(@analyze_debuff, id: 1, cast: 1, caster: @other))
+      {auras, _} = add(auras, aura(@analyze_debuff, id: 2, cast: 1))
+      {auras, events} = add(auras, aura(60_748, id: 3, cast: 2), 500)
+      assert [{:removed, %{effect_unique_id: 2}, :replaced}, {:added, _}] = events
+
+      # (Spell4 stackPriority rises with the rank, `Auras.add/4`)
+      assert {^auras, [{:refused, _}]} = add(auras, aura(@analyze_debuff, id: 4, cast: 3), 800)
+      assert auras |> Map.keys() |> Enum.sort() == [1, 3]
     end
 
     test "a per-caster (type 0) buff from two casters stays twice" do
