@@ -18228,6 +18228,21 @@ claims (plan `docs/plans/2026-10-22-three-instances-and-bots.md`, 4.5 a, b, h).
   interiors such as Surfskitter Cave (1311) under Levian Bay's 1304 (designed compromise:
   a client can claim only a zone it is in or a subzone of it). Without a zone map for the
   world, or `zone: [source: :client]`, the client's report is used. Status: designed.
+- **In a cave an interior is taken, and kept, by a marker of it within 100 m and 25 m of
+  height; a cave is a place more than 10 m below the terrain.** Down there the map's zone is
+  that of the land above, and a cave runs on under its neighbours: Tanglemore Den (381, of
+  Tanglewood Grove, 307) under The Verdant Vale (301) and a zone without a name (1429). The
+  server had a player the client had reported in the den in 301 and 1429 there, and
+  Tanglemore Terminator (510) failed for leaving its area. Basis, 10 m: of the 2,701 markers
+  (WorldLocation2) of zones the map cannot show, 2,362 lie deeper than 10 m, 334 at the
+  terrain or over it (buildings) and 5 between 3 and 10 m. 100 m: the client reports the
+  den's second room 38 m from its nearest marker, and of the captured units in caves with an
+  interior's marker within 200 m, 94% have one within 100 m and 25 m of height. 25 m: a
+  complex has its floors one over the other (Bio-Mech Complex AH47 Level One lies 95 m over
+  Level Two). On the terrain, and without the world's heights, nothing changes: the marker
+  within 10 m, or the nearest of all within 40 m. Where: `BezgelorProtocol.WorldZone`
+  `cave_here?/3` (`@cave_depth`, `@cave_reach`, `@cave_level`); test
+  `tanglemore_den_zone_test.exs`. Status: designed.
 - **Message rates per connection and family `{per second, burst}`: movement {40, 80},
   cast {30, 60}, chat {5, 20}, interaction {15, 40}, other {30, 100}.** Basis: one real
   client's traffic in `logs/dev.log` (2026-10-17 and 2026-10-22, about 7,400 messages):

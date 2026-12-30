@@ -101,6 +101,10 @@ defmodule BezgelorWorld.TanglemoreDenZoneTest do
     {state, first ++ second}
   end
 
+  # (one point on from `@under_the_vale`: a lookup takes 2 m on the ground plane)
+  defp walked_under_the_vale,
+    do: at_the_mouth() |> walk(Enum.take(@to_the_border, 5)) |> elem(0)
+
   # The point of the terrain over `position`.
   defp above({x, _y, z}), do: {x, Terrain.height_at(@world, x, z), z}
 
@@ -123,6 +127,15 @@ defmodule BezgelorWorld.TanglemoreDenZoneTest do
            "#{length(out)} of #{length(steps)} steps outside the den, from #{inspect(List.first(out))}"
 
     assert zone(state) == @second_room
+  end
+
+  # A login in the den: the server works the room out from its markers, and no report comes until the next room.
+  test "a player the server itself put in the den is in it on under the vale" do
+    state = move(state(@mouth, nil), @mouth)
+    assert zone(state) == @first_room
+
+    {state, _} = walk(state, Enum.take(@to_the_border, 5))
+    assert zone(state) == @first_room
   end
 
   test "the client's report of the second room is taken where the client makes it" do
@@ -166,18 +179,75 @@ defmodule BezgelorWorld.TanglemoreDenZoneTest do
     end
   end
 
-  # What takes a player out of the den before the client has reported another zone: a way up to the terrain (a lift, a
-  # shaft, a jump, a recall, the Holo-Crypt) or into another cave.
+  # What takes a player out of the den before the client has reported another zone: a recall, a teleport or the Holo-Crypt
+  # (`Teleport` applies the new position as a step), a lift, a jump out of the mouth.
   describe "out of the den without a report" do
     test "on the terrain over it the map's zone is back" do
-      {in_den, _} = walk(at_the_mouth(), Enum.take(@to_the_border, 5))
-      assert zone(move(in_den, above(@under_the_vale))) == @vale
+      assert zone(move(walked_under_the_vale(), above(@under_the_vale))) == @vale
     end
 
     test "in another cave the den is left" do
-      {in_den, _} = walk(at_the_mouth(), Enum.take(@to_the_border, 5))
-      refute in_den?(zone(move(in_den, @in_darkloam)))
+      refute in_den?(zone(move(walked_under_the_vale(), @in_darkloam)))
     end
+  end
+
+  # Where a cave's marker says nothing: the markers of the den's first room stand 38 to 66 m from `@under_the_vale`.
+  describe "in the rock about the den" do
+    test "a way up out of it is not the den, though the terrain is still over it" do
+      {x, y, z} = @under_the_vale
+      shaft = {x, y + 30.0, z}
+      assert Terrain.height_at(@world, x, z) - (y + 30.0) > 40.0
+
+      assert zone(move(walked_under_the_vale(), shaft)) == @vale
+      capture_log(fn -> assert zone(report(state(shaft, @vale), @first_room)) == @vale end)
+    end
+
+    test "160 m on at its level it is not the den" do
+      {_, y, z} = @under_the_vale
+      far = {2300.0, y, z}
+      assert Terrain.height_at(@world, 2300.0, z) - y > 40.0
+
+      assert zone(move(walked_under_the_vale(), far)) == @vale
+      capture_log(fn -> assert zone(report(state(far, @vale), @first_room)) == @vale end)
+    end
+
+    test "the den's zone is held by its rooms' markers, the vale's own markers in it hold nothing" do
+      assert WorldZone.cave_here?(@world, @first_room, @under_the_vale)
+      assert WorldZone.cave_here?(@world, @den, @under_the_vale)
+      refute WorldZone.cave_here?(@world, @vale, @under_the_vale)
+    end
+
+    test "at its mouth, on the terrain, the markers near say nothing" do
+      {x, y, z} = outside = {2098.1, -868.7, -1423.5}
+      assert_in_delta Terrain.height_at(@world, x, z), y, 10.0
+
+      refute WorldZone.cave_here?(@world, @first_room, outside)
+    end
+  end
+
+  # The same in Algoroc: Duskfall Caverns (721), of Gallow Fields (322), runs under Crowe Family Homestead (129). The two places are
+  # those of the client on foot: it reports the room 1878 at the first, and stood at the second, 47 m from its marker, while
+  # Skug Egg Destroyer (134, area 721) ran.
+  test "Duskfall Caverns is kept under Crowe Family Homestead" do
+    {at, on} = {{4283.3, -1090.7, -4461.4}, {4241.7, -1090.1, -4454.8}}
+    assert {:ok, 129} = ZoneMap.zone_at(@world, on)
+    assert 721 in WorldZone.ancestors(1878)
+    refute 129 in WorldZone.ancestors(1878)
+
+    {state, _} = at |> state(129) |> move(at) |> report(1878) |> walk([on])
+    assert zone(state) == 1878
+  end
+
+  # Two interiors side by side under one zone of the land: the client's report stands against the marker of the other. The
+  # Nanite Repository (378, the area of "It's in the Ooze", 525) and the Virtual Data Archives (1754) under The Verdant Vale:
+  # here 1754's marker is the nearest, 378's own is 53 m away.
+  test "a marker of the interior next to it does not take a player out of the one the client reported" do
+    {at, on} = {{2622.7, -1503.4, -1384.5}, {2570.9, -1505.9, -1372.8}}
+    refute 1754 in WorldZone.ancestors(378)
+
+    state = at |> state(@vale) |> move(at) |> report(378)
+    assert zone(state) == 378
+    assert zone(move(state, on)) == 378
   end
 
   # Without the heights of the terrain nothing tells the den from the vale over it: the map's zone, as before.

@@ -115,18 +115,31 @@ defmodule BezgelorWorld.PrototypeWingZoneTest do
     if map?() do
       in_level_two = state(@door, @level_two, %{zone_interior: true, zone_reported: false})
       assert zone(WorldZone.reported(in_level_two, @level_two, @level_one)) == @level_two
+    end
+  end
 
-      # In the map's zone (no interior), a subzone of another branch is not taken either.
+  # The door lies 190 m below the terrain, 12.7 m from the wing's marker: whatever zone the server has there (the
+  # map's 405, or an interior farther up the wing's branch), the client that reports the wing is at it.
+  @tag :terrain
+  test "at its door the wing is taken from the map's zone and from the interior round Level Two" do
+    if map?() do
       in_map_zone = state(@door, @map_zone, %{zone_interior: false})
-      assert zone(WorldZone.reported(in_map_zone, @map_zone, @wing)) == @map_zone
+      assert zone(WorldZone.reported(in_map_zone, @map_zone, @wing)) == @wing
+
+      in_parent = state(@door, @level_two_parent, %{zone_interior: true, zone_reported: true})
+      assert @level_two_parent in WorldZone.ancestors(@wing)
+      assert zone(WorldZone.reported(in_parent, @level_two_parent, @wing)) == @wing
     end
   end
 
   @tag :terrain
-  test "a grandchild of the interior is not taken, even at its door" do
+  test "far from its markers the wing is not taken from either" do
     if map?() do
-      in_parent = state(@door, @level_two_parent, %{zone_interior: true, zone_reported: true})
-      assert @level_two_parent in WorldZone.ancestors(@wing)
+      in_map_zone = state(@far_in_level_two, @map_zone, %{zone_interior: false})
+      assert zone(WorldZone.reported(in_map_zone, @map_zone, @wing)) == @map_zone
+
+      parent = %{zone_interior: true, zone_reported: true}
+      in_parent = state(@far_in_level_two, @level_two_parent, parent)
       assert zone(WorldZone.reported(in_parent, @level_two_parent, @wing)) == @level_two_parent
     end
   end
