@@ -18048,7 +18048,8 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
 - **Movement speed, zone and message-rate checks:** see "Trust checks" below
   (the old speed limits of `movement_speed_update_handler.ex` checked a field
   that was never a speed and are gone).
-- **Character creation limits:** names 3-29 characters, letters first, up to
+- **Character creation limits:** names 3-30 characters (29 letters and the space
+  between the first and the last name), letters first, up to
   100 customisations, 200 bones in [-10, 10]. Where:
   `handler/character_create_handler.ex`. Status: designed (name rules are not
   the client's).
@@ -19769,7 +19770,7 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   the roster (`ServerGuildRoster`, sent whole) is over about 89,700 bytes
   (measured in game: 89,680 bytes showed, 89,754 did not). 500 members always
   fit, even with 24-letter names and 32-character notes (81,958 bytes measured
-  in game); the 29 letters a name may have add about 5,000 bytes, which still
+  in game); the 30 characters a name may have add about 6,000 bytes, which still
   fits (calculated). 500 also matches retail's guild size as former retail players
   remember it. Going higher needs the roster sent in pieces first. Where:
   `Guild.Types.max_members/1`. Status: designed.

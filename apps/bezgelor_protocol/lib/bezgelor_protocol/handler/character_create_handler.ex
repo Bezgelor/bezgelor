@@ -13,7 +13,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
   ## Validation
 
-  - Name format (3-29 characters, alphanumeric + spaces)
+  - Name format (3-30 characters, alphanumeric + spaces; the space counts)
   - Name availability (case-insensitive)
   - Valid character creation template
   - Character slots: the account's slots as the client counts them (the base 2 plus the

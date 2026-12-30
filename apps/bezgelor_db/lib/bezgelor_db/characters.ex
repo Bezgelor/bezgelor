@@ -143,7 +143,7 @@ defmodule BezgelorDb.Characters do
   ## Options
 
   Character attributes:
-  - `:name` - Character name (required, 3-29 chars)
+  - `:name` - Character name (required, 3-30 chars)
   - `:sex` - 0 (male) or 1 (female)
   - `:race` - Race ID
   - `:class` - Class ID
