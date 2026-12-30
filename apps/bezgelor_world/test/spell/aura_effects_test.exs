@@ -86,22 +86,25 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
   # Cast and run every execution (proxied casts too); every packet checked.
   defp run(request, unit, units \\ []) do
     {caster, actions} = Caster.cast(Caster.new(), request, unit, 0)
-    drain(caster, unit, actions, [], world([unit | units]))
+    drain(caster, unit, at(actions, 0), [], world([unit | units]))
   end
 
+  defp at(actions, now), do: Enum.map(actions, &{now, &1})
+
+  # Every action with its time: a field that looks round itself again and again ends only when its time is up.
   defp drain(_caster, _unit, [], done, _world), do: Enum.reverse(done)
 
-  defp drain(caster, unit, [action | rest], done, world) do
+  defp drain(caster, unit, [{now, action} | rest], done, world) do
     check(action)
 
     case action do
       {:schedule, delay, id} ->
-        {caster, more} = Caster.execute(caster, id, unit, delay, world)
-        drain(caster, unit, rest ++ more, [action | done], world)
+        {caster, more} = Caster.execute(caster, id, unit, now + delay, world)
+        drain(caster, unit, rest ++ at(more, now + delay), [action | done], world)
 
       {:delayed_cast, delay, request} ->
-        {caster, more} = Caster.cast(caster, request, unit, delay)
-        drain(caster, unit, rest ++ more, [action | done], world)
+        {caster, more} = Caster.cast(caster, request, unit, now + delay)
+        drain(caster, unit, rest ++ at(more, now + delay), [action | done], world)
 
       _ ->
         drain(caster, unit, rest, [action | done], world)
