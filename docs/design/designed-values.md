@@ -30918,4 +30918,6 @@ use the first, strongest area that takes a foe, with one target budget across ph
 primary is separate. In retail fights, grouping positive direct damage by fight, source, spell, target
 and instance over 100 ms, excluding ticks and Multi-Hits, all 1,143 Pulse Blast groups were singles.
 So were all 2,952 Mortar Strike groups with a target instance or over 500,000 maximum health. Smaller
-foes without instance ids are ambiguous. The logs do not label lanes or establish the target budget.
+foes without instance ids are ambiguous. The logs do not label lanes. They fit Pulse Blast's limit of 5 (reference):
+of its 926 moments with direct hits, counting different foes, 6 have five foes, 8 have four and none has more. They do
+not establish Mortar Strike's budget.
