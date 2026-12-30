@@ -6487,12 +6487,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   46); 220 do not (rows 1 and 34: Leap, Gate, Pounce, Urgency, Void Slip and others). Evidence: NexusForever's names for
   the codes, the client's texts and tables; retail combat logs show 51 combat sprints (120 s, 5 players; the Sprinter
   buff 82090, which lasts while Sprint 1316 does) with 1 hit or effect of a learned ability inside them, against 346 in
-  the same players' other 533 s. Status: derived. **Only the combat sprint 1316, held and on foot, counts as
-  sprinting**: Sprint mode keeps the free sprint 80529 on a player out of combat, who could open no fight; the client's
+  the same players' other 533 s. The client refuses the press itself: its cast check (0x1403afb10) tests bit 0x400 at
+  0x1403aff3d and returns 0x13A (314) while the player's own unit is under GameFormula 415's spell (0x1403982a0: 1316 on
+  foot, 56476 mounted), and the press handler 0x14039a040 sends the cast request (0x9A) only when the checks return 0 or
+  0x13D (queued). The server's refusal says the same for a press that reaches it. Status: derived. **Only the combat
+  sprint 1316, held and on foot, counts as sprinting**: the client's free sprint is GameFormula 1227's (80529), which
+  that check does not read. Sprint mode keeps the free sprint 80529 on a player out of combat, who could open no fight; the client's
   data asks for 1316 where it means "while Sprinting" (prerequisites 24723, 24933), and players report the bar dims in
-  combat only (#1024). The logs cannot tell a refused press from one that ended the sprint; the refusal is the
-  tables'. A key held through the sprint casts when it ends (the zone's repeat, `:held_cast`). Where:
-  `zone/mobility.ex` `combat_sprinting?/1`, `spell/caster.ex` `check_conditions/2`. Status: designed (which sprint counts).
+  combat only (#1024). The client also counts the mount's combat sprint 56476; the server does not, so it is the more
+  lenient of the two. A key held through the sprint casts when it ends (the zone's repeat, `:held_cast`). Where:
+  `zone/mobility.ex` `combat_sprinting?/1`, `spell/caster.ex` `check_conditions/2`. Status: derived (which sprint
+  counts), designed (the mount's sprint left out, and the held key).
 - **The server picks the sprint spell by combat state only.** The client also
   uses the combat sprint (1316) out of combat in two match types (a field of
   its match state equal to 3 or 8, 0x1403980d6); those aren't identified, so

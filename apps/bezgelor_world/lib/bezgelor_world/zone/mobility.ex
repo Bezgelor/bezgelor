@@ -376,8 +376,9 @@ defmodule BezgelorWorld.Zone.Mobility do
   has not been let go.
 
   The free sprint (80529) does not: Sprint mode keeps it on a player all the time out of combat, who
-  could then open no fight. Nor does any other speed buff, a dash, or a mount's sprint (a press
-  takes the rider off the mount first). Asking for both the aura and the hold keeps a player from being refused
+  could then open no fight. Nor does any other speed buff or a dash. The client refuses such a press
+  itself, by GameFormula 415's spell on the player (0x1403aff3d), and also counts the mount's combat
+  sprint (56476); the server is more lenient there, as a press takes the rider off the mount first. Asking for both the aura and the hold keeps a player from being refused
   over an aura that lands just after a quick tap of the key was let go.
   """
   @spec combat_sprinting?(map()) :: boolean()
