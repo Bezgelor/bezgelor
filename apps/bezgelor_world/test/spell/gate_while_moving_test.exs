@@ -14,9 +14,11 @@ defmodule BezgelorWorld.Spell.GateWhileMovingTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorCore.SpatialGrid
   alias BezgelorData.Store
   alias BezgelorProtocol.Handler.EntityCommandHandler
   alias BezgelorProtocol.PacketWriter
+  alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
@@ -27,6 +29,8 @@ defmodule BezgelorWorld.Spell.GateWhileMovingTest do
   @gate 20_325
   @gate_stun 16_838
   @quarter :math.pi() / 2
+  # The Control Panel into the Wreck of the Novus: its activate spell has a bar of 2 s.
+  @panel 35_175
 
   # Tier index 1, 5 and 9 are the displayed Tiers 0, 4 and 8.
   @tiers [1, 5, 9]
@@ -115,6 +119,68 @@ defmodule BezgelorWorld.Spell.GateWhileMovingTest do
     state = client_moves(state, ahead(@pos, @yaw + @quarter, 1.0))
     client_moves(state, ahead(ahead(@pos, @yaw + @quarter, 1.0), @yaw, 9.0))
     assert stunned(1, foes) == [:near]
+  end
+
+  # The server moves the player back between the press and the stun, and the client's next report, from where the player
+  # was, is a long step that ends 3 m ahead of the press. That is no blink into a wall.
+  test "a landing hardly ahead of the press, after the server pulled the player back, does not cut the path", ctx do
+    {guid, state} = enter(ctx, @pos)
+    foes = [near: foe(ctx, 10.0), far: foe(ctx, 18.0)]
+
+    press(ctx, guid, 1)
+    pull(ctx.zone, guid, ahead(@pos, @yaw, -10.0))
+    client_moves(state, ahead(@pos, @yaw, 3.0))
+    assert stunned(1, foes) == [:near, :far]
+    assert caster(ctx, guid).blinked, "the step back was not taken for a blink: this test shows nothing"
+  end
+
+  # -- the forms of a movement (`t:BezgelorWorld.Spell.Caster.motion/0`) -----------------------------------------------
+
+  test "a blink is noted from every form of a movement, a step of a run from none" do
+    blink = {1_000, @pos, ahead(@pos, @yaw, 9.0)}
+    step = {1_000, @pos, ahead(@pos, @yaw, @step)}
+    carried = fn _unit -> false end
+
+    for more <- [[], [nil], [carried], [nil, %{}], [carried, %{swimming: false, flags: nil}]] do
+      parts = 3 + length(more)
+      assert noted(blink, more) == {1_000, elem(blink, 2)}, "a blink told in #{parts} parts was not noted"
+      assert noted(step, more) == nil, "a step told in #{parts} parts was taken for a blink"
+    end
+  end
+
+  test "the zone notes a blink while the player's use of a unit is pending", ctx do
+    {guid, _state} = enter(ctx, @pos)
+    panel = spawn_creature(ctx.world_id, @pos, creature_id: @panel)
+    landing = ahead(@pos, @yaw, 9.0)
+
+    Instance.activate_unit(ctx.zone, guid, panel, :cast, 1)
+    eventually(fn -> using_unit?(ctx, guid) end, 5_000, "the use of the panel is not pending")
+    assert caster(ctx, guid).blinked == nil
+
+    move(ctx.zone, guid, landing, @yaw)
+    assert {_at, ^landing} = caster(ctx, guid).blinked
+  end
+
+  defp noted(motion, more) do
+    motion = List.to_tuple(Tuple.to_list(motion) ++ more)
+    {caster, _actions} = Caster.moved(Caster.new(), 1, motion)
+    caster.blinked
+  end
+
+  defp caster(ctx, guid), do: zone_state(ctx.zone).player_info[guid].caster
+
+  defp using_unit?(ctx, guid),
+    do: Enum.any?(caster(ctx, guid).pending, fn {_id, cast} -> (cast[:activate_unit] || 0) > 0 end)
+
+  # As the zone puts a player somewhere by a ForcedMove (`Zone.Instance`, `forced_move/3`): no movement of their own.
+  defp pull({world_id, instance}, guid, position) do
+    :sys.replace_state(GenServer.whereis(Instance.via_tuple(world_id, instance)), fn state ->
+      %{
+        state
+        | entities: Map.update!(state.entities, guid, &%{&1 | position: position}),
+          spatial_grid: SpatialGrid.update(state.spatial_grid, guid, position)
+      }
+    end)
   end
 
   # -- the player's client ---------------------------------------------------------------------------------------------
