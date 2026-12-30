@@ -33,6 +33,12 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
   defp login_as(account),
     do: Phoenix.ConnTest.build_conn() |> init_test_session(%{current_account_id: account.id})
 
+  # The backup codes a page shows, each the whole text of its element. The page around them has random text too: a
+  # form's CSRF token looks like a code one time in about 770.
+  defp shown_codes(html) do
+    for [_, code] <- Regex.scan(~r/>\s*([A-Z2-9]{5}-[A-Z2-9]{5})\s*</, html), do: code
+  end
+
   describe "enrolment" do
     test "scan, enter a code, see backup codes; the account has 2FA" do
       {account, _, _} = player()
@@ -48,7 +54,7 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
         })
 
       assert html =~ "Save Your Backup Codes"
-      assert Regex.scan(~r/[A-Z2-9]{5}-[A-Z2-9]{5}/, html) |> length() == Totp.backup_code_count()
+      assert length(shown_codes(html)) == Totp.backup_code_count()
 
       account = Repo.get!(Account, account.id)
       assert TwoFactor.enabled?(account)
@@ -148,7 +154,7 @@ defmodule BezgelorPortalWeb.TwoFactorLiveTest do
         })
 
       assert html =~ "won&#39;t be shown again"
-      assert Regex.scan(~r/[A-Z2-9]{5}-[A-Z2-9]{5}/, html) |> length() == Totp.backup_code_count()
+      assert length(shown_codes(html)) == Totp.backup_code_count()
     end
 
     test "no game-login section without 2FA" do
