@@ -2776,7 +2776,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc """
   CompleteEvent (25) objective whose public event the server doesn't run: the
   seven Exile 1-15 quests that name one ("Ghost Intel" 314, "Coming in Hot!"
-  99, "Primal Extraction" 336, and "Gallow's Departed" 92, "Ravenous Dusk" 334,
+  99, and "Primal Extraction" 336, "Gallow's Departed" 92, "Ravenous Dusk" 334,
   "The Lifeblood Pool" 319 and "Rowsdower at Stake" 316, see below)
   point at events that are missing from PublicEvent.tbl (92, 316), have no
   objectives (99) or belong to housing-dungeon maps (314, 319, 334, 336), and their
@@ -2979,9 +2979,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   CompleteEvent (25) objective that has neither an event the server runs for
-  this quest nor a map marker: "Primal Extraction" (6995)'s three defences
-  (336 and 337 are missing from PublicEvent.tbl; 338 is a Crimelords of
-  Whitevale step). An event is run for a quest when it has a definition and
+  this quest nor a map marker, and that is no holdout with a record: 12 steps
+  of 11 quests, as the Osun Echoes of "The Iceblood Barrow" (10435, 633)
+  after the tomb is opened. An event is run for a quest when it has a definition and
   is open-world, or instanced in one of the quest's worlds (`quest_worlds`,
   set by `BezgelorWorld.Quest.Info`). The objective completes with the one
   before it (`BezgelorWorld.Quest.QuestLog`), which is where the defence
@@ -2989,7 +2989,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   only for a definition: a quest outside a dungeon that names the dungeon's
   event (20 of the 24 defined ones) is completed by the run, not by walking
   to its entrance. A holdout the server runs (`BezgelorData.QuestHoldouts`,
-  "Terminated!") is not one either: winning it does the step.
+  "Terminated!" and the three defences of "Primal Extraction") is not one
+  either: winning it does the step.
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and
@@ -3318,7 +3319,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (`quest_worlds`, see `BezgelorWorld.Quest.Info`). An instanced event of another world is started by a
   # run of that dungeon or adventure, which this quest's players never enter: PublicEvent 338 "Data
   # Distribution" is a Crimelords of Whitevale step (world 1323), but the third defence of "Primal Extraction"
-  # (Algoroc, world 51) names it. A quest that names no world can't be told apart: a definition counts.
+  # (Celestion, world 51) names it. A quest that names no world can't be told apart: a definition counts.
   defp event_runs_for_quest?(objective) do
     if unserved?(objective), do: false, else: event_runs_for_quest_in_reach?(objective)
   end

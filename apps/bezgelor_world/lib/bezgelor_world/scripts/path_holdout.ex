@@ -56,8 +56,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       ends);
     * who its players protect (its plan's `defend`) stand at places of their own, turned to the unit that started it (or
       its place), those for a player's followers walking there from where the followers stood (the arg `defenders`); they
-      can cast a spell at the unit that started it meanwhile, and go when it ends, won or lost, at once or after they ran
-      off; they can run in from points of their own as it starts;
+      can cast a spell at the unit that started it meanwhile, and go when it ends, won or lost, at once, after they ran
+      off or after they stood where they are for a while; they can run in from points of their own as it starts;
     * where its plan says so (`defend_attacked`), its attackers go for them, not for the players, until a player hurts
       them. A creature's own AI fights players only, so this script walks them there, has them swing, and takes the
       health the swings cost (`attack_defenders/2`). One can open with a spell of its own, whose telegraph the players see;
@@ -390,6 +390,16 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       |> Enum.min_by(fn {point, _} -> Context.distance(point, here) end)
 
     i
+  end
+
+  defp defenders_run(%{defend_arrive: %{splines: [_ | _] = splines, speed: speed}}, posts, _ctx) do
+    for {unit, i} <- posts,
+        spline = Enum.at(splines, i),
+        action <- [
+          {:follow_spline, unit, spline, speed},
+          {:timer, {:defender_there, unit}, QuestHoldouts.spline_ms(spline, speed), i}
+        ],
+        do: action
   end
 
   defp defenders_run(%{defend_arrive: %{speed: speed}} = plan, posts, ctx) do
@@ -1186,7 +1196,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_timer({:defender_leg, unit, _i}, to, ctx),
     do: [{:move_to, unit, to, state(ctx).plan.defend_leave.speed}]
 
-  # The defenders who ran off at the end are there: the run is over, and they go with it (`on_unload/1`).
+  # The way off of the defenders, or their stand, is over: so is the run, and they go with it (`on_unload/1`).
   def on_timer(:defenders_gone, _data, _ctx), do: [{:finish}]
 
   def on_timer({:attackers, _wave, _ms}, spawns, ctx) do
@@ -1606,8 +1616,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       come =
         Enum.flat_map(groups, fn
-          {0, spawns} -> come(s, spawns, ctx)
-          {ms, spawns} -> [{:timer, {:attackers, s.wave, ms}, ms, spawns}]
+          {0, spawns} -> come(s, experience(spawns, s.plan), ctx)
+          {ms, spawns} -> [{:timer, {:attackers, s.wave, ms}, ms, experience(spawns, s.plan)}]
         end)
 
       coming = s.coming + Enum.count(groups, fn {ms, _} -> ms > 0 end)
@@ -1720,6 +1730,14 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # Attackers of a quest's record whose deaths leave nothing (`loot`).
   defp loot(opts, %{loot?: false}), do: Map.put(opts, :loot, false)
   defp loot(opts, _plan), do: opts
+
+  # Attackers of a quest's record whose deaths give no experience: all but those it names (`experience`).
+  defp experience(spawns, %{experience: payers}) when is_list(payers) do
+    for {:spawn, creature, point, opts} <- spawns,
+        do: {:spawn, creature, point, if(creature in payers, do: opts, else: Map.put(opts, :experience, false))}
+  end
+
+  defp experience(spawns, _plan), do: spawns
 
   defp gives_up(opts, %{plan: %{yields: yields}}, creature) when is_map_key(yields, creature),
     do: Map.put(opts, :yields_at, yields[creature].below_pct)
@@ -1834,8 +1852,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp shared_start?(_s, _ctx), do: false
 
-  # A quest's defenders go with the end of the run (`on_unload/1`), or run off first where the plan says so: the run is
-  # over when they are there.
+  # A quest's defenders go with the end of the run (`on_unload/1`), or run off or stand for a while first where the plan says so:
+  # the run is over when that is done.
+  defp defenders_go(%{plan: %{defend_leave: %{speed: nil, after_ms: after_ms}}}, _ctx),
+    do: [{:timer, :defenders_gone, Holdout.scale(max(Enum.max(after_ms), 1))}]
+
   defp defenders_go(%{plan: %{defend_leave: %{} = leave}} = s, ctx) do
     runs =
       for unit <- Context.spawned(ctx, :defend),

@@ -144,6 +144,7 @@ defmodule BezgelorWorld.DesignedSpawns do
       stand_in: e["role"] == "kill" and e["provenance"] == "guess" and e["stand_in"] != false
     }
     |> put_active_prop(e["active_prop_id"])
+    |> put_gone_with(e["gone_with"])
     |> put_keep_height(e["role"], e["keep_height"])
     |> put_free_mode()
     |> put_mode(e["mode"])
@@ -219,6 +220,13 @@ defmodule BezgelorWorld.DesignedSpawns do
   # harvest node without one is drawn dead on the ground (a Wurm Tunnel's nodes, 24518 at 1540).
   defp health(health) when is_number(health) and health > 0, do: [%{stat_id: 0, value: health * 1.0}]
   defp health(_health), do: []
+
+  # An entry may name the Prerequisite (of quest conditions) with which the unit goes from a player's view
+  # (`BezgelorWorld.Zone.VisibilityGates.checklist_index/1`): units of one creature that go one after another.
+  defp put_gone_with(spawn_def, id) when is_integer(id) and id > 0,
+    do: Map.put(spawn_def, :gone_with, id)
+
+  defp put_gone_with(spawn_def, _id), do: spawn_def
 
   # An entry may stand on a world prop of the client's map (`active_prop_id`, the prop's id): the
   # client draws the unit in place of that prop (`BezgelorWorld.PropBindings`), so a prop the

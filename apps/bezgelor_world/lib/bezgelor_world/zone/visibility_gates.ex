@@ -100,6 +100,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   each Escaped Ravenok returned (12414 to 12416: at least 1, 2 and 3 of "Raving Ravenok", 6597, or the quest achieved or
   completed). Such an entry's creature has no gate on its own bit.
 
+  A designed unit can have a gate of its own beside others of its creature: the green lights by the three Godwood Nodes of
+  "Primal Extraction" (47189, 6995) go node by node as its defence is won (`gone_with` in `designed_scenery.json`:
+  `{:unit, unit_id} => {{:not, prerequisite_id}, nil}` in `checklist_index/1`, for a prerequisite `quest_gate?/1` accepts).
+
   A few units have no visibility prerequisite in their Creature2 row but are shown only past a
   quest step all the same (`@designed`): the unit stands for a state of the world the player has
   brought about. Each names a Prerequisite.tbl entry of quest conditions, applied as above.
@@ -732,7 +736,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   """
   @spec checklist_index(map()) :: %{
           (non_neg_integer() | {:unit, non_neg_integer()}) =>
-            non_neg_integer() | {non_neg_integer(), non_neg_integer() | nil}
+            non_neg_integer() | {gate(), non_neg_integer() | nil}
         }
   def checklist_index(%{creatures: creatures}) do
     ids =
@@ -746,7 +750,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       for id <- ids,
           gate = checklist_gate(id) || whole_gate(id),
           gate != nil,
-          into: %{},
+          into: leaving(creatures),
           do: {id, gate}
 
     placed =
@@ -760,6 +764,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def checklist_index(_zone_creatures), do: %{}
+
+  # A designed unit with a `gone_with` of its own (`BezgelorWorld.DesignedSpawns`) is there until that prerequisite is met.
+  defp leaving(creatures) do
+    for {unit_id, %{spawn_def: %{gone_with: id}}} <- creatures,
+        quest_gate?(id),
+        into: %{},
+        do: {{:unit, unit_id}, {{:not, id}, nil}}
+  end
 
   # The units of `creature_id` paired with the nearest unit that every objective of the gate counts,
   # when each of them has such a unit within @follow_radius; else none.
@@ -819,7 +831,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
            {gate, idx} = key <- unit_gate(gates, unit_id, creature) do
         met =
           Map.put_new_lazy(met, key, fn ->
-            Prerequisite.met?(gate, Map.put(view(log), :checklist_idx, idx))
+            unit_gate_met?(gate, idx, log)
           end)
 
         {if(met[key], do: hidden, else: MapSet.put(hidden, unit_id)), met}
@@ -831,6 +843,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def checklist_hidden(_zone_creatures, _gates, _log), do: MapSet.new()
+
+  defp unit_gate_met?({:not, gate}, idx, log), do: not unit_gate_met?(gate, idx, log)
+
+  defp unit_gate_met?(gate, idx, log),
+    do: Prerequisite.met?(gate, Map.put(view(log), :checklist_idx, idx))
 
   defp gated_units({:unit, unit_id}, _units), do: [unit_id]
   defp gated_units(creature_id, units), do: Map.keys(Map.get(units, creature_id, %{}))

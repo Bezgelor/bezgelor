@@ -228,6 +228,8 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
           id when id in [13_973, 14_619] -> "at Luring Flare."
           id when id in [13_816, 13_818, 13_819, 13_820] -> "at Rations Flare."
           id when id in [15_320, 16_210] -> "at Platform Control Panel."
+          # (none of the three nodes is marked)
+          id when id in [12_780, 12_961, 12_965] -> "at Godwood Node."
           _ -> "at the place marked on your map."
         end
 

@@ -10621,8 +10621,8 @@ first; everything after them is ours and gives way to any recording of the event
   objective, as for an area objective. Applies when the PublicEvent has no
   definition in `public_event_definitions.json` and the objective has a
   WorldLocation2 marker (2 of the 7 quests of #95: "Gallow's Departed"
-  4023, "Ravenous Dusk" 6900, "The Lifeblood Pool" 6956 and "Rowsdower at Stake" 7000 are quest holdouts, and the defences of "Primal Extraction" 6995
-  have no marker and complete with the step before them, below). Basis: the
+  4023, "Ravenous Dusk" 6900, "The Lifeblood Pool" 6956, "Rowsdower at Stake" 7000 and "Primal Extraction" 6995, whose defences
+  have no marker, are quest holdouts, below). Basis: the
   events they name are missing from
   PublicEvent.tbl (92, 316), have no objectives (99) or belong to
   housing-dungeon maps (314, 319, 334, 336), while the quests' markers are in
@@ -11009,6 +11009,37 @@ first; everything after them is ours and gives way to any recording of the event
   - Swordmaiden Demetra's dying words (306327) are not said: her record has no line for them.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdouts "Primal Extraction" (2026-12-30, #3981):** the three defences of 6995 (steps 12780, 12961 and 12965, events
+  336, 337 and 338, Celestion) run as the quest holdouts above, each started by using its Godwood Node (36175, 36181,
+  36182). The use did both steps until then (`ObjectiveRules.paired_event?/1`): no drill and no enemy came.
+  - From the client: the kind (Defend), the first wave's delay (5 s), the time between waves (40 s), the limit (180 s), who is
+    defended (the step names the Primal Siphoning Drill), the lines, and the two Datachron calls after the first two
+    victories, which the client rings itself (CommunicatorMessages 3578 and 3579): reference.
+  - From the recording ([Checkpoint, 2014](https://www.youtube.com/watch?v=mVREA8U1Deo&t=2132), read at 4 frames a second):
+    the three waves of each defence, 7.6 s from the last death to the next wave; Victor Lazarin's call at each start; the
+    drill driving in at once and gone 2.0 to 2.3 s after the victory; the Darkwhisper Alchemist who speaks 2.25 s after
+    the call, kneels at the node and runs back the way he came (what he mutters is his gossip set 1154, which the client
+    plays by itself); no loot from any attacker, and experience from Matron Althea alone: reference. The records' own
+    times for it (he appears after 1.7 s, the drill goes after 1.5 s) leave room for the client's fading: derived. The
+    event has two wave rows and the recording three waves: the recording is followed.
+  - The ways in are rows of the client's Spline2 that no table names (14659, 14671, 14672 for the drills; 17014, 17015, 17019 for
+    the alchemists): they end where the recording and Jabbithole's users have the two. Their speeds (12 and 9 m/s) are read off
+    the recording to about 1 m/s. That the alchemist's pose is Spell4 46275 ("Extracting Primal Life", 6995) is our reading:
+    derived. The attackers' points (WorldLocation2 26306 to 26317) are named by no table either; each group
+    of four lies on the side of its node the attackers come from: derived. Which attacker takes which point: designed.
+  - Designed, because no recording shows a lost defence: it is lost and starts again by the rules of the quest holdouts above.
+    The attackers go for the players, not for the drill, as in the recording.
+  - The green lights at the nodes (47189, Godwood Primal Life; three at each node): seen in the recording before a node's
+    defence is won and not after. Their places are worked out from fixed rocks and plants in its frames and compared with
+    ours in the client from the same viewpoints, to 1 to 2 m, and that they go with Prerequisites 13999, 14000 and 14001
+    (`gone_with` in `designed_scenery.json`) is our reading of rows no table names: derived.
+  - The Gate to the Pools of Vitara (33950) stands at WorldLocation2 28514, 5.2 m higher so that the whole ball is above
+    the ground as in the recording, for who has achieved or completed the quest (Prerequisite 12651, its Creature2's own);
+    its spell (38387) leads to WorldLocation2 25443: derived.
+  - Left out: the three later drills (Creature2 53072, 53130, 53202) and the personal portal (53196) that name the quest. No table
+    gives them a place and the recording does not show them.
+  Where: `designed_quest_holdouts.json`, `designed_scenery.json`, `Scripts.QuestHoldouts`, `Scripts.PathHoldout`,
+  `Zone.VisibilityGates`. Status: designed (the designed points), the rest from the client and the recording.
 - **Quest holdout "Striking Morale" (2026-12-17, #1741):** the defence at the top of the Focus of Air Control Site (4805,
   step 7733, event 107) runs as the quest holdouts above. Coming to the last banner did the step until then.
   - From the client: the kind (Timed: won by lasting 90 s), the first wave's delay (1.5 s), the time between waves (40
@@ -11566,7 +11597,7 @@ first; everything after them is ours and gives way to any recording of the event
   they are there); a spell the record names is cast by each at the unit that started it from the record's `after_ms`
   on and again as each cast ends (its Spell4 cast time, or 1 s for a spell without one); they go as it ends, won or
   lost, at once, or, where the record says so, after they ran to a point or a distance straight out from the place at
-  its speed, all at one time or each at its own, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
+  its speed, all at one time or each at its own, or after they stood where they are for a time, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
   once). A Soldier's defenders keep their place beside the beacon. A player can't hurt them, nor they a player ("Units
   a holdout defends can't be hurt by players"). Without `attacked` (the next entry) the attackers go only for the
   players who take part.
@@ -12136,17 +12167,15 @@ first; everything after them is ours and gives way to any recording of the event
   `spell_less?/1`. Status: designed (#127), client check pending (does the
   client send ClientActivateUnit for these?).
 - **A CompleteEvent objective with no event to run and no map marker completes
-  with the objective before it** ("Primal Extraction" 6995: each "Defend the
-  Primal Siphon against Torine" follows its "signal the extraction crew"
-  beacon). Basis: events 336 and 337 are missing from PublicEvent.tbl and 338 is a
-  Crimelords step; the defence starts where the beacon is signalled. Whether the server "has an event to run" is a
+  with the objective before it** ("The Iceblood Barrow" 10435: "Defeat the Osun Echoes" follows the opened tomb).
+  Basis: the event has no definition, and the fight starts where the step before it is done. Whether the server "has an event to run" is a
   rule, not a list: the event has a definition and is open-world, or is
   instanced in a world the quest is done in (the worlds of the quest's markers and
   receiver, `quest_worlds`). Event 338 has a definition since the Crimelords of
   Whitevale ("Data Distribution", world 1323, started only by the adventure), the
-  quest is done in Algoroc (51), so 338 pairs; of the 151 CompleteEvent objectives
-  19 paired before and 20 with it. A holdout the server runs (`BezgelorData.QuestHoldouts`; 8494 of "Terminated!",
-  5696) is left out of the rule, since winning it does the step: 19 pair now. Objectives with a marker keep the plain
+  quest is done in Celestion (world 51), so 338 would pair. A holdout the server runs (`BezgelorData.QuestHoldouts`; 8494 of
+  "Terminated!", 5696, and the three of "Primal Extraction", 6995) is left out of the rule, since winning it does the step: 12
+  objectives of 11 quests pair now. Objectives with a marker keep the plain
   "has a definition" test (20 of the 23 would otherwise become walk-to-the-entrance
   stand-ins). Where: `quest/quest_log.ex`
   `complete_paired_events/3`, `quest/objective_rules.ex` `paired_event?/1`.

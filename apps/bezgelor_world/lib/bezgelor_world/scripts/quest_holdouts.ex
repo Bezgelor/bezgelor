@@ -360,7 +360,15 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_timer({:appear, objective_id, _creature_id}, {leaver, players}, ctx),
     do: appear(ctx, objective_id, leaver, Enum.filter(players, &Context.player(ctx, &1)))
 
-  # The next leg of who comes up after a victory; there they turn to their `look`.
+  # The way of who comes in along a spline of the client's.
+  def on_timer({:comer, objective_id, creature_id, player} = tag, {%{come_spline: spline} = leaver, _from, [to]}, _ctx)
+      when is_integer(spline) do
+    who = {:spawned, {:leaver, objective_id, creature_id, player}}
+    [{:follow_spline, who, spline, leaver.speed}, {:timer, tag, spline_ms(spline, leaver.speed), {leaver, to, []}}]
+  end
+
+  # The next leg of who comes in, or up after a victory; there they turn to their `look`, and who is there from the start does
+  # what it does there.
   def on_timer({:comer, objective_id, creature_id, player} = tag, {leaver, from, [to | way]}, _ctx) do
     who = {:spawned, {:leaver, objective_id, creature_id, player}}
     ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
@@ -368,9 +376,21 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   def on_timer({:comer, objective_id, creature_id, player}, {leaver, _from, []}, _ctx) do
+    tag = {:leaver, objective_id, creature_id, player}
+
     # (at the height they stand at: `CreatureCombat.script_face/4` tilts a unit to a point higher or lower)
-    for %{look: {x, _, z}, at: {_, y, _}} <- [leaver],
-        do: {:face, {:spawned, {:leaver, objective_id, creature_id, player}}, {x, y, z}}
+    turn =
+      for %{look: {x, _, z}, at: {_, y, _}} <- [leaver], do: {:face, {:spawned, tag}, {x, y, z}}
+
+    turn ++ if(leaver.on == :start, do: there(leaver, tag), else: [])
+  end
+
+  # Who comes in some time after the start (not once it is over).
+  def on_timer({:enter, objective_id, creature_id}, leaver, ctx) do
+    if Context.running?(ctx, {:quest_holdout, objective_id}),
+      do:
+        enter(leaver, {:leaver, objective_id, creature_id, :everybody}),
+      else: :ok
   end
 
   # The next leg of who goes off after a victory (`leavers`), from the point the last one ended at, or the end of the way.
@@ -626,11 +646,45 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
           for(i <- unsaid, do: {:cancel_timer, {:line, h.objective_id, i}}) ++
             [
               {:cancel_timer, tag},
-              {:despawn, {:spawned, tag}},
-              {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag}, facing(leaver.at, leaver.look))},
-              {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
-            ] ++ cast_at_start(leaver, tag),
+              {:despawn, {:spawned, tag}}
+            ] ++ come_in(h, leaver, tag),
         do: action
+  end
+
+  # At once, or some time after the start.
+  defp come_in(h, %{appear_ms: ms} = leaver, _tag) when ms > 0,
+    do: [{:timer, {:enter, h.objective_id, leaver.creature_id}, Holdout.scale(ms), leaver}]
+
+  defp come_in(_h, leaver, tag), do: enter(leaver, tag)
+
+  # They come in: at their place, or at the first point of their way there.
+  defp enter(leaver, tag) do
+    [from | way] = leaver.come ++ [leaver.at]
+
+    there =
+      if way == [], do: there(leaver, tag), else: [{:timer, comer(tag), 1, {leaver, from, way}}]
+
+    [
+      {:spawn, leaver.creature_id, from,
+       Map.merge(%{tag: tag}, facing(from, List.first(way) || leaver.look))},
+      {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
+      | there
+    ]
+  end
+
+  defp comer({:leaver, objective_id, creature_id, player}),
+    do: {:comer, objective_id, creature_id, player}
+
+  # They come no nearer (or not at all, where they were still to come).
+  defp leaves_off({:leaver, objective_id, creature_id, _player} = tag) do
+    for timer <- [comer(tag), {:enter, objective_id, creature_id}],
+        do: {:cancel_timer, timer}
+  end
+
+  # At their place, what they do there until they go.
+  defp there(leaver, tag) do
+    pose = if leaver.pose, do: [{:apply_aura, {:spawned, tag}, leaver.pose}], else: []
+    pose ++ stance(tag, leaver.emote) ++ cast_at_start(leaver, tag)
   end
 
   # The spell held through the holdout (Kaiya's binding to a stone), at the unit it is for.
@@ -644,7 +698,11 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp go_off(leaver, tag, spell) do
     who = {:spawned, tag}
     last = if spell, do: [{:cast, who, spell, who}], else: []
-    end_held(leaver, tag) ++ last ++ die(leaver, tag) ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
+    rise = if leaver.pose, do: [{:remove_aura, who, leaver.pose, :any}], else: []
+
+    leaves_off(tag) ++
+      end_held(leaver, tag) ++
+      rise ++ last ++ die(leaver, tag) ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
   end
 
   # (nobody can hurt it while the holdout runs, a script's kill included)
@@ -657,7 +715,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp gone(%{casts: %{lost: spell}} = leaver, tag, result) when spell != nil and result != :script_cancel,
     do: go_off(leaver, tag, spell)
 
-  defp gone(leaver, tag, _result), do: end_held(leaver, tag) ++ [{:despawn, {:spawned, tag}}]
+  defp gone(leaver, tag, _result),
+    do: leaves_off(tag) ++ end_held(leaver, tag) ++ [{:despawn, {:spawned, tag}}]
 
   defp end_held(%{casts: %{start: nil}}, _tag), do: []
   defp end_held(_leaver, tag), do: [{:stop_casting, {:spawned, tag}}]
@@ -693,12 +752,21 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # The points of a Spline2 row's way, `@curve_ms` apart at a speed.
   @curve_ms 250
   defp curve(spline_id, speed) do
-    {:ok, row} = Store.get_spline(spline_id)
-    nodes = for n <- row.nodes, do: %{position: {n.position0, n.position1, n.position2}, delay: 0.0}
-    {:ok, spline} = Spline.new(spline_id, nodes, row.spline_type || 1, 0, speed)
+    spline = spline(spline_id, speed)
     steps = ceil(spline.cycle_ms / @curve_ms)
     for i <- 0..steps, do: Spline.position_at(spline, i * spline.cycle_ms / steps)
   end
+
+  defp spline(spline_id, speed) do
+    {:ok, row} = Store.get_spline(spline_id)
+    nodes = for n <- row.nodes, do: %{position: {n.position0, n.position1, n.position2}, delay: 0.0}
+    {:ok, spline} = Spline.new(spline_id, nodes, row.spline_type || 1, 0, speed)
+    spline
+  end
+
+  @doc "How long a unit takes along a Spline2 row at `speed` (m/s), in ms."
+  @spec spline_ms(pos_integer(), number()) :: pos_integer()
+  def spline_ms(spline_id, speed), do: max(ceil(spline(spline_id, speed).cycle_ms), 1)
 
   defp deliver(%{deliveries: nil}), do: []
 

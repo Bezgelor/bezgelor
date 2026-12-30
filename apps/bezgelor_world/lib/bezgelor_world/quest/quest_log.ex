@@ -1448,9 +1448,9 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   # A CompleteEvent objective with no event to run and no map marker
-  # ("Defend the Primal Siphon against Torine", Primal Extraction 6995) follows
-  # the objective before it: the step that starts the defence ("signal the
-  # extraction crew") completes it too (a designed stand-in, see
+  # ("Defeat the Osun Echoes", The Iceblood Barrow 10435) follows
+  # the objective before it: the step that starts the fight ("Open the
+  # tomb") completes it too (a designed stand-in, see
   # `BezgelorWorld.Quest.ObjectiveRules.paired_event?/1`). So does the designed
   # stand-in of audit class `follow_up` ("The cure worked!" after "Use I.V. units
   # to cure prisoners", The New Plague 5618; `ObjectiveRules.follow_up_stand_in?/1`,

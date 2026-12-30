@@ -18168,6 +18168,275 @@
   },
   {
    "world_id": 51,
+   "creature_id": 33950,
+   "entity_type": 10,
+   "position": [
+    1959.686,
+    -1115.649,
+    -3508.329
+   ],
+   "rotation": [
+    -1.581811,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 28142,
+   "outfit_info": 0,
+   "faction1": 963,
+   "faction2": 963,
+   "level": 13,
+   "respawn_time_ms": 0,
+   "quest_id": 6995,
+   "role": "activate",
+   "basis": "The Gate to the Pools of Vitara, the way out of the Godwood after 'Primal Extraction' (6995, Celestion, Heart of the Godwood): its Creature2 is there for a player who has achieved or completed the quest (prerequisite 12651). It stands at WorldLocation2 28514 (place and facing), the end of the quest's own direction (QuestDirectionEntry 537), where Jabbithole's users saw it (creatures 5245 and 29976 on https://datacube.nexus: 1959, -3508), 5.2 m higher: the ball's origin is its middle, and in the recording the whole ball is above the ground. The recording has it there and used after the quest (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2596). No capture has it. The look is that of the captured gate of the same display group (33052), as are its faction and level.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    1915.291,
+    -1083.27,
+    -3433.262
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 13999,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the first Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 13999, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    1925.0,
+    -1083.4,
+    -3436.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 13999,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the first Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 13999, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    1924.5,
+    -1083.5,
+    -3447.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 13999,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the first Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 13999, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2013.306,
+    -1097.895,
+    -3439.46
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14000,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the second Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14000, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2006.4,
+    -1097.7,
+    -3433.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14000,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the second Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14000, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2013.0,
+    -1098.3,
+    -3452.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14000,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the second Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14000, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2040.151,
+    -1132.108,
+    -3519.27
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14001,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the third Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14001, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2040.2,
+    -1132.3,
+    -3513.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14001,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the third Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14001, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2041.0,
+    -1131.8,
+    -3526.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14001,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the third Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14001, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 20426,
    "entity_type": 0,
    "position": [
