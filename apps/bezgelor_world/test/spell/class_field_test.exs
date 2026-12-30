@@ -26,6 +26,8 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
   @rejuvenator 40_664
   # Radiate: 6 s, a tick every 2 s, 10 m round its Warrior.
   @radiate 60_883
+  # UnitProperty2: Assault Rating.
+  @assault_rating 35
 
   test "the rule finds the classes' fields that tick, and no other spell of theirs" do
     handled = [22_866, 25_601, 35_779, 63_072]
@@ -263,7 +265,65 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
     assert_consistent(zone)
   end
 
+  test "in a zone: who walks into a field takes the power its caster has then" do
+    {zone, world} = start_zone()
+    esper = enter_player(zone, 23_051, class: 3, level: 50, position: @pos)
+
+    [stays, walks] =
+      for distance <- [10.0, 60.0] do
+        foe = spawn_creature(world, ahead(@pos, 0.0, distance), level: 50, health: 50_000_000)
+
+        :ok =
+          Instance.update_creature(
+            zone,
+            foe,
+            &Map.merge(&1, %{auto_attack: false, script_flags: %{stationary: true}})
+          )
+
+        foe
+      end
+
+    Instance.cast_spell(zone, esper, %{spell4_id: @storm, target_id: stays, user_initiated: false})
+
+    eventually(fn -> power_on(zone, stays) != nil end, 3_000, "the field took nobody")
+    laid = power_on(zone, stays)
+    assert power_on(zone, walks) == nil
+
+    # The Esper gets a rating of 5,000 more while the field lies there.
+    {world_id, instance} = zone
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+      update_in(
+        state.player_info[esper].properties,
+        &Map.update(&1, @assault_rating, 5_000.0, fn v -> v + 5_000.0 end)
+      )
+    end)
+
+    :ok =
+      Instance.update_creature(zone, walks, &put_in(&1.entity.position, ahead(@pos, 0.0, 12.0)))
+
+    eventually(fn -> power_on(zone, walks) != nil end, 3_000, "who came in was not taken")
+
+    assert_in_delta power_on(zone, walks), laid + 5_000.0, 0.01
+
+    assert_in_delta power_on(zone, stays),
+                    laid,
+                    0.01,
+                    "who was inside keeps the power of when it came in"
+  end
+
   # -- helpers ---------------------------------------------------------------------------
+
+  # The Assault Rating of the caster that the field's ticks on a creature strike with, nil without them.
+  defp power_on(zone, guid) do
+    Enum.find_value(Map.get(creature(zone, guid), :auras) || %{}, fn
+      {_, %{spell4_id: @storm, periodic: %{caster: caster}}} ->
+        Map.get(caster.properties, @assault_rating, 0.0)
+
+      _ ->
+        nil
+    end)
+  end
 
   # The field's own rows on a player, as the zone holds them.
   defp held(zone, guid), do: zone |> zone_state() |> held_in(guid)

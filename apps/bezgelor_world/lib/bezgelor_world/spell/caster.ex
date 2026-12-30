@@ -575,7 +575,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
   @typedoc """
   How execution sees the world: `units_near.(position, radius)` returns candidate
-  units (`BezgelorWorld.Spell.Unit` maps) and `unit.(guid)` one unit or nil.
+  units (`BezgelorWorld.Spell.Unit` maps) and `unit.(guid)` one unit or nil. `standing.(guid)`, when given, is `unit`
+  without its properties (`Unit.standing_fields/1`, `Unit.standing_player/2`). `whole_caster.()`, given with a caster of
+  that kind at a field's look (`looks?/3`), is the whole one.
   `units_near_where.(position, radius, keep?)`, when given, is `units_near` filtered by
   `keep?`, which reads only a unit's `guid`, `position`, `hit_radius`, `field_unit?` and, by
   `Unit.shown_to_caster?/2`, `spawn_def`. `in_view.(guid, position)` names the players on their own feet that have that
@@ -589,6 +591,8 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:units_near_where) => (tuple(), float(), (map() -> boolean()) -> [map()]),
           optional(:nearest_where) => (tuple(), float(), (map() -> boolean()) -> map() | nil),
           optional(:unit) => (non_neg_integer() -> map() | nil),
+          optional(:standing) => (non_neg_integer() -> map() | nil),
+          optional(:whole_caster) => (-> map()),
           optional(:in_view) => (non_neg_integer(), tuple() -> MapSet.t(non_neg_integer())),
           optional(:aura_casts) => (non_neg_integer(), non_neg_integer(), non_neg_integer() ->
                                       [%{cast_id: non_neg_integer() | nil, ticks?: boolean()}]),
@@ -1965,7 +1969,8 @@ defmodule BezgelorWorld.Spell.Caster do
       if Map.get(cast, :ground_position) == nil and GroundField.goes_with_target?(cast.spell4, telegraphs),
         do: Map.get(cast, :aimed_at)
 
-    Map.merge(field, %{inside: inside, shown: :all, goes_with: goes_with})
+    allies? = AoeTargets.disposition(cast.spell4) == :allies
+    Map.merge(field, %{inside: inside, shown: :all, goes_with: goes_with, allies?: allies?})
   end
 
   defp ground_harm?(%{own_ability: true, spell4: spell4}), do: GroundField.field?(spell4)
@@ -2020,8 +2025,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # Where the foe a class's field goes with stands now, nil for a field without one. Once that foe is dead or gone the
   # field stays where it last was (designed).
   defp carrier_position(%{goes_with: guid}, world) when is_integer(guid) do
-    with lookup when is_function(lookup, 1) <- Map.get(world, :unit),
-         %{alive?: true, position: {_, _, _} = at} <- lookup.(guid) do
+    with %{alive?: true, position: {_, _, _} = at} <- standing(world, guid) do
       at
     else
       _ -> nil
@@ -2126,23 +2130,24 @@ defmodule BezgelorWorld.Spell.Caster do
     %{inside: inside} = field = field |> field_now(unit, world) |> taken_back(cast_id, unit.guid, world)
     {stayed, left} = Enum.split_with(inside, &still_in_field?(&1, field, unit, world))
 
-    # Who is inside keeps their place among the spell's AoE target count.
-    targets =
-      case taking_in(field, unit, now) do
-        [] ->
-          []
+    # Who is inside keeps their place among the spell's AoE target count. A full field looks for nobody.
+    places = field_places(cast.spell4, stayed)
+    telegraphs = if places > 0, do: taking_in(field, unit, now), else: []
 
-        telegraphs ->
-          {targets, _missed} =
-            select_targets(looking(field), unit, telegraphs, world, field.params.phase)
-
-          targets
+    # The whole caster, as it is now, is for who comes in: their rows take its power of this moment.
+    {unit, targets} =
+      if telegraphs != [] and anyone_new?(field, telegraphs, unit, world) do
+        unit = Map.get(world, :whole_caster, fn -> unit end).()
+        {targets, _missed} = select_targets(looking(field), unit, telegraphs, world, field.params.phase)
+        {unit, targets}
+      else
+        {unit, []}
       end
 
     entered =
       targets
       |> Enum.filter(&(in_field?(&1) and &1.unit.guid not in inside and takes_in?(field, &1.unit.guid, unit, world)))
-      |> Enum.take(field_places(cast.spell4, stayed))
+      |> Enum.take(places)
 
     off = for guid <- left, do: field_left(cast, cast_id, guid)
 
@@ -2165,6 +2170,25 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, off ++ on ++ again}
   end
 
+  # Does somebody stand in the field whom it does not have and could take in? Asked before `select_targets/5`, which chooses
+  # among them and reads whole units.
+  defp anyone_new?(%{params: %{phase: phase}, inside: inside} = field, telegraphs, unit, world) do
+    cast = looking(field)
+    areas = hit_areas(cast, telegraphs, phase)
+    new? = &takes_in?(field, &1, unit, world)
+
+    own? = fn ->
+      counts = unit.guid not in inside and AoeTargets.counts_caster(cast.spell4, unit)
+      counts != false and Enum.any?(areas, &(counts == :always or caster_inside?(cast, &1, unit))) and new?.(unit.guid)
+    end
+
+    Enum.any?(areas, fn t ->
+      units_near(world, t.position, Telegraph.search_radius(t) + @search_margin, fn candidate ->
+        in_area?(cast, t, candidate, unit) and new?.(candidate.guid)
+      end) != []
+    end) or own?.()
+  end
+
   # What goes from a unit that is no longer in a field. A class field's row with a time of its own runs that out.
   defp field_left(cast, cast_id, guid) do
     if class_field?(cast),
@@ -2182,6 +2206,17 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
+  @doc "Is cast `cast_id` now a field that stands, whose timer only looks who is in it (`execute/5`, `:whole_caster`)?"
+  @spec looks?(t(), pos_integer(), integer()) :: boolean()
+  def looks?(%__MODULE__{pending: pending, finishing: finishing}, cast_id, now) do
+    not is_map_key(pending, cast_id) and
+      case finishing do
+        %{^cast_id => %{standing: %{path: _}}} -> false
+        %{^cast_id => %{standing: %{until: until}}} -> now < until
+        _ -> false
+      end
+  end
+
   @doc "Is cast `cast_id` a class's field that lies on the ground? It is looked at also while its caster is dead."
   @spec class_field_lies?(t(), pos_integer()) :: boolean()
   def class_field_lies?(%__MODULE__{finishing: finishing}, cast_id),
@@ -2194,31 +2229,30 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  defp still_in_field?(guid, %{cast: cast, telegraphs: telegraphs, params: params}, unit, world) do
-    lookup = Map.get(world, :unit)
+  defp still_in_field?(guid, %{cast: cast, telegraphs: telegraphs, params: params} = field, unit, world) do
+    held = if guid == unit.guid, do: unit, else: standing(world, guid)
 
-    held =
-      cond do
-        guid == unit.guid -> unit
-        is_function(lookup, 1) -> lookup.(guid)
-        true -> nil
-      end
-
-    held != nil and field_for?(cast, held, unit) and
+    held != nil and field_for?(field, held, unit) and
       telegraphs
       |> TelegraphRows.hit_areas(params.phase)
       |> Enum.any?(&Telegraph.inside?(&1, flat_position(cast, &1, held.position), Map.get(held, :hit_radius, 1.0)))
   end
 
-  # Whether a unit inside is still one the field is for: a foe for the black hole and a creature's field, an ally
-  # for Defense Grid. A class's field that heals is for allies, any other for foes.
-  defp field_for?(%{class_field: true, spell4: spell4}, held, unit) do
-    if AoeTargets.disposition(spell4) == :allies,
-      do: SupportEffects.healable?(held, unit),
-      else: can_damage?(held, unit)
+  # A unit as a field's look needs it: where it stands and whose foe it is, without its properties when the world has such
+  # an answer (`standing`): every field asks it of everyone inside four times a second.
+  defp standing(world, guid) do
+    case Map.get(world, :standing) || Map.get(world, :unit) do
+      lookup when is_function(lookup, 1) -> lookup.(guid)
+      _ -> nil
+    end
   end
 
-  defp field_for?(%{spell4: spell4} = cast, held, unit) do
+  # Whether a unit inside is still one the field is for: a foe for the black hole and a creature's field, an ally
+  # for Defense Grid. A class's field that heals is for allies, any other for foes.
+  defp field_for?(%{allies?: allies?}, held, unit),
+    do: if(allies?, do: SupportEffects.healable?(held, unit), else: can_damage?(held, unit))
+
+  defp field_for?(%{cast: %{spell4: spell4} = cast}, held, unit) do
     if field_at_target?(spell4) or Map.get(cast, :own_ability) == true,
       do: can_damage?(held, unit),
       else: SupportEffects.healable?(held, unit)
@@ -6816,6 +6850,26 @@ defmodule BezgelorWorld.Spell.Caster do
   defp spell4_id_of(%{spell4: %{id: id}}), do: id
   defp spell4_id_of(_cast), do: nil
 
+  # The telegraphs of an execution that take units (`select_targets/5`).
+  defp hit_areas(cast, telegraphs, phase) do
+    telegraphs
+    |> TelegraphRows.without_proxy_lanes(spell4_id_of(cast), phase)
+    |> TelegraphRows.hit_areas(phase)
+  end
+
+  # Is `candidate`, not the caster, in hit area `t` and not one the cast has had?
+  defp in_area?(cast, t, candidate, unit) do
+    candidate.guid != unit.guid and not FieldUnit.field_unit?(candidate) and
+      Unit.shown_to_caster?(candidate, unit) and
+      candidate.guid not in Map.get(cast, :spared, []) and
+      candidate.guid not in Map.get(cast, :reached, []) and
+      within_height?(cast, t, candidate) and
+      Telegraph.inside?(t, flat_position(cast, t, candidate.position), Map.get(candidate, :hit_radius, 1.0))
+  end
+
+  defp caster_inside?(cast, t, unit),
+    do: Telegraph.inside?(t, flat_position(cast, t, unit.position), Map.get(unit, :hit_radius, 1.0))
+
   # Targets in selection order: %{flags, unit, effects: []}, and why the cast's primary target
   # was not hit (nil when it was, or there was none): `BezgelorWorld.Sight.reaches/4`.
   defp select_targets(cast, unit, telegraphs, world, phase) do
@@ -6848,31 +6902,12 @@ defmodule BezgelorWorld.Spell.Caster do
     # decal (Crushing Rush, #1999). See BezgelorWorld.Spell.TelegraphRows and
     # docs/research/2026-10-13-telegraph-rows.md.
     # Lanes a Proxy child hits with its own hidden row are that child's, not the cast's (Gamma Rays).
-    hit_areas =
-      telegraphs
-      |> TelegraphRows.without_proxy_lanes(spell4_id_of(cast), phase)
-      |> TelegraphRows.hit_areas(phase)
+    hit_areas = hit_areas(cast, telegraphs, phase)
 
     telegraphed =
       for t <- hit_areas,
           candidate <-
-            units_near(
-              world,
-              t.position,
-              Telegraph.search_radius(t) + @search_margin,
-              fn candidate ->
-                candidate.guid != unit.guid and not FieldUnit.field_unit?(candidate) and
-                  Unit.shown_to_caster?(candidate, unit) and
-                  candidate.guid not in Map.get(cast, :spared, []) and
-                  candidate.guid not in Map.get(cast, :reached, []) and
-                  within_height?(cast, t, candidate) and
-                  Telegraph.inside?(
-                    t,
-                    flat_position(cast, t, candidate.position),
-                    Map.get(candidate, :hit_radius, 1.0)
-                  )
-              end
-            ),
+            units_near(world, t.position, Telegraph.search_radius(t) + @search_margin, &in_area?(cast, t, &1, unit)),
           do: {t, candidate.guid, target(@target_telegraph, candidate)}
 
     # The tick of an aura a unit always carries strikes players and units a player owns only (`aura_tick?/1`).
@@ -6891,8 +6926,7 @@ defmodule BezgelorWorld.Spell.Caster do
         where ->
           own =
             for t <- hit_areas,
-                where == :always or
-                  Telegraph.inside?(t, flat_position(cast, t, unit.position), Map.get(unit, :hit_radius, 1.0)),
+                where == :always or caster_inside?(cast, t, unit),
                 do: {t, unit.guid, target(@target_telegraph, unit)}
 
           own ++ telegraphed

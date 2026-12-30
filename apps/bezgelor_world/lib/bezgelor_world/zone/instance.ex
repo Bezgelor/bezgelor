@@ -4630,15 +4630,23 @@ defmodule BezgelorWorld.Zone.Instance do
       end)
     end
 
+    # A field that looks who is in it needs its caster's place and side; its power, as it is now, only for who comes in.
+    look = fn state, info ->
+      entity = Map.fetch!(state.entities, guid)
+      world = Map.put(spell_world(state), :whole_caster, fn -> spell_unit(state, entity, info, now) end)
+
+      update_finishing_caster(state, guid, fn caster ->
+        Caster.execute(caster, cast_id, standing_player(entity, info), now, world)
+      end)
+    end
+
+    looks? = &(Caster.looks?(&1, cast_id, now) and is_map_key(state.entities, guid))
+
     case state.player_info[guid] do
       # A class's field is on the ground: it lets go of who leaves it also while its caster is dead (it takes in nobody then).
       %{ghost: ghost, caster: %Caster{} = caster} when ghost != nil ->
-        if Caster.class_field_lies?(caster, cast_id),
-          do:
-            {:noreply,
-             update_finishing_caster(state, guid, fn caster, unit ->
-               Caster.execute(caster, cast_id, unit, now, spell_world(state))
-             end)},
+        if Caster.class_field_lies?(caster, cast_id) and looks?.(caster),
+          do: {:noreply, look.(state, state.player_info[guid])},
           else: {:noreply, state}
 
       %{caster: %{pending: %{^cast_id => %{spell4: %{id: @horn}}}}} ->
@@ -4646,6 +4654,9 @@ defmodule BezgelorWorld.Zone.Instance do
         # TelegraphDamage 2520 reaches 13 m with a 1 m offset, plus Caster's 20 m search margin.
         state = state |> horn_area(guid, 35.0) |> execute.()
         {:noreply, Map.delete(state, :horn_area)}
+
+      %{caster: %Caster{} = caster} = info ->
+        {:noreply, if(looks?.(caster), do: look.(state, info), else: execute.(state))}
 
       _ ->
         {:noreply, execute.(state)}
@@ -11455,6 +11466,30 @@ defmodule BezgelorWorld.Zone.Instance do
   defp combat_unit(entity, info, at \\ now()),
     do: entity |> player_unit(info, at) |> Mounts.as_fighter(info[:mount])
 
+  # Where a player stands and whose foe it is, with the values of `combat_unit/3` and none of the rest: working out its
+  # properties takes ten times as long, and every field asks at each look (`Caster.looks?/3`).
+  defp standing_player(entity, info) do
+    case info[:mount] do
+      # (a vehicle that fights has its own health)
+      %{} -> combat_unit(entity, info)
+      _ -> entity |> Unit.standing_player(info.character) |> with_side(info)
+    end
+  end
+
+  # Whose foe a player is: its auras' faction and reputation, its duel, its match.
+  defp with_side(unit, info) do
+    unit
+    |> then(fn unit ->
+      case PlayerAuras.faction(info) do
+        nil -> unit
+        faction -> Map.put(unit, :faction, faction)
+      end
+    end)
+    |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
+    |> Map.put(:duel_opponent, info[:duel_opponent])
+    |> Map.merge(PvpHooks.unit_fields_of(info))
+  end
+
   defp player_unit(entity, info, at \\ now()) do
     {own, active_own, active_auras, properties, shield, max_shield} =
       player_combat_properties(entity, info, at)
@@ -11484,13 +11519,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     entity
     |> Unit.from_player(info.character, properties, info.spells, info.vitals, extra)
-    |> then(fn unit ->
-      case PlayerAuras.faction(info) do
-        nil -> unit
-        faction -> Map.put(unit, :faction, faction)
-      end
-    end)
-    |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
+    |> with_side(info)
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
     # The cast under way, for prerequisite type 191 (0: none).
     |> Map.put(:casting_spell4_id, Caster.casting_spell4_id(info[:caster]))
@@ -11546,10 +11575,8 @@ defmodule BezgelorWorld.Zone.Instance do
     )
     |> Map.put(:absorb, List.first(absorb_pools, 0))
     |> Map.put(:absorb_pools, absorb_pools)
-    |> Map.put(:duel_opponent, info[:duel_opponent])
     # The creatures its client is not shown (BezgelorWorld.Sight.in_view?/3).
     |> Map.put(:unseen, unseen_units(info))
-    |> Map.merge(PvpHooks.unit_fields_of(info))
     |> Map.put(:interrupt_armor, PlayerAuras.interrupt_armor(info))
     |> Map.merge(%{shield: shield, max_shield: max_shield})
     |> Map.put(:shield_overloaded?, shield_overloaded?(active_auras))
@@ -12408,8 +12435,11 @@ defmodule BezgelorWorld.Zone.Instance do
             _ -> %{}
           end
 
+        # (`Auras.one_place?/3`, its rule read once: every caster's field asks it of every other's aura)
+        shared? = BezgelorWorld.Spell.Auras.one_place_for_all?(spell4_id)
+
         for {_, %{spell4_id: ^spell4_id} = aura} <- auras,
-            BezgelorWorld.Spell.Auras.one_place?(spell4_id, aura.caster_guid, caster),
+            shared? or aura.caster_guid == caster,
             do: %{cast_id: Map.get(aura, :cast_id), ticks?: is_map(Map.get(aura, :periodic))}
       end,
       # Every player in the instance (a script's `all_players` cast).
@@ -12483,24 +12513,36 @@ defmodule BezgelorWorld.Zone.Instance do
         |> Enum.reject(&is_nil/1)
         |> Enum.min_by(&distance_to.(&1.position), fn -> nil end)
       end,
-      unit: fn guid ->
-        case Map.get(state.player_info, guid) do
-          %{character: _} = info ->
-            state.entities
-            |> Map.fetch!(guid)
-            |> combat_unit(info)
-            |> with_instance_difficulty(state)
-
-          nil ->
-            # A despawned creature (DespawnUnit, waiting for its respawn) is not in the world.
-            case Creatures.get(state.zone_creatures, guid, now) do
-              %{despawned: true} -> nil
-              %{entity: _} = creature -> spell_creature(state, creature)
-              nil -> nil
-            end
-        end
-      end
+      unit:
+        &looked_up_unit(
+          state,
+          &1,
+          now,
+          fn entity, info -> entity |> combat_unit(info) |> with_instance_difficulty(state) end,
+          fn creature -> spell_creature(state, creature) end
+        ),
+      # `unit`, its place and side alone (`Unit.standing_fields/1`, `standing_player/2`): for who stands in a field.
+      standing:
+        &looked_up_unit(state, &1, now, fn entity, info -> standing_player(entity, info) end, fn creature ->
+          creature |> Unit.standing_fields() |> Pets.with_owner_side(state.player_info)
+        end)
     }
+  end
+
+  # The unit `guid` as `of_player` or `of_creature` makes it, or nil.
+  defp looked_up_unit(state, guid, now, of_player, of_creature) do
+    case Map.get(state.player_info, guid) do
+      %{character: _} = info ->
+        of_player.(Map.fetch!(state.entities, guid), info)
+
+      nil ->
+        # A despawned creature (DespawnUnit, waiting for its respawn) is not in the world.
+        case Creatures.get(state.zone_creatures, guid, now) do
+          %{despawned: true} -> nil
+          %{entity: _} = creature -> of_creature.(creature)
+          nil -> nil
+        end
+    end
   end
 
   # A Creature2 id's hit radius (`Unit.hit_radius/1`, client data), worked out once per id.

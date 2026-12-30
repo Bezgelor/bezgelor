@@ -352,8 +352,11 @@ defmodule BezgelorWorld.Spell.Auras do
   @doc "Do applications of `spell4_id` by these two casters share one place on a unit (`scope/3`)?"
   @spec one_place?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
   def one_place?(_spell4_id, caster_guid, caster_guid), do: true
+  def one_place?(spell4_id, _caster_guid, _other), do: one_place_for_all?(spell4_id)
 
-  def one_place?(spell4_id, _caster_guid, _other) do
+  @doc "Do applications of `spell4_id` by any two casters share one place on a unit?"
+  @spec one_place_for_all?(non_neg_integer()) :: boolean()
+  def one_place_for_all?(spell4_id) do
     rule = rule(spell4_id)
     rule.grouped and rule.shared
   end
