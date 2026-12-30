@@ -296,6 +296,19 @@ defmodule BezgelorDb.WriteBehind do
 
   def flush(_character_id, _tags, _timeout), do: :ok
 
+  @doc """
+  `flush/3` for a read that becomes a character's state in memory: raises `DBConnection.ConnectionError` when the queued
+  writes were not made in time, for the rows are then older than what the player was told, and a later write
+  built on them would undo it.
+  """
+  @spec flush!(integer() | nil, :all | [tag()], timeout() | nil) :: :ok
+  def flush!(character_id, tags \\ :all, timeout \\ nil) do
+    case flush(character_id, tags, timeout) do
+      :ok -> :ok
+      {:error, reason} -> raise DBConnection.ConnectionError, "queued writes not made (#{inspect(reason)})"
+    end
+  end
+
   @doc "Flush several characters (a trade, a mail between two characters)."
   @spec flush_many([integer() | nil], :all | [tag()]) :: :ok
   def flush_many(character_ids, tags \\ :all) do

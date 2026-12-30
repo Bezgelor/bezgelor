@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       Target (4439); Magma Rock or Magma Shard, Shard Shirker (4487); a Bomb-O-Tron exploding, Defuse the
       Situation (4517); the Frost Machine, Just Right (4518); a Botherbot, Botherbot Bustle (4519); more than
       six Melee Mechs at once, Scrapyard Cleanup (4934). Veteran: five Botherbots destroyed (4935) and fifteen
-      Flamelings within ten seconds (4936) are counted; the four whose mechanics are not built (4930-4933) are
+      Flamelings within ten seconds (4936) are counted, and a Bomb-O-Tron that stands for 18 s fails Bomb-O-Tron
+      Blitz (4933, `...BombOTron`); the three whose mechanics are not built (4930-4932) are
       failed at the start, and on normal all seven veteran-only challenges are, so that no medal points are
       given for them;
     * **Wrathbone's death** completes his objective, earns the timer bonus 4960 within 23 minutes and completes
@@ -119,11 +120,12 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   @defuse 4517
   @just_right 4518
   @bustle 4519
+  @blitz 4933
   @cleanup 4934
   @bother_bots 4935
   @flameling_finisher 4936
   @vet_only [4930, 4931, 4932, 4933, 4934, 4935, 4936]
-  @unbuilt [4930, 4931, 4932, 4933]
+  @unbuilt [4930, 4931, 4932]
   @challenges [@immortal, @deathless, @cant_hold, @dodge, @meteor, @shard, @defuse, @just_right, @bustle]
 
   # spell -> the challenge a hit on a player loses (the spells of the texts of the challenges, and the field they leave)
@@ -144,6 +146,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     81_965 => @bustle
   }
 
+  # A veteran Bomb-O-Tron's Explosion, cast by an invisible unit where the bomb stood; the unit goes `@blast_ms` later.
+  @bomb_blast 81_665
+  @blast_unit 56_572
+  @blast_ms 3_000
   @mechs [68_242, 71_208]
   @mech_limit 6
   @botherbots [68_101, 71_213]
@@ -557,6 +563,23 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     end
   end
 
+  # A veteran Bomb-O-Tron (`...BombOTron`) is destroyed: it goes off where it stood, with its own stats, before it is
+  # gone. Its circle is not drawn, as the normal bomb's is not.
+  defp signal("bomb_destroyed", %{guid: guid, position: position, level: level}, state, _ctx) do
+    tag = {:bomb_blast, guid}
+
+    {[
+       {:spawn, @blast_unit, position, [tag: tag, level: level, faction: 233, stats_of: guid]},
+       {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
+       {:auto_attack, {:spawned, tag}, false},
+       {:cast, {:spawned, tag}, @bomb_blast, {:spawned, tag}, draw_telegraphs: false},
+       {:timer, {:blast_over, tag}, @blast_ms}
+     ], state}
+  end
+
+  defp signal("bomb_too_old", _data, state, ctx),
+    do: fail(state, @blitz, "a Bomb-O-Tron stood for 18 s", ctx)
+
   defp signal("start", _data, state, ctx), do: begin(state, ctx)
 
   # `/c script signal goto <n>` (and `/c instance boss <n>`, which sends it to a new instance): a tester starts at
@@ -854,6 +877,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   # the first room, beside the first ready circle, which opens, and the clock runs.
   def on_timer({:scene, _, _, _} = name, _data, ctx), do: scene_timer(name, ctx)
   def on_timer({:scene, _} = name, _data, ctx), do: scene_timer(name, ctx)
+  # A veteran bomb's blast is over: the unit that cast it goes.
+  def on_timer({:blast_over, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+
   # Somebody who came in after the group had left the saucer is carried to where the group is.
   def on_timer({:catch_up, guid}, _data, ctx) do
     with place when is_binary(place) <- Map.get(state(ctx), :place),

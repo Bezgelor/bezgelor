@@ -4,7 +4,7 @@ defmodule BezgelorProtocol.PlayedTimeTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorDb.Characters
+  alias BezgelorDb.{Characters, Repo}
   alias BezgelorProtocol.{PacketReader, PacketWriter, PlayedTime}
   alias BezgelorProtocol.Packets.World.ServerPlayedResponse
 
@@ -34,6 +34,28 @@ defmodule BezgelorProtocol.PlayedTimeTest do
     assert reload(c).time_played_total >= 30
     assert PlayedTime.pending(session) == 0
     refute Map.has_key?(session, :played_counted_at)
+  end
+
+  test "a database that does not answer ends nothing: the time goes into the next save", %{character: c} do
+    session = %{character: c, played_counted_at: System.monotonic_time(:second) - 90, played_token: make_ref()}
+
+    Repo.put_dynamic_repo(:no_database_here)
+    assert PlayedTime.save(session) == session
+
+    Repo.put_dynamic_repo(Repo)
+    PlayedTime.save(session)
+    assert reload(c).time_played_total in 90..92
+  end
+
+  test "at the end there is no next save: the time is queued, and written once", %{character: c} do
+    session = %{character: c, played_counted_at: System.monotonic_time(:second) - 90, played_token: make_ref()}
+
+    Repo.put_dynamic_repo(:no_database_here)
+    refute Map.has_key?(PlayedTime.stop(session), :played_counted_at)
+
+    Repo.put_dynamic_repo(Repo)
+    :ok = BezgelorDb.WriteBehind.flush(c.id)
+    assert reload(c).time_played_total in 90..92
   end
 
   test "a token of an earlier session ends its chain", %{character: c} do

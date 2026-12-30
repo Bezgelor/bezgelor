@@ -49,11 +49,18 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   # Server
 
+  # A tracker starts from what is saved. Without it there is none, and the login is refused.
   @impl true
-  def init(%{character: character, connection: connection}) do
+  def init(%{character: character} = args) do
     Logger.metadata(character_id: character.id, character: character.name)
-    loaded = Store.impl().load(character.id)
 
+    case Store.read(character.id) do
+      {:ok, loaded} -> start(args, loaded)
+      {:error, reason} -> {:stop, reason}
+    end
+  end
+
+  defp start(%{character: character, connection: connection}, loaded) do
     engine =
       Engine.new(
         character.id,

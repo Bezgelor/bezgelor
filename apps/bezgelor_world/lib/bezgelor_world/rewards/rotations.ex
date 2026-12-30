@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Rewards.Rotations do
   }
 
   alias BezgelorWorld.Account.Currencies
-  alias BezgelorDb.RewardRotationClaims
+  alias BezgelorDb.{Repo, RewardRotationClaims, WriteBehind}
   alias BezgelorWorld.Rewards.RotationEssence
 
   require Logger
@@ -79,13 +79,61 @@ defmodule BezgelorWorld.Rewards.Rotations do
   @doc """
   The bonus of finishing PublicEvent `event_id` for a character of `account_id`: paid and
   recorded once per rotation, `{:ok, packets}` for the player, or `:none` (no rotation content,
-  nothing on offer, already received).
+  nothing on offer, already received). All of it in one transaction: a bonus that was taken but not
+  paid would be gone.
   """
   @spec claim(integer(), integer(), integer(), DateTime.t()) :: {:ok, [struct()]} | :none
   def claim(character_id, account_id, event_id, now \\ DateTime.utc_now()) do
+    case offered(event_id, now) do
+      nil ->
+        :none
+
+      offer ->
+        {:ok, result} = Repo.transaction(fn -> claim_offer(character_id, account_id, offer, now) end)
+        result
+    end
+  end
+
+  @doc """
+  `claim/4` for a zone, which must neither wait for the database nor fail with it: written behind
+  (`BezgelorDb.WriteBehind`, which waits for a database that is away), with the clock of now.
+  `told` gets the packets once the bonus is saved, in the character's writer.
+  """
+  @spec claim_behind(integer(), integer(), integer(), ([struct()] -> term())) :: :ok
+  def claim_behind(character_id, account_id, event_id, told) do
+    now = DateTime.utc_now()
+
+    if offered(event_id, now) do
+      # The job and its `:after` run in the same process, one right after the other's commit; a batch can hold several.
+      key = {__MODULE__, make_ref()}
+
+      job = fn ->
+        Process.put(key, claim(character_id, account_id, event_id, now))
+        :ok
+      end
+
+      done = fn result ->
+        with {:ok, packets} <- Process.delete(key), :ok <- result, do: told.(packets)
+      end
+
+      WriteBehind.enqueue(character_id, :rewards, job, what: "reward rotation bonus", after: done)
+    else
+      :ok
+    end
+  end
+
+  # What event `event_id`'s content offers at `now`: `{content, type, ends, rows}`, or nil.
+  defp offered(event_id, now) do
     with content when is_integer(content) and content > 0 <- event_content(event_id),
-         {type, ends, [_ | _] = rows} <- current(content, now),
-         :ok <- RewardRotationClaims.take(character_id, content, ends, now) do
+         {type, ends, [_ | _] = rows} <- current(content, now) do
+      {content, type, ends, rows}
+    else
+      _ -> nil
+    end
+  end
+
+  defp claim_offer(character_id, account_id, {content, type, ends, rows}, now) do
+    with :ok <- RewardRotationClaims.take(character_id, content, ends, now) do
       {paid, packets} = pay(account_id, type, rows)
 
       locked =
