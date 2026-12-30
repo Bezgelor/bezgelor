@@ -447,9 +447,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
         if armor > 0 and points > armor do
           # Spend the armor before landing the control. Only the successful
-          # control belongs in the combat log. Infinite armor reads as 0 here.
+          # control belongs in the combat log, with the row's points, not the
+          # fewer it found. Infinite armor reads as 0 here.
           acc = add_action(acc, {:spend_interrupt_armor, t.unit.guid, points})
-          land_cc(effect, effect_id, t, index, spell4, caster, acc, held?, armor)
+          land_cc(effect, effect_id, t, index, spell4, caster, acc, held?, points)
         else
           add_action(acc, {:interrupt_armor_hit, t.unit.guid, caster.guid, spell4.id, cc, points})
         end

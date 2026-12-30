@@ -63,11 +63,11 @@ defmodule BezgelorWorld.Spell.TremorInterruptArmorTest do
     assert [%{state: @knockdown, armor: 1, result: 5}] = cc_log(packets, foe)
   end
 
-  test "Kick that destroys two armor lands through one and reports a single successful Knockdown",
+  test "Kick that destroys two armor lands through one and reports its two with a single successful Knockdown",
        ctx do
     foe = foe(ctx, interrupt_armor: 1)
     packets = strike(ctx, foe, 58_597)
-    assert [%{state: @knockdown, armor: 1, result: 0}] = cc_log(packets, foe)
+    assert [%{state: @knockdown, armor: 2, result: 0}] = cc_log(packets, foe)
   end
 
   test "Stagger T4 lists its stun and spends the last point before the stun lands" do
@@ -91,7 +91,7 @@ defmodule BezgelorWorld.Spell.TremorInterruptArmorTest do
     end
 
     assert {[%{effects: [%{time_remaining: 2_900}]}],
-            [{:spend_interrupt_armor, 2, 2}, {:apply_aura, 2, %{cc_state: 0, armor_spent: 1}}],
+            [{:spend_interrupt_armor, 2, 2}, {:apply_aura, 2, %{cc_state: 0, armor_spent: 2}}],
             []} = hit.(1)
 
     for armor <- [2, 3, -1] do

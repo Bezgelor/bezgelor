@@ -2099,10 +2099,16 @@ Within each area the most gameplay-relevant entries come first.
   matching control removal (11 Staggers), 37 also an interrupt. None of 26
   hits on two points had either. The 18 hits on one point whose row and log
   disagreed (two versus one) had neither. Example: Grond, NvhPRbY9yjAn8ZcT
-  fight 2, 162249 ms, Stagger 59486. Status: derived for two on one; applying
-  the same rule to larger counts and to players, and reporting the actual
-  loss with a successful control, are design choices. Where: `InterruptArmor.hit/3`,
-  `AuraEffects`, `AuraPackets` and `Zone.Instance`.
+  fight 2, 162249 ms, Stagger 59486. The log entry of a control that lands
+  gives the row's points, not the fewer it found: 2 on one point, 4 on one or
+  two, 5 on a player's one. A second count of the two-point rows, by the points
+  reported: with 2, 59 of 60 hits on one point landed and none of 29 on two;
+  with 1, none of 20 on one point, which fits a blocked control of an older row
+  that destroyed one (that reason is a guess). Larger counts:
+  4 points land on one and on two, not on four. Creatures against players: 5
+  points land on a player with one. Status: derived for these and for the points
+  reported; player against player is an extrapolation, no log shows it.
+  Where: `InterruptArmor.hit/3`, `AuraEffects`, `AuraPackets` and `Zone.Instance`.
 - **A Pushback that lands stops no cast** (2026-12-29). It is blocked by
   interrupt armor like the states above, but Tremor and Whirlwind do not
   interrupt. Basis: no row of the client's Spell4CCConditions, which lists the
@@ -3740,8 +3746,9 @@ Within each area the most gameplay-relevant entries come first.
   it in these entries was not found). The other results are the enum's: 0 a
   state that landed, 4 infinite interrupt armor, 5 armor that took a point
   (Target_InterruptArmorReduced), 7 a stacking refusal, 9 the Taunt and Pacify
-  cap. The interrupt armor field is the points a hit armor blocked took
-  (CCStateSet `dataBits03`, at most what was left) and 0 otherwise. Where: `spell/aura_packets.ex` `cc_result/1`, `cc_log/5`;
+  cap. The interrupt armor field is the row's points (CCStateSet `dataBits03`)
+  for a control that armor blocked or that landed through armor, and 0
+  otherwise (and for infinite armor). Where: `spell/aura_packets.ex` `cc_result/1`, `cc_log/5`;
   `zone/instance.ex` `:interrupt_armor_hit`. Status: designed (10 and 8),
   client (the rest).
 - **Some quest, path, event and item spells are for the client's units only** (2026-12-25). A player's own press of a

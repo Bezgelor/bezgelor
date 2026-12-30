@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Spell.AuraPackets do
     * crowd control applied / removed: ServerEntityCCStateSet /
       ServerEntityCCStateRemove (with the cast and effect unique ids), each with its combat log entry
       (ServerCombatLog CCState, `cc_log/5`: result Ok when it lands, removed with result 10 when it
-      goes, the armor spent, and the state's diminishing returns category). An application the
+      goes, the armor its row destroys when it landed through armor (else 0), and the state's
+      diminishing returns category). An application the
       stacking rules turn away logs Stacking_DoesNotStack;
     * an application gone (every aura of that cast on the unit removed):
       ServerSpellBuffRemoveSingle when its time ran out, else
@@ -190,7 +191,8 @@ defmodule BezgelorWorld.Spell.AuraPackets do
   # the client's use of it in these entries was not found).
   @cc_combat_result 8
 
-  # A successful control may also have taken the last points of armor.
+  # A control that landed through armor reports the points its row destroys, also when fewer were
+  # left: retail's entries give 2 on one point (designed-values.md, issue 4066).
   defp cc_entry(guid, aura, removed?) do
     cc_log(guid, Map.get(aura, :caster_guid) || 0, Map.get(aura, :spell4_id) || 0, aura.cc_state,
       removed: removed?,
@@ -201,7 +203,7 @@ defmodule BezgelorWorld.Spell.AuraPackets do
 
   @doc """
   A crowd control combat log entry (`{opcode, binary}`) for `target`: `opts` `:removed`, `:result` (a
-  CCStateApplyRulesResult) and `:interrupt_armor` (the armor it takes).
+  CCStateApplyRulesResult) and `:interrupt_armor` (the points its row destroys).
   """
   @spec cc_log(non_neg_integer(), non_neg_integer(), non_neg_integer(), non_neg_integer(), keyword()) :: {atom(), binary()}
   def cc_log(target, caster, spell4_id, cc, opts) do
