@@ -6,6 +6,7 @@ defmodule BezgelorWorld.RealCommits do
   `setup/1` gives the test the pool as it is live. What the test makes is deleted afterwards, also when it fails: the
   accounts of `player/1` with all their rows, the triggers of `slow/2` and `refuse/1`, and the senders of system mail.
   A test that leaves a row in any table fails, with the table's name: the tests after it would read that row.
+  Writes still queued by earlier tests are made before the rows are counted, or the test fails.
 
   `lost_answers/0` puts a relay between the server and PostgreSQL. After `lose_answer/1` the next COMMIT of a transaction
   that wrote to the named table reaches the database, and the connection is cut before its answer comes back: the
@@ -24,7 +25,10 @@ defmodule BezgelorWorld.RealCommits do
 
   @doc "Real commits for this test, with the quest and progress stores on the database."
   def setup(env \\ [quest_store: BezgelorWorld.Quest.DbStore]) do
+    # Also when the writes below are not made and the rest of this never runs.
+    on_exit(fn -> Sandbox.mode(Repo, :manual) end)
     Sandbox.mode(Repo, :auto)
+    make_waiting_writes!(System.monotonic_time(:millisecond) + 30_000)
     saved = for {key, _} <- env, do: {key, Application.fetch_env(:bezgelor_world, key)}
     for {key, value} <- env, do: Application.put_env(:bezgelor_world, key, value)
     before = row_counts()
@@ -54,6 +58,25 @@ defmodule BezgelorWorld.RealCommits do
     end)
 
     :ok
+  end
+
+  # What the tests before this one left in the write queue is written now. Written after the count it would be taken for
+  # rows of this test. None is skipped: a write that is not made by `deadline` fails the test here.
+  defp make_waiting_writes!(deadline) do
+    case WriteBehind.Tables.characters() do
+      [] ->
+        :ok
+
+      ids ->
+        for id <- ids do
+          left = deadline - System.monotonic_time(:millisecond)
+
+          assert left > 0 and WriteBehind.flush(id, :all, left) == :ok,
+                 "writes of the tests before this one are still waiting: #{inspect(WriteBehind.Tables.queues())}"
+        end
+
+        make_waiting_writes!(deadline)
+    end
   end
 
   # Every one of them, also when one before it fails.
