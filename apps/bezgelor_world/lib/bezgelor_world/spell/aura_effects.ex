@@ -365,20 +365,25 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     # The caster's persistence prerequisite is a gate on lasting effects only
     # (Power Charge's 903, in combat): an instant row that carries one still
     # runs, because nothing of it lasts to persist.
-    if Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), gated(t.unit, type), caster_unit) and
+    if target_met?(effect, type, t.unit, caster_unit) and
          caster_persistence_holds?(effect, caster_unit) and
          not BezgelorWorld.Zone.Duels.interferes?(t.unit, caster_unit),
        do: run(type, effect, effect_id, t, index, spell4, caster_unit, acc),
        else: acc
   end
 
-  # The unit a row's target prerequisite looks at. A crowd control that lands only where there is none (Restraint's
-  # root, 29553) takes the place of one that is ending (`Auras.cc_ending/2`): refused, the unit would be free until the
-  # field's next pulse and then be held once more.
-  defp gated(%{cc_ending: [_ | _] = ending, cc_states: states} = unit, @effect_cc_state_set),
-    do: %{unit | cc_states: states -- ending}
+  # A row's prerequisite on its target. A crowd control that lands only where there is none (Restraint's root, 29553)
+  # takes the place of one that is ending (`Auras.cc_ending/2`): refused, the unit would be free until the field's next
+  # pulse and then be held once more. One that asks for a state (the Ice Witch's Glaciate wants a root, 4016) finds it to its end.
+  defp target_met?(effect, type, unit, caster) do
+    id = Map.get(effect, :prerequisiteIdTargetApply, 0)
+    Prerequisite.met?(id, unit, caster) or (type == @effect_cc_state_set and met_without_ending?(id, unit, caster))
+  end
 
-  defp gated(unit, _type), do: unit
+  defp met_without_ending?(id, %{cc_ending: [_ | _] = ending, cc_states: states} = unit, caster),
+    do: Prerequisite.met?(id, %{unit | cc_states: states -- ending}, caster)
+
+  defp met_without_ending?(_id, _unit, _caster), do: false
 
   @doc """
   A lasting cooldown reduction is kept only while its aura gates hold.

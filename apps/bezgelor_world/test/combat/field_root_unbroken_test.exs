@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Combat.FieldRootUnbrokenTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Spell.{Auras, CastMethod, Unit}
+  alias BezgelorWorld.Spell.{AuraEffects, Auras, CastMethod, Unit}
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
@@ -107,6 +107,21 @@ defmodule BezgelorWorld.Combat.FieldRootUnbrokenTest do
       assert Auras.cc_ending(Map.put(auras, 3, %{cc_state: @root, expires_at: 5_000}), 3_001) == []
     end
 
+    test "a root about to end lets another take its place, and still serves a row that asks for one", ctx do
+      caster = Instance.spell_world(zone_state(ctx.zone)).unit.(ctx.player)
+      foe = Unit.from_creature(creature(ctx.zone, ctx.foe))
+      held = %{foe | cc_states: [@root], cc_ending: []}
+      ending = %{held | cc_ending: [@root]}
+
+      # Restraint's root wants no root (29553).
+      refute lands?(38_836, foe: held, caster: caster)
+      assert lands?(38_836, foe: ending, caster: caster)
+      # The Ice Witch's Glaciate wants one (4016), also in its last moments.
+      refute lands?(74_397, foe: foe, caster: caster)
+      assert lands?(74_397, foe: held, caster: caster)
+      assert lands?(74_397, foe: ending, caster: caster)
+    end
+
     test "a creature's root that has run out no longer counts, before the zone takes it off", ctx do
       now = System.monotonic_time(:millisecond)
       c = creature(ctx.zone, ctx.foe)
@@ -168,6 +183,14 @@ defmodule BezgelorWorld.Combat.FieldRootUnbrokenTest do
           collect(ctx, field, id, until, [{now(), {:at, creature(ctx.zone, foe).entity.position}} | acc])
       end
     end
+  end
+
+  # Does a crowd control row of `spell` with a condition on its target land on the foe?
+  defp lands?(spell, foe: foe, caster: caster) do
+    {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
+    row = Enum.find(BezgelorData.Store.get_spell4_effects(spell), &(&1.effectType == 4 and (&1[:prerequisiteIdTargetApply] || 0) > 0))
+    target = %{unit: foe, flags: 4, effects: []}
+    AuraEffects.apply(row, 1, target, 0, spell4, caster, {[target], [], []}) != {[target], [], []}
   end
 
   defp root_row?(%{spell4_effect_id: id}) do

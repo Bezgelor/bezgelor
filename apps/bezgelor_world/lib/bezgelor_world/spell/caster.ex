@@ -3111,7 +3111,7 @@ defmodule BezgelorWorld.Spell.Caster do
           periodic_origin: Map.get(cast, :periodic_origin, false),
           lethal_crit_group: Map.get(cast, :lethal_crit_group),
           announce_cast_id: announce_cast_id(cast, cast_id),
-          # (a field's last pulse: what ends with the field is over as it lands, `CastMethod.ends_with_channel?/1`)
+          # (a field's last pulse puts nothing on that ends with the field, `CastMethod.ends_with_channel?/1`: designed)
           field_over: last? and cast.kind == :channel and CastMethod.pulsing_field?(spell4),
           go_shift: Map.get(cast, :go_shift, 0),
           carried_rows: Map.get(cast, :carried_rows),

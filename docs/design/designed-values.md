@@ -1806,22 +1806,31 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `let_go/2`, `landing_results/2`, `leave/4`, `holds_unit?/1`,
   `spell/cast_method.ex` `finish_waits_for_auras?/1`, `zone/spell_finish.ex`. Status: derived (when; a field's auras), reference (a multiphase cast's auras), guess (cap,
   margin, re-check, waiting for proxied casts).
-- **Restraint's root is one root, and ends with its field.** Its field (38836, Tier 2 to 9 54539 to 54547) pulses at 0,
-  1, 2, 3 and 4 s and roots for 3 s (Tier 1) to 3.8 s (Tier 9), only where there is no root (Prerequisite 29553). On
-  WildStar Logs (55 casts, 53 of them of Tier 1, in 1,151 files with doubles left out) the root of Tier 1 stayed through
-  the pulses at 1 and 2 s, was renewed at 3 s (in the same moment 21 times of 23, 20 and 27 ms later twice) and, where it
-  was still on at the field's end (27 times), was off 3,991 to 4,083 ms after the cast. So: a root that has run out, or has 60 ms or less left, does not refuse a pulse; the
-  new one takes the old one's place in the same moment; a crowd control that would end just as a later pulse of its field
-  comes holds 40 ms longer, until that pulse (Tether Mine's field at Tier 4 as well, 1 s from a pulse every second); a
-  ChanneledField's row with Spell4Effects flag 0x20 ends at the field's last pulse, which puts none on. Tier 1 roots
-  for 4 s, the others for the time their tooltip gives (3.1 to 3.8 s). Before, the pulse at 3 s was refused by a creature's root
-  that had run out, and the one at 4 s rooted it again for the full time. Basis: the logs for Tier 1. The logs' two casts
-  of Tier 4 were at units whose root did not hold, so that the last pulse leaves the other tiers alone is ours: by the
-  rows alone they would be rooted again for a moment at 4 s. What flag 0x20 means is inferred: of the ChanneledFields only
-  Restraint's have it on a crowd control. The 40 and 60 ms are ours (the logs' earliest renewal came at 2,956 ms). Where: `spell/cast_method.ex`
-  `ends_with_channel?/1`, `lasts_to_pulse/3`, `spell/auras.ex` `cc_ending/2`, `renews?/2`, `spell/aura_effects.ex`
-  `gated/2`, `spell/caster.ex` `channel_rows_gone/2`. Status: reference (Tier 1), designed (the other tiers' last pulse, the
-  margins), derived (the flag).
+- **Restraint's root is one root, and ends with its field.** Its field (38836, Tier 2 to 9 54539 to 54547; the tiers here
+  are Spell4 tierIndex, one more than the game shows) pulses at 0, 1, 2, 3 and 4 s and roots for 3 s (Tier 1) to 3.8 s
+  (Tier 9), only where there is no root (Prerequisite 29553).
+  On WildStar Logs (55 casts, 53 of them of Tier 1, in 1,151 files with doubles left out) the root of Tier 1 stayed
+  through the pulses that found it on, and was renewed 23 times: 20 times at 3 s (18 in the same moment, twice after 20 and
+  27 ms) and 3 times at 4 s, by the last pulse, on units first rooted at 1 s (in the fights with Wrathbone rooted at
+  1,015 ms, renewed at 4,007, off at 4,054; Ruffles 1,017, 4,009, 4,043; Elder Moldwood Ravager 1,018, 4,080, its end not
+  logged). Where it was still on at the field's end (27 times) it was off 3,991 to 4,083 ms after the cast.
+  So: a root that has run out does not refuse a pulse, nor does one with 60 ms or less left (a row that asks for a state,
+  as the Ice Witch's Glaciate 74397 asks for a root, still finds it then); the new one takes the old one's place in the same
+  moment; a crowd control that would end just as a later pulse of its field comes holds 40 ms longer, until that pulse
+  (Tether Mine's field at Tier 4 as well, 1 s from a pulse every second); a ChanneledField's row with Spell4Effects flag
+  0x20 ends at the field's last pulse. Before, a creature's root that had run out refused the pulse at 3 s, and the one at
+  4 s rooted it again for the full time.
+  A simplification for every tier: our last pulse puts no such row on. On the retail servers it did root, and the field's
+  end took that root off about 40 ms later.
+  Limits: a field that stops early (interrupted, or its target gone) does not end its root, which runs its own time, as
+  before. The icon renewed at 3 s lists 3 s and goes with the root 1 s later. Tier 1 holds for 4 s, longer than the 3.1 to
+  3.8 s of the higher tiers, whose times rest on their rows alone: the logs have only two casts of one of them (Tier 4), at
+  units whose root did not hold.
+  What flag 0x20 means is inferred: of the ChanneledFields only Restraint's have it on a crowd control. The 40 and 60 ms are
+  ours (the logs' earliest renewal came at 2,956 ms). Where: `spell/cast_method.ex` `ends_with_channel?/1`,
+  `lasts_to_pulse/3`, `spell/auras.ex` `cc_ending/2`, `renews?/2`, `spell/aura_effects.ex` `target_met?/4`,
+  `spell/caster.ex` `channel_rows_gone/2`. Status: reference (Tier 1: the renewal at 3 s, the end with the field), designed
+  (the last pulse puts none on, at every tier; the margins), derived (the flag; the higher tiers' times).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
   very spell pressed or its class mechanic's alternate (a Spell Surge press), gets
