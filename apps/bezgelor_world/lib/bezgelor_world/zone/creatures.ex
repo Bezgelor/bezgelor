@@ -1967,10 +1967,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           if moving?(creature_state, now) or Map.get(creature_state, :announced_target) do
             broadcast_entity_commands(
               guid,
-              CreatureMovement.stop_commands(
-                died_at,
-                ServerEntityCreate.rest_mode(creature_state, died_at)
-              ) ++
+              CreatureMovement.stop_commands(died_at, corpse_mode(creature_state, died_at)) ++
                 CreatureMovement.face_commands(
                   CreatureCombat.death_rotation(creature_state, died_at),
                   false
@@ -2054,6 +2051,13 @@ defmodule BezgelorWorld.Zone.Creatures do
         :ok
     end
   end
+
+  # One that a script holds (`CreatureCombat.script_pose/4`, `still: true`) dies held, in no state. Stopped in its default
+  # state, the client took it down: a data node (`Scripts.DataMining`) burst more than a metre below its ring.
+  defp corpse_mode(%{still: true}, _died_at), do: :raised
+
+  defp corpse_mode(creature_state, died_at),
+    do: ServerEntityCreate.rest_mode(creature_state, died_at)
 
   # The floor its script spawned it on (`floor`), for a place the floors' files do not know.
   defp own_floor(%{spawn_def: %{floor: y}}) when is_number(y), do: y
