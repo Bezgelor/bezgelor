@@ -2334,6 +2334,27 @@
           "reason": "\"Housing - 1x1 Tiki Lounge - Packs a Punch\", \"- Blackout\" and \"- Disorient\", and \"Housing - 1x2 Hobo Train - Blind Drunk\": the only effect of each is a crowd control of 8 s or 4 s on its target, and the two plugs have no enemy to cast it. It is what a drink does to the player who drinks it. 75581 \"Ghastly Distraction\" of the Containment Unit is what collecting its Shade Trap puts on the collector: a Disorient of 18 s on the target of a spell the player casts."
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "in [26_865, 26_872, 55_762]",
+          "ids": [26865, 26872, 55762],
+          "issue": "#2532",
+          "reason": "A player's Pounce, the leap (Spell4Base 26865) and its two landings, which carry the Snare (26872 without a target, 55762 after a leap to a foe), takes foes only, within the range of its AoE target constraints and the foe's hit radius. The landings' hidden circle (telegraph 5691) reaches 25 m, their constraints and text 385821 say 5 m. Other area spells a player casts are not held to that range and also take neutral creatures the player can attack; a rule for all of them needs its own check. Who counts as a foe is designed (docs/design/designed-values.md)."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "base == 55_762",
+          "ids": [55762],
+          "issue": "#2532",
+          "reason": "The landing after a leap to a foe (Spell4Base 55762) keeps that foe wherever the Stalker's last reported position is, and gives its four area places to others (constraints 641: 5 m, 4 units; its Snare row names the primary target and the area). Designed: the position report can be older than the leap. The other two Pounce spells have no such primary target."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aoe_targets.ex",
+          "match": "%{base_spell_id: 26_865}",
+          "ids": [26865],
+          "issue": "#2532",
+          "reason": "The AoE target prerequisite of Pounce's leap (29445, which leaves out eight target groups) is read although a player casts it. But for Magnum's void casing, the other class spells that name one keep the units they took before until each is tested; reading it for every player's cast would remove the entry."
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
           "match": "@quest_holds",
           "ids": [31105],
