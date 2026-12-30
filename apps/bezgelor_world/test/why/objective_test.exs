@@ -113,6 +113,16 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "I can't tell"
   end
 
+  test "the colours of Data Mining, whose script owns both steps, say what to use and what a hit is" do
+    panel_used = [%{id: 7027, state: 1, flags: 0, objectives: [1, 0, 0], reset: nil}]
+    {:ok, result} = Objective.explain(7027, 1, snap(%{log: QuestLog.new(panel_used)}))
+    assert result.answer == :nothing_wrong
+    counts = inspect(first_step(result), printable_limit: :infinity)
+    assert counts =~ "Use the Datapad Interface"
+    assert counts =~ "thirty hits"
+    refute counts =~ "I can't tell"
+  end
+
   test "the step of somebody eaten says what to defeat, though its script owns it" do
     for {quest, step, objectives, beast, which} <- [
           {7964, 0, [0, 3], 48_126, "fifteenth"},

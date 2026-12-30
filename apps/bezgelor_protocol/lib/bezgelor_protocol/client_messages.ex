@@ -98,6 +98,13 @@ defmodule BezgelorProtocol.ClientMessages do
   @doc "ClientVehicleBoard: the unit, seat type 3 (the first free seat), seat position 0."
   def vehicle_board(unit), do: bits([{unit, 32}, {3, 2}, {0, 3}])
 
+  @doc """
+  ClientGameCommand for button `index` of the bar in ShortcutSet slot `set` (0: the one in the action bar's place), with
+  the player's target: the client's cast counter first.
+  """
+  def bar_button(cast_id, index, set, target),
+    do: bits([{cast_id, 32}, {index, 4}, {set, 4}, {target, 32}])
+
   @doc "ClientCastSpell: ClientSpellCastUniqueId u32, BagIndex u16, TargetUnitId u32, ButtonPressed 1."
   def cast_spell(cast_id, bag_index, target, pressed \\ true) do
     PacketWriter.new()
