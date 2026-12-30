@@ -9,11 +9,16 @@ defmodule BezgelorData.IdleWander do
   A creature is found by its world, Creature2 id and position: the captured one, or the one we placed it at. Place 0
   is that position, its home. Distances in an entry are whole centimetres from home. Read once, when the application
   starts: a file that is missing or broken is logged as an error then, and every creature stands.
+
+  A few people walk a whole street instead (`street: true` in the entry): `priv/data/street_walks.json`, of the same shape,
+  made by `tools/idle_wander/streets.py`. Who is in it has those walks and none of the other file. One that is missing or broken
+  is an error in the log too, and those people walk about like the rest.
   """
 
   require Logger
 
   @file_name "idle_wander.json"
+  @streets "street_walks.json"
 
   @typedoc """
   `home`: the share of its stops it is at home: what the archive shows of its kind, or of the kinds that moved when
@@ -22,12 +27,14 @@ defmodule BezgelorData.IdleWander do
   sightings at all, or its kind stood, and it walks by our choice. `post`: it paces at a post (a guard, a soldier).
   `fly`: it flies (a butterfly): at home at its captured height, elsewhere at most 2.5 m over the ground.
   `quick`: a small animal that scurries: short rests, a quick pace. `raised`: it walks on
-  a prop of the map (a rock, a deck), and its heights are kept as they are written.
+  a prop of the map (a rock, a deck) or in the water, and its heights are kept as they are written. `swims`: its home and all its
+  places are at least a metre under water.
   `radius`: its circle, in metres. `speed`: how fast it walks (m/s) when its Creature2 row names no model: the speed of
   its look (`speeds` in the file); nil for all others, whose model says it.
   `places`: `{x, y, z, x, y, z, ...}` of place 1, 2, ... `legs`: `{from, to, bends}`, the bends as `places`.
   """
   @type entry :: %{
+          optional(:street) => true,
           kind: String.t(),
           home: float(),
           evidence: :name | :race | :ours,
@@ -35,6 +42,7 @@ defmodule BezgelorData.IdleWander do
           fly: boolean(),
           quick: boolean(),
           raised: boolean(),
+          swims: boolean(),
           radius: number(),
           speed: float() | nil,
           places: tuple(),
@@ -44,13 +52,41 @@ defmodule BezgelorData.IdleWander do
   @doc "The walks of creature `creature_id` captured at `position` in world `world_id`, or nil: it stands."
   @spec get(term(), term(), {number(), number(), number()}) :: entry() | nil
   def get(world_id, creature_id, {x, y, z}) do
-    case all() do
-      %{^world_id => units} -> Map.get(units, {creature_id, x / 1, y / 1, z / 1})
+    unit = {creature_id, x / 1, y / 1, z / 1}
+    walks(streets(), world_id, unit) || walks(all(), world_id, unit)
+  end
+
+  defp walks(worlds, world_id, unit) do
+    case worlds do
+      %{^world_id => units} -> Map.get(units, unit)
       _ -> nil
     end
   end
 
-  @doc "Every entry: `%{world_id => %{{creature_id, x, y, z} => entry}}`."
+  @doc "Those who walk a street, as `all/0`. They are in `all/0` with the walks they would have without it."
+  @spec streets() :: %{non_neg_integer() => %{tuple() => entry()}}
+  def streets, do: :persistent_term.get({__MODULE__, :streets}, nil) || load_streets()
+
+  @doc "Reads the file of the streets, as `load/1`."
+  @spec load_streets(Path.t()) :: %{non_neg_integer() => %{tuple() => entry()}}
+  def load_streets(path \\ Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @streets)) do
+    streets =
+      case read(path) do
+        {:ok, worlds} ->
+          Map.new(worlds, fn {world, units} ->
+            {world, Map.new(units, fn {unit, entry} -> {unit, Map.put(entry, :street, true)} end)}
+          end)
+
+        {:error, reason} ->
+          Logger.error("#{path}: #{reason}. Nobody walks a whole street.")
+          %{}
+      end
+
+    :persistent_term.put({__MODULE__, :streets}, streets)
+    streets
+  end
+
+  @doc "Every entry of those who walk about: `%{world_id => %{{creature_id, x, y, z} => entry}}`."
   @spec all() :: %{non_neg_integer() => %{tuple() => entry()}}
   def all, do: :persistent_term.get({__MODULE__, :all}, nil) || load()
 
@@ -103,7 +139,7 @@ defmodule BezgelorData.IdleWander do
 
   defp entry([creature_id, x, y, z, kind, evidence, radius, places, legs | raised], kinds, speeds)
        when evidence in ["name", "race", "ours"] and rem(length(places), 3) == 0 and
-              raised in [[], [1]] do
+              raised in [[], [1], [2]] do
     last = div(length(places), 3)
     marks = Map.fetch!(kinds, kind)
 
@@ -111,7 +147,8 @@ defmodule BezgelorData.IdleWander do
      Map.merge(marks, %{
        kind: kind,
        evidence: Map.fetch!(@evidence, evidence),
-       raised: raised == [1],
+       raised: raised != [],
+       swims: raised == [2],
        radius: radius,
        speed: speeds[creature_id],
        places: List.to_tuple(places),

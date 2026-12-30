@@ -33,10 +33,16 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   One that stands on a prop of the map (`raised`) walks there and is drawn at the height the server has it: the client would take it
   down to the terrain under the prop, by up to 2 m. In a fight it keeps its height while it is on the prop, and is on the ground
   like any other creature where it is not (`ServerEntityCreate.walk_mode/2`).
+
+  A few people walk a whole street (`street` in the entry): one leg of up to 150 m, a stop at its end, and back. A player within
+  100 m of either end is enough for a walk of theirs to start, wherever they stand: else a street would lose its walker to the end
+  nobody is at. So they are filed by the cells of all their places, not that of their home alone. One that was moved off its street
+  goes straight back to the nearest point of it, as one goes back after a fight: it would stand far from home for good. All else is
+  as for the others.
   """
 
   alias BezgelorCore.{AI, Movement}
-  alias BezgelorData.IdleWander
+  alias BezgelorData.{Fish, IdleWander, Water}
   alias BezgelorWorld.Zone.{CreatureCombat, CreatureRest}
 
   # How long it stands between two walks, in ms.
@@ -64,13 +70,14 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   @post_speed 2.0
   # The client's movement mode of what flies (`ServerEntityCreate.movement_mode/1`).
   @mode_hover 2
-  # The edge of a cell of the index, and how far from its home a creature can be (choose.py's widest circle).
+  # The edge of a cell of the index, and how far from its home a creature can be (choose.py's widest circle; who walks a street is
+  # filed at each of its places).
   @cell 100.0
   @widest 12.0
 
   @type cell :: {integer(), integer()}
   @type index :: %{cell() => %{non_neg_integer() => integer() | nil}}
-  @typedoc "The players a creature may have within the walk range, by the cell of its home (`near/2`)."
+  @typedoc "The players a creature may have within the walk range, by the cell it is filed in (`near/2`)."
   @type near :: %{cell() => [{number(), number(), number()}]}
   @typedoc "The walks begun in this tick: how many near each player, and where, by squares of 30 m."
   @opaque starts :: %{count: %{tuple() => pos_integer()}, places: %{cell() => [tuple()]}}
@@ -112,9 +119,32 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   A creature just built from its spawn definition, with the walks round the place it stands at when the data has
   any there. `Zone.Creatures` calls it in the one function that builds units, so one that comes back at another
   place walks round that one. One that comes back where it was keeps its walks.
+
+  Here it is settled too, once, whether it swims, and how high the water over its home is (`swims` in its spawn definition,
+  `ServerEntityCreate.walk_mode/2`): one whose home and walks are all well under water does, and a fish
+  (`BezgelorData.Fish`) wherever it is, also one that stands still or has a route, for it cannot walk.
   """
   @spec spawned(map()) :: map()
-  def spawned(%{spawn_def: spawn_def, ai: %AI{} = ai, entity: entity} = c) do
+  def spawned(%{spawn_def: _, ai: %AI{}, entity: _} = c), do: c |> with_walks() |> swimmer()
+  def spawned(c), do: c
+
+  defp swimmer(%{spawn_def: spawn_def, entity: entity} = c) do
+    fish? = Fish.fish?(entity.creature_id) and (spawn_def[:entity_type] || 0) == 0
+
+    if fish? or spawn_def[:swims] == true,
+      do: %{c | spawn_def: Map.put(spawn_def, :swims, surface(c, fish?))},
+      else: c
+  end
+
+  # The height of the water over its home: the map's, or for a fish in none of that the open sea's. `true` where it is not known.
+  defp surface(%{spawn_position: {_, y, _} = home} = c, fish?) do
+    case Water.depth(c.world_id, home) do
+      {:ok, depth} when depth > 0 -> y + depth
+      _ -> if fish? and y < Fish.sea_level(), do: Fish.sea_level(), else: true
+    end
+  end
+
+  defp with_walks(%{spawn_def: spawn_def, ai: ai, entity: entity} = c) do
     with true <- (spawn_def[:entity_type] || 0) == 0,
          false <- spawn_def[:vendor] == true,
          false <- ai.patrol_enabled or ai.wander_enabled or CreatureRest.rests?(c),
@@ -130,8 +160,6 @@ defmodule BezgelorWorld.Zone.CreatureWander do
     end
   end
 
-  def spawned(c), do: c
-
   # (one whose row names no model: `BezgelorData.IdleWander`)
   defp pace(ai, %{speed: speed} = walks) when is_number(speed),
     do: pace(%{ai | wander_speed: speed}, %{walks | speed: nil})
@@ -145,11 +173,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   # (`ServerEntityCreate.walk_mode/2`)
   defp flight(spawn_def, %{raised: true, places: places} = walks, home),
     do:
-      Map.put(
-        spawn_def,
-        :raised,
-        for(i <- 0..div(tuple_size(places), 3), do: place(walks, home, i))
-      )
+      spawn_def
+      |> Map.put(:raised, for(i <- 0..div(tuple_size(places), 3), do: place(walks, home, i)))
+      |> Map.put(:swims, Map.get(walks, :swims, false))
 
   defp flight(spawn_def, _walks, _home), do: spawn_def
 
@@ -169,24 +195,37 @@ defmodule BezgelorWorld.Zone.CreatureWander do
     end
   end
 
-  defp entry(%{wander: _, wander_at: at} = c), do: {cell(c.spawn_position), c.entity.guid, at}
+  defp entry(%{wander: _, wander_at: at} = c), do: {cells(c), c.entity.guid, at}
   defp entry(_c), do: nil
 
-  defp unfile(index, nil, _new), do: index
-  defp unfile(index, {cell, guid, _}, {cell, guid, _}), do: index
+  # The cells it is filed in: that of its home, or of every end of its street.
+  defp cells(%{wander: %{street: true}} = c), do: c |> ends() |> Enum.map(&cell/1) |> Enum.uniq()
+  defp cells(%{spawn_position: home}), do: [cell(home)]
 
-  defp unfile(index, {cell, guid, _}, _new) do
-    case Map.get(index, cell) do
-      nil -> index
-      units when map_size(units) == 1 and is_map_key(units, guid) -> Map.delete(index, cell)
-      units -> Map.put(index, cell, Map.delete(units, guid))
-    end
+  # Home and all places.
+  defp ends(%{wander: walks, spawn_position: home}),
+    do: for(i <- 0..div(tuple_size(walks.places), 3), do: place(walks, home, i))
+
+  defp unfile(index, nil, _new), do: index
+  defp unfile(index, {cells, guid, _}, {cells, guid, _}), do: index
+
+  defp unfile(index, {cells, guid, _}, _new) do
+    Enum.reduce(cells, index, fn cell, index ->
+      case Map.get(index, cell) do
+        nil -> index
+        units when map_size(units) == 1 and is_map_key(units, guid) -> Map.delete(index, cell)
+        units -> Map.put(index, cell, Map.delete(units, guid))
+      end
+    end)
   end
 
   defp add(index, nil), do: index
 
-  defp add(index, {cell, guid, at}),
-    do: Map.update(index, cell, %{guid => at}, &Map.put(&1, guid, at))
+  defp add(index, {cells, guid, at}),
+    do:
+      Enum.reduce(cells, index, fn cell, index ->
+        Map.update(index, cell, %{guid => at}, &Map.put(&1, guid, at))
+      end)
 
   defp cell({x, _y, z}), do: {floor(x / @cell), floor(z / @cell)}
 
@@ -208,7 +247,12 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
   @doc "The players of `near/2` for this creature."
   @spec near_home(near(), map()) :: [{number(), number(), number()}]
-  def near_home(near, %{spawn_position: home}), do: Map.get(near, cell(home), [])
+  def near_home(near, c) do
+    case cells(c) do
+      [cell] -> Map.get(near, cell, [])
+      cells -> cells |> Enum.flat_map(&Map.get(near, &1, [])) |> Enum.uniq()
+    end
+  end
 
   @doc "No walk has begun in this tick yet."
   @spec no_starts() :: starts()
@@ -232,7 +276,8 @@ defmodule BezgelorWorld.Zone.CreatureWander do
           at == nil or at <= now,
           do: {at, guid}
 
-    Enum.sort(due)
+    # (who walks a street is in several cells, and has one turn)
+    due |> Enum.sort() |> Enum.dedup()
   end
 
   @doc """
@@ -263,7 +308,9 @@ defmodule BezgelorWorld.Zone.CreatureWander do
         :stay
 
       true ->
-        case Enum.filter(players, &within?(&1, position, walk_range)) do
+        spots = if walks[:street], do: [position | ends(c)], else: [position]
+
+        case Enum.filter(players, fn p -> Enum.any?(spots, &within?(p, &1, walk_range)) end) do
           [] ->
             {:wait, pause(c, now, rand)}
 
@@ -354,7 +401,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
   The next walk of a creature that stands at `position`: the points after it, or nil when it stands on none of
   its walks (`home` is its spawn). From home it goes to one of the other places; from another place home, as
   often as makes its share of stops at home the kind's, or on to a place next to it. One that was stopped on a
-  leg goes on to an end of it.
+  leg goes on to an end of it. One off its walks stays, or goes back to its street when it walks one.
   """
   @spec way(IdleWander.entry(), tuple(), tuple(), (-> float())) :: [tuple()] | nil
   def way(walks, home, position, rand \\ &:rand.uniform/0) do
@@ -368,7 +415,7 @@ defmodule BezgelorWorld.Zone.CreatureWander do
 
     case Enum.split_with(ways, fn {to, _points} -> to == 0 end) do
       {[], []} ->
-        nil
+        if walks[:street], do: [back_on(walks, home, position)]
 
       {back, []} ->
         pick(back, rand)
@@ -411,12 +458,25 @@ defmodule BezgelorWorld.Zone.CreatureWander do
     end)
   end
 
-  defp beside?({px, py, pz} = p, {ax, ay, az}, {bx, by, bz}) do
+  defp beside?(p, a, b), do: AI.distance(p, nearest(p, a, b)) <= @near
+
+  # The point of the line from a to b that is nearest to p.
+  defp nearest({px, py, pz}, {ax, ay, az}, {bx, by, bz}) do
     {dx, dy, dz} = {bx - ax, by - ay, bz - az}
     square = dx * dx + dy * dy + dz * dz
     t = if square > 0, do: ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / square, else: 0.0
     t = t |> max(0.0) |> min(1.0)
-    AI.distance(p, {ax + t * dx, ay + t * dy, az + t * dz}) <= @near
+    {ax + t * dx, ay + t * dy, az + t * dz}
+  end
+
+  # The point of its walks that is nearest to `position`.
+  defp back_on(walks, home, position) do
+    walks.legs
+    |> Enum.flat_map(fn leg ->
+      line = line(walks, home, leg)
+      Enum.zip_with(line, tl(line), &nearest(position, &1, &2))
+    end)
+    |> Enum.min_by(&AI.distance(position, &1))
   end
 
   # A leg from end to end.
