@@ -18241,8 +18241,19 @@ claims (plan `docs/plans/2026-10-22-three-instances-and-bots.md`, 4.5 a, b, h).
   complex has its floors one over the other (Bio-Mech Complex AH47 Level One lies 95 m over
   Level Two). On the terrain, and without the world's heights, nothing changes: the marker
   within 10 m, or the nearest of all within 40 m. Where: `BezgelorProtocol.WorldZone`
-  `cave_here?/3` (`@cave_depth`, `@cave_reach`, `@cave_level`); test
+  `cave_here?/4` (`@cave_depth`, `@cave_reach`, `@cave_level`); test
   `tanglemore_den_zone_test.exs`. Status: designed.
+- **In a cave an interior the client itself reported is kept by a marker of it within 200 m**
+  (and 25 m of height), where a report of it is taken only within the 100 m above. The client
+  reports every change of its zone, so while no other report fits the place it is still in that
+  cave, and a part of a cave can lie far from every marker. The lowest room of Tanglemore Den
+  (1819) has none: the client's report of it is ignored, and the server had the player in
+  Whitevale (137), whose Soldier episode took "ASSASSINATION: The Munchking" (path mission 1837)
+  off the list and left the kill uncounted; now the room before it (1818) is kept. Basis:
+  the 14 captured units of that part stand up to 173 m from the nearest marker of the den, the
+  Munchking (33439) 157 m, and a player's report from near him 168 m; 200 m is the next round
+  number. Where: `BezgelorProtocol.WorldZone` `still_here?/3` (`@cave_keep_reach`); test
+  `munchking_den_test.exs`. Status: designed.
 - **Message rates per connection and family `{per second, burst}`: movement {40, 80},
   cast {30, 60}, chat {5, 20}, interaction {15, 40}, other {30, 100}.** Basis: one real
   client's traffic in `logs/dev.log` (2026-10-17 and 2026-10-22, about 7,400 messages):

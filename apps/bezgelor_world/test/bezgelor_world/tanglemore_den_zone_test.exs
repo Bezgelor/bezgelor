@@ -202,10 +202,10 @@ defmodule BezgelorWorld.TanglemoreDenZoneTest do
       capture_log(fn -> assert zone(report(state(shaft, @vale), @first_room)) == @vale end)
     end
 
-    test "160 m on at its level it is not the den" do
+    test "220 m on at its level it is not the den" do
       {_, y, z} = @under_the_vale
-      far = {2300.0, y, z}
-      assert Terrain.height_at(@world, 2300.0, z) - y > 40.0
+      far = {2360.0, y, z}
+      assert Terrain.height_at(@world, 2360.0, z) - y > 40.0
 
       assert zone(move(walked_under_the_vale(), far)) == @vale
       capture_log(fn -> assert zone(report(state(far, @vale), @first_room)) == @vale end)
