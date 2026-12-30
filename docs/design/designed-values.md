@@ -1764,9 +1764,13 @@ Within each area the most gameplay-relevant entries come first.
   69 of 69 at 0, Pyrokinetic Flame at 0 in all 175 fields whose foe had none before, Polarity Field 13 of 13 at 1 s. The
   Miasma ended with 3 ticks in 46 of 48 full fields, the Flame with 7 in 145 of 146. Runs of Nullifier's damage are most often
   8 s long (129 of 623), of Rejuvenator's heal 11 s (110 of 657): a first cast at 0 and a last one at the end, each with
-  its own 2 and 3 s. Who comes in late: creatures' fields of the same kind of row (82260, 88285, 63506) hit 29 of 29 at
-  once, and 37 of 37 who had left and came back; Radiate's 107 late first hits are spread evenly over its time. Where: `Spell.GroundField` `ticks/2`, `spell/caster.ex`
-  `field_ticks/3`, `spell/auras.ex` `first_tick/2`. Status: retail logs (the first tick, the last one, who comes in late);
+  its own 2 and 3 s. Who comes in late is hit at once: 63 of 63 by Pyrokinetic Flame, 21 of 21 by Unsteady Miasma, 29 of
+  29 by creatures' fields of the same kind of row (82260, 88285, 63506); Radiate's 107 late first hits are spread evenly
+  over its time. Who comes back is hit at once too: within single casts of Radiate 34 gaps between two hits on a foe are
+  shorter than its tick of 2 s. Over all its casts 582 such short gaps are followed by a full tick, as after coming back,
+  and 20 fit two overlapping casts instead (some of the 582 may be new casts). The 37 of 37 who were hit at once on coming
+  back stood in creatures' fields only. Where: `Spell.GroundField` `ticks/2`, `spell/caster.ex` `field_ticks/3`,
+  `spell/auras.ex` `first_tick/2`. Status: retail logs (the first tick, the last one, who comes in late or back);
   derived (that Nullifier and Rejuvenator follow the same rule); guess (that targetType 8 is what spares the last hit:
   Unsteady Miasma and a creature's Toxic Web, 43846, are all there is); designed (ticks given back). Known to differ:
   ordinary damage and heals over time, whose rows have a durationTime, do the same in the logs (Eviscerator 459 of 459

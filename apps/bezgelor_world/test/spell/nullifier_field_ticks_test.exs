@@ -124,8 +124,8 @@ defmodule BezgelorWorld.Spell.NullifierFieldTicksTest do
 
     Instance.cast_spell(zone, player, %{spell4_id: @nullifier, target_id: mob, client_cast_id: 1})
 
-    # The field stands 6 s: its Affliction first lands after 1 s and first damages after 2 s,
-    # so by 5.5 s it has damaged at 2, 3, 4 and 5 s. Three is asked, for a loaded host.
+    # The field stands 6 s: its Affliction first lands as the field does and first damages after 1 s,
+    # so by 5.5 s it has damaged at 1, 2, 3, 4 and 5 s. Three is asked, for a loaded host.
     hits = hits(zone, mob, System.monotonic_time(:millisecond) + 5_500, [100_000])
     assert hits >= 3, "Nullifier damaged only #{hits} times in 5.5 s"
     assert_consistent(zone)
