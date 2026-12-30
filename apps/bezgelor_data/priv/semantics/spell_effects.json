@@ -1364,13 +1364,20 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.json",
           "note": "1 in 58,116 rows, 0xFFFFFFFF in 57,284, then 2, 4, 8 (single bits): one bit per phase, all bits for every phase"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.json, Spell4Telegraph.json, texts 315880 and 310887",
+          "note": "0xFFFFFFFF on a row aimed at the telegraph targets is a hit per phase (Shred, \"3 times\"); on a Damage row aimed at the primary target alone, in a spell with a telegraph of its own, it is one hit per cast (Whiplash's slashes, \"twice\" for two slashes of three phases; retail logs: 2 hits per foe). The second reading is inferred from Whiplash, the only ability with such rows"
         }
       ],
       "consumers": [
-        "BezgelorWorld.Spell.CastMethod.in_phase?/2"
+        "BezgelorWorld.Spell.CastMethod.in_phase?/2",
+        "BezgelorWorld.Spell.CastMethod.runs_in_phase?/3"
       ],
       "tests": [
-        "apps/bezgelor_world/test/spell/caster_test.exs"
+        "apps/bezgelor_world/test/spell/caster_test.exs",
+        "apps/bezgelor_world/test/spell/whiplash_targets_test.exs"
       ],
       "hypotheses": [],
       "next_experiment": "",

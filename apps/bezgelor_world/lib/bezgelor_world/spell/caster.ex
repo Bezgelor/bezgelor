@@ -7137,7 +7137,7 @@ defmodule BezgelorWorld.Spell.Caster do
       counts =
         spell4.id
         |> Store.get_spell4_effects()
-        |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
+        |> Enum.filter(&(CastMethod.runs_in_phase?(spell4.id, &1, phase) and Vital.emm_applies?(&1, emm)))
         |> Enum.map(fn effect ->
           selected =
             Enum.count(targets, &(Bitwise.band(&1.flags, Map.get(effect, :targetFlags, 0)) != 0))
@@ -7230,7 +7230,7 @@ defmodule BezgelorWorld.Spell.Caster do
       spell4.id
       |> Store.get_spell4_effects()
       |> Enum.filter(fn row ->
-        Map.get(row, :effectType) in @striking_effects and CastMethod.in_phase?(row, phase) and
+        Map.get(row, :effectType) in @striking_effects and CastMethod.runs_in_phase?(spell4.id, row, phase) and
           Vital.emm_applies?(row, emm)
       end)
 
@@ -7261,9 +7261,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
     if(params[:visual_only], do: [], else: Store.get_spell4_effects(spell4.id))
     |> CarriedBuffs.rows(params[:carried_rows])
-    # A multiphase execution runs its phase's effects; an EMM spend picks
-    # among the effects by how much it spent.
-    |> Enum.filter(&(CastMethod.in_phase?(&1, phase) and Vital.emm_applies?(&1, emm)))
+    # A multiphase execution runs its phase's effects (Whiplash's slashes strike in their first phase
+    # only: `CastMethod.once_on_primary?/2`); an EMM spend picks among the effects by how much it spent.
+    |> Enum.filter(&(CastMethod.runs_in_phase?(spell4.id, &1, phase) and Vital.emm_applies?(&1, emm)))
     |> Enum.flat_map(&field_row(&1, spell4, Map.get(params, :field)))
     |> Enum.map(
       &(&1

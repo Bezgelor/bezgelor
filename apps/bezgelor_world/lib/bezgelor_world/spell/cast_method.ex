@@ -24,7 +24,9 @@ defmodule BezgelorWorld.Spell.CastMethod do
       (Quick Draw 0, 366, 566, 766, 1000 ms, which sums to its cast time), with
       the phase index in ServerSpellGo; an effect runs in the phases its
       phaseFlags bits select (0xFFFFFFFF: every phase, so Shred's single
-      damage row hits three times, as its tooltip says).
+      damage row hits three times, as its tooltip says; a row that
+      strikes its primary target once per cast runs in the first phase only,
+      `runs_in_phase?/3`: Whiplash's two slashes).
 
   Channels and multiphase casts end with ServerSpellFinish (the client's
   0x14053e1b0 finishes the cast and shows a channel's cooldown). When it may
@@ -284,6 +286,55 @@ defmodule BezgelorWorld.Spell.CastMethod do
     case Map.get(effect, :phaseFlags, 0) do
       @all_phases -> true
       flags -> Bitwise.band(flags, Bitwise.bsl(1, phase)) != 0
+    end
+  end
+
+  @effect_damage 0x08
+  @target_primary 0x02
+
+  @doc """
+  Does a cast of `spell4_id` run `effect` in `phase`? As `in_phase?/2`, except that a row which strikes
+  its primary target once per cast (`once_on_primary?/2`) runs in the cast's first phase only.
+  """
+  @spec runs_in_phase?(non_neg_integer(), map(), integer()) :: boolean()
+  def runs_in_phase?(_spell4_id, _effect, phase) when phase < 0, do: true
+
+  def runs_in_phase?(spell4_id, effect, phase) do
+    in_phase?(effect, phase) and
+      (not once_on_primary?(spell4_id, effect) or phase == first_phase(spell4_id))
+  end
+
+  @doc """
+  Is `effect` a row of an area's sweep over one foe, which that foe takes once however many phases the sweep has?
+
+  Such a row is aimed at the primary target alone (targetFlags 0x2) in every phase (phaseFlags 0xFFFFFFFF), in a
+  spell that has a telegraph of its own and a Damage row of the same kind. In client 16042 these are the slashes of
+  Whiplash and nothing else: 39167 and 39169 with their tiers, and the copies of two adventures (45191 and 45192,
+  76502 and 76503). Each slash has three phases within 0.07 s. The copies 45191 and 45192 draw them, two further
+  arcs in the second and third phase, so the phases are the blade's way through the cone. The parent spell casts a
+  slash at each foe it took, and the tooltip says "physical damage twice": once a slash.
+
+  An every-phase row aimed at the telegraph targets (0x4) is a hit per phase: Shred and Razor Storm, "3 times".
+  Inferred from the rows, the tooltips and the retail logs (docs/design/designed-values.md); not traced in the client.
+  """
+  @spec once_on_primary?(non_neg_integer(), map()) :: boolean()
+  def once_on_primary?(spell4_id, effect) do
+    every_phase_on_primary?(effect) and Store.get_spell4_telegraphs(spell4_id) != [] and
+      Enum.any?(
+        Store.get_spell4_effects(spell4_id),
+        &(Map.get(&1, :effectType) == @effect_damage and every_phase_on_primary?(&1))
+      )
+  end
+
+  defp every_phase_on_primary?(effect),
+    do:
+      Map.get(effect, :targetFlags) == @target_primary and
+        Map.get(effect, :phaseFlags) == @all_phases
+
+  defp first_phase(spell4_id) do
+    case Store.get_spell_phases(spell4_id) do
+      [row | _] -> Map.get(row, :orderIndex, 0) || 0
+      [] -> 0
     end
   end
 

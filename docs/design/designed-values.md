@@ -31270,3 +31270,28 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Whiplash's slashes strike once each (2026-12-30, GitHub #4224)
+
+Whiplash casts two slashes at each foe it takes (39167 and 39169, with their tiers). A slash is a Multiphase spell of
+three phases within 0.07 s, and its Damage row has phaseFlags 0xFFFFFFFF, so it struck in each phase: six hits for the
+tooltip's "physical damage twice" (texts 315880 and 514573 to 514580, every tier). Where: `CastMethod.once_on_primary?/2`
+and `runs_in_phase?/3`, read by `Caster.execute_effects/5`. Tests: `test/spell/whiplash_targets_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Hits of a Whiplash on one foe | 2, one a slash | `reference` | The tooltips, and the damage logs of 2014 to 2017: of 2,995 casts, 2,703 show two hits, 286 one and 6 more than two. The two are 334 ms apart (median). A cast is told by hits at most 450 ms apart; the logs hold no cast events, so why some show one hit is not known |
+| Which rows strike once per cast | aimed at the primary target alone (0x2), in every phase, in a Multiphase spell with a telegraph of its own and a Damage row of that kind | `derived` | The 22 spells with such a Damage row are all slashes of Whiplash. Every-phase rows aimed at the telegraph targets (0x4) hit in each phase, by tooltip and logs: Shred and Razor Storm 3 times |
+| What else in such a spell runs once | its other rows of that shape: the slash's SpellForceRemove, and the debuff 45193 of the Northern Wilds copy | `derived` | They come with the hit |
+| Phase in which the slash strikes | its first | `designed` | The first hit keeps its time (66 and 400 ms). The logs' 334 ms fit any phase that is the same in both slashes |
+
+The rule comes from Whiplash alone: no other spell meets all of its conditions, so nothing else confirms it. Eight
+creature and quest spells have the same Damage row but no telegraph of their own, and keep a hit per phase: 42125 (Rayna's Flame
+Geyser), 46213 (N.E.R.F. Laser Designator), 48757 (Ganker Stalker's attack), 52830 and 66298 (The Big One), 80374
+(Kundar Hatchling's Spit), 87703 and 87704 (Torpedo Bay's Oghra attacks). How often those hit in retail was not checked.
+
+The logs, one foe at a time (a foe with an instance id or over 500,000 maximum health), without Multi-Hits and ticks:
+the other multiphase class abilities whose Damage rows strike by themselves hit as often as their rows say. Usual count
+per cast: Shred 3, Razor Storm 3, Concussive Kicks 2, Decimate 1, Neutralize 1, Stagger 4, Maelstrom 3, Menacing Strike
+2, Fissure 3, Quantum Cascade 3 (4 from Spell4 tier 5, which has one more phase), Bolt Caster 3 and Rapid Fire 3 a tap.
+Pulse Blast and Mortar Strike (one hit from overlapping areas) have a Damage row for each phase and are another case.
