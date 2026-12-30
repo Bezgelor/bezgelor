@@ -561,11 +561,14 @@ defmodule BezgelorProtocol.Connection do
 
   # The zone moved the player itself (a ForcedMove: Gate's blink, a knockback): the
   # connection's copy of the position follows, so the movement check measures the
-  # client's next position from there.
+  # client's next position from there, and the client's answer is read as that move's flight.
   def handle_info({:server_moved, position}, state) do
     state =
       if state.session_data[:entity],
-        do: BezgelorProtocol.Handler.MovementHandler.apply_movement(state, position, nil),
+        do:
+          state
+          |> BezgelorProtocol.Handler.MovementHandler.apply_movement(position, nil)
+          |> BezgelorProtocol.Handler.EntityCommandHandler.server_moved(),
         else: state
 
     {:noreply, state}

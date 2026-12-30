@@ -532,6 +532,15 @@ Within each area the most gameplay-relevant entries come first.
   absorbs in groups with a cap above 1 have no such text and keep the larger of remainder and new grant.
   Where: `zone/player_auras.ex` `@adding_absorbs`, `zone/player_resources.ex` `stack_absorb/5`. Status:
   client text and table; the refill at the cap designed.
+- **A player the server moves is where its client's flight ends** (GitHub #1067, #3587): the client answers a ForcedMove
+  with one packet, the place it set out from (SetPosition) and the whole flight as SetPositionKeys, and reports no
+  place until it has landed. For 2,000 ms after such a move the last key is taken as the player's place, also where
+  the client stopped short at a wall or came down on a slope; the movement check judges it as any other. Not on a
+  platform. So for the whole flight the player counts as landed already: traps, telegraphs and what is aimed at the
+  player find them at the landing, not in the air or at the take-off (before, that held only until the client's answer
+  came). Basis: a client of build 16042 flying False Retreat (23587, 2026-12-27); that Leap is answered the same way
+  is derived. The 2,000 ms are designed: a round trip and one movement packet, with room. Where:
+  `handler/entity_command_handler.ex` `flown_to_its_end/2`. Status: designed.
 - **ForcedMove (Gate):** moves the caster `dataBits02` metres (20) along its
   facing, height kept. Where: `spell/support_effects.ex`. Status: designed
   (data value, behaviour ours).

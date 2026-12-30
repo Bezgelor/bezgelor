@@ -81,6 +81,7 @@ defmodule BezgelorWorld.DayOne.WalkTrace do
         {:set_position, _} -> true
         {:set_platform, _} -> true
         # Position keys, paths, splines, projectiles, velocity and move commands.
+        {:set_position_keys, _} -> true
         {:other, id} -> id in 3..9 or id in 11..12
         _ -> false
       end)
