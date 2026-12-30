@@ -36,10 +36,14 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
               info.prerequisite_quests == [],
               # a rotating daily that cannot be finished here is not handed out (`:daily_not_served`)
               not BezgelorWorld.Quest.UnservedDailies.unserved?(q.id),
+              # so is a story quest that is a dead end (`:quest_not_served`)
+              not BezgelorWorld.Quest.UnservedDailies.unserved_story?(q.id),
               Relations.givers(q.id) != [],
               Relations.receivers(q.id) != [],
               # work orders nobody could finish are refused (Tradeskills.WorkOrders)
               BezgelorWorld.Tradeskills.WorkOrders.offered?(info),
+              # a quest with a step that nothing counts is refused (Quest.UncountedSteps)
+              BezgelorWorld.Quest.UncountedSteps.offered?(info),
               # a task that nobody would take back is refused (Quest.TaskHandIn)
               BezgelorWorld.Quest.TaskHandIn.offered?(info),
               # a holiday daily the day's rotation does not offer is refused before the log's
@@ -324,6 +328,15 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
       # ... an abandoned one doesn't.
       {:ok, abandoned, _} = QuestLog.abandon(log, 3480)
       assert {:ok, _, _} = QuestLog.accept(abandoned, 3479, ctx(a))
+    end
+
+    test "one whose save could not be read keeps the other from being taken" do
+      {:ok, a} = Info.get(3479)
+      log = QuestLog.new([%{id: 3480, unread: "broken"}])
+
+      refute QuestLog.meets_prerequisites?(log, a, ctx(a))
+      assert {:error, :not_loaded} = QuestLog.accept(log, 3479, ctx(a))
+      assert {:error, :not_loaded} = QuestLog.push(log, 3479, ctx(a))
     end
   end
 end

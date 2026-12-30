@@ -29,7 +29,8 @@ defmodule BezgelorProtocol.Teleport do
   ServerLoadingScreen (the client's loading screen for the world it is in, without
   the world change), and gives control back (`relocate/2`). A location with
   `loading_screen: false` goes without ServerLoadingScreen (an entry of
-  `BezgelorWorld.ObjectiveTeleports` can ask for it). The client's movement is
+  `BezgelorWorld.ObjectiveTeleports` can ask for it), and with `turn_camera: true` the camera still goes behind the
+  player (a script that has made the screen black). The client's movement is
   then ignored until it acknowledges that control (0x0635,
   `BezgelorProtocol.Handler.MovementControlAckHandler`): what it sent before came from
   where it stood. Instanced worlds and a mounted player keep the full world change.
@@ -316,7 +317,9 @@ defmodule BezgelorProtocol.Teleport do
 
     # The character as stored (level, xp, money may have changed since login);
     # the destination is saved first so a disconnect while loading logs in there.
-    character = reload_character(session)
+    # When what was earned is still not written by then, the character is read as it was before it, and the next zone
+    # would write that experience over the new one: the connection ends before the client can enter.
+    character = reload_character(session, fn -> send(self(), {:disconnect, :zone_not_loaded}) end)
     character = save_location(character, spawn)
 
     # The unit of the world left behind is gone (`leave_map/2`); the one in the next world has another id.
@@ -488,7 +491,7 @@ defmodule BezgelorProtocol.Teleport do
     # The camera goes behind the player, as in a recording of the live game (docs/design/designed-values.md);
     # without this it kept the way it looked before.
     turned =
-      if screen != [] and location[:rotation] != nil,
+      if (screen != [] or location[:turn_camera] == true) and location[:rotation] != nil,
         do: [
           {:server_game_camera_rotation,
            encode(%ServerGameCameraRotation{yaw: elem(rotation, 0) / 1, pitch: @arrival_pitch})}
@@ -900,7 +903,8 @@ defmodule BezgelorProtocol.Teleport do
         :mount_guid,
         :visible_creatures,
         :last_view_sync,
-        :zone_key
+        :zone_key,
+        :zone_move_state
       ])
       |> Map.put(:entity, entity)
 
@@ -913,10 +917,11 @@ defmodule BezgelorProtocol.Teleport do
     :exit, _ -> :error
   end
 
-  defp reload_character(session) do
+  # `not_written` is called when that is not written in time.
+  defp reload_character(session, not_written \\ fn -> :ok end) do
     # The zone left behind may still be writing the character (experience, quest
     # progress: BezgelorDb.WriteBehind); the next zone starts from what it wrote.
-    BezgelorDb.WriteBehind.flush(session[:character_id])
+    if BezgelorDb.WriteBehind.flush(session[:character_id]) != :ok, do: not_written.()
 
     case session[:account_id] &&
            Characters.get_character(session[:account_id], session[:character_id]) do

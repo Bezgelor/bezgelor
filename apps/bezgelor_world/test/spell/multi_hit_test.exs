@@ -215,6 +215,45 @@ defmodule BezgelorWorld.Spell.MultiHitTest do
     assert multi.raw >= multi.adjusted
   end
 
+  test "a creature's shield takes its share of the extra hit, from what the hit left of it" do
+    shielded = fn shield ->
+      foe = %{enemy(50_000) | shield: shield, max_shield: 1_000} |> put_in([:properties, 175], 0.5)
+      actions = kick_actions(warrior(1.0), foe)
+      [%{damage: main, additional: [multi]}] = kick_results(actions)
+      {main, multi, for({:consume_shield, _, n} <- actions, do: n)}
+    end
+
+    {main, multi, spent} = shielded.(1_000)
+    assert multi.shield > 0 and multi.adjusted - multi.shield in 0..1
+    assert spent == [main.shield + multi.shield]
+
+    # One point more than the hit takes: the extra hit gets that point.
+    left = main.shield + 1
+    assert {%{shield: hit}, %{shield: 1}, [^left]} = shielded.(left)
+    assert hit == main.shield
+  end
+
+  test "a shield pierce takes its part from a creature's shield in the hit and the extra hit" do
+    victim = %{type: :creature, health: 50_000, shield: 10_000, max_shield: 10_000, properties: %{175 => 0.5}}
+    # Bolt Caster at Tier 8 between 30 and 70 Volatility (damage row 179055) pierces half.
+    roll = %{
+      adjusted_damage: 1_000,
+      shield_absorb_amount: 0,
+      shield_pierce: 0.5,
+      multi_hit: %{raw_damage: 400, raw_scaled_damage: 400}
+    }
+
+    land = fn victim, roll ->
+      {d, _dealt} = DamageCalculator.land(victim, DamageCalculator.apply_shield(victim, roll))
+      {d.shield_absorb_amount, d.adjusted_damage, d.multi_hit.shield_absorb_amount, d.multi_hit.adjusted_damage}
+    end
+
+    assert land.(victim, roll) == {250, 750, 100, 300}
+    assert land.(victim, Map.delete(roll, :shield_pierce)) == {500, 500, 200, 200}
+    # A player's shield is not in the extra hit.
+    assert land.(%{victim | type: :player}, roll) == {250, 750, 0, 400}
+  end
+
   test "when the extra hit kills, its overkill is the extra hit's" do
     {_logs, _results, [full]} = kick(warrior(0.0), enemy(50_000))
     {[], [%{damage: main, additional: [multi]}], _} = kick(warrior(1.0), enemy(full + 1))

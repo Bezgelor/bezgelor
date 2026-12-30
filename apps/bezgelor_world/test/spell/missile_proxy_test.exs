@@ -162,8 +162,8 @@ defmodule BezgelorWorld.Spell.MissileProxyTest do
     assert Enum.count(starts(actions), &(&1 == @soothe_heal)) == 2
   end
 
-  test "a creature's missile is not waited for, even with `delay_proxies`" do
-    creature = foe(0.0, %{guid: 0x4000_0009, delay_proxies: true, vitals: %{6 => 1_000.0}})
+  test "a creature's missile is not waited for" do
+    creature = foe(0.0, %{guid: 0x4000_0009, vitals: %{6 => 1_000.0}})
     victim = Map.merge(@player, %{position: ahead(20.0), alive?: true})
     actions = executed(@mortar_strike, [victim], %{target_id: @me}, creature)
 

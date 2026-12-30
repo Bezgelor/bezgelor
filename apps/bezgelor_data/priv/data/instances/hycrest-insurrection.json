@@ -7880,11 +7880,11 @@
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (58900): no tuning. Spell4 26839 \"The Severus Special\" (summons the Shatterforce Mine 17964) and 26842 \"Severus Mine Explosion\" (a 4 m circle, 2.5 s cast, knockdown 2.5 s) are \"Arsenax - Hycrest Adventure\" rows (derived); Slash, Onslaught and Slice are on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33, Drop 5). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Damage scale 0.08 as the other dungeons (GitHub #169). Soft enrage after eight minutes (guess: no source gives one)",
+    "basis": "derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (58900): no tuning. Spell4 26839 \"The Severus Special\" (summons the Shatterforce Mine 17964) and 26842 \"Severus Mine Explosion\" (a 4 m circle, 2.5 s cast, knockdown 2.5 s) are \"Arsenax - Hycrest Adventure\" rows (derived); Slash, Onslaught and Slice are on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33, Drop 5). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Damage scale 1.0, the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169). Soft enrage after eight minutes (guess: no source gives one)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -7951,7 +7951,7 @@
       "after_ms": 480000,
       "actions": [
        {
-        "damage_scale": 0.24
+        "damage_scale": 3.0
        }
       ]
      }
@@ -7975,11 +7975,11 @@
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (58900): no tuning. Spell4 26839 \"The Severus Special\" (summons the Shatterforce Mine 17964) and 26842 \"Severus Mine Explosion\" (a 4 m circle, 2.5 s cast, knockdown 2.5 s) are \"Arsenax - Hycrest Adventure\" rows (derived); Slash, Onslaught and Slice are on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33, Drop 5). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Damage scale 0.08 as the other dungeons (GitHub #169). Soft enrage after eight minutes (guess: no source gives one)",
+    "basis": "derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (58900): no tuning. Spell4 26839 \"The Severus Special\" (summons the Shatterforce Mine 17964) and 26842 \"Severus Mine Explosion\" (a 4 m circle, 2.5 s cast, knockdown 2.5 s) are \"Arsenax - Hycrest Adventure\" rows (derived); Slash, Onslaught and Slice are on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33, Drop 5). (https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/). Damage scale 1.0, the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169). Soft enrage after eight minutes (guess: no source gives one)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -8082,7 +8082,7 @@
       "after_ms": 480000,
       "actions": [
        {
-        "damage_scale": 0.24
+        "damage_scale": 3.0
        }
       ]
      }
@@ -8106,11 +8106,11 @@
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells, seals) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (108900): no tuning. Rhadman: Blast, Shot, three Precision Blasts and Wild Barrage on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/major-rhadman-33, Drop 5); Seal of Blindness 48823, Disorientation 48844 and Knockdown 48846 are \"Major Rhadmina - T5\" rows (a 4 m circle, 1.5 s cast: blind, disorient or knockdown 3 s, and the seal is gone) (derived); the Seal creatures are 50571 / 50574 / 50575. Damage scale 0.08 (GitHub #169). Soft enrage after eight minutes (guess)",
+    "basis": "derived (spells, seals) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (108900): no tuning. Rhadman: Blast, Shot, three Precision Blasts and Wild Barrage on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/major-rhadman-33, Drop 5); Seal of Blindness 48823, Disorientation 48844 and Knockdown 48846 are \"Major Rhadmina - T5\" rows (a 4 m circle, 1.5 s cast: blind, disorient or knockdown 3 s, and the seal is gone) (derived); the Seal creatures are 50571 / 50574 / 50575. Damage scale 1.0, the retail formula unscaled (GitHub #169). Soft enrage after eight minutes (guess)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -8141,7 +8141,7 @@
         "linger_ms": 3500,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell: a 3 m circle, 25 m range, cooldown 5 s) / guess (cadence). Rhadman: Blast, Shot, three Precision Blasts and Wild Barrage on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/major-rhadman-33, Drop 5); Seal of Blindness 48823, Disorientation 48844 and Knockdown 48846 are \"Major Rhadmina - T5\" rows (a 4 m circle, 1.5 s cast: blind, disorient or knockdown 3 s, and the seal is gone) (derived); the Seal creatures are 50571 / 50574 / 50575"
@@ -8158,7 +8158,7 @@
         "linger_ms": 2000,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell) / reference (the seals fall where the players stand) / guess (cadence, that the boss lays them). Rhadman: Blast, Shot, three Precision Blasts and Wild Barrage on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/major-rhadman-33, Drop 5); Seal of Blindness 48823, Disorientation 48844 and Knockdown 48846 are \"Major Rhadmina - T5\" rows (a 4 m circle, 1.5 s cast: blind, disorient or knockdown 3 s, and the seal is gone) (derived); the Seal creatures are 50571 / 50574 / 50575"
@@ -8175,7 +8175,7 @@
         "linger_ms": 2000,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell) / guess (cadence). Rhadman: Blast, Shot, three Precision Blasts and Wild Barrage on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/major-rhadman-33, Drop 5); Seal of Blindness 48823, Disorientation 48844 and Knockdown 48846 are \"Major Rhadmina - T5\" rows (a 4 m circle, 1.5 s cast: blind, disorient or knockdown 3 s, and the seal is gone) (derived); the Seal creatures are 50571 / 50574 / 50575"
@@ -8192,7 +8192,7 @@
         "linger_ms": 2000,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell) / guess (cadence). Rhadman: Blast, Shot, three Precision Blasts and Wild Barrage on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/major-rhadman-33, Drop 5); Seal of Blindness 48823, Disorientation 48844 and Knockdown 48846 are \"Major Rhadmina - T5\" rows (a 4 m circle, 1.5 s cast: blind, disorient or knockdown 3 s, and the seal is gone) (derived); the Seal creatures are 50571 / 50574 / 50575"
@@ -8218,7 +8218,7 @@
       "after_ms": 480000,
       "actions": [
        {
-        "damage_scale": 0.24
+        "damage_scale": 3.0
        }
       ]
      }
@@ -8241,11 +8241,11 @@
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells) / reference (health, abilities, the blind) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (61020): no tuning. Feraakh: Slice, Dice, Wallop, Feet of Fury, Slicing Arcs and Slashing Strikes on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/lieutenant-feraakh-33, Drop 5); the blinding AoE is the Unstable Razordisk Volley 49245 / Explosion 49293 (\"Shadow Dart Volley - Hycrest Adventure - T5\": a 2 m circle, blind 3 s) (derived; that it is his, guess). Damage scale 0.08 (GitHub #169)",
+    "basis": "derived (spells) / reference (health, abilities, the blind) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (61020): no tuning. Feraakh: Slice, Dice, Wallop, Feet of Fury, Slicing Arcs and Slashing Strikes on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/lieutenant-feraakh-33, Drop 5); the blinding AoE is the Unstable Razordisk Volley 49245 / Explosion 49293 (\"Shadow Dart Volley - Hycrest Adventure - T5\": a 2 m circle, blind 3 s) (derived; that it is his, guess). Damage scale 1.0, the retail formula unscaled (GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -8306,7 +8306,7 @@
         "linger_ms": 1500,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell: a 2 m circle, 1 s cast, blind 3 s) / reference / guess (cadence). Feraakh: Slice, Dice, Wallop, Feet of Fury, Slicing Arcs and Slashing Strikes on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/lieutenant-feraakh-33, Drop 5); the blinding AoE is the Unstable Razordisk Volley 49245 / Explosion 49293 (\"Shadow Dart Volley - Hycrest Adventure - T5\": a 2 m circle, blind 3 s) (derived; that it is his, guess)"
@@ -8347,11 +8347,11 @@
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (60383): no tuning. Groo: Mortar Barrage, Plasma Shot, Shell Storm, Electric Flechettes and Longshot on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/twitchy-groo-33, Drop 5); Electric Flechettes 30216 (a 20 m cone, 1.5 s cast) and its shocking DoT 30219 (50% move speed) are \"Chua Side Mission Boss\" rows (derived). Damage scale 0.08 (GitHub #169)",
+    "basis": "derived (spells) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (60383): no tuning. Groo: Mortar Barrage, Plasma Shot, Shell Storm, Electric Flechettes and Longshot on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/twitchy-groo-33, Drop 5); Electric Flechettes 30216 (a 20 m cone, 1.5 s cast) and its shocking DoT 30219 (50% move speed) are \"Chua Side Mission Boss\" rows (derived). Damage scale 1.0, the retail formula unscaled (GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -8401,7 +8401,7 @@
         "linger_ms": 3000,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell: a 2.5 m circle, range 60) / reference / guess (cadence). Groo: Mortar Barrage, Plasma Shot, Shell Storm, Electric Flechettes and Longshot on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/twitchy-groo-33, Drop 5); Electric Flechettes 30216 (a 20 m cone, 1.5 s cast) and its shocking DoT 30219 (50% move speed) are \"Chua Side Mission Boss\" rows (derived)"
@@ -8442,11 +8442,11 @@
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells) / reference (health, abilities, mines) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (60383): no tuning. Twilo Pim: Suppressing Fire (two), Plasma Shot, Sticky Bomb (two), Chain Lightning and Chain Lightning Shot on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/twilo-pim-33, Drop 5); the Land Mine 21913 and its Detonate 29061 (a 10 m circle, 1.2 s cast, knockdown) are \"Hycrest Adventure\" rows (derived). Damage scale 0.08 (GitHub #169)",
+    "basis": "derived (spells) / reference (health, abilities, mines) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (60383): no tuning. Twilo Pim: Suppressing Fire (two), Plasma Shot, Sticky Bomb (two), Chain Lightning and Chain Lightning Shot on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/twilo-pim-33, Drop 5); the Land Mine 21913 and its Detonate 29061 (a 10 m circle, 1.2 s cast, knockdown) are \"Hycrest Adventure\" rows (derived). Damage scale 1.0, the retail formula unscaled (GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -8486,7 +8486,7 @@
         "linger_ms": 4200,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell: four 1 m circles, 4 s) / guess (cadence). Twilo Pim: Suppressing Fire (two), Plasma Shot, Sticky Bomb (two), Chain Lightning and Chain Lightning Shot on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/twilo-pim-33, Drop 5); the Land Mine 21913 and its Detonate 29061 (a 10 m circle, 1.2 s cast, knockdown) are \"Hycrest Adventure\" rows (derived)"
@@ -8554,11 +8554,11 @@
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (28076): no tuning. Field Intelligence Agent: Slice, Slash, Demolition Shout and Triple Threat on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/field-intelligence-agent-33, Drop 5). Damage scale 0.08 (GitHub #169)",
+    "basis": "derived (spells) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (28076): no tuning. Field Intelligence Agent: Slice, Slash, Demolition Shout and Triple Threat on his archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/field-intelligence-agent-33, Drop 5). Damage scale 1.0, the retail formula unscaled (GitHub #169)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 70.0,
@@ -8622,11 +8622,11 @@
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (63569): no tuning. Suppressionbot Mk. II: Smash, Swipe, Rock 'Em, Carpet Bombing, Exterminate and Eradicate on its archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33, Drop 5); the \"T5 Mercy - PE432 Merciful 5\" rows: Anti-Personnel Blast 27539, Suppressing Flames 32258, Punch 50115, Drop-Off 50198, Orbital Strike Cannon 49944 and the Pulling Lever 58497 (derived). Damage scale 0.08 (GitHub #169). Soft enrage after eight minutes (guess)",
+    "basis": "derived (spells) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (63569): no tuning. Suppressionbot Mk. II: Smash, Swipe, Rock 'Em, Carpet Bombing, Exterminate and Eradicate on its archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33, Drop 5); the \"T5 Mercy - PE432 Merciful 5\" rows: Anti-Personnel Blast 27539, Suppressing Flames 32258, Punch 50115, Drop-Off 50198, Orbital Strike Cannon 49944 and the Pulling Lever 58497 (derived). Damage scale 1.0, the retail formula unscaled (GitHub #169). Soft enrage after eight minutes (guess)",
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 100.0,
@@ -8647,7 +8647,7 @@
         "linger_ms": 4200,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell: three circles, 3 s channel, cooldown 4 s) / guess (cadence). Suppressionbot Mk. II: Smash, Swipe, Rock 'Em, Carpet Bombing, Exterminate and Eradicate on its archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33, Drop 5); the \"T5 Mercy - PE432 Merciful 5\" rows: Anti-Personnel Blast 27539, Suppressing Flames 32258, Punch 50115, Drop-Off 50198, Orbital Strike Cannon 49944 and the Pulling Lever 58497 (derived)"
@@ -8704,7 +8704,7 @@
         "linger_ms": 2600,
         "level": 15,
         "faction": 691,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "derived (spell: six 3.5 m circles in two lines) / guess (cadence). Suppressionbot Mk. II: Smash, Swipe, Rock 'Em, Carpet Bombing, Exterminate and Eradicate on its archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33, Drop 5); the \"T5 Mercy - PE432 Merciful 5\" rows: Anti-Personnel Blast 27539, Suppressing Flames 32258, Punch 50115, Drop-Off 50198, Orbital Strike Cannon 49944 and the Pulling Lever 58497 (derived)"
@@ -8730,7 +8730,7 @@
       "after_ms": 480000,
       "actions": [
        {
-        "damage_scale": 0.24
+        "damage_scale": 3.0
        }
       ]
      }
@@ -9784,7 +9784,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      }
     }

@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Zone.SpellFinish do
     now = System.monotonic_time(:millisecond)
     {caster, actions} = Caster.finish_due(caster, cast_id, &auras_left(state, &1, {guid, cast_id}), now)
 
-    outcome = if Enum.any?(actions, &match?({:to_all, :server_spell_finish, _}, &1)), do: :sent, else: :waiting
+    sent? = Enum.any?(actions, &(match?({:to_all, :server_spell_finish, _}, &1) or match?({:late_finish, _}, &1)))
+    outcome = if sent?, do: :sent, else: :waiting
 
     # Only its auras hold it back now (`leave/3`).
     caster =

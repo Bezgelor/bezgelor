@@ -30,6 +30,11 @@ defmodule BezgelorWorld.Why.QuestRefusal do
 
   def text(_op, :invalid_quest, _quest_id, _snap), do: "The game has no quest with that number."
 
+  def text(_op, :not_loaded, _quest_id, _snap),
+    do:
+      "Your saved progress on this quest could not be loaded. " <>
+        "It is kept as it is, and the quest is back in your log once it is repaired."
+
   def text(_op, :inventory_full, _quest_id, _snap),
     do: "Your bags are full. Free a slot for each item the quest gives, then try again."
 
@@ -42,6 +47,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
 
   def text(:accept, :work_order_unlearnable, _quest_id, _snap),
     do: "This work order cannot be offered yet: nobody can learn to craft the items it asks for."
+
+  def text(:accept, :step_not_counted, _quest_id, _snap),
+    do: "This quest is not offered yet: one of its steps cannot be done on this server."
 
   def text(:accept, :no_hand_in, _quest_id, _snap),
     do: "This quest is not offered yet: there is nobody on this server to hand it in to."
@@ -73,6 +81,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
 
   def text(:accept, :daily_not_served, _quest_id, _snap),
     do: "This daily quest cannot be completed on this server yet. Please choose another one."
+
+  def text(:accept, :quest_not_served, _quest_id, _snap),
+    do: "This quest cannot be completed on this server yet, so it is not offered."
 
   def text(:accept, :prerequisites, quest_id, snap), do: prerequisites_text(quest_id, snap)
 
@@ -145,6 +156,8 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :already_completed,
              :not_reset,
              :daily_not_served,
+             :step_not_counted,
+             :quest_not_served,
              :no_hand_in,
              :invalid_item,
              :no_quest_giver,
