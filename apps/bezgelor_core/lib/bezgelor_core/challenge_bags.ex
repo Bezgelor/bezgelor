@@ -70,6 +70,10 @@ defmodule BezgelorCore.ChallengeBags do
   @spec rule(non_neg_integer()) :: rule() | nil
   def rule(id), do: Map.get(@rules, id)
 
+  @doc "Is it one of the runecrafting bags?"
+  @spec runecrafting?(non_neg_integer()) :: boolean()
+  def runecrafting?(id), do: match?({:runecrafting, _, _, _, _}, rule(id))
+
   @doc """
   Every Item2 ID this module names: the bags and all they can give. The IDs are
   written here by hand, so a test checks each against the client's Item2 table.

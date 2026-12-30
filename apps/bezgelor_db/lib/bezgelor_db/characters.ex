@@ -835,11 +835,17 @@ defmodule BezgelorDb.Characters do
   Admin teleport a character.
   """
   @spec admin_teleport(Character.t(), map()) ::
-          {:ok, Character.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Character.t()} | {:error, Ecto.Changeset.t() | :timeout | :not_found}
   def admin_teleport(character, attrs) do
-    character
-    |> Character.position_changeset(attrs)
-    |> Repo.update()
+    # A place the character's logout has queued is older than this one, and `character` was read before it.
+    with :ok <- BezgelorDb.WriteBehind.flush(character.id),
+         %Character{} = stored <- Repo.get(Character, character.id),
+         {:ok, moved} <- stored |> Character.position_changeset(attrs) |> Repo.update() do
+      {:ok, Map.merge(character, Map.take(moved, @position_fields))}
+    else
+      nil -> {:error, :not_found}
+      {:error, _} = error -> error
+    end
   end
 
   @doc """

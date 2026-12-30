@@ -31,10 +31,6 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
   @warrior_inlaid_amp_item 30_463
 
   setup tags do
-    # What the Path Hoard-O-Tron asks for its goods, whether or not it is closed for now.
-    Application.put_env(:bezgelor_world, :closed_vendors, [])
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :closed_vendors) end)
-
     {:ok, account} =
       Accounts.create_account("unlock#{System.unique_integer([:positive])}@test.com", "password123")
 
@@ -111,6 +107,13 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
       |> PacketWriter.to_binary()
 
     ItemUseHandler.handle(packet, state)
+  end
+
+  # The item as the Path Hoard-O-Tron's window lists it for the character (at the unit already open, if any).
+  defp offered(item_id, character) do
+    unit = Vendor.selected_unit() || 88
+    assert {:ok, %{items: stock}} = Vendor.open(@path_hoard_o_tron, unit, character.id)
+    Enum.find(stock, &(&1.item_id == item_id))
   end
 
   # The purchase of `item_id` from a unit of `vendor_id` beside the player, and the state that stands there.
@@ -251,9 +254,33 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
       end
     end
 
-    for {item_id, required_level, achievement_id, grant} <- [
-          {49_987, 15, 5707, :bonus_power},
-          {49_991, 30, 5711, :bonus_tier_points}
+    # GitHub #3127: the refusal came as "You don't know how to use that", with no word of the Path level.
+    test "each Path's unlock names the client's requirement for its Path and level", %{
+      character: character
+    } do
+      for {item_id, path, level, text_id} <- [
+            {49_985, 0, 15, 620_632},
+            {49_986, 1, 15, 620_673},
+            {49_987, 2, 15, 620_756},
+            {49_988, 3, 15, 620_787},
+            {49_989, 0, 30, 620_625},
+            {49_990, 1, 30, 620_686},
+            {49_991, 2, 30, 620_770},
+            {49_992, 3, 30, 620_800}
+          ] do
+        assert {:ok, row} =
+                 BezgelorData.Store.get_prerequisite(offered(item_id, character).prerequisite_id)
+
+        assert %{prerequisiteTypeId0: 52, value0: ^path, prerequisiteTypeId1: 91, value1: ^level} =
+                 row
+
+        assert row.localizedTextIdFailure == text_id
+      end
+    end
+
+    for {item_id, required_level, achievement_id, grant, prerequisite_id} <- [
+          {49_987, 15, 5707, :bonus_power, 33_885},
+          {49_991, 30, 5711, :bonus_tier_points, 33_899}
         ] do
       @tag level: 50, active_path: 2, path_point_purchase: true
       test "Scientist #{grant} purchase requires Path level #{required_level} before charging", %{
@@ -288,7 +315,10 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
         assert DbInventory.get_currency(character.id, :gold) == 301
         refute Repo.get_by(InventoryItem, character_id: character.id, item_id: item_id)
 
+        # The window says why: the client's own requirement on the item, and none once it is met.
+        assert offered(item_id, character).prerequisite_id == unquote(prerequisite_id)
         :ok = Paths.save_entry(character.id, %{scientist | total_xp: xp})
+        refute Map.has_key?(offered(item_id, character), :prerequisite_id)
 
         assert {:reply_multi_world_encrypted, packets, ^state} =
                  VendorPurchaseHandler.handle(packet, state)
