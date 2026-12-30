@@ -4307,6 +4307,16 @@ Within each area the most gameplay-relevant entries come first.
   test are ours. Where: `zone/creature_combat.ex` `@threat_timeout_ms`,
   `@progress_step`, `touch/3`, `progress/4`, `held_tick/3`; `zone/creatures.ex`
   `fights?/1`. Status: designed, to tune.
+- **A unit that never fights notices nobody:** ServerUnitAware, which whoever sees a creature is sent at its first hit,
+  is left out for a unit that a hit does not put in combat (`Creatures.fights?/1`: an object without an auto-attack, a
+  harvest unit, a scene's still unit, a script's `never_fights`; GitHub #2888 and #1541, 2026-12-30). At this message the
+  client draws a unit's visual effects for having noticed somebody (Creature2Action, event 4, else 6) in place of those it
+  appeared with (event 0), or none. An Osun Ore Deposit and a Kel Ulgar War Drum are such an effect on an invisible model,
+  and were gone at the first hit. Recordings show both to the end (https://www.youtube.com/watch?v=XXW_VmBTDus&t=610,
+  https://www.youtube.com/watch?v=TCXTdQXSVxU&t=5911). Of the 269 kinds of placed unit concerned (a player can hit them
+  and they never fight), 39 have an effect they appear with, nine of these an invisible model; none has an effect or a
+  sound of its own for noticing somebody. No capture we know of says whether retail sent the message for such a unit.
+  Where: `Zone.Loot`. Status: derived (the client's code and tables), seen in the client.
 - **Minimum attack interval: 2500 ms**, alternating attacks #1 and #2 (the
   "#2" is found by description). Basis: at the auto-attack's 1.5 s global
   cooldown, swings went missing in the client (2026-10-10 test). A pet listed
@@ -21732,12 +21742,6 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   18 deposits, which held 5, 6, 7, 9 or 10 steps. Ours have the health of their creature (8,529), so ten pieces each:
   the damage for the 35 is the same, the deposits needed are fewer. That a group shares is designed. Where:
   `BezgelorData.NodeHealthSteps`, `Quest.KillDrops.mined?/1`, `Zone.QuestCrystals`.
-- **A harvest unit never becomes aware of anybody:** ServerUnitAware, which whoever sees a creature is sent at its first
-  hit, is left out for entity type 5 (GitHub #2888, 2026-12-30). The client replaces a unit's visual effects by those of
-  its action set (Creature2Action) for the new event, or by none, and the ore of an Osun Ore Deposit is an effect of its
-  appearing (set 3025: events 0 and 1 only). It was gone at the first hit; the recordings show it to the end. Only the
-  deposits and the three Fallen Trees of Celestion (no action set) were sent it: a gathering node is not tagged. Where:
-  `Zone.Loot`. Status: derived (the client's code and tables), seen in the client.
 - **A gathered node is gone for everyone and returns after 3-5 minutes**
   (random). Where: `Zone.Harvest:@respawn_ms`. Status: designed; to tune.
 - **A pressed node's reach is the service reach** (GameFormula 237, 20

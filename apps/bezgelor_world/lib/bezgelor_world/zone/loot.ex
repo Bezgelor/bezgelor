@@ -90,8 +90,6 @@ defmodule BezgelorWorld.Zone.Loot do
   require Logger
 
   @currency_credits 1
-  # Entity type 5, HarvestUnit.
-  @harvest_unit 5
 
   defstruct drops: %{}, tags: %{}, round_robin: %{}
 
@@ -127,14 +125,15 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  # Sent to whoever sees the creature at its first hit, once, before its tag owner, as retail captures
-  # show (ServerUnitAware). Not for a harvest unit, which notices nobody: the client then changes the unit's visual
-  # effects for those of becoming aware (Creature2Action), and the Osun Ore Deposit of quest 6733, whose ore is
-  # such an effect and which has none for that, would be there unseen.
+  # Sent to whoever sees the creature at its first hit, once, before its tag owner, as retail captures show
+  # (ServerUnitAware). Not for a unit that never fights (`Creatures.fights?/1`: a hit does not put it in combat), which
+  # notices nobody: the client then draws the unit's effects for having noticed somebody (Creature2Action) in place of
+  # those it appeared with. An Osun Ore Deposit or a Kel Ulgar War Drum is such an effect on an invisible model, has none
+  # for noticing, and would be there unseen.
   defp announce_aware(state, creature_guid, attacker_guid) do
     creature = state.zone_creatures.creatures[creature_guid]
 
-    unless match?(%{spawn_def: %{entity_type: @harvest_unit}}, creature) do
+    if creature && Creatures.fights?(creature) do
       data = encode(%ServerUnitAware{unit_id: creature_guid, other_id: attacker_guid})
 
       for pid <- BezgelorWorld.CreatureViewers.viewers(creature_guid),
