@@ -105,7 +105,7 @@ Within each area the most gameplay-relevant entries come first.
   are checked against Spell4Conditions (dead, in combat, stealthed) and Spell4CCConditions (the crowd-control states
   that block the spell), and refused with the client's CastResult for the state, the conditions first and then the
   lowest crowd-control state, as the client orders them. Casts a spell starts are not checked. Left to the client: the
-  falling, moving, vehicle, taxi, swimming, jumping and sprinting conditions, the request field that skips a "cannot
+  falling, moving, vehicle, taxi, swimming and jumping conditions, the request field that skips a "cannot
   be" crowd-control refusal, and the school checks of Disarm, Silence and Subdue. Where: `spell/caster.ex`
   `check_caster_state/3`. Status: designed (the tables and codes are the client's).
 - **Auto-attack swing timer: 1000 ms per swing**, on its own global-cooldown
@@ -6481,6 +6481,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   with a FIXME. Where: `zone/mobility.ex`, `zone/mounts.ex` `sprint_follows_mode?/1`.
   Status: derived (the spells and the rule), designed (the in-combat mount sprint is the
   client's, not seen in play).
+- **Most abilities cannot be cast during a combat sprint** (#2306). Spell4Conditions bit 0x400 is "sprinting": the press
+  is refused with CastResult 314 (CasterCannotBeSprinting, "Can't be used while Sprinting", text 487863), or 313 for a
+  row that asks for the sprint (no spell has one). 1,508 of the 1,728 class ability tiers have the bit (rows 43, 2 and
+  46); 220 do not (rows 1 and 34: Leap, Gate, Pounce, Urgency, Void Slip and others). Evidence: NexusForever's names for
+  the codes, the client's texts and tables; retail combat logs show 51 combat sprints (120 s, 5 players; the Sprinter
+  buff 82090, which lasts while Sprint 1316 does) with 1 hit or effect of a learned ability inside them, against 346 in
+  the same players' other 533 s. Status: derived. **Only the combat sprint 1316, held and on foot, counts as
+  sprinting**: Sprint mode keeps the free sprint 80529 on a player out of combat, who could open no fight; the client's
+  data asks for 1316 where it means "while Sprinting" (prerequisites 24723, 24933), and players report the bar dims in
+  combat only (#1024). The logs cannot tell a refused press from one that ended the sprint; the refusal is the
+  tables'. A key held through the sprint casts when it ends (the zone's repeat, `:held_cast`). Where:
+  `zone/mobility.ex` `combat_sprinting?/1`, `spell/caster.ex` `check_conditions/2`. Status: designed (which sprint counts).
 - **The server picks the sprint spell by combat state only.** The client also
   uses the combat sprint (1316) out of combat in two match types (a field of
   its match state equal to 3 or 8, 0x1403980d6); those aren't identified, so

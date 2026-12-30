@@ -11164,6 +11164,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.update!(:aura_stacks, &Map.put(&1, Pets.bot_limiter(), length(bot_families)))
     |> Map.put(:live_bot_families, bot_families)
     |> Map.put(:in_combat?, MapSet.member?(state.players_in_combat, entity.guid))
+    # Holding the combat sprint, which most abilities may not be cast in (Spell4Conditions 0x400).
+    |> Map.put(:combat_sprinting?, Mobility.combat_sprinting?(info))
     |> Map.put(:world_id, state.zone_id)
     # When the Esper's newest Illusion stack came (`Spell.Illusion`).
     |> Map.put(

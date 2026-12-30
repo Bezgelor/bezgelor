@@ -370,6 +370,22 @@ defmodule BezgelorWorld.Zone.Mobility do
       not (ctx[:in_combat?] == true)
   end
 
+  @doc """
+  Is the player sprinting as a cast's conditions mean it (Spell4Conditions bit 0x400, `Spell.Caster`)?
+  Only the combat sprint on foot counts (Sprint 1316), while its aura is on the player and the sprint
+  has not been let go.
+
+  The free sprint (80529) does not: Sprint mode keeps it on a player all the time out of combat, who
+  could then open no fight. Nor does any other speed buff, a dash, or a mount's sprint (a press
+  takes the rider off the mount first). Asking for both the aura and the hold keeps a player from being refused
+  over an aura that lands just after a quick tap of the key was let go.
+  """
+  @spec combat_sprinting?(map()) :: boolean()
+  def combat_sprinting?(info) do
+    sprint = combat_sprint_spell()
+    mobility(info).held == sprint and Map.get(info, :mount) == nil and has_any?(info, [sprint])
+  end
+
   @doc "The player's sprint key is no longer down (focus lost, options, riding, death)."
   def release_key(info), do: Map.put(info, :mobility, Map.put(mobility(info), :key, false))
 

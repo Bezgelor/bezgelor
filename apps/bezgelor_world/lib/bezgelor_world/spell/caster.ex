@@ -4916,8 +4916,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # state must hold), then the crowd-control states that block the spell
   # (Spell4CCConditions, bit k of ccStateMask is CCState k), lowest first, the
   # order the client checks them in. Casts other spells start (proxies, procs)
-  # are not checked. Falling, moving, vehicle, taxi, swimming, jumping and
-  # sprinting are left to the client.
+  # are not checked. Sprinting is the combat sprint only (`Zone.Mobility.combat_sprinting?/1`):
+  # nearly every class ability is refused during it, a few (Leap, Gate, Pounce) are not.
+  # Falling, moving, vehicle, taxi, swimming and jumping are left to the client.
   defp check_caster_state(spell4, request, unit) do
     if user_initiated?(request) or activation?(request) or
          Map.get(request, :check_caster_state, false) do
@@ -5142,7 +5143,8 @@ defmodule BezgelorWorld.Spell.Caster do
   @caster_conditions [
     {0x01, :dead?, 57, 58},
     {0x02, :in_combat?, 59, 60},
-    {0x10, :stealthed?, 65, 66}
+    {0x10, :stealthed?, 65, 66},
+    {0x400, :combat_sprinting?, 314, 313}
   ]
 
   defp check_conditions(id, unit) when is_integer(id) and id > 0 do
