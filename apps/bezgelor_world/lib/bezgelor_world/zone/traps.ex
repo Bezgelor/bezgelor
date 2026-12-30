@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Zone.Traps do
     * **Spent** once it went off: it goes off no more, and stays while what its spell put on the
       unit lasts (the longest `durationTime` of the spell's effects: Tether Mine's 7.5 s Tether),
       so the tether has its anchor.
+    * **Its placing cast ends** with it (`waiting_casts/1`): once none of a cast's traps waits any more, its
+      ServerSpellFinish goes out, which takes the circle round the trap off the ground.
     * **Gone** when its duration runs out, when it is spent and its spell's effects ran out, and
       when its owner leaves the zone.
 
@@ -150,7 +152,23 @@ defmodule BezgelorWorld.Zone.Traps do
     |> Enum.max(fn -> 0 end)
   end
 
-  @doc "The cast a trap that went off on `target` makes its owner cast."
+  @doc """
+  The casts (`{owner, cast_id, spell4_id}`) one of whose traps still waits to go off. The cast that placed a trap lasts on the client
+  until its ServerSpellFinish, and draws the circle round the trap for as long (TelegraphDamage 2826 round Rejuvenator's
+  activator, 1372 round a Mirage), so the zone ends it with the last of these.
+  """
+  @spec waiting_casts(map()) :: [{non_neg_integer(), pos_integer(), non_neg_integer()}]
+  def waiting_casts(state) do
+    for {_guid, %{cast_id: id} = trap} when is_integer(id) <- traps(state),
+        not Map.get(trap, :spent, false),
+        uniq: true,
+        do: {trap.owner, id, trap.source_spell4_id}
+  end
+
+  @doc """
+  The cast a trap that went off on `target` makes its owner cast: at that unit, or, when its spell is a field on the ground
+  (`Spell.Traps.lays_field?/1`), at a positional unit placed where the trap is.
+  """
   @spec request(map(), non_neg_integer()) :: map()
   def request(trap, target) do
     %{
@@ -162,7 +180,11 @@ defmodule BezgelorWorld.Zone.Traps do
       parent_spell4_id: trap.source_spell4_id,
       root_spell4_id: trap.source_spell4_id
     }
+    |> at_field_unit(Map.get(trap, :lays_field, false))
   end
+
+  defp at_field_unit(request, true), do: Map.put(request, :place_field_unit, true)
+  defp at_field_unit(request, false), do: request
 
   @doc "Remove a trap and its unit."
   @spec remove(map(), non_neg_integer()) :: map()

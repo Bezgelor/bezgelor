@@ -7475,6 +7475,24 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # None of the traps that a player's cast placed waits any more (Zone.Traps): the cast is over, and its ServerSpellFinish
+  # goes out. What the spell put on the player for the traps' time (it lets a Medic without a party use the activator) goes
+  # with the last trap of that spell: a second press only renews it, so it may bear the id of either cast.
+  defp end_placing_cast({owner, cast_id, spell4_id}, state) do
+    case state.player_info[owner] do
+      %{caster: %{finishing: %{^cast_id => _}}} ->
+        finish = &BezgelorWorld.Zone.SpellFinish.traps_gone(state, &1, owner, cast_id)
+        state = update_finishing_caster(state, owner, finish)
+
+        if Enum.any?(Traps.waiting_casts(state), &match?({^owner, _, ^spell4_id}, &1)),
+          do: state,
+          else: aura_action(state, owner, {:remove_auras, owner, {:spell4, spell4_id}, :removed, []})
+
+      _ ->
+        state
+    end
+  end
+
   # What a timed hit does as it lands: `landed`, or for a targeted hit (`blocked` not nil,
   # `Spell.Caster.targeted_hit?/2`) whose line from the caster to the target the terrain now
   # covers (BezgelorWorld.Sight.clear?/3, where both stand now), `blocked` instead: the hit
@@ -7713,6 +7731,8 @@ defmodule BezgelorWorld.Zone.Instance do
     {state, pet_casts} = Pets.tick(state, now)
 
     # Players' traps go off (Zone.Traps): their owners cast the traps' spells.
+    placing = Traps.waiting_casts(state)
+
     {state, trap_casts} =
       Traps.tick(
         state,
@@ -7739,6 +7759,8 @@ defmodule BezgelorWorld.Zone.Instance do
       Enum.reduce(trap_casts, state, fn {owner, request}, state ->
         update_caster(state, owner, &Caster.cast(&1, request, &2, now))
       end)
+
+    state = Enum.reduce(placing -- Traps.waiting_casts(state), state, &end_placing_cast/2)
 
     state =
       Enum.reduce(casts ++ pet_casts, state, fn

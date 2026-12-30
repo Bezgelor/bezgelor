@@ -7804,7 +7804,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # SummonTrap (NexusForever has no handler): a trap unit where the row lands (Tether Mine at
       # its field unit) that casts its spell for the caster when a foe comes near (Spell.Traps).
       type == Traps.type() ->
-        {targets, actions ++ Traps.actions(effect, targets, caster_unit, spell4), proxies}
+        cast_id = Map.get(params, :cast_id)
+        {targets, actions ++ Traps.actions(effect, targets, caster_unit, spell4, cast_id), proxies}
 
       # HousingPlantSeed: the seed is sown in the garden ground it lands on (Zone.HousingPlugs).
       type == @effect_housing_plant_seed ->

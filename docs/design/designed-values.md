@@ -2365,6 +2365,24 @@ Within each area the most gameplay-relevant entries come first.
   stands on a shore and faces the water has it on the bed. Walls between are not looked at. A Medic who walks into it sets
   it off as a party member does. Where: `spell/traps.ex` `point_ahead/4`, `spell/caster.ex` `with_point_ahead/4`,
   `zone/fall_damage.ex` `footing/2`. Status: client (distance, direction), designed (height).
+- **A trap's field lies where the trap was, and the trap's circle goes with it** (2026-12-29). A trap casts its spell at
+  the unit that set it off. Rejuvenator's field (Spell4Base 24878, every tier) is a spell for a point (target type 8) whose
+  one telegraph, 2827, lies on the cast's primary target with neither flag that fixes a row (0x1000, 0x4000), as do both
+  visuals of the field, and the client draws such a row on that unit and moves it along (WildStar64.exe 0x140547f77 ->
+  0x140549b90). So the field went with whoever had walked in, while the server healed at the activator. It is cast at the
+  positional unit its base names now (24524), placed where the activator was, for the field's 8 s. The rule reads the rows
+  and finds one other spell, the Stun of a Tether Mine from tier 4 on (70814); the Tether itself, which has no telegraph,
+  stays aimed at the foe. The circle round the activator (2826, 60 s) belongs to the cast that placed it, whose
+  ServerSpellFinish waited for a Fluff row of 60 s on the Medic (223299), whatever became of the activator. Once none of a
+  cast's traps waits any more its Finish goes out, and the Fluff goes with the last activator of that Medic, as it is what
+  lets a Medic without a party use one. So does Mirage's circle (1372, 30 s) as the Mirage heals.
+  An activator nobody walks into lies there for its 60 s and goes without laying a field. The tooltips of all tiers name one
+  way to set it off ("The first party member that walks into the activator triggers a field"), and no patch note names
+  another. The row's `dataBits07` is 1, which no other SummonTrap row in use has, and what it does is not known. In the
+  logs no Rejuvenator was seen to go off at a fixed time after its press, but they show the press only here and there.
+  Where: `spell/traps.ex` `lays_field?/1`, `zone/traps.ex` `request/2`, `waiting_casts/1`, `zone/instance.ex`
+  `end_placing_cast/2`, `zone/spell_finish.ex` `traps_gone/4`. Status: client (where the field is drawn, whose circle it
+  is), designed (that the cast ends as its last trap goes off, that an untouched activator lays no field).
 - **An area that names its heal only by its ticks takes allies**: a Proxy row with a tickTime, a
   spell to cast each tick (dataBits01) and no dataBits00 is read by the ticked spell when that spell
   only heals; before, it was read as Spell4 0, whose rows harm, and the area took foes. A general
