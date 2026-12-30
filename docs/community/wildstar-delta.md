@@ -41,7 +41,7 @@ Of the **33,930** pieces of generated data on this page, **6,925** (20.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,385 | 48.3% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,620 | 31.3% |
 
-Besides the data, 3,710 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 907 of them are guesses or still to be tuned.
+Besides the data, 3,714 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 908 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -159,18 +159,18 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,156 | 1,085 | 42 | 1.3% | 65 / 542 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 329 | 529 | 352 | 29.1% | 98 / 500 |
+| [Combat and classes](#combat-and-classes) | 2,156 | 1,085 | 42 | 1.3% | 65 / 543 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 329 | 529 | 352 | 29.1% | 98 / 501 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 1,615 | 3,420 | 1,559 | 23.6% | 74 / 374 |
-| [Instances and bosses](#instances-and-bosses) | 2,179 | 10,745 | 6,931 | 34.9% | 54 / 292 |
+| [Instances and bosses](#instances-and-bosses) | 2,179 | 10,745 | 6,931 | 34.9% | 55 / 294 |
 | [PvP](#pvp) | 3 | 28 | 31 | 50.0% | 24 / 67 |
 | [Economy and items](#economy-and-items) | 517 | 61 | 1,577 | 73.2% | 32 / 248 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 27 / 133 |
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 151 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 441 / 1,267 |
-| **All** | 6,925 | 16,385 | 10,620 | 31.3% | 907 / 3,710 |
+| **All** | 6,925 | 16,385 | 10,620 | 31.3% | 908 / 3,714 |
 
 ## Combat and classes
 
@@ -225,14 +225,14 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-542 entries in the [designed-values register](../design/designed-values.md): 65 guess or to tune, 282 designed with a stated basis, 16 deviations from NexusForever, 179 taken from the client.
+543 entries in the [designed-values register](../design/designed-values.md): 65 guess or to tune, 283 designed with a stated basis, 16 deviations from NexusForever, 179 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Abilities: action sets, tiers, AMPs, stance | 18 | 2 | 10 | 2 | 4 |
 | Classes and resources | 37 | 4 | 18 | 0 | 15 |
 | Combat: creatures | 73 | 9 | 49 | 0 | 15 |
-| Combat: player | 78 | 3 | 40 | 7 | 28 |
+| Combat: player | 79 | 3 | 41 | 7 | 28 |
 | Death, corpses, respawn | 34 | 7 | 17 | 3 | 7 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 18 | 8 | 7 | 2 | 1 |
 | Movement: position save | 6 | 4 | 2 | 0 | 0 |
@@ -720,7 +720,7 @@ The guesses, from `path_tracking.json`:
 
 ### Quests, paths and progression: chosen in code
 
-500 entries in the [designed-values register](../design/designed-values.md): 98 guess or to tune, 273 designed with a stated basis, 12 deviations from NexusForever, 117 taken from the client.
+501 entries in the [designed-values register](../design/designed-values.md): 98 guess or to tune, 274 designed with a stated basis, 12 deviations from NexusForever, 117 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -728,7 +728,7 @@ The guesses, from `path_tracking.json`:
 | Challenges | 36 | 2 | 21 | 0 | 13 |
 | Experience and progression | 11 | 1 | 5 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
-| Paths | 61 | 18 | 29 | 0 | 14 |
+| Paths | 62 | 18 | 30 | 0 | 14 |
 | Quests | 340 | 70 | 188 | 4 | 78 |
 
 The guesses and the values still to tune:
@@ -7039,7 +7039,7 @@ Bosses that stand in the open world for a group to fight. 919 records in 2 files
 
 ### Instances and bosses: chosen in code
 
-292 entries in the [designed-values register](../design/designed-values.md): 54 guess or to tune, 189 designed with a stated basis, 13 deviations from NexusForever, 36 taken from the client.
+294 entries in the [designed-values register](../design/designed-values.md): 55 guess or to tune, 189 designed with a stated basis, 13 deviations from NexusForever, 37 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7047,7 +7047,7 @@ Bosses that stand in the open world for a group to fight. 919 records in 2 files
 | Encounter simulator | 27 | 1 | 26 | 0 | 0 |
 | Instanced maps (F4) and world entry (F7) | 34 | 2 | 20 | 4 | 8 |
 | Instances, dungeons and raids | 35 | 15 | 13 | 0 | 7 |
-| Matching (group finder) and expeditions | 72 | 16 | 42 | 4 | 10 |
+| Matching (group finder) and expeditions | 74 | 17 | 42 | 4 | 11 |
 | Ruins of Kel Voreth (dungeon, Level 1 and 2) | 45 | 2 | 41 | 0 | 2 |
 | Zone scripting (F3) and encounters | 56 | 11 | 36 | 5 | 4 |
 
@@ -7087,6 +7087,7 @@ The guesses and the values still to tune:
 | Matching (group finder) and expeditions | Evil from the Ether: the Tethered Organisms (71133, veteran 71135) of the portal steps. | guess |
 | Matching (group finder) and expeditions | Evil from the Ether: Katja over the bridge (Creature2 71832). | reference (the place, the beam, her leaving), guess (that the beam is 81640; the moment she leaves) |
 | Matching (group finder) and expeditions | Evil from the Ether: "Find the Teleporter" (4976) is done within 36 m of WorldLocation2 50623, not 5 m. | guess (the size) |
+| Matching (group finder) and expeditions | Evil from the Ether: "Enter the Crew Quarters" (4974) is done at the door, and also by the death of the organism inside (71621, 71633). | derived (the zone and its marker), guess (that the door does the step, and the credit) |
 | Matching (group finder) and expeditions | Evil from the Ether: "Teleport to the upper deck" (4979) is done within 9 m of (31.5, -840.1, 173.35), not within 6 m of WorldLocation2 50632. | derived (the two places), guess (the size) |
 | Matching (group finder) and expeditions | Evil from the Ether: where a dead player wakes, and the way back to the group. | guess |
 | Matching (group finder) and expeditions | Outpost M-13: creature positions are placed around the objectives' WorldLocation2 anchors (NF has none), except the eight raiders outside the mine and the te... | designed (guess labels in the data) |
