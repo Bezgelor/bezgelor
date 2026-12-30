@@ -31,12 +31,27 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
     handled = [22_866, 25_601, 35_779, 63_072]
 
     found =
-      for id <- 1..90_000, {:ok, spell4} <- [Store.get(:spells, id)], GroundField.class_field?(spell4), uniq: true do
+      for id <- 1..90_000,
+          {:ok, spell4} <- [Store.get(:spells, id)],
+          GroundField.class_field?(spell4),
+          uniq: true do
         spell4.base_spell_id
       end
 
     assert Enum.sort(found -- handled) ==
-             [19_038, 19_041, 19_042, 19_043, 19_044, 23_339, 24_878, 25_687, 28_129, 38_237, 39_169]
+             [
+               19_038,
+               19_041,
+               19_042,
+               19_043,
+               19_044,
+               23_339,
+               24_878,
+               25_687,
+               28_129,
+               38_237,
+               39_169
+             ]
   end
 
   describe "a field that stays" do
@@ -56,8 +71,12 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
         timed = run(%{spell4_id: id, ground_position: point}, units)
         assert ticks(timed, 1) == [1_000, 2_000, 3_000], "Spell4 #{id}"
         assert ticks(timed, 2) == [1_000], "Spell4 #{id} went on hurting a foe who had left"
-        assert ticks(timed, 3) == [1_750, 2_750], "Spell4 #{id}: a foe who walked in took #{inspect(ticks(timed, 3))}"
-        assert ticks(timed, 4) == [1_000, 2_750], "Spell4 #{id}: a foe who came back took #{inspect(ticks(timed, 4))}"
+
+        assert ticks(timed, 3) == [1_750, 2_750],
+               "Spell4 #{id}: a foe who walked in took #{inspect(ticks(timed, 3))}"
+
+        assert ticks(timed, 4) == [1_000, 2_750],
+               "Spell4 #{id}: a foe who came back took #{inspect(ticks(timed, 4))}"
       end
     end
 
@@ -90,19 +109,30 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
       for {id, seconds} <- [{@storm, 7}, {@flame, 6}, {38_975, 10}] do
         units = fn t ->
           far = if t < 1_100, do: 15.0, else: 50.0
-          dead = if t < 3_100, do: %{}, else: %{alive?: false, health: 0, position: ahead(@pos, 0.0, 90.0)}
+
+          dead =
+            if t < 3_100,
+              do: %{},
+              else: %{alive?: false, health: 0, position: ahead(@pos, 0.0, 90.0)}
+
           [Map.merge(foe(1, far), dead), foe(2, 17.0), foe(3, 52.0)]
         end
 
         timed = run(%{spell4_id: id, target_id: 0x4000_0001}, units)
-        assert Enum.take(ticks(timed, 1), 3) == [1_000, 2_000, 3_000], "Spell4 #{id} lost the foe it is on"
+
+        assert Enum.take(ticks(timed, 1), 3) == [1_000, 2_000, 3_000],
+               "Spell4 #{id} lost the foe it is on"
+
         assert ticks(timed, 2) == [1_000], "Spell4 #{id} did not go with its foe"
         assert ticks(timed, 3) == Enum.to_list(2_250..(seconds * 1_000)//1_000), "Spell4 #{id}"
       end
     end
 
     test "Radiate goes with its Warrior" do
-      warrior = fn t -> %{caster(1) | position: if(t < 2_100, do: @pos, else: ahead(@pos, 0.0, 50.0))} end
+      warrior = fn t ->
+        %{caster(1) | position: if(t < 2_100, do: @pos, else: ahead(@pos, 0.0, 50.0))}
+      end
+
       timed = run(%{spell4_id: @radiate}, fn _t -> [foe(1, 5.0), foe(2, 52.0)] end, warrior)
       assert ticks(timed, 1) == [2_000]
       assert ticks(timed, 2) == [4_250]
@@ -110,7 +140,10 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
   end
 
   test "five foes at a time: the place of one who leaves goes to another" do
-    units = fn t -> for n <- 1..6, do: foe(n, if(n == 2 and t >= 1_100, do: 60.0, else: 14.0 + n)) end
+    units = fn t ->
+      for n <- 1..6, do: foe(n, if(n == 2 and t >= 1_100, do: 60.0, else: 14.0 + n))
+    end
+
     timed = run(%{spell4_id: @storm, target_id: 0x4000_0001}, units)
     assert ticks(timed, 2) == [1_000]
     assert ticks(timed, 6) == [2_250, 3_250, 4_250, 5_250, 6_250]
@@ -118,7 +151,14 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
   end
 
   test "what a hit leaves on a foe for a time of its own stays when they leave: tier 8 Pyrokinetic Flame's Weaken" do
-    units = fn t -> [foe(1, 15.0), foe(2, if(t < 1_100, do: 16.0, else: 60.0)), foe(3, if(t < 5_100, do: 60.0, else: 16.0))] end
+    units = fn t ->
+      [
+        foe(1, 15.0),
+        foe(2, if(t < 1_100, do: 16.0, else: 60.0)),
+        foe(3, if(t < 5_100, do: 60.0, else: 16.0))
+      ]
+    end
+
     timed = run(%{spell4_id: @flame_t8, target_id: 0x4000_0001}, units)
 
     assert Enum.sort(for a <- auras(timed, 3), a.type == 11, do: a.duration) == [4_000, 4_000],
@@ -129,9 +169,14 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
       for {t, action} <- timed, reduce: Auras.new() do
         held ->
           case action do
-            {:apply_aura, 0x4000_0002, aura} -> held |> Auras.add(aura, t) |> elem(0)
-            {:remove_auras, 0x4000_0002, selector, reason, opts} -> held |> Auras.remove(selector, reason, opts) |> elem(0)
-            _ -> held
+            {:apply_aura, 0x4000_0002, aura} ->
+              held |> Auras.add(aura, t) |> elem(0)
+
+            {:remove_auras, 0x4000_0002, selector, reason, opts} ->
+              held |> Auras.remove(selector, reason, opts) |> elem(0)
+
+            _ ->
+              held
           end
       end
 
@@ -141,7 +186,15 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
 
   test "a dead caster's field lets go of who leaves and takes in nobody" do
     dead = fn t -> if t < 1_100, do: caster(3), else: %{caster(3) | alive?: false, health: 0} end
-    units = fn t -> [foe(1, 15.0), foe(2, if(t < 1_600, do: 16.0, else: 60.0)), foe(3, if(t < 1_600, do: 60.0, else: 16.0))] end
+
+    units = fn t ->
+      [
+        foe(1, 15.0),
+        foe(2, if(t < 1_600, do: 16.0, else: 60.0)),
+        foe(3, if(t < 1_600, do: 60.0, else: 16.0))
+      ]
+    end
+
     timed = run(%{spell4_id: @storm, target_id: 0x4000_0001}, units, dead)
     assert ticks(timed, 1) == Enum.to_list(1_000..7_000//1_000)
     assert ticks(timed, 2) == [1_000]
@@ -149,12 +202,20 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
   end
 
   test "a caster who leaves the zone takes the field along" do
-    {caster, [{:schedule, _, id} | _]} = start(%{spell4_id: @storm, target_id: 0x4000_0001}, caster(3))
+    {caster, [{:schedule, _, id} | _]} =
+      start(%{spell4_id: @storm, target_id: 0x4000_0001}, caster(3))
+
     {caster, _} = Caster.execute(caster, id, caster(3), 0, world([foe(1, 15.0), foe(2, 16.0)]))
     {caster, actions} = Caster.leave(caster, 0x22, caster(3), 500)
 
     for n <- [1, 2],
-        do: assert(Enum.any?(actions, &match?({:remove_auras, guid, _, _, _} when guid == 0x4000_0000 + n, &1)))
+        do:
+          assert(
+            Enum.any?(
+              actions,
+              &match?({:remove_auras, guid, _, _, _} when guid == 0x4000_0000 + n, &1)
+            )
+          )
 
     assert Enum.any?(actions, &match?({:to_all, :server_spell_finish, _}, &1))
     refute Map.has_key?(caster.finishing, id)
@@ -165,10 +226,19 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
     medic = enter_player(zone, 23_041, class: 4, level: 50, position: @pos)
     point = ahead(@pos, 0.0, 15.0)
     outside = ahead(@pos, 0.0, -40.0)
-    [stays, walks] = for id <- [23_042, 23_043], do: enter_player(zone, id, level: 50, position: outside)
+
+    [stays, walks] =
+      for id <- [23_042, 23_043], do: enter_player(zone, id, level: 50, position: outside)
+
     move(zone, stays, point)
 
-    request = %{spell4_id: @rejuvenator, target_id: 0, ground_position: point, user_initiated: false}
+    request = %{
+      spell4_id: @rejuvenator,
+      target_id: 0,
+      ground_position: point,
+      user_initiated: false
+    }
+
     Instance.cast_spell(zone, medic, request)
     eventually(fn -> held(zone, stays) != [] end, 3_000, "the field took nobody")
     assert held(zone, walks) == []
@@ -199,7 +269,8 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
   defp held(zone, guid), do: zone |> zone_state() |> held_in(guid)
 
   defp held_in(state, guid) do
-    for {_, %{spell4_id: @rejuvenator} = aura} <- Map.get(state.player_info[guid], :auras) || %{}, do: aura
+    for {_, %{spell4_id: @rejuvenator} = aura} <- Map.get(state.player_info[guid], :auras) || %{},
+        do: aura
   end
 
   defp foe(n, distance) do
@@ -246,7 +317,9 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
     }
   end
 
-  defp auras(timed, n), do: for({_t, {:apply_aura, guid, aura}} <- timed, guid == 0x4000_0000 + n, do: aura)
+  defp auras(timed, n),
+    do: for({_t, {:apply_aura, guid, aura}} <- timed, guid == 0x4000_0000 + n, do: aura)
+
   defp ticks(timed, n), do: ticks_of(timed, 0x4000_0000 + n)
 
   # When a unit takes the field's ticks, in ms: each periodic aura's, up to its end or its removal.

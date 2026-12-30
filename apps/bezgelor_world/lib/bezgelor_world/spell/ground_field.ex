@@ -64,8 +64,12 @@ defmodule BezgelorWorld.Spell.GroundField do
   def class_field?(%{id: id, duration: duration} = spell4)
       when is_integer(duration) and duration > 0 and duration < @endless do
     case Store.get_spell4_base(Map.get(spell4, :base_spell_id)) do
-      {:ok, %{castMethod: @cast_method_aura, classIdPlayer: class}} when is_integer(class) and class > 0 ->
-        Enum.any?(Store.get_spell4_effects(id), &(tick_row?(&1, @tick_effects) and casts_each_tick?(&1))) and
+      {:ok, %{castMethod: @cast_method_aura, classIdPlayer: class}}
+      when is_integer(class) and class > 0 ->
+        Enum.any?(
+          Store.get_spell4_effects(id),
+          &(tick_row?(&1, @tick_effects) and casts_each_tick?(&1))
+        ) and
           Store.get_spell4_telegraphs(id) != []
 
       _ ->
@@ -104,7 +108,10 @@ defmodule BezgelorWorld.Spell.GroundField do
   def goes_with_target?(spell4, telegraphs),
     do:
       telegraphs != [] and Store.spell4_target_type(spell4) == @target_type_unit and
-        Enum.all?(telegraphs, &(at_target?(&1.telegraph_damage) and not stays?(&1.telegraph_damage)))
+        Enum.all?(
+          telegraphs,
+          &(at_target?(&1.telegraph_damage) and not stays?(&1.telegraph_damage))
+        )
 
   @doc """
   The telegraphs the client draws `age` ms after the cast began: not those it never draws, nor those whose time
