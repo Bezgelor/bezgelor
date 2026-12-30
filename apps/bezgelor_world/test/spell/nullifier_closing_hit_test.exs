@@ -255,6 +255,8 @@ defmodule BezgelorWorld.Spell.NullifierClosingHitTest do
          %{zone: zone} do
       medic = medic(zone, 4501, {82.0, -100.0, 50.0})
       foe = spawn_creature(@ridge_world, {90.0, -100.0, 50.0}, level: 50, health: @health)
+      # The Affliction hurts it as it lands: it would run after the Medic, over the ridge, before the hit is due.
+      :ok = Instance.update_creature(zone, foe, &Map.put(&1, :script_flags, %{stationary: true}))
       flush_sent()
 
       cast(zone, medic, {:spell4, @affliction_t4}, foe)
