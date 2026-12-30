@@ -14,6 +14,19 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
   defp row(id), do: PathData.mission(id)
 
+  defp item_name(id) do
+    with {:ok, item} <- BezgelorData.Store.get(:virtual_items, id),
+         do: BezgelorData.Names.text(item.localizedTextIdName),
+         else: (_ -> nil)
+  end
+
+  defp spell_name(id) do
+    with {:ok, spell} <- BezgelorData.Store.get(:spells, id),
+         {:ok, base} <- BezgelorData.Store.get_spell4_base(spell.base_spell_id),
+         do: BezgelorData.Names.text(base.localizedTextIdName),
+         else: (_ -> :unnamed)
+  end
+
   describe "style and needed (client GetNumCompleted / GetNumNeeded)" do
     test "each starter type" do
       cases = [
@@ -357,6 +370,43 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Missions.tool_spell(row(716)) == 28_097
       # Demolition 665's tagged spell is the explosion, not a tool
       assert Missions.tool_spell(row(665)) == nil
+    end
+
+    test "the tool of a SWAT mission is the spell with the name of the mission's virtual item, where one of its spells has it" do
+      # "SWAT: Eyes and Ears Everywhere" (2424, Illium, #2444): its item is the "WE-75 Mark II" (VirtualItem 933), and so
+      # is 42385; 42373 "Spied Upon" is what counts, not what the Soldier throws.
+      assert %{spell: 42_385, other_spells: [42_373], provenance: "derived"} = PathData.soldier_mission(2424)
+      assert Missions.tool_spell(row(2424)) == 42_385
+
+      named =
+        for %{pathTypeEnum: 0, pathMissionTypeEnum: 7} = mission <- BezgelorData.Store.list(:path_missions),
+            %{spell: tool, other_spells: others} when is_integer(tool) <- [PathData.soldier_mission(mission.id)],
+            item = item_name(PathData.target(mission).virtualItemIdDisplay),
+            Enum.any?([tool | others], &(spell_name(&1) == item)),
+            do: {mission.id, spell_name(tool), item}
+
+      assert length(named) > 20
+      for {mission, tool, item} <- named, do: assert(tool == item, "#{mission}: #{tool}, not #{item}")
+    end
+
+    test "a mission one of its own spells increments is counted by its tool, every other one by kills" do
+      # Spell4 42373 has the client's effect 119 (PathMissionIncrement) for mission 2424. The only other row with it is
+      # 47614 for 3085, which a proc of that mission's shield starts, not the tool as it lands: 3085 counts kills.
+      assert {:tool, %{creature2Id: 41_146, count: 5}} = Missions.driver(row(2424))
+
+      by_tool =
+        for %{pathTypeEnum: 0, pathMissionTypeEnum: 7} = mission <- BezgelorData.Store.list(:path_missions),
+            not match?({:kill, _}, Missions.driver(mission)),
+            do: mission.id
+
+      assert by_tool == [2424]
+
+      # The tool holds the unit it lands on with one row, and the client lets it be aimed at that unit alone.
+      assert [%{targetFlags: 2, durationTime: 60_000}] =
+               for(row <- BezgelorData.Store.get_spell4_effects(42_385), row.effectType == 17, do: row)
+
+      assert BezgelorWorld.Spell.CastGroups.groups()[42_385] == 5282
+      assert PathData.target_group_creatures(5282) == [41_146]
     end
 
     test "a beacon mission waits for its beacon; holdouts and other paths don't" do

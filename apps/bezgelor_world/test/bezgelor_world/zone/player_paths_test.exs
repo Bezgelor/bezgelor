@@ -153,6 +153,75 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     assert {_, []} = PlayerPaths.creature_killed(info, creature)
   end
 
+  describe "SWAT: Eyes and Ears Everywhere (2424, Illium, #2444) is counted by its tool" do
+    @illium 2191
+    @eyes_and_ears 2424
+    @we_75 42_385
+    # "Spied Upon": the spell that increments the mission, not one the Soldier throws.
+    @spied_upon 42_373
+    @discontented_soldier 41_146
+
+    defp illium_soldier(started?) do
+      {info, _} = PlayerPaths.entered(info(%{faction_id: 166, level: 20}), @illium)
+      if started?, do: info |> PlayerPaths.start_mission(@eyes_and_ears) |> elem(0), else: info
+    end
+
+    test "each unit the tool takes hold of adds one, the fifth completes it" do
+      {info, updates} =
+        Enum.reduce(1..5, {illium_soldier(true), []}, fn _, {info, updates} ->
+          {info, out} = PlayerPaths.tool_landed(info, @we_75, @discontented_soldier)
+          oracle!(out)
+          {info, updates ++ mission_updates(out)}
+        end)
+
+      assert [1, 2, 3, 4, 5] == Enum.map(updates, & &1.flags)
+      assert [false, false, false, false, true] == Enum.map(updates, & &1.completed)
+      assert %{completed: true, objective_flags: 5} = MemoryStore.dump(@character_id).missions[@eyes_and_ears]
+      # Nothing more once complete.
+      assert {_, []} = PlayerPaths.tool_landed(info, @we_75, @discontented_soldier)
+    end
+
+    test "nothing counts before the beacon, by another spell, on another unit or by a kill" do
+      assert {_, []} = PlayerPaths.tool_landed(illium_soldier(false), @we_75, @discontented_soldier)
+
+      info = illium_soldier(true)
+      assert {_, []} = PlayerPaths.tool_landed(info, @spied_upon, @discontented_soldier)
+      assert {_, []} = PlayerPaths.tool_landed(info, @we_75, 41_135)
+      assert {_, []} = PlayerPaths.creature_killed(info, @discontented_soldier)
+    end
+
+    test "a mission that counts kills is not counted by its tool" do
+      {info, _} = PlayerPaths.entered(info(), @algoroc)
+      {info, _} = PlayerPaths.start_mission(info, @swat)
+      [creature | _] = BezgelorData.Paths.target_group_creatures(1984)
+      assert {_, []} = PlayerPaths.tool_landed(info, BezgelorData.Paths.soldier_mission(@swat).spell, creature)
+    end
+
+    test "a Soldier who started it before has the tool on the tracker at the next entry, with their count" do
+      MemoryStore.save_mission(@character_id, %{
+        mission_id: @eyes_and_ears,
+        completed: false,
+        objective_flags: 2,
+        state_flags: 1
+      })
+
+      {info, out} = PlayerPaths.entered(info(%{faction_id: 166, level: 20}), @illium)
+      assert {@we_75, @eyes_and_ears} in PlayerPaths.mission_shortcuts(info)
+      assert PlayerPaths.mission_ability?(info, @we_75)
+      refute PlayerPaths.mission_ability?(info, @spied_upon)
+
+      assert [@we_75] =
+               for(
+                 data <- payloads(out, :server_quest_spell_shortcut),
+                 {:ok, spell, _} = PacketReader.read_bits(PacketReader.new(data), 18),
+                 do: spell
+               )
+
+      {_, out} = PlayerPaths.tool_landed(info, @we_75, @discontented_soldier)
+      assert [%{flags: 3, completed: false}] = mission_updates(out)
+    end
+  end
+
   test "Rescue: activations of the target creature count" do
     {info, _} = PlayerPaths.entered(info(), @algoroc)
     # Before its beacon: nothing counts, nothing starts.
