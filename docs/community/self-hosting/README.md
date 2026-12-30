@@ -57,6 +57,7 @@ Settings come from environment variables. The ones that matter for a server of y
 | `WORLD_PUBLIC_ADDRESS` | 127.0.0.1 | The IPv4 address players' clients reach the world server on (an address, not a name) |
 | `POSTGRES_HOST`, `POSTGRES_PORT` | localhost, 5433 | Where the database is |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | bezgelor, bezgelor_dev, bezgelor_dev | The database's user, password and name |
+| `POSTGRES_BIND` | 127.0.0.1 | The address the database in Docker listens on; the default lets only this machine connect |
 | `BEZGELOR_DATA_DIR` | `~/.local/share/bezgelor/data` | The data you extracted |
 | `BEZGELOR_TERRAIN_DIR` | `~/.local/share/bezgelor/terrain` | The terrain heights and the floors of buildings, if you made them |
 | `REALM_NAME` | Bezgelor | The realm's name in the client's realm list (used by a release's seeding) |
@@ -82,6 +83,13 @@ to the server's address *before* step 4. If you change it later, seed again:
 | 24000 | World server | Players (TCP) |
 | 4000 | The website: accounts, the admin pages | Players, or put a web server in front of it |
 | 5433 | PostgreSQL | Nobody: keep it on the machine |
+
+**A database made with an older `docker-compose.yml`** listens on every address of the machine, with the default
+password unless you set one, and a firewall such as ufw does not stop a port that Docker publishes. After updating, stop
+the server, then make the container again: `docker compose down`, then `docker compose up -d`. The data stays (never add
+`-v` to `down`: that deletes it). `docker compose ps` must then show `127.0.0.1:5433`. If the port could be reached
+from the internet, treat the database as read by others: change its password (`ALTER USER bezgelor PASSWORD '...'` in
+`psql`, then the same in `POSTGRES_PASSWORD`), and ask your players to change theirs.
 
 ## 4. Create the database and start the servers
 

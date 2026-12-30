@@ -240,12 +240,14 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
     assert entries(told) == [], "an on-death effect was told as a rescue"
   end
 
-  # Its Heal row (95109, all of the maximum) lands 8.5 s later by its own delayTime, so nothing of the 30% is over the
-  # maximum.
+  # Its Heal row (95109) comes by its own delayTime, 8.5 s later, so nothing of the 30% is over the maximum here.
   test "Flame of Faith: 30% of the maximum health, told as a heal of 42084", ctx do
     {guid, 42_084, told} = rescued(ctx.zone, 2, 1, 46_212, &(entries(&1) != []))
+    before = Enum.take_while(told, &(not match?({:heal, _}, &1)))
+    assert List.last(healths(before)) <= 1 + @regeneration, "healed before the 30%: #{inspect(told)}"
 
     assert [%{target: ^guid, spell4_id: 42_084, amount: 3_000, overheal: 0}] = entries(told)
+
     assert {:health, 1} in told and :death_delayed in told
   end
 

@@ -198,7 +198,14 @@ defmodule BezgelorWorld.Quest.LightTheSkyTest do
 
     test "Vlogg's Ship loses its health as the rocket arrives, not at the press", %{id: id, zone: zone} do
       {guid, state} = fly(zone, id)
-      [%{entity: %{health: whole}}] = vloggs(zone)
+      [%{entity: %{guid: ship, health: whole}}] = vloggs(zone)
+
+      # (a rocket it may not deflect: 33, 101, the 5 % that every creature has)
+      :ok =
+        Instance.update_creature(zone, ship, fn c ->
+          %{c | entity: Map.put(c.entity, :properties, %{33 => 0.0, 101 => 0.0})}
+        end)
+
       shoot(zone, guid, state)
       assert [%{entity: %{health: ^whole}}] = vloggs(zone)
       assert eventually(fn -> hits(id) == 1 end, 6_000)
