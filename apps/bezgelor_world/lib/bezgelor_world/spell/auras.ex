@@ -37,8 +37,9 @@ defmodule BezgelorWorld.Spell.Auras do
       first). When every application outranks it, the new one is refused.
 
   The stackTypeEnum meanings are designed (no client or NexusForever source
-  names them): type 1 is what debuffs from different players use (Mending Probes' HoT, Medic Power Charge cap 2), type 0
-  what self buffs use (Volatile Injection, Phantasmal Armor, Stagger). See
+  names them): type 1 is what debuffs from different players use (Mending
+  Probes' HoT, Medic Power Charge cap 2), type 0 what self buffs use
+  (Volatile Injection, Phantasmal Armor, Stagger). See
   docs/design/designed-values.md "Spells: auras and effects".
   """
 

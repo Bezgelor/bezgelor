@@ -1568,6 +1568,9 @@ Within each area the most gameplay-relevant entries come first.
   Analyze Weakness (60738, 60741–60748): another Stalker cannot use the bonus or receive its reset.
   The latter preserves Fatal Wounds (40935 and Levian Bay 77959). The group table alone does not
   distinguish these from shared debuffs. The client's display of simultaneous marks needs verification.
+  The retail evidence for Analyze Weakness is mixed. The WildStar Logs reports have 10 distinct overlaps of two
+  Stalkers' marks on one foe. In 7 the first mark ran its full 8.0 to 8.5 s. In 1 it ended at 5.6 s, unrelated to
+  the second. In 2 it ended in the millisecond the second landed, which is unexplained.
 - **Fatal Wounds is kept per caster and ticks as it lands** (2026-12-21). Its periodic proxy 40935
   (Stalker AMP 798) is in group 707 (cap 1, type 1), which the stack-type reading above would share across
   casters. Retail keeps one copy per Stalker: in a WildStar Logs raid report (Bonedoctor Muburu kill, four
