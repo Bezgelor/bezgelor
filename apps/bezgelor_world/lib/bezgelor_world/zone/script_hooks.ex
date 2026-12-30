@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.{Cinematic, CreatureViewers}
   alias BezgelorWorld.Script.{Actions, Context}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Platforms, QuestFoes, Scripts}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, PartyScale, Platforms, QuestFoes, Scripts}
   alias BezgelorWorld.Zone.PlayerChallenges
 
   @max_depth 8
@@ -207,6 +207,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
       player ->
         state
+        |> PartyScale.players_changed(map_size(state.player_info))
         |> fire_type(:map, :on_add_to_map, [player], effect)
         |> fire_type(:public_event, :on_add_to_map, [player], effect)
         |> then(&if(login?, do: fire_type(&1, :player, :on_login, [player], effect), else: &1))
@@ -238,6 +239,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           })
 
         state
+        |> PartyScale.players_changed(map_size(state.player_info) - 1)
         |> fire_type(:map, :on_remove_from_map, [player], effect)
         |> fire_type(:public_event, :on_remove_from_map, [player], effect)
         |> forget_in_range(guid)
@@ -2367,13 +2369,18 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # `{:give_credits, player, amount}`: credits, as a public event's reward pays them (ServerCombatReward
   # tells the client the new balance; the Wishing Well's riches: `BezgelorWorld.Scripts.Housing.WishingWell`).
-  defp apply_action(state, key, {:give_credits, player, amount}, effect)
+  defp apply_action(state, key, {:give_credits, player, amount}, effect),
+    do: apply_action(state, key, {:give_currency, player, @credits, amount}, effect)
+
+  # `{:give_currency, player, currency, amount}`: another currency of the character's (CurrencyType), the same way (the
+  # renown of a housing expedition: `BezgelorWorld.Scripts.Expeditions.finish/4`).
+  defp apply_action(state, key, {:give_currency, player, currency, amount}, effect)
        when is_integer(amount) and amount > 0,
        do:
          Enum.reduce(
            units(state, key, player),
            state,
-           &effect.(&2, {:reward, &1, [{:currency, @credits, amount}]})
+           &effect.(&2, {:reward, &1, [{:currency, currency, amount}]})
          )
 
   # `{:mail, player, opts}`: a system mail to the player's character (`BezgelorWorld.Mail.send_system/2`
@@ -3109,7 +3116,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       {x, y, z} = if opts[:ground], do: stand_on_ground(state, position), else: position
 
       level =
-        opts[:level] || owner_level(state, key) || captured_level(state, creature_id, position)
+        opts[:level] || PartyScale.run_level(state) || owner_level(state, key) ||
+          captured_level(state, creature_id, position)
 
       # As in InstanceHooks.spawn_def/2, include both stats on each EntityCreate.
       overrides =
@@ -3211,6 +3219,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
           state =
             BezgelorWorld.Zone.PassThrough.index_spawned(state, guid, creature_id, {x, y, z})
+
+          # (before the clients are told of it)
+          state = PartyScale.put(state, guid)
 
           state = effect.(state, {:introduce_creature, guid})
           state = inherit_offense(state, key, guid, creature_id, opts)

@@ -495,8 +495,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #       twin 38371 has the same row; nothing casts it yet.
   #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
   #     server spares them, as before.
+  #   * 19282, 19283, 19284 (47156, 47278, 47279), 24249, 24250, 24251 (54258, 54259, 54260) and 30332 (38851), the
+  #     Holoturrets of the Abandoned Eldan Test Lab, large, standard and micro, and its Augmented Gronyx: the damage rows
+  #     of the lab's three powers (45831, 45857, 45872), one share of the target's health for each. Unchecked, every
+  #     turret took them all and went at the first hit of any power. No other spell's rows name them.
   @type_is_creature 38
-  # (22204 and 38919: on Blitz's damage and Taunt rows)
+  # (22204 and 38919: on Blitz's damage and Taunt rows; 20015 and 20630: the slow that Mayday's Freeze Ray and Freeze
+  # Chamber keep for the Artaxian Terror, and the shot of its Mega Freeze Ray; 20182 and 19661: the Creepy Cave's
+  # flashlight, 60727, whose damage is for the two Shadow Peeps and whose root is for the Devourer. Applied to
+  # everybody, it destroyed a Corruption Totem in two seconds and stopped the bot on its way)
   @checked_is_creature [
     36_882,
     26_653,
@@ -515,6 +522,17 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     20_340,
     33_930,
     22_151,
+    19_282,
+    19_283,
+    19_284,
+    24_249,
+    24_250,
+    24_251,
+    30_332,
+    20_015,
+    20_630,
+    20_182,
+    19_661,
     23_680,
     7_233,
     18_225,
@@ -583,6 +601,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     only occur once per" that effect's 6 s "per target", and the effect raises only its caster's damage.
   @type_spell_effect_by_other 103
   @checked_spell_effect_by_other [37_296]
+
+  # Unknown47, read from the data for the two prerequisites listed here alone: the
+  # mark `value` is on the unit (Equal) or is not (NotEqual), where an aura puts on the marks its spell's effects of type
+  # 71 name in dataBits00. Cloud of Darkness (61155) puts mark 16224 on who stands in it, and the Creepy Cave's
+  # flashlight (60727) asks for a unit without it: 19691 for its damage, 20183 for what it does to the Shadow Krawls.
+  @type_facility_mark 47
+  @checked_facility_mark [19_691, 20_183]
+  @effect_facility_mark 71
 
   # Unknown50 with the caster compared, as the client's type 50 does (0x1404699f0, aura +0x154, the field
   # type 130 reads as the caster): the unit is under Spell4 `value` cast by the other unit. Only for the
@@ -811,6 +837,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
             @type_other_prerequisite -> handled?(Map.get(entry, :"objectId#{i}", 0), depth + 1)
             @type_is_creature -> id in @checked_is_creature
             @type_spell_rank -> id in @checked_spell_rank
+            @type_facility_mark -> id in @checked_facility_mark
             @type_in_phase -> id in @checked_in_phase
             @type_spell_effect_by_other -> id in @checked_spell_effect_by_other
             type -> type in @handled_types
@@ -2250,6 +2277,18 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # Unknown47 of `@checked_facility_mark`: an aura of the unit has put the mark `value` on it.
+  defp condition_met?({:facility_mark, comparison, _object_id, mark}, unit) do
+    marked? =
+      Enum.any?(Map.get(unit, :auras, []), fn spell4_id ->
+        spell4_id
+        |> Store.get_spell4_effects()
+        |> Enum.any?(&(&1[:effectType] == @effect_facility_mark and &1[:dataBits00] == mark))
+      end)
+
+    yes_no(comparison, marked?)
+  end
+
   # IsCreature (38) in a prerequisite of `@checked_is_creature`: the unit's Creature2 id against `value`. A player
   # has none: Equal fails, NotEqual holds.
   defp condition_met?({:is_creature, comparison, _object_id, creature_id}, unit)
@@ -2290,6 +2329,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # A condition's type as the clauses read it, for the scoped types.
   defp checked_type(id, @type_is_creature) when id in @checked_is_creature, do: :is_creature
   defp checked_type(id, @type_spell_rank) when id in @checked_spell_rank, do: :spell_rank
+  defp checked_type(id, @type_facility_mark) when id in @checked_facility_mark, do: :facility_mark
   defp checked_type(id, @type_in_phase) when id in @checked_in_phase, do: :in_phase
 
   defp checked_type(id, @type_spell_effect_by_other) when id in @checked_spell_effect_by_other,

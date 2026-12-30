@@ -4677,8 +4677,10 @@ defmodule BezgelorWorld.Zone.Instance do
     case {state.player_info[guid], request} do
       {%{monitor: ^visit_ref} = info, _} ->
         # The same player may have boarded a different drone before a flight's timer fires.
+        # A cast that a spell it proxied has ended casts no more of its own (Golden Spear's dash ahead).
         if info.ghost != nil or
-             Map.get(request, :ride) not in [nil, get_in(info, [:mount, :guid])] do
+             Map.get(request, :ride) not in [nil, get_in(info, [:mount, :guid])] or
+             Caster.parent_ended?(info.caster, request) do
           {:noreply, update_finishing_caster(state, guid, &Caster.drop_delayed(&1, request))}
         else
           {:noreply, update_caster(state, guid, &Caster.cast(&1, request, &2, now))}

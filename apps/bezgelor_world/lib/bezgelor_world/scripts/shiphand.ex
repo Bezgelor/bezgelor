@@ -1134,7 +1134,12 @@ defmodule BezgelorWorld.Scripts.Shiphand do
   defp creature(%{} = ids, _), do: ids["normal"] || ids["veteran"]
   defp creature(id, _), do: id
 
-  defp level(world, ctx) do
+  # (a run made at its players' level spawns everything at that)
+  defp level(world, ctx), do: run_level(ctx) || document_level(world, ctx)
+
+  defp run_level(ctx), do: (Context.instance(ctx) || %{})[:level]
+
+  defp document_level(world, ctx) do
     key =
       if difficulty(ctx) == :veteran, do: "veteran_creature_level", else: "normal_creature_level"
 

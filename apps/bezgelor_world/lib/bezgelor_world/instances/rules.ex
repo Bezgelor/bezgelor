@@ -320,6 +320,18 @@ defmodule BezgelorWorld.Instances.Rules do
     end
   end
 
+  @doc """
+  The levels a run of `world_id` can have when it is made at its players' level: `{min, max}` of the instance
+  document's `level.party`, or nil for a world with a level of its own.
+  """
+  @spec party_levels(non_neg_integer()) :: {pos_integer(), pos_integer()} | nil
+  def party_levels(world_id) do
+    case Instances.for_world(world_id) do
+      %{"level" => %{"party" => %{"min" => min, "max" => max}}} when is_integer(min) and is_integer(max) -> {min, max}
+      _ -> nil
+    end
+  end
+
   @doc "The difficulty a client value names (0 normal, 1 veteran)."
   @spec difficulty(non_neg_integer()) :: 0 | 1
   def difficulty(@veteran), do: @veteran

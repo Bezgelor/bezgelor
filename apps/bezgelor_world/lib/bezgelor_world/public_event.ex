@@ -1546,7 +1546,8 @@ defmodule BezgelorWorld.PublicEvent do
   @doc """
   The medal a member earns on success. By default their contribution; for an
   expedition (`medal: :bonus` in the definition) the medal objectives: bronze
-  for finishing, silver for at least half of the bonus objectives, gold for
+  for finishing, silver for at least half of the bonus objectives (and no more
+  than bronze without those the definition's `silver_needs` names), gold for
   all of them (designed: the client's "dungeon medals" window lists the
   Optional and Challenge objectives as passed or failed; the tier itself is
   the server's). For a dungeon (`medal: :points`) the group's medal points
@@ -1606,8 +1607,10 @@ defmodule BezgelorWorld.PublicEvent do
       )
 
     passed = Enum.count(bonus, &(&1.status == :succeeded))
+    needed = Map.get(e.definition, :silver_needs, [])
 
     cond do
+      Enum.any?(bonus, &(&1.id in needed and &1.status != :succeeded)) -> 1
       bonus != [] and passed == length(bonus) -> 3
       bonus != [] and passed * 2 >= length(bonus) -> 2
       true -> 1
@@ -1685,7 +1688,8 @@ defmodule BezgelorWorld.PublicEvent do
           # (the definition's `retry`: the clock starts again instead, with nothing counted)
           o.def.failure_ms > 0 and o.def.type != :timed_win and
             now - o.activated_at >= o.def.failure_ms and o.id in Map.get(e.definition, :retry, []) ->
-            again = %{o | count: 0, ratio: 0.0, activated_at: now}
+            # (and a checklist's entries are open again)
+            again = Map.delete(%{o | count: 0, ratio: 0.0, activated_at: now}, :entries)
             tried = if o.count > 0, do: [{:transition, {:objective, o.id, :retry, o.count}}], else: []
             update = {:members, %World.ServerPublicEventObjectiveUpdate{objective: objective_view(e, again, now)}}
             {update_objective(e, o.id, fn _ -> again end), out ++ [update | tried]}

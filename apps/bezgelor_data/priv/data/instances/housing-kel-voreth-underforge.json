@@ -1,0 +1,1628 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "tools/research/housing_kel_voreth_underforge.py (docs/research/2026-12-25-housing-expeditions.md)",
+ "slug": "housing-kel-voreth-underforge",
+ "name": "Kel Voreth Underforge",
+ "kind": "expedition",
+ "world_id": 1892,
+ "world_asset": "Map/HousingDungeonAuroria1",
+ "zone_ids": [
+  2811,
+  2812,
+  2813
+ ],
+ "public_event_ids": [
+  319
+ ],
+ "level": {
+  "party": {
+   "min": 14,
+   "max": 50
+  },
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437), and its creatures' Creature2 rows run from level 14 to 50 (derived): a run has the level of the lowest player of the group it was begun for, within that range (designed, docs/design/designed-values.md, \"Housing expeditions\")"
+ },
+ "group_size": {
+  "max": 5,
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437)"
+ },
+ "lockout": {
+  "period": "none",
+  "provenance": "reference",
+  "basis": "a player of 2014 ran one expedition three times in a row (the Mayday walkthrough, https://www.youtube.com/watch?v=fb5R_NkOjFc)"
+ },
+ "spawn_source": "instance",
+ "coordinate_note": "position = [x, y, z] with y up; yaw in degrees about +y, 0 looks along -z",
+ "labels": {
+  "derived": "from client tables (table and row cited in basis)",
+  "reference": "from a public guide, video or database (named in basis)",
+  "guess": "extrapolated (reasoning in basis)"
+ },
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "where players arrive",
+   "world_id": 1892,
+   "world_location_id": 30062,
+   "position": [
+    4.47,
+    -0.24,
+    92.24
+   ],
+   "yaw": 178.4,
+   "provenance": "derived",
+   "basis": "WorldLocation2 30062, the entrance of world 1892"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "way out",
+   "world_id": 1892,
+   "creature_id": 46546,
+   "instance_portal_id": 58,
+   "position": [
+    0.0,
+    3.1,
+    84.0
+   ],
+   "yaw": 0.0,
+   "provenance": "reference",
+   "basis": "Creature2 46546, InstancePortal 58 (type 2: a way out that is walked into) (derived); at the one sighting of \"Instance Portal\" in the zone (Datacube, https://datacube.nexus) (reference). The vortex is drawn round its middle, so it hangs 2.6 m above the floor. It stands from the start, so that nobody is shut in (designed)",
+   "trigger_radius": 1.0,
+   "triggers": [
+    {
+     "position": [
+      0.0,
+      0.48,
+      84.0
+     ],
+     "radius": 2.6
+    }
+   ]
+  },
+  {
+   "kind": "housing_portal",
+   "label": "Kel Voreth Underforge, housing plug 309",
+   "creature_id": 39528,
+   "instance_portal_id": 39,
+   "world_id": 1229,
+   "dialog": false,
+   "provenance": "derived",
+   "basis": "Creature2 39528 \"Housing - 1x1 Auroria Dungeon -  Instance Portal - JAP\" with InstancePortal 39. No position: it stands on the plots that have the plug (BezgelorWorld.Housing.Expeditions). dialog false: the expedition has no difficulties to choose from. trigger_radius: the opening of the plug's model, measured (designed)",
+   "trigger_radius": 2.6
+  }
+ ],
+ "objectives": [],
+ "spawns": [
+  {
+   "id": "p0-1",
+   "creature_id": 38243,
+   "name": "Underforge Firecaller",
+   "position": [
+    10.0,
+    2.4,
+    133.0
+   ],
+   "yaw": 7.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the platform at the way in: the sightings of \"Underforge Firecaller\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-2",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    7.0,
+    2.4,
+    129.0
+   ],
+   "yaw": 3.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the platform at the way in: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-3",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -8.0,
+    0.06,
+    128.0
+   ],
+   "yaw": -19.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the first tunnel: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-4",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    -14.0,
+    -0.23,
+    133.0
+   ],
+   "yaw": -24.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the first tunnel: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-5",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    -23.0,
+    -0.15,
+    132.0
+   ],
+   "yaw": -73.1,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the first tunnel: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-6",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    -55.0,
+    -0.18,
+    143.0
+   ],
+   "yaw": -62.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the bend: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-7",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    -64.0,
+    -0.25,
+    147.0
+   ],
+   "yaw": -63.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the bend: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-8",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    -57.0,
+    -0.2,
+    143.0
+   ],
+   "yaw": -64.3,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the bend: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-9",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -62.0,
+    -0.17,
+    151.0
+   ],
+   "yaw": -56.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the bend: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-10",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -55.0,
+    -0.3,
+    195.0
+   ],
+   "yaw": 11.3,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the kennel: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-11",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -53.0,
+    -0.4,
+    202.0
+   ],
+   "yaw": 12.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the kennel: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-12",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -57.0,
+    -0.56,
+    207.0
+   ],
+   "yaw": 2.1,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the kennel: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -50.0,
+    -0.81,
+    213.0
+   ],
+   "yaw": 13.6,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the kennel: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    -33.0,
+    -0.52,
+    211.0
+   ],
+   "yaw": 38.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way into the hall: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-15",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    -37.0,
+    -0.52,
+    210.0
+   ],
+   "yaw": 35.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way into the hall: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-16",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    -20.0,
+    -0.31,
+    213.0
+   ],
+   "yaw": 49.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way into the hall: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-17",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    -28.0,
+    -0.68,
+    238.0
+   ],
+   "yaw": 27.3,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the middle of the hall: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-18",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    -17.0,
+    -0.48,
+    235.0
+   ],
+   "yaw": 43.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the middle of the hall: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-19",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    -12.0,
+    -0.56,
+    249.0
+   ],
+   "yaw": 36.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the middle of the hall: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-20",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -28.0,
+    -0.87,
+    250.0
+   ],
+   "yaw": 20.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the middle of the hall: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-21",
+   "creature_id": 38243,
+   "name": "Underforge Firecaller",
+   "position": [
+    -7.0,
+    -0.86,
+    263.0
+   ],
+   "yaw": 33.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the middle of the hall: the sightings of \"Underforge Firecaller\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-22",
+   "creature_id": 38241,
+   "name": "Underforge Steelshaper",
+   "position": [
+    -57.0,
+    -3.13,
+    259.0
+   ],
+   "yaw": 0.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the den in the west of the hall: the sightings of \"Underforge Steelshaper\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-23",
+   "creature_id": 38241,
+   "name": "Underforge Steelshaper",
+   "position": [
+    32.0,
+    -0.03,
+    229.0
+   ],
+   "yaw": 72.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the east of the hall: the sightings of \"Underforge Steelshaper\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-24",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    24.0,
+    0.03,
+    250.0
+   ],
+   "yaw": 56.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the east of the hall: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-25",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    23.0,
+    0.06,
+    250.0
+   ],
+   "yaw": 56.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the east of the hall: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-26",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    16.0,
+    0.09,
+    255.0
+   ],
+   "yaw": 50.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the east of the hall: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-27",
+   "creature_id": 38241,
+   "name": "Underforge Steelshaper",
+   "position": [
+    15.0,
+    1.35,
+    282.0
+   ],
+   "yaw": 19.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the platform of the hall: the sightings of \"Underforge Steelshaper\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-28",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    35.0,
+    1.42,
+    285.0
+   ],
+   "yaw": 37.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the hall: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-29",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    38.0,
+    1.39,
+    291.0
+   ],
+   "yaw": 36.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the hall: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-30",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -24.0,
+    0.03,
+    291.0
+   ],
+   "yaw": 13.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the hall: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-31",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -31.0,
+    -1.31,
+    285.0
+   ],
+   "yaw": 9.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the hall: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-32",
+   "creature_id": 38243,
+   "name": "Underforge Firecaller",
+   "position": [
+    2.0,
+    0.45,
+    305.0
+   ],
+   "yaw": 1.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the hall: the sightings of \"Underforge Firecaller\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-33",
+   "creature_id": 38243,
+   "name": "Underforge Firecaller",
+   "position": [
+    -4.0,
+    0.41,
+    299.0
+   ],
+   "yaw": -3.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the hall: the sightings of \"Underforge Firecaller\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-34",
+   "creature_id": 38243,
+   "name": "Underforge Firecaller",
+   "position": [
+    23.0,
+    0.86,
+    322.0
+   ],
+   "yaw": -17.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the hall: the sightings of \"Underforge Firecaller\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-35",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    38.0,
+    -3.87,
+    344.0
+   ],
+   "yaw": 4.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way down: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-36",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    35.0,
+    -5.72,
+    348.0
+   ],
+   "yaw": 0.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way down: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-37",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    37.0,
+    -12.12,
+    363.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way down: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-38",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    34.0,
+    -14.76,
+    374.0
+   ],
+   "yaw": -4.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way down: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-39",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    36.0,
+    -14.58,
+    377.0
+   ],
+   "yaw": -1.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way down: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-40",
+   "creature_id": 38240,
+   "name": "Underforge Guardian",
+   "position": [
+    12.0,
+    -16.63,
+    382.0
+   ],
+   "yaw": -49.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the lower tunnel: the sightings of \"Underforge Guardian\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-41",
+   "creature_id": 38239,
+   "name": "Underforge Brawler",
+   "position": [
+    5.0,
+    -16.83,
+    382.0
+   ],
+   "yaw": -61.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the lower tunnel: the sightings of \"Underforge Brawler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-42",
+   "creature_id": 38243,
+   "name": "Underforge Firecaller",
+   "position": [
+    -8.0,
+    -17.09,
+    377.0
+   ],
+   "yaw": -79.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the lower tunnel: the sightings of \"Underforge Firecaller\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-43",
+   "creature_id": 38243,
+   "name": "Underforge Firecaller",
+   "position": [
+    -13.0,
+    -17.09,
+    379.0
+   ],
+   "yaw": -78.1,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the lower tunnel: the sightings of \"Underforge Firecaller\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-44",
+   "creature_id": 38243,
+   "name": "Underforge Firecaller",
+   "position": [
+    -19.0,
+    -17.12,
+    372.0
+   ],
+   "yaw": -88.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the lower tunnel: the sightings of \"Underforge Firecaller\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-45",
+   "creature_id": 38241,
+   "name": "Underforge Steelshaper",
+   "position": [
+    -38.0,
+    -13.7,
+    361.0
+   ],
+   "yaw": -115.3,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the lower den: the sightings of \"Underforge Steelshaper\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-46",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -58.0,
+    -17.06,
+    377.0
+   ],
+   "yaw": -92.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "before the forge: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-47",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -67.0,
+    -17.09,
+    375.0
+   ],
+   "yaw": -93.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "before the forge: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-48",
+   "creature_id": 38242,
+   "name": "Underforge Growler",
+   "position": [
+    -71.0,
+    -17.09,
+    380.0
+   ],
+   "yaw": -89.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "before the forge: the sightings of \"Underforge Growler\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Which of the places belong to one group is ours (designed)",
+   "faction1": 691,
+   "faction2": 691
+  },
+  {
+   "id": "p0-49",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    -68.0,
+    -3.0,
+    254.5
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-50",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    -58.0,
+    -2.86,
+    241.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-51",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    -56.0,
+    -3.34,
+    265.5
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-52",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    -47.0,
+    -17.21,
+    369.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-53",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    -44.0,
+    -2.57,
+    268.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-54",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    -33.0,
+    -14.33,
+    356.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-55",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    2.0,
+    0.27,
+    219.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-56",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    10.0,
+    0.96,
+    267.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-57",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    11.0,
+    2.4,
+    138.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-58",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    26.0,
+    0.96,
+    284.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-59",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    33.0,
+    -0.11,
+    219.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-60",
+   "creature_id": 46391,
+   "name": "Osun Power Amplifier",
+   "position": [
+    45.0,
+    0.08,
+    218.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the 12 sightings of \"Osun Power Amplifier\": the sightings of \"Osun Power Amplifier\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows it while objective 1587 is active (Prerequisite 18856) (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-61",
+   "creature_id": 46546,
+   "name": "Kel Voreth Underforge Exit",
+   "position": [
+    0.0,
+    3.1,
+    84.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 46546, InstancePortal 58 (type 2: a way out that is walked into) (derived); at the one sighting of \"Instance Portal\" in the zone (Datacube, https://datacube.nexus) (reference). The vortex is drawn round its middle, so it hangs 2.6 m above the floor. It stands from the start, so that nobody is shut in (designed)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 14,
+   "keep_height": true
+  }
+ ],
+ "encounters": [
+  {
+   "id": "karg",
+   "name": "Karg the Overseer",
+   "role": "boss",
+   "creature_id": 41293,
+   "provenance": "derived",
+   "basis": "Creature2 41293 (Housing - Kel Voreth - Karg the Overseer - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "The four spells are the client's \"Housing - Kel Voreth - Karg\" rows (derived) and recorded for him in the zone (Datacube) (reference); all four can be interrupted: \"without solid interrupts he will still mop the floor with you\" (a player's advice on Karg (the comments of https://www.youtube.com/watch?v=XgtKrADX79E, June 2014)); the timings are ours (guess). His health and damage are those of his Creature2 row at the level of the run",
+    "encounter": {
+     "leash_range": 90.0,
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Volcanic Hammer",
+       "spell4_id": 49498,
+       "first_ms": 6000,
+       "every_ms": 24000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 49498: 2 s, a circle of 4 m ahead of him that knocks down; a geyser of lava (Creature2 50681) stands there after it (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Flaming Whirlwind",
+       "spell4_id": 49451,
+       "first_ms": 13000,
+       "every_ms": 30000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 49451: 2 s, then he whirls for 5.5 s, 10 m round him (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Forge Chains",
+       "spell4_id": 49813,
+       "first_ms": 22000,
+       "every_ms": 32000,
+       "jitter_ms": 1500,
+       "target": "random_player",
+       "provenance": "guess",
+       "basis": "Spell4 49813: 3.5 s, a line 10 m wide and 40 m long, pulls who is in it to him (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Meteor Storm",
+       "spell4_id": 49856,
+       "first_ms": 32000,
+       "every_ms": 45000,
+       "jitter_ms": 2000,
+       "target": "self",
+       "provenance": "guess",
+       "basis": "Spell4 49856: a cast of 7 s in which circles open under everybody (derived); \"His fire ability which comes from above can also stunlock\" (a player's advice on Karg (the comments of https://www.youtube.com/watch?v=XgtKrADX79E, June 2014)) (reference); the Meteor hits are recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "derived",
+       "basis": "one phase: the client has no spell of his for another"
+      }
+     ],
+     "interrupt_armor": 1
+    }
+   },
+   "objective_id": 1445
+  }
+ ],
+ "units": [
+  {
+   "id": "brawler",
+   "name": "Underforge Brawler",
+   "creature_id": 38239,
+   "provenance": "derived",
+   "basis": "Creature2 38239 (Housing - Kel Voreth Underforge 1 - D2 Unarmed Osun Male - JAP)",
+   "script": {
+    "provenance": "guess",
+    "basis": "Seismic Stomp, Deafening Bellow, Brutal Beatdown and Fracture Slam are the abilities recorded for it (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race and weapon with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Seismic Stomp",
+       "spell4_id": 28930,
+       "first_ms": 4000,
+       "every_ms": 16000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 28930: 2 s, a line of 16 m ahead, knocks down (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Deafening Bellow",
+       "spell4_id": 28928,
+       "first_ms": 11000,
+       "every_ms": 21000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 28928: 2 s, a wide cone of 7.5 m, throws back (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "guardian",
+   "name": "Underforge Guardian",
+   "creature_id": 38240,
+   "provenance": "derived",
+   "basis": "Creature2 38240 (Housing - Kel Voreth Underforge - D3 Osun Polearm B - JAP)",
+   "script": {
+    "provenance": "guess",
+    "basis": "Gargantuan Slash, Spin Cleave and Rapid Slash are the abilities recorded for it (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race and weapon with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Gargantuan Slash",
+       "spell4_id": 35382,
+       "first_ms": 5000,
+       "every_ms": 17000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 35382: 2 s, a line of 15 m ahead, knocks down (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "growler",
+   "name": "Underforge Growler",
+   "creature_id": 38242,
+   "provenance": "derived",
+   "basis": "Creature2 38242 (Housing - Kel Voreth Underforge - Osun Warhound Minion - JAP)",
+   "script": {
+    "provenance": "guess",
+    "basis": "Savage Maul, Sonic Rush and Headbutt are the abilities recorded for it (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race and weapon with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Savage Maul",
+       "spell4_id": 71181,
+       "first_ms": 5000,
+       "every_ms": 18000,
+       "jitter_ms": 3000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 71181: 2.7 s, a cone of 8 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "firecaller",
+   "name": "Underforge Firecaller",
+   "creature_id": 38243,
+   "provenance": "derived",
+   "basis": "Creature2 38243 (Housing - Kel Voreth Underforge - Osun 2h staff champ - JAP)",
+   "script": {
+    "provenance": "guess",
+    "basis": "Firestorm, Overheat, Erupting Fissure and Arcane Bolt are the abilities recorded for it (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race and weapon with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Firestorm",
+       "spell4_id": 55848,
+       "first_ms": 4000,
+       "every_ms": 19000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55848: 3.6 s, a circle of 6 m round it and four of 3 m about it (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Overheat",
+       "spell4_id": 55851,
+       "first_ms": 10000,
+       "every_ms": 20000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55851: 2 s, burns its target and knocks it down unless interrupted (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "steelshaper",
+   "name": "Underforge Steelshaper",
+   "creature_id": 38241,
+   "provenance": "derived",
+   "basis": "Creature2 38241 (Housing - Kel Voreth Underforge 1 - Osun Male Hammer Champ - JAP)",
+   "script": {
+    "provenance": "guess",
+    "basis": "Hammer Spin, Hammer of Wrath and Charge! are the abilities recorded for it (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race and weapon with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Hammer Spin",
+       "spell4_id": 42521,
+       "first_ms": 6000,
+       "every_ms": 24000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 42521 \"Osun Housing Micro Boss - Hammer Spin\": 3 s, then 5.5 s of whirling 6 m round it (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Hammer of Wrath",
+       "spell4_id": 40692,
+       "first_ms": 15000,
+       "every_ms": 26000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 40692: 3 s (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "expedition": {
+  "essences": {
+   "creature": 45889,
+   "reach": 3.0,
+   "parts": [
+    [
+     [
+      -70.0,
+      -0.33,
+      160.0
+     ],
+     [
+      18.0,
+      3.21,
+      138.0
+     ]
+    ],
+    [
+     [
+      -62.0,
+      -3.0,
+      243.0
+     ],
+     [
+      -33.0,
+      -0.91,
+      297.0
+     ]
+    ],
+    [
+     [
+      42.0,
+      0.23,
+      222.0
+     ],
+     [
+      43.5,
+      1.52,
+      292.0
+     ]
+    ],
+    [
+     [
+      -51.0,
+      -12.29,
+      348.0
+     ],
+     [
+      -27.0,
+      -11.72,
+      348.0
+     ],
+     [
+      25.5,
+      -16.24,
+      389.0
+     ]
+    ]
+   ],
+   "provenance": "guess",
+   "basis": "Objective 1584 asks for four hidden essences, anywhere in the map (derived); nobody recorded where one was. Corners of the map away from the way through, each on the floor that can be walked to: one is drawn in each of four parts. \"you have to collect the glowing orb things to make the boss spawn at end\" (a player's description of a run (https://www.youtube.com/watch?v=d9pBpevaa38, 2014-05-04)) (reference). They are taken by walking into them: Creature2 45889 has no spell to use it with (derived)"
+  },
+  "barrels": {
+   "at": [
+    [
+     -117.5,
+     -8.81,
+     379.0
+    ],
+    [
+     -112.5,
+     -16.82,
+     405.0
+    ],
+    [
+     -112.0,
+     -15.92,
+     417.0
+    ]
+   ],
+   "provenance": "reference",
+   "basis": "Objective 1616 (TargetGroup 6415: Creature2 46240) (derived), the sightings of \"Explosive Barrel\" in Housing Expedition: Kel Voreth Underforge on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). The client shows them while objective 1615 or 1616 is active (Prerequisite 18697) (derived)"
+  },
+  "karg": {
+   "at": [
+    -94.0,
+    -17.1,
+    394.0
+   ],
+   "yaw": -60.3,
+   "provenance": "reference",
+   "basis": "the middle of the 60 sightings of \"Karg the Overseer\" in the zone on Datacube (https://datacube.nexus)"
+  },
+  "escape": {
+   "way_out": [
+    0.0,
+    0.48,
+    84.0
+   ],
+   "reach": 14.0,
+   "meteors": [
+    [
+     -33.0,
+     -0.94,
+     250.0
+    ],
+    [
+     -20.0,
+     -1.09,
+     263.0
+    ],
+    [
+     -7.0,
+     -0.32,
+     238.0
+    ],
+    [
+     -7.0,
+     -1.23,
+     275.0
+    ],
+    [
+     -5.0,
+     -0.52,
+     253.0
+    ],
+    [
+     5.0,
+     -0.06,
+     233.0
+    ],
+    [
+     16.0,
+     -16.62,
+     379.0
+    ],
+    [
+     17.0,
+     0.19,
+     249.0
+    ],
+    [
+     31.0,
+     0.91,
+     266.0
+    ],
+    [
+     35.0,
+     -13.58,
+     366.0
+    ],
+    [
+     38.0,
+     1.12,
+     279.0
+    ],
+    [
+     43.0,
+     1.82,
+     270.0
+    ],
+    [
+     48.0,
+     -10.63,
+     365.0
+    ]
+   ],
+   "rains": [
+    [
+     -58.0,
+     -0.09,
+     186.0
+    ],
+    [
+     -39.0,
+     -16.99,
+     383.0
+    ],
+    [
+     -22.0,
+     -0.16,
+     133.0
+    ],
+    [
+     10.0,
+     0.96,
+     280.0
+    ]
+   ],
+   "geysers": [
+    [
+     -64.0,
+     0.25,
+     165.0
+    ],
+    [
+     -48.0,
+     -0.15,
+     144.0
+    ],
+    [
+     -42.0,
+     -0.41,
+     134.0
+    ],
+    [
+     -29.0,
+     0.03,
+     127.0
+    ],
+    [
+     -14.0,
+     -17.09,
+     377.0
+    ],
+    [
+     -12.0,
+     -17.09,
+     387.0
+    ],
+    [
+     -2.0,
+     -17.09,
+     387.0
+    ]
+   ],
+   "forge": [
+    -104.0,
+    -17.1,
+    390.0
+   ],
+   "provenance": "reference",
+   "basis": "the sightings of \"Fire Meteor Caster\" (46118), \"Fire Rain Caster\" (46117), \"Lava Ball Target\" (46053) and \"Karg's Forge Lava Geyser\" (46517) in the zone on Datacube (https://datacube.nexus) (reference), each on the map's own floor; three meteor casters and one rain caster of the ledges that cannot be walked to are left out. A geyser of lava (Creature2 45956) stands where a lava ball was aimed: which unit threw it is not known (guess). That they work during the escape is ours: \"The exit at the end is pretty intense.\" (https://www.youtube.com/watch?v=_9ci3Z6ajhY) (reference)"
+  }
+ },
+ "notes": [
+  "Not in it, because nobody recorded them there: the Frost, Flame and Lightning Towers (Creature2 46712, 46778, 46779) and Give Ice Armor (Spell4 45397), which the fire of the expedition does not hurt through (Prerequisite 18924) (derived).",
+  "Eight sightings of Firecallers and three of casters lie on the ledges south of the lower tunnel, 3 to 15 m above its floor: nobody stands there, because a player cannot walk to them (designed)."
+ ],
+ "sources": [
+  "https://datacube.nexus (the sightings of the units, the abilities of its creatures and the contents of the Singed Reward Bag)",
+  "https://www.youtube.com/watch?v=d9pBpevaa38 (2014-05-04: the glowing orbs make the boss appear; the escape)",
+  "https://www.youtube.com/watch?v=XgtKrADX79E (2014-06-09, with a player's advice on Karg in the comments: interrupts, the Warp Hammer, the fire from above, the lava)",
+  "https://www.youtube.com/watch?v=_9ci3Z6ajhY (2014-06-30: \"The exit at the end is pretty intense.\")",
+  "http://www.jabbithole.com/public-events/the-kel-voreth-underforge-319 (the event page), archived by the Internet Archive"
+ ]
+}

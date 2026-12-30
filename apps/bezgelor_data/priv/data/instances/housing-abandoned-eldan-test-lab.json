@@ -1,0 +1,1098 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "tools/research/housing_abandoned_eldan_test_lab.py (docs/research/2026-12-25-housing-expeditions.md)",
+ "slug": "housing-abandoned-eldan-test-lab",
+ "name": "Abandoned Eldan Test Lab",
+ "kind": "expedition",
+ "world_id": 1894,
+ "world_asset": "Map/Housing1x1GenericEldanTestLabDungeon",
+ "zone_ids": [
+  2814,
+  2815,
+  2816,
+  2096
+ ],
+ "public_event_ids": [
+  330
+ ],
+ "level": {
+  "party": {
+   "min": 14,
+   "max": 50
+  },
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437), and its creatures' Creature2 rows run from level 14 to 50 (derived): a run has the level of the lowest player of the group it was begun for, within that range (designed, docs/design/designed-values.md, \"Housing expeditions\")"
+ },
+ "group_size": {
+  "max": 5,
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437)"
+ },
+ "lockout": {
+  "period": "none",
+  "provenance": "reference",
+  "basis": "a player of 2014 ran one expedition three times in a row (the Mayday walkthrough, https://www.youtube.com/watch?v=fb5R_NkOjFc)"
+ },
+ "spawn_source": "instance",
+ "coordinate_note": "position = [x, y, z] with y up; yaw in degrees about +y, 0 looks along -z",
+ "labels": {
+  "derived": "from client tables (table and row cited in basis)",
+  "reference": "from a public guide, video or database (named in basis)",
+  "guess": "extrapolated (reasoning in basis)"
+ },
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "where players arrive",
+   "world_id": 1894,
+   "world_location_id": 30806,
+   "position": [
+    -124.0,
+    -1.69,
+    87.4
+   ],
+   "yaw": -91.5,
+   "provenance": "derived",
+   "basis": "WorldLocation2 30806, the entrance of world 1894"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "way out",
+   "world_id": 1894,
+   "creature_id": 40888,
+   "instance_portal_id": 47,
+   "position": [
+    -139.0,
+    -1.77,
+    93.0
+   ],
+   "yaw": -69.5,
+   "provenance": "reference",
+   "basis": "Creature2 40888, InstancePortal 47 (type 3: a panel that is used) (derived); at the one sighting of \"Eldan Test Lab Exit\" in the zone (Datacube, https://datacube.nexus), on the map's own floor; one leaves by \"the Eldan screen device\" (the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)) (reference)"
+  },
+  {
+   "kind": "housing_portal",
+   "label": "Abandoned Eldan Test Lab, housing plug 310",
+   "creature_id": 40887,
+   "instance_portal_id": 46,
+   "world_id": 1229,
+   "dialog": false,
+   "provenance": "derived",
+   "basis": "Creature2 40887 \"Housing - EXPEDITION: Abandoned Test Lab - Entrance - BEAX\" with InstancePortal 46. No position: it stands on the plots that have the plug (BezgelorWorld.Housing.Expeditions). dialog false: the expedition has no difficulties to choose from. trigger_radius: the opening of the plug's model, measured (designed)",
+   "trigger_radius": 2.0
+  }
+ ],
+ "objectives": [],
+ "spawns": [
+  {
+   "id": "p0-1",
+   "creature_id": 38864,
+   "name": "The Caretaker",
+   "position": [
+    -105.94,
+    -1.77,
+    90.25
+   ],
+   "yaw": 81.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Objective 1707, a talk with the Caretaker (TargetGroup 6616) at WorldLocation2 40395, where his one sighting is; he looks at the way in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-2",
+   "creature_id": 54291,
+   "name": "Augmentation Platform",
+   "position": [
+    -86.92,
+    -1.97,
+    104.1
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Objective 2299, to step on the platform: WorldLocation2 40396 (radius 3.6 m) is the only place of the room the client names besides the Caretaker's and the way in (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 20,
+   "keep_height": true
+  },
+  {
+   "id": "p0-3",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -80.6,
+    2.23,
+    178.2
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 1 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-4",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -74.6,
+    3.58,
+    184.9
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 1 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-5",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -74.6,
+    4.88,
+    193.7
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 1 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-6",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -80.4,
+    6.18,
+    200.3
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 1 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-7",
+   "creature_id": 38734,
+   "name": "Test Chamber Platform",
+   "position": [
+    -89.3,
+    7.45,
+    203.6
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Test Chamber Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 1 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-8",
+   "creature_id": 38734,
+   "name": "Test Chamber Platform",
+   "position": [
+    -117.6,
+    13.95,
+    181.6
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Test Chamber Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 2 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-9",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -109.2,
+    15.63,
+    177.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 3 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-10",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -101.0,
+    17.23,
+    174.6
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 3 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-11",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -94.2,
+    18.83,
+    179.6
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 3 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-12",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -94.0,
+    20.43,
+    188.2
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 3 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -99.0,
+    21.93,
+    195.4
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 3 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 38768,
+   "name": "Mini Platform",
+   "position": [
+    -105.2,
+    23.43,
+    201.8
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 3 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-15",
+   "creature_id": 38736,
+   "name": "Goal Platform",
+   "position": [
+    -109.6,
+    24.61,
+    213.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "guess",
+   "basis": "the client's \"Goal Platform - Housing Dungeon - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 3 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 11,
+   "platform": {
+    "parked": true
+   }
+  },
+  {
+   "id": "p0-16",
+   "creature_id": 38855,
+   "name": "Control Terminal",
+   "position": [
+    -110.11,
+    25.04,
+    212.67
+   ],
+   "yaw": -24.3,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Objective 1234 \"Reach the Control Terminal\" (TargetGroup 4848) at WorldLocation2 30851, where its one sighting is; it looks at the last platform (designed)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-17",
+   "creature_id": 40888,
+   "name": "Eldan Test Lab Exit",
+   "position": [
+    -139.0,
+    -1.77,
+    93.0
+   ],
+   "yaw": -69.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 40888, InstancePortal 47 (type 3: a panel that is used) (derived); at the one sighting of \"Eldan Test Lab Exit\" in the zone (Datacube, https://datacube.nexus), on the map's own floor; one leaves by \"the Eldan screen device\" (the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)) (reference)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 14,
+   "keep_height": true
+  }
+ ],
+ "encounters": [
+  {
+   "id": "gronyx",
+   "name": "Augmented Gronyx",
+   "role": "boss",
+   "creature_id": 38851,
+   "provenance": "derived",
+   "basis": "Creature2 38851 (Housing - Eldan Test Lab - Augmented Gronyx - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "The spells are the client's \"Housing - Eldan Test Lab\" rows (derived), all recorded for it in the zone (Datacube, https://datacube.nexus) (reference); the timings are ours (guess). Its health and damage are those of its Creature2 row at the level of the run",
+    "encounter": {
+     "leash_range": 80.0,
+     "auto_attack": [
+      60636,
+      60637
+     ],
+     "abilities": [
+      {
+       "name": "Granite Club",
+       "spell4_id": 51325,
+       "first_ms": 6000,
+       "every_ms": 21000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 51325: 2.5 s, a cone of 13 m and 105 degrees, knocks down (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Rock Dash",
+       "spell4_id": 50313,
+       "first_ms": 13000,
+       "every_ms": 26000,
+       "jitter_ms": 1500,
+       "target": "random_player",
+       "provenance": "guess",
+       "basis": "Spell4 50313: it dashes 35 m, over whoever stands in a lane 16 m wide, and throws them aside (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Earthen Jaws",
+       "spell4_id": 51323,
+       "first_ms": 20000,
+       "every_ms": 34000,
+       "jitter_ms": 1500,
+       "target": "random_player",
+       "provenance": "guess",
+       "basis": "Spell4 51323 (the client's \"Rock Blast x3\"): 5.5 s, a cone of 12 m three times, each at its target (derived); Rock Blast is recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Stone Eruption",
+       "spell4_id": 50310,
+       "first_ms": 28000,
+       "every_ms": 40000,
+       "jitter_ms": 0,
+       "target": "self",
+       "actions": [
+        {
+         "interrupt_armor": -1
+        }
+       ],
+       "provenance": "guess",
+       "basis": "Spell4 50310: a cast of 6 s (derived); recorded for it in the zone (Datacube) (reference). It cannot be interrupted: \"Stone Eruption is no longer interruptible.\" (patch notes, 2014-07-31) (reference); the order and the timing are ours (guess)",
+       "after_cast": {
+        "after_ms": 6000,
+        "actions": [
+         {
+          "interrupt_armor": 2
+         }
+        ]
+       }
+      },
+      {
+       "name": "Stone Eruption (the ground)",
+       "spell4_id": 50251,
+       "first_ms": 29500,
+       "every_ms": 40000,
+       "jitter_ms": 0,
+       "target": "all_players",
+       "hazard": {
+        "creature": 51032,
+        "linger_ms": 2600,
+        "faction": "owner"
+       },
+       "burst": {
+        "count": 3,
+        "every_ms": 1500
+       },
+       "while_casting": true,
+       "provenance": "guess",
+       "basis": "Spell4 50251 \"Proxy Stone Eruption\": five circles of 2.5 m about its caster, in 2.3 s (derived). The cast's own row signals a unit under each of its targets 1.5 s in, and the client has an invisible \"Stone Eruption Target\" (Creature2 51032) for it (derived): one stands under each player, three times in the cast (guess)"
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "derived",
+       "basis": "one phase: the client has no spell of its for another"
+      }
+     ],
+     "interrupt_armor": 2
+    }
+   },
+   "objective_id": 1235
+  }
+ ],
+ "units": [
+  {
+   "id": "assassin",
+   "name": "Augmented Assassin",
+   "creature_id": 54316,
+   "provenance": "derived",
+   "basis": "Creature2 54316 (Housing - Eldan Test Lab - Augmented Assassin - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities are among those recorded for it in the zone (Datacube, https://datacube.nexus) (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Hamstring",
+       "spell4_id": 55073,
+       "first_ms": 4000,
+       "every_ms": 15000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55073: 2.2 s, two crossing lines of 6 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Overcharged Strike",
+       "spell4_id": 55213,
+       "first_ms": 9000,
+       "every_ms": 17000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55213: 1.8 s, it leaps on a circle of 3 to 5.5 m within 20 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "pistolier",
+   "name": "Augmented Pistolier",
+   "creature_id": 54320,
+   "provenance": "derived",
+   "basis": "Creature2 54320 (Housing - Eldan Test Lab - Augmented Pistoleer - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities are among those recorded for it in the zone (Datacube, https://datacube.nexus) (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Wild Barrage",
+       "spell4_id": 54827,
+       "first_ms": 5000,
+       "every_ms": 16000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 54827: 4.1 s of shots into a circle of 3 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bladesman",
+   "name": "Augmented Bladesman",
+   "creature_id": 54318,
+   "provenance": "derived",
+   "basis": "Creature2 54318 (Housing - Eldan Test Lab - Augmented Bladesman - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities are among those recorded for it in the zone (Datacube, https://datacube.nexus) (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Onslaught",
+       "spell4_id": 35727,
+       "first_ms": 4000,
+       "every_ms": 15000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 35727: 2.4 s, half a circle of 6 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Overpower",
+       "spell4_id": 49410,
+       "first_ms": 10000,
+       "every_ms": 22000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 49410: 1.1 s, it leaps on its target within 15 m and knocks it down (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "rifleman",
+   "name": "Augmented Rifleman",
+   "creature_id": 54321,
+   "provenance": "derived",
+   "basis": "Creature2 54321 (Housing - Eldan Test Lab - Augmented Rifleman - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities are among those recorded for it in the zone (Datacube, https://datacube.nexus) (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Shell Storm",
+       "spell4_id": 51828,
+       "first_ms": 5000,
+       "every_ms": 15000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 51828: 2.5 s, a cone of 17 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "brawler",
+   "name": "Augmented Brawler",
+   "creature_id": 54317,
+   "provenance": "derived",
+   "basis": "Creature2 54317 (Housing - Eldan Test Lab - Augmented Brawler - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities are among those recorded for it in the zone (Datacube, https://datacube.nexus) (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Double Punch",
+       "spell4_id": 52658,
+       "first_ms": 4000,
+       "every_ms": 14000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 52658: 2.1 s, a cone of 6 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Empowered Haymaker",
+       "spell4_id": 52789,
+       "first_ms": 10000,
+       "every_ms": 20000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 52789: 3 s, a circle of 2 m, then a wall ahead of it to 14 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "storm_mage",
+   "name": "Augmented Storm Mage",
+   "creature_id": 54319,
+   "provenance": "derived",
+   "basis": "Creature2 54319 (Housing - Eldan Test Lab - Augmented Storm Mage - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities are among those recorded for it in the zone (Datacube, https://datacube.nexus) (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Lightning Zap",
+       "spell4_id": 55401,
+       "first_ms": 4000,
+       "every_ms": 14000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55401: 3 s, five lines of 22 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Gust",
+       "spell4_id": 55421,
+       "first_ms": 10000,
+       "every_ms": 21000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55421: 1.5 s, throws its target back within 15 m (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "expedition": {
+  "doors": {
+   "creature": 38752,
+   "jumping_room": {
+    "at": [
+     -96.05,
+     -1.87,
+     139.69
+    ],
+    "yaw": 0.0,
+    "prop": 2333424
+   },
+   "third_room": {
+    "at": [
+     -64.37,
+     -1.88,
+     75.77
+    ],
+    "yaw": 90.0,
+    "prop": 2333433
+   },
+   "provenance": "derived",
+   "basis": "Creature2 38752 \"Eldan Door - Housing Dungeon - Abandoned Test Lab\" for the two PRP_Door_IrisEldanMicro_000 of the map's area files, which close the two other rooms. When each opens is ours: with the test behind it (designed)"
+  },
+  "turrets": {
+   "intro": [
+    -98.0,
+    -1.77,
+    104.0
+   ],
+   "large": 54258,
+   "standard": 54259,
+   "micro": 54260,
+   "provenance": "derived",
+   "basis": "Objectives 2296, 2297 and 2298 ask for 1 large, 3 standard and 9 micro Holoturrets of the \"Intro\" kind (derived); beside the Augmentation Platform (designed)"
+  },
+  "field": {
+   "at": [
+    [
+     -135.0,
+     -1.77,
+     83.0
+    ],
+    [
+     -134.0,
+     -1.77,
+     103.0
+    ],
+    [
+     -128.0,
+     -1.77,
+     120.0
+    ],
+    [
+     -127.0,
+     -1.77,
+     110.0
+    ],
+    [
+     -125.0,
+     -1.77,
+     76.0
+    ],
+    [
+     -121.0,
+     -1.77,
+     93.0
+    ],
+    [
+     -119.0,
+     -1.77,
+     104.0
+    ],
+    [
+     -118.0,
+     -1.77,
+     115.0
+    ],
+    [
+     -117.0,
+     -1.77,
+     68.0
+    ],
+    [
+     -117.0,
+     -1.77,
+     132.0
+    ],
+    [
+     -113.0,
+     -1.77,
+     123.0
+    ],
+    [
+     -112.0,
+     -1.77,
+     84.0
+    ],
+    [
+     -111.0,
+     -1.77,
+     98.0
+    ],
+    [
+     -108.0,
+     -1.77,
+     75.0
+    ],
+    [
+     -105.0,
+     -1.77,
+     105.0
+    ],
+    [
+     -103.0,
+     -1.77,
+     62.0
+    ],
+    [
+     -102.0,
+     -1.77,
+     84.0
+    ],
+    [
+     -101.0,
+     -1.77,
+     96.0
+    ],
+    [
+     -98.0,
+     -1.77,
+     75.0
+    ],
+    [
+     -96.0,
+     -1.77,
+     109.0
+    ],
+    [
+     -95.0,
+     -1.77,
+     125.0
+    ],
+    [
+     -93.0,
+     -1.77,
+     83.0
+    ],
+    [
+     -92.0,
+     -1.77,
+     67.0
+    ],
+    [
+     -91.0,
+     -1.77,
+     94.0
+    ],
+    [
+     -75.0,
+     -1.77,
+     86.0
+    ]
+   ],
+   "apart": 9.0,
+   "regrow_ms": 6000,
+   "groups": [
+    {
+     "creature": 47156,
+     "groups": 4,
+     "each": 1,
+     "ring": 0.0
+    },
+    {
+     "creature": 47278,
+     "groups": 5,
+     "each": 3,
+     "ring": 2.2
+    },
+    {
+     "creature": 47279,
+     "groups": 6,
+     "each": 5,
+     "ring": 3.0
+    }
+   ],
+   "provenance": "reference",
+   "basis": "Objective 1696 asks for 50 of the three kinds within 90 s (derived). Places of the 417 sightings of \"Large\", \"Standard\" and \"Micro Eldan Holoturret\" (https://datacube.nexus), all over the room, each on open floor and 9 m from the next (reference). They grow again (CommunicatorMessages 4698): one is there again 6 s after it is destroyed (guess). How many of a kind stand in a group is ours: the client says which of the three powers each kind is for (one strike, several targets, all about one) (designed)"
+  },
+  "platforms": {
+   "creature": 40716,
+   "at": [
+    [
+     -98.6,
+     8.83,
+     207.0
+    ],
+    [
+     -106.8,
+     10.13,
+     204.2
+    ],
+    [
+     -114.0,
+     11.43,
+     199.2
+    ],
+    [
+     -117.8,
+     12.73,
+     191.2
+    ]
+   ],
+   "up_ms": 6000,
+   "away_ms": 2000,
+   "provenance": "guess",
+   "basis": "the client's \"Mini Platform - Housing Dungeon Disappearing - Abandoned Test Lab\" (derived). Where the platforms hung is not recorded: the room is a pit 37 m deep, and Objective 1234's terminal (WorldLocation2 30851) is in mid-air 25 m up at its far side. This one is of level 2 of a way of three levels round the pit (\"three levels\", the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)): from one to the next the gap is 2.2 to 2.9 m and the rise 1.3 to 1.6 m, against a jump of 2.5 m (UnitProperty2 129) and a second one in the air; each is clear of the room's walls and props (guess). Its action set turns it red and makes it blink 3 s after it appears (Creature2ActionSet 1688) (derived); that it is there for 6 s and away for 2 s, every other one half a turn later, is ours, so that two neighbours are always there together for 2 s"
+  },
+  "fall": {
+   "below": -8.0,
+   "beyond": 138.0,
+   "back": [
+    -88.0,
+    1.35,
+    168.0
+   ],
+   "done": [
+    -95.81,
+    2.22,
+    139.15
+   ],
+   "provenance": "reference",
+   "basis": "a fall \"costs time only\" (the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24)) (reference): who is 8 m down the pit stands before the first platform again (designed). Once the terminal is hacked everybody in the room comes to WorldLocation2 40394, the exit of WorldZone 2815 (derived)"
+  },
+  "predecessors": {
+   "at": [
+    [
+     54316,
+     [
+      -93.0,
+      -1.77,
+      86.0
+     ],
+     177.0
+    ],
+    [
+     54320,
+     [
+      -89.0,
+      -1.77,
+      84.0
+     ],
+     173.0
+    ],
+    [
+     54318,
+     [
+      -30.0,
+      -1.91,
+      78.0
+     ],
+     85.9
+    ],
+    [
+     54321,
+     [
+      -22.0,
+      -1.91,
+      84.0
+     ],
+     78.7
+    ],
+    [
+     54317,
+     [
+      -21.0,
+      -1.91,
+      50.0
+     ],
+     164.4
+    ],
+    [
+     54319,
+     [
+      -17.0,
+      -1.91,
+      47.0
+     ],
+     158.6
+    ]
+   ],
+   "provenance": "reference",
+   "basis": "Objective 2303 (TargetGroup 8334: six creatures, one of each) (derived). The sightings lie in three clouds of two kinds each, the \"few packs\" of the narrated run (https://www.youtube.com/watch?v=w_vjEtsagkU, 2014-07-24): Assassin and Pistolier in the first room before the way to the third, Bladesman and Rifleman in the middle of the third, Brawler and Storm Mage before the boss (Datacube, https://datacube.nexus); each stands in the middle of its cloud (reference)"
+  },
+  "gronyx": {
+   "at": [
+    17.66,
+    1.05,
+    18.57
+   ],
+   "yaw": 133.7,
+   "provenance": "derived",
+   "basis": "Objective 1235 at WorldLocation2 30852, the round floor at the end of the third room"
+  }
+ },
+ "notes": [
+  "Left out: the terminals to be used in an order (objectives 1233 and 1271 and Creature2 38748). None of the Caretaker's lines names a test of wits, nobody recorded such a terminal in the first room, and neither account of a run has it (derived, reference): it seems to be of an earlier form of the event.",
+  "Left out: the Vertical Mover (Creature2 38733), whose path nobody recorded, and the Rock Whirlwind (50976) and Rock Wall (50952) of the boss, which are not on the list of what he was seen to do (Datacube).",
+  "The three powers have a damage row for the Gronyx too (Spell4Effects 183032, 183035 and 183036; Prerequisite 30332) (derived). The bar takes the place of the player's own abilities, so it ends with the turrets (designed)."
+ ],
+ "sources": [
+  "https://www.youtube.com/watch?v=w_vjEtsagkU (2014-07-24: three rooms; three new abilities on the bar, and no way to fail with them; a jumping puzzle of three levels, where a fall costs time; packs and a large boss)",
+  "https://datacube.nexus (the sightings of the units, the abilities of its creatures and the contents of the Mossy Reward Bag)",
+  "https://www.reddit.com/r/WildStar/comments/28pekm (2014-06-21: four trials, the last against a large rock creature)",
+  "http://www.jabbithole.com/public-events/a-test-of-worth-330 (the event page), archived by the Internet Archive"
+ ]
+}

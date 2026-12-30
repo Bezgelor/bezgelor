@@ -287,6 +287,9 @@ defmodule BezgelorWorld.Instances.Manager do
     end
   end
 
+  # A zone reports that its run has ended (`Instances.finished/1`).
+  def handle_cast({:finished, key}, state), do: {:noreply, %{state | dir: Directory.finished(state.dir, key)}}
+
   # A zone reports a defeated encounter: saved progress, and lockouts for the
   # players inside when the world has a lockout.
   def handle_cast({:encounter_defeated, key, encounter}, state) do
@@ -457,7 +460,7 @@ defmodule BezgelorWorld.Instances.Manager do
   defp zone_data(instance) do
     %{
       name: "#{instance.kind} #{instance.world_id}/#{instance.instance_id}",
-      instance: Map.take(instance, [:kind, :owner, :difficulty, :prime_level, :rally, :defeated, :lockout, :max_players])
+      instance: Map.take(instance, [:kind, :owner, :difficulty, :prime_level, :rally, :level, :defeated, :lockout, :max_players])
     }
   end
 

@@ -141,14 +141,15 @@ defmodule BezgelorWorld.LevelScaling do
   @doc """
   The level a rallied instance scales its players to: the instance's level
   (`BezgelorWorld.Instances.Rules.scaling_level/1`, the ScalingLevel its portal
-  dialog shows) for a normal run created with `rally`, otherwise nil. `instance`
-  is the zone's instance data (`%{difficulty, rally}`), nil in the open world.
+  dialog shows, or the level the run was made at, `instance.level`: an expedition of a
+  housing plot) for a normal run created with `rally`, otherwise nil. `instance`
+  is the zone's instance data (`%{difficulty, rally, level}`), nil in the open world.
   """
   @spec rally_level(map() | nil, non_neg_integer()) :: pos_integer() | nil
   def rally_level(%{rally: true} = instance, world_id) do
     with 0 <- Map.get(instance, :difficulty, 0),
          level when is_integer(level) and level >= 1 <-
-           BezgelorWorld.Instances.Rules.scaling_level(world_id) do
+           Map.get(instance, :level) || BezgelorWorld.Instances.Rules.scaling_level(world_id) do
       level
     else
       _ -> nil
@@ -168,7 +169,9 @@ defmodule BezgelorWorld.LevelScaling do
   """
   @spec expedition_rally?(atom(), non_neg_integer(), non_neg_integer()) :: boolean()
   def expedition_rally?(:expedition, 0, world_id),
-    do: BezgelorWorld.Instances.Rules.scaling_level(world_id) > 0
+    do:
+      BezgelorWorld.Instances.Rules.scaling_level(world_id) > 0 or
+        BezgelorWorld.Instances.Rules.party_levels(world_id) != nil
 
   def expedition_rally?(_kind, _difficulty, _world_id), do: false
 

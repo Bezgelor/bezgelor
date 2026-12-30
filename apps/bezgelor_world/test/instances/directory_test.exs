@@ -116,6 +116,28 @@ defmodule BezgelorWorld.Instances.DirectoryTest do
       assert {:ok, _, :created, _} = Directory.resolve(dir, req(1, %{creation_limit: {3, 1000}, bypass_limit: true}), 10)
     end
 
+    test "a house that starts anew takes none of the hour's runs" do
+      house = %{kind: :residence, owner: {:residence, 5}, bypass_limit: true, creation_limit: {3, 1000}}
+
+      dir =
+        Enum.reduce(1..5, Directory.new(), fn n, dir ->
+          {:ok, key, :created, dir} = Directory.resolve(dir, req(1, house), n)
+          Directory.unloaded(dir, key)
+        end)
+
+      assert {:ok, _, :created, _} = Directory.resolve(dir, req(1, %{creation_limit: {3, 1000}}), 10)
+    end
+
+    test "a run that has ended is joined while somebody is in it, and is not once it is empty" do
+      {k, dir} = enter(Directory.new(), req(1, %{group_id: 3}))
+      dir = Directory.finished(dir, k)
+      assert {:ok, ^k, :joined, _} = Directory.resolve(dir, req(2, %{group_id: 3}), 0)
+      dir = Directory.left(dir, k, 1, 0)
+      assert {:ok, other, :created, dir} = Directory.resolve(dir, req(2, %{group_id: 3}), 0)
+      assert other != k
+      assert {:ok, ^other, :joined, _} = Directory.resolve(dir, req(1, %{group_id: 3}), 0)
+    end
+
     test "a GM sends a player into a given instance; an unknown one is refused" do
       dir = Directory.new()
       {k, dir} = enter(dir, req(1))

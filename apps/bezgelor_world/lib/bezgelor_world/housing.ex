@@ -266,39 +266,49 @@ defmodule BezgelorWorld.Housing do
         _ -> nil
       end
 
-    residence = visited || elem(own_residence(character), 1)
-
-    case residence do
-      %{id: rid} ->
-        req = %{
-          character_id: character.id,
-          group_id: nil,
-          world_id: spawn.world_id,
-          kind: :residence,
-          difficulty: 0,
-          prime_level: 0,
-          rally: false,
-          max_players: BezgelorWorld.Instances.Rules.max_players(spawn.world_id),
-          lockout: :none,
-          owner: {:residence, rid},
-          bypass_limit: true
-        }
-
-        case Manager.call({:resolve, req}) do
-          {:ok, instance} ->
-            Logger.info("[Housing] #{character.name} logs back into residence #{rid}")
-
-            {Map.merge(spawn, %{
-               instance_id: instance.instance_id,
-               instance: BezgelorWorld.Instances.Rules.settings(instance)
-             }), %{instance_return: return_location(ret)}}
-
-          {:error, reason} ->
-            out_of_housing(character, spawn, ret, reason)
+    case visited || elem(own_residence(character), 1) do
+      %{id: _} = residence ->
+        case log_into(character, residence, spawn, ret) do
+          {:ok, landed} -> landed
+          {:error, reason} -> out_of_housing(character, spawn, ret, reason)
         end
 
       _ ->
         out_of_housing(character, spawn, ret, :no_residence)
+    end
+  end
+
+  @doc """
+  A character logs in inside `residence`, at `spawn` (its world, position and rotation), its zone started if it
+  does not run: `{:ok, {spawn, session_changes}}`, or `{:error, reason}`. `ret` is its stored place in the open
+  world (`BezgelorDb.Instances.get_return/1`), read when not given.
+  """
+  @spec log_into(map(), map(), map(), map() | nil | :stored) :: {:ok, {map(), map()}} | {:error, term()}
+  def log_into(character, %{id: rid}, spawn, ret \\ :stored) do
+    ret = if ret == :stored, do: safe(fn -> BezgelorDb.Instances.get_return(character.id) end), else: ret
+
+    req = %{
+      character_id: character.id,
+      group_id: nil,
+      world_id: spawn.world_id,
+      kind: :residence,
+      difficulty: 0,
+      prime_level: 0,
+      rally: false,
+      max_players: BezgelorWorld.Instances.Rules.max_players(spawn.world_id),
+      lockout: :none,
+      owner: {:residence, rid},
+      bypass_limit: true
+    }
+
+    with {:ok, instance} <- Manager.call({:resolve, req}) do
+      Logger.info("[Housing] #{character.name} logs back into residence #{rid}")
+
+      {:ok,
+       {Map.merge(spawn, %{
+          instance_id: instance.instance_id,
+          instance: BezgelorWorld.Instances.Rules.settings(instance)
+        }), %{instance_return: return_location(ret)}}}
     end
   end
 

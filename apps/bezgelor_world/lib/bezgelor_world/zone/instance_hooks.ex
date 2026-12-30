@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
         opts =
           if doc != nil and not Data.world_spawns?(doc) and Data.spawns(doc, :normal) != [] do
-            [spawns: spawn_defs(doc, Rules.difficulty_name(instance[:difficulty] || 0)), exclude: exclude]
+            [spawns: spawn_defs(doc, Rules.difficulty_name(instance[:difficulty] || 0), instance[:level]), exclude: exclude]
           else
             [exclude: exclude]
           end
@@ -106,11 +106,12 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
   @doc """
   The instance data's spawns as creature spawn definitions (the shape of
   `creature_spawns.json` entries): position, facing, and the level the research
-  gives the instance's creatures at that difficulty.
+  gives the instance's creatures at that difficulty, or `run_level`, the level the
+  run was made at (`Instances.Rules.party_levels/1`).
   """
-  @spec spawn_defs(map(), :normal | :veteran) :: [map()]
-  def spawn_defs(doc, difficulty) do
-    level = creature_level(doc, difficulty)
+  @spec spawn_defs(map(), :normal | :veteran, pos_integer() | nil) :: [map()]
+  def spawn_defs(doc, difficulty, run_level \\ nil) do
+    level = run_level || creature_level(doc, difficulty)
 
     # (Phased spawns, an expedition's later rooms, come with their event's phase.)
     for s <- Data.spawns(doc, difficulty), s.phase == 0 do

@@ -1551,6 +1551,33 @@
      "reason": "A dungeon or expedition script names objective 846 (type 0, Challenge) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/creepy_cave.ex",
+     "match": "@corruption 2356",
+     "ids": [
+      2356
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Creepy Cave (event 333): its script opens, advances or listens to objective 2356 (\"Destroy the Corruption Totems before you are overwhelmed\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/test_lab.ex",
+     "match": "@predecessors 2303",
+     "ids": [
+      2303
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Abandoned Eldan Test Lab (event 330): its script opens, advances or listens to objective 2303 (\"Prove your strength by defeating your Augmented Predecessors\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/test_lab.ex",
+     "match": "@gronyx 1235",
+     "ids": [
+      1235
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Abandoned Eldan Test Lab (event 330): its script opens, advances or listens to objective 1235 (\"Prove your strength by defeating the Augmented Gronyx\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
      "match": "734 => %{",
      "ids": [
@@ -2070,6 +2097,87 @@
      "reason": "The Winterfest AutoMania script (public event 679) names the display count of TargetGroup 12429 by id to read its status: the store's Salesbots and Helperbot come out while it runs and stand down when it is done."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/creepy_cave.ex",
+     "match": "@investigate 1326",
+     "ids": [
+      1326
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Creepy Cave (event 333): its script opens, advances or listens to objective 1326 (\"Find and investigate the Mysterious Fissures of Creepy Cave\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/creepy_cave.ex",
+     "match": "@event, 1258",
+     "ids": [
+      1258
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Creepy Cave (event 333): its script opens, advances or listens to objective 1258 (\"Pick up Flashlight\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@fetch_tools 1284",
+     "ids": [
+      1284
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1284 (\"Recover Vyntus Veros's Tools and bring them to him\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@tank 1286",
+     "ids": [
+      1286
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1286 (\"Obtain a Liquid Nitrogen Tank for the Freeze Ray\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@fill 1287",
+     "ids": [
+      1287
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1287 (\"Fill your Liquid Nitrogen Tank for the Freeze Ray in the West Wing\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@parts 1288",
+     "ids": [
+      1288
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1288 (\"Collect Weapon Parts for the Freeze Ray in the North Bay\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@charge 1289",
+     "ids": [
+      1289
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1289 (\"Use the Power Core in the East Wing to charge your weapon capacitor for the Freeze Ray\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@reroute 1290",
+     "ids": [
+      1290
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1290 (\"Reroute power from the Power Station in the East Wing to fuel the Mega Freeze Ray\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/test_lab.ex",
+     "match": "@terminal 1234",
+     "ids": [
+      1234
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Abandoned Eldan Test Lab (event 330): its script opens, advances or listens to objective 1234 (\"Prove your coordination by reaching the Control Terminal\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
      "match": "@plant 2582",
      "ids": [
@@ -2381,6 +2489,15 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objectives 451 (type 4, Optional), 461 (type 4, Optional) of event 161 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/underforge.ex",
+     "match": "@rig 1616",
+     "ids": [
+      1616
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Kel Voreth Underforge (event 319): its script opens, advances or listens to objective 1616 (\"Rig the Explosive Barrels with bombs to destroy Karg's Forge\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/assault_on_kel_voreth.ex",
@@ -3770,6 +3887,69 @@
      "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@through_hall 1885",
+     "ids": [
+      1885
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1885 (\"Go through the mid-ship hall with Vyntus\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@the_shot 1895",
+     "ids": [
+      1895
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1895 (\"Mega Ray freezes Artaxian Terror\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/melting_pot.ex",
+     "match": "@gather 1893",
+     "ids": [
+      1893
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition The Melting Pot (event 331): its script opens, advances or listens to objective 1893 (\"Gather an ingredient and throw it into the pot!\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/melting_pot.ex",
+     "match": "@too_hot 3289",
+     "ids": [
+      3289
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition The Melting Pot (event 331): its script opens, advances or listens to objective 3289 (\"Don't let the pot get too hot!\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/melting_pot.ex",
+     "match": "@follow_recipe 4390",
+     "ids": [
+      4390
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition The Melting Pot (event 331): its script opens, advances or listens to objective 4390 (\"Follow a Skeech Recipe\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/melting_pot.ex",
+     "match": "@taste 3284",
+     "ids": [
+      3284
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition The Melting Pot (event 331): its script opens, advances or listens to objective 3284 (\"Await Chef Skeech's taste test\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/underforge.ex",
+     "match": "@amplify 2294",
+     "ids": [
+      2294
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Kel Voreth Underforge (event 319): its script opens, advances or listens to objective 2294 (\"Osun Amplifiers greatly increase the damage dealt by the Warp Hammer ability\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
      "match": "@hack_objective 1496",
      "ids": [
@@ -4146,6 +4326,51 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: Find the Medical Bay (1438) is taken off and put back on the tracker by the script around the lockdown (1007)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/creepy_cave.ex",
+     "match": "@run_to_davon 2355",
+     "ids": [
+      2355
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Creepy Cave (event 333): its script opens, advances or listens to objective 2355 (\"Run to Davon for protection from the Corrupting Darkness\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@return 1860",
+     "ids": [
+      1860
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1860 (\"Return to the South Bay with Vyntus\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/test_lab.ex",
+     "match": "@stage 2299",
+     "ids": [
+      2299
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Abandoned Eldan Test Lab (event 330): its script opens, advances or listens to objective 2299 (\"Stand on the Augmentation Platform to have your powers enhanced\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/underforge.ex",
+     "match": "@find_forge 1615",
+     "ids": [
+      1615
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Kel Voreth Underforge (event 319): its script opens, advances or listens to objective 1615 (\"Find Karg's Forge deep in Kel Voreth\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/underforge.ex",
+     "match": "@escape 1585",
+     "ids": [
+      1585
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Kel Voreth Underforge (event 319): its script opens, advances or listens to objective 1585 (\"Escape from Kel Voreth Underforge before lava floods the tunnels\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_axiom.ex",
@@ -4550,6 +4775,15 @@
      ],
      "issue": "#1237",
      "reason": "Exo-Lab 14: \"Eliminate the avatar's second Purifier\" (979, type 8, KillEventObjectiveUnit) of event 245 is credited by the script when the Purifier it spawned dies; which Purifier belongs to which step is a phase of the script that no column of the row holds."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/creepy_cave.ex",
+     "match": "@kill_boss 1259",
+     "ids": [
+      1259
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Creepy Cave (event 333): its script opens, advances or listens to objective 1259 (\"Kill Shadow Dweller\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
     }
    ],
    "next_experiment": "",
@@ -5269,6 +5503,24 @@
      "reason": "A battleground or arena script names objectives 5157 (type 13, Main), 5159 (type 13, Main), 5175 (type 13, Main) of event 876 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@defend 1861",
+     "ids": [
+      1861
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1861 (\"Defend Vyntus Veros until he completes the Mega Freeze Ray\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/melting_pot.ex",
+     "match": "@simmer 3288",
+     "ids": [
+      3288
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition The Melting Pot (event 331): its script opens, advances or listens to objective 3288 (\"Simmering...\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
      "match": "@build_timer 2392",
      "ids": [
@@ -5415,7 +5667,44 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/test_lab.ex",
+     "match": "@large 2296",
+     "ids": [
+      2296
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Abandoned Eldan Test Lab (event 330): its script opens, advances or listens to objective 2296 (\"Adapt to your new powers. Use Golden Spear to kill the Large Eldan Holoturrets\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/test_lab.ex",
+     "match": "@standard 2297",
+     "ids": [
+      2297
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Abandoned Eldan Test Lab (event 330): its script opens, advances or listens to objective 2297 (\"Adapt to your new powers. Use Heavenly Wind to kill the Standard Eldan Holoturrets\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/test_lab.ex",
+     "match": "@micro 2298",
+     "ids": [
+      2298
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Abandoned Eldan Test Lab (event 330): its script opens, advances or listens to objective 2298 (\"Adapt to your new powers. Use Wave of Light to kill the Micro Eldan Holoturrets\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/test_lab.ex",
+     "match": "@turrets 1696",
+     "ids": [
+      1696
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Abandoned Eldan Test Lab (event 330): its script opens, advances or listens to objective 1696 (\"Use your new powers to destroy Eldan Holoturrets\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
+    }
+   ],
    "next_experiment": "Find the client function that decides a cluster (the kill message carries no cluster id).",
    "columns": {
     "objectId": {
@@ -6087,6 +6376,15 @@
      ],
      "issue": "#820",
      "reason": "Protogames Academy's teleporters (PR 820): the script activates the turnstile objective when the teleporter appears and completes it when nobody is left on its side; the teleporter unit (62475, Ultimate Protogames') is a stand-in (guess, docs/design/designed-values.md)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/mayday.ex",
+     "match": "@bring_tools 1285",
+     "ids": [
+      1285
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition Mayday (event 337): its script opens, advances or listens to objective 1285 (\"Bring Vyntus his Tools\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
     }
    ],
    "next_experiment": "Decide what increments it where no definition lists it in `enter` (a trigger volume entered once per player?); 38 of the 67 rows have no WorldLocation2.",
@@ -6238,6 +6536,15 @@
      ],
      "issue": "#1240",
      "reason": "Infestation: Administering Medicine (231) opens with the medical supplies; the script gives the shiphands spawned with it their contamination and counts a heal. The objective type (Exterminate) does not describe a heal."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/melting_pot.ex",
+     "match": "@soup_boss 1894",
+     "ids": [
+      1894
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition The Melting Pot (event 331): its script opens, advances or listens to objective 1894 (\"Kill the Sentient Soup!\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
@@ -6650,6 +6957,15 @@
      ],
      "issue": "#1563",
      "reason": "The player collects seven Fire cores. Earth cores count toward a separate objective."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/expeditions/underforge.ex",
+     "match": "@essences 1584",
+     "ids": [
+      1584
+     ],
+     "issue": "#152",
+     "reason": "The housing expedition the Kel Voreth Underforge (event 319): its script opens, advances or listens to objective 1584 (\"Collect the hidden Living Fire Essences throughout the Kel Voreth Underforge\") by id, because what happens with it (what comes in, who speaks, which door opens) is in no column of the row."
     }
    ],
    "next_experiment": "The client message that signals a virtual-item pickup: none is in the message table beside the loot messages (ClientLootItem/LootVacuum carry the pinata's LootUnitId), and no separate virtual item packet is registered, so the pickup is the loot grant and that is what the server counts. A capture showing the retail server crediting a pickup without loot would reopen it.",

@@ -32,6 +32,7 @@ defmodule BezgelorWorld.Instances do
   @compile {:no_warn_undefined, [BezgelorProtocol.Teleport]}
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Housing.PlotReturn
   alias BezgelorWorld.Instances.{Manager, Rules}
   alias BezgelorWorld.{LevelScaling, LiveEvents}
   alias BezgelorWorld.LiveEvents.SafeSpots
@@ -99,6 +100,14 @@ defmodule BezgelorWorld.Instances do
 
   def left(zone_key, character_id, reason),
     do: Manager.cast({:left, zone_key, character_id, reason})
+
+  @doc """
+  The run of zone instance `zone_key` has ended (an expedition of a housing plot, won or lost): players in it stay as long as
+  they like, and once it is empty the owner's next entry makes a new instance, which counts to the creation limit.
+  """
+  @spec finished({non_neg_integer(), non_neg_integer()}) :: :ok
+  def finished({_world_id, @open_world}), do: :ok
+  def finished(zone_key), do: Manager.cast({:finished, zone_key})
 
   @doc "Release the old connection's place on a login in another zone."
   @spec replaced({non_neg_integer(), non_neg_integer()}, non_neg_integer(), pid()) :: :ok
@@ -204,6 +213,8 @@ defmodule BezgelorWorld.Instances do
       bypass_limit: Map.get(opts, :bypass_limit, false),
       fresh: Map.get(opts, :fresh, false),
       defeated: Map.get(opts, :defeated),
+      # (an expedition of a housing plot: at its players' level, `Housing.Expeditions`)
+      level: run_level(world_id, cid, group_id),
       saved: saved(cid, world_id, difficulty)
     }
 
@@ -216,6 +227,19 @@ defmodule BezgelorWorld.Instances do
 
       {:error, _} = error ->
         error
+    end
+  end
+
+  defp run_level(world_id, cid, group_id) do
+    if Rules.party_levels(world_id) do
+      members = if group_id, do: Enum.uniq([cid | BezgelorWorld.Group.Manager.members(cid)]), else: [cid]
+
+      levels =
+        for id <- members,
+            %{level: level} when is_integer(level) <- [safe_db(fn -> BezgelorDb.Characters.get_character(id) end)],
+            do: level
+
+      BezgelorWorld.Housing.Expeditions.run_level(world_id, levels)
     end
   end
 
@@ -301,10 +325,12 @@ defmodule BezgelorWorld.Instances do
   The session changes a teleport from the player's current place to
   `destination` makes to the return location: entering an instance from the
   open world remembers where the player was (`from`, `%{world_id, zone_id,
-  position, rotation}`); going back to the open world forgets it.
+  position, rotation}`); going back to the open world forgets it. A residence
+  left for an expedition of its plot is kept beside it (`BezgelorWorld.Housing.PlotReturn`).
   """
   @spec track_return(map(), map() | nil, map()) :: map()
   def track_return(session, from, destination) do
+    session = PlotReturn.track(session, from, destination)
     cid = session[:character_id]
     entering? = destination[:instance_id] not in [nil, @open_world]
     from_open? = (session[:instance_id] || 1) == @open_world
@@ -361,16 +387,22 @@ defmodule BezgelorWorld.Instances do
         {:ok, instance} ->
           Logger.info("[Instance] #{character.name} logs back into #{inspect(instance.key)}")
           {Map.merge(spawn, %{instance_id: instance.instance_id, instance: Rules.settings(instance)}),
-           %{instance_return: return_location}}
+           login_changes(character, spawn, return_location)}
 
         {:error, reason} ->
           if Rules.tutorial?(spawn.world_id),
             do: tutorial_login(character, spawn, reason),
-            else: leave_on_login(character, spawn, return_location, reason)
+            else: PlotReturn.login(character, spawn) || leave_on_login(character, spawn, return_location, reason)
       end
     else
       {spawn, %{}}
     end
+  end
+
+  # (back in an expedition of a housing plot: the plot it leads back to as well)
+  defp login_changes(character, spawn, return_location) do
+    plot = BezgelorWorld.Housing.Expeditions.for_world(spawn.world_id) && PlotReturn.stored(character.id)
+    if plot, do: %{instance_return: return_location, plot_return: plot}, else: %{instance_return: return_location}
   end
 
   # A player logging into a tutorial whose instance has gone gets a new one
@@ -506,7 +538,9 @@ defmodule BezgelorWorld.Instances do
 
   @doc """
   Teleport the connection's player out of its instance to its return location
-  (exit portal, GM, reset, pending removal). For `Connection`'s `{:run, ...}`
+  (exit portal, GM, reset, pending removal); out of an expedition of a housing
+  plot, to that plot (`BezgelorWorld.Housing.PlotReturn`), and to the return
+  location when the plot does not take it. For `Connection`'s `{:run, ...}`
   and handlers: returns `{result, packets, state}`.
   """
   @spec exit_instance(map(), atom()) :: {:ok | {:error, atom()}, list(), map()}
@@ -516,11 +550,26 @@ defmodule BezgelorWorld.Instances do
     if (session[:instance_id] || 1) == @open_world do
       {{:error, :not_in_instance}, [], state}
     else
-      location = exit_location(session) |> Map.take([:world_id, :zone_id, :position, :rotation]) |> Map.put(:source, :instance)
-      location = if reason == :entry_failed, do: Map.put(location, :failed_entry, session.map_entry_ref), else: location
       Logger.info("[Instance] #{session[:character_name]} leaves #{inspect(session[:zone_key])} (#{reason})")
 
-      case BezgelorProtocol.Teleport.teleport_to(state, location) do
+      result =
+        case PlotReturn.location(session) do
+          nil ->
+            :no_plot
+
+          plot ->
+            leave_to(state, plot, reason)
+        end
+
+      # (a plot that is full, or whose residence does not start, says why; nothing of it is sent)
+      result =
+        case result do
+          {:ok, _packets, _state} -> result
+          {:error, why, _packets, _state} when why in [:pending, :dead, :not_in_world, :on_taxi] -> result
+          _ -> leave_to(state, Map.take(exit_location(session), [:world_id, :zone_id, :position, :rotation]), reason)
+        end
+
+      case result do
         # A removal warning the client may be showing ends with the instance: the cancel goes ahead of the
         # world change, while the client is still in the instance. The server's side of it is dropped when the
         # player leaves (`Directory.left/4`); without this the countdown and its Leave button stayed on screen
@@ -529,6 +578,15 @@ defmodule BezgelorWorld.Instances do
         {:error, why, packets, state} -> {{:error, why}, packets, state}
       end
     end
+  end
+
+  defp leave_to(state, location, reason) do
+    location = Map.put(location, :source, :instance)
+
+    location =
+      if reason == :entry_failed, do: Map.put(location, :failed_entry, state.session_data.map_entry_ref), else: location
+
+    BezgelorProtocol.Teleport.teleport_to(state, location)
   end
 
   # -- portals and the game mode dialog ----------------------------------------------

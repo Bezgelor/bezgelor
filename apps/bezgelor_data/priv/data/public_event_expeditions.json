@@ -462,6 +462,304 @@
       "basis": "designed. The objectives with their flags, counts, target groups and WorldLocation2 areas are the client tables (derived). The order is a player's account of the retail mission (reference): the Ragebots (783), the three thrusters (784) and the optional scanners (1493) from the start; the Overseerbots (1499, optional) when 783 is done; the factory's entrance (786, the whole group) when 783 and 784 are both done, within the client's blue ring there (Creature2 58819 \"Gather Marker - PE214 - Cave\", whose model has a radius of 21.5 m: derived; that it stands on the objective's WorldLocation2 is a guess); the factory (787), its defenders (789) and the optional drillers (1496) together; then the signal relay (1529), the teleporter (790), Axiom's control room (5107) and Axiom (791). The infected Freebots' objective (788, the client's NotRequired flag 0x4) is not opened: that account does not have it, and the Freebots stood on the surface, where 783 counts them. The hoverbike objective 4688 (ram 100 Ragebots) is opened on veteran alone, by Scripts.RageLogicAsteroid (reference: two retail recordings and the archived wiki page). The broadcast transmitter 4691 (a veteran boss) is not built. The drillers are hacked with the tracker's ability Spell4 43616 (derived: \"W1627 Rage Driller Spell - Hack\", its cast group 5923 is the Drillers); its creatures are empty here because the script counts each Driller once (Scripts.RageLogicAsteroid), which also gives the three Overseerbots a minute from the first kill (guess). The gold medal needs the scanners, the hacked drillers, the Overseerbots and the 25 minute timer 4704"
     },
     {
+      "id": 319,
+      "name": "Kel Voreth Underforge (housing expedition, world 1892)",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "sequence": [
+        [
+          1171,
+          1584
+        ],
+        [
+          1615
+        ],
+        [
+          1445
+        ],
+        [
+          1616
+        ],
+        [
+          1585
+        ]
+      ],
+      "abilities": {
+        "1587": {
+          "spell4_id": 45093
+        }
+      },
+      "retry": [
+        1616
+      ],
+      "centers": {
+        "1615": [
+          -80.0,
+          -17.09,
+          386.0
+        ]
+      },
+      "radii": {
+        "1615": 18.0
+      },
+      "provenance": "derived",
+      "basis": "derived. The objectives with their texts, counts, target groups and times are the client tables; the order follows from their texts and from when the client shows their units (the barrels with 1615 and 1616, the essences with 1584): four Steelshapers and four Living Fire Essences (both open from the start), Karg's Forge, Karg, the three barrels within 45 s, the way out within 180 s. \"you have to collect the glowing orb things to make the boss spawn at end\" (a player's description of a run (https://www.youtube.com/watch?v=d9pBpevaa38, 2014-05-04)) (reference). The Warp Hammer (Spell4 45093 \"Housing - Kel Voreth - Warp Hammer\", 25 m, every 45 s) is the ability of 1587, which stays on the tracker for the whole run: the client shows the amplifiers only while it is active. The barrels' 45 s start again when they run out (designed: retry); a run out of time in the escape is lost. The hidden Artifacts (1586) stay closed: no unit of the client is one. The place of 1615 is before the forge (designed)"
+    },
+    {
+      "id": 330,
+      "name": "Abandoned Eldan Test Lab (housing expedition, world 1894)",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "sequence": [
+        [
+          1707
+        ],
+        [
+          2299
+        ],
+        [
+          2296
+        ],
+        [
+          2297
+        ],
+        [
+          2298
+        ],
+        [
+          1696
+        ],
+        [
+          1234
+        ],
+        [
+          2303
+        ],
+        [
+          1235
+        ]
+      ],
+      "retry": [
+        1696
+      ],
+      "centers": {
+        "2299": [
+          -86.92,
+          -1.97,
+          104.1
+        ]
+      },
+      "radii": {
+        "2299": 3.6
+      },
+      "provenance": "derived",
+      "basis": "derived. The objectives with their texts, counts, target groups and times are the client tables. The order is that of the Caretaker's communicator lines: the Augmentation Platform (4697), the powers one after the other (5336 to 5339), the Holoturrets against the clock (4698), the test of agility (3851: the terminal), the one in combat (3852: the Augmented Predecessors), the last, of strength (5350: the Augmented Gronyx), the praise at the end (3853). The 90 s begin again when they run out (line 5044 allows another try and leads to 4698): retry. It fits a player of 2014-06-21 (\"do 4 trials for the Caretaker. The last trial pitted you against a large rock creature\") (reference). The place of 2299 is WorldLocation2 40396"
+    },
+    {
+      "id": 331,
+      "name": "The Melting Pot (housing expedition, world 1896)",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "sequence": [
+        [
+          1893
+        ],
+        [
+          3288
+        ],
+        [
+          1894
+        ],
+        [
+          3284
+        ]
+      ],
+      "succeed_with": {
+        "1893": [
+          1963
+        ]
+      },
+      "counts": {
+        "1894": 1
+      },
+      "credit": {
+        "1894": {
+          "kill": [
+            38795
+          ]
+        }
+      },
+      "medal": "bonus",
+      "silver_needs": [
+        3289
+      ],
+      "hold_unless_failed": [
+        3289
+      ],
+      "omit": [
+        1236,
+        1237,
+        1238,
+        1239,
+        1240,
+        1241,
+        1242,
+        1243,
+        1244,
+        1245,
+        1246,
+        1247,
+        1248,
+        1249,
+        1250,
+        1251,
+        1252,
+        1253,
+        1254,
+        1255,
+        1267,
+        1268,
+        1269,
+        1270
+      ],
+      "provenance": "derived",
+      "basis": "derived. The objectives with their texts, counts and times are the client tables. The order follows from them and from players of 2015-05-21 (https://www.reddit.com/r/WildStar/comments/36qdiq): the ingredients (1893), 30 s of simmering (3288), the Sentient Soup (1894), Chef Skeech's taste test (3284), which ends the run (reference). 1893, 1963 (to hold off what comes out and the Skeech), 3289 (the pot not too hot) and 4390 (a recipe) are open from the start (derived): 1963 is met when the soup is full, 3289 unless the soup got too hot, 4390 by the seventh ingredient of a recipe. The last two, the event's two challenges, make the medal: silver wants any seven ingredients and a pot kept from overheating, gold all of that and a recipe (a comment on the archived page of the event (https://www.jabbithole.com/public-events/the-melting-pot-331)) (reference), so 3289 is in silver_needs: a soup that got too hot is bronze, whatever its recipe. Left out: 1236 to 1255 and 1267 to 1270, an older form of the event (fourteen rounds of an ingredient placed and creatures killed)"
+    },
+    {
+      "id": 333,
+      "name": "Creepy Cave (housing expedition, world 1895)",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "sequence": [
+        [
+          1330
+        ],
+        [
+          1258
+        ],
+        [
+          1326,
+          1760
+        ],
+        [
+          1259
+        ]
+      ],
+      "credit": {
+        "1259": {
+          "kill": [
+            38798
+          ]
+        }
+      },
+      "centers": {
+        "2355": [
+          -7.0,
+          0.43,
+          15.0
+        ]
+      },
+      "radii": {
+        "2355": 7.0
+      },
+      "provenance": "reference",
+      "basis": "reference. The seven objectives with their texts, counts and target groups are the client tables (derived). The order is that of Davon's communicator lines and of the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE): Davon, the flashlight, five fissures and what comes out of them, the Shadow Dweller; at half his health he fills the cave with darkness, the group runs to Davon (2355) and destroys the four Corruption Totems (2356), which the cave's script opens and closes; his death (1259) ends the run. The place of 2355 is where Davon's Sciencebot was seen beside him (reference), its radius that of the bot's Radiant Sanctum (TelegraphDamage 9018: 7 m)"
+    },
+    {
+      "id": 337,
+      "name": "Mayday! (housing expedition, world 1901)",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "sequence": [
+        [
+          1283
+        ],
+        [
+          1284
+        ],
+        [
+          1285
+        ],
+        [
+          1885
+        ],
+        [
+          1286,
+          1287,
+          1288
+        ],
+        [
+          1289
+        ],
+        [
+          1290
+        ],
+        [
+          1860
+        ],
+        [
+          1861
+        ],
+        [
+          1895
+        ]
+      ],
+      "script_activates": [
+        1287,
+        1861,
+        1895
+      ],
+      "alongside": {
+        "1290": [
+          1862
+        ]
+      },
+      "succeed_with": {
+        "1895": [
+          1862
+        ]
+      },
+      "abilities": {
+        "1862": {
+          "spell4_id": 46976
+        }
+      },
+      "enter": [
+        1285
+      ],
+      "centers": {
+        "1285": [
+          54.5,
+          6.0,
+          320.0
+        ],
+        "1860": [
+          -0.58,
+          2.62,
+          351.51
+        ]
+      },
+      "radii": {
+        "1285": 6.0,
+        "1860": 61.4
+      },
+      "omit": [
+        1892
+      ],
+      "provenance": "derived",
+      "basis": "derived. The objectives with their texts, counts, target groups and times are the client tables. The order is that of Vyntus Veros's communicator lines (3839 the tools, 3841 the eastern airlock, 3842 the hall, 4772 a freeze ray, 4762 the filling station, 4763 the weapon parts, 3846 the power core, 4761 the power station, 4768 back to the South Bay, 4764 the defence, 3843) and of a player's narrated run (https://www.youtube.com/watch?v=fb5R_NkOjFc, 2014-08-06) (reference). The tank, then its filling, and the weapon parts can be had in either order; the filling waits for the tank (the unit's own condition, Prerequisite 26644). 1862 is the Freeze Ray (Spell4 46976): it stays on the tracker from the power core to the end. The defence begins when Vyntus is back at his work (1861), and the last objective (1895) is the shot. The South Bay of 1860 is WorldLocation2 40372 (radius 61.4 m). Left out: 1892, the hidden twin of 1885"
+    },
+    {
       "id": 390,
       "name": "Space Madness (shiphand, world 2149)",
       "start": {

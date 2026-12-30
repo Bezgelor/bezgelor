@@ -93,6 +93,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `medal` - `"bonus"`: the medal is earned from the bonus objectives;
       `"points"`: from the medal points of every objective the group passed,
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
+      `silver_needs` - with `"bonus"`, the objectives without which the medal is bronze, whatever else was passed
+      (The Melting Pot: the pot not too hot);
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
       `hidden_challenges` - challenges the group never sees: they stay Inactive (the tracker draws only
@@ -282,6 +284,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       scope: Map.get(%{"instance" => :instance, "zone" => :zone, "script" => :script}, e["scope"], :area),
       medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
+      silver_needs: e["silver_needs"] || [],
       hold_unless_failed: e["hold_unless_failed"] || [],
       hidden_challenges: e["hidden_challenges"] || [],
       enter: e["enter"] || [],

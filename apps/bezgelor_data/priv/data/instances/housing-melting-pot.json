@@ -1,0 +1,1406 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "tools/research/housing_melting_pot.py (docs/research/2026-12-25-housing-expeditions.md)",
+ "slug": "housing-melting-pot",
+ "name": "The Melting Pot",
+ "kind": "expedition",
+ "world_id": 1896,
+ "world_asset": "Map/Housing1x1DungeonMeltingPot",
+ "zone_ids": [
+  2098
+ ],
+ "public_event_ids": [
+  331
+ ],
+ "level": {
+  "party": {
+   "min": 20,
+   "max": 50
+  },
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437), and its creatures' Creature2 rows run from level 20 to 50 (derived): a run has the level of the lowest player of the group it was begun for, within that range (designed, docs/design/designed-values.md, \"Housing expeditions\")"
+ },
+ "group_size": {
+  "max": 5,
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437)"
+ },
+ "lockout": {
+  "period": "none",
+  "provenance": "reference",
+  "basis": "a player of 2014 ran one expedition three times in a row (the Mayday walkthrough, https://www.youtube.com/watch?v=fb5R_NkOjFc)"
+ },
+ "spawn_source": "instance",
+ "coordinate_note": "position = [x, y, z] with y up; yaw in degrees about +y, 0 looks along -z",
+ "labels": {
+  "derived": "from client tables (table and row cited in basis)",
+  "reference": "from a public guide, video or database (named in basis)",
+  "guess": "extrapolated (reasoning in basis)"
+ },
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "where players arrive",
+   "world_id": 1896,
+   "world_location_id": 30808,
+   "position": [
+    5.0,
+    -3.72,
+    34.69
+   ],
+   "yaw": 180.0,
+   "provenance": "derived",
+   "basis": "WorldLocation2 30808, the entrance of world 1896"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "way out",
+   "world_id": 1896,
+   "creature_id": 40918,
+   "instance_portal_id": 50,
+   "position": [
+    1.0,
+    5.9,
+    29.0
+   ],
+   "yaw": 0.0,
+   "provenance": "reference",
+   "basis": "Creature2 40918 \"Melting Pot Exit\", InstancePortal 50 (type 2: a way out that is walked into) (derived); at its one sighting in the zone (Datacube, https://datacube.nexus) (reference). The mouth of the cave is 22 m wide and 24 m high there and the vortex, drawn round its middle, 20 m: it hangs at the middle of the opening, and it is walked into along the floor below. It stands from the start: players left through it before the Skeech had tasted the soup (players of 2015-05-21 (https://www.reddit.com/r/WildStar/comments/36qdiq)) (reference)",
+   "trigger_radius": 1.0,
+   "triggers": [
+    {
+     "position": [
+      -6.0,
+      -4.0,
+      27.0
+     ],
+     "radius": 3.5
+    },
+    {
+     "position": [
+      0.5,
+      -4.0,
+      27.0
+     ],
+     "radius": 3.5
+    },
+    {
+     "position": [
+      7.0,
+      -4.0,
+      27.0
+     ],
+     "radius": 3.5
+    }
+   ]
+  },
+  {
+   "kind": "housing_portal",
+   "label": "The Melting Pot, housing plug 341",
+   "creature_id": 40917,
+   "instance_portal_id": 49,
+   "world_id": 1229,
+   "dialog": false,
+   "provenance": "derived",
+   "basis": "Creature2 40917 \"Housing - EXPEDITION: The Melting Pot - Entrance - JAP\" with InstancePortal 49. No position: it stands on the plots that have the plug (BezgelorWorld.Housing.Expeditions). dialog false: the expedition has no difficulties to choose from. trigger_radius: the opening of the plug's model, measured (designed)",
+   "trigger_radius": 2.3
+  }
+ ],
+ "objectives": [],
+ "spawns": [
+  {
+   "id": "p0-1",
+   "creature_id": 38735,
+   "name": "The Melting Pot",
+   "position": [
+    0.11,
+    -0.08,
+    61.77
+   ],
+   "yaw": 150.8,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Creature2 38735 stands over the map's own stew pot, whose place and facing it has (derived); at its one sighting (Datacube, https://datacube.nexus) (reference)",
+   "faction1": 219,
+   "faction2": 219,
+   "keep_height": true
+  },
+  {
+   "id": "p0-2",
+   "creature_id": 38737,
+   "name": "Green Slime",
+   "position": [
+    -22.0,
+    -3.25,
+    48.0
+   ],
+   "yaw": -115.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Green Slime\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-3",
+   "creature_id": 38742,
+   "name": "Soup Stone",
+   "position": [
+    8.0,
+    -3.34,
+    52.0
+   ],
+   "yaw": 129.1,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Soup Stone\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-4",
+   "creature_id": 38744,
+   "name": "Empty Shell",
+   "position": [
+    26.0,
+    -3.15,
+    56.0
+   ],
+   "yaw": 95.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Empty Shell\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-5",
+   "creature_id": 38754,
+   "name": "Squishy Egg",
+   "position": [
+    -13.0,
+    -3.51,
+    49.0
+   ],
+   "yaw": -126.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Squishy Egg\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-6",
+   "creature_id": 38770,
+   "name": "Musty Mushroom",
+   "position": [
+    14.0,
+    -3.13,
+    59.0
+   ],
+   "yaw": 88.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Musty Mushroom\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-7",
+   "creature_id": 38771,
+   "name": "Putrid Pork",
+   "position": [
+    -4.0,
+    -4.07,
+    38.0
+   ],
+   "yaw": -169.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Putrid Pork\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-8",
+   "creature_id": 38773,
+   "name": "Dried Husk",
+   "position": [
+    -6.0,
+    -3.32,
+    44.0
+   ],
+   "yaw": -157.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Dried Husk\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-9",
+   "creature_id": 38791,
+   "name": "Wiggling Egg",
+   "position": [
+    11.0,
+    -3.27,
+    41.0
+   ],
+   "yaw": 147.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Wiggling Egg\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-10",
+   "creature_id": 38793,
+   "name": "Viscous Honey",
+   "position": [
+    -20.0,
+    -3.04,
+    57.0
+   ],
+   "yaw": -94.3,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Viscous Honey\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-11",
+   "creature_id": 38797,
+   "name": "Hump Roast",
+   "position": [
+    -14.0,
+    -3.02,
+    57.0
+   ],
+   "yaw": -96.1,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Hump Roast\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-12",
+   "creature_id": 38800,
+   "name": "Vegetable Stalk",
+   "position": [
+    6.0,
+    -3.65,
+    43.0
+   ],
+   "yaw": 158.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Vegetable Stalk\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 38803,
+   "name": "Rotten Roe",
+   "position": [
+    20.0,
+    -2.99,
+    62.0
+   ],
+   "yaw": 80.1,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Rotten Roe\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 38805,
+   "name": "Moth-Eaten Pelt",
+   "position": [
+    17.0,
+    -3.13,
+    48.0
+   ],
+   "yaw": 121.7,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Moth-Eaten Pelt\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-15",
+   "creature_id": 38806,
+   "name": "Brown Blubber",
+   "position": [
+    0.0,
+    -4.16,
+    36.0
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "at its one sighting: the sightings of \"Brown Blubber\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). It stays when it has been taken: a recipe can want what another player has just thrown in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-16",
+   "creature_id": 40918,
+   "name": "Melting Pot Exit",
+   "position": [
+    1.0,
+    5.9,
+    29.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 40918 \"Melting Pot Exit\", InstancePortal 50 (type 2: a way out that is walked into) (derived); at its one sighting in the zone (Datacube, https://datacube.nexus) (reference). The mouth of the cave is 22 m wide and 24 m high there and the vortex, drawn round its middle, 20 m: it hangs at the middle of the opening, and it is walked into along the floor below. It stands from the start: players left through it before the Skeech had tasted the soup (players of 2015-05-21 (https://www.reddit.com/r/WildStar/comments/36qdiq)) (reference)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 14,
+   "keep_height": true
+  }
+ ],
+ "encounters": [
+  {
+   "id": "sentient_soup",
+   "name": "Sentient Soup",
+   "role": "boss",
+   "creature_id": 38795,
+   "provenance": "derived",
+   "basis": "Creature2 38795 (Housing - Dungeon - Melting Pot - Dracus D5 - PE331 - DWS/MBC)",
+   "script": {
+    "provenance": "guess",
+    "basis": "The abilities are those of its page (Datacube, https://datacube.nexus) (reference), the numbers those of the spells (derived), the timings those of the other boss of its race (Infestation's Cyclopean Parasite) (guess). Creature2 38795 has four stronger rows (66127 to 66130), which read as those for two to five players (guess): here the one row gets stronger with each further player, as every creature of these expeditions (designed)",
+    "encounter": {
+     "leash_range": 90.0,
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Corrosive Filth",
+       "spell4_id": 57878,
+       "first_ms": 5000,
+       "every_ms": 24000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 57878: 0.5 s (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Muck Rake",
+       "spell4_id": 57744,
+       "first_ms": 9500,
+       "every_ms": 24000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 57744: a wide cone, then a bite ahead (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Splattering Slime",
+       "spell4_id": 57008,
+       "first_ms": 14000,
+       "every_ms": 24000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 57008: 5.2 s (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Burrowing Assault",
+       "spell4_id": 38501,
+       "first_ms": 18500,
+       "every_ms": 24000,
+       "jitter_ms": 1500,
+       "target": "random_player",
+       "provenance": "guess",
+       "basis": "Spell4 38501: 3 s, it burrows to the player and comes up there (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Divide and Conquer",
+       "spell4_id": 57345,
+       "first_ms": 28000,
+       "every_ms": 48000,
+       "jitter_ms": 2000,
+       "target": "self",
+       "actions": [
+        {
+         "despawn": "spawnlings"
+        }
+       ],
+       "provenance": "guess",
+       "basis": "Spell4 57345: 2 s, then three Spawnlings (Creature2 53325) come out 6 m round it (derived); 38 sightings of \"Spawnling\" in the zone, of the faction 1225; recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess), and so is that they stay until they are dead or the next ones come",
+       "after_cast": {
+        "after_ms": 2800,
+        "actions": [
+         {
+          "spawn": 53325,
+          "count": 3,
+          "radius": 6.0,
+          "tag": "spawnlings",
+          "attack": true,
+          "faction": 1225
+         }
+        ]
+       }
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase: nobody wrote of a change in the fight"
+      }
+     ]
+    }
+   },
+   "objective_id": 1894
+  }
+ ],
+ "units": [
+  {
+   "id": "choice_humpround",
+   "name": "Choice Humpround",
+   "creature_id": 38788,
+   "provenance": "derived",
+   "basis": "Creature2 38788 (Housing - Dungeon - Melting Pot - Heynar D2 - PE331 - DWS)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities of its page (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Savage Maul",
+       "spell4_id": 71181,
+       "first_ms": 5000,
+       "every_ms": 17000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 71181: four strikes in a cone of 8 m ahead (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "tender_humpround",
+   "name": "Tender Humpround",
+   "creature_id": 38789,
+   "provenance": "derived",
+   "basis": "Creature2 38789 (Housing - Dungeon - Melting Pot - Heynar D3 - PE331 - DWS)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities of its page (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Savage Maul",
+       "spell4_id": 71181,
+       "first_ms": 5000,
+       "every_ms": 17000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 71181: four strikes in a cone of 8 m ahead (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Sonic Rush",
+       "spell4_id": 71187,
+       "first_ms": 11000,
+       "every_ms": 21000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 71187: 1.7 s, then it charges 10 m ahead (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "boiled_scrab",
+   "name": "Boiled Scrab",
+   "creature_id": 66133,
+   "provenance": "derived",
+   "basis": "Creature2 66133 (Housing - Dungeon - Melting Pot - Scrub D3 - PE331 - MBC)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities of its page (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Snip, Snip, Snip, Sting",
+       "spell4_id": 55859,
+       "first_ms": 5000,
+       "every_ms": 16000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55859: a cone of 8 m ahead (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Poisonous Barrage",
+       "spell4_id": 55860,
+       "first_ms": 11000,
+       "every_ms": 21000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 55860: three lines of 18 m that burn on (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "cruel_tentacles",
+   "name": "Cruel Tentacles",
+   "creature_id": 66134,
+   "provenance": "derived",
+   "basis": "Creature2 66134 (Housing - Dungeon - Melting Pot - Medusa D3 - PE331 - MBC)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities of its page (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Ectoplasmic Blast",
+       "spell4_id": 35041,
+       "first_ms": 4000,
+       "every_ms": 13000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 35041: 2 s, a cone of 10 m ahead (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "broiled_shoretusker",
+   "name": "Broiled Shoretusker",
+   "creature_id": 38814,
+   "provenance": "derived",
+   "basis": "Creature2 38814 (Housing - Dungeon - Melting Pot - Walatusk D4 - PE331 - DWS)",
+   "script": {
+    "provenance": "guess",
+    "basis": "the abilities of its page (Datacube, https://datacube.nexus) (reference); the Spell4 rows are those of its race with that name (derived); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Belly Flop",
+       "spell4_id": 52474,
+       "first_ms": 5000,
+       "every_ms": 18000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 52474: 2.2 s, 8 m round it, then a ring (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Barf",
+       "spell4_id": 52473,
+       "first_ms": 12000,
+       "every_ms": 22000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 52473: 3 s, a cone of 11 m ahead (derived); recorded for it in the zone (Datacube) (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "expedition": {
+  "ingredients": {
+   "fields": "creature, flavour, [[creature, count], ...]: what comes out of the pot for it",
+   "of": [
+    {
+     "creature": 38737,
+     "name": "Green Slime",
+     "flavour": "sour",
+     "comes": [
+      [
+       38740,
+       3
+      ]
+     ]
+    },
+    {
+     "creature": 38742,
+     "name": "Soup Stone",
+     "flavour": "salty",
+     "comes": [
+      [
+       38741,
+       3
+      ]
+     ]
+    },
+    {
+     "creature": 38744,
+     "name": "Empty Shell",
+     "flavour": "crunchy",
+     "comes": [
+      [
+       66132,
+       1
+      ]
+     ]
+    },
+    {
+     "creature": 38754,
+     "name": "Squishy Egg",
+     "flavour": "mushy",
+     "comes": [
+      [
+       38743,
+       2
+      ]
+     ]
+    },
+    {
+     "creature": 38770,
+     "name": "Musty Mushroom",
+     "flavour": "mushy",
+     "comes": [
+      [
+       38745,
+       2
+      ]
+     ]
+    },
+    {
+     "creature": 38771,
+     "name": "Putrid Pork",
+     "flavour": "savory",
+     "comes": [
+      [
+       38749,
+       1
+      ],
+      [
+       38751,
+       1
+      ]
+     ]
+    },
+    {
+     "creature": 38773,
+     "name": "Dried Husk",
+     "flavour": "crunchy",
+     "comes": [
+      [
+       66133,
+       1
+      ]
+     ]
+    },
+    {
+     "creature": 38791,
+     "name": "Wiggling Egg",
+     "flavour": "spicy",
+     "comes": [
+      [
+       38769,
+       1
+      ],
+      [
+       38772,
+       1
+      ]
+     ]
+    },
+    {
+     "creature": 38793,
+     "name": "Viscous Honey",
+     "flavour": "sweet",
+     "comes": [
+      [
+       38774,
+       2
+      ]
+     ]
+    },
+    {
+     "creature": 38797,
+     "name": "Hump Roast",
+     "flavour": "savory",
+     "comes": [
+      [
+       38788,
+       1
+      ],
+      [
+       38789,
+       1
+      ]
+     ]
+    },
+    {
+     "creature": 38800,
+     "name": "Vegetable Stalk",
+     "flavour": "basic",
+     "comes": [
+      [
+       38790,
+       2
+      ]
+     ]
+    },
+    {
+     "creature": 38803,
+     "name": "Rotten Roe",
+     "flavour": "fishy",
+     "comes": [
+      [
+       66134,
+       1
+      ]
+     ]
+    },
+    {
+     "creature": 38805,
+     "name": "Moth-Eaten Pelt",
+     "flavour": "spicy",
+     "comes": [
+      [
+       38811,
+       1
+      ]
+     ]
+    },
+    {
+     "creature": 38806,
+     "name": "Brown Blubber",
+     "flavour": "fishy",
+     "comes": [
+      [
+       38814,
+       1
+      ]
+     ]
+    }
+   ],
+   "at": [
+    [
+     1.19,
+     -3.8,
+     44.13
+    ],
+    [
+     15.39,
+     -3.18,
+     54.23
+    ],
+    [
+     12.64,
+     -3.24,
+     43.41
+    ],
+    [
+     -14.03,
+     -3.21,
+     53.73
+    ],
+    [
+     -8.5,
+     -3.69,
+     44.34
+    ],
+    [
+     24.79,
+     -3.34,
+     45.27
+    ],
+    [
+     7.75,
+     -3.41,
+     50.48
+    ],
+    [
+     -6.44,
+     -2.7,
+     49.44
+    ]
+   ],
+   "provenance": "derived",
+   "basis": "which creature belongs to which ingredient: their Creature2 descriptions name the same race (\"Ingredient - Splorg\", \"Sour Splorg\") (derived); \"the mobs for Veggie Skeech seemed way easier than the ones for Skeech Supreme\" (players of 2015-05-21 (https://www.reddit.com/r/WildStar/comments/36qdiq)) (reference). They come up at WorldLocation2 30821 to 30828, among their sightings on Datacube (https://datacube.nexus) (derived). How many, by their difficulty (three of the weakest, one of the strongest), and what an ingredient tastes of, is ours (designed)"
+  },
+  "recipes": {
+   "of": [
+    {
+     "name": "Gooey Egg Skeech Soup",
+     "text": 623710,
+     "ingredients": [
+      38737,
+      38754,
+      38770,
+      38791,
+      38793,
+      38800,
+      38803
+     ],
+     "meal": 49448,
+     "line": 623507
+    },
+    {
+     "name": "Meaty Skeech Soup",
+     "text": 623711,
+     "ingredients": [
+      38742,
+      38770,
+      38771,
+      38797,
+      38800,
+      38805,
+      38806
+     ],
+     "meal": 49460,
+     "line": 623510
+    },
+    {
+     "name": "Tasty Bug Skeech Soup",
+     "text": 623734,
+     "ingredients": [
+      38737,
+      38742,
+      38744,
+      38754,
+      38773,
+      38791,
+      38793
+     ],
+     "meal": 49461,
+     "line": 623511
+    },
+    {
+     "name": "Veggie Skeech Soup",
+     "text": 624075,
+     "ingredients": [
+      38737,
+      38742,
+      38744,
+      38770,
+      38773,
+      38793,
+      38800
+     ],
+     "meal": 49462,
+     "line": 623512
+    },
+    {
+     "name": "Seafood Skeech Soup",
+     "text": 624076,
+     "ingredients": [
+      38737,
+      38744,
+      38754,
+      38791,
+      38800,
+      38803,
+      38806
+     ],
+     "meal": 49463,
+     "line": 623514
+    },
+    {
+     "name": "Skeech Lite",
+     "text": 624077,
+     "ingredients": [
+      38742,
+      38744,
+      38770,
+      38773,
+      38793,
+      38800,
+      38805
+     ],
+     "meal": 49464,
+     "line": 623516
+    },
+    {
+     "name": "Skeech Delight",
+     "text": 624078,
+     "ingredients": [
+      38737,
+      38744,
+      38770,
+      38793,
+      38797,
+      38803,
+      38806
+     ],
+     "meal": 49465,
+     "line": 623519
+    },
+    {
+     "name": "Skeech Supreme",
+     "text": 624079,
+     "ingredients": [
+      38744,
+      38770,
+      38771,
+      38773,
+      38797,
+      38800,
+      38805
+     ],
+     "meal": 49466,
+     "line": 623520
+    },
+    {
+     "name": "The Skeech",
+     "text": 624080,
+     "ingredients": [
+      38737,
+      38770,
+      38771,
+      38773,
+      38791,
+      38803,
+      38805
+     ],
+     "meal": 49467,
+     "line": 623523
+    }
+   ],
+   "book": {
+    "creature": 66216,
+    "at": [
+     [
+      -10.5,
+      -2.77,
+      64.5
+     ],
+     [
+      -18.0,
+      -3.19,
+      43.5
+     ],
+     [
+      37.0,
+      -3.33,
+      46.0
+     ],
+     [
+      20.0,
+      -3.47,
+      37.0
+     ],
+     [
+      -12.0,
+      -3.69,
+      36.5
+     ],
+     [
+      -25.0,
+      -3.23,
+      58.0
+     ],
+     [
+      33.0,
+      -3.27,
+      54.0
+     ],
+     [
+      3.0,
+      -2.08,
+      64.5
+     ],
+     [
+      24.0,
+      -2.32,
+      68.0
+     ]
+    ]
+   },
+   "provenance": "derived",
+   "basis": "LocalizedText 623710, 623711, 623734 and 624075 to 624080, the texts of StoryPanel 2421 to 2429, name each recipe and its seven ingredients in order; the order of the nine is that of the entries of the achievement \"Soup to Nuts\" (5616), of the Happy Skeech Meals (Item2 49448, 49460 to 49467) and of the chef's lines (derived). The books lie at the nine sightings of \"Skeech Recipe\" (Datacube, https://datacube.nexus) (reference), two of them moved up to 4 m to the nearest floor a player can stand on; which book holds which recipe is ours (designed)"
+  },
+  "soup": {
+   "pot": [
+    0.11,
+    -0.08,
+    61.77
+   ],
+   "full": 1000,
+   "each": 143,
+   "provenance": "derived",
+   "basis": "Objective 1893 counts to 1000 with a progress bar (derived). Seven ingredients make a recipe, and \"all the ingredients in\" is the end of the gathering (players of 2015-05-21 (https://www.reddit.com/r/WildStar/comments/36qdiq)) (reference): a seventh each"
+  },
+  "heat": {
+   "hazard": 242,
+   "limit": 100,
+   "each_s": 1,
+   "stir": 15,
+   "provenance": "derived",
+   "basis": "Hazard 242 \"Temperature\" and objective 3289 (the pot not too hot) both go to 100 (derived). While the pot could not be cooled everything had to be in \"before the heat reaches 70\" (players of 2015-05-21 (https://www.reddit.com/r/WildStar/comments/36qdiq)): what is left are the 30 s of the simmering, so it rises by one a second (reference). Stirring cools it (the patch notes of 2015-06-23 (https://wildstar.fandom.com/wiki/Patch_06/23/2015: \"Fixed an issue where the melting pot couldn't be cooled down when it was stirred.\")) (reference); by how much is ours (designed)"
+  },
+  "skeech": {
+   "creature": 48982,
+   "faction": 1226,
+   "ways": [
+    [
+     [
+      -19.0,
+      -3.15,
+      51.0
+     ],
+     [
+      -10.0,
+      -2.52,
+      57.0
+     ],
+     [
+      -9.0,
+      -2.33,
+      57.5
+     ],
+     [
+      -8.5,
+      -1.61,
+      58.0
+     ],
+     [
+      -3.0,
+      0.23,
+      60.0
+     ]
+    ],
+    [
+     [
+      -9.0,
+      -3.93,
+      43.0
+     ],
+     [
+      -3.5,
+      -2.72,
+      52.5
+     ],
+     [
+      -3.0,
+      -2.01,
+      53.0
+     ],
+     [
+      -1.0,
+      -0.34,
+      56.0
+     ],
+     [
+      0.0,
+      -0.04,
+      58.5
+     ]
+    ],
+    [
+     [
+      18.0,
+      -3.28,
+      41.0
+     ],
+     [
+      2.5,
+      -3.55,
+      50.5
+     ],
+     [
+      1.5,
+      -2.87,
+      51.5
+     ],
+     [
+      0.0,
+      -0.14,
+      57.5
+     ],
+     [
+      0.0,
+      -0.04,
+      58.5
+     ]
+    ],
+    [
+     [
+      21.0,
+      -2.96,
+      63.0
+     ],
+     [
+      10.0,
+      -2.75,
+      58.5
+     ],
+     [
+      8.5,
+      -2.69,
+      59.0
+     ],
+     [
+      8.0,
+      -2.07,
+      59.0
+     ],
+     [
+      4.0,
+      -0.66,
+      59.0
+     ]
+    ],
+    [
+     [
+      30.0,
+      -3.42,
+      43.0
+     ],
+     [
+      9.5,
+      -3.19,
+      57.0
+     ],
+     [
+      8.5,
+      -2.76,
+      58.0
+     ],
+     [
+      8.0,
+      -2.08,
+      58.5
+     ],
+     [
+      4.0,
+      -0.66,
+      59.0
+     ]
+    ],
+    [
+     [
+      30.0,
+      -3.19,
+      57.0
+     ],
+     [
+      9.5,
+      -3.19,
+      57.0
+     ],
+     [
+      8.5,
+      -2.76,
+      58.0
+     ],
+     [
+      8.0,
+      -2.08,
+      58.5
+     ],
+     [
+      1.5,
+      -0.07,
+      59.0
+     ],
+     [
+      0.0,
+      -0.04,
+      58.5
+     ]
+    ]
+   ],
+   "speed": 4.0,
+   "first_s": 25,
+   "every_s": 40,
+   "most": 2,
+   "reach": 5.0,
+   "eats": 10,
+   "panel": 623259,
+   "provenance": "reference",
+   "basis": "the sightings of \"Hungry Skeech\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived), joined over the floor that can be walked: six ways to the brink of the pot, one is drawn for each. Their faction there was 1226, which is neutral to players and friendly to what comes out of the pot (Faction2Relationship 2388 to 2390) (derived): they want the soup and fight who fights them. StoryPanel 2420 says so when one eats (derived). When they come, how many, and that each eats 1 % of the soup a second, is ours (designed)"
+  },
+  "soup_monster": {
+   "creature": 38795,
+   "at": [
+    0.0,
+    -3.67,
+    49.0
+   ],
+   "yaw": -19.3,
+   "provenance": "reference",
+   "basis": "the middle of the 55 sightings of \"Sentient Soup\" (Datacube, https://datacube.nexus) (reference), on the map's own floor"
+  },
+  "chef": {
+   "creature": 66156,
+   "way": [
+    [
+     10.0,
+     -3.32,
+     35.0
+    ],
+    [
+     8.0,
+     -3.46,
+     39.0
+    ],
+    [
+     8.0,
+     -3.56,
+     43.0
+    ],
+    [
+     10.0,
+     -3.45,
+     47.0
+    ],
+    [
+     12.0,
+     -3.33,
+     50.0
+    ],
+    [
+     14.0,
+     -3.22,
+     53.0
+    ],
+    [
+     15.0,
+     -3.15,
+     57.0
+    ],
+    [
+     13.0,
+     -3.13,
+     59.0
+    ],
+    [
+     10.5,
+     -3.06,
+     60.0
+    ],
+    [
+     3.0,
+     -0.26,
+     61.0
+    ]
+   ],
+   "speed": 5.0,
+   "provenance": "reference",
+   "basis": "the sightings of \"Chef Skeech\" in Housing Expedition: The Melting Pot on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived): they lie along a line from the way in to the pot, which is her walk (reference). Her pace is ours (designed)"
+  },
+  "verdict": {
+   "flavours": {
+    "sweet": 623525,
+    "salty": 623526,
+    "spicy": 623527,
+    "savory": 623528,
+    "sour": 623529,
+    "mushy": 623531,
+    "crunchy": 623533,
+    "basic": 623534,
+    "fishy": 623535
+   },
+   "burnt": [
+    623548,
+    623549
+   ],
+   "provenance": "derived",
+   "basis": "the chef's lines (LocalizedText): one for each recipe, nine for a flavour, two for a soup that even she does not eat, as the achievement \"Even Gross to a Skeech\" (5617) has it (derived). That a soup which got too hot is the gross one, and that the flavour is what most of the ingredients taste of, is ours (designed)"
+  },
+  "rewards": {
+   "decor": [
+    [
+     48398,
+     8
+    ],
+    [
+     48403,
+     1
+    ],
+    [
+     49434,
+     1
+    ]
+   ],
+   "dye": 37107,
+   "provenance": "reference",
+   "basis": "a comment on the archived page of the event (https://www.jabbithole.com/public-events/the-melting-pot-331): for silver 500 renown, a bag of dye and one decor, the Portable Planter \"by far the most common\", the Skeech Goodie Bag or the Mossy Hut; for gold the Happy Skeech Meal of the recipe as well (reference). The weights, and which of the dye bags (Trunk of Tarnished Tints), is ours (designed)"
+  }
+ },
+ "notes": [
+  "Not in it: the Carrot Sproutling pet, a rare drop of 2015 that was no longer there from 2015-09-29 on (https://www.reddit.com/r/WildStar/comments/3tb2yn); the four elementals of the older form (Creature2 38817 to 38820) and its Secret Spices (38807), which nobody saw there; \"Dracus Segment\", seen 23 times, a part of the boss's body that its spells bring (no spawn of its own)."
+ ],
+ "sources": [
+  "https://www.reddit.com/r/WildStar/comments/36qdiq (2015-05-21: seven ingredients in the order of a recipe; the heat; what comes out depends on what goes in; the order of the end)",
+  "https://www.reddit.com/r/WildStar/comments/3ohuvg (2015-10-13: a few minutes, can be repeated at once, 500 renown)",
+  "https://wildstar.fandom.com/wiki/Patch_06/23/2015 (stirring cools the pot)",
+  "https://www.jabbithole.com/public-events/the-melting-pot-331 (the rewards of a silver and of a gold medal)",
+  "https://datacube.nexus (the sightings of the units, their abilities and the contents of the Happy Skeech Meals)"
+ ]
+}

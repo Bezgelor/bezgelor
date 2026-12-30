@@ -9415,6 +9415,16 @@
      "match": "@checked_is_creature",
      "reason": "Prerequisites 23680 (53457), 7233 (21642 or 22062), 18225 (any unit but 21642), 28033 (21633 or 30746), 38311 (71213 or 68101) and 14046 (23176, 34264 or 34312) are checked: they gate the rows of five creatures' attacks that are meant for one to three kinds of creature, Gorge 57676 (138596), Battering Ram Bomb 29248 (50976), Time Bomb 29218 (50922, 163630, and 50921 for anyone but the Generator), Kinetic Lance 82212 (216258) and Agitated Fungal Poison 45194 (104979); unchecked, they landed on players too. Else only 216259 (RavelSignal, Kinetic Lance) and 87505 (38371, the twin of 45194, which nothing casts) name them.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      20182,
+      19661
+     ],
+     "issue": "#152",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 20182 (the Shadow Peeps 38784 or 38785) and 19661 (the Devourer 48125) are checked: they gate what the flashlight of the Creepy Cave (60727) does, 27% of the health of a peep (row 146925, through 20832) and a root for the Devourer (146923), and the healing of Cloud of Darkness 61155 (148625); unchecked, the light destroyed a Corruption Totem in two seconds and rooted everybody in it.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",
@@ -9799,13 +9809,32 @@
      "source": "Prerequisite.tbl"
     }
    ],
-   "hypotheses": [],
+   "hypotheses": [
+    {
+     "confidence": "low",
+     "counter_evidence": [],
+     "statement": "The mark `value` is on the unit (Equal) or is not (NotEqual). A spell effect of type 71 (dataBits00) of an aura puts it on: Cloud of Darkness 61155 names 16224, and 19691 and 20183 on the flashlight 60727 ask for a unit without it."
+    }
+   ],
    "meaning": "Unknown (generic failure text 'You cannot do that right now'). The client always fails it: a server-side condition.",
    "name": "Unknown47",
    "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
-   "special_cases": [],
+   "special_cases": [
+    {
+     "ids": [
+      19691,
+      20183
+     ],
+     "issue": "#152",
+     "match": "@checked_facility_mark",
+     "reason": "Prerequisites 19691 and 20183 (not under mark 16224) are checked: they stand on the damage row of the Creepy Cave's flashlight (60727, row 146925 through 20832) and on its row for the two Shadow Krawls (146924); unchecked, the light hurt everybody in it. The type stays out of the handled types: what its other values name is not known.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "unknown",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/expeditions/creepy_light_test.exs"
+   ]
   },
   "48": {
    "consumers": [],

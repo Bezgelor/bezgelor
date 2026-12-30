@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Instances.VeteranExpeditionScriptsTest do
     do: for({:spawn, _, _, opts} <- actions, level = Map.new(opts)[:level], uniq: true, do: level)
 
   test "the level of a run is its document's, by difficulty" do
-    for doc <- Instances.all(), doc["kind"] == "expedition", doc["level"] do
+    # (An expedition of a housing plot is made at its players' level, `level.party`, and has no veteran run.)
+    for doc <- Instances.all(), doc["kind"] == "expedition", doc["level"], is_nil(doc["level"]["party"]) do
       assert Expedition.creature_level(doc["world_id"], ctx(0)) ==
                doc["level"]["normal_creature_level"],
              doc["slug"]

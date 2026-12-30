@@ -1,0 +1,2212 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "tools/research/housing_mayday.py (docs/research/2026-12-25-housing-expeditions.md)",
+ "slug": "housing-mayday",
+ "name": "Mayday",
+ "kind": "expedition",
+ "world_id": 1901,
+ "world_asset": "Map/Housing1x1DungeonMayday",
+ "zone_ids": [
+  2792,
+  2793,
+  2794,
+  2795,
+  2796,
+  2797,
+  2798,
+  2799,
+  2800,
+  2801,
+  2802,
+  2803,
+  2804
+ ],
+ "public_event_ids": [
+  337
+ ],
+ "level": {
+  "party": {
+   "min": 14,
+   "max": 50
+  },
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437), and its creatures' Creature2 rows run from level 14 to 50 (derived): a run has the level of the lowest player of the group it was begun for, within that range (designed, docs/design/designed-values.md, \"Housing expeditions\")"
+ },
+ "group_size": {
+  "max": 5,
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437)"
+ },
+ "lockout": {
+  "period": "none",
+  "provenance": "reference",
+  "basis": "a player of 2014 ran one expedition three times in a row (the Mayday walkthrough, https://www.youtube.com/watch?v=fb5R_NkOjFc)"
+ },
+ "spawn_source": "instance",
+ "coordinate_note": "position = [x, y, z] with y up; yaw in degrees about +y, 0 looks along -z",
+ "labels": {
+  "derived": "from client tables (table and row cited in basis)",
+  "reference": "from a public guide, video or database (named in basis)",
+  "guess": "extrapolated (reasoning in basis)"
+ },
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "where players arrive",
+   "world_id": 1901,
+   "world_location_id": 30815,
+   "position": [
+    -71.31,
+    6.0,
+    321.01
+   ],
+   "yaw": -89.0,
+   "provenance": "derived",
+   "basis": "WorldLocation2 30815, the entrance of world 1901"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "way out",
+   "world_id": 1901,
+   "creature_id": 50165,
+   "instance_portal_id": 75,
+   "position": [
+    -90.3,
+    6.0,
+    321.0
+   ],
+   "yaw": -90.0,
+   "provenance": "reference",
+   "basis": "Creature2 50165 \"Docking Bay\", InstancePortal 75 (type 3: a panel that is used, Spell4 48314) (derived); at its one sighting (Datacube, https://datacube.nexus), the outer door of the western airlock (reference)"
+  },
+  {
+   "kind": "housing_portal",
+   "label": "Mayday, housing plug 504",
+   "creature_id": 50164,
+   "instance_portal_id": 74,
+   "world_id": 1229,
+   "dialog": false,
+   "provenance": "derived",
+   "basis": "Creature2 50164 \"Housing - Mayday -  Entrance Instance Portal - BEAX\" with InstancePortal 74. No position: it stands on the plots that have the plug (BezgelorWorld.Housing.Expeditions). dialog false: the expedition has no difficulties to choose from"
+  }
+ ],
+ "objectives": [],
+ "spawns": [
+  {
+   "id": "p0-1",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    0.0,
+    2.62,
+    330.0
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the South Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     0.0,
+     2.62,
+     330.0
+    ],
+    [
+     0.0,
+     2.62,
+     350.0
+    ],
+    [
+     0.0,
+     2.62,
+     370.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-2",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    0.9,
+    2.62,
+    330.7
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the South Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     0.9,
+     2.62,
+     330.7
+    ],
+    [
+     0.9,
+     2.62,
+     350.7
+    ],
+    [
+     0.9,
+     2.62,
+     370.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-3",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -0.9,
+    2.62,
+    330.7
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the South Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -0.9,
+     2.62,
+     330.7
+    ],
+    [
+     -0.9,
+     2.62,
+     350.7
+    ],
+    [
+     -0.9,
+     2.62,
+     370.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-4",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -23.0,
+    5.99,
+    315.0
+   ],
+   "yaw": 170.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the gallery in the west of the South Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -23.0,
+     5.99,
+     315.0
+    ],
+    [
+     -26.0,
+     5.84,
+     332.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-5",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -22.1,
+    5.99,
+    315.7
+   ],
+   "yaw": 170.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the gallery in the west of the South Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -22.1,
+     5.99,
+     315.7
+    ],
+    [
+     -25.1,
+     5.84,
+     332.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-6",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -23.9,
+    5.99,
+    315.7
+   ],
+   "yaw": 170.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the gallery in the west of the South Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -23.9,
+     5.99,
+     315.7
+    ],
+    [
+     -26.9,
+     5.84,
+     332.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-7",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    0.0,
+    0.08,
+    164.0
+   ],
+   "yaw": -120.3,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     0.0,
+     0.08,
+     164.0
+    ],
+    [
+     12.0,
+     -0.01,
+     171.0
+    ],
+    [
+     1.0,
+     0.08,
+     173.0
+    ],
+    [
+     -15.0,
+     -0.01,
+     173.5
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-8",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    0.9,
+    0.08,
+    164.7
+   ],
+   "yaw": -120.3,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     0.9,
+     0.08,
+     164.7
+    ],
+    [
+     12.9,
+     -0.01,
+     171.7
+    ],
+    [
+     1.9,
+     0.08,
+     173.7
+    ],
+    [
+     -14.1,
+     -0.01,
+     174.2
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-9",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -0.9,
+    0.08,
+    164.7
+   ],
+   "yaw": -120.3,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the south of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -0.9,
+     0.08,
+     164.7
+    ],
+    [
+     11.1,
+     -0.01,
+     171.7
+    ],
+    [
+     0.1,
+     0.08,
+     173.7
+    ],
+    [
+     -15.9,
+     -0.01,
+     174.2
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-10",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -18.5,
+    0.02,
+    121.5
+   ],
+   "yaw": -66.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the north of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -18.5,
+     0.02,
+     121.5
+    ],
+    [
+     3.0,
+     -0.01,
+     112.0
+    ],
+    [
+     -9.0,
+     0.02,
+     111.5
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-11",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -17.6,
+    0.02,
+    122.2
+   ],
+   "yaw": -66.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the north of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -17.6,
+     0.02,
+     122.2
+    ],
+    [
+     3.9,
+     -0.01,
+     112.7
+    ],
+    [
+     -8.1,
+     0.02,
+     112.2
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-12",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -19.4,
+    0.02,
+    122.2
+   ],
+   "yaw": -66.2,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the north of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -19.4,
+     0.02,
+     122.2
+    ],
+    [
+     2.1,
+     -0.01,
+     112.7
+    ],
+    [
+     -9.9,
+     0.02,
+     112.2
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    13.0,
+    -0.01,
+    133.0
+   ],
+   "yaw": 139.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the middle of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     13.0,
+     -0.01,
+     133.0
+    ],
+    [
+     2.0,
+     0.15,
+     146.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    13.9,
+    -0.01,
+    133.7
+   ],
+   "yaw": 139.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the middle of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     13.9,
+     -0.01,
+     133.7
+    ],
+    [
+     2.9,
+     0.15,
+     146.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-15",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    12.1,
+    -0.01,
+    133.7
+   ],
+   "yaw": 139.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the middle of the Central Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     12.1,
+     -0.01,
+     133.7
+    ],
+    [
+     1.1,
+     0.15,
+     146.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-16",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    2.0,
+    0.23,
+    95.0
+   ],
+   "yaw": -35.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way into the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     2.0,
+     0.23,
+     95.0
+    ],
+    [
+     9.0,
+     0.06,
+     85.0
+    ],
+    [
+     7.0,
+     -0.52,
+     76.0
+    ],
+    [
+     5.0,
+     -1.56,
+     70.0
+    ],
+    [
+     1.0,
+     -1.56,
+     61.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-17",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    2.9,
+    0.23,
+    95.7
+   ],
+   "yaw": -35.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way into the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     2.9,
+     0.23,
+     95.7
+    ],
+    [
+     9.9,
+     0.06,
+     85.7
+    ],
+    [
+     7.9,
+     -0.52,
+     76.7
+    ],
+    [
+     5.9,
+     -1.56,
+     70.7
+    ],
+    [
+     1.9,
+     -1.56,
+     61.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-18",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    1.1,
+    0.23,
+    95.7
+   ],
+   "yaw": -35.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the way into the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     1.1,
+     0.23,
+     95.7
+    ],
+    [
+     8.1,
+     0.06,
+     85.7
+    ],
+    [
+     6.1,
+     -0.52,
+     76.7
+    ],
+    [
+     4.1,
+     -1.56,
+     70.7
+    ],
+    [
+     0.1,
+     -1.56,
+     61.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-19",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -41.5,
+    0.06,
+    71.0
+   ],
+   "yaw": 153.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the west of the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -41.5,
+     0.06,
+     71.0
+    ],
+    [
+     -44.0,
+     0.09,
+     76.0
+    ],
+    [
+     -42.5,
+     0.14,
+     78.0
+    ],
+    [
+     -36.0,
+     0.06,
+     78.5
+    ],
+    [
+     -34.5,
+     0.06,
+     76.5
+    ],
+    [
+     -32.0,
+     0.16,
+     47.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-20",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -40.6,
+    0.06,
+    71.7
+   ],
+   "yaw": 153.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the west of the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -40.6,
+     0.06,
+     71.7
+    ],
+    [
+     -43.1,
+     0.09,
+     76.7
+    ],
+    [
+     -41.6,
+     0.14,
+     78.7
+    ],
+    [
+     -35.1,
+     0.06,
+     79.2
+    ],
+    [
+     -33.6,
+     0.06,
+     77.2
+    ],
+    [
+     -31.1,
+     0.16,
+     47.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-21",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    -42.4,
+    0.06,
+    71.7
+   ],
+   "yaw": 153.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the west of the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     -42.4,
+     0.06,
+     71.7
+    ],
+    [
+     -44.9,
+     0.09,
+     76.7
+    ],
+    [
+     -43.4,
+     0.14,
+     78.7
+    ],
+    [
+     -36.9,
+     0.06,
+     79.2
+    ],
+    [
+     -35.4,
+     0.06,
+     77.2
+    ],
+    [
+     -32.9,
+     0.16,
+     47.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-22",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    27.0,
+    0.07,
+    75.0
+   ],
+   "yaw": 11.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the east of the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     27.0,
+     0.07,
+     75.0
+    ],
+    [
+     23.0,
+     0.07,
+     56.0
+    ],
+    [
+     30.5,
+     0.16,
+     43.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-23",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    27.9,
+    0.07,
+    75.7
+   ],
+   "yaw": 11.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the east of the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     27.9,
+     0.07,
+     75.7
+    ],
+    [
+     23.9,
+     0.07,
+     56.7
+    ],
+    [
+     31.4,
+     0.16,
+     43.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-24",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    26.1,
+    0.07,
+    75.7
+   ],
+   "yaw": 11.9,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the east of the North Bay: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     26.1,
+     0.07,
+     75.7
+    ],
+    [
+     22.1,
+     0.07,
+     56.7
+    ],
+    [
+     29.6,
+     0.16,
+     43.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-25",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    42.0,
+    -0.13,
+    126.0
+   ],
+   "yaw": -176.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the foot of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     42.0,
+     -0.13,
+     126.0
+    ],
+    [
+     43.0,
+     -0.13,
+     142.0
+    ],
+    [
+     45.0,
+     0.02,
+     151.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-26",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    42.9,
+    -0.13,
+    126.7
+   ],
+   "yaw": -176.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the foot of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     42.9,
+     -0.13,
+     126.7
+    ],
+    [
+     43.9,
+     -0.13,
+     142.7
+    ],
+    [
+     45.9,
+     0.02,
+     151.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-27",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    41.1,
+    -0.13,
+    126.7
+   ],
+   "yaw": -176.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the foot of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     41.1,
+     -0.13,
+     126.7
+    ],
+    [
+     42.1,
+     -0.13,
+     142.7
+    ],
+    [
+     44.1,
+     0.02,
+     151.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-28",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    36.0,
+    -0.13,
+    163.0
+   ],
+   "yaw": 164.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the ramp of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     36.0,
+     -0.13,
+     163.0
+    ],
+    [
+     31.0,
+     4.39,
+     181.0
+    ],
+    [
+     40.0,
+     4.39,
+     181.0
+    ],
+    [
+     45.0,
+     4.9,
+     187.0
+    ],
+    [
+     49.0,
+     4.9,
+     192.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-29",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    36.9,
+    -0.13,
+    163.7
+   ],
+   "yaw": 164.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the ramp of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     36.9,
+     -0.13,
+     163.7
+    ],
+    [
+     31.9,
+     4.39,
+     181.7
+    ],
+    [
+     40.9,
+     4.39,
+     181.7
+    ],
+    [
+     45.9,
+     4.9,
+     187.7
+    ],
+    [
+     49.9,
+     4.9,
+     192.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-30",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    35.1,
+    -0.13,
+    163.7
+   ],
+   "yaw": 164.5,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the ramp of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     35.1,
+     -0.13,
+     163.7
+    ],
+    [
+     30.1,
+     4.39,
+     181.7
+    ],
+    [
+     39.1,
+     4.39,
+     181.7
+    ],
+    [
+     44.1,
+     4.9,
+     187.7
+    ],
+    [
+     48.1,
+     4.9,
+     192.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-31",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    65.0,
+    -2.68,
+    150.0
+   ],
+   "yaw": 63.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the Power Control Station: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     65.0,
+     -2.68,
+     150.0
+    ],
+    [
+     62.0,
+     -2.68,
+     148.5
+    ],
+    [
+     57.0,
+     -0.76,
+     148.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-32",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    65.9,
+    -2.68,
+    150.7
+   ],
+   "yaw": 63.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the Power Control Station: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     65.9,
+     -2.68,
+     150.7
+    ],
+    [
+     62.9,
+     -2.68,
+     149.2
+    ],
+    [
+     57.9,
+     -0.76,
+     148.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-33",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    64.1,
+    -2.68,
+    150.7
+   ],
+   "yaw": 63.4,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the Power Control Station: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     64.1,
+     -2.68,
+     150.7
+    ],
+    [
+     61.1,
+     -2.68,
+     149.2
+    ],
+    [
+     56.1,
+     -0.76,
+     148.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-34",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    70.0,
+    4.9,
+    198.0
+   ],
+   "yaw": -86.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the upper floor of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     70.0,
+     4.9,
+     198.0
+    ],
+    [
+     88.0,
+     5.04,
+     197.0
+    ],
+    [
+     94.0,
+     4.92,
+     193.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-35",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    70.9,
+    4.9,
+    198.7
+   ],
+   "yaw": -86.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the upper floor of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     70.9,
+     4.9,
+     198.7
+    ],
+    [
+     88.9,
+     5.04,
+     197.7
+    ],
+    [
+     94.9,
+     4.92,
+     193.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-36",
+   "creature_id": 38815,
+   "name": "Hydra",
+   "position": [
+    69.1,
+    4.9,
+    198.7
+   ],
+   "yaw": -86.8,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "the upper floor of the East Wing: the sightings of \"Hydra\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). A pack of three: a player of 2014-06-30 (https://www.reddit.com/r/WildStar/comments/29fkzt: groups of three, and each splits into three) (reference). The sightings of a room lie along lines: that one pack walks each is ours (designed)",
+   "faction1": 1205,
+   "faction2": 1205,
+   "patrol": [
+    [
+     69.1,
+     4.9,
+     198.7
+    ],
+    [
+     87.1,
+     5.04,
+     197.7
+    ],
+    [
+     93.1,
+     4.92,
+     193.7
+    ]
+   ],
+   "patrol_mode": "back_and_forth"
+  },
+  {
+   "id": "p0-37",
+   "creature_id": 48782,
+   "name": "Comm Console",
+   "position": [
+    -57.59,
+    5.96,
+    314.71
+   ],
+   "yaw": 114.7,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Objective 1283, the console (TargetGroup 6843) at WorldLocation2 40356, where its one sighting is; it looks at the way in (designed)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 20,
+   "keep_height": true
+  },
+  {
+   "id": "p0-38",
+   "creature_id": 50165,
+   "name": "Docking Bay",
+   "position": [
+    -90.3,
+    6.0,
+    321.0
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 50165 \"Docking Bay\", InstancePortal 75 (type 3: a panel that is used, Spell4 48314) (derived); at its one sighting (Datacube, https://datacube.nexus), the outer door of the western airlock (reference)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 14,
+   "keep_height": true
+  }
+ ],
+ "encounters": [],
+ "units": [],
+ "expedition": {
+  "doors": {
+   "creature": 48571,
+   "reach": 4.5,
+   "west": {
+    "at": [
+     -50.5,
+     6.2,
+     320.6
+    ],
+    "yaw": 90.0,
+    "prop": 2500889
+   },
+   "east": {
+    "at": [
+     51.8,
+     6.2,
+     320.6
+    ],
+    "yaw": 90.0,
+    "prop": 2450896
+   },
+   "bay": {
+    "at": [
+     0.0,
+     3.0,
+     299.6
+    ],
+    "yaw": 0.0,
+    "prop": 2500891
+   },
+   "central": {
+    "at": [
+     0.0,
+     0.3,
+     190.9
+    ],
+    "yaw": 0.0,
+    "prop": 3547101
+   },
+   "west_wing": {
+    "at": [
+     -24.0,
+     0.3,
+     148.6
+    ],
+    "yaw": 90.0,
+    "prop": 3547114
+   },
+   "east_wing": {
+    "at": [
+     24.0,
+     0.3,
+     148.6
+    ],
+    "yaw": 90.0,
+    "prop": 3547111
+   },
+   "north": {
+    "at": [
+     0.0,
+     0.3,
+     106.3
+    ],
+    "yaw": 0.0,
+    "prop": 3547105
+   },
+   "power_control": {
+    "at": [
+     53.5,
+     0.3,
+     148.6
+    ],
+    "yaw": 90.0,
+    "prop": 3547116
+   },
+   "provenance": "derived",
+   "basis": "Creature2 48571 \"Airlock Door - Housing Mayday\" in place of eight doors of the map's area files, at each of its eight sightings (Datacube, https://datacube.nexus) (reference). \"I'll open the door\" (Vyntus Veros, CommunicatorMessages 3841 and 3842): each is locked until the run comes to it, and then opens for who comes near or uses it: which door opens when is ours (designed)"
+  },
+  "places": {
+   "tools": [
+    21.05,
+    8.98,
+    383.16
+   ],
+   "tank": [
+    -16.0,
+    0.19,
+    168.5
+   ],
+   "filling_station": [
+    -86.06,
+    2.41,
+    143.03
+   ],
+   "power_core": [
+    98.97,
+    4.93,
+    213.18
+   ],
+   "power_station": [
+    70.57,
+    -2.68,
+    148.83
+   ],
+   "provenance": "derived",
+   "basis": "the WorldLocation2 rows of objectives 1284 (40367), 1286 (40359), 1287 (40366), 1289 (40369) and 1290 (40371), each within 2 m of the unit's one sighting (Datacube) (reference); the tools, the filling station and the power station stand on the map's own props there, the tank on the floor below its location"
+  },
+  "parts": {
+   "creature": 48789,
+   "at": [
+    [
+     -39.5,
+     1.24,
+     34.0
+    ],
+    [
+     -40.5,
+     0.06,
+     77.5
+    ],
+    [
+     -37.0,
+     0.06,
+     53.0
+    ],
+    [
+     -29.0,
+     0.31,
+     26.5
+    ],
+    [
+     -24.5,
+     0.07,
+     78.0
+    ],
+    [
+     -19.0,
+     0.07,
+     50.0
+    ],
+    [
+     -5.0,
+     0.0,
+     -9.0
+    ],
+    [
+     4.0,
+     0.0,
+     -7.5
+    ],
+    [
+     7.5,
+     0.06,
+     27.0
+    ],
+    [
+     8.0,
+     0.63,
+     46.0
+    ],
+    [
+     10.0,
+     0.79,
+     35.0
+    ],
+    [
+     28.0,
+     0.06,
+     31.0
+    ],
+    [
+     30.0,
+     0.16,
+     81.0
+    ],
+    [
+     30.0,
+     0.76,
+     91.0
+    ],
+    [
+     34.0,
+     0.07,
+     55.5
+    ],
+    [
+     36.0,
+     0.06,
+     70.0
+    ],
+    [
+     39.0,
+     0.06,
+     43.0
+    ]
+   ],
+   "count": 8,
+   "apart": 8.0,
+   "provenance": "reference",
+   "basis": "Objective 1288 asks for six (TargetGroup 6850) (derived). The 17 places are its sightings: the sightings of \"Weapon Parts\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived). Eight lie there in a run, drawn anew each time: how many is ours (designed)"
+  },
+  "vyntus": {
+   "creature": 38821,
+   "waits": [
+    54.5,
+    6.0,
+    320.0
+   ],
+   "speed": 4.5,
+   "run": 6.5,
+   "hall": [
+    [
+     48.0,
+     5.99,
+     320.0
+    ],
+    [
+     26.0,
+     5.92,
+     311.5
+    ],
+    [
+     18.0,
+     5.02,
+     311.5
+    ],
+    [
+     13.5,
+     3.62,
+     311.0
+    ],
+    [
+     10.0,
+     2.7,
+     308.0
+    ],
+    [
+     0.0,
+     2.7,
+     306.0
+    ],
+    [
+     0.0,
+     2.7,
+     296.0
+    ],
+    [
+     1.5,
+     2.7,
+     269.52
+    ]
+   ],
+   "station": [
+    [
+     1.0,
+     2.42,
+     260.5
+    ],
+    [
+     1.0,
+     0.0,
+     255.0
+    ],
+    [
+     0.0,
+     0.0,
+     245.0
+    ],
+    [
+     4.55,
+     0.0,
+     218.73
+    ]
+   ],
+   "back": [
+    [
+     0.0,
+     0.0,
+     245.0
+    ],
+    [
+     0.0,
+     0.28,
+     256.5
+    ],
+    [
+     0.0,
+     2.91,
+     262.5
+    ],
+    [
+     0.0,
+     2.7,
+     269.0
+    ],
+    [
+     0.0,
+     2.7,
+     296.0
+    ],
+    [
+     0.0,
+     2.75,
+     310.0
+    ],
+    [
+     2.83,
+     2.62,
+     373.16
+    ]
+   ],
+   "waits_yaw": 90.0,
+   "works_yaw": -90.9,
+   "provenance": "reference",
+   "basis": "the sightings of \"Vyntus Veros\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived): the eastern airlock, its stairs, the hall, the first coolant station and the South Bay; where he stops are WorldLocation2 39364, 39365 and 39158 (derived). His pace is ours (designed)"
+  },
+  "hall": {
+   "creature": 38815,
+   "from": [
+    [
+     2.0,
+     0.09,
+     204.0
+    ],
+    [
+     -1.0,
+     0.09,
+     206.0
+    ],
+    [
+     4.0,
+     0.09,
+     207.0
+    ]
+   ],
+   "to": [
+    0.0,
+    0.0,
+    243.0
+   ],
+   "provenance": "reference",
+   "basis": "Vyntus Veros says that the way is cut off (CommunicatorMessages 4774) as he reaches WorldLocation2 39364 (derived). Three sightings of a hydra lie in the coolant station: a pack comes from there and runs into the Freeze Chamber in the middle of it (guess)"
+  },
+  "chambers": {
+   "creature": 48934,
+   "at": [
+    [
+     -0.01,
+     0.0,
+     245.4
+    ],
+    [
+     -41.63,
+     -0.07,
+     148.65
+    ]
+   ],
+   "reach": 10.0,
+   "every_s": 15,
+   "provenance": "derived",
+   "basis": "Creature2 48934 \"Freeze Chamber\" at WorldLocation2 39147 and 39148, the middle of the two coolant stations; its Spell4 47108 takes a quarter of a hydra's health every half second for 7 s, 15 m round it, and slows players (derived). That it works by itself when a hydra comes within 10 m, and again after 15 s, is ours (designed)"
+  },
+  "terror": {
+   "creature": 38810,
+   "at": [
+    -58.34,
+    2.63,
+    149.1
+   ],
+   "round": [
+    [
+     -59.0,
+     2.84,
+     148.5
+    ],
+    [
+     -51.0,
+     -0.07,
+     148.5
+    ],
+    [
+     -38.0,
+     -0.16,
+     148.0
+    ],
+    [
+     -21.5,
+     -0.01,
+     152.5
+    ],
+    [
+     -16.0,
+     -0.01,
+     159.5
+    ],
+    [
+     1.0,
+     0.08,
+     159.0
+    ],
+    [
+     4.0,
+     -0.01,
+     138.0
+    ],
+    [
+     0.0,
+     0.08,
+     113.0
+    ],
+    [
+     0.0,
+     0.16,
+     101.0
+    ],
+    [
+     -3.5,
+     -0.07,
+     78.0
+    ],
+    [
+     -7.5,
+     -1.56,
+     72.0
+    ],
+    [
+     -10.0,
+     -1.56,
+     67.0
+    ],
+    [
+     -18.0,
+     -1.4,
+     59.0
+    ],
+    [
+     -24.0,
+     0.07,
+     54.5
+    ],
+    [
+     -35.0,
+     0.06,
+     45.5
+    ],
+    [
+     -38.0,
+     0.06,
+     40.0
+    ],
+    [
+     -1.5,
+     0.23,
+     33.0
+    ],
+    [
+     3.0,
+     -0.4,
+     47.5
+    ],
+    [
+     10.0,
+     -1.56,
+     54.5
+    ],
+    [
+     18.0,
+     -1.43,
+     64.5
+    ],
+    [
+     22.0,
+     0.1,
+     69.5
+    ],
+    [
+     23.0,
+     0.17,
+     76.0
+    ],
+    [
+     1.5,
+     0.16,
+     97.5
+    ],
+    [
+     0.0,
+     0.08,
+     113.0
+    ],
+    [
+     11.0,
+     0.09,
+     146.0
+    ],
+    [
+     31.0,
+     0.03,
+     148.0
+    ],
+    [
+     38.0,
+     0.03,
+     158.0
+    ],
+    [
+     38.0,
+     0.52,
+     166.0
+    ],
+    [
+     38.0,
+     4.95,
+     183.0
+    ],
+    [
+     47.0,
+     4.9,
+     202.0
+    ],
+    [
+     72.0,
+     4.9,
+     199.0
+    ],
+    [
+     84.0,
+     4.9,
+     208.0
+    ],
+    [
+     71.5,
+     4.9,
+     199.0
+    ],
+    [
+     47.0,
+     4.95,
+     202.0
+    ],
+    [
+     38.0,
+     4.91,
+     183.0
+    ],
+    [
+     38.0,
+     0.03,
+     164.0
+    ],
+    [
+     40.0,
+     -0.13,
+     130.0
+    ],
+    [
+     31.0,
+     0.03,
+     148.0
+    ],
+    [
+     11.0,
+     0.09,
+     146.0
+    ],
+    [
+     -16.0,
+     -0.01,
+     159.5
+    ],
+    [
+     -22.5,
+     -0.02,
+     151.5
+    ],
+    [
+     -38.0,
+     -0.16,
+     148.0
+    ],
+    [
+     -53.5,
+     0.51,
+     148.0
+    ],
+    [
+     -59.0,
+     2.84,
+     148.5
+    ],
+    [
+     -79.0,
+     2.63,
+     148.5
+    ]
+   ],
+   "speed": 5.0,
+   "run": 7.0,
+   "notices": 14.0,
+   "kills": 5.0,
+   "provenance": "reference",
+   "basis": "the sightings of \"Artaxian Terror\" in Housing Expedition: Mayday on Datacube (https://datacube.nexus) (reference); the height is the map's own floor there (derived), joined over the floor that can be walked, from WorldLocation2 39363, \"Artaxian Terror escapes\" (derived). He walks \"a very large and more complex path\" than the hydras and kills in one hit (a player's narrated run (https://www.youtube.com/watch?v=fb5R_NkOjFc, 2014-08-06)) (reference). The client draws a circle of 14 m round him (Spell4 48706) (derived): who is in it is hunted; his pace, and that he kills within 5 m, is ours (designed)"
+  },
+  "defence": {
+   "creature": 48975,
+   "spawn": 48976,
+   "speed": 5.0,
+   "reach": 3.5,
+   "each": 2,
+   "further": 1,
+   "waves_s": [
+    3,
+    23,
+    40,
+    55,
+    68,
+    79,
+    89,
+    98,
+    106,
+    113
+   ],
+   "every_s": 2,
+   "share": 0.008,
+   "spawn_share": 0.004,
+   "ways": [
+    [
+     [
+      -0.36,
+      2.75,
+      314.91
+     ],
+     [
+      2.83,
+      2.62,
+      373.16
+     ]
+    ],
+    [
+     [
+      32.48,
+      6.02,
+      322.36
+     ],
+     [
+      26.0,
+      5.92,
+      311.5
+     ],
+     [
+      13.5,
+      3.62,
+      311.0
+     ],
+     [
+      10.0,
+      2.7,
+      308.0
+     ],
+     [
+      3.0,
+      2.7,
+      311.0
+     ],
+     [
+      2.83,
+      2.62,
+      373.16
+     ]
+    ],
+    [
+     [
+      -33.03,
+      6.02,
+      321.24
+     ],
+     [
+      -26.0,
+      5.9,
+      311.5
+     ],
+     [
+      -13.5,
+      3.63,
+      311.0
+     ],
+     [
+      -10.0,
+      2.7,
+      308.0
+     ],
+     [
+      -3.0,
+      2.7,
+      311.0
+     ],
+     [
+      2.83,
+      2.62,
+      373.16
+     ]
+    ],
+    [
+     [
+      0.53,
+      2.62,
+      342.75
+     ],
+     [
+      2.83,
+      2.62,
+      373.16
+     ]
+    ],
+    [
+     [
+      -0.57,
+      8.95,
+      392.03
+     ],
+     [
+      -0.5,
+      2.62,
+      380.0
+     ],
+     [
+      2.83,
+      2.62,
+      373.16
+     ]
+    ]
+   ],
+   "ray": {
+    "creature": 48987,
+    "at": [
+     3.08,
+     2.62,
+     356.12
+    ],
+    "faction": 1204
+   },
+   "terror": {
+    "creature": 50366,
+    "at": [
+     1.0,
+     2.62,
+     332.0
+    ]
+   },
+   "provenance": "derived",
+   "basis": "the five places are WorldLocation2 39131 to 39135, \"Hydra Spawn Point\" (derived); hydras come \"faster and faster\" (a player's narrated run (https://www.youtube.com/watch?v=fb5R_NkOjFc, 2014-08-06)), 20 to 30 of them (the German forum) (reference). Two in a wave and one more for each further player, ten waves in the 120 s, and what a hydra beside Vyntus takes of his health (0.4 % a second, its spawn half of that) are ours. The ray has the faction of the Freeze Chambers here, because its own (219) is at peace with the Terror's (218) (designed): \"the NPC doesn't take too much damage\" (the same run) (guess)"
+  }
+ },
+ "notes": [
+  "Sightings of the Artaxian Terror in the hall and the South Bay (six) belong to the end, when he cuts the way off (line 4768). Here he keeps to his round until Vyntus is back at his work, and comes out of the floor of the South Bay for the shot, as the client's own unit for it does (Creature2 50366, \"Birth - Burrow up\") (designed).",
+  "Not in it: the Vendbots, campfires, mailboxes and crafting stations seen there, which players bring along."
+ ],
+ "sources": [
+  "https://www.youtube.com/watch?v=fb5R_NkOjFc (2014-08-06: the console, the hydras that split, the freeze ray, the one that kills in one hit, the defence, the end)",
+  "https://datacube.nexus (the sightings of the units and the contents of the reward bag)",
+  "https://www.reddit.com/r/WildStar/comments/29fkzt (2014-06-30: packs of three that split into three; a lost run stays lost)",
+  "https://web.archive.org/web/20150921214909/https://forums.wildstar-online.com/forums/index.php?/topic/76272-bausatz-mayday/ (2014-06-15, German: 20 to 30 hydras at the end; avoid them)"
+ ]
+}

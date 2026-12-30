@@ -122,6 +122,8 @@ defmodule BezgelorWorld.Housing.Plugs do
       (`BezgelorWorld.Scripts.Housing.RefugeeCamp`).
     * **The Dueling Arena** (356): its two gates and the unseen units before and behind them
       (`BezgelorWorld.Scripts.Housing.DuelingArena`).
+    * **The expeditions** (503 and the others of `BezgelorWorld.Housing.Expeditions`): the portal into the
+      plot's small dungeon.
     * **The Lopp Treasure Paradise** (535): the Wheelbarrow and the Shiny Leaf Hookah, and through them its Lopps
       (`BezgelorWorld.Scripts.Housing.LoppTreasureParadise`).
     * **Snow Man's Land** (547): the Shovel, and through it the Lopp Vandals and the snowballs
@@ -1487,6 +1489,8 @@ defmodule BezgelorWorld.Housing.Plugs do
               |> Map.merge(@biome_portal_units)
               |> Map.merge(@festival_units)
               |> Map.merge(@lopp_units)
+              # (the ways into the plots' expeditions)
+              |> Map.merge(BezgelorWorld.Housing.Expeditions.plug_units())
               |> Map.merge(@small_plug_units)
               |> Map.merge(@seat_units, fn _world, units, seats -> units ++ seats end)
               |> Map.merge(@room_units, fn _world, units, room -> room ++ units end)

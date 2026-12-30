@@ -444,6 +444,7 @@ defmodule BezgelorWorld.Spell.Caster do
   that proxied it, `aura_targets` units it put auras on, `outlived` a multiphase cast or a field that waits for them, `over`
   once it waits for nothing else, `field` it is a ChanneledField (`holds_unit?/1`),
   `standing` a field that takes who walks into it until its time is up (`stand_field/10`),
+  `spell4_id` its spell, `ended` once a spell it proxied took the rest of it back (`ends_parent/3`),
   `aura_wait` its own effects are over and an aura of it still lasts (set by `Zone.SpellFinish.due/4`).
   """
   @type finishing :: %{
@@ -458,7 +459,9 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:over) => boolean(),
           optional(:field) => boolean(),
           optional(:aura_wait) => boolean(),
-          optional(:standing) => map()
+          optional(:standing) => map(),
+          optional(:spell4_id) => pos_integer(),
+          optional(:ended) => boolean()
         }
 
   @typedoc """
@@ -3497,6 +3500,8 @@ defmodule BezgelorWorld.Spell.Caster do
             do: send_field(caster, next, cast_id, cast, targets, telegraphs, params, now, world),
             else: {caster, next}
 
+        caster = ends_parent(caster, cast, spell4)
+
         # Queue the capacity proxy before arming the heal that depends on it.
         {shield_heals, effect_actions} = Enum.split_with(effect_actions, &shield_heal_impact?/1)
 
@@ -3860,6 +3865,7 @@ defmodule BezgelorWorld.Spell.Caster do
         children: children,
         impact_results: impact_results,
         parent: Map.get(cast, :parent_cast_id),
+        spell4_id: spell4.id,
         field_unit: owned_field_unit(cast),
         field_circle_ms: Map.get(cast, :field_circle_ms, 0)
       })
@@ -4783,6 +4789,31 @@ defmodule BezgelorWorld.Spell.Caster do
       _ -> {caster, actions}
     end
   end
+
+  # A proxied spell whose SpellForceRemove row (dataBits00 2) names the Spell4 that cast it ends that cast: what it
+  # still had to come is not cast (`parent_ended?/2`). Three spells are made this way, each a dash with two proxies:
+  # the one at the target, at once, takes back the one that dashes ahead 80 to 100 ms later, for when nobody is there
+  # (45849 Golden Spear, 49376 Leap, 71680 Super Smash).
+  defp ends_parent(caster, %{parent_cast_id: parent}, spell4) when is_integer(parent) do
+    with %{spell4_id: named} = entry when is_integer(named) <- Map.get(caster.finishing, parent),
+         true <- Enum.any?(Store.get_spell4_effects(spell4.id), &removes_spell4?(&1, named)) do
+      %{caster | finishing: Map.put(caster.finishing, parent, Map.put(entry, :ended, true))}
+    else
+      _ -> caster
+    end
+  end
+
+  defp ends_parent(caster, _cast, _spell4), do: caster
+
+  defp removes_spell4?(row, spell4_id),
+    do:
+      effect_type(row) == @effect_spell_force_remove and Map.get(row, :targetFlags) == 1 and
+        Map.get(row, :dataBits00) == 2 and Map.get(row, :dataBits01) == spell4_id
+
+  @doc "Has a proxied spell ended the cast this delayed Proxy belongs to (`drop_delayed/2` takes it then)?"
+  @spec parent_ended?(t(), request()) :: boolean()
+  def parent_ended?(caster, request),
+    do: match?(%{ended: true}, Map.get(caster.finishing, Map.get(request, :parent_cast_id)))
 
   # Casts that were cancelled no longer keep the casts that proxied them.
   defp release_parents(caster, casts, actions) do
@@ -6592,7 +6623,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # they have targeted: no telegraph, its constraints (169) a 10 m circle of 10 units, for the hut's target unit
   # (`AoeTargets`, `@aoe_groups`). The tool 42792 of quest 8214 has the same shape: its mechanic starts the area at
   # the caster, it has no telegraph, and its constraints hold the circle.
-  @round_player_spells [32_900, 42_792]
+  # Heavenly Wind of the Abandoned Eldan Test Lab (45830; its tooltip, text 435459, names five enemies nearby):
+  # each of its five phases takes one unit at random within 15 m of the player (constraints 348), whatever they have
+  # targeted.
+  @round_player_spells [32_900, 42_792, 45_830]
   defp round_caster(%{ground_position: nil, spell4: %{id: id}} = cast, %{type: :player, position: {_, _, _} = at})
        when id in @round_player_spells,
        do: Map.put(cast, :ground_position, at)

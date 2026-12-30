@@ -21522,8 +21522,8 @@ are not listed.
 
 ## Housing decor sources (2026-12-25)
 
-How each of the 3,248 HousingDecorInfo rows can be had. `tools/housing/decor_sources.py` counts them: 2,952 have a
-source that works, 24 wait for a housing expedition that hands out its reward bag, and 272 are withheld with a reason.
+How each of the 3,248 HousingDecorInfo rows can be had. `tools/housing/decor_sources.py` counts them: 2,972 have a
+source that works, 4 wait for a housing expedition that hands out its reward bag, and 272 are withheld with a reason.
 Two data files, written by `tools/housing/decor_plan.py`, give the 1,116 rows that had neither: `decor_finds.json`
 (what the world gives) and `decor_vendors.json` (what vendors sell), read by `BezgelorData.DecorSources`. The recorded
 loot is that of Jabbithole's contributors, whose database Datacube publishes (https://datacube.nexus), with thanks to
@@ -24527,6 +24527,115 @@ taxonomy and measurements: `docs/research/2026-10-11-event-stream.md`.
   players as names); keys ending in `_account_id` are never shown** — one
   convention lets the player view present any event type safely —
   `Bezgelor.Events.Event`, `PlayerView` — designed.
+## Housing expeditions (2026-12-25, #152)
+
+The five small dungeons entered from a plug on a housing plot: Creepy Cave, Kel Voreth Underforge, Abandoned Eldan Test Lab, Mayday and
+The Melting Pot. Research: `docs/research/2026-12-25-housing-expeditions.md`. Objectives, lines, spells and most places are the client's
+or recorded, and are not listed. Every place and number of a run is in its instance document
+(`apps/bezgelor_data/priv/data/instances/housing-<name>.json`, block `expedition`) with its own `provenance` and `basis`.
+
+### In common
+
+- **A run has the level of the lowest player of the group it was begun for**, within its creatures' own range (14 to 50; The Melting Pot
+  20 to 50). Players above it are scaled down to it. Basis: the plugs' tooltip (text 375437: one to five players, whatever their level) and the range of the
+  Creature2 rows; whose level it was is not recorded. Where: `Housing.Expeditions.run_level/2`, `level.party` of the documents,
+  `LevelScaling`. Status: designed.
+- **Each player after the first adds 70% to the creatures' health and 8% to their damage**, up to five players; it follows who is in the
+  run, with the share of health a creature had. Basis: the runs were said to scale with the group's size, without numbers. Where:
+  `Housing.Expeditions.health_scale/1`, `damage_scale/1`, `Zone.PartyScale`. Status: guess.
+- **A run belongs to the group (or the player alone), whoever's plot it was entered from; a run that has ended is not played again.** Who
+  enters next, with nobody in it, begins a new one. In the retail game the event could begin again inside the same instance. Where:
+  `Instances.finished/1`, `Instances.Directory`. Status: designed.
+- **Every run that ends well pays: 500 renown and the reward bag**; The Melting Pot from silver up, and its own goods instead of a bag. No
+  daily limit: the limit is that on new instances, 10 in an hour. Basis: "You will get 500 Renown for every Housing Expedition Run", "if you
+  at least do silver medals" (players, 2015-10-13), "you can only enter the instance 10 times per hour" (2015-05-21); one player had 441 for
+  the Test Lab in 2014. That the bag comes with every run is ours. Where: `Housing.Expeditions` (`@expeditions`, `renown/2`),
+  `Scripts.Expeditions.finish/4`, `Instances.Rules.creation_limit/0`. Status: reference (the renown, the limit); designed (a bag each time).
+- **The way out leads to the place on the plot the player came from**, kept over a logout; if the plot no longer lets the player in, to the
+  open world as from any instance. Where: `Housing.PlotReturn`, `character_plot_returns`. Status: designed.
+- **The entrances' places on the plugs** are ours, on the measured floors of the cells: the vortexes hang in the middle of their openings,
+  Mayday's hatch over its pad is used by hand. Where: `Housing.Expeditions` (`@expeditions`). Status: designed.
+- **The exit portal of each run stands from the start**, so a player can always leave. Status: designed.
+- **When a creature uses which spell** is ours throughout; which spells it has was recorded for it, or is in its rows. Where: `units` and
+  `encounters` of the documents. Status: guess.
+
+### Creepy Cave
+
+- **Eight Mysterious Fissures out of 50 recorded places are there in a run, at least 18 m apart, and five are asked for.** Six hidden packs out
+  of 16 places come out within 5 m. Status: reference (the places, the five); designed (the eight, the six, the distances).
+- **What a fissure is**: a Dark Totem whose cloud (15 m) heals the Shadow Peeps in it by 35% a second; a nest that hatches one more every 12 s, up
+  to six; or a trap with a Devourer. A Shadow Bolt follows at 4 m/s, bursts within 2.5 m and is gone after 7 s. Status: guess.
+- **The cloud is Spell4 61155 on each peep within 15 m of a living totem**, looked at once a second and when a totem falls; it heals the peep and
+  keeps the flashlight from hurting it. Basis: rows 148625 and 148626 of 61155 (35% a second, for the two Shadow Peeps; mark 16224); the narrator of
+  2014-08-10 says that they cannot be hurt inside it. Where: `Scripts.Expeditions.CreepyCave` (`clouded/2`). Status: derived (what
+  it does); designed (the 15 m, the moment it goes).
+- **The flashlight hurts the Shadow Peeps outside a cloud and roots the Devourer; it does nothing to a totem, the boss or the Sciencebot.** Basis: the
+  target prerequisites of Spell4 60727's rows (20832, 19661, 20183). That type 47 asks for a mark an effect of type 71 puts on is read from these
+  rows alone. Where: `Spell.Prerequisite` (`@checked_is_creature`, `@checked_facility_mark`). Status: derived.
+- **A guide that something has stopped on its way (the Sciencebot, Mayday's Vyntus) sets out again within a second or two.** Where:
+  `Scripts.Expeditions.guide/4`. Status: designed.
+- **The darkness comes once, at half the boss's health.** The Sciencebot goes to four totems, one in each part of the cave, at 6 m/s; the order
+  of the parts and the speed are ours. A group that dies in it finds the boss and the totems whole. Status: reference (four totems, the walking
+  circle); designed (the rest).
+
+### Kel Voreth Underforge
+
+- **The four essences lie in corners off the way, one of two or three places in each of four parts**, and are taken by walking into them.
+  Nobody recorded a place. Status: guess.
+- **Which Osun stand together** follows the recorded places; eleven sightings on ledges no player can walk to are left out. Status: designed.
+- **The forge burns only during the escape**: lava takes 7.5% of a player's health for each hit within 3 m; a meteor falls every 3.5 s and a rain
+  of fire every 10.5 s from the casters within 35 m of a player. Status: guess.
+- **The barrels' 45 s begin again, all three, when the time runs out.** Status: designed.
+- **Who dies during the escape has not escaped; the run is won when everybody else is out, and lost with nobody.** Basis: the objective
+  asks for it (text 422093). Status: designed.
+
+### Abandoned Eldan Test Lab
+
+- **The turret field**: 4 large ones alone, 5 groups of 3 standard and 6 groups of 5 micro ones, 9 m apart; one is there again after 6 s. The
+  count begins again when the 90 s are over. Status: guess (the grouping, the 6 s); reference (the places).
+- **The three powers end with the turrets**, because their bar takes the place of the player's own. Status: designed.
+- **The jumping room**: a way of three levels round the pit, gaps and rises within a player's jump; the four platforms of the second level are there
+  for 6 s and away for 2 s, every other one half a turn later. Who falls 8 m stands before the first platform again. Status: guess.
+- **Each of the two other rooms opens with its test.** Status: designed.
+- **Left out**: the terminals in sequence (objectives 1233 and 1271), the Vertical Mover (38733) and two units of the boss (50976, 50952), which
+  nobody recorded. Status: designed.
+
+### Mayday
+
+- **Which door opens when**: each with the step that leads through it. Status: designed.
+- **Eight Weapon Parts out of 17 recorded places lie in a run, six are asked for.** Status: reference (the places, the six); designed (the eight).
+- **A Freeze Chamber works by itself when a hydra comes within 10 m, and again after 15 s.** Status: designed.
+- **The Artaxian Terror's round** joins his recorded places over the floor: 5 m/s, 7 m/s after a player within 14 m, who dies within 5 m of him.
+  Status: reference (the places, one hit, the 14 m); designed (the paces, the 5 m).
+- **The defence**: ten waves in the 120 s, at 3, 23, 40, 55, 68, 79, 89, 98, 106 and 113 s, of two hydras and one more for each further player. A hydra
+  beside Vyntus takes 0.4% of his health a second, its spawn 0.2%. Status: guess.
+- **The Mega Freeze Ray has the faction of the Freeze Chambers**, because its own is at peace with the Terror's. Status: designed.
+- **After a lost run the hydras are gone, and the run stays lost** until a new one is begun. Status: reference (it stays lost); designed (the hydras).
+
+### The Melting Pot
+
+- **The heat rises by one a second, to 100, and a stir takes 15 away.** Basis: everything had to be in "before the heat reaches 70" while the pot
+  could not be cooled, and the simmering takes 30 s. Status: reference (the rise); guess (the stir).
+- **An ingredient fills 143 of the pot's 1000**, so seven fill it. Status: derived.
+- **A recipe is the first seven ingredients in their order**; what goes in afterwards, for what the Skeech ate, does not spoil it. Status: reference
+  (seven, the order); designed (the rest).
+- **What comes out**: one creature kind for each ingredient, three of the weakest down to one of the strongest; what an ingredient tastes of, for
+  the chef's line. Status: guess.
+- **Hungry Skeech**: the first after 25 s, another every 40 s, two at most; each eats 1% of the soup a second within 5 m until somebody fights it.
+  Status: guess.
+- **A soup that got too hot is the one even the chef does not eat** (and the achievement for it). Status: designed.
+- **A soup that got too hot is worth bronze, whatever its recipe**, and bronze pays nothing here. Basis: a comment on the event's archived page
+  has silver for a full pot that did not overheat, and gold for that and the recipe
+  (https://www.jabbithole.com/public-events/the-melting-pot-331). Nobody wrote of a burnt soup with a right recipe. Where: `silver_needs` in
+  `public_event_expeditions.json` (event 331), `PublicEvent.medal_tier/2`. Status: reference (what silver asks for); derived (the burnt recipe).
+- **Which cook book shows which recipe.** Status: designed.
+- **The goods**: for silver one of three decor in the weights 8:1:1 (the Portable Planter "by far the most common") and the dye bag Trunk of
+  Tarnished Tints; for gold the recipe's Happy Skeech Meal as well. Status: reference (the goods); designed (the weights, which dye bag).
+- **The Sentient Soup has one strength row for every group size**, scaled as above, though the client has more; its Spawnlings go with the next ones or
+  with it. Status: designed.
+- **A Happy Skeech Meal holds its recipe's food and one plushie**, green or pink in the proportion 394 to 147 in which players' bags held them. Where:
+  `Crafting.LootBags`. Status: reference.
+
 ## Matching (group finder) and expeditions
 
 The group finder (`BezgelorWorld.Matching.*`, docs/research/2026-10-11-matching.md)

@@ -102,7 +102,7 @@ defmodule BezgelorWorld.Instances.Directory do
     # `fresh` (the group finder): a new instance for this run even if the owner
     # still has one of the world running; the binding moves to the new one.
     fresh? = Map.get(req, :fresh, false)
-    bound = if fresh?, do: nil, else: dir.bindings[binding]
+    bound = if fresh? or over?(dir, {req.world_id, dir.bindings[binding]}), do: nil, else: dir.bindings[binding]
     saved = if fresh?, do: nil, else: req[:saved]
 
     cond do
@@ -120,6 +120,14 @@ defmodule BezgelorWorld.Instances.Directory do
       # (`defeated`: a tester's new instance with its first bosses left out, `Instances.BossStart`)
       true ->
         create(dir, req, owner, binding, nil, Map.get(req, :defeated) || [], now)
+    end
+  end
+
+  # A run that has ended (`finished/2`) and that nobody is in: the next one in begins a new one.
+  defp over?(dir, key) do
+    case dir.instances[key] do
+      %{finished: true, occupants: occupants, reserved: reserved} -> occupants == %{} and reserved == %{}
+      _ -> false
     end
   end
 
@@ -165,6 +173,8 @@ defmodule BezgelorWorld.Instances.Directory do
         difficulty: req.difficulty,
         prime_level: req[:prime_level] || 0,
         rally: req[:rally] || false,
+        # (nil: the world's own level, `Instances.Rules.party_levels/1`)
+        level: req[:level],
         max_players: req.max_players,
         lockout: req[:lockout] || :none,
         created_at: now,
@@ -178,7 +188,8 @@ defmodule BezgelorWorld.Instances.Directory do
         dir
         | instances: Map.put(dir.instances, key, instance),
           bindings: Map.put(dir.bindings, binding, id),
-          creations: Map.put(dir.creations, req.character_id, [now | recent])
+          # (a house is no run: it starts anew whenever somebody comes home to it, from an expedition of its plot too)
+          creations: Map.put(dir.creations, req.character_id, if(req[:kind] == :residence, do: recent, else: [now | recent]))
       }
 
       {:ok, key, :created, reserve(dir, key, req.character_id, now)}
@@ -279,6 +290,15 @@ defmodule BezgelorWorld.Instances.Directory do
     case dir.instances[key] do
       nil -> dir
       i -> put_in(dir.instances[key], %{i | defeated: Enum.uniq(i.defeated ++ [encounter])})
+    end
+  end
+
+  @doc "The instance's run has ended: once it is empty, its owner's next entry makes a new instance."
+  @spec finished(t(), key()) :: t()
+  def finished(dir, key) do
+    case dir.instances[key] do
+      nil -> dir
+      i -> put_in(dir.instances[key], Map.put(i, :finished, true))
     end
   end
 

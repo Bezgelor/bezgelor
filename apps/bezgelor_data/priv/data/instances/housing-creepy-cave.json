@@ -1,0 +1,1148 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "tools/research/housing_creepy_cave.py (docs/research/2026-12-25-housing-expeditions.md)",
+ "slug": "housing-creepy-cave",
+ "name": "Creepy Cave",
+ "kind": "expedition",
+ "world_id": 1895,
+ "world_asset": "Map/Housing1x1DungeonCreeperCave",
+ "zone_ids": [
+  2817,
+  2097
+ ],
+ "public_event_ids": [
+  333
+ ],
+ "level": {
+  "party": {
+   "min": 14,
+   "max": 50
+  },
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437), and its creatures' Creature2 rows run from level 14 to 50 (derived): a run has the level of the lowest player of the group it was begun for, within that range (designed, docs/design/designed-values.md, \"Housing expeditions\")"
+ },
+ "group_size": {
+  "max": 5,
+  "provenance": "derived",
+  "basis": "the plug's tooltip: made for one to five players, whatever their level (text 375437)"
+ },
+ "lockout": {
+  "period": "none",
+  "provenance": "reference",
+  "basis": "a player of 2014 ran one expedition three times in a row (the Mayday walkthrough, https://www.youtube.com/watch?v=fb5R_NkOjFc)"
+ },
+ "spawn_source": "instance",
+ "coordinate_note": "position = [x, y, z] with y up; yaw in degrees about +y, 0 looks along -z",
+ "labels": {
+  "derived": "from client tables (table and row cited in basis)",
+  "reference": "from a public guide, video or database (named in basis)",
+  "guess": "extrapolated (reasoning in basis)"
+ },
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "where players arrive",
+   "world_id": 1895,
+   "world_location_id": 30807,
+   "position": [
+    -3.74,
+    0.23,
+    9.35
+   ],
+   "yaw": 183.9,
+   "provenance": "derived",
+   "basis": "WorldLocation2 30807, the entrance of world 1895"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "way out",
+   "world_id": 1895,
+   "creature_id": 50162,
+   "instance_portal_id": 73,
+   "position": [
+    0.0,
+    9.5,
+    -1.0
+   ],
+   "yaw": 0.0,
+   "provenance": "reference",
+   "basis": "Creature2 50162, InstancePortal 73 (type 2: a way out that is walked into) (derived); at the one sighting of \"Instance Portal\" in the zone (Datacube, https://datacube.nexus) (reference). The mouth of the cave is 24 m wide and 22 m high there and the vortex, drawn round its middle, 33 m: it hangs at the middle of the opening, and it is walked into along the floor below (designed)",
+   "trigger_radius": 4.0,
+   "triggers": [
+    {
+     "position": [
+      -7.0,
+      0.2,
+      -3.0
+     ],
+     "radius": 3.5
+    },
+    {
+     "position": [
+      0.0,
+      0.2,
+      -3.0
+     ],
+     "radius": 3.5
+    },
+    {
+     "position": [
+      7.0,
+      0.2,
+      -3.0
+     ],
+     "radius": 3.5
+    }
+   ]
+  },
+  {
+   "kind": "housing_portal",
+   "label": "Creepy Cave, housing plug 503",
+   "creature_id": 50161,
+   "instance_portal_id": 72,
+   "world_id": 1229,
+   "dialog": false,
+   "provenance": "derived",
+   "basis": "Creature2 50161 \"Housing - Creeper Cave -  Entrance Instance Portal - BEAX\" with InstancePortal 72. No position: it stands on the plots that have the plug (BezgelorWorld.Housing.Expeditions). dialog false: the expedition has no difficulties to choose from. trigger_radius: the opening of the plug's model, measured (designed)",
+   "trigger_radius": 2.5
+  }
+ ],
+ "objectives": [],
+ "spawns": [
+  {
+   "id": "p0-1",
+   "creature_id": 39215,
+   "name": "Researcher Davon",
+   "position": [
+    -5.22,
+    0.43,
+    17.14
+   ],
+   "yaw": -10.8,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Objective 1330, a talk with Davon (TargetGroup 4958) at WorldLocation2 40414, where his one sighting is; he looks at the way in (designed)",
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "p0-2",
+   "creature_id": 38732,
+   "name": "Flashlight",
+   "position": [
+    -0.09,
+    1.67,
+    19.92
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "Objective 1258, to take the flashlight (TargetGroup 4854) at WorldLocation2 40415, 1.3 m above the floor on the crates of the map",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 10,
+   "keep_height": true
+  },
+  {
+   "id": "p0-3",
+   "creature_id": 50162,
+   "name": "Creepy Cave Exit",
+   "position": [
+    0.0,
+    9.5,
+    -1.0
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "reference",
+   "basis": "Creature2 50162, InstancePortal 73 (type 2: a way out that is walked into) (derived); at the one sighting of \"Instance Portal\" in the zone (Datacube, https://datacube.nexus) (reference). The mouth of the cave is 24 m wide and 22 m high there and the vortex, drawn round its middle, 33 m: it hangs at the middle of the opening, and it is walked into along the floor below (designed)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 14,
+   "keep_height": true
+  }
+ ],
+ "encounters": [
+  {
+   "id": "shadow_dweller",
+   "name": "The Shadow Dweller",
+   "role": "boss",
+   "creature_id": 38798,
+   "provenance": "derived",
+   "basis": "Creature2 38798 (Housing - w1895 Creeper Cave - Shadow Dweller - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "The spells are the client's \"Housing - w1895 Creeper Cave\" rows (derived), five of them on his Jabbithole page (reference); the walkthrough gives the course of the fight (reference); the timings are ours (guess). His health and damage are those of his Creature2 row at the level of the run",
+    "encounter": {
+     "leash_range": 120.0,
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Void Strike",
+       "spell4_id": 60892,
+       "first_ms": 6000,
+       "every_ms": 17000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "phases": [
+        1,
+        3
+       ],
+       "provenance": "guess",
+       "basis": "Spell4 60892: 2 s, 7 m round him, then he steps to his target and four circles open round it (derived); listed on its Jabbithole page in the zone (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Void Slash",
+       "spell4_id": 60893,
+       "first_ms": 12000,
+       "every_ms": 21000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "phases": [
+        1,
+        3
+       ],
+       "provenance": "guess",
+       "basis": "Spell4 60893: Shadow Vortex pulls the target and tethers it, he steps to it and strikes a cone (derived); \"he does a tether and then he will teleport almost directly on top of you, and he does it pretty frequently\" (the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE)) (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Shadow Vise",
+       "spell4_id": 60839,
+       "first_ms": 19000,
+       "every_ms": 32000,
+       "jitter_ms": 2000,
+       "target": "target",
+       "phases": [
+        1,
+        3
+       ],
+       "provenance": "guess",
+       "basis": "Spell4 60839: holds its target for 4 s with Reaper under it (derived); Reaper is listed on its Jabbithole page in the zone (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Nether Bolt Barrage",
+       "spell4_id": 61159,
+       "first_ms": 25000,
+       "every_ms": 34000,
+       "jitter_ms": 2000,
+       "target": "random_player",
+       "phases": [
+        1,
+        3
+       ],
+       "provenance": "guess",
+       "basis": "Spell4 61159: ten bolts at players within 45 m (derived); Nether Bolt Damage is listed on its Jabbithole page in the zone (reference); the order and the timing are ours (guess)"
+      },
+      {
+       "name": "Summon Shadowlings",
+       "spell4_id": 46778,
+       "first_ms": 9000,
+       "every_ms": 45000,
+       "jitter_ms": 0,
+       "target": "self",
+       "phases": [
+        3
+       ],
+       "actions": [
+        {
+         "yell": [
+          544406
+         ]
+        }
+       ],
+       "provenance": "guess",
+       "basis": "Spell4 46778: two Shadowlings for 60 s (derived), with his line \"Come my brethren!\" (LocalizedText 544406); \"in the first phase no ads\" (the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE)) (reference): after the darkness; the order and the timing are ours (guess)"
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "reference",
+       "basis": "the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE): \"in the first phase he just does lots of damage to you, no ads\"",
+       "on_enter": [
+        {
+         "yell": [
+          544418,
+          544422
+         ]
+        }
+       ]
+      },
+      {
+       "id": 2,
+       "health_below": 50,
+       "provenance": "guess",
+       "basis": "the darkness: Cast Consuming Shadows (Spell4 60964, 10 s) and he cannot be hurt until the four Corruption Totems are destroyed (the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE)) (reference); at half his health is ours, and so is that he keeps the group however far the round takes it (cast_range 0: a unit that stands gives up who is out of its reach)",
+       "on_enter": [
+        {
+         "flags": {
+          "invulnerable": true,
+          "passive": true,
+          "stationary": true,
+          "cast_range": 0
+         }
+        },
+        {
+         "cast": 60964,
+         "target": "self"
+        },
+        {
+         "signal": "map",
+         "name": "darkness"
+        }
+       ]
+      },
+      {
+       "id": 3,
+       "health_below": 0,
+       "provenance": "reference",
+       "basis": "after the totems: LocalizedText 521405 \"Killing the corruption totems weakened the Shadow Dweller\"; the cave's script begins it",
+       "on_enter": [
+        {
+         "flags": {
+          "invulnerable": false,
+          "passive": false,
+          "stationary": false,
+          "cast_range": 50
+         }
+        }
+       ]
+      }
+     ],
+     "interrupt_armor": 1
+    }
+   },
+   "objective_id": 1259
+  }
+ ],
+ "units": [
+  {
+   "id": "shadowling",
+   "name": "Shadowling",
+   "creature_id": 38848,
+   "provenance": "derived",
+   "basis": "Creature2 38848 (Housing - w1895 Creeper Cave - Shadowling - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "Shadow Bolt (41054) and Soul Drain (41055) are the two abilities of its Jabbithole page (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": [
+      41054
+     ],
+     "abilities": [
+      {
+       "name": "Soul Drain",
+       "spell4_id": 41055,
+       "first_ms": 4000,
+       "every_ms": 18000,
+       "jitter_ms": 0,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 41055: a channel of 6 s that hurts its target and heals it (derived); listed on its Jabbithole page in the zone (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "devourer",
+   "name": "Devourer",
+   "creature_id": 48125,
+   "provenance": "derived",
+   "basis": "Creature2 48125 (Housing - w1895 Creeper Cave - Devourer - BEAX)",
+   "script": {
+    "provenance": "guess",
+    "basis": "\"just spawns a big ad that does an AoE you're going to want to get out of\" (the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE)); Muck Rake is one of the eight abilities of its Jabbithole page (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Muck Rake",
+       "spell4_id": 57744,
+       "first_ms": 4000,
+       "every_ms": 15000,
+       "jitter_ms": 0,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 57744: a wide cone, then a bite ahead (derived); listed on its Jabbithole page in the zone (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "shadow_krawl",
+   "name": "Shadow Krawl",
+   "creature_id": 38783,
+   "provenance": "derived",
+   "basis": "Creature2 38783 (W1895 - Housing Dungeon - Asura (Summon))",
+   "script": {
+    "provenance": "guess",
+    "basis": "Slashing Frenzy is on its Jabbithole page (reference); the order and the timing are ours (guess)",
+    "encounter": {
+     "leash_range": 90.0,
+     "events": false,
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "guess",
+       "basis": "one phase"
+      }
+     ],
+     "auto_attack": true,
+     "abilities": [
+      {
+       "name": "Slashing Frenzy",
+       "spell4_id": 39866,
+       "first_ms": 6000,
+       "every_ms": 20000,
+       "jitter_ms": 0,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "Spell4 39866: a cone in front (derived); listed on its Jabbithole page in the zone (reference); the order and the timing are ours (guess)"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "expedition": {
+  "fissures": {
+   "creature": 48252,
+   "draw": 8,
+   "apart": 18.0,
+   "at": [
+    [
+     -51.0,
+     17.93,
+     105.0
+    ],
+    [
+     -42.0,
+     18.3,
+     109.0
+    ],
+    [
+     -31.0,
+     18.07,
+     101.0
+    ],
+    [
+     -28.0,
+     17.06,
+     118.0
+    ],
+    [
+     -26.0,
+     15.68,
+     74.0
+    ],
+    [
+     -23.0,
+     16.65,
+     89.5
+    ],
+    [
+     -20.0,
+     4.54,
+     44.0
+    ],
+    [
+     -19.0,
+     7.2,
+     56.0
+    ],
+    [
+     -15.0,
+     14.69,
+     113.0
+    ],
+    [
+     -15.0,
+     15.15,
+     127.0
+    ],
+    [
+     -12.0,
+     4.44,
+     52.0
+    ],
+    [
+     -10.0,
+     13.38,
+     102.0
+    ],
+    [
+     -9.0,
+     9.55,
+     75.0
+    ],
+    [
+     -4.0,
+     6.3,
+     64.0
+    ],
+    [
+     -4.0,
+     8.7,
+     84.0
+    ],
+    [
+     -4.0,
+     11.74,
+     118.0
+    ],
+    [
+     1.0,
+     9.58,
+     100.0
+    ],
+    [
+     6.0,
+     1.36,
+     38.0
+    ],
+    [
+     9.0,
+     4.97,
+     69.0
+    ],
+    [
+     10.0,
+     7.02,
+     110.0
+    ],
+    [
+     19.0,
+     4.27,
+     69.0
+    ],
+    [
+     27.0,
+     1.66,
+     47.0
+    ],
+    [
+     29.0,
+     3.42,
+     68.0
+    ],
+    [
+     34.0,
+     0.87,
+     33.0
+    ],
+    [
+     34.0,
+     2.05,
+     59.0
+    ],
+    [
+     38.0,
+     1.82,
+     93.0
+    ],
+    [
+     40.0,
+     1.86,
+     81.0
+    ],
+    [
+     44.0,
+     0.97,
+     103.0
+    ],
+    [
+     45.0,
+     1.62,
+     64.0
+    ],
+    [
+     49.0,
+     11.31,
+     39.0
+    ],
+    [
+     53.0,
+     10.74,
+     31.0
+    ],
+    [
+     57.0,
+     0.53,
+     77.0
+    ],
+    [
+     58.0,
+     10.97,
+     39.0
+    ],
+    [
+     60.0,
+     0.37,
+     107.0
+    ],
+    [
+     63.0,
+     10.95,
+     16.0
+    ],
+    [
+     64.0,
+     10.66,
+     29.0
+    ],
+    [
+     69.0,
+     8.69,
+     49.0
+    ],
+    [
+     69.0,
+     5.56,
+     62.0
+    ],
+    [
+     69.0,
+     -0.08,
+     92.0
+    ],
+    [
+     70.0,
+     0.58,
+     121.0
+    ],
+    [
+     72.0,
+     10.22,
+     39.0
+    ],
+    [
+     75.0,
+     11.01,
+     16.0
+    ],
+    [
+     78.0,
+     0.16,
+     108.0
+    ],
+    [
+     79.0,
+     11.04,
+     28.0
+    ],
+    [
+     83.0,
+     0.91,
+     128.0
+    ],
+    [
+     85.0,
+     8.7,
+     41.0
+    ],
+    [
+     85.0,
+     3.97,
+     64.0
+    ],
+    [
+     85.0,
+     0.27,
+     118.0
+    ],
+    [
+     98.0,
+     0.15,
+     127.0
+    ],
+    [
+     107.5,
+     0.01,
+     122.5
+    ]
+   ],
+   "provenance": "reference",
+   "basis": "the 50 sightings of \"Mysterious Fissure\" in the zone on Datacube (https://datacube.nexus), each on the map's own floor that can be walked to from the way in (derived). The totems, nests and traps (Dark Totem, Shadow Peep Nest, Devourer Trap) were seen on the same spots, so a fissure becomes one of them; \"positioned pretty much randomly throughout the cave from one time to the next\" (the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE)) (reference). Eight are drawn, at least 18 m apart, of which five are asked for (designed)"
+  },
+  "packs": {
+   "draw": 6,
+   "apart": 20.0,
+   "reach": 5.0,
+   "at": [
+    [
+     -19.0,
+     12.46,
+     73.0
+    ],
+    [
+     -18.0,
+     7.84,
+     59.0
+    ],
+    [
+     -14.0,
+     14.43,
+     120.0
+    ],
+    [
+     -12.0,
+     14.12,
+     97.0
+    ],
+    [
+     -6.0,
+     12.13,
+     110.0
+    ],
+    [
+     22.0,
+     0.79,
+     23.0
+    ],
+    [
+     28.0,
+     1.27,
+     38.0
+    ],
+    [
+     28.0,
+     2.36,
+     60.0
+    ],
+    [
+     33.0,
+     1.44,
+     49.0
+    ],
+    [
+     48.0,
+     1.51,
+     84.0
+    ],
+    [
+     52.0,
+     0.39,
+     109.0
+    ],
+    [
+     64.0,
+     0.26,
+     105.0
+    ],
+    [
+     80.0,
+     0.17,
+     107.0
+    ],
+    [
+     73.0,
+     10.98,
+     17.0
+    ],
+    [
+     73.0,
+     9.98,
+     40.0
+    ],
+    [
+     84.0,
+     0.98,
+     129.0
+    ]
+   ],
+   "provenance": "reference",
+   "basis": "sightings of \"Shadowling\" away from the boss, each on the map's own floor that can be walked to from the way in (derived); \"one of the invisible packs that I just ran over\" (the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE)) (reference). Six are drawn, each comes out when a player is within 5 m (designed)"
+  },
+  "round": {
+   "legs": [
+    {
+     "region": "west",
+     "way": [
+      [
+       -7.0,
+       0.43,
+       15.0
+      ],
+      [
+       -9.5,
+       1.79,
+       37.5
+      ],
+      [
+       -11.5,
+       3.58,
+       50.0
+      ],
+      [
+       -14.0,
+       7.67,
+       61.5
+      ]
+     ],
+     "spots": [
+      {
+       "at": [
+        -3.0,
+        5.18,
+        60.0
+       ]
+      },
+      {
+       "at": [
+        -16.0,
+        5.79,
+        54.0
+       ]
+      },
+      {
+       "at": [
+        -23.0,
+        13.28,
+        71.0
+       ],
+       "by": [
+        [
+         -15.0,
+         7.65,
+         61.0
+        ],
+        [
+         -18.5,
+         8.9,
+         62.0
+        ],
+        [
+         -21.5,
+         10.44,
+         64.0
+        ],
+        [
+         -22.5,
+         11.08,
+         65.0
+        ],
+        [
+         -22.5,
+         11.93,
+         67.5
+        ],
+        [
+         -21.5,
+         12.5,
+         68.5
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "region": "south west",
+     "way": [
+      [
+       -12.0,
+       7.85,
+       63.0
+      ],
+      [
+       -10.5,
+       7.86,
+       64.5
+      ],
+      [
+       -9.0,
+       8.19,
+       67.5
+      ],
+      [
+       -11.5,
+       11.21,
+       78.5
+      ],
+      [
+       -10.5,
+       12.36,
+       86.5
+      ],
+      [
+       -10.5,
+       13.11,
+       89.5
+      ],
+      [
+       -11.0,
+       13.68,
+       90.0
+      ],
+      [
+       -11.5,
+       14.34,
+       90.5
+      ],
+      [
+       -11.0,
+       14.87,
+       93.5
+      ],
+      [
+       -14.5,
+       15.26,
+       98.0
+      ],
+      [
+       -18.0,
+       15.5,
+       112.0
+      ]
+     ],
+     "spots": [
+      {
+       "at": [
+        -23.0,
+        16.47,
+        120.0
+       ]
+      },
+      {
+       "at": [
+        -10.0,
+        13.31,
+        123.0
+       ]
+      },
+      {
+       "at": [
+        -39.0,
+        18.2,
+        108.0
+       ],
+       "by": [
+        [
+         -25.0,
+         16.91,
+         112.5
+        ]
+       ]
+      },
+      {
+       "at": [
+        -17.0,
+        15.66,
+        101.0
+       ]
+      },
+      {
+       "at": [
+        0.0,
+        9.92,
+        107.0
+       ]
+      }
+     ]
+    },
+    {
+     "region": "south east",
+     "way": [
+      [
+       -8.5,
+       12.56,
+       103.5
+      ],
+      [
+       -8.0,
+       11.93,
+       103.0
+      ],
+      [
+       -3.5,
+       10.47,
+       99.0
+      ],
+      [
+       -2.0,
+       10.15,
+       98.0
+      ],
+      [
+       -0.5,
+       9.86,
+       95.5
+      ],
+      [
+       1.5,
+       8.57,
+       93.5
+      ],
+      [
+       3.0,
+       8.35,
+       92.0
+      ],
+      [
+       3.0,
+       7.58,
+       91.5
+      ],
+      [
+       6.5,
+       6.79,
+       89.0
+      ],
+      [
+       43.5,
+       1.33,
+       96.0
+      ],
+      [
+       60.0,
+       0.29,
+       102.5
+      ],
+      [
+       68.5,
+       0.17,
+       102.5
+      ],
+      [
+       72.5,
+       0.15,
+       104.0
+      ],
+      [
+       92.0,
+       0.37,
+       123.5
+      ]
+     ],
+     "spots": [
+      {
+       "at": [
+        84.0,
+        0.77,
+        127.0
+       ]
+      },
+      {
+       "at": [
+        82.0,
+        0.19,
+        112.0
+       ]
+      },
+      {
+       "at": [
+        99.0,
+        0.07,
+        130.0
+       ]
+      },
+      {
+       "at": [
+        104.0,
+        0.05,
+        126.0
+       ]
+      }
+     ]
+    },
+    {
+     "region": "north east",
+     "way": [
+      [
+       82.5,
+       0.25,
+       105.5
+      ],
+      [
+       75.5,
+       4.88,
+       61.5
+      ],
+      [
+       75.5,
+       6.53,
+       54.0
+      ],
+      [
+       75.0,
+       8.03,
+       48.5
+      ],
+      [
+       74.5,
+       8.56,
+       47.0
+      ],
+      [
+       67.5,
+       10.54,
+       38.5
+      ],
+      [
+       62.0,
+       10.85,
+       33.0
+      ]
+     ],
+     "spots": [
+      {
+       "at": [
+        78.0,
+        9.79,
+        37.0
+       ]
+      },
+      {
+       "at": [
+        47.0,
+        11.22,
+        40.0
+       ]
+      },
+      {
+       "at": [
+        61.0,
+        10.43,
+        22.0
+       ]
+      }
+     ]
+    }
+   ],
+   "speed": 6.0,
+   "provenance": "reference",
+   "basis": "the sightings of \"Corruption Totem\" (22, in four parts of the cave) and of \"Davon's Sciencebot\" (beside Davon, beside two of them and on the way to a third) in the zone on Datacube (https://datacube.nexus): one totem stands in each part, and the bot goes from one to the next; \"you're going to want to follow this thing around\", four totems (the walkthrough of 2014-08-10 (https://www.youtube.com/watch?v=13IIwJwVFJE)) (reference). The way is walked on the map's floor; the order of the parts and the speed are ours (designed)"
+  }
+ },
+ "notes": [
+  "Davon's lines are CommunicatorMessages 4748, 4750, 4751, 4753, 4804, 4806, 5407, 5408 and 5409 (derived); when each is said follows from its text."
+ ],
+ "sources": [
+  "https://www.youtube.com/watch?v=13IIwJwVFJE (a walkthrough with commentary, 2014-08-10: the order of the run, the three kinds of totem, the hidden packs, the boss, his darkness, the walking healing circle and the four Corruption Totems, the tether)",
+  "https://datacube.nexus (the sightings of the units and the contents of the Sinister Reward Bag)",
+  "http://www.jabbithole.com/public-events/creepy-cave-expedition-333 (the event page), archived by the Internet Archive"
+ ]
+}

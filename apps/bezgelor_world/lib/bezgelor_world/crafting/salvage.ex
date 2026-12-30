@@ -398,11 +398,12 @@ defmodule BezgelorWorld.Crafting.Salvage do
   defp bag_yield(%{chest: chest} = bag, _cid, rand),
     do: {:ok, LootBags.open_chest(chest, rand), Map.put(bag, :account_items, chest.account_items)}
 
-  # One roll: one kind of item, no currency (the Winterfest packs, the Proto-Bow Collection, the class weapon chests)
+  # One roll: one kind of item, no currency (the Winterfest packs, the Proto-Bow Collection, the class weapon
+  # chests), beside what the bag always holds (the food of a Happy Skeech Meal)
   defp bag_yield(%{pick: pick} = bag, cid, rand) do
     case BezgelorDb.Characters.get_character(cid) do
       %{class: class, level: level} ->
-        case LootBags.roll_pick(pick, %{class: class, level: level}, rand) do
+        case bag.items ++ LootBags.roll_pick(pick, %{class: class, level: level}, rand) do
           [] -> {:error, :not_openable}
           items -> {:ok, items, bag}
         end

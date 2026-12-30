@@ -71,6 +71,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
   weights, the hats of other armour classes and levels and the equal chance of the six bows are our choice
   (`docs/design/designed-values.md`, "Winterfest bags").
 
+  Listed: the nine Happy Skeech Meals, the gold reward of the housing expedition The Melting Pot
+  (`BezgelorWorld.Scripts.Expeditions.MeltingPot`), one for each recipe. Each gives the food of its recipe and a
+  Skeech plushie. Reference: the recorded contents of all nine on Datacube (https://datacube.nexus), 543 openings:
+  the food every time, the green plushie 394 times and the pink one 147 times.
+
   Listed: the eight class weapon chests (`@weapon_chests`). Each gives the one costume weapon of its set for the
   opener's class, as its tooltip says (one weapon of the set for your class). The tooltip of 74920 says Augmentor,
   the client's other name for the Techno-Phage weapons (achievement 6856). The tooltip of 74927 says Mercenary; its
@@ -195,6 +200,20 @@ defmodule BezgelorWorld.Crafting.LootBags do
     50_000 => [{49_992, 1}, {19_277, 1}]
   }
 
+  # The Happy Skeech Meals: the bag => its recipe's food. The plushies (green, pink) weigh what was recorded.
+  @skeech_meals %{
+    49_448 => 49_451,
+    49_460 => 49_452,
+    49_461 => 49_453,
+    49_462 => 49_454,
+    49_463 => 49_455,
+    49_464 => 49_456,
+    49_465 => 49_457,
+    49_466 => 49_458,
+    49_467 => 49_459
+  }
+  @skeech_plushies [{394, [{49_378, 1}]}, {147, [{49_424, 1}]}]
+
   # Each tier repeats eleven named bags in this Item2 slot order. The eight crates follow.
   @gear_slots {43, 57, 58, 60, 5, 6, 4, 3, 2, 1, 20}
   @gear_upgrade 0.10
@@ -286,6 +305,16 @@ defmodule BezgelorWorld.Crafting.LootBags do
       currencies: [],
       dye: nil,
       pick: Map.fetch!(@pick_bags, id)
+    }
+
+  def contents(id) when is_map_key(@skeech_meals, id),
+    do: %{
+      items: [{Map.fetch!(@skeech_meals, id), 1}],
+      credits: 0,
+      tokens: 0,
+      currencies: [],
+      dye: nil,
+      pick: @skeech_plushies
     }
 
   def contents(item_id) do
