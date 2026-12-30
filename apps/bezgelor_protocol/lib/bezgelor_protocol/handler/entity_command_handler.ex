@@ -74,7 +74,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
   # after `BezgelorProtocol.Teleport.relocate_hold_ms/0`.
   def handle(payload, %{session_data: %{relocating: until}} = state) do
     if System.monotonic_time(:millisecond) < until,
-      do: {:ok, state},
+      do: {:ok, note_dropped_state(payload, state)},
       else: handle(payload, %{state | session_data: Map.delete(state.session_data, :relocating)})
   end
 
@@ -101,6 +101,7 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
         # On a lift the client's positions are relative to it: the server works with the
         # zone's (the others are sent what the client sent).
         {state, packet, ridden?} = on_platform(packet, Falling.note(state, packet))
+        state = note_player_state(packet, state)
 
         # The server checks how far the player could have moved (MovementCheck): in
         # :reject mode a position that fails is neither relayed nor applied, and the
@@ -108,6 +109,11 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
         case if(ridden?, do: {:ok, state}, else: check_movement(packet, state)) do
           {:ok, state} ->
             broadcast_movement(packet, payload, state)
+
+            # The player's own StateFlags can make or break a unit use in water (`Zone.Carried`):
+            # tell the zone before the movement of the same packet, so the packet that starts to
+            # swim is judged by its own flags.
+            state = tell_player_state(state)
 
             state =
               packet
@@ -275,6 +281,49 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
     end
   end
 
+  # The StateFlags of the player's own unit, as its client last said them (`session_data.own_move_state`), and what the
+  # zone was last told of them (`:zone_move_state`, cleared for a new zone). The client sends SetState only when its
+  # value changes, so one that comes with a packet the server does not use is kept as well. A mount's, vehicle's or
+  # ghost's packet is not the player's (`Falling` keeps the last of any of them).
+  defp note_player_state(packet, state) do
+    flags = ClientEntityCommand.state(packet)
+
+    if is_integer(flags) and player_packet?(state),
+      do: put_in(state, [Access.key(:session_data), :own_move_state], flags),
+      else: state
+  end
+
+  defp note_dropped_state(payload, state) do
+    case ClientEntityCommand.read(payload) do
+      {:ok, packet} -> note_player_state(packet, state)
+      _ -> state
+    end
+  end
+
+  defp tell_player_state(%{session_data: %{pending_teleport: _}} = state), do: state
+
+  defp tell_player_state(%{session_data: %{own_move_state: flags} = session} = state) do
+    with true <- flags != session[:zone_move_state],
+         world_id when not is_nil(world_id) <- session[:world_id],
+         guid when not is_nil(guid) <- session[:entity_guid] do
+      ZoneInstance.player_state({world_id, session[:instance_id] || 1}, guid, flags)
+      %{state | session_data: Map.put(session, :zone_move_state, flags)}
+    else
+      _ -> state
+    end
+  end
+
+  defp tell_player_state(state), do: state
+
+  defp player_packet?(state) do
+    session = state.session_data
+    guid = session[:entity_guid]
+    control = session[:control_guid]
+
+    not (control != nil and control != guid) and session[:mount_guid] == nil and
+      not match?({_unit, :other}, session[:platform])
+  end
+
   # Positions the client sends while a teleport is pending are ignored (below), so
   # they aren't checked either.
   defp check_movement(_packet, %{session_data: %{pending_teleport: _}} = state), do: {:ok, state}
@@ -313,15 +362,16 @@ defmodule BezgelorProtocol.Handler.EntityCommandHandler do
          guid when not is_nil(guid) <- state.session_data[:entity_guid] do
       zone = {world_id, state.session_data[:instance_id] || 1}
 
+      # Swimming starts the breath meter (BezgelorWorld.Zone.Breath). Before the movement: the packet that walks out of
+      # the water is judged as walking (`Zone.Carried`).
+      if (mode = ClientEntityCommand.mode(packet)) != nil,
+        do: ZoneInstance.player_mode(zone, guid, mode)
+
       cond do
         position != nil -> ZoneInstance.player_moved(zone, guid, position, rotation)
         facing != nil -> ZoneInstance.player_turned(zone, guid, facing)
         true -> :ok
       end
-
-      # Swimming starts the breath meter (BezgelorWorld.Zone.Breath).
-      if (mode = ClientEntityCommand.mode(packet)) != nil,
-        do: ZoneInstance.player_mode(zone, guid, mode)
 
       # A facing on a unit or a point (SetRotationFaceUnit, SetRotationFacePosition)
       # beside a SetPosition: the zone resolves it against the new position.
