@@ -210,4 +210,72 @@ defmodule BezgelorCore.TelegraphTest do
       end
     end
   end
+
+  # GitHub #4191: two equal points have no direction between them, and `angle_to/2` gives -pi/2 for them. So a
+  # cone took or missed a unit on its tip by the caster's facing (a 100 degree cone took it in 28 % of a creature's
+  # facings and 56 % of a player's).
+  describe "a unit exactly at the start of an area" do
+    @facings for i <- 0..35, do: -:math.pi() + i * :math.pi() / 18
+
+    # Rows of TelegraphDamage's shapes: a pie (3029, the Marauders' cleave), a lane and a square.
+    @pie_3029 %{id: 3029, damageShapeEnum: 5, param00: 0.0, param01: 7.0, param02: 90.0}
+    @lane %{damageShapeEnum: 7, param00: 2.0, param01: 5.0, param02: 20.0}
+    @square %{damageShapeEnum: 2, param00: 2.0, param01: 5.0, param02: 2.0}
+
+    defp missed_facings(row, at, opts \\ [], hit_radius \\ 1.0) do
+      Enum.reject(@facings, &Telegraph.inside?(Telegraph.new(row, @origin, &1, opts), at, hit_radius))
+    end
+
+    test "a cone takes it whichever way it points, a player's and a creature's" do
+      for player? <- [true, false], shape <- [4, 8], angle <- [15.0, 100.0, 180.0] do
+        row = %{damageShapeEnum: shape, param00: 0.0, param01: 15.0, param02: angle}
+
+        assert missed_facings(row, @origin, caster_is_player: player?) == [],
+               "shape #{shape}, #{angle} degrees, a player's: #{player?}"
+      end
+
+      assert missed_facings(@cone_168, @origin, caster_hit_radius: 1.0) == []
+    end
+
+    test "a cone moved by its offset takes a unit at its moved tip" do
+      row = %{damageShapeEnum: 4, param00: 0.0, param01: 15.0, param02: 60.0, zPositionOffset: -4.0}
+
+      missed =
+        Enum.reject(@facings, fn yaw ->
+          t = Telegraph.new(row, {5_000.3, -900.0, -3_000.7}, yaw)
+          # A client's position is not the same float as the one worked out here.
+          {x, y, z} = t.position
+          Telegraph.inside?(t, {x + 0.0005, y, z - 0.0005}, 1.0)
+        end)
+
+      assert missed == []
+    end
+
+    test "a cone that starts further out than the unit reaches still misses it, whichever way it points" do
+      row = %{damageShapeEnum: 4, param00: 5.0, param01: 29.0, param02: 180.0}
+      assert missed_facings(row, @origin) == @facings
+      # A unit wide enough to reach into it (half of 12 m) is taken.
+      assert missed_facings(row, @origin, [], 12.0) == []
+    end
+
+    test "a pie takes it whichever way its gap points" do
+      assert missed_facings(@pie_3029, @origin) == []
+    end
+
+    # Icebox's Frost Blast: 90 m with a gap of 90 degrees, and its centre is free for 8 m.
+    test "a pie with a free centre misses it whichever way its gap points" do
+      row = %{id: 14_208, damageShapeEnum: 5, param00: 8.0, param01: 90.0, param02: 90.0}
+      assert missed_facings(row, @origin) == @facings
+    end
+
+    test "a lane and a square take it whichever way they point" do
+      assert missed_facings(@lane, @origin) == []
+      assert missed_facings(@square, @origin) == []
+    end
+
+    test "a step behind a creature's cone is still outside" do
+      t = Telegraph.new(@cone_168, @origin, 0.0, caster_is_player: false, caster_hit_radius: 1.0)
+      refute Telegraph.inside?(t, {0.0, 0.0, 0.1}, 1.0)
+    end
+  end
 end

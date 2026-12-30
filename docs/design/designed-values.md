@@ -306,6 +306,23 @@ Within each area the most gameplay-relevant entries come first.
   `test/combat/telegraph_rows_test.exs`, `test/spell/telegraph_rows_test.exs`.
   Status: NF deviation (derived from the client's draw code; the server rule
   itself is not in the client).
+- **A unit at a cone's tip is in the cone, whichever way the cone points** (GitHub #4191). A unit within 1 cm of the
+  point a cone (shapes 4 and 8) is measured from is in no direction from it, and the angle worked out for two equal
+  points is a fixed one, so the caster's facing decided: a 100 degree cone from its caster's feet took such a unit in 28 % of a
+  creature's facings and 56 % of a player's (whose cones also take a unit their edge touches). It is taken now if its body reaches the cone's start (param00 less half the
+  caster's hit radius); a cone that starts further out misses it, as before. A pie (shape 5) takes a unit at its centre in
+  the same way, unless its area starts further out than the unit reaches (param00 above half its hit radius: 30 of the 46
+  pies a spell uses start above 0, such as Frost Blast's 14164 and 14208 with 8 m free). Further from the centre the free part
+  of a pie is still not read. Boxes and circles never had the fault. Basis: the client has no hit test to follow, only the drawing; it
+  draws a cone from max(param00 - the player's hit radius, 0) outwards (0x14054d170), so with a start inside that
+  radius the tip is part of the drawn area for every facing. That the subtracted number (the player's unit, +0x8c, else a
+  row's +0x28) is the hit radius is an assumption. With telegraphDamageFlags 0x200 the client subtracts nothing and draws from
+  param00: 183 of the 2,449 cones and 41 of the 76 long cones a spell uses. Relentless Strikes' 168 is one: its tip is not drawn (it
+  starts at 1 m), yet the server takes a unit there, since it subtracts half the caster's hit radius whatever the flag
+  says, as NF does. The 1 cm is ours: a cone moved by an offset, and a
+  position from the client, are not the same number to the last digit. NF has the same fixed angle. Where:
+  `bezgelor_core/telegraph.ex` `hit_inside_angle?/6`, `@on_the_tip`; tests `telegraph_test.exs`. Status: designed
+  (derived from the client's draw code).
 - **Without a hidden row, a lane of every phase beside the phase's own rows is
   drawn only** (2026-12-13, GitHub #1999, report 2566). In a phase of a
   multiphase cast whose rows include both rows of that phase and a row of every

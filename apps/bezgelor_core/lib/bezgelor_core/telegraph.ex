@@ -39,6 +39,9 @@ defmodule BezgelorCore.Telegraph do
   #   its way. Its ability's lane (16374, a rectangle) has the same 1.5 m to each side and 1.5 m of height.
   @ellipsoids [7403, 16_373]
 
+  # A unit this near (m) to a cone's or a pie's tip stands on it: it is in no direction from the tip.
+  @on_the_tip 0.01
+
   defstruct [:telegraph_damage, :position, :yaw, caster_hit_radius: 0.0, caster_is_player: true]
 
   @type vec3 :: {float(), float(), float()}
@@ -128,11 +131,14 @@ defmodule BezgelorCore.Telegraph do
 
       @pie ->
         radius = param(td, :param01)
+        d = distance(t.position, position)
 
-        if distance(t.position, position) - hit_radius > radius do
-          false
-        else
-          not hit_inside_angle?(t, position, hit_radius, 0.0, radius, param(td, :param02))
+        cond do
+          d - hit_radius > radius -> false
+          # At its centre the unit reaches into the part that hits whichever way the gap points, unless
+          # that part starts further out (param00: Frost Blast's 14208 leaves 8 m free).
+          d <= @on_the_tip -> param(td, :param00) <= hit_radius
+          true -> not hit_inside_angle?(t, position, hit_radius, 0.0, radius, param(td, :param02))
         end
 
       @ellipse ->
@@ -248,6 +254,12 @@ defmodule BezgelorCore.Telegraph do
 
       d + hit_radius < start_radius ->
         false
+
+      # On the tip the unit is in no direction, and `angle_to/2` gives a fixed one, so the facing decided (#4191).
+      # Its circle lies round the tip and reaches into the cone whichever way that points. The client draws the
+      # tip as part of the cone (designed-values.md, "A unit at a cone's tip is in the cone").
+      d <= @on_the_tip ->
+        true
 
       true ->
         angle_radian = normalise_rotation_radians(angle_to(t.position, target) - t.yaw)
