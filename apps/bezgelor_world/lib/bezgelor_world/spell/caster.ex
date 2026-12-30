@@ -308,6 +308,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # HousingPlantSeed: dataBits00 the plant sown in the garden ground it lands on.
   @effect_housing_plant_seed 135
   @effect_proxy 0x1A
+  @effect_proxy_random_exclusive 0x60
   # ProxyLinearAE: a spell cast at points along a line (Spell.LinearProxy).
   @effect_proxy_linear_ae 0x13
   # DistributedDamage: a Damage its targets share (`dispatch_effect/6`).
@@ -424,7 +425,7 @@ defmodule BezgelorWorld.Spell.Caster do
             stray_releases: %{}
 
   @type t :: %__MODULE__{
-          global_cooldowns: %{channel() => integer()},
+          global_cooldowns: %{(channel() | :empty_swing) => integer()},
           cooldowns: %{non_neg_integer() => integer()},
           shared_cooldowns: %{pos_integer() => {pos_integer(), integer()}},
           shared_cooldown_resets: %{pos_integer() => integer()},
@@ -3233,6 +3234,11 @@ defmodule BezgelorWorld.Spell.Caster do
             do: Map.put(parent, :launched_by_attack, true),
             else: parent
 
+        caster =
+          if Map.get(cast, :launches_attack, false) and proxies == [],
+            do: put_in(caster.global_cooldowns[:empty_swing], now + empty_swing_ms(spell4)),
+            else: caster
+
         # Proxy effects: the caster casts the proxied spell with the target resolved
         # by the effect, which runs through the same loop (not
         # user-initiated, parented to this spell).
@@ -5303,25 +5309,43 @@ defmodule BezgelorWorld.Spell.Caster do
   # Keys and clicks have one global cooldown in the client. Its check (0x1403b14c0) refuses a spell of enum 0 or 2
   # while any global cooldown runs; a class's default attack is enum 2, and the click (0x140397850) sends nothing
   # when refused. Only the last moments let both through as Queued (0x13D), so the server holds them until the
-  # end. The attack itself starts none (0x14046afc0 returns for an enum above 1); the builder or the hit it casts,
-  # enum 0, does with its ServerSpellStart (0x1405a51a0).
+  # end. The attack itself starts none (0x14046afc0 returns for an enum above 1), whatever time its row names (Sword
+  # Strike's 1000 ms); the builder or the hit it casts, enum 0, does with its ServerSpellStart (0x1405a51a0). So the
+  # builder's cooldown is the pace of a held button: Relentless Strikes' 750 ms.
   #
-  # The attack also waits for its own channel (the swing's time, where its row has one: Sword Strike 1000 ms), and
-  # for the cast bar of the builder it would cast again: Telekinetic Strike's bar is 1250 ms and its global
-  # cooldown 1000, and the client lets a click through during a cast (propertyFlags 0x1, `CastMethod.cast_while_casting?/1`).
+  # The attack also waits for the cast bar of the builder it would cast again: Telekinetic Strike's bar is 1250 ms and
+  # its global cooldown 1000, and the client lets a click through during a cast (propertyFlags 0x1,
+  # `CastMethod.cast_while_casting?/1`).
+  #
+  # A swing that casts nothing (no builder on the action set and nobody to hit) starts no cooldown either, and the
+  # client resends it every 380 ms: the next one waits as long as after the hit it would have cast (designed). It
+  # holds up nothing but the default attack, and with a builder on the action set there is none.
   defp check_default_attack(caster, spell4, channel, now) do
-    own = Map.get(caster.global_cooldowns, channel)
-
     shared =
-      [Map.get(caster.global_cooldowns, @gcd_abilities) | builder_bars(caster, spell4)]
+      [
+        Map.get(caster.global_cooldowns, @gcd_abilities),
+        Map.get(caster.global_cooldowns, :empty_swing) | builder_bars(caster, spell4)
+      ]
       |> Enum.filter(&active?(&1, now))
 
     cond do
-      active?(own, now) -> {:attack_waits, channel, own}
       shared != [] -> {:attack_waits, channel, Enum.max(shared)}
       attack_under_way?(caster) or key_press_waits?(caster) -> {:attack_waits, channel, now}
       true -> :ok
     end
+  end
+
+  # The global cooldown of the hit a default attack casts with no builder: its Proxy (or ProxyRandomExclusive) row that
+  # names a Spell4, not a Spell4Base.
+  defp empty_swing_ms(attack) do
+    hits =
+      for %{effectType: type, dataBits00: id} = row <- Store.get_spell4_effects(attack.id),
+          type in [@effect_proxy, @effect_proxy_random_exclusive],
+          (Map.get(row, :dataBits08) || 0) != 1,
+          {:ok, hit} <- [Store.get(:spells, id)],
+          do: Store.get_spell_cooldown_time(hit.global_cooldown_id) || 0
+
+    Enum.max(hits, fn -> 0 end)
   end
 
   # When the bars of the pending casts of `attack`'s builders end, from their keys or from an attack. The builders
@@ -5356,9 +5380,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # its own, used by every class's auto-attack (spell4IdAttackPrimary00, e.g.
   # Sword Strike 55543 with a 1000 ms "global" cooldown: the unarmed punch
   # it replaces is literally "Punch - 1 Sec GCD", enum 0) and by quest items
-  # and portals. Its own channel paces the auto-attack, which the client
-  # resends about every 380 ms while the button is held; the attack itself starts
-  # no global cooldown of the abilities, but waits for it, and what it casts starts one
+  # and portals. A class's auto-attack starts no cooldown on it (`launches_attack?/2`):
+  # the client resends it about every 380 ms while the button is held, it waits for the
+  # abilities' global cooldown, and what it casts starts that one
   # (`check_default_attack/4`). Enums 1 and 3 aren't blocked (NexusForever).
   #
   # Enum 3 starts no global cooldown either, whatever its globalCooldownId: a spell of enum 3
@@ -5479,8 +5503,11 @@ defmodule BezgelorWorld.Spell.Caster do
   defp start(caster, spell4, request, unit, now, cast_id) do
     spell4 = with_activate_cast_time(spell4, request)
 
+    # A class's default attack starts none of its own, only what it casts does (`check_default_attack/4`).
+    launches_attack? = launches_attack?(spell4, request)
+
     global_cooldown =
-      case starts_global_cooldown?(request) &&
+      case starts_global_cooldown?(request) and not launches_attack? and
              Store.get_spell_cooldown_time(spell4.global_cooldown_id) do
         ms when is_integer(ms) and ms > 0 -> ms
         _ -> 0
@@ -5697,7 +5724,7 @@ defmodule BezgelorWorld.Spell.Caster do
       # Set off by an execution that struck a hostile unit: its caster is in combat (`strikes?/5`).
       engaged: Map.get(request, :engaged, false),
       # A default attack: what it casts starts the abilities' global cooldown (`starts_global_cooldown?/1`).
-      launches_attack: launches_attack?(spell4, request)
+      launches_attack: launches_attack?
     }
 
     # One tick of an aura its unit always carries (`aura_tick?/1`): the tick of a field that began long ago (`field_step/2`,
@@ -9031,7 +9058,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A ProxyRandomExclusive row's own delayTime is waited for as a Proxy's is: "Recommended Doses" (8062, 7757) takes
   # the gun in hand at once and shoots 500 ms later (41093, 69507; recordings of both).
-  @effect_proxy_random_exclusive 0x60
   defp random_proxy_waits({targets, actions, proxies}, %{effectType: @effect_proxy_random_exclusive} = effect, id, spell4) do
     ms = proxy_delay(effect, spell4)
 

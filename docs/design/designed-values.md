@@ -800,9 +800,20 @@ Within each area the most gameplay-relevant entries come first.
   of its own builder: the client lets it through during a cast (propertyFlags 0x1), but Telekinetic Strike's bar (1250
   ms) outlasts its global cooldown (1000 ms), and in the logs those hits are 1200 to 1299 ms apart. While that bar runs, a press
   of the builder's own key (Telekinetic Strike, Pulse Blast, Quick Draw, Discharge) is refused as already casting, not
-  queued. The swing's own time (Sword Strike 1000 ms, enum 2) still counts from the swing; the client starts none for
-  it, so whether retail did is open. Where: `spell/caster.ex` `check_default_attack/4`, `starts_global_cooldown?/1`,
-  `queue_attack/5`. Status: reference (the shared cooldown), designed (the rest).
+  queued. The swing starts no global cooldown of its own, whatever time its row names (Sword Strike 55543 1000 ms, enum
+  2): the click calls the same routine with the attack's own spell (0x140397c3d) and it returns for an enum above 1. An
+  unarmed punch (26434, enum 0) does start its 1000 ms. So a held button casts Relentless Strikes every 750 ms, its own
+  global cooldown, where it was held to 1000 (33 % more swings and builder damage for a Warrior who only clicks).
+  In play that is about 760 ms, now and then more: the next swing starts when a resent click has come, and those are 380 ms
+  apart. With a builder or a target nothing changes for the others: the Medic's, Stalker's and Spellslinger's attacks name the time their builder has, the
+  Engineer's and Esper's name none, and with no builder the hit each attack casts starts the same time (enum 0: 398,
+  42340, 2656, 435 and 1837). Menacing Strike's own 1250 ms outlast the swing's 1000. In retail logs (299 fights, gaps
+  under 1200 ms) the highest median gap between a player's Relentless Strikes is 928 ms; that number follows the cutoff (980 with gaps
+  under 2000 ms), and the logs do not say key or click, so they only support this. A swing that casts nothing (no builder on
+  the action set, nobody to hit) starts no cooldown in the client; ours holds the next swing, and nothing else, for the time of the hit
+  it would have cast (1000 or 1250 ms), or a held button would send everybody near 2.6 casts a second (designed; the
+  Engineer's and the Esper's wait too now). Where: `spell/caster.ex` `check_default_attack/4`, `empty_swing_ms/1`, `starts_global_cooldown?/1`,
+  `queue_attack/5`. Status: reference (the shared cooldown, none for the swing), designed (the rest).
 - **UnderSpell (15) and Spell221 prerequisites:** 221 is read as "on the
   Limited Action Set" (from the Warrior auto-attack's proxy chain); UnderSpell
   reads the unit's auras (the aura framework, see "Spells: auras and
