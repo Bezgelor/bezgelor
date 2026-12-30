@@ -236,6 +236,8 @@ defmodule BezgelorProtocol.ClientOracle.Pool do
     @moduledoc false
     use GenServer
 
+    @still_ms 2_000
+
     @impl true
     def init(_) do
       Process.flag(:trap_exit, true)
@@ -244,9 +246,12 @@ defmodule BezgelorProtocol.ClientOracle.Pool do
 
     @impl true
     def handle_call({:unpack, id, hex}, _from, %{port: port} = state) do
+      asked = System.monotonic_time(:millisecond)
       true = Port.command(port, [id, " ", hex, "\n"])
+      answer = read_line(port, [])
+      stood_still(System.monotonic_time(:millisecond) - asked, id)
 
-      case read_line(port, []) do
+      case answer do
         {:ok, line} ->
           {:reply, decode(line), state}
 
@@ -254,6 +259,17 @@ defmodule BezgelorProtocol.ClientOracle.Pool do
           {:reply, {:error, reason}, %{state | port: open()}}
       end
     end
+
+    # An answer takes some 10 ms. When the machine gives the checker no memory for a while, it stands still for
+    # seconds, and a test that waits for a packet meanwhile fails although the server sent it: say so in the output.
+    defp stood_still(ms, id) when ms >= @still_ms,
+      do:
+        IO.puts(
+          "\nThe packet checker stood still for #{ms} ms at message 0x#{id} (#{DateTime.utc_now()}): " <>
+            "a test that waited for a packet then may have failed for that alone."
+        )
+
+    defp stood_still(_ms, _id), do: :ok
 
     @impl true
     def handle_info({:EXIT, _port, _reason}, state), do: {:noreply, state}

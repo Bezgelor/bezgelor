@@ -548,7 +548,7 @@ page's own explanation stays where it was, the line under its title (`QuestsHint
   `<add-on folder>\<file>` with that file in the folder, every sprite of ours that the form or Lua
   names defined and every other one a stock `Doc:Name`, the TGA uncompressed 32-bit with 8 alpha
   bits, a power of two and holding each frame; every tooltip `TooltipType="OnCursor"`, also those
-  the Lua sets; and, with `lua5.1` installed, `addons/test/field_kit_test.lua`: the add-on's logic
+  the Lua sets; and, with `lua5.1` and `luac5.1` installed (skipped otherwise, with a notice), `addons/test/field_kit_test.lua`: the add-on's logic
   against stand-ins for the client (the Quests page, the hooks against stand-ins of QuestTracker and
   ContextMenuPlayer, the retest queue, the link's start and join, the title logo shown while
   `IsSpriteLoaded` is still false, errors caught, shown, sent or kept). The stand-ins are as strict as
