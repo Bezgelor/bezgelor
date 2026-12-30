@@ -21,8 +21,7 @@ defmodule BezgelorWorld.Spell.ClassFieldTest do
   @storm 32_834
   @flame 43_973
   @flame_t8 61_150
-  # Unsteady Miasma: 3 s, 6.5 m. Nullifier: 6 s, a square ahead of the Medic. Rejuvenator: 8 s, a tick every 0.5 s.
-  @miasma 41_491
+  # Nullifier: 6 s, a square ahead of the Medic. Rejuvenator: 8 s, a tick every 0.5 s.
   @nullifier 58_868
   @rejuvenator 40_664
   # Radiate: 6 s, a tick every 2 s, 10 m round its Warrior.
