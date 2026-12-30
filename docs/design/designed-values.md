@@ -6226,11 +6226,18 @@ table or NF data has drop rates) and **to tune**.
   a stack lands on its Esper. No other trigger-27 row fires. Where: `BezgelorWorld.Spell.EsperProcs`. Status: designed (trigger reading), client (stacks, point).
 - **Mental Overflow is used when a finisher executes** (2026-12-08). The AMP's proc (41594) names proc trigger 10,
   read as "the holder's cast executed", for this proc only, with the spell group the row names (236, the finishers).
-  It is fired after the finisher has paid its Psi Points (tooltip text 364214). Blade Dance pays on base
-  19163. Its damage channel (19166) and tier 8 closing hit (35491) also belong to group 236 but do not
-  spend points, so neither requests another refund. Where:
-  `BezgelorWorld.Spell.EsperProcs`, `Spell.Procs`. Status: designed
-  (trigger reading and moment), client (stacks, points).
+  It is fired after the finisher has paid its Psi Points (tooltip text 364214), and only by the cast that paid: a
+  cast with an innate cost, in group 236 itself or casting a spell of that group by a Proxy row. Group 236 also holds
+  the free spells the finishers cast (Blade Dance's pulses 33009, Reverie's 33183-33187, Mending Banner's
+  33346-33350 and 54497-54501, Telekinetic Storm's 32828-32834, Mental Boon's ticks 33258 and 36622-36625); each
+  asked for the points again, and a request before the first had taken its last stack (77117 takes the second one
+  10 ms later) gave more points than there were stacks. The Proxy part is for Telekinetic Storm, whose paying spell (43248
+  and its tiers) is not in the group; apart from one test spell no other paying spell is left out like that. Warden (33392)
+  costs Focus and no Psi Points and still uses the stacks: the client lists it with the finishers (group 236, and 245
+  beside Reverie and Mental Boon), not with the builders (235), though its tooltip (246578) says "Generate a Psi
+  Point". Where: `BezgelorWorld.Spell.EsperProcs`, `Spell.Procs` (`@paid_cast_rows`), `Zone.Instance`
+  (`cast_procs/3`). Status: designed (trigger reading, moment, the paid cast, Warden), client (stacks, points, the
+  group).
 - **"Interrupted" for the interrupt AMPs (proc triggers 236 and 206: Concerted Effort, Payback, Shock & Awe) means a cast with
   a duration was stopped, on a player as on a creature.** An instant cast that only waits for its execution does not count.
   Basis: ours, the rule a creature's interrupt already had. Where: `Spell.Caster.under_way?/1`, `zone/instance.ex`

@@ -774,13 +774,14 @@ defmodule BezgelorWorld.Spell.Procs do
   # Whirlwind's Empower tooltip excludes Whirlwind itself from the direct
   # hits that consume it. The cast and its ordinary damage proxy have
   # separate bases, and that proxy also belongs to direct-hit group 333.
-  # Mental Overflow counts casting a finisher (364214). Blade Dance's paid cast
-  # already belongs to group 236. Its channel and closing hit are in it too:
-  # the first pulse can ask for the same stacks before 83102 has removed them.
-  @proc_excluded_source_bases %{
-    210_797 => [19_778, 37_163],
-    210_264 => [19_166, 35_491]
-  }
+  @proc_excluded_source_bases %{210_797 => [19_778, 37_163]}
+
+  # Mental Overflow's row counts "casting a Finisher" (text 364214) by spell group 236, which also holds the
+  # spells the finishers cast: Blade Dance's pulses, Reverie's and Mending Banner's proxies, Mental Boon's ticks.
+  # Only the cast that paid asks for the points (`:paid?` in the source, `Zone.Instance` `cast_procs/3`): a second
+  # request can come before the first one's 77117 has taken its last stack (10 ms), and gives a point too many.
+  @paid_cast_rows [210_264]
+  @proxy_effect 26
 
   # Flame Burst's fourth tier (the listener 59598) counts a cast only when a foe took one of its effect
   # rows (`:cast_landed`): "Landing a magic attack reduces Flame Burst's cooldown" (text 506166).
@@ -964,7 +965,7 @@ defmodule BezgelorWorld.Spell.Procs do
       &(trigger != :dealt_periodic_crit or Map.get(&1, :effect_id) == @storm_crit_proc_row)
     )
     |> Enum.filter(&event_allowed?(trigger, id, &1))
-    |> Enum.filter(&(Auras.proc_ready?(&1, now) and source_matches?(trigger, &1.proc, source)))
+    |> Enum.filter(&(Auras.proc_ready?(&1, now) and source_matches?(trigger, &1, source)))
     |> Enum.reject(&source_excluded?(&1, source))
     |> Enum.filter(&conditions_met?(&1, holder, other, met?))
     |> Enum.filter(
@@ -1084,8 +1085,23 @@ defmodule BezgelorWorld.Spell.Procs do
 
   # The debit is the source check for this exact Fissure row. Group 82 contains
   # free proxies and omits paid higher Gamma Rays ranks and Flash.
-  defp source_matches?(:actuators_spent, _proc, _source), do: true
-  defp source_matches?(_event, proc, source), do: set_off?(proc, source)
+  defp source_matches?(:actuators_spent, _aura, _source), do: true
+
+  # Telekinetic Storm pays in a spell of its own (43248 and its tiers) that group 236 leaves out, between a base and
+  # proxies that are in it and cost nothing: a paid cast counts by the spells its Proxy rows cast, too.
+  defp source_matches?(_event, %{effect_id: row, proc: proc}, source) when row in @paid_cast_rows do
+    match?(%{paid?: true}, source) and
+      (set_off?(proc, source) or Enum.any?(proxied_spells(source.spell4_id), &set_off?(proc, %{spell4_id: &1})))
+  end
+
+  defp source_matches?(_event, aura, source), do: set_off?(aura.proc, source)
+
+  defp proxied_spells(spell4_id) do
+    for %{effectType: @proxy_effect} = row <- BezgelorData.Store.get_spell4_effects(spell4_id),
+        id = Map.get(row, :dataBits00, 0),
+        id > 0,
+        do: id
+  end
 
   defp filter_player_death(listeners, @death, holder, now, caster_alive?)
        when is_function(caster_alive?, 1) do

@@ -9045,13 +9045,15 @@ defmodule BezgelorWorld.Zone.Instance do
   # A player's cast executed (each pulse or phase of it): its procs on casting, which name their spells
   # (Spell.EsperProcs), and, when the cast had an innate cost, its procs on a paid cost (trigger 105,
   # Spell.Procs). Those that count casts (triggers 4 and 6, the class AMPs on 10) come with `:cast_executed`.
+  # `:paid?` in the source is that innate cost, of any vital: a finisher's Psi Points, Warden's Focus.
   defp cast_procs(state, guid, spell4_id) do
-    source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
+    paid? = Enum.any?(BezgelorWorld.Spell.Vital.costs(spell4_id), &(&1.amount > 0))
+    source = %{spell4_id: spell4_id, root_spell4_id: spell4_id, paid?: paid?}
 
     state = fire_player_procs(state, guid, :spell_cast, guid, source: source)
 
     state =
-      if Enum.any?(BezgelorWorld.Spell.Vital.costs(spell4_id), &(&1.amount > 0)),
+      if paid?,
         do: fire_player_procs(state, guid, :cost_paid, guid, source: source),
         else: state
 
