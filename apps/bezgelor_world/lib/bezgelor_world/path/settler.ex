@@ -19,9 +19,10 @@ defmodule BezgelorWorld.Path.Settler do
 
     * resources: Settler resource nodes ("<item> - Common Settler Resource"
       creatures, which have no spawns in the data) are placed at each hub's
-      resource map places, or #{6} in a ring of #{35} units around each depot
-      when it has none; activating one gives one resource item, with a
-      #{20}% chance of a second (any path, as the items are ordinary items;
+      resource map places, or #{6} around each depot when it has none, some
+      #{35} units away where a player can walk to (`node_places/4`);
+      activating one gives one resource item, with a #{20}% chance of a
+      second (any path, as the items are ordinary items;
       only Settlers see the missions); it comes back after #{60} s;
     * building a tier costs what the depot window shows (`price/5`): the tier
       and the lower ones not standing yet, from the supply satchel and the
@@ -53,6 +54,7 @@ defmodule BezgelorWorld.Path.Settler do
 
   @ring_count 6
   @ring_radius 35.0
+  @project_radius 30.0
   @node_respawn_ms 60_000
   @node_bonus_chance 0.20
   @buff_range 30.0
@@ -118,8 +120,9 @@ defmodule BezgelorWorld.Path.Settler do
 
   @doc """
   Where a hub's resource nodes go: its resource map places (WorldLocation2
-  `{id, position}`), else a ring around each of its depots (`depots` maps a
-  depot creature id to its positions; `height_fun.(x, z)` is the terrain height the ring's nodes stand on).
+  `{id, position}`), else the places round each of its depots that a player can walk to
+  (`BezgelorData.SettlerPlaces`; `depots` maps a depot creature id to its positions), else, for a depot that
+  file does not have, a ring round it (`height_fun.(x, z)` is the terrain height the ring's nodes stand on).
   """
   @spec node_places(map(), %{non_neg_integer() => [tuple()]}, (number(), number() -> number() | nil)) ::
           [{float(), float(), float()}]
@@ -142,25 +145,47 @@ defmodule BezgelorWorld.Path.Settler do
       places
     else
       for group <- PathData.improvement_groups(hub.id),
-          {x, y, z} <- Map.get(depots, group.creature2IdDepot, []),
-          i <- 0..(@ring_count - 1) do
-        # Rotate each resource ring by half a node interval so different
-        # resources do not occupy exactly the same six positions.
-        angle = 2 * :math.pi() * (i + index * 0.5) / @ring_count
-        rx = x + @ring_radius * :math.cos(angle)
-        rz = z + @ring_radius * :math.sin(angle)
-        {rx, ground(height_fun.(rx, rz), y), rz}
+          depot <- Map.get(depots, group.creature2IdDepot, []),
+          place <- places_round(group.creature2IdDepot, depot, index, @ring_radius, height_fun) do
+        place
       end
       |> Enum.uniq()
     end
   end
 
-  # A ring node stands on the terrain under it. The depot's own height is only a stand-in: on a slope a
-  # node at the depot's height is buried or floats (3 to 5 m at the Everstar Grove and Levian Bay hubs,
-  # prod reports 51, 98, 147), and a depot inside a structure or underground (hub 128's depot is 258 m
-  # below the terrain) keeps its own height, as does a map with no terrain.
+  @doc """
+  Where the resources of slot `index` of a project go: the places round its depot (`creature` at `depot`) that a player can
+  walk to, else a ring as for a hub's, 30 m from it.
+  """
+  @spec project_places(non_neg_integer(), tuple(), 0..2, (number(), number() -> number() | nil)) ::
+          [{float(), float(), float()}]
+  def project_places(creature, depot, index, height_fun),
+    do: places_round(creature, depot, index, @project_radius, height_fun)
+
+  defp places_round(creature, depot, index, radius, height_fun),
+    do:
+      BezgelorData.SettlerPlaces.places(creature, depot, index) ||
+        ring(depot, index, radius, height_fun)
+
+  defp ring({x, y, z}, index, radius, height_fun) do
+    for i <- 0..(@ring_count - 1) do
+      # Rotate each resource ring by half a node interval so different
+      # resources do not occupy exactly the same six positions.
+      angle = 2 * :math.pi() * (i + index * 0.5) / @ring_count
+      rx = x + radius * :math.cos(angle)
+      rz = z + radius * :math.sin(angle)
+      {rx, ground(height_fun.(rx, rz), y), rz}
+    end
+  end
+
+  # A ring node stands on the terrain under it, however far below the depot that is: a depot may stand on a platform
+  # (Pump Station 1 in Auroria, 26 m up), and a node at its height would hang in the air. Terrain more than 12 m over
+  # the depot is a roof or a cliff: a depot inside a structure or underground (hub 128's is 258 m below the terrain)
+  # keeps its own height, as does a map with no terrain.
   @ground_limit 12.0
-  defp ground(terrain, depot_y) when is_number(terrain) and abs(terrain - depot_y) <= @ground_limit, do: terrain / 1
+  defp ground(terrain, depot_y) when is_number(terrain) and terrain - depot_y <= @ground_limit,
+    do: terrain / 1
+
   defp ground(_terrain, depot_y), do: depot_y
 
   @doc """

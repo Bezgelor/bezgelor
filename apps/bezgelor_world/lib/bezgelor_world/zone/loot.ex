@@ -49,6 +49,15 @@ defmodule BezgelorWorld.Zone.Loot do
   (ServerUnitTagOwner 0x093E, which greys the nameplate for everyone else):
   only that player's party loots. A tag lapses when the creature leaves
   combat. See `BezgelorWorld.Loot.Profile` and `BezgelorWorld.Loot.Rules`.
+
+  ## Personal loot
+
+  Beside its party's loot, a kill can give each player items of their own
+  (`Loot.Roller.personal/2`; no creature has any yet). The party sees them and is
+  told who took them, but only their owner can take them, whatever the group's
+  loot rules: they are never rolled, never open to the others and not tradable
+  to the group. In an instance every member of the party's group who is in it
+  gets theirs, dead or far off too; who cannot get to theirs has it at once.
   """
 
   alias BezgelorCore.{AI, Entity, EntityId}
@@ -594,7 +603,45 @@ defmodule BezgelorWorld.Zone.Loot do
     classes = for g <- party.members, c = looter(state, g), do: c
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
     drops = Roller.roll(profile, config: config, classes: classes, rand: Seed.rand({:kill, creature.creature_id}))
-    place_drops(state, party, drops, creature, config, profile)
+    state = place_drops(state, party, drops, creature, config, profile)
+
+    case Roller.personal(profile, config) do
+      [] -> state
+      own -> drop_personal(state, personal_party(state, party), own, profile, creature, config)
+    end
+  end
+
+  # Each member's own drops, on the ground for the whole party. A member who cannot get to them where they lie
+  # (`can_fetch?/5`, as for a quest's items) has them at once.
+  defp drop_personal(state, party, drops, profile, creature, config) do
+    place = resting_place(creature, state, party.members, config)
+
+    Enum.reduce(party.members, state, fn guid, state ->
+      config =
+        if can_fetch?(state, guid, creature, place, config),
+          do: config,
+          else: Map.put(config, :pinatas, false)
+
+      place_drops(state, party, drops, creature, config, profile, {:personal, guid})
+    end)
+  end
+
+  # Who gets personal loot: the party, and in an instance every member of its group who is in it, dead or alive, near or
+  # far, as for a kill's quest credit (`BezgelorWorld.Group.ZoneHooks.quest_credited/3`). It has no group id: the group's
+  # turns and its trade window are for what it shares.
+  defp personal_party(state, party) do
+    group =
+      if party.group_id && get_in(state, [:zone_data, :instance]) != nil do
+        for guid <- party.members,
+            cid <- Groups.members(character_id(guid)),
+            member = EntityId.player(cid),
+            Map.has_key?(state.player_info, member),
+            do: member
+      else
+        []
+      end
+
+    %{party | group_id: nil, members: Enum.sort(Enum.uniq(party.members ++ group))}
   end
 
   defp place_drops(state, party, drops, creature, config, profile, rule_override \\ nil) do
@@ -678,12 +725,12 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # Pinatas off (`BezgelorWorld.Loot.Settings.pinatas?/0`): no pinata unit and
   # no loot notify; each drop goes straight to a party member, in turn by drop
-  # (credits are still split between the members near the corpse).
+  # (credits are still split between the members near the corpse), a personal one to its owner.
   defp hand_over(state, entries) do
     entries
     |> Enum.with_index()
     |> Enum.reduce(state, fn {entry, i}, state ->
-      recipient = Enum.at(entry.members, rem(i, length(entry.members)))
+      recipient = entry.owned_by || Enum.at(entry.members, rem(i, length(entry.members)))
 
       case deliver(state, entry, recipient, :direct) do
         {:ok, state} ->
@@ -1502,7 +1549,7 @@ defmodule BezgelorWorld.Zone.Loot do
   @doc """
   `guid` left the zone (logout, teleport): its open rolls are passes, drops
   it alone could take (round robin) or assign (master) become free for all,
-  and its tags lapse.
+  and its tags lapse. Its personal drops stay its own.
   """
   @spec left(map(), non_neg_integer()) :: map()
   def left(state, guid) do
@@ -1525,7 +1572,8 @@ defmodule BezgelorWorld.Zone.Loot do
           entry.state == :master and entry.master == guid ->
             to_ffa(state, entry)
 
-          entry.state == :open and entry.can_loot == MapSet.new([guid]) and length(entry.members) > 1 ->
+          entry.state == :open and entry.owned_by == nil and entry.can_loot == MapSet.new([guid]) and
+              length(entry.members) > 1 ->
             to_ffa(state, entry)
 
           true ->

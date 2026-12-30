@@ -86,6 +86,10 @@ HEIGHTMAP = 0x00000001
 # NexusForever.IO.Area.ChnkCellFlags.
 ZONE_BOUND = 0x00010000
 ZONE = 0x10000000
+# One byte: does the cell lie in the sea? Without it the client takes 1, so it does (its table of defaults, RVA 0xc38660).
+SEA = 0x00200000
+# The height of the sea in the client's code, in no file (its water query, RVA 0x3884c0; for maps with a <Map>.map file).
+SEA_LEVEL = -1000.0
 # NexusForever.IO.Map.Static.ZoneBoundFlags.
 BOUND_ZONE1 = 0x08
 BOUND_ZONE2 = 0x10
@@ -95,10 +99,11 @@ FLAG_SIZES = [722, 16, 8450, 8450, 8450, 4, 64, 16, 4225, 2178, 4, 578, 1, 4624,
 NAME = re.compile(r'^[A-Za-z0-9]+\.([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})\.area$')
 
 
-def parse_area(data, zones=None, water=None):
+def parse_area(data, zones=None, water=None, sea=None):
     """{cell index: 289 raw heights} for one area file; with `zones` (a dict), also
     {cell index: (4 WorldZone ids, 1024 id indexes or None)} into it; with `water` (a dict),
-    {cell index: ([(x, y, z)], [vertex index])} of the cell's water surfaces."""
+    {cell index: ([(x, y, z)], [vertex index])} of the cell's water surfaces; with `sea` (a set), the
+    indexes of the cells that lie in the sea (SEA)."""
     magic, = struct.unpack_from('<I', data, 0)
     if magic not in (0x61726561, 0x41524541):
         raise ValueError('not an area file')
@@ -108,7 +113,7 @@ def parse_area(data, zones=None, water=None):
         cmagic, csize = struct.unpack_from('<II', data, pos)
         pos += 8
         if cmagic == CHNK:
-            parse_chnk(data, pos, pos + csize, cells, zones, water)
+            parse_chnk(data, pos, pos + csize, cells, zones, water, sea)
         pos += csize
     return cells
 
@@ -126,7 +131,7 @@ def flag_offset(flags, flag):
     raise ValueError(flag)
 
 
-def parse_chnk(data, pos, end, cells, zones=None, water=None):
+def parse_chnk(data, pos, end, cells, zones=None, water=None, sea=None):
     last = 0
     while pos + 4 <= end:
         info, = struct.unpack_from('<I', data, pos)
@@ -146,6 +151,8 @@ def parse_chnk(data, pos, end, cells, zones=None, water=None):
                 bounds = data[pos + 4 + flag_offset(flags, ZONE_BOUND):][:4096]
                 squares = [zone_index(bounds[(z * 2) * 64 + x * 2]) for z in range(32) for x in range(32)]
             zones[index] = (ids, squares)
+        if sea is not None and index < 256 and (not flags & SEA or data[pos + 4 + flag_offset(flags, SEA)] & 1):
+            sea.add(index)
         if water is not None and index < 256:
             for magic, start, length in sub_chunks(data, pos, size, flags):
                 if magic == WATG:

@@ -409,12 +409,56 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
     assert {:far, :server_emote} in got
   end
 
-  # The server plays nothing for a quest scene's people (`Creatures.may_emote?/2`): a row for one of them does nothing.
-  test "nobody who has gestures of ours is part of a quest scene" do
-    ours = for {id, %{within: _}} <- AmbientEmotes.all(), do: id
-    assert length(ours) > 500
-    assert Enum.filter(ours, &CreatureCombat.scene_creature?(%{entity: %{creature_id: &1}})) == []
-    # A Thayd Citizen of Fortune's Ground, whom only some players see.
-    assert CreatureCombat.scene_creature?(%{entity: %{creature_id: 19_856}})
+  # Whom only some players see (Creature2 `prerequisiteIdVisibility`): a Thayd Citizen of Fortune's Ground, by our choice; a
+  # Palerock Settler, recorded talking; a Trapped Aurin, a Tempest Refuge Citizen, and Mercenary Terek with his gun at the
+  # ready, recorded in a pose.
+  @citizen 19_856
+  @settler 23_396
+  @trapped 29_070
+  @cowering 21_039
+  @aiming 19_340
+
+  test "someone only some players see gestures for those who were sent them, and for nobody else",
+       %{
+         cs: cs,
+         guid: guid
+       } do
+    {hidden_from, _} = other = viewer(guid, 10.0, :hidden_from)
+    CreatureViewers.remove(guid, hidden_from)
+
+    for id <- [@citizen, @settler] do
+      c = person(cs, guid, id)
+      assert CreatureCombat.scene_creature?(c.creatures[guid])
+      {_, got} = watch(c, [viewer(guid, 20.0, :near), other], 120)
+      assert {:near, :server_emote} in got, "creature #{id} played nothing"
+      assert Enum.filter(got, &match?({:hidden_from, _}, &1)) == [], "creature #{id}"
+    end
+  end
+
+  test "someone of a quest scene who was recorded in a pose keeps still", %{cs: cs, guid: guid} do
+    near = viewer(guid, 20.0, :near)
+
+    for id <- [@trapped, @cowering, @aiming] do
+      assert %{emotes: [_ | _]} = AmbientEmotes.get(id)
+      assert {_, []} = watch(person(cs, guid, id), [near], 120)
+    end
+  end
+
+  test "someone of a quest scene doesn't walk about", %{cs: cs, guid: guid} do
+    {_pid, player} = viewer(guid, 20.0, :near)
+    now = 1_000_000
+    walker = %{wander: @walks, spawn_position: @home, wander_at: now + 1_500}
+
+    for {id, walks?} <- [{@trader, true}, {@citizen, false}] do
+      cs = cs |> person(guid, id) |> Creatures.update(guid, &Map.merge(&1, walker))
+
+      {_cs, walked?} =
+        Enum.reduce(1..120, {cs, false}, fn n, {cs, walked?} ->
+          {cs, _} = Creatures.tick(cs, %{9_001 => player}, now + n * 1000, idle: true, seed: true)
+          {cs, walked? or cs.creatures[guid].ai.state == :wandering}
+        end)
+
+      assert walked? == walks?, "creature #{id}"
+    end
   end
 end

@@ -349,6 +349,15 @@ defmodule BezgelorWorld.Spell.Auras do
     end)
   end
 
+  @doc "Do applications of `spell4_id` by these two casters share one place on a unit (`scope/3`)?"
+  @spec one_place?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def one_place?(_spell4_id, caster_guid, caster_guid), do: true
+
+  def one_place?(spell4_id, _caster_guid, _other) do
+    rule = rule(spell4_id)
+    rule.grouped and rule.shared
+  end
+
   @doc """
   A spell's stacking rule: `%{group, cap, type, priority, grouped, shared}`
   (Spell4.spell4StackGroupId / stackPriority, Spell4StackGroup).

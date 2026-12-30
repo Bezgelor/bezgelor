@@ -1,82 +1,78 @@
-# Quest 5118 "The Cries of the Forest": the Flora Protective Ward (design note, open question)
+# Quest 5118 "The Cries of the Forest": the wards of the Soul Sprouts
 
-Status: **not implemented**. The client tables name the ward and what it hits, but not how the player gets it,
-how it is aimed, or which objective a cast credits. Modelling it now would be a guess, so this note records the
-evidence and the questions that decide it. Drill that found it: day one, Exile medic, quest 5118 (Whitevale,
-level 23), objectives 7344 to 7348 reported `{:unsupported, "objective type 12, data 0, TargetGroup 0"}`.
+Status: **implemented** (2026-12-28, GitHub #2470 and #1677). This note was first written with the ward as an open
+question, because the client tables name a ward spell that nothing gives the player. The tables also say, in two other
+places, that the use of a sprout is the ward, and a recording of the live game shows the quest from the first ward to
+the hand-in.
 
 ## What the quest asks
 
 | Objective | Type | Data | Notes |
 |---|---|---|---|
-| 7341 | 14 (activate target group checklist) | TargetGroup 5967 = Creature2 20201, 20203, 20204, 20205, 20206 (the Soul Sprouts) | count 5 |
-| 7344 to 7348 | 12 (SucceedCSI) | 0, TargetGroup 0 | flags 8, count 1 each, one map marker each (WorldLocation2 14962 to 14966); texts "Place protective wards on Elder Tree saplings" / "Use Flora Protective Ward on trees" |
+| 7341 | 14 (activate target group checklist) | TargetGroup 5967 = Creature2 20201, 20203, 20204, 20205, 20206 (the Soul Sprouts) | count 5, the one step the tracker shows |
+| 7344 to 7348 | 12 (SucceedCSI) | 0, TargetGroup 0 | flags 8 (hidden), count 1 each, one map marker each (WorldLocation2 14962 to 14966) |
 
-Quest2 5118 has no reward row granting a spell or item, and `virtualItemPushedObjectiveFlagsEnum00-03` are all
-`0xFFFFFFFF` (no virtual item pushed for any objective).
+7341 was counted by the sprouts. Nothing counted 7344 to 7348, so the quest stayed in progress with every sprout used.
 
-## The ward
+## The use of a sprout does its ward step
 
-* Spell4 28431 "Flora Healing Ward- Q5118 - KLW - Tier 1", base Spell4Base 14913 "Flora Protective Ward"
-  (name text 173798). Cast time 2000 ms, no action bar tooltip, `targetGroupIdCastGroup` 0.
-* Base: Spell4TargetMechanics 11 (targetType 4), `creature2IdPositionalAoe` 4064 ("Invisible Unit for Field
-  Spell Visuals"), `targetGroupIdAoeGroup` 2044 (display string 173799), which holds the same five sprouts as
-  TargetGroup 5967. Spell4AoeTargetConstraints 110: 360 degrees, 1 target, 10 m.
-* Its only effect (Spell4Effects 48885) is a RavelSignal (0x51) with parameter 7391: a server script's
-  business, nothing in the tables says what the script does.
+* **The condition.** Creature2 20201, 20203, 20204, 20205 and 20206 have the activate conditions 17564 to 17568, each "objective
+  n of 5118 is not complete" (type 68, not equal, n = 1 to 5) and "5118 is in progress". Objective n is the ward step
+  7344 + n - 1. The sprout is shut by its own ward step, so its use is what does the step.
+* **The text.** The five texts of the use (LocalizedText 407448, 407449, 407450, 407453 and 407454) say that it casts the
+  ward on the Soul Sprout. The cast is the sprout's own (Creature2 `activateSpellCastTime` 2000, spell 59959).
+* **The auras.** Five unseen units, "Invis Healing Aura 1" to "5" (Creature2 20207, 20280, 20290 to 20292), can be seen when
+  objective n of 5118 is complete, or the quest is achieved or completed (Prerequisites 6466 to 6470). So each ward step is
+  done by itself, one for each sprout, and not all five at the end.
+* **Only here.** Over all client tables a hidden SucceedCSI with neither `data` nor TargetGroup is found five times, 7344
+  to 7348, and a unit whose activate condition asks that such a step is not complete five times, the sprouts.
 
-## Question (a): does anything give it to the player?
+The rule: `ObjectiveRules.shuts_step?/2`, a hidden step that names nothing (`nameless_csi?/1`) is done by the use of the
+unit that this step shuts.
 
-Checked by scanning every client table for the ids 28431, 14913, the text ids 173798/173799 and the signal
-parameter 7391. Nothing grants it:
+## The recording
 
-* no Item2/ItemSpecial `spell4IdOnActivate`, no Creature2 activate spell (the sprouts' own is 59959, the generic
-  quest "Activate"), no ActionBarShortcutSet entry, no AddSpell/Proxy effect, no Quest2Reward, no pushed
-  virtual item, no SpellSuccess objective naming it (7344 to 7348 are type 12 with data 0);
-* the other matches for those numbers are unrelated columns that happen to hold the same integer.
+Kirsti, "Let's Play WildStar [Part 56]", uploaded 2014-11-23, https://www.youtube.com/watch?v=S7_c_-wqYuo:
 
-So, unlike Q6440 (ActionBarShortcutSet 271) and Q6672 (a pushed virtual item and an InSubZone prerequisite),
-there is no link at all. How a retail player cast it is not in the tables. 93 of 140 SpellSuccess objectives are
-in the same position (docs/research/2026-10-20-quest-ability-links.md); the server's answer for those, the quest
-tracker button (`Quest.Abilities`), is keyed by an objective-to-spell link that 5118 does not have.
+| Time | What is seen |
+|---|---|
+| 4:01 | the first sprout, with a green glow, green mist and notes over it |
+| 4:02.5 to 4:04.5 | the prompt "Activate" and a cast bar of about 2 s |
+| 4:05 | gold leaves round the sprout, the prompt goes; at 4:05.5 the step is at 20% |
+| 4:06.5 to 4:09.5 | the plant still stands there, without glow, mist, notes and prompt |
+| 4:40, 8:04 to 8:15, 8:29 | the next three wards |
+| 8:53.75 to 8:55.75 | the cast on the fifth sprout |
+| 8:56 | the tracker says that the quest is complete and names Matria Paleblossom |
+| 15:27 | the quest is handed in to her |
 
-## Question (b): how the server credits a SucceedCSI for a cast near units
+There is no button on the tracker, no item and no other step between the sprouts and the hand-in. The words on the cast
+bar are those of an older build, "Healing Ward" where the tables of the last build have "Protective Ward".
 
-* `ObjectiveRules`: a SucceedCSI is credited by an activate on a unit of the objective's TargetGroup (the NPE
-  guide, `Tutorial`) or, for a trail, by reaching the marker (`trail?/1`).
-* `Quest.ZoneAbilities` (`quest_zone_abilities.json`, `tools/quest_zone_abilities.py`) links an objective to a
-  spell and credits a cast within `radius` of the objective's nearest unused unit. Its two rules do not match 28431:
-  the cast-group rule needs a player tooltip and `targetGroupIdCastGroup` (28431 has neither; it uses an AoE
-  group), and the zone rule needs an InSubZone cast prerequisite (28431's prerequisite is the generic
-  Prerequisite 1). Relaxing either to admit it would be a new rule fitted to one quest.
+## Quests saved before
 
-## Question (c): what the bot would need
+A quest saved with its sprouts counted has the ward steps open. They also count as steps that finish with the others
+(`Info.undriven?/1`), so a save with all five sprouts is ready to hand in as the player enters the world. In a save with
+fewer the sprouts whose ward step is open can be used again, and the quest is done when the tracker's step is.
 
-A known way to cast a spell that is on no bar: the quest tracker button exists for linked objectives, so the
-bot needs the server to link 28431 to the five objectives first; then a target position (the spell is
-positional, mechanism 11) within 10 m of the right sprout. None of that can be decided from the data.
+## The spell that nothing gives
 
-## Evidence that does help
+Spell4 28431 "Flora Healing Ward- Q5118 - KLW - Tier 1" (Spell4Base 14913 "Flora Protective Ward") is aimed at the ground
+(Spell4TargetMechanics 11), takes the five sprouts as its area targets (TargetGroup 2044, 10 m) and has one effect, a RavelSignal
+(0x51) with parameter 7391. No item, unit, action bar set, spell effect, reward or virtual item of the client tables grants it,
+no objective names it, and the recording does not show it. It reads as left over from an earlier form of the
+quest and is not used.
 
-Each sprout is tied to one ward objective by its activation prerequisites. Creature2 20201, 20203 to 20206 use
-Prerequisites 17564 to 17568, each "quest 5118 objective index n is NOT complete" (type 68, NotEqual, value
-n = 1 to 5) and "quest 5118 is in progress". So sprout n can be activated while ward objective n (index n,
-7344 + n - 1) is open, and the sprouts and the ward objectives are paired one to one. (The unit's visibility,
-Prerequisite 6546, is quest 5118 in progress.)
+## Places
 
-`designed_spawns.json` stands each sprout at the marker of its ward objective (WorldLocation2 14962 to 14966, the
-places of QuestDirection 507).
+`designed_spawns.json` stands each sprout at the marker of its ward step (WorldLocation2 14962 to 14966, the places of
+QuestDirection 507).
 
-## Open questions (an owner or a client check decides these)
+## Not in place
 
-1. How does the player cast the ward: a tracker button, a bar, an item? Nothing in the tables says. A recorded
-   retail session or the client's quest-tracker code for objectives with flag 8 and no data would.
-2. What does RavelSignal 7391 do: complete the nearest open ward objective, or activate the sprout? The
-   sprouts' NotEqual prerequisite suggests the ward objective is completed first and the sprout's activate
-   then runs only while its ward is open, which looks backwards, so the script's effect matters.
-3. Is the cast aimed at the ground (mechanism 11) and credited to the sprout within 10 m of the aim point, or
-   credited by distance to the caster?
+The five auras above, "Invis Soul Sprount Song" (Creature2 22242) and "Invis Forest Voice Marker" (20262) are in none of our
+spawn files. They are probably the mist and notes at a sprout before its ward and the brighter light after it, which the
+recording shows; no mist or notes were seen in our client. The quest does not need them.
 
-If the owner settles 1 to 3, the smallest change is a `quest_zone_abilities.json` entry per ward objective
-(spell 28431, radius 10 m, provenance "designed" with this note as basis) and a unit-pairing by sprout n and
-objective index n; the bot then casts through `CastObjectiveAbility` at the paired sprout.
+In our client a Soul Sprout has a green outline at all times: before its ward, after it, and after the hand-in. The Elder Soul
+Sprout (20342), which has the same model and display group, has it too. In the recording the outline goes with the ward. What
+takes it away there is not known.

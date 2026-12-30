@@ -39,6 +39,14 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
         instance: %{kind: :expedition, owner: nil, difficulty: difficulty, defeated: []}
       )
 
+  # A player the ship's crew cannot kill during the walk. The health is set after entering: the zone gives a player
+  # who enters the health of their class and level, whatever `enter` was told.
+  defp enter_sturdy(zone, conn, position) do
+    guid = enter(zone, conn, position: position, id: 7_701)
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 100_000_000, max_health: 100_000_000})
+    guid
+  end
+
   # A hook of the expedition's map script (found by module).
   defp map_trigger(zone, hook, args) do
     %{id: id} = Enum.find(script_list(zone), &(&1.module == EvilFromTheEther))
@@ -151,7 +159,7 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       hold(6837)
       zone = efte_zone()
       conn = connection()
-      player = enter(zone, conn, position: wl(50_210), id: 7_701, health: 100_000_000)
+      player = enter_sturdy(zone, conn, wl(50_210))
       flush()
 
       assert eventually(fn -> event(zone, 781) end, 3_000)
@@ -260,7 +268,7 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
 
     test "missing the crew logs and getting hit on the bridge leaves a bronze medal" do
       zone = efte_zone()
-      player = enter(zone, connection(), position: wl(50_210), id: 7_701, health: 100_000_000)
+      player = enter_sturdy(zone, connection(), wl(50_210))
       flush()
       assert eventually(fn -> event(zone, 781) end, 3_000)
 
@@ -275,7 +283,7 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
 
     test "an Etheric Burst that hits a player loses the don't-get-hit medal once the bridge has begun, and only then" do
       zone = efte_zone()
-      player = enter(zone, connection(), position: wl(50_210), id: 7_701, health: 100_000_000)
+      player = enter_sturdy(zone, connection(), wl(50_210))
       flush()
       assert eventually(fn -> event(zone, 781) end, 3_000)
       caster = %{type: :creature, guid: 1}
@@ -311,7 +319,7 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
     test "from Captain Milo to the shuttle: the airlock moves the group, the mine fills as objectives open" do
       zone = m13_zone()
       conn = connection()
-      player = enter(zone, conn, position: wl(16_970), id: 7_701, health: 100_000_000)
+      player = enter_sturdy(zone, conn, wl(16_970))
       flush()
 
       assert eventually(fn -> event(zone, 108) end, 3_000)
@@ -374,7 +382,7 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
     test "veteran: the gathering outside the mine and the raiders' camp are steps of their own" do
       zone = m13_zone(1)
       conn = connection()
-      player = enter(zone, conn, position: wl(16_970), id: 7_701, health: 100_000_000)
+      player = enter_sturdy(zone, conn, wl(16_970))
       flush()
 
       assert eventually(fn -> event(zone, 108) end, 3_000)
