@@ -20,6 +20,9 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
   alias Ecto.Adapters.SQL.Sandbox
 
   @moduletag :database
+
+  # GenericError ItemUnknownItem
+  @unknown_item 28
   @amp_power_upgrade 41_261
   @renowned_amp_power_upgrade 62_613
   @renowned_amp_completion 5997
@@ -90,7 +93,7 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
 
     send(progression.pid, :commit)
     assert {:ok, :ok} = Task.await(progression, @wait)
-    assert {:ok, ^session} = Task.await(split, @wait)
+    assert_refused(Task.await(split, @wait), session)
 
     assert [%{id: source, quantity: 1}] = upgrade_stacks(id, @renowned_amp_power_upgrade)
     assert source == item.id
@@ -230,7 +233,7 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
     send(merge.pid, :commit)
 
     assert {:ok, :ok} = Task.await(merge, @wait)
-    assert {:ok, ^session} = Task.await(purchase, @wait)
+    assert_refused(Task.await(purchase, @wait), session)
 
     destination_id = destination.id
     assert [%{id: ^destination_id, quantity: 3}] = upgrade_stacks(id)
@@ -282,6 +285,12 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
     assert :ok = WriteBehind.flush(id)
     assert Repo.get!(InventoryItem, stack.id).quantity == 5
     assert Inventory.money(id)[1] == price
+  end
+
+  # A change planned from a stack that has moved on is refused, and the player is told so (ServerItemError).
+  defp assert_refused(answer, session) do
+    assert {:reply_multi_world_encrypted, [server_item_error: error], ^session} = answer
+    assert <<0::little-64, @unknown_item::little-32>> = error
   end
 
   defp fund_gigax_purchase!(id) do
@@ -357,7 +366,7 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
     send(progression.pid, :commit)
 
     assert {:ok, :ok} = Task.await(progression, @wait)
-    assert {:ok, ^session} = Task.await(merge, @wait)
+    assert_refused(Task.await(merge, @wait), session)
 
     assert Enum.map(upgrade_stacks(id), &{&1.id, &1.quantity}) == [
              {destination.id, 1},
