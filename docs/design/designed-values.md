@@ -3427,6 +3427,15 @@ Within each area the most gameplay-relevant entries come first.
   also leaves the owner's current target alone until another is picked. No order or stance makes a
   pet attack a gathering node. Where: `zone/pets.ex` `stance_target/6`, `@defend_range`,
   `@aggro_range`. Status: designed.
+- **A pet that takes no stance is told to the client in the bots' stance** (GitHub #4078). The stock pet bar has one label
+  for all bots and asks the client for the stance of "pet 0" (`ClassResources.lua`, at each ServerPetSpawned and
+  ServerPetStanceChanged). The client answers with the stance of the first pet of its list, the one with the lowest unit
+  id, whatever pet that is. The Scientist's scanbot is on the list, always in Assist: summoned before the bots it held the
+  label at Assist through every change. Now such a pet's stance, which nothing else shows, is the first bot's: when
+  it comes, when a bot comes and at each change. It behaves as before. With two bots of different stances the label
+  is the first bot's. Basis: the client's functions (WildStar64.exe 0x1403c08d0, 0x1403c0a80, 0x14050a130). Where:
+  `zone/pets.ex` `shown_stance/1`, `tell_shown_stance/1`. Status: client (what the label reads), designed (the remedy; what
+  retail sent for a scanbot is not known).
 - **The pets of one cast take turns to swing, each facing its target:** the k-th of the n pets
   one cast summons (n: the most Proxy rows one spell has that cast the summon; Spectral Swarm 3)
   makes its first swing k/n of its swing interval late, so the three Phantoms no longer start the
