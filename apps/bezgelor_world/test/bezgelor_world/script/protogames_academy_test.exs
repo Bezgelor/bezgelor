@@ -574,7 +574,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   # Super-Invulnotron in a room about {0, 0, 0}: a square of 40 m (`extra.room`), his quadrant pillars 25 m along each
   # axis from its middle and the last in it (`extra.pillars`); with the scripts of his pillar and his Botherbots; pulled
   # by a player 30 m off. Returns the zone, player and boss. `bots_speed:` the Botherbots' speed; `first_ms:` when the
-  # first come (default: not in the test; `:data` for the data's); `moo_ms:` his Moment of Opportunity's length;
+  # first come, by the clock (default: not in the test; `:data` for the data's own rule); `moo_ms:` his Moment of Opportunity's length;
   # `extra:` more of his `extra` (the safety net's times).
   defp super_fight(opts \\ []) do
     spec = spec(@super, abilities: [], stationary: Keyword.get(opts, :stationary, true))
@@ -592,7 +592,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         |> update_in(["bots"], fn bots ->
           case Keyword.get(opts, :first_ms, 600_000) do
             :data -> bots
-            ms -> Map.put(bots, "first_ms", ms)
+            ms -> Map.merge(bots, %{"first_ms" => ms, "first_below" => nil})
           end
         end)
         |> Map.merge(Keyword.get(opts, :extra, %{}))
@@ -2432,13 +2432,17 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
              "his pace: #{inspect(Map.get(Instance.get_creature(zone, guid), :chase_pace))}"
     end
 
-    test "Botherbots: two 10 s after the pull, at the walls, with the DANGER warning and Phineas's line; three more as each Moment of Opportunity ends, with More Botherbots arrive" do
+    # Seven retail recordings, 2015-08-31 to 2017-07-14: the warning comes 2.5 to 23 s after the pull, each time as his
+    # health passes 90% (docs/design/designed-values.md).
+    test "Botherbots: two as his health reaches 90%, at the walls, with the DANGER warning and Phineas's line; three more as each Moment of Opportunity ends, with More Botherbots arrive" do
       capture_events()
       {zone, player, guid} = super_fight(first_ms: :data, moo_ms: 300)
-      assert_action(zone, {:timer, :first_bots, 10_000})
-      assert botherbots(zone) == []
+      health_pct(zone, guid, player, 91)
+      Process.sleep(300)
+      assert botherbots(zone) == [], "Botherbots above 90%"
+      refute Enum.any?(actions(zone), &match?({_, {:timer, :first_bots, _}}, &1)), "the first Botherbots still come by the clock"
 
-      trigger(zone, script_name(zone, guid), :on_timer, [:first_bots, nil])
+      health_pct(zone, guid, player, 90)
       assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000), "no first Botherbots: #{inspect(script_errors(zone), limit: 3)}"
       # (the test room: a square of 40 m about {0, 0, 0}; a Botherbot keeps 2.5 m from a wall)
       for %{entity: %{position: {x, _, z}}} <- botherbots(zone), do: assert_in_delta(max(abs(x), abs(z)), 37.5, 0.5, "not at a wall")
@@ -2457,6 +2461,29 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert alerts(zone) == [635_016, 635_017]
       assert length(for({_, {:say, {:creature_id, 68_342}, {:line, _}}} <- actions(zone), do: :said)) == 1, "Phineas says his line again"
       assert script_errors(zone) == []
+    end
+
+    # (one blow past both steps: the wave of 90% is not lost, and it comes once)
+    test "taken from above 90% to under 75% at once, he has his first two Botherbots and his shield" do
+      {zone, player, guid} = super_fight(first_ms: :data)
+      _ = super_shielded(zone, player, guid, 70)
+      assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000), "no first Botherbots: #{inspect(script_errors(zone), limit: 3)}"
+      Process.sleep(300)
+      assert length(botherbots(zone)) == 2
+      assert alerts(zone) == [635_016]
+      assert script_errors(zone) == []
+    end
+
+    # (veteran's recordings have them about 2 s after the pull, his health nearly full: not built, GitHub #224)
+    test "on veteran the first Botherbots still come 10 s after the pull, whatever his health" do
+      assert %{"first_ms" => 10_000, "first_below" => nil} = spec_for(@super_vet).extra["bots"]
+      {zone, player, guid} = super_fight(first_ms: 10_000)
+      assert_action(zone, {:timer, :first_bots, 10_000})
+      health_pct(zone, guid, player, 85)
+      Process.sleep(300)
+      assert botherbots(zone) == []
+      trigger(zone, script_name(zone, guid), :on_timer, [:first_bots, nil])
+      assert eventually(fn -> length(botherbots(zone)) == 2 end, 3_000), "no first Botherbots: #{inspect(script_errors(zone), limit: 3)}"
     end
 
     test "shields at 75%, 50% and 25%: a pillar in one quadrant, then in another, then in the middle" do
