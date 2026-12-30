@@ -2929,6 +2929,33 @@ Within each area the most gameplay-relevant entries come first.
   `BezgelorProtocol.CreatureView.sync_now/1`. Status: designed (that the server
   does it, and how), from player reports (that units vanish), guess (what
   stays, pets).
+- **The planes of the Void: what reaches whom** (2026-12-29, GitHub #1039): a cast, a telegraph, a ground field, a
+  heal, a crowd control or a creature's attention reaches a unit only when its caster sees a plane the unit is in, the
+  rule of who is shown whom. So nothing of the world reaches who is in the Void and nothing of theirs reaches the world;
+  two in the Void, and a boss in planes 5, reach each other. One's own spells on oneself always land.
+    * *Into the Void*: player reports (a post of 2014, "the only thing I know that can hit you are dots"; the archived
+      wiki page, by which enemy Spellslingers in the Void can hurt you and others not).
+    * *Out of the Void*: a player's memory; no other source found (who is in the Void cannot attack enemies of the
+      normal world). The rule is the same both ways, and the caster is not shown the target.
+    * *What is on a unit already goes on*: a damage or heal over time ticks across the planes (player reports: the post
+      above, a tester's memory). A new one does not take.
+    * *On its way at the slip* (designed): a hit belongs to the plane its caster was in as it went off, and lands on who is
+      in it as it arrives. A missile on its way to the slinger misses; one the slinger shot before still lands. The
+      incoming half agrees with "only dots"; for the outgoing half no source was found.
+    * *A creature's field on the ground* (designed): who slips out of one is rid of its ticks, as who steps out is, their
+      client is told that it is over, and it does not take them in again when they are back.
+    * *A creature fights who it can reach*: it drops the holder at once and takes nobody in the Void on its list, so one
+      fought alone goes home and heals (a tester's memory agrees). A creature that is in the Void too keeps its fight and its
+      threat. Phage Maw is (reference: the patch notes of 15 July 2014, "present in the Void", so that he does not
+      reset); he casts "Add Boss to Void" (79236) on himself as his fight begins (derived: the spell's name). No other
+      boss is known to have been, so every other one resets when its only target slips.
+    * *What does not ask* (the rule is asked where a cast picks its targets, where a hit lands and where a creature
+      looks for a foe): damage and kills a script deals by its own word (`{:damage, ...}`, an enrage), falls, drowning,
+      environment and administrator commands. They reach a player in the Void as before.
+  Where: `planes.ex` `unit_reaches?/2`; `spell/caster.ex` (`select_targets`, `can_damage?/2`); `spell/unit.ex`
+  `shown_to_caster?/2`; `sight.ex` `in_view?/4`; `zone/creatures.ex` `forget/2`; `zone/hazards.ex` `foes/3`;
+  `zone/instance.ex` `in_plane?/5`. Status: from player reports (into the Void, damage over time; out of the Void, one
+  player's memory alone), designed (the rest).
 - **Into the Void (ChangePlane 133, dataBits00 4, with a duration)** (2026-12-13,
   GitHub #1989, report 2559): the holder is dropped from every creature's threat
   list as the row lands, and no creature starts a fight with it while it lasts
@@ -2939,8 +2966,7 @@ Within each area the most gameplay-relevant entries come first.
   the same way. Before, the client drew the golden ring and the fight went on.
   The dungeon "Add Boss to Void" rows (79236, 79237: plane 5 and 1, no duration)
   only change the planes. A creature left with an empty threat list leaves the fight and heals to full at once
-  (our choice; retail's timing is not known). Not modelled: the second press that ends the Void early, and
-  whether a unit in the Void can be targeted. Where: `spell/aura_effects.ex`
+  (our choice; retail's timing is not known). Where: `spell/aura_effects.ex`
   `void_row?/1`, `zone/instance.ex` (`{:threat, :all, unit, :drop}`). Status:
   designed (from the tooltip).
 - **Spell Surge:** the surged spell is cast while the caster is under a spell

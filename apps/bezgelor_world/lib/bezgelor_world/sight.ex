@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Sight do
 
   alias BezgelorData.Terrain
   alias BezgelorProtocol.CreatureView
+  alias BezgelorWorld.Planes
 
   @type vec3 :: {number(), number(), number()}
 
@@ -57,11 +58,13 @@ defmodule BezgelorWorld.Sight do
 
   @doc """
   Does the client of `viewer` (`%{position: vec3, unseen: MapSet}`, the player) know the
-  creature `guid` at `position`: within the view range and not kept from it?
+  creature `guid` at `position`: within the view range and not kept from it? `planes`: those the creature is in
+  (`BezgelorWorld.Planes`); a player in the Void has none of the world's.
   """
-  @spec in_view?(map(), non_neg_integer(), vec3()) :: boolean()
-  def in_view?(viewer, guid, position) do
+  @spec in_view?(map(), non_neg_integer(), vec3(), Planes.planes()) :: boolean()
+  def in_view?(viewer, guid, position, planes \\ Planes.world()) do
     not MapSet.member?(Map.get(viewer, :unseen) || MapSet.new(), guid) and
+      Planes.reach?(Planes.of_unit(viewer), planes) and
       distance(viewer.position, position) <= view_range()
   end
 
@@ -130,10 +133,10 @@ defmodule BezgelorWorld.Sight do
 
   # The player of the pair knows the creature of the pair.
   defp player_sees_creature?(%{type: :player} = player, %{type: :creature} = creature),
-    do: in_view?(player, creature.guid, creature.position)
+    do: in_view?(player, creature.guid, creature.position, Planes.of_unit(creature))
 
   defp player_sees_creature?(%{type: :creature} = creature, %{type: :player} = player),
-    do: in_view?(player, creature.guid, creature.position)
+    do: in_view?(player, creature.guid, creature.position, Planes.of_unit(creature))
 
   defp player_sees_creature?(_a, _b), do: true
 

@@ -112,19 +112,4 @@ defmodule BezgelorWorld.Spell.VoidSkyTest do
     assert_receive {:sent, @id, @opcode, @world}, 1_500
     assert void_aura(zone, player) == nil
   end
-
-  # What the server does about creatures is the threat drop and AggroImmune (void_slip_test.exs),
-  # not the planes: a fight the player starts from the Void goes on, as with any AggroImmune.
-  test "a creature still takes on a player who attacks it from the Void", ctx do
-    player = in_the_void(ctx.zone)
-    creature = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 5.0), health: 1_000_000, level: 12)
-    Instance.creature_enter_combat(ctx.zone, creature, player)
-
-    # Two seconds of combat ticks, all within the Void.
-    for _ <- 1..8 do
-      Process.sleep(250)
-      assert void_aura(ctx.zone, player)
-      assert Map.has_key?(creature(ctx.zone, creature).ai.threat_table, player)
-    end
-  end
 end

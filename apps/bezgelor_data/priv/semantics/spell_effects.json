@@ -18217,7 +18217,7 @@
     },
     "133": {
       "name": "ChangePlane",
-      "meaning": "Moves the target to another plane while it lasts: dataBits00 the planes it is seen in, dataBits01 the planes it sees (masks; units are in plane 1). The client draws the Void's sky while it is told that the player sees plane 4. Into plane 4 for a time (Void Slip) also sheds the fight.",
+      "meaning": "Moves the target to another plane while it lasts: dataBits00 the planes it is seen in, dataBits01 the planes it sees (masks; units are in plane 1). The client draws the Void's sky while it is told that the player sees plane 4. A unit is shown to, and reached by, only who sees a plane it is in. Into plane 4 for a time (Void Slip) also sheds the fight.",
       "status": "hypothesis",
       "hypotheses": [],
       "evidence": [
@@ -18267,15 +18267,18 @@
       ],
       "consumers": [
         "BezgelorWorld.Spell.AuraEffects",
+        "BezgelorWorld.Planes",
         "BezgelorWorld.Zone.PlayerAuras"
       ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
         "apps/bezgelor_world/test/bezgelor_world/zone/creature_combat_test.exs",
-        "apps/bezgelor_world/test/spell/void_sky_test.exs"
+        "apps/bezgelor_world/test/spell/void_sky_test.exs",
+        "apps/bezgelor_world/test/spell/void_planes_test.exs",
+        "apps/bezgelor_world/test/spell/void_hits_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "Watch public footage or a retail capture of a Void Slip cast: are the units of the world gone for the caster while it lasts, and what dataBits04 does.",
+      "next_experiment": "Find public footage or a retail capture of a Void Slip cast: whether an attack from the Void could reach the world, whether the player's target came back, and what dataBits04 does.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",

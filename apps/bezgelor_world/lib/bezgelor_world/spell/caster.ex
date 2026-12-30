@@ -172,7 +172,7 @@ defmodule BezgelorWorld.Spell.Caster do
   alias BezgelorData.Store
   alias BezgelorProtocol.{PacketWriter, Teleport}
   alias BezgelorWorld.Zone.HealThreat
-  alias BezgelorWorld.Faction
+  alias BezgelorWorld.{Faction, Planes}
   alias BezgelorWorld.Zone.{ClientSideInteractions, Pets, SpeedPads}
 
   alias BezgelorWorld.Spell.{
@@ -6748,7 +6748,13 @@ defmodule BezgelorWorld.Spell.Caster do
                false <- id == unit.guid,
                lookup when is_function(lookup, 1) <- Map.get(world, :unit),
                %{} = target <- lookup.(id) do
-            case primary_reach(cast.spell4, unit, target, world) do
+            # (Who is in another plane is not reached by anything, friend or foe: `BezgelorWorld.Planes`.)
+            reach =
+              if Planes.unit_reaches?(unit, target),
+                do: primary_reach(cast.spell4, unit, target, world),
+                else: :out_of_view
+
+            case reach do
               :ok -> {[target(@target_primary, target)], nil}
               why -> {[], why}
             end
@@ -9716,7 +9722,8 @@ defmodule BezgelorWorld.Spell.Caster do
   defp can_damage?(victim, caster_unit) do
     # (a unit that is there for one player alone does no other player, nor their pet, damage: they are not sent it)
     Unit.attackable?(victim) and victim.alive? and victim.health > 0 and
-      not Map.get(victim, :evading?, false) and Unit.shown_to_caster?(caster_unit, victim) and
+      not Map.get(victim, :evading?, false) and Planes.unit_reaches?(caster_unit, victim) and
+      Unit.there_for?(caster_unit, victim) and
       (BezgelorWorld.Zone.Duels.hostile?(victim, caster_unit) or
          BezgelorWorld.Pvp.Combat.hostile?(victim, caster_unit) or
          (not (Map.get(victim, :type) == :player and Map.get(caster_unit, :type) == :player) and

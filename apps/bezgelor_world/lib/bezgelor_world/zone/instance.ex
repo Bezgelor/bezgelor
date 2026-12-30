@@ -4719,14 +4719,20 @@ defmodule BezgelorWorld.Zone.Instance do
     do: handle_info({:spell_impact, guid, target, landed, blocked, nil}, state)
 
   def handle_info({:spell_impact, guid, target, landed, blocked, ride}, state),
-    do: handle_info({:spell_impact, guid, target, landed, blocked, ride, get_in(state.player_info, [guid, :monitor])}, state)
+    do:
+      handle_info(
+        {:spell_impact, guid, target, landed, blocked, ride, get_in(state.player_info, [guid, :monitor]), nil},
+        state
+      )
 
-  # (`visit`: the caster's monitor as the hit set out. One who left and came back has another, and none of the casts.)
-  def handle_info({:spell_impact, guid, target, landed, blocked, ride, visit}, state) do
+  # (`visit`: the caster's monitor as the hit set out. One who left and came back has another, and none of the casts.
+  # `planes`: those the caster was in then, `in_plane?/5`.)
+  def handle_info({:spell_impact, guid, target, landed, blocked, ride, visit, planes}, state) do
     {state, actions} = take_closing_row(state, landed)
 
     state =
       with true <- actions != nil and impact_target?(state, target),
+           true <- in_plane?(state, guid, target, landed, planes),
            %{} = info <- Map.get(state.player_info, guid) do
         actions = if info.monitor == visit, do: actions, else: Caster.landing_results(:gone, actions)
 
@@ -4744,11 +4750,14 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A creature's missile reached its target: as for a player's, from a creature still in the zone.
-  def handle_info({:creature_spell_impact, guid, target, landed, blocked}, state) do
+  def handle_info({:creature_spell_impact, guid, target, landed, blocked}, state),
+    do: handle_info({:creature_spell_impact, guid, target, landed, blocked, nil}, state)
+
+  def handle_info({:creature_spell_impact, guid, target, landed, blocked, planes}, state) do
     {state, actions} = take_closing_row(state, landed)
 
     state =
-      if actions != nil and impact_target?(state, target) and
+      if actions != nil and impact_target?(state, target) and in_plane?(state, guid, target, landed, planes) and
            is_map_key(state.zone_creatures.creatures, guid) do
         actions = impact_actions(state, guid, target, actions, blocked)
         perform_creature_actions(state, guid, actions)
@@ -5490,7 +5499,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # The casts under way of the units a client is about to lose end for it (`PlaneViews.closed_casts/1`).
   defp close_hidden_casts(state, connection, planes) do
-    for {guid, %{pending: pending} = caster} when map_size(pending) > 0 <- state.creature_casters,
+    for {guid, caster} <- state.creature_casters,
         %{} = unit <- [state.zone_creatures.creatures[guid]],
         not Planes.reach?(planes, Planes.of_creature(unit)),
         connection in BezgelorWorld.CreatureViewers.viewers(guid),
@@ -7618,7 +7627,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       reached
       |> Enum.filter(fn u ->
-        BezgelorWorld.Spell.SupportEffects.healable?(u, owner_unit) and
+        Planes.unit_reaches?(owner_unit, u) and BezgelorWorld.Spell.SupportEffects.healable?(u, owner_unit) and
           BezgelorWorld.Spell.Prerequisite.met?(prerequisite, u, owner_unit)
       end)
       |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
@@ -7821,6 +7830,25 @@ defmodule BezgelorWorld.Zone.Instance do
         %{ai: %{state: :dead}} -> false
         _ -> true
       end
+    end
+  end
+
+  # A hit belongs to the plane its caster was in as it went off (`planes`), and lands on a target that is in it when it
+  # arrives: a missile on its way to who slips into the Void misses them, and one the slinger shot before still hits.
+  # What closes an aura that is on the target already (`:closing_row`) is no new hit. `nil`: not known, so not asked.
+  defp in_plane?(_state, guid, guid, _landed, _planes), do: true
+  defp in_plane?(_state, _guid, _target, _landed, nil), do: true
+
+  defp in_plane?(state, guid, target, landed, planes) do
+    reached? = List.keymember?(landed, :closing_row, 0) or Planes.reach?(planes, unit_planes(state, target))
+    if not reached?, do: Logger.debug("[Planes] #{guid}'s hit on #{target} did not land: another plane")
+    reached?
+  end
+
+  defp unit_planes(state, guid) do
+    case state.zone_creatures.creatures[guid] do
+      nil -> player_planes(state, guid)
+      creature -> Planes.of_creature(creature)
     end
   end
 
@@ -8293,9 +8321,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
       # A hit timed by the spell's missile (Spell.Missile): it lands when the missile arrives.
       {:impact, delay_ms, target, landed, blocked}, state ->
+        planes = unit_planes(state, guid)
+
         Process.send_after(
           self(),
-          {:creature_spell_impact, guid, target, landed, blocked},
+          {:creature_spell_impact, guid, target, landed, blocked, planes},
           max(delay_ms, 0)
         )
 
@@ -12385,7 +12415,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     Process.send_after(
       self(),
-      {:spell_impact, guid, target, landed, blocked, ride, info.monitor},
+      {:spell_impact, guid, target, landed, blocked, ride, info.monitor, PlayerAuras.planes(info)},
       max(delay_ms, 0)
     )
   end
@@ -12538,7 +12568,7 @@ defmodule BezgelorWorld.Zone.Instance do
       # Is a player in mid-air, swimming, or carried by a unit (Spell.Traps.point_ahead/4)?
       footing: &BezgelorWorld.Zone.FallDamage.footing(state, &1),
       # The players that have creature `unit`, standing there, in view (`introduce_creature/3`), but for those a taxi or
-      # another vehicle carries: the field a creature lays takes in only who walks into it (`Spell.Caster`,
+      # another vehicle carries, and those in another plane (`BezgelorWorld.Planes`): the field a creature lays takes in only who walks into it (`Spell.Caster`,
       # `stand_field/10`).
       in_view: fn unit, position ->
         creature = Map.get(state.zone_creatures.creatures, unit, %{})
@@ -12549,6 +12579,7 @@ defmodule BezgelorWorld.Zone.Instance do
             distance(at, position) <= @view_range,
             BezgelorProtocol.CreatureView.shown_to?(creature, guid),
             not unseen?(info, unit),
+            Planes.reach?(PlayerAuras.planes(info), Planes.of_creature(creature)),
             into: MapSet.new(),
             do: guid
       end,
@@ -12602,7 +12633,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         players =
           for {entity, info} <- nearby_players.(position, radius),
-              keep?.(Unit.light_from_player(entity)),
+              keep?.(Unit.light_from_player(entity, PlayerAuras.planes(info))),
               do: entity |> combat_unit(info) |> with_instance_difficulty(state)
 
         creatures ++ players

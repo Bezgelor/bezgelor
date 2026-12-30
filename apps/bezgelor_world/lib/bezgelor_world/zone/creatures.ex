@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorProtocol.{CreatureMovement, CreatureView}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger, as: StatUpdate
-  alias BezgelorWorld.{CreatureViewers, WorldManager}
+  alias BezgelorWorld.{CreatureViewers, Planes, WorldManager}
 
   alias BezgelorWorld.Spell.{
     AuraPackets,
@@ -1324,13 +1324,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   @doc """
-  Every creature takes `unit` off its threat list (Void Slip). Only a fighter has one (combat, or an evade on its
+  Every creature takes `unit` off its threat list (Void Slip), but one that is in the Void as well
+  (`BezgelorWorld.Planes`: a boss "present in the Void", so that it does not reset). Only a fighter has one (combat, or an evade on its
   way home), so only the fighters are asked; a set without their index is walked.
   """
   @spec forget(t(), non_neg_integer()) :: t()
   def forget(%__MODULE__{creatures: creatures} = cs, unit) do
     for guid <- Map.keys(Map.get(cs, :active) || creatures),
-        %{ai: %{threat_table: %{^unit => _}}} <- [Map.get(creatures, guid)],
+        %{ai: %{threat_table: %{^unit => _}}} = c <- [Map.get(creatures, guid)],
+        not Planes.reach?(Planes.void(), Planes.of_creature(c)),
         reduce: cs do
       cs -> update(cs, guid, fn c -> update_in(c.ai.threat_table, &Map.delete(&1, unit)) end)
     end
@@ -1676,6 +1678,7 @@ defmodule BezgelorWorld.Zone.Creatures do
          hit_radius: 1.0,
          faction: pet.spawn_def.faction1,
          alive?: (entity.health || 0) > 0,
+         planes: Planes.of_creature(pet),
          level: entity.level || 1,
          connection: nil,
          target: nil,

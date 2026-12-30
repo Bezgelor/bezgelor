@@ -541,6 +541,8 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert eventually(fn -> sstate(zone, PhageMaw, maw).stage == :ground end, 3_000)
       assert eventually(fn -> Instance.get_creature(zone, maw).ai.state == :combat end, 3_000), "he lands and fights"
       assert 56_517 in casts(zone)
+      # He is in the Void as well as in the world (patch notes of 15 July 2014).
+      assert eventually(fn -> BezgelorWorld.Planes.of_creature(Instance.get_creature(zone, maw)) == {5, 5} end, 3_000), "not present in the Void"
 
       fire(zone, PhageMaw, maw, :on_timer, [{:bomb_wave, 1}, nil])
       assert eventually(fn -> length(creatures_of(zone, 54_289, @phage_maw_at, 60.0)) == 4 end, 3_000), "four bombs"

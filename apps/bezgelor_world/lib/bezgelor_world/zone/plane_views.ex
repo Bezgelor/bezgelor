@@ -9,7 +9,8 @@ defmodule BezgelorWorld.Zone.PlaneViews do
       so its cast bar and telegraph are there again. The message has no field for the time already gone: the client draws
       them from their beginning, and the hit comes when it is due;
     * `closed_casts/1` - the ServerSpellFinish of the same casts, for a client that loses the unit: the client drops a
-      spell only when it is told to, so its telegraph would stay on the ground.
+      spell only when it is told to, so its telegraph would stay on the ground. That of a field a creature has laid
+      (`Spell.GroundField`) as well: it no longer takes in who lost sight of it, also once they are back.
 
   A unit that comes into view by distance is sent none of this, as before.
   """
@@ -73,8 +74,15 @@ defmodule BezgelorWorld.Zone.PlaneViews do
 
   @doc "What ends those casts for a client that loses their caster, `[{opcode, data}]`."
   @spec closed_casts(map() | nil) :: [{atom(), binary()}]
-  def closed_casts(caster),
-    do: for({id, _start} <- open(caster), do: encode(%ServerSpellFinish{server_unique_id: id}))
+  def closed_casts(caster) do
+    ids = Enum.map(open(caster), &elem(&1, 0)) ++ laid(caster)
+    for id <- ids, do: encode(%ServerSpellFinish{server_unique_id: id})
+  end
+
+  # The fields that take in only who is still shown them (`shown`, `Spell.Caster` `stand_field/10`). One that takes in
+  # whoever is there (`:all`) stays drawn, since it hurts again who comes back.
+  defp laid(%{finishing: finishing}), do: for({id, %{standing: %{shown: %MapSet{}}}} <- finishing, do: id)
+  defp laid(_caster), do: []
 
   defp open(%{pending: pending}) when map_size(pending) > 0 do
     for {id, %{begun: %ServerSpellStart{} = start} = cast} <- pending,
