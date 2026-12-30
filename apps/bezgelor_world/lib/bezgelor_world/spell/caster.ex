@@ -3838,7 +3838,13 @@ defmodule BezgelorWorld.Spell.Caster do
       stacks: Map.get(cast, :aura_stacks, 1)
     })
     |> CarriedBuffs.mark(cast)
+    |> held_on(cast)
   end
+
+  # An aura of a cast that is held on (`repeat_ms`; a field has its own ticks and its own end): each repeat brings its
+  # rows again, and a visual that is still there is not put on a second time (`Spell.Auras.add/4`).
+  defp held_on(aura, %{field: true}), do: aura
+  defp held_on(aura, cast), do: if(repeats?(cast), do: Map.put(aura, :held_on, true), else: aura)
 
   # `Enum.map/2` over the actions of an execution and the crowd control that lands later (`land_later/4`).
   defp map_landed(actions, fun) do
