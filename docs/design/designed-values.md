@@ -327,6 +327,19 @@ Within each area the most gameplay-relevant entries come first.
   that analogy; no client code or retail record says which rows retail hit with.
   Where: `spell/telegraph_rows.ex` `hit_areas/2`. Status: designed (a retail
   recording or combat log of Crushing Rush would settle it).
+- **Frigid Slam strikes a unit on one of its four squares, the one its feet are on** (2026-12-30, GitHub #2288).
+  Spell4 45117 (the Girroks' and Crushers' slam; no other spell has these rows) draws one lane (TelegraphDamage 4292,
+  3.5 m wide, 1 to 17 m ahead) and hits with four hidden squares (4288 to 4291, flag 0x40), 4 m wide and long, end to
+  end from the caster's feet to 16 m, 200 ms apart. Every other square is read twice as wide and long, plus half the unit's
+  hit radius; read so, the squares lay over each other and one slam struck a player who stood still two or three times,
+  also beside the lane and behind the caster. For these four rows param00 and param02 are full sizes, a unit is on a
+  square when the point between its feet is, and a seam belongs to the farther square. Basis: the client's boxes are
+  full sizes (derived), and it draws a telegraph wider by the player's own hit radius, so no point of a square lies
+  outside what is drawn (derived; the first metre lies in the circle 4293 the slam also draws). One square at a time on
+  a seam is our choice: no source says what retail did there. The height is every box's as before. Where:
+  `bezgelor_core/telegraph.ex` `@feet_on_square`; tests `telegraph_test.exs`, `test/spell/frigid_slam_test.exs`,
+  `test/combat/phased_hit_announce_test.exs`. Status: designed; the general repair of the shapes (GitHub #2288)
+  replaces it.
 - **A player's Multiphase cast keeps its field rows where it began.**
   TelegraphDamage rows with targetTypeFlags 0x8 are placed, in every phase,
   where the caster stood and faced when the cast started; rows on the caster
