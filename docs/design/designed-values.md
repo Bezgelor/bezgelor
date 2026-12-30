@@ -15045,13 +15045,37 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   `Scripts.RescuedTreasureSeekers`; the ways were worked out on the floor of the client's map.
 - **A SWAT mission's tool spell:** the Spell4 tagged `M<mission>` in its
   designer description that no other tagged spell casts by proxy, skipping
-  NOT USED/DEPRECATED/TEST rows; of several, a Path - Soldier spell
+  NOT USED/DEPRECATED/TEST rows; of several, the one with the name of the
+  virtual item the mission shows (PathSoldierSWAT `virtualItemIdDisplay`; nine
+  missions with several have exactly one such spell, and for eight of them it is
+  the spell the next rule picks too), else a Path - Soldier spell
   (Spell4SpellTypes 43) described "base", then the lowest id (M3181: 58012
   "EMP-athizer", which proxies 58009, the EMP). Only SWAT missions use theirs;
   the spells tagged for the other types are effects. Where:
   `tools/tbl_extractor/path_mission_targets.py` (`soldier_missions`),
-  `path/missions.ex` `tool_spell/1`. Status: derived (one candidate), guess
-  (picked among several; 45 of 181 rows).
+  `path/missions.ex` `tool_spell/1`. Status: derived (one candidate, or one with
+  the item's name), guess (picked among several; 36 of 181 rows).
+- **"SWAT: Eyes and Ears Everywhere" counts the citizens its tool marks** (2026-12-30, path mission 2424, Illium, #2444,
+  reports 2918, 3481, 4577 and 4614). Its tool is the WE-75 Mark II (Spell4 42385), as its virtual item 933 is: it puts
+  its target under surveillance for 60 s and brings an Illium Probebot (41135). Each of the five Discontented Soldiers
+  (41146) it takes hold of counts one for the player who threw it. A kill counts nothing: the 21 captured ones are of
+  the Dominion (faction 170), whose Soldiers alone have the mission. Basis: the client's data. The mission's summary
+  (text 378342) is "Use the Watchful Eye 75 Mk II to distribute probebots among suspicious citizens", and the beacon
+  says "Target the discontents, probebots will take care of the rest!" (378343). The mission's other spell, 42373 "Spied
+  Upon", is the one that adds to it (effect 119, PathMissionIncrement: `dataBits00` 2424, `dataBits01` 1), for a unit
+  that is not under 42385 yet (its prerequisite 16276); the tool's own prerequisite 14416 lets no one use it at a
+  soldier still under it, so no record of the units is kept. The rule is that data, not the mission's id: a SWAT mission
+  that a spell of its own other than the tool adds to counts what its tool takes hold of. It reaches 2424 alone. The
+  only other row with effect 119 (47614, mission 3085) is started by a proc of that mission's shield and not by the tool
+  as it lands; 3085 has no tool here and counts kills. No recording of 2424 was found. In a sister mission, 3187
+  (Galeras, https://www.youtube.com/watch?v=cSa5NMVEUPU&t=33, 2014) the count goes up 1 s after the cast bar ends and
+  the target lives. Ours: 42373 itself is not cast (what sets it off in retail is in no table); it counts with the 60 s
+  effect, at the end of the 1 s cast (a lasting effect does not wait for its spell's missile here; this one flies 2 s
+  over 30 m); a soldier counts again once those 60 s are over; and the tool does not take hold of a soldier beyond its
+  30 m or behind the terrain, as a hit on a foe does not (`Sight.reaches/4`). Where:
+  `BezgelorData.Paths.counted_by_tool/0`, `path/missions.ex` `driver/1`, `zone/player_paths.ex` `tool_landed/3`,
+  `zone/instance.ex` `path_tool_landed/4`, `spell/caster.ex` `primary_reach/4`, `spell/cast_groups.ex`. Test:
+  `zone/swat_tool_count_test.exs`. Status: derived (what counts, and one at a time), guess (the moment).
 - **The tool goes on the path tracker while the mission is started and not
   complete:** ServerQuestSpellShortcut, reason 0, source the mission id (the
   client's PathMission GetSpell, `0x140680ec0`, looks up exactly that), on

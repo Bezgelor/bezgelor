@@ -278,6 +278,24 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   @doc """
+  A spell of the player's took hold of a unit of `creature_id`: a SWAT mission that is counted by its tool adds one when
+  the spell is that tool. The tool itself keeps a unit from counting again: the client's prerequisite of 42385 refuses it
+  at a unit still under it.
+  """
+  @spec tool_landed(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
+  def tool_landed(info, spell4_id, creature_id) do
+    progress_missions(info, fn row, progress ->
+      with {:tool, target} <- Missions.driver(row),
+           true <-
+             Missions.tool_spell(row) == spell4_id and Missions.targets?(target, creature_id) do
+        {:update, Missions.add_one(progress, target)}
+      else
+        _ -> :skip
+      end
+    end)
+  end
+
+  @doc """
   The player activated (ClientActivateUnitCast) unit `unit_guid` of creature
   `creature_id`: Demolition / Rescue / ActivateChecklist missions. A checklist
   counts each unit once, in the unit's own bit (`checklist_bit`, its spawn's QuestChecklistIdx)

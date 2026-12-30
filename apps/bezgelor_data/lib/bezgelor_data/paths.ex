@@ -473,6 +473,37 @@ defmodule BezgelorData.Paths do
         m.type_name == "SWAT" and m.spell == spell4_id
       end)
 
+  # The client's SpellEffectType PathMissionIncrement: `dataBits00` the PathMission, `dataBits01` how many.
+  @path_mission_increment 119
+
+  @doc """
+  The SWAT missions that count what their tool lands on, not kills: `%{mission => tool Spell4}`. The client's data says
+  which: a spell of the mission's other than its tool adds one to it (effect 119). "SWAT: Eyes and Ears Everywhere" (2424)
+  is the one: 42373 "Spied Upon" adds one for a unit that is not under the tool 42385 yet (its prerequisite 16276).
+  """
+  @spec counted_by_tool() :: %{non_neg_integer() => non_neg_integer()}
+  def counted_by_tool do
+    cached(:counted_by_tool, fn ->
+      for {id, %{type_name: "SWAT", spell: tool, other_spells: others}} when is_integer(tool) <-
+            targets().soldier,
+          Enum.any?(others, &increments?(&1, id)),
+          into: %{},
+          do: {id, tool}
+    end)
+  end
+
+  @doc "Is this Spell4 the tool of a SWAT mission that counts what it lands on (`counted_by_tool/0`)?"
+  @spec counting_tool?(non_neg_integer()) :: boolean()
+  def counting_tool?(spell4_id), do: spell4_id in Map.values(counted_by_tool())
+
+  defp increments?(spell4_id, mission_id) do
+    Enum.any?(
+      Store.get_spell4_effects(spell4_id),
+      &(Map.get(&1, :effectType) == @path_mission_increment and
+          Map.get(&1, :dataBits00) == mission_id)
+    )
+  end
+
   @doc "The non-holdout Soldier mission whose beacon is this creature, or nil."
   @spec soldier_mission_for_beacon(non_neg_integer()) :: non_neg_integer() | nil
   def soldier_mission_for_beacon(creature_id), do: Map.get(targets().soldier_beacons, creature_id)

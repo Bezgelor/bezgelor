@@ -6989,13 +6989,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # the spell's reach, in the player's view of the creature and in line of sight (BezgelorWorld.Sight):
   # a creature does not hit a player who can't see it, and a player's cast doesn't land on a
   # creature out of its range. Checked at each execution; a hit the client times (a missile, a
-  # swing) checks the line again when it lands (`on_impact/6`). Other pairs (allies, pets,
+  # swing) checks the line again when it lands (`on_impact/6`). So is a friend a path mission
+  # counts by its tool (`Paths.counting_tool?/1`). Other pairs (allies, pets,
   # players in a duel) are as before. `:ok`, or why not.
   defp primary_reach(spell4, unit, target, world) do
     with true <- player_creature_pair?(unit, target),
          why when why != :ok <-
            BezgelorWorld.Sight.reaches(unit, target, spell4, Map.get(world, :world_id)),
-         true <- can_damage?(target, unit) do
+         true <- can_damage?(target, unit) or BezgelorData.Paths.counting_tool?(spell4.id) do
       Logger.debug(
         "[Spell] #{unit.type} #{unit.guid} spell4 #{spell4.id}: primary target #{target.guid} not hit (#{inspect(why)})"
       )

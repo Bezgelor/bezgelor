@@ -17262,8 +17262,8 @@
     },
     "119": {
       "name": "PathMissionIncrement",
-      "meaning": "Named PathMissionIncrement by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Adds dataBits01 to the count of the path mission dataBits00. The server does not apply it: it reads from it which SWAT missions count what their tool takes hold of.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17281,9 +17281,16 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "2 rows in 2 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "Spell4.tbl descriptions of the 2 spells, PathMission.tbl",
+          "note": "42373 is described \"M2424 - Illium - SWAT - Probebot Spawner\" and 47614 \"m3085 - Wilderrun - T1 - SWAT - check spell\": each row's dataBits00 is the mission of its own spell"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorData.Paths.counted_by_tool/0"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -17292,8 +17299,8 @@
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The PathMission that is counted.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -17302,15 +17309,19 @@
               "note": "2 of 2 rows non-zero, 2 distinct values, 0 look like floats; top values: 2424 x1, 3085 x1; 2 of the 2 values >= 100 name a Prerequisite row (ids collide across tables: weak alone)"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorData.Paths.counted_by_tool/0"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/bezgelor_world/path/mission_rules_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "How many are added.",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {

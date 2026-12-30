@@ -176,13 +176,17 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
 
       assert [1, 2, 3, 4, 5] == Enum.map(updates, & &1.flags)
       assert [false, false, false, false, true] == Enum.map(updates, & &1.completed)
-      assert %{completed: true, objective_flags: 5} = MemoryStore.dump(@character_id).missions[@eyes_and_ears]
+
+      assert %{completed: true, objective_flags: 5} =
+               MemoryStore.dump(@character_id).missions[@eyes_and_ears]
+
       # Nothing more once complete.
       assert {_, []} = PlayerPaths.tool_landed(info, @we_75, @discontented_soldier)
     end
 
     test "nothing counts before the beacon, by another spell, on another unit or by a kill" do
-      assert {_, []} = PlayerPaths.tool_landed(illium_soldier(false), @we_75, @discontented_soldier)
+      assert {_, []} =
+               PlayerPaths.tool_landed(illium_soldier(false), @we_75, @discontented_soldier)
 
       info = illium_soldier(true)
       assert {_, []} = PlayerPaths.tool_landed(info, @spied_upon, @discontented_soldier)
@@ -194,7 +198,13 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
       {info, _} = PlayerPaths.entered(info(), @algoroc)
       {info, _} = PlayerPaths.start_mission(info, @swat)
       [creature | _] = BezgelorData.Paths.target_group_creatures(1984)
-      assert {_, []} = PlayerPaths.tool_landed(info, BezgelorData.Paths.soldier_mission(@swat).spell, creature)
+
+      assert {_, []} =
+               PlayerPaths.tool_landed(
+                 info,
+                 BezgelorData.Paths.soldier_mission(@swat).spell,
+                 creature
+               )
     end
 
     test "a Soldier who started it before has the tool on the tracker at the next entry, with their count" do

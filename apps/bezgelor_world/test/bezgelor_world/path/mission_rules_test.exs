@@ -375,18 +375,25 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
     test "the tool of a SWAT mission is the spell with the name of the mission's virtual item, where one of its spells has it" do
       # "SWAT: Eyes and Ears Everywhere" (2424, Illium, #2444): its item is the "WE-75 Mark II" (VirtualItem 933), and so
       # is 42385; 42373 "Spied Upon" is what counts, not what the Soldier throws.
-      assert %{spell: 42_385, other_spells: [42_373], provenance: "derived"} = PathData.soldier_mission(2424)
+      assert %{spell: 42_385, other_spells: [42_373], provenance: "derived"} =
+               PathData.soldier_mission(2424)
+
       assert Missions.tool_spell(row(2424)) == 42_385
 
       named =
-        for %{pathTypeEnum: 0, pathMissionTypeEnum: 7} = mission <- BezgelorData.Store.list(:path_missions),
-            %{spell: tool, other_spells: others} when is_integer(tool) <- [PathData.soldier_mission(mission.id)],
+        for %{pathTypeEnum: 0, pathMissionTypeEnum: 7} = mission <-
+              BezgelorData.Store.list(:path_missions),
+            %{spell: tool, other_spells: others} when is_integer(tool) <- [
+              PathData.soldier_mission(mission.id)
+            ],
             item = item_name(PathData.target(mission).virtualItemIdDisplay),
             Enum.any?([tool | others], &(spell_name(&1) == item)),
             do: {mission.id, spell_name(tool), item}
 
       assert length(named) > 20
-      for {mission, tool, item} <- named, do: assert(tool == item, "#{mission}: #{tool}, not #{item}")
+
+      for {mission, tool, item} <- named,
+          do: assert(tool == item, "#{mission}: #{tool}, not #{item}")
     end
 
     test "a mission one of its own spells increments is counted by its tool, every other one by kills" do
@@ -395,7 +402,8 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert {:tool, %{creature2Id: 41_146, count: 5}} = Missions.driver(row(2424))
 
       by_tool =
-        for %{pathTypeEnum: 0, pathMissionTypeEnum: 7} = mission <- BezgelorData.Store.list(:path_missions),
+        for %{pathTypeEnum: 0, pathMissionTypeEnum: 7} = mission <-
+              BezgelorData.Store.list(:path_missions),
             not match?({:kill, _}, Missions.driver(mission)),
             do: mission.id
 
@@ -403,7 +411,11 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
 
       # The tool holds the unit it lands on with one row, and the client lets it be aimed at that unit alone.
       assert [%{targetFlags: 2, durationTime: 60_000}] =
-               for(row <- BezgelorData.Store.get_spell4_effects(42_385), row.effectType == 17, do: row)
+               for(
+                 row <- BezgelorData.Store.get_spell4_effects(42_385),
+                 row.effectType == 17,
+                 do: row
+               )
 
       assert BezgelorWorld.Spell.CastGroups.groups()[42_385] == 5282
       assert PathData.target_group_creatures(5282) == [41_146]

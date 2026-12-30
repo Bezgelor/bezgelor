@@ -6586,6 +6586,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     by = Map.get(aura, :caster_guid)
+    state = path_tool_landed(state, by, target_guid, aura)
 
     # An interrupting CC that got through stops the creature's cast.
     state =
@@ -14127,6 +14128,23 @@ defmodule BezgelorWorld.Zone.Instance do
       |> then(&Map.get(@saved_critters, &1))
     end) || @saved_critter_default
   end
+
+  # The tool of a path mission that counts what it lands on (`Paths.counted_by_tool/0`: the probebots of "SWAT: Eyes and
+  # Ears Everywhere", 2424) took hold of a unit: it counts for the player who threw it. Here and not at `:spell_success`,
+  # which also names a selected unit that the tool did not reach or mark.
+  defp path_tool_landed(state, by, target_guid, %{spell4_id: spell4_id} = aura)
+       when is_map_key(state.player_info, by) do
+    with true <- BezgelorData.Paths.counting_tool?(spell4_id),
+         true <- creature_holds?(state, target_guid, aura),
+         creature_id when is_integer(creature_id) <-
+           creature_id_of(Creatures.get(state.zone_creatures, target_guid, now())) do
+      update_quests(state, by, &PlayerPaths.tool_landed(&1, spell4_id, creature_id))
+    else
+      _ -> state
+    end
+  end
+
+  defp path_tool_landed(state, _by, _target_guid, _aura), do: state
 
   # Spell4 30849 only sends RavelSignal 8806 on the targeted Unmodified Pumera.
   # The quest asks the player to fight the Enhanced Pumera that takes its place.

@@ -55,9 +55,11 @@ came from server scripts and spawn data. What this derives, and from what:
   mission to its spell; the Spell4 rows tagged "M<mission id>" in their
   designer description are (derived: "M3181 - Galeras - T1 - SWAT - Emp Gun
   swap - base"), less the ones another of them casts by proxy (the effect
-  spells), and the [NOT USED]/[DEPRECATED]/TEST rows. Of several, a Path -
-  Soldier spell (Spell4SpellTypes 43) described "base" first, then the lowest
-  id (guess when there was a choice).
+  spells), and the [NOT USED]/[DEPRECATED]/TEST rows. Of several, the one with
+  the name of the virtual item a SWAT mission shows (PathSoldierSWAT
+  virtualItemIdDisplay: 2424's "WE-75 Mark II" is 42385; derived when it is the
+  only one). Else a Path - Soldier spell (Spell4SpellTypes 43) described "base"
+  first, then the lowest id (guess when there was a choice).
 """
 import argparse
 import collections
@@ -341,10 +343,19 @@ def main(db_dir, out_dir):
           f"{len(soldier)} soldier missions ({sum(1 for v in soldier.values() if v['spell'])} with a tool spell)")
 
 
+def plain(text):
+    """A name without the client's plural markup ("Super Blaster X-350!{p:Super Blaster X-350s!}")."""
+    return re.sub(r"\{[pPsS]:[^}]*\}", "", text or "")
+
+
 def soldier_missions(db, missions, beacons, t):
     """Beacons and tool spell of every non-holdout Soldier mission (see the module doc)."""
     spells = tbl(db, "Spell4")
-    spell_type = {b["ID"]: b["spell4SpellTypesIdSpellType"] for b in tbl(db, "Spell4Base")}
+    bases = tbl(db, "Spell4Base")
+    spell_type = {b["ID"]: b["spell4SpellTypesIdSpellType"] for b in bases}
+    spell_name = {b["ID"]: plain(t(b["localizedTextIdName"])) for b in bases}
+    item_name = {v["ID"]: plain(t(v["localizedTextIdName"])) for v in tbl(db, "VirtualItem")}
+    swat_item = {r["ID"]: item_name.get(r["virtualItemIdDisplay"]) for r in tbl(db, "PathSoldierSWAT")}
     proxies = collections.defaultdict(set)
     for e in tbl(db, "Spell4Effects"):
         if e["effectType"] in PROXY_EFFECTS and e["dataBits00"]:
@@ -365,7 +376,10 @@ def soldier_missions(db, missions, beacons, t):
         rows = tagged.get(mid, [])
         cast = {p for r in rows for p in proxies[r["ID"]]}
         buttons = [r for r in rows if r["ID"] not in cast]
-        ranked = sorted(buttons, key=lambda r: (spell_type.get(r["spell4BaseIdBaseSpell"]) != SPELL_TYPE_PATH_SOLDIER,
+        item = swat_item.get(m["objectId"]) if SOLDIER_TYPES[ty] == "SWAT" else None
+        named = {r["ID"] for r in buttons if item and spell_name.get(r["spell4BaseIdBaseSpell"]) == item}
+        ranked = sorted(buttons, key=lambda r: (r["ID"] not in named,
+                                                 spell_type.get(r["spell4BaseIdBaseSpell"]) != SPELL_TYPE_PATH_SOLDIER,
                                                  "base" not in (r["description"] or "").lower(), r["ID"]))
         spell = ranked[0]["ID"] if ranked else None
         if spell is None:
@@ -374,6 +388,10 @@ def soldier_missions(db, missions, beacons, t):
         elif len(ranked) == 1:
             basis = ("Beacons: Creature2.pathMissionIdSoldier. Tool spell: the one Spell4 tagged M%d that no other "
                      "tagged spell casts by proxy (%s)." % (mid, ranked[0]["description"]))
+            provenance = "derived"
+        elif len(named) == 1:
+            basis = ("Beacons: Creature2.pathMissionIdSoldier. Tool spell: of %d Spell4 tagged M%d, the one with the name of "
+                     "the mission's virtual item, %s (%s)." % (len(ranked), mid, item, ranked[0]["description"]))
             provenance = "derived"
         else:
             basis = ("Beacons: Creature2.pathMissionIdSoldier. Tool spell picked among %d Spell4 tagged M%d "

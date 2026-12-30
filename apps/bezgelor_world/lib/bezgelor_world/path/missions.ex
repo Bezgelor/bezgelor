@@ -11,7 +11,9 @@ defmodule BezgelorWorld.Path.Missions do
 
     * 4 Soldier Assassinate (PathSoldierAssassinate) and 7 Soldier SWAT
       (PathSoldierSWAT): a kill of the target creature (`creature2Id`, or any
-      creature of `targetGroupId`) adds one; complete at `count`.
+      creature of `targetGroupId`) adds one; complete at `count`. A SWAT mission
+      the client's data counts by its tool (`BezgelorData.Paths.counted_by_tool/0`)
+      adds one for a target the tool takes hold of, and none for a kill.
     * 5 Soldier Demolition and 6 Soldier Rescue (PathSoldierActivate): an
       activation (ClientActivateUnitCast) of the target adds one, or - when
       the row has a `soldierActivateModeEnum` - sets one checklist bit per
@@ -71,16 +73,21 @@ defmodule BezgelorWorld.Path.Missions do
   end
 
   @doc """
-  How a mission is driven: `{:kill, target}`, `{:activate, target}`,
-  `{:activate_checklist, target}` or `:none`.
+  How a mission is driven: `{:kill, target}`, `{:tool, target}` (its tool lands on
+  the target), `{:activate, target}`, `{:activate_checklist, target}` or `:none`.
   """
-  @spec driver(map()) :: {:kill | :activate | :activate_checklist, map()} | :none
+  @spec driver(map()) :: {:kill | :tool | :activate | :activate_checklist, map()} | :none
   def driver(%{pathMissionTypeEnum: type} = row) do
     case {type, PathData.target(row)} do
       {_, nil} ->
         :none
 
-      {t, target} when t in [@assassinate, @swat] ->
+      {@swat, target} ->
+        if is_map_key(PathData.counted_by_tool(), row.id),
+          do: {:tool, target},
+          else: {:kill, target}
+
+      {@assassinate, target} ->
         {:kill, target}
 
       {t, %{soldierActivateModeEnum: 0} = target} when t in [@demolition, @rescue_mission] ->
