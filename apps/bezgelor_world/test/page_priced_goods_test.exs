@@ -39,12 +39,6 @@ defmodule BezgelorWorld.PagePricedGoodsTest do
   @valanna 71_164
   @vind 53_776
 
-  # The prices hold for every vendor's list, also of one that is closed for now.
-  setup do
-    Application.put_env(:bezgelor_world, :closed_vendors, [])
-    on_exit(fn -> Application.delete_env(:bezgelor_world, :closed_vendors) end)
-  end
-
   test "each costs the page's price in credits, and sells back for less" do
     for {item, price} <- @prices do
       assert Vendor.buy_price(item) == [{1, price}, {0, 0}], "item #{item}"

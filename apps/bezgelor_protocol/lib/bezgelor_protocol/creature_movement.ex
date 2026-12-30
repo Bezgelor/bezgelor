@@ -26,8 +26,13 @@ defmodule BezgelorProtocol.CreatureMovement do
   @state_move 0x0002
   # No flag: not moving, so the client does not turn the unit to its move vector (a platform).
   @state_still 0x0000
-  # ModeType.Walk
+  # ModeType.Walk and Swim
   @mode_walk 0
+  @mode_swim 1
+
+  @typedoc "How a creature moves (`ServerEntityCreate.walk_mode/2`)."
+  @type mode ::
+          non_neg_integer() | :raised | :swim | {:ashore, non_neg_integer() | :raised}
 
   @doc """
   Commands for moving along a linear path (wander, waypoint patrols, chases, a script's path).
@@ -35,11 +40,19 @@ defmodule BezgelorProtocol.CreatureMovement do
   `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`): a hovering creature gets
   the state of that mode, not the ground bit, which would draw most of them up to 1 m in the ground while
   they move. The mode itself is not sent: the unit has it from its creation. `:raised`: one in Walk mode that is not on the
-  terrain (`ServerEntityCreate.walk_mode/2`).
+  terrain (`ServerEntityCreate.walk_mode/2`). One that swims in the water and walks on land is told its mode with each way:
+  `:swim`, or `{:ashore, mode}` with the mode it walks in.
   """
-  @spec path_commands([{float(), float(), float()}], float(), non_neg_integer() | :raised) ::
-          [map()]
-  def path_commands(path, speed, mode \\ @mode_walk) do
+  @spec path_commands([{float(), float(), float()}], float(), mode()) :: [map()]
+  def path_commands(path, speed, mode \\ @mode_walk)
+
+  def path_commands(path, speed, :swim = mode),
+    do: mode_commands(mode) ++ path_commands(path, speed, @mode_swim)
+
+  def path_commands(path, speed, {:ashore, walk} = mode),
+    do: mode_commands(mode) ++ path_commands(path, speed, walk)
+
+  def path_commands(path, speed, mode) do
     [
       %{type: :set_state, state: moving_state(mode)},
       %{type: :set_move_defaults, blend: false},
@@ -98,8 +111,11 @@ defmodule BezgelorProtocol.CreatureMovement do
   patrol: a hovering creature put in Walk has no hover animations any more, its death among them. The
   state goes with it (`moving_state/1`).
   """
-  @spec spline_commands(Spline.t(), float(), non_neg_integer()) :: [map()]
-  def spline_commands(%Spline{} = spline, t, mode \\ @mode_walk) do
+  @spec spline_commands(Spline.t(), float(), non_neg_integer() | :swim) :: [map()]
+  def spline_commands(spline, t, mode \\ @mode_walk)
+  def spline_commands(spline, t, :swim), do: spline_commands(spline, t, @mode_swim)
+
+  def spline_commands(%Spline{} = spline, t, mode) do
     [
       %{type: :set_mode, mode: mode},
       %{type: :set_state, state: moving_state(mode)},
@@ -242,12 +258,27 @@ defmodule BezgelorProtocol.CreatureMovement do
   def face_commands({_, _, _} = rotation, blend \\ true),
     do: [%{type: :set_rotation, rotation: rotation, blend: blend}]
 
+  @doc "The command that puts one that swims (`path_commands/3`) in its mode; none for any other, which keeps the one it was made in."
+  @spec mode_commands(mode()) :: [map()]
+  def mode_commands(:swim), do: [%{type: :set_mode, mode: @mode_swim}]
+  def mode_commands({:ashore, _walk}), do: [%{type: :set_mode, mode: @mode_walk}]
+  def mode_commands(_mode), do: []
+
   @doc """
   Commands that stop a creature where it is (e.g. a patrol interrupted by combat). One that is `:raised` (see
-  `path_commands/3`) keeps its height; any other is left to the client, which stands it on the ground.
+  `path_commands/3`) keeps its height; any other is left to the client, which stands it on the ground, or lets it
+  swim where it is (`:swim`).
   """
-  @spec stop_commands({float(), float(), float()}, non_neg_integer() | :raised) :: [map()]
-  def stop_commands(position, mode \\ @mode_walk) do
+  @spec stop_commands({float(), float(), float()}, mode()) :: [map()]
+  def stop_commands(position, mode \\ @mode_walk)
+
+  def stop_commands(position, :swim = mode),
+    do: mode_commands(mode) ++ stop_commands(position, @mode_swim)
+
+  def stop_commands(position, {:ashore, walk} = mode),
+    do: mode_commands(mode) ++ stop_commands(position, walk)
+
+  def stop_commands(position, mode) do
     [
       if(mode == :raised, do: %{type: :set_state, state: 0}, else: %{type: :set_state_default}),
       %{type: :set_move_defaults, blend: false},
