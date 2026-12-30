@@ -126,7 +126,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   A player cast blocked only by the global cooldown is queued (one slot per
   global cooldown channel, the latest press wins) and cast when the global
-  cooldown ends, instead of being rejected. The client expects this: it sends casts its own check reports as
+  cooldown ends, instead of being rejected. A default attack waits as well, never in a key press's place. The client expects this: it sends casts its own check reports as
   Queued (CastResult 0x13D). NexusForever rejects them (SpellGlobalCooldown), which the
   client shows as "You can't do that yet". The exceptions here, refused the same way, are an item use and a press of a
   spell whose own window is open (`window_open?/2`). A held key is pressed again by the zone
@@ -399,6 +399,11 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Times are monotonic ms, which are usually negative on the BEAM: "no cooldown"
   # is nil / absent, never 0.
+  # GlobalCooldownEnum: the abilities' shared global cooldown, a channel of its own, none (see `blocking_channel/1`).
+  @gcd_abilities 0
+  @gcd_own 2
+  @gcd_none 3
+
   defstruct global_cooldowns: %{},
             cooldowns: %{},
             shared_cooldowns: %{},
@@ -465,10 +470,10 @@ defmodule BezgelorWorld.Spell.Caster do
   @type motion :: {integer(), {number(), number(), number()}, {number(), number(), number()}}
 
   @typedoc """
-  A global cooldown channel (GlobalCooldownEnum), or the pace of one builder (a Spell4Base) as its key
-  (`:pressed`) or the default attack (`:attacked`) last cast it (`check_builder_pace/5`).
+  A global cooldown channel (GlobalCooldownEnum); in `queued` also `:attack`, where a default attack
+  waits when a key press has its channel's place (`queue_attack/5`).
   """
-  @type channel :: non_neg_integer() | {:pressed | :attacked, non_neg_integer()}
+  @type channel :: non_neg_integer() | :attack
 
   @type request :: %{
           required(:spell4_base_id) => non_neg_integer(),
@@ -718,8 +723,7 @@ defmodule BezgelorWorld.Spell.Caster do
          :ok <- check_threshold_costs(threshold, unit),
          :ok <- check_not_casting(caster, spell4, cast_request, threshold, now),
          :ok <- triggered_target_limit(caster, spell4, cast_request, unit, world),
-         :ok <- check_cast(caster, spell4, cast_request, unit, now, world),
-         :ok <- check_builder_pace(caster, pressed, request, unit, now) do
+         :ok <- check_cast(caster, spell4, cast_request, unit, now, world) do
       cast_request =
         cast_request
         |> Map.put(:confirm_cast, confirm_cast?(cast_request, pressed, spell4))
@@ -734,7 +738,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
       cast_id = Map.get(cast_request, :aura_tick_of) || next_cast_id()
       {caster, actions} = start(caster, spell4, cast_request, unit, now, cast_id)
-      caster = pace_builder(caster, pressed, spell4, request, unit, now)
       {caster, charge_actions} = use_charge(caster, spell4, cast_request, unit, now)
 
       threshold =
@@ -765,13 +768,6 @@ defmodule BezgelorWorld.Spell.Caster do
       {:probe_gone, guid} ->
         log_refused(unit, request, "Fusion Probe #{guid} is gone")
         release_parents(caster, [request], [])
-
-      # The default attack's builder while a press of its key still paces it (`check_builder_pace/5`):
-      # the swing casts nothing, and an attack paced by its builder waits for it.
-      {:builder_busy, until} ->
-        log_refused(unit, request, "its key's cast still paces it")
-        held = hold_channel(caster.global_cooldowns, Map.get(request, :holds_channel), until)
-        release_parents(%{caster | global_cooldowns: held}, [request], [])
 
       # A press while a ChargeRelease spell charges (the zone's repeat of a
       # held key): it keeps charging.
@@ -822,6 +818,11 @@ defmodule BezgelorWorld.Spell.Caster do
         else
           queue(caster, channel, request, unit, now)
         end
+
+      # A default attack that comes too early waits (`check_default_attack/4`).
+      {:attack_waits, channel, until} ->
+        log_refused(unit, request, "the default attack waits #{until - now} ms")
+        queue_attack(caster, channel, request, until, now)
 
       {:error, result, spell4_id} ->
         log_refused(
@@ -1099,7 +1100,9 @@ defmodule BezgelorWorld.Spell.Caster do
   cooldown, or while the bar of a cast of another ability is still running (a cast
   that is no proxy or threshold step of another: `root_spell4_id` 0): a repeat would
   take the queued press's place, or start a cast that cuts the other one short. The
-  held ability's own cast is left to `cast/4`, which knows its taps and charges.
+  held ability's own cast is left to `cast/4`, which knows its taps and charges. A waiting
+  default attack does not hold it up: a repeat never takes its place, and with the mouse button
+  down as well one always waits.
 
   It waits too while a channel the held ability's press set off through a proxy still
   runs (Flak Cannon: an instant press, 25623, whose Proxy casts the 2.5 s channel 41090):
@@ -1108,7 +1111,9 @@ defmodule BezgelorWorld.Spell.Caster do
   """
   @spec held_repeat_waits?(t(), non_neg_integer(), integer()) :: boolean()
   def held_repeat_waits?(%__MODULE__{} = caster, spell4_base_id, now) do
-    Enum.any?(caster.queued, fn {_channel, request} -> Map.get(request, :held_resend) != true end) or
+    Enum.any?(caster.queued, fn {_channel, request} ->
+      Map.get(request, :held_resend) != true and not default_attack?(request)
+    end) or
       Enum.any?(caster.pending, fn {_id, cast} ->
         Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4) > now and
           if Map.get(cast, :root_spell4_id, 0) == 0,
@@ -1283,9 +1288,20 @@ defmodule BezgelorWorld.Spell.Caster do
 
         # The attack may have changed cooldown channels. Don't let an old
         # default-attack press replace an ability queued on the new channel.
-        if stale_default_attack?(request, unit),
-          do: {caster, []},
-          else: cast_waited(caster, request, unit, now, world)
+        cond do
+          stale_default_attack?(request, unit) ->
+            {caster, []}
+
+          # A key press whose wait is over goes first, whichever of the two timers fires first.
+          default_attack?(request) and key_press_waits?(caster) and
+              not active?(Map.get(caster.global_cooldowns, @gcd_abilities), now) ->
+            {caster, pressed} = cast_queued(caster, @gcd_abilities, unit, now, world)
+            {caster, attacked} = cast_waited(caster, request, unit, now, world)
+            {caster, pressed ++ attacked}
+
+          true ->
+            cast_waited(caster, request, unit, now, world)
+        end
     end
   end
 
@@ -1793,6 +1809,33 @@ defmodule BezgelorWorld.Spell.Caster do
         ]
 
     {%{caster | queued: Map.put(caster.queued, channel, request)}, answer ++ actions}
+  end
+
+  # A default attack that has to wait until `until`. One waits at a time. It never takes the place of a key
+  # press: when one waits on its channel (an unarmed punch shares the abilities'), it waits beside it.
+  defp queue_attack(caster, channel, request, until, now) do
+    case Enum.find(caster.queued, fn {_channel, queued} -> default_attack?(queued) end) do
+      {slot, _older} ->
+        {%{caster | queued: Map.put(caster.queued, slot, request)}, []}
+
+      nil ->
+        slot = if Map.has_key?(caster.queued, channel), do: :attack, else: channel
+
+        {%{caster | queued: Map.put(caster.queued, slot, request)},
+         [{:schedule_queued, max(until - now, 0), slot}]}
+    end
+  end
+
+  # Is the request a player's default attack (`Spell.DefaultAttack`)?
+  defp default_attack?(request),
+    do: user_initiated?(request) and class_default_attack?(Map.get(request, :spell4_id))
+
+  # Does a key press wait for the abilities' global cooldown?
+  defp key_press_waits?(caster) do
+    case caster.queued[@gcd_abilities] do
+      nil -> false
+      request -> not default_attack?(request)
+    end
   end
 
   defp answer_charge_press(request, unit) do
@@ -3175,13 +3218,11 @@ defmodule BezgelorWorld.Spell.Caster do
         tracked? = last? and Map.get(cast, :kind, :single) == :single and not laid?
         parent = if tracked?, do: %{parent_cast_id: cast_id}, else: %{}
 
-        # The builder a pacing default attack casts holds the attack's channel
-        # (`paces_builder?/2`).
+        # What a default attack casts starts the abilities' global cooldown (`starts_global_cooldown?/1`).
         parent =
-          case Map.get(cast, :paces_channel) do
-            nil -> parent
-            channel -> Map.put(parent, :holds_channel, channel)
-          end
+          if Map.get(cast, :launches_attack, false),
+            do: Map.put(parent, :launched_by_attack, true),
+            else: parent
 
         # Proxy effects: the caster casts the proxied spell with the target resolved
         # by the effect, which runs through the same loop (not
@@ -5228,24 +5269,76 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A global cooldown block reports its channel (the cast is queued on it).
   # Unlike NexusForever, casts proxied by another spell aren't blocked: the
-  # global cooldown belongs to the cast the player started (the Warrior
-  # auto-attack, paced by its own channel, proxies Relentless Strikes, which is
-  # paced by the abilities' channel).
+  # global cooldown belongs to the cast the player started. What a default attack
+  # casts was held up with the attack itself (`check_default_attack/4`).
   defp check_global_cooldown(caster, spell4, request, now) do
     channel = blocking_channel(spell4)
 
-    if user_initiated?(request) and not ignores_global_cooldown?(request) and channel != nil and
-         (active?(Map.get(caster.global_cooldowns, channel), now) or
-            pacing_attack_pending?(caster, channel)),
-       do: {:error, @cast_result_spell_global_cooldown, channel},
-       else: :ok
+    cond do
+      not user_initiated?(request) or ignores_global_cooldown?(request) or channel == nil ->
+        :ok
+
+      class_default_attack?(spell4.id) ->
+        check_default_attack(caster, spell4, channel, now)
+
+      active?(Map.get(caster.global_cooldowns, channel), now) or
+          (channel == @gcd_abilities and attack_under_way?(caster) and
+             not Map.get(request, :refuse_on_global_cooldown, false)) ->
+        {:error, @cast_result_spell_global_cooldown, channel}
+
+      true ->
+        :ok
+    end
   end
 
-  # A default attack that paces by its builder (`paces_builder?/2`) and hasn't executed yet:
-  # its builder's hold on the channel is about to start, so a second press handled before
-  # that execution (two attack packets in one read) waits for it as well.
-  defp pacing_attack_pending?(caster, channel) do
-    Enum.any?(caster.pending, fn {_id, cast} -> Map.get(cast, :paces_channel) == channel end)
+  # Keys and clicks have one global cooldown in the client. Its check (0x1403b14c0) refuses a spell of enum 0 or 2
+  # while any global cooldown runs; a class's default attack is enum 2, and the click (0x140397850) sends nothing
+  # when refused. Only the last moments let both through as Queued (0x13D), so the server holds them until the
+  # end. The attack itself starts none (0x14046afc0 returns for an enum above 1); the builder or the hit it casts,
+  # enum 0, does with its ServerSpellStart (0x1405a51a0).
+  #
+  # The attack also waits for its own channel (the swing's time, where its row has one: Sword Strike 1000 ms), and
+  # for the cast bar of the builder it would cast again: Telekinetic Strike's bar is 1250 ms and its global
+  # cooldown 1000, and the client lets a click through during a cast (propertyFlags 0x1, `CastMethod.cast_while_casting?/1`).
+  defp check_default_attack(caster, spell4, channel, now) do
+    own = Map.get(caster.global_cooldowns, channel)
+
+    shared =
+      [Map.get(caster.global_cooldowns, @gcd_abilities) | builder_bars(caster, spell4)]
+      |> Enum.filter(&active?(&1, now))
+
+    cond do
+      active?(own, now) -> {:attack_waits, channel, own}
+      shared != [] -> {:attack_waits, channel, Enum.max(shared)}
+      attack_under_way?(caster) or key_press_waits?(caster) -> {:attack_waits, channel, now}
+      true -> :ok
+    end
+  end
+
+  # When the bars of the pending casts of `attack`'s builders end, from their keys or from an attack. The builders
+  # are the abilities its Proxy rows name by Spell4Base (dataBits08 1).
+  defp builder_bars(%{pending: pending}, attack) when map_size(pending) > 0 do
+    bases =
+      for %{effectType: @effect_proxy, dataBits08: 1, dataBits00: base} <-
+            Store.get_spell4_effects(attack.id),
+          do: base
+
+    for {_id, cast} <- pending,
+        Map.get(cast.spell4, :base_spell_id) in bases,
+        do: Map.get(cast, :started_at, 0) + CastMethod.duration(cast.spell4)
+  end
+
+  defp builder_bars(_caster, _attack), do: []
+
+  # A default attack that has not executed yet: its builder, and with it the global cooldown, is about to
+  # start. A press handled before that (two packets in one read) waits for it.
+  defp attack_under_way?(caster),
+    do: Enum.any?(caster.pending, fn {_id, cast} -> Map.get(cast, :launches_attack, false) end)
+
+  # A cast the player pressed starts a global cooldown, and so does what their default attack casts.
+  defp starts_global_cooldown?(request) do
+    (user_initiated?(request) or Map.get(request, :launched_by_attack, false)) and
+      not ignores_global_cooldown?(request)
   end
 
   # GlobalCooldownEnum ("this isn't entirely correct, research
@@ -5255,8 +5348,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # Sword Strike 55543 with a 1000 ms "global" cooldown: the unarmed punch
   # it replaces is literally "Punch - 1 Sec GCD", enum 0) and by quest items
   # and portals. Its own channel paces the auto-attack, which the client
-  # resends about every 380 ms while the button is held, without blocking
-  # abilities. Enums 1 and 3 aren't blocked (NexusForever).
+  # resends about every 380 ms while the button is held; the attack itself starts
+  # no global cooldown of the abilities, but waits for it, and what it casts starts one
+  # (`check_default_attack/4`). Enums 1 and 3 aren't blocked (NexusForever).
   #
   # Enum 3 starts no global cooldown either, whatever its globalCooldownId: a spell of enum 3
   # neither waits for the abilities' global cooldown nor holds the next ability up. The client
@@ -5269,13 +5363,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # 1500 ms) and on 34 abilities the classes learn (SpellLevel), 32 of them with a row of
   # 250 to 1500 ms (Kick, Grapple, Power Link, Crush, Urgency, Preparation and the like).
   # Started on the abilities' channel, Onslaught's 1500 ms held up the abilities it had just
-  # refreshed. Proxied casts are not user-initiated and start none whatever their enum.
+  # refreshed. Proxied casts are not user-initiated and start none whatever
+  # their enum, except what a default attack casts (`starts_global_cooldown?/1`).
   # Enum 1 (Bum Rush, Breaching Strikes, Spatial Shift) starts the abilities' channel, as in
-  # the client.
-  @gcd_abilities 0
-  @gcd_own 2
-  @gcd_none 3
-
+  # the client. (`@gcd_abilities`, `@gcd_own` and `@gcd_none`, above the struct.)
   defp blocking_channel(%{global_cooldown_enum: @gcd_own}), do: @gcd_own
   defp blocking_channel(%{global_cooldown_enum: @gcd_abilities}), do: @gcd_abilities
   defp blocking_channel(_spell4), do: nil
@@ -5353,20 +5444,9 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  # The Esper's and the Engineer's default attacks (Psyblade Strike 960, Heavy Shot 40510:
-  # the Class table's spell4IdAttackPrimary00) are the only class default attacks with no
-  # global cooldown id (Spell4 globalCooldownId 0, GlobalCooldownEnum 2); every other
-  # class's has one (Sword Strike 129, 1000 ms). Each attack only proxies the class's
-  # builder on the action set, or a fallback hit at the target, and those proxies start no
-  # global cooldown here (`check_global_cooldown/4`), so clicking fast cast one builder per
-  # click (reports 247 and 258). Such an attack holds its own channel for as long as a
-  # press of the builder's key would take to come round again: the builder's cast bar or
-  # its global cooldown, the longer (`builder_hold/1`). Designed: the client's own pacing
-  # of these attacks is not read; see docs/design/designed-values.md.
-  defp paces_builder?(spell4, request) do
-    user_initiated?(request) and not ignores_global_cooldown?(request) and
-      Map.get(spell4, :global_cooldown_enum) == @gcd_own and
-      Map.get(spell4, :global_cooldown_id, 0) in [0, nil] and
+  # Is the cast a class's default attack, which casts its builder or a hit?
+  defp launches_attack?(spell4, request) do
+    user_initiated?(request) and Map.get(spell4, :global_cooldown_enum) == @gcd_own and
       class_default_attack?(spell4.id)
   end
 
@@ -5387,70 +5467,11 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
-  # How long a builder cast by a pacing default attack holds the attack's channel.
-  defp builder_hold(spell4) do
-    global_cooldown =
-      case Store.get_spell_cooldown_time(Map.get(spell4, :global_cooldown_id, 0)) do
-        ms when is_integer(ms) and ms > 0 -> ms
-        _ -> 0
-      end
-
-    max(global_cooldown, CastMethod.duration(spell4))
-  end
-
-  # A builder on the action set is cast by its key and by the class's default attack (left click), and
-  # both step the same chain. The key's casts run on the abilities' global cooldown and the attack's on
-  # a channel of its own, so using both cast a second Psychic Frenzy blade 50 ms after the first: blades
-  # two and three struck before blade one, and the chain took a third of its time (GitHub #1465).
-  # Within the time one of the two holds the builder (`builder_hold/1`), the other does not cast it: a
-  # press of the key waits for the end, as behind a global cooldown, and the attack's builder is left
-  # out. Only the same builder: other abilities and the attack still do not wait for each other.
-  defp check_builder_pace(caster, pressed, request, unit, now) do
-    with source when source != nil <- builder_source(request, unit),
-         channel = {other_source(source), pressed.base_spell_id},
-         until = Map.get(caster.global_cooldowns, channel),
-         true <- active?(until, now) do
-      if source == :pressed,
-        do: {:error, @cast_result_spell_global_cooldown, channel},
-        else: {:builder_busy, until}
-    else
-      _ -> :ok
-    end
-  end
-
-  defp pace_builder(caster, pressed, spell4, request, unit, now) do
-    source = builder_source(request, unit)
-    hold = if source, do: builder_hold(spell4), else: 0
-
-    if hold > 0 and Map.get(spell4, :global_cooldown_enum) == @gcd_abilities do
-      channel = {source, pressed.base_spell_id}
-      %{caster | global_cooldowns: hold_channel(caster.global_cooldowns, channel, now + hold)}
-    else
-      caster
-    end
-  end
-
-  # What casts a player's ability: its key, the default attack, or neither (nil). Read from the request
-  # as it came: a later blade's own names the chain's first spell as its parent (`threshold_step/4`).
-  defp builder_source(request, %{type: :player}) do
-    cond do
-      ignores_global_cooldown?(request) -> nil
-      user_initiated?(request) -> if is_integer(Map.get(request, :spell4_base_id)), do: :pressed
-      class_default_attack?(Map.get(request, :parent_spell4_id, 0)) -> :attacked
-      true -> nil
-    end
-  end
-
-  defp builder_source(_request, _unit), do: nil
-
-  defp other_source(:pressed), do: :attacked
-  defp other_source(:attacked), do: :pressed
-
   defp start(caster, spell4, request, unit, now, cast_id) do
     spell4 = with_activate_cast_time(spell4, request)
 
     global_cooldown =
-      case user_initiated?(request) && not ignores_global_cooldown?(request) &&
+      case starts_global_cooldown?(request) &&
              Store.get_spell_cooldown_time(spell4.global_cooldown_id) do
         ms when is_integer(ms) and ms > 0 -> ms
         _ -> 0
@@ -5666,9 +5687,8 @@ defmodule BezgelorWorld.Spell.Caster do
       restore_cooldown_auras: Map.get(request, :restore_cooldown_auras, %{}),
       # Set off by an execution that struck a hostile unit: its caster is in combat (`strikes?/5`).
       engaged: Map.get(request, :engaged, false),
-      # A default attack paced by its builder (`paces_builder?/2`): the channel the builders
-      # it proxies hold.
-      paces_channel: if(paces_builder?(spell4, request), do: @gcd_own)
+      # A default attack: what it casts starts the abilities' global cooldown (`starts_global_cooldown?/1`).
+      launches_attack: launches_attack?(spell4, request)
     }
 
     # One tick of an aura its unit always carries (`aura_tick?/1`): the tick of a field that began long ago (`field_step/2`,
@@ -5692,11 +5712,6 @@ defmodule BezgelorWorld.Spell.Caster do
             later(Map.get(caster.global_cooldowns, channel), now + global_cooldown)
           ),
         else: caster.global_cooldowns
-
-    global_cooldowns =
-      global_cooldowns
-      |> hold_channel(cast.paces_channel, now + first_step_at(schedule))
-      |> hold_channel(Map.get(request, :holds_channel), now + builder_hold(spell4))
 
     caster = %{
       caster
@@ -10766,15 +10781,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp later(nil, time), do: time
   defp later(current, time), do: max(current, time)
-
-  # Hold global cooldown `channel` until at least `until` (nothing for a nil channel).
-  defp hold_channel(global_cooldowns, nil, _until), do: global_cooldowns
-
-  defp hold_channel(global_cooldowns, channel, until),
-    do: Map.put(global_cooldowns, channel, later(Map.get(global_cooldowns, channel), until))
-
-  defp first_step_at(%{steps: [%{at: at} | _]}) when is_integer(at), do: at
-  defp first_step_at(_schedule), do: 0
 
   defp cast_result(client_cast_id, spell4_id, result) do
     {:to_caster, :server_spell_cast_result,

@@ -130,7 +130,18 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
     defp press(caster, request, now) do
       {caster, actions} = Caster.cast(caster, request, player([]), now)
       started? = Enum.any?(actions, &match?({:to_all, :server_spell_start, _}, &1))
-      {caster, actions, started?}
+
+      # The zone runs a swing at once; until it has run, the next press waits for the builder it may cast.
+      swing = if request[:spell4_id] == @sword_strike, do: List.keyfind(actions, :schedule, 0)
+
+      case swing do
+        {:schedule, _delay, id} ->
+          {caster, _go} = Caster.execute(caster, id, player([]), now, %{})
+          {caster, actions, started?}
+
+        nil ->
+          {caster, actions, started?}
+      end
     end
 
     test "the held button (resent every ~380 ms) swings once per 1000 ms" do
@@ -148,7 +159,8 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
       assert Caster.global_cooldown_until(c, 2) == 2000
     end
 
-    test "auto-attacks and abilities don't block each other" do
+    # (With no builder on the action set and no target the swing casts nothing, so it starts no global cooldown.)
+    test "a swing that casts nothing doesn't hold up an ability" do
       {c, _a, true} = press(Caster.new(), %{spell4_id: @sword_strike}, 0)
       assert Caster.global_cooldown_until(c, 0) == nil
 
@@ -156,7 +168,7 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
       {c, _a, true} = press(c, %{spell4_base_id: @relentless_base}, 100)
       assert Caster.global_cooldown_until(c, 0) == 850
 
-      # ...and the abilities' global cooldown doesn't hold up the next swing.
+      # ...and at the swing's end its global cooldown is over too.
       {_c, _a, true} = press(c, %{spell4_id: @sword_strike}, 1000)
     end
 
@@ -194,9 +206,10 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
   # each attack casts the class's builder on the action set (a Proxy row gated by a "this
   # ability is on the Limited Action Set" prerequisite) or, with none there, a fallback hit
   # at the target. Every other class's default attack has a global cooldown id (Sword
-  # Strike 1000 ms). Reports 247 and 258: clicking fast fired one builder per click. The
-  # attack now holds its own channel for as long as a press of the builder's key would
-  # take to come round again: the longer of the builder's global cooldown and cast bar.
+  # Strike 1000 ms). Reports 247 and 258: clicking fast fired one builder per click. What
+  # the attack casts starts the abilities' global cooldown (channel 0), as in the client, and
+  # the next attack waits for it and for the builder's cast bar. (These tests used to look at
+  # channel 2, which the attack held in its place.)
   describe "pacing of a default attack without a global cooldown (Esper, Engineer)" do
     @psyblade_strike 960
     @heavy_shot 40510
@@ -260,7 +273,7 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
       unit = class_player([@pulse_blast_base])
 
       {c, true, @pulse_blast} = attack(Caster.new(), @heavy_shot, unit, 0)
-      assert Caster.global_cooldown_until(c, 2) == 1250
+      assert Caster.global_cooldown_until(c, 0) == 1250
 
       # The click 100 ms later starts nothing: it waits for the hold to end.
       {c, actions} = Caster.cast(c, %{spell4_id: @heavy_shot}, unit, 100)
@@ -269,7 +282,7 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
 
       # At the end of the hold the waiting click attacks.
       {c, true, @pulse_blast} = replay(c, unit, 1250)
-      assert Caster.global_cooldown_until(c, 2) == 2500
+      assert Caster.global_cooldown_until(c, 0) == 2500
     end
 
     test "Engineer: an attack after the interval casts at once" do
@@ -281,15 +294,17 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
     test "Engineer: Flak Cannon (instant) is held for its 1250 ms global cooldown" do
       unit = class_player([@flak_base])
       {c, true, @flak} = attack(Caster.new(), @heavy_shot, unit, 0)
-      assert Caster.global_cooldown_until(c, 2) == 1250
+      assert Caster.global_cooldown_until(c, 0) == 1250
       {_c, false, nil} = attack(c, @heavy_shot, unit, 400)
     end
 
     test "Esper: two attacks 100 ms apart give one Telekinetic Strike; the next at 1250 ms" do
       unit = class_player([@telekinetic_base])
 
+      # Its global cooldown is 1000 ms, its cast bar 1250.
       {c, true, @telekinetic} = attack(Caster.new(), @psyblade_strike, unit, 0)
-      assert Caster.global_cooldown_until(c, 2) == 1250
+      assert Caster.global_cooldown_until(c, 0) == 1000
+      assert {_c, [{:schedule_queued, 1150, 2}]} = Caster.cast(c, %{spell4_id: @psyblade_strike}, unit, 100)
 
       {c, false, nil} = attack(c, @psyblade_strike, unit, 100)
       assert map_size(c.pending) == 1
@@ -301,8 +316,8 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
       unit = class_player([@frenzy_base])
 
       {c, true, @frenzy} = attack(Caster.new(), @psyblade_strike, unit, 0)
-      # The longer of its 750 ms global cooldown and 500 ms cast bar.
-      assert Caster.global_cooldown_until(c, 2) == 750
+      # Its 750 ms global cooldown outlasts its 500 ms cast bar.
+      assert Caster.global_cooldown_until(c, 0) == 750
 
       # No second tap at 100 ms: the threshold window stays at its first step.
       {c, false, nil} = attack(c, @psyblade_strike, unit, 100)
@@ -323,7 +338,7 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
 
       {c, _go} = Caster.execute(c, id, unit, 0, %{})
       assert builder(c) == @pulse_blast
-      assert Caster.global_cooldown_until(c, 2) == 1250
+      assert Caster.global_cooldown_until(c, 0) == 1250
     end
 
     # The client resends a held attack on its own timer, and network jitter can bring a
@@ -344,92 +359,192 @@ defmodule BezgelorWorld.Spell.DefaultAttackCastTest do
     test "the other classes' default attacks keep their own global cooldown" do
       unit = class_player([@relentless_base])
       {c, true, @relentless} = attack(Caster.new(), @sword_strike, unit, 0)
-      # Sword Strike's own 1000 ms, not Relentless Strikes' 750 ms global cooldown.
+      # Sword Strike's own 1000 ms. Relentless Strikes' 750 ms are the abilities' (this used to be nil, but
+      # the client starts them for a builder a click casts: 0x1405a51a0).
       assert Caster.global_cooldown_until(c, 2) == 1000
-      assert Caster.global_cooldown_until(c, 0) == nil
+      assert Caster.global_cooldown_until(c, 0) == 750
       # (The second swing casts Relentless Strikes' second stage.)
       {_c, true, 32079} = attack(c, @sword_strike, unit, 1000)
     end
 
-    test "the builder's hold doesn't touch the abilities' global cooldown" do
-      unit = class_player([@telekinetic_base, @frenzy_base])
+    # This test used to assert that channel 0 stays empty. The client starts its one global cooldown for a
+    # builder a click casts and refuses every ability inside it (0x1405a51a0, 0x1403b14c0).
+    test "an ability pressed after a click's builder waits for its global cooldown" do
+      unit = class_player([@telekinetic_base, @relentless_base])
       {c, true, @telekinetic} = attack(Caster.new(), @psyblade_strike, unit, 0)
-      assert Caster.global_cooldown_until(c, 0) == nil
+      assert Caster.global_cooldown_until(c, 0) == 1000
+
+      # (Relentless Strikes stands for any other ability of the global cooldown, a finisher included.)
+      {c, actions} = key(c, @relentless_base, unit, 300)
+      assert actions == [{:schedule_queued, 700, 0}]
+      assert builder(c) == @telekinetic
+
+      {c, _} = Caster.cast_queued(c, 0, unit, 1000)
+      assert builder(c) == @relentless
     end
   end
 
-  # The key and the default attack (left click) cast the same builder and step the same chain. Each had
-  # only its own channel, so with both in use Psychic Frenzy's second blade was cast 50 ms after its first
-  # and struck before it (GitHub #1465). In the retail logs its blades land 250, 250 and 1000 ms apart, and
-  # a fourth never comes sooner than the 1500 ms of the chain.
-  describe "a builder cast by its key and by the default attack has one pace" do
+  # The key and the default attack (left click) cast the same builder and step the same chain. Each waited only
+  # for its own channel, so with both in use Psychic Frenzy's second blade was cast 50 ms after its first and
+  # struck before it. The client has one global cooldown for both.
+  describe "keys and clicks share the global cooldown" do
+    @punch 26_434
+
     defp key(caster, base, unit, now), do: Caster.cast(caster, %{spell4_base_id: base}, unit, now)
 
-    defp blades(caster) do
-      caster.pending |> Enum.sort() |> Enum.map(fn {_id, cast} -> cast.spell4.id end)
+    defp newest(caster), do: caster.pending |> Map.keys() |> Enum.max(fn -> 0 end)
+
+    # {class, default attack, builder's Spell4Base, its Spell4, global cooldown, what a second press of its key does
+    # meanwhile}. A press of the ability whose cast bar still runs is refused as already casting; Psychic
+    # Frenzy's is the next blade.
+    @builders [
+      {"Warrior", 55_543, 18_309, 32_078, 750, :queued},
+      {"Engineer", 40_510, 26_468, 42_276, 1250, :refused},
+      {"Esper", 960, 21_613, 36_009, 750, :queued},
+      {"Medic", 55_533, 38_201, 58_832, 1250, :refused},
+      {"Stalker", 55_198, 23_148, 38_765, 1000, :queued},
+      {"Spellslinger", 55_665, 27_638, 43_468, 1000, :refused}
+    ]
+
+    for {name, attack, base, builder, cooldown, _} <- @builders do
+      test "#{name}: a click after the key waits for the global cooldown, then casts the builder" do
+        unit = class_player([unquote(base)])
+        {c, _} = key(Caster.new(), unquote(base), unit, 0)
+        assert builder(c) == unquote(builder)
+        first = newest(c)
+
+        {c, actions} = Caster.cast(c, %{spell4_id: unquote(attack)}, unit, 50)
+        assert actions == [{:schedule_queued, unquote(cooldown) - 50, 2}], "the click did not wait"
+        assert newest(c) == first
+        # A click that waits has not swung.
+        assert Caster.global_cooldown_until(c, 2) == nil
+
+        {c, true, _} = replay(c, unit, unquote(cooldown))
+        assert newest(c) > first
+        assert Caster.global_cooldown_until(c, 0) > unquote(cooldown)
+      end
     end
 
-    test "Esper: a click after the key casts no second blade; it waits for the first one's cooldown" do
+    for {name, attack, base, builder, cooldown, again} <- @builders do
+      test "#{name}: the key after a click waits for the builder's global cooldown" do
+        unit = class_player([unquote(base)])
+        {c, true, unquote(builder)} = attack(Caster.new(), unquote(attack), unit, 0)
+        assert Caster.global_cooldown_until(c, 0) == unquote(cooldown), "the click's builder started none"
+        first = newest(c)
+
+        {c, actions} = key(c, unquote(base), unit, 50)
+        assert newest(c) == first
+
+        {c, _} =
+          case unquote(again) do
+            :queued ->
+              assert actions == [{:schedule_queued, unquote(cooldown) - 50, 0}]
+              Caster.cast_queued(c, 0, unit, unquote(cooldown))
+
+            :refused ->
+              assert actions == []
+              assert c.queued == %{}
+              key(c, unquote(base), unit, unquote(cooldown))
+          end
+
+        assert newest(c) > first
+      end
+    end
+
+    test "Esper: with both in use the blades keep 750, 250 and 500 ms" do
       unit = class_player([@frenzy_base])
       {c, _} = key(Caster.new(), @frenzy_base, unit, 0)
-      assert blades(c) == [@frenzy]
-
-      {c, true, _} = attack(c, @psyblade_strike, unit, 50)
-      assert blades(c) == [@frenzy], "the click cast the second blade 50 ms after the first"
+      {c, false, nil} = attack(c, @psyblade_strike, unit, 50)
       assert c.thresholds[@frenzy].index == 0
 
-      # The next click waits for the end of the first blade's 750 ms, then casts the second.
-      {c, actions} = Caster.cast(c, %{spell4_id: @psyblade_strike}, unit, 400)
-      assert actions == [{:schedule_queued, 350, 2}]
       {c, true, 36_062} = replay(c, unit, 750)
-      assert blades(c) == [@frenzy, 36_062]
+      {c, [{:schedule_queued, 200, 0}]} = key(c, @frenzy_base, unit, 800)
+      {c, _} = Caster.cast_queued(c, 0, unit, 1000)
+      assert builder(c) == 36_064
+
+      assert {_c, [{:schedule_queued, 400, 2}]} = Caster.cast(c, %{spell4_id: @psyblade_strike}, unit, 1100)
     end
 
-    test "Esper: the key after a click waits too, blade after blade" do
+    test "Warrior: a click at 380 ms swings at 750, and only then starts its own 1000 ms" do
+      unit = class_player([@relentless_base])
+      {c, _} = key(Caster.new(), @relentless_base, unit, 0)
+      {c, [{:schedule_queued, 370, 2}]} = Caster.cast(c, %{spell4_id: @sword_strike}, unit, 380)
+      {c, true, 32_079} = replay(c, unit, 750)
+      assert Caster.global_cooldown_until(c, 2) == 1750
+      assert Caster.global_cooldown_until(c, 0) == 1500
+    end
+
+    test "a waiting click leaves a waiting key press its place, and lets it go first" do
+      unit = class_player([@frenzy_base, @telekinetic_base])
+      {c, _} = key(Caster.new(), @frenzy_base, unit, 0)
+      {c, [{:schedule_queued, 650, 0}]} = key(c, @telekinetic_base, unit, 100)
+      {c, [{:schedule_queued, 370, 2}]} = Caster.cast(c, %{spell4_id: @psyblade_strike}, unit, 380)
+      assert %{0 => %{spell4_base_id: @telekinetic_base}} = c.queued
+
+      # Even when the click's timer fires first. The click then waits out the key's 1250 ms cast.
+      {c, actions} = Caster.cast_queued(c, 2, unit, 750)
+      assert builder(c) == @telekinetic
+      assert {:schedule_queued, 1250, 2} in actions
+      assert c.thresholds[@frenzy].index == 0
+    end
+
+    test "a click that wakes during a newer cooldown leaves a newer key press its place" do
+      unit = class_player([@frenzy_base, @relentless_base])
+      {c, _} = key(Caster.new(), @frenzy_base, unit, 0)
+      {c, _} = Caster.cast(c, %{spell4_id: @psyblade_strike}, unit, 100)
+      # Another ability is cast as the cooldown ends, and a further press waits behind it.
+      {c, _} = key(c, @relentless_base, unit, 750)
+      {c, [{:schedule_queued, 700, 0}]} = key(c, @frenzy_base, unit, 800)
+
+      {c, [{:schedule_queued, 699, 2}]} = Caster.cast_queued(c, 2, unit, 801)
+      assert %{0 => %{spell4_base_id: @frenzy_base}, 2 => %{spell4_id: @psyblade_strike}} = c.queued
+    end
+
+    test "an unarmed punch, which shares the abilities' channel, doesn't take a key press's place" do
+      unit = class_player([@frenzy_base, @telekinetic_base])
+      {c, _} = key(Caster.new(), @frenzy_base, unit, 0)
+      {c, _} = key(c, @telekinetic_base, unit, 100)
+      {c, [{:schedule_queued, 370, :attack}]} = Caster.cast(c, %{spell4_id: @punch}, unit, 380)
+      assert %{0 => %{spell4_base_id: @telekinetic_base}, :attack => %{spell4_id: @punch}} = c.queued
+    end
+
+    test "a waiting click doesn't stop the repeats of a held key" do
+      unit = class_player([@relentless_base])
+      {c, _} = key(Caster.new(), @relentless_base, unit, 0)
+      {c, _} = Caster.cast(c, %{spell4_id: @sword_strike}, unit, 380)
+      refute Caster.held_repeat_waits?(c, @relentless_base, 400)
+    end
+
+    # Two packets in one read: the click's builder starts with its execution, a moment after the click.
+    test "a key press handled before the click has executed waits for its builder" do
       unit = class_player([@frenzy_base])
-      {c, true, @frenzy} = attack(Caster.new(), @psyblade_strike, unit, 0)
+      {c, actions} = Caster.cast(Caster.new(), %{spell4_id: @psyblade_strike}, unit, 0)
+      {:schedule, 0, id} = List.keyfind(actions, :schedule, 0)
+      {c, [{:schedule_queued, 0, 0}]} = key(c, @frenzy_base, unit, 0)
 
-      channel = {:attacked, @frenzy_base}
-      {c, actions} = key(c, @frenzy_base, unit, 50)
-      assert actions == [{:schedule_queued, 700, channel}]
-      assert blades(c) == [@frenzy]
-
-      {c, _} = Caster.cast_queued(c, channel, unit, 750)
-      assert blades(c) == [@frenzy, 36_062]
-
-      # The second blade came from the key: a click inside its 250 ms casts no third, one after it does.
-      {c, true, _} = attack(c, @psyblade_strike, unit, 800)
-      assert blades(c) == [@frenzy, 36_062]
-      {c, true, 36_064} = attack(c, @psyblade_strike, unit, 1000)
-
-      # The third came from the click (500 ms): the key starts no new chain inside it.
-      {c, actions} = key(c, @frenzy_base, unit, 1100)
-      assert actions == [{:schedule_queued, 400, channel}]
-      assert blades(c) == [@frenzy, 36_062, 36_064]
+      {c, _go} = Caster.execute(c, id, unit, 0, %{})
+      {c, [{:schedule_queued, 750, 0}]} = Caster.cast_queued(c, 0, unit, 0)
+      assert c.thresholds[@frenzy].index == 0
     end
 
-    test "Esper: a click during the key's Telekinetic Strike casts no second one" do
+    test "after an interrupted cast a click waits for the global cooldown only, not for the bar" do
       unit = class_player([@telekinetic_base])
       {c, _} = key(Caster.new(), @telekinetic_base, unit, 0)
-      {c, true, _} = attack(c, @psyblade_strike, unit, 100)
-      assert blades(c) == [@telekinetic]
-      # Its 1250 ms cast, longer than its 1000 ms global cooldown.
-      assert Caster.global_cooldown_until(c, 2) == 1250
+      {c, _} = Caster.interrupt(c, Caster.cast_results().spell_cancelled, unit.guid)
+      assert c.pending == %{}
+      assert {_c, [{:schedule_queued, 600, 2}]} = Caster.cast(c, %{spell4_id: @psyblade_strike}, unit, 400)
     end
 
-    test "Warrior: Relentless Strikes' key waits for the swing's 750 ms, not for the swing's own 1000" do
-      unit = class_player([@relentless_base])
-      {c, true, @relentless} = attack(Caster.new(), @sword_strike, unit, 0)
-      {c, actions} = key(c, @relentless_base, unit, 100)
-      assert actions == [{:schedule_queued, 650, {:attacked, @relentless_base}}]
-      assert c.thresholds[@relentless].index == 0
-    end
+    test "without a builder the hit at the target starts the global cooldown" do
+      unit = class_player([])
+      target = creature(1, {100.0, 0.0, 98.0})
 
-    test "another ability's key does not wait for the click's builder" do
-      unit = class_player([@frenzy_base, @relentless_base])
-      {c, true, @frenzy} = attack(Caster.new(), @psyblade_strike, unit, 0)
-      {c, _} = key(c, @relentless_base, unit, 50)
-      assert blades(c) == [@frenzy, @relentless]
+      {c, actions} = Caster.cast(Caster.new(), %{spell4_id: @heavy_shot, target_id: target.guid}, unit, 0)
+      {:schedule, 0, id} = List.keyfind(actions, :schedule, 0)
+      {c, _go} = Caster.execute(c, id, unit, 0, world([target]))
+
+      assert builder(c) == 55_048
+      assert Caster.global_cooldown_until(c, 0) == 1250
     end
   end
 end

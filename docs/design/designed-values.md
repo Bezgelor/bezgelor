@@ -784,23 +784,23 @@ Within each area the most gameplay-relevant entries come first.
   `spell4IdAttackPrimary00` with a weapon in slot 16, else
   `spell4IdAttackUnarmed00`. NF reads the packet and does nothing. Where:
   `spell/default_attack.ex`. Status: designed (from client decomp).
-- **Esper and Engineer default attacks hold their own cooldown** (2026-12-01, reports 247, 258). Spell4 960 and
-  40510 have no global cooldown id, so each holds its own global cooldown channel (enum 2) for the longer of the
-  cast builder's global cooldown and its cast bar (1250 ms; Psychic Frenzy 750 ms). A press inside the hold is
-  queued without a reply. Basis: the other classes' default attacks share their builder's global cooldown id; the
-  client's own pacing of these two is not read. Where: `spell/caster.ex` `paces_builder?/2`, `builder_hold/1`.
-  Status: designed.
-- **A builder has one pace, whether its key or the default attack casts it** (GitHub #1465). Both cast the ability on
-  the action set and step the same chain, but the key waits on the abilities' global cooldown and the attack on its own
-  channel, so using both doubled the rate: Psychic Frenzy's second blade was cast right after the first and struck
-  before it. Within the time one of them holds the builder (the longer of its global cooldown and cast bar) the other
-  does not cast it: the key's press is queued, the attack's builder is left out, and an Esper's or Engineer's attack
-  waits for the end. Other abilities are not held. Basis (reference): in 67 retail fights with Psychic Frenzy its blades
-  land 250, 250 and 1000 ms apart, which is the cast of 500 ms and the cooldowns of 750, 250 and 500 ms, and of 5,337
-  spans of four blades 29 (0.5 %) are under 1300 ms, where the chain takes 1500; of the gaps between Telekinetic Strikes
-  (1250 ms cast) fewer than 1 % are under 900 ms. That retail refused the second cast, rather than its client, is
-  inferred; the queue is ours, as for the global cooldown. Where: `spell/caster.ex` `check_builder_pace/5`,
-  `pace_builder/6`. Status: reference (rate), designed (the rest).
+- **Keys and the default attack share one global cooldown** (reports 247, 258, GitHub #1465; replaces the channel the
+  Esper's and the Engineer's attacks held for themselves). Basis (reference, the client): its check (0x1403b14c0) refuses
+  a spell of GlobalCooldownEnum 0 or 2 while any global cooldown runs, and the click (0x140397850), whose spell is enum
+  2 for every class, sends nothing when refused; near the end both are sent as Queued (0x13D). ServerSpellStart
+  (0x1405a51a0) starts that cooldown for each spell of the player's own of enum 0 or 1 (0x14046afc0), so the builder or
+  the hit a click casts starts it and every ability after it waits. Before, the key and the click each waited for a
+  channel of their own and stepped the same chain, so Psychic Frenzy's second blade could be cast right after the first
+  and strike before it. Retail logs agree: of 5,337 spans of four Psychic Frenzy blades 29 (0.5 %) are under 1300 ms,
+  where the chain takes 1500. That the reports in #1465 come from using both is inferred.
+  Ours: a click that comes early waits on the server until the end, however early; it never takes the place of a waiting
+  key press, which goes first; a waiting click does not stop a held key's repeats. A click also waits for the cast bar
+  of its own builder: the client lets it through during a cast (propertyFlags 0x1), but Telekinetic Strike's bar (1250
+  ms) outlasts its global cooldown (1000 ms), and in the logs those hits are 1200 to 1299 ms apart. While that bar runs, a press
+  of the builder's own key (Telekinetic Strike, Pulse Blast, Quick Draw, Discharge) is refused as already casting, not
+  queued. The swing's own time (Sword Strike 1000 ms, enum 2) still counts from the swing; the client starts none for
+  it, so whether retail did is open. Where: `spell/caster.ex` `check_default_attack/4`, `starts_global_cooldown?/1`,
+  `queue_attack/5`. Status: reference (the shared cooldown), designed (the rest).
 - **UnderSpell (15) and Spell221 prerequisites:** 221 is read as "on the
   Limited Action Set" (from the Warrior auto-attack's proxy chain); UnderSpell
   reads the unit's auras (the aura framework, see "Spells: auras and
