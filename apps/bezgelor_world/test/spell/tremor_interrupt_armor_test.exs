@@ -63,14 +63,24 @@ defmodule BezgelorWorld.Spell.TremorInterruptArmorTest do
     assert [%{state: @knockdown, armor: 1, result: 5}] = cc_log(packets, foe)
   end
 
-  test "Kick that destroys two armor lands through one and reports a single successful Knockdown", ctx do
+  test "Kick that destroys two armor lands through one and reports a single successful Knockdown",
+       ctx do
     foe = foe(ctx, interrupt_armor: 1)
     packets = strike(ctx, foe, 58_597)
     assert [%{state: @knockdown, armor: 1, result: 0}] = cc_log(packets, foe)
   end
 
   test "Stagger T4 lists its stun and spends the last point before the stun lands" do
-    caster = %{guid: 1, type: :player, entity_type: 20, faction: 166, level: 50, alive?: true, health: 100}
+    caster = %{
+      guid: 1,
+      type: :player,
+      entity_type: 20,
+      faction: 166,
+      level: 50,
+      alive?: true,
+      health: 100
+    }
+
     foe = %{caster | guid: 2, type: :creature, entity_type: 0, faction: 171}
     row = Enum.find(Store.get_spell4_effects(59_486), &(&1.effectType == 4))
     assert InterruptArmor.points(row) == 2
@@ -81,7 +91,8 @@ defmodule BezgelorWorld.Spell.TremorInterruptArmorTest do
     end
 
     assert {[%{effects: [%{time_remaining: 2_900}]}],
-            [{:spend_interrupt_armor, 2, 2}, {:apply_aura, 2, %{cc_state: 0, armor_spent: 1}}], []} = hit.(1)
+            [{:spend_interrupt_armor, 2, 2}, {:apply_aura, 2, %{cc_state: 0, armor_spent: 1}}],
+            []} = hit.(1)
 
     for armor <- [2, 3, -1] do
       assert {[%{effects: []}], [{:interrupt_armor_hit, 2, 1, 59_486, 0, 2}], []} = hit.(armor)
