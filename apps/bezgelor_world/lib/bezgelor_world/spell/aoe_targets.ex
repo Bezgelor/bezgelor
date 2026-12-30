@@ -448,8 +448,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   Does the count of a circle round the unit the spell was cast at leave that unit out? It does when a row is aimed at
   the primary target and the telegraph together (targetFlags 0x6): the primary target is hit as itself, and the count
   is of the units beside it ("the target and 4 foes": Explosive Ammo 70812, Detonation 81821, Unstable Anomaly 35272;
-  Crush 42297). In retail logs such spells reach their count plus one and no more. A spell whose rows are aimed at the
-  telegraph alone (0x4: the Burrow Buster Grenade 28564, Restraint's root 54550) takes that unit as one of its count.
+  Crush 42297). In retail logs such spells reach their count plus one, and almost never more: Crush and Shrapnel Rounds
+  43147 show 6 once each, which two casts can do. A spell whose rows are aimed at the telegraph alone (0x4: the Burrow
+  Buster Grenade 28564, Restraint's root 54550) takes that unit as one of its count.
   """
   @spec counts_others?(map()) :: boolean()
   def counts_others?(%{id: id}) do

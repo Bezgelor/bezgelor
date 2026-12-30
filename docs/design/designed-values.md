@@ -3579,15 +3579,17 @@ Within each area the most gameplay-relevant entries come first.
   Unstable Anomaly 267357), "3 foes within ... of your victim" (Eradication 466631), "4 additional allies" (Mirage
   507931). Most units hit at one moment in 948 retail fights (direct hits, no Multi-Hits), beside the table's count:
   Explosive Ammo 5 with 4 (82 times), Crush 42297 5 with 4 (4) and its tier 52062 the same (7), Eradication 4 with 3
-  (105), Detonation 5 with 4 (365), Scatter Shots 4 with 3 (87 for its damage, 19 for its healing), Rejuvenating Rain 3
-  with 2 (55), Hardened 6 with 5 (8). Crush's own text takes its number from a field the client's tables do not have
-  (lasData02), so for Crush the logs decide. One Crush of 925 shows 6 at one moment, which two casts can do. Unstable
-  Anomaly never shows more than 3, but only 16 of its 276 hits had a second foe near, so its logs say nothing of the limit; its
-  tooltip does. When every row is aimed at the area alone (0x4: the Burrow Buster Grenade, Restraint's root), the unit
+  (105), Detonation 5 with 4 (365), Scatter Shots 4 with 3 (87 for its damage, 19 for its healing), Shrapnel Rounds
+  43147 4 with 3 (218), Hardened 6 with 5 (8). Crush's own text takes its number from a field the client's tables do not
+  have (lasData02), so for Crush the logs decide. One Crush of 925 and one burst of Shrapnel Rounds show 6 at one moment,
+  which two casts can do. Unstable Anomaly never shows more than 3, but only 16 of its 276 hits had a second foe near,
+  so its logs say nothing of the limit; its tooltip does. When every row is aimed at the area alone (0x4: the Burrow Buster Grenade, Restraint's root), the unit
   is one of the count: spells with such rows never pass theirs in the logs (Atomic Charge 5 with 5, 201 times; Burning
-  Rage 5 with 5, 45 times), but those are cast round the caster, so for a unit cast at this is derived. Not changed: a
-  spell cast at its own caster (Urgency), whose area never counted the caster. Where: `spell/aoe_targets.ex`
-  `counts_others?/1`. Status: reference (the spells named with counts), derived (the others with such rows).
+  Rage 5 with 5, 45 times), but those are cast round the caster, so for a unit cast at this is derived. Four other
+  SWAT tools (30968, 38900, 41742 and 58012; the next entry but one) have rows aimed at both, so they now hit the unit
+  they are thrown at and their full count beside it; no log covers them: derived. Not changed: a spell cast at its own
+  caster (Urgency; Rejuvenating Rain 43206, "to self and 2 allies"), whose area never counted the caster. Where:
+  `spell/aoe_targets.ex` `counts_others?/1`. Status: reference (the spells named with counts), derived (the others with such rows).
 - **A chain bounces to another unit, and counts its caster's own stacks** (2026-12-24, GitHub #2911). Chain
   Lightning (Tier 8 Electrocute) is two spells, 70410 and 80424: each hurts its primary target, casts the other
   at a telegraph target 1 ms later (Proxy rows 212966 and 212967) while Prerequisite 37947 holds (type 60: fewer
@@ -3616,7 +3618,8 @@ Within each area the most gameplay-relevant entries come first.
   constraints are 10 targets within 10 m. With no shape and no point it hit nothing: 12 characters started the
   mission on production and none finished it. A player's cast of a SWAT
   tool spell (`path_mission_targets.json`, type SWAT) with no telegraph takes its constraints circle round the unit
-  the player targeted, that unit counted in it, or round the Soldier with no target. SWAT missions 1148 and
+  the player targeted, that unit counted in it (not for the four tools named two entries above), or round the Soldier
+  with no target. SWAT missions 1148 and
   1889 have tools of the same shape in the client data (not tested separately); 2336's tool is a 30 degree cone and
   is not changed. Basis: client data (the rows
   above) and the mission's text; where the client throws the grenade without a target is ours. Where:
