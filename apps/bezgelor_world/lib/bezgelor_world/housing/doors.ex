@@ -107,6 +107,10 @@ defmodule BezgelorWorld.Housing.Doors do
   @spec inside?(number(), number()) :: boolean()
   def inside?(y, ground), do: y < ground - @inside_depth
 
+  @doc "Is height `y` in the house: inside (`inside?/2`), and not fallen below every house (`below_houses?/1`)?"
+  @spec in_house?(number(), number()) :: boolean()
+  def in_house?(y, ground), do: inside?(y, ground) and not below_houses?(y)
+
   @doc "Is height `y` below the floor of every house and of every room under a plot?"
   @spec below_houses?(number()) :: boolean()
   def below_houses?(y), do: y < @void_y

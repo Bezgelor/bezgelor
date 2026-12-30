@@ -170,6 +170,10 @@ defmodule BezgelorWorld.Zone.HousingDoors do
     %{state | zone_creatures: cs, housing: Map.put(state.housing, :doors, kept)}
   end
 
+  @doc "Is a player at `position` in the house of residence `r`? (The room under another plot is not the house.)"
+  @spec in_house?(map(), {number(), number(), number()}) :: boolean()
+  def in_house?(r, {_, y, _} = position), do: Doors.in_house?(y, ground(r)) and HousingRooms.plot_of(r, position) == nil
+
   @doc "The house of residence `r` was replaced: the players inside it go to the residence's entrance."
   @spec put_out(map(), map()) :: :ok
   def put_out(state, r) do
