@@ -811,8 +811,8 @@ Within each area the most gameplay-relevant entries come first.
   of the builder's own key (Telekinetic Strike, Pulse Blast, Quick Draw, Discharge) is refused as already casting, not
   queued. The swing starts no global cooldown of its own, whatever time its row names (Sword Strike 55543 1000 ms, enum
   2): the click calls the same routine with the attack's own spell (0x140397c3d) and it returns for an enum above 1. An
-  unarmed punch (26434, enum 0) does start its 1000 ms. So a held button casts Relentless Strikes every 750 ms, its own
-  global cooldown, where it was held to 1000 (33 % more swings and builder damage for a Warrior who only clicks).
+  unarmed punch (26434, enum 0) does start its 1000 ms. So a held button casts Relentless Strikes every 750 ms (565 from
+  Tier 4 on), its own global cooldown, where it was held to 1000.
   In play that is about 760 ms, now and then more: the next swing starts when a resent click has come, and those are 380 ms
   apart. With a builder or a target nothing changes for the others: the Medic's, Stalker's and Spellslinger's attacks name the time their builder has, the
   Engineer's and Esper's name none, and with no builder the hit each attack casts starts the same time (enum 0: 398,
@@ -823,6 +823,21 @@ Within each area the most gameplay-relevant entries come first.
   it would have cast (1000 or 1250 ms), or a held button would send everybody near 2.6 casts a second (designed; the
   Engineer's and the Esper's wait too now). Where: `spell/caster.ex` `check_default_attack/4`, `empty_swing_ms/1`, `starts_global_cooldown?/1`,
   `queue_attack/5`. Status: reference (the shared cooldown, none for the swing), designed (the rest).
+- **A default attack casts its builder at the tier of the active action set**, the spell the builder's key casts, with
+  that tier's damage, global cooldown, combo, channel and tier bonuses; an ability the set holds at no tier is cast at the
+  first. It was always cast at the first (since the default attack exists, 2026-10-10). Basis (derived): the attacks' ten
+  builder rows (Proxy, dataBits08 1; all six classes) name a Spell4Base, which has nine Spell4, one for each tier, and no row says
+  which. The client names none either: the click is one flag (0x00E3, sent at 0x140397ca4), and the attack it checks is the Class table's
+  (0x140397740). Its action bar holds the same base and takes the Spell4 of the active set (0x1405a4b80,
+  0x1403bad30). Retail logs: 2,107 player-fights with 15 hits or more of one builder, 1,660 of them above Tier 0, and
+  none of the 1,660 has a hit at Tier 0, as a click at the first tier beside a key would leave. About a fifth of
+  the fights are at Tier 0 only (414 of 2,015 in a second count, which joins the fights differently), and if retail cast Tier 0 for clicks, players who
+  only clicked would be among them: the logs do not say key or click, so they rule out no more than a mix. The client
+  addresses show what the bar holds, not what retail's server cast. A hit by click at Tier 8 did 51 to 74 % of the key's (assault or
+  support power 1600, level 50), Relentless Strikes 56 %, and 42 % in the same time.
+  Under Spell Surge a click casts the surged Quick Draw, and pays its 25 Spell Power, as the key does (designed: the client shows
+  the swap for the key only). Where: `spell/caster.ex` `at_casters_tier/2`, `mechanic_alternate/3`; tests
+  `default_attack_tier_test.exs`, `default_attack_tier_zone_test.exs`. Status: derived, the Spell Surge part designed.
 - **UnderSpell (15) and Spell221 prerequisites:** 221 is read as "on the
   Limited Action Set" (from the Warrior auto-attack's proxy chain); UnderSpell
   reads the unit's auras (the aura framework, see "Spells: auras and

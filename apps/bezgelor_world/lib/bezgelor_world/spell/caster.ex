@@ -3265,6 +3265,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
             request =
               proxied
+              |> at_casters_tier(unit)
               |> Map.drop([:proxy_effect_id, :proxy_delay_ms, :spread_ms, :laid_at_foe])
               |> Map.merge(%{
                 user_initiated: false,
@@ -5315,7 +5316,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # when refused. Only the last moments let both through as Queued (0x13D), so the server holds them until the
   # end. The attack itself starts none (0x14046afc0 returns for an enum above 1), whatever time its row names (Sword
   # Strike's 1000 ms); the builder or the hit it casts, enum 0, does with its ServerSpellStart (0x1405a51a0). So the
-  # builder's cooldown is the pace of a held button: Relentless Strikes' 750 ms.
+  # builder's cooldown is the pace of a held button: Relentless Strikes' 750 ms, 565 from Tier 4 on.
   #
   # The attack also waits for the cast bar of the builder it would cast again: Telekinetic Strike's bar is 1250 ms and
   # its global cooldown 1000, and the client lets a click through during a cast (propertyFlags 0x1,
@@ -6335,10 +6336,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # a Spellslinger under Spell Surge (a spell of spell group 615, its buff)
   # casts the surged version of an ability it presses (Quick Draw 43468 ->
   # 76002), whose innate cost is the 25 Spell Power (vital 19, Spell Surge).
+  # So does its default attack with the ability it casts.
   @spell_surge_group 615
 
   defp mechanic_alternate(spell4, unit, %{spell4_base_id: _} = request) do
-    with true <- user_initiated?(request),
+    with true <- user_initiated?(request) or Map.get(request, :launched_by_attack, false),
          alt when is_integer(alt) and alt > 0 <- mechanic_alternate_id(spell4),
          true <-
            Enum.any?(
@@ -9056,7 +9058,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp vital_tick_stacks(_aura), do: 1
 
   # dataBits00 is the Spell4 to cast, or with dataBits08 = 1 a Spell4Base cast at
-  # the caster's tier (the Warrior auto-attack proxies Relentless Strikes, base
+  # the caster's tier (`at_casters_tier/2`; the Warrior auto-attack proxies Relentless Strikes, base
   # 18309, this way; read as a Spell4 id, 18309 is an unrelated Brawler stun).
   # The proxy effect's own delayTime beyond the delay the whole execution already waited
   # (`effect_delay/1`): the proxied spell is cast that much later (`{:delayed_cast, ms, request}`),
@@ -9577,6 +9579,14 @@ defmodule BezgelorWorld.Spell.Caster do
       _ -> spell
     end
   end
+
+  # A proxy that names a Spell4Base is cast at the tier its caster's active action set holds that ability at, as its
+  # key is (`Zone.SpecHooks.with_tier/2`): what a class's default attack casts. Everything read by the spell follows
+  # (its global cooldown, combo, channel, tier links). A unit without tiers (a creature) casts the first.
+  defp at_casters_tier(%{spell4_base_id: base} = proxied, unit),
+    do: Map.put(proxied, :tier, Map.get(Map.get(unit, :ability_tiers) || %{}, base, 1))
+
+  defp at_casters_tier(proxied, _unit), do: proxied
 
   # The rows known to hold the spell they cast once in dataBits01; nil for any other.
   defp from_data_bits01(effect),
