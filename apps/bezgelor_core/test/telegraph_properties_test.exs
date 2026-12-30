@@ -65,13 +65,22 @@ defmodule BezgelorCore.TelegraphPropertiesTest do
 
   defp translate({x, y, z}, {dx, dy, dz}), do: {x + dx, y + dy, z + dz}
 
+  defp on_the_spot?({dx, _dy, dz}), do: :math.sqrt(dx * dx + dz * dz) < 1.0e-6
+
   # How far the point is from the shape's boundary is unknown here, so
   # invariance is checked with a margin: a point counts only when nudging the
-  # unit's radius by +-0.02 doesn't change the answer (floating-point edge).
+  # unit's radius by +-0.02 doesn't change the answer (floating-point edge),
+  # nor turning a cone by a millionth of a radian (a unit on its side edge).
   defp robust(t, p, hr) do
-    a = Telegraph.inside?(t, p, max(hr - 0.04, 0.0))
-    b = Telegraph.inside?(t, p, hr + 0.04)
-    if a == b, do: {:ok, a}, else: :edge
+    answers =
+      for r <- [max(hr - 0.04, 0.0), hr + 0.04], turn <- [-1.0e-6, 1.0e-6] do
+        Telegraph.inside?(%{t | yaw: t.yaw + turn}, p, r)
+      end
+
+    case Enum.uniq(answers) do
+      [answer] -> {:ok, answer}
+      _ -> :edge
+    end
   end
 
   property "a circle hits exactly within its radius plus half the hit radius (2D)" do
@@ -132,7 +141,10 @@ defmodule BezgelorCore.TelegraphPropertiesTest do
       # (X right, Z towards the viewer).
       t2 = Telegraph.new(td, caster, y - turn, caster_is_player: player?)
 
-      with {:ok, a} <- robust(t1, p, hr),
+      # A unit on the caster's own spot stands in no direction from it: the angle to it is that of
+      # atan2(0, 0), and whether a cone holds it depends on the cone's facing (seed 750252).
+      with false <- on_the_spot?(offset),
+           {:ok, a} <- robust(t1, p, hr),
            {:ok, b} <- robust(t2, rotate(p, caster, turn), hr) do
         assert a == b, "#{inspect(td)} yaw #{y} turn #{turn}: #{a} vs #{b}"
       end

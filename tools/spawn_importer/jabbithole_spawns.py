@@ -112,7 +112,14 @@ units per captured spawn there):
   9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
      of a floor is that floor's. Run it after a new import.
 
-  10. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
+  10. Units an ability makes for a while and the archive typed as plain creatures are left out too (`transient`): the
+      Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)"), or it is
+      one of `TRANSIENT_UNITS`. The server makes each when the ability is cast. The check: of the 78,027 captured spawns
+      of the other worlds 10 have such a description. A unit a quest step counts stays, and so does what players set up
+      and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
+      step 5: these units have no sightings to give away.
+
+  11. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
      compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
      the ones looked up since, with the places step 2 gives their sightings, or step 6 for an object that stands still
      (every sighting of its own); `add_plural_names` puts the unit on each that has none and `still_left_out` takes the
@@ -125,7 +132,7 @@ units per captured spawn there):
        * Released Aurin (34134): the ghost a Risen Aurin leaves for some seconds as it dies, which the server spawns
          (BezgelorWorld.Scripts.ReleasedExiles); the Released Granok, whose name has no plural, is in `WRONG_ROWS`.
 
-  11. Step 2 takes each creature of the archive by itself. Where the live servers put one of several units on a place,
+  12. Step 2 takes each creature of the archive by itself. Where the live servers put one of several units on a place,
      each of them was seen there and each got a spawn, and an area with several zone names has one creature for each
      name, so each unit got them more than once. `SHARED_PLACES` has such units with the spawns that stay: step 2's
      rule over the sightings of all of them together gives the places, and a recording how many stand on one.
@@ -142,7 +149,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8, 10 and 11 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 and 10 to 12 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -197,6 +204,25 @@ EVENT_UNITS = frozenset({
     32083, 32085, 32086, 32087, 32088, 73406,          # Relic Security Probes
     69320,                                             # Omni-Plasm Laboratory Teleporter
 })
+
+# Units an ability makes for a while (step 10): how the Creature2 descriptions call them.
+TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)")
+# The same, where the description has no such mark.
+TRANSIENT_UNITS = {
+    33916: "the anchor of a Tether (GameFormula 646)",
+    58782: "the anchor of a Storm Tether",
+    51942: "the anchor of a Loftite Tether",
+    16341: "the base unit of a field a spell lays",
+    69390: "the field of a spell (71975)",
+    40025: "a mine an ability lays",
+    39703: "a mine an ability lays",
+    46321: "a construct an ability calls",
+    60245: "a swarm an ability calls",
+    51021: "the tornado of a boss's ability",
+    51075: "an Engineer's bot",
+    33854: "an Esper's lantern",
+    12014: "a Scientist's scanbot",
+}
 
 # Creature2 creation types as the captures carry them as entity types (tools/designed_spawns/generate.py).
 CAPTURED_ENTITY_TYPE = {20: 32, 18: 19}
@@ -886,7 +912,7 @@ EMPTY_PLACES = [
      "nobody there before the panel is used, and nothing of what players had set up"),
     (2997, -22165.0, -28302.3, 8.0, {36371}, "the first rock overlook of 7488: the same recording shows only its mound"),
     (2997, -22446.4, -28440.2, 8.0, {36373}, "the second rock overlook of 7488: the same"),
-    (2979, -269.0, -198.0, 3.0, {58829}, "a Settler's Campfire, which a player had set, on a bay of 9396 (step 10)"),
+    (2979, -269.0, -198.0, 3.0, {58829}, "a Settler's Campfire, which a player had set, on a bay of 9396 (step 11)"),
 ]
 
 
@@ -962,7 +988,36 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
     return done
 
 
-# Step 10: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
+def counted(tables):
+    """The Creature2 ids the steps of any quest count."""
+    return frozenset(c for o in tables["objectives"].values()
+                     for c in step_units(o, tables["creatures"], tables["groups"]))
+
+
+def transient(creature_id, row):
+    """Why a unit is one an ability makes for a while, or None."""
+    if creature_id in TRANSIENT_UNITS:
+        return "made for a while: " + TRANSIENT_UNITS[creature_id]
+    if TRANSIENT.search(row.get("description") or ""):
+        return "made for a while by an ability (description)"
+    return None
+
+
+def leave_out_transients(zone, tables):
+    """Step 10 on `zone` (changed in place). Returns the left-out entries, one for each unit."""
+    keep, reasons = counted(tables), {}
+    for s in zone["creature_spawns"] + zone["object_spawns"]:
+        c = s["creature_id"]
+        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}))
+        if reason:
+            reasons[c] = reason
+    for kind in ("creature_spawns", "object_spawns"):
+        zone[kind] = [s for s in zone[kind] if s["creature_id"] not in reasons]
+    return [tag({"name": tables["name"](c), "creature_id": c, "reason": reasons[c]}, zone["world_id"])
+            for c in sorted(reasons)]
+
+
+# Step 11: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
 # the archive's creatures (Datacube, https://datacube.nexus/#/creatures/<id>) and the places step 2 gives their
 # sightings. x and z are the archive's whole metres, y the client's own floor there: Datacube gives no height.
 PLURAL_NAMES = {
@@ -1036,7 +1091,7 @@ PLURAL_NAMES = {
 
 
 def add_plural_names(zone, tables, plural=PLURAL_NAMES):
-    """Step 10 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
+    """Step 11 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
     [(unit, how many)]."""
     done = []
     for (world, unit), (_archive, spots) in sorted(plural.items()):
@@ -1057,7 +1112,7 @@ def add_plural_names(zone, tables, plural=PLURAL_NAMES):
     return done
 
 
-# Step 11: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z),
+# Step 12: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z),
 # with the floor's y in the client's map as a fourth where step 2's height is half a metre under it.
 SHARED_PLACES = {
     # The Augmented of the Kinetic Enhancement Lab (quests 7090 and 7091): Human 34081, Granok 34082, Aurin 34083, Mordesh
@@ -1117,7 +1172,7 @@ SHARE_REACH = 6.0   # a spawn this near (seen from above) can be put on a spot o
 
 
 def share_places(zone, shared=SHARED_PLACES):
-    """Step 11 on `zone` (changed in place): of the units of SHARED_PLACES only the spawns it names stay, each on its
+    """Step 12 on `zone` (changed in place): of the units of SHARED_PLACES only the spawns it names stay, each on its
     spot. Returns [(units, how many went, how many were moved)]."""
     done = []
     for (world, units), stay in sorted(shared.items()):
@@ -1146,9 +1201,9 @@ def share_places(zone, shared=SHARED_PLACES):
 
 
 def still_left_out(skipped, plural=PLURAL_NAMES):
-    """The left-out list without the archive's rows step 10 has a unit for."""
+    """The left-out list without the archive's rows step 11 has a unit for."""
     found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
-    return [e for e in skipped if (e.get("world_id", WORLD_ID), e["jh_id"]) not in found]
+    return [e for e in skipped if (e.get("world_id", WORLD_ID), e.get("jh_id")) not in found]
 
 
 def client_tables():
@@ -1204,7 +1259,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10 and 11 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 11 and 12 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1226,7 +1281,8 @@ def finish(zone, tables):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 8, 10 and 11, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true",
+                    help="only step 10 and steps 5 to 8, 11 and 12, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
@@ -1236,6 +1292,7 @@ def main():
         out = Path(args.out)
         doc, tables = json.loads(out.read_text()), client_tables()
         for zone in doc["zone_spawns"]:
+            doc["skipped"] += leave_out_transients(zone, tables)
             finish(zone, tables)
         doc["skipped"] = still_left_out(doc["skipped"])
         out.write_text(json.dumps(doc, indent=1) + "\n")
@@ -1249,7 +1306,9 @@ def main():
         resolved = more.get("resolved", [])
         extract.setdefault("farside_quest_creatures", more.get("farside_quest_creatures", []))
     zone, skipped = build(extract, resolved, args.world, args.zone_name)
-    finish(zone, client_tables())
+    tables = client_tables()
+    skipped += leave_out_transients(zone, tables)
+    finish(zone, tables)
     out = Path(args.out)
     zones, skipped = merge(json.loads(out.read_text()) if out.exists() else None, zone, skipped)
     doc = {
