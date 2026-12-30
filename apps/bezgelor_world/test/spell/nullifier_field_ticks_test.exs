@@ -33,6 +33,8 @@ defmodule BezgelorWorld.Spell.NullifierFieldTicksTest do
       cast_id: cast_id,
       caster_guid: 1,
       duration: 2_000,
+      # What a field's pulse casts.
+      periodic_origin: true,
       periodic: periodic(@affliction, 200_387, 1_000)
     }
   end
@@ -79,6 +81,23 @@ defmodule BezgelorWorld.Spell.NullifierFieldTicksTest do
     assert [%{next_tick_at: 2_000, expires_at: 3_003}] = Map.values(auras)
   end
 
+  # The zone sweeps every 250 ms, and a sweep takes its time: the pulse may land well after the tick was due.
+  test "a renewal in a late and slow sweep adds no tick either" do
+    {auras, _} = Auras.add(Auras.new(), affliction(1, 10), 0)
+    {auras, [_]} = Auras.advance_ticks(auras, 0)
+    {auras, [_]} = Auras.advance_ticks(auras, 1_180)
+    {auras, _} = Auras.add(auras, affliction(2, 11), 1_270)
+    assert [%{next_tick_at: 2_000}] = Map.values(auras)
+  end
+
+  test "a player's own renewal ticks at once, however soon after a tick" do
+    own = &Map.delete(affliction(&1, 10 + &1), :periodic_origin)
+    {auras, _} = Auras.add(Auras.new(), own.(1), 0)
+    {auras, [_]} = Auras.advance_ticks(auras, 0)
+    {auras, _} = Auras.add(auras, own.(2), 40)
+    assert [%{next_tick_at: 40}] = Map.values(auras)
+  end
+
   # 9 ticks for a foe who stands in the whole field: 7 pulses, and the last Affliction's other two.
   test "seven pulses a second apart make nine ticks" do
     {_, at} =
@@ -96,16 +115,16 @@ defmodule BezgelorWorld.Spell.NullifierFieldTicksTest do
     assert length(at) == 9, "the Affliction ticked at #{inspect(at)}"
   end
 
-  test "a new stack of Rage drains at once, and no more than once a sweep" do
+  # Augmented Blade casts a new stack each second (79753), and the stacks drain every 250 ms.
+  test "a new stack of Rage keeps the cadence of the drain" do
     previous = rage(1, 10)
     {auras, _} = Auras.add(Auras.new(), previous, 0)
     {auras, [_]} = Auras.advance_ticks(auras, 0)
     renewed = &%{previous | effect_unique_id: &1, cast_id: &1}
 
-    {at_once, _} = Auras.add(auras, renewed.(11), 200)
-    assert {_, [%{effect_unique_id: 11}]} = Auras.advance_ticks(at_once, 200)
+    {between, _} = Auras.add(auras, renewed.(11), 200)
+    assert [%{effect_unique_id: 11, next_tick_at: 250}] = Map.values(between)
 
-    # In the sweep that drained already, the old cadence goes on.
     {auras, [_]} = Auras.advance_ticks(auras, 250)
     {auras, _} = Auras.add(auras, renewed.(12), 252)
     assert [%{next_tick_at: 500}] = Map.values(auras)
@@ -148,6 +167,9 @@ defmodule BezgelorWorld.Spell.NullifierFieldTicksTest do
         duration: 7_250,
         periodic: periodic(34_754, 77_498, 1_000)
     }
+
+    # (a player's own hit, no field's pulse)
+    ignite = Map.delete(ignite, :periodic_origin)
 
     {auras, _} = Auras.add(Auras.new(), ignite, 0)
 

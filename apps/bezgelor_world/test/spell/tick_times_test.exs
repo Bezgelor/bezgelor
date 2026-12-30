@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Spell.TickTimesTest do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{AuraEffects, Auras, Caster, PlayerProperties, TickTimes}
+  alias BezgelorWorld.Spell.{AuraEffects, Auras, Caster, PlayerProperties, TickTimes, Vital}
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
 
   @pos {100.0, 0.0, 100.0}
@@ -68,11 +68,19 @@ defmodule BezgelorWorld.Spell.TickTimesTest do
       class: class,
       race: 1,
       sex: 0,
-      vitals: %{},
+      vitals: vitals(class),
       abilities: [],
       action_set: [],
       auras: []
     }
+  end
+
+  # Enough of every resource for any ability.
+  defp vitals(class) do
+    for v <- Enum.to_list(5..11) ++ [15, 18, 19],
+        {:ok, c} <- [Vital.canonical(v, class || 1)],
+        into: %{},
+        do: {c, 1_000.0}
   end
 
   defp ahead(distance), do: Telegraph.point_for_telegraph(@pos, @yaw + :math.pi() / 2, distance)
@@ -130,6 +138,54 @@ defmodule BezgelorWorld.Spell.TickTimesTest do
     end)
     |> elem(0)
   end
+
+  # What the player's cast of `spell4_id` at the foe and all that it casts does to the foe: when the direct hits land and
+  # when each row that ticks does, `{[ms], %{row => [ms]}}`, counted from the cast.
+  defp timeline(spell4_id, caster, foe) do
+    {state, actions} = Caster.cast(Caster.new(), request(spell4_id, foe), caster, 0)
+    done = follow(state, at(actions, 0), caster, world([caster, foe]))
+
+    hits =
+      for {at, action} <- done,
+          {ms, actions} <- [landed(action)],
+          Enum.any?(actions, &hit?/1),
+          do: at + ms
+
+    ticks =
+      for {at, {:apply_aura, @foe, %{periodic: %{}} = aura}} <- done, into: %{} do
+        {aura.effect_id, Auras.new() |> Auras.add(aura, at) |> elem(0) |> run(at)}
+      end
+
+    {Enum.sort(hits), ticks}
+  end
+
+  defp request(spell4_id, target),
+    do: %{spell4_id: spell4_id, target_id: target.guid, user_initiated: false}
+
+  defp at(actions, now), do: Enum.map(actions, &{now, &1})
+
+  # The actions with their times, the casts that are due run too.
+  defp follow(_state, [], _caster, _world), do: []
+
+  defp follow(state, [{now, {:schedule, ms, id}} | rest], caster, world) do
+    {state, more} = Caster.execute(state, id, caster, now + ms, world)
+    follow(state, at(more, now + ms) ++ rest, caster, world)
+  end
+
+  defp follow(state, [{now, {:delayed_cast, ms, request}} | rest], caster, world) do
+    {state, more} = Caster.cast(state, request, caster, now + ms)
+    follow(state, at(more, now + ms) ++ rest, caster, world)
+  end
+
+  defp follow(state, [action | rest], caster, world),
+    do: [action | follow(state, rest, caster, world)]
+
+  defp landed({:impact, ms, @foe, actions, _}), do: {ms, actions}
+  defp landed(action), do: {0, [action]}
+
+  defp hit?({:damage, @foe, amount, _}), do: amount > 0
+  defp hit?({:resolve_hit, @foe, _}), do: true
+  defp hit?(_action), do: false
 
   defp info(actions, row, guid) do
     [found] =
@@ -198,6 +254,70 @@ defmodule BezgelorWorld.Spell.TickTimesTest do
       assert {15, _} = go(82_511, caster, caster)
       assert ticks(82_511, 217_205, caster, caster) == [1_000, 2_000, 3_000]
     end
+  end
+
+  describe "a direct hit and a periodic row of one ability" do
+    test "Charged Shot's Tier 8: the hit lands once, and the damage over time begins a second after it" do
+      foe = target(:foe, nil)
+      {hits, ticks} = timeline(49_020, player(7), foe)
+      assert [hit] = hits
+      assert %{200_707 => [first | _] = at} = ticks
+      assert length(at) == 8
+      assert (first - hit) in 0..1_000
+      assert at == Enum.to_list(first..(first + 7_000)//1_000)
+      assert first == 1_000
+    end
+
+    test "Nano Virus: the hit lands once, and the drain begins a second after it" do
+      {hits, ticks} = timeline(39_361, player(5), target(:foe, nil))
+      # Both rows of the press wait 300 ms, and the drain a second more.
+      assert [hit] = hits
+      assert hit in 300..600
+      assert ticks[206_605] == Enum.to_list(1_300..5_300//1_000)
+    end
+
+    test "Nullifier's Tier 4: ticks at 0, 1 and 2 s, and the closing hit once, at 2 s" do
+      assert {[2_000], %{200_391 => [0, 1_000, 2_000]}} =
+               timeline(77_103, player(4), target(:foe, nil))
+    end
+  end
+
+  test "a potion's heal over time begins at 1 s, and its later row lands at its own 6 s" do
+    drinker = player(1)
+    {landed, actions} = go(35_001, drinker, drinker)
+    assert landed == 0
+    assert [{6_000, bloom}] = for({:impact, ms, @caster, landed, _} <- actions, do: {ms, landed})
+    # (and not if another potion has renewed the heal by then)
+    assert Enum.any?(bloom, &match?({:closing_row, _, _}, &1))
+    assert ticks(35_001, 69_957, drinker, drinker) == Enum.to_list(1_000..5_000//1_000)
+  end
+
+  test "Mental Boon casts 12 times in its 6 s, none as it ends" do
+    caster = player(3)
+
+    {:ok, spell4} = Store.get(:spells, 55_929)
+    row = 55_929 |> Store.get_spell4_effects() |> Enum.find(&(&1.id == 133_527))
+    boon = %{aura(55_929, 1, caster) | effect_id: row.id, duration: 6_000}
+    boon = put_in(boon.periodic, %{tick_ms: 500, effect: row, spell4: spell4, caster: caster})
+
+    assert %{} |> add(boon, 0) |> run(0) == Enum.to_list(0..5_500//500)
+  end
+
+  test "how long a cast is held" do
+    ticks = &%{delayTime: &1, tickTime: 1_000}
+    row = &%{delayTime: &1, tickTime: 0}
+    assert TickTimes.held([ticks.(1_000), row.(6_000)]) == 0
+    assert TickTimes.held([ticks.(1_000), row.(15)]) == 15
+    assert TickTimes.held([ticks.(1_000)]) == 0
+    assert TickTimes.held([row.(700), row.(300)]) == 300
+    assert TickTimes.held([ticks.(0), row.(300)]) == 0
+    assert TickTimes.held([]) == 0
+  end
+
+  # No log holds it; its row has no delay, 2 s and 4 s (derived).
+  test "Savior's heal ticks as it lands, too" do
+    ally = target(:ally, nil)
+    assert ticks(56_696, 135_367, player(7), ally) == [0, 2_000, 4_000]
   end
 
   describe "whose effects tick by their row" do

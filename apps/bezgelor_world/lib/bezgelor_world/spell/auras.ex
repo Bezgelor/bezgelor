@@ -298,10 +298,12 @@ defmodule BezgelorWorld.Spell.Auras do
     end)
   end
 
-  # A field that casts a burn again just as the burn ticks (Nullifier: a pulse each second, a tick each second) renews it in
-  # the zone's same sweep. The old tick and the one of the renewal are then one, as in the retail logs (9 ticks for a foe
-  # in the whole field, not 15), and the next comes when the old one was to tick again.
-  @same_sweep_ms 50
+  # A field that casts a burn again just as the burn ticks (Nullifier: a pulse each second, a tick each second) renews it
+  # with the zone's sweep that ran the tick, or right after. The old tick and the one of the renewal are then one, as in the
+  # retail logs (9 ticks for a foe in the whole field, not 15), and the next comes when the old one was to tick again. The
+  # time is counted from when the old tick was due: a sweep may come 250 ms after that, and take a while. Only what a
+  # periodic effect casts (`periodic_origin`) keeps step with the ticks so; a player's own renewal always ticks.
+  @same_pulse_ms 300
 
   defp take_waiting_tick(%{periodic: %{tick_ms: tick}, next_tick_at: fresh} = aura, waiting) do
     case Map.pop(waiting, {aura.effect_id, tick}) do
@@ -322,9 +324,14 @@ defmodule BezgelorWorld.Spell.Auras do
   # again: the logs show renewals of timed rows only, and one that waited anew each time might never tick.
   defp renewed_tick(%{periodic: %{tick_ms: tick}, next_tick_at: fresh} = aura, ticked, next) do
     cond do
-      is_integer(ticked) and fresh - ticked <= @same_sweep_ms -> min(fresh + tick, next)
-      endless?(aura) and fresh > aura.applied_at -> min(fresh, next)
-      true -> fresh
+      aura[:periodic_origin] == true and is_integer(ticked) and fresh - ticked <= @same_pulse_ms ->
+        min(fresh + tick, next)
+
+      endless?(aura) and fresh > aura.applied_at ->
+        min(fresh, next)
+
+      true ->
+        fresh
     end
   end
 
@@ -714,7 +721,7 @@ defmodule BezgelorWorld.Spell.Auras do
       {id, %{next_tick_at: at, periodic: %{tick_ms: tick}} = a}, {auras, due}
       when is_integer(at) and at <= now ->
         if ticks_at?(a, at),
-          do: {Map.put(auras, id, ticked(%{a | next_tick_at: at + tick}, now)), [a | due]},
+          do: {Map.put(auras, id, ticked(%{a | next_tick_at: at + tick}, at)), [a | due]},
           else: {auras, due}
 
       _, acc ->
@@ -723,11 +730,13 @@ defmodule BezgelorWorld.Spell.Auras do
     |> then(fn {auras, due} -> {auras, Enum.reverse(due)} end)
   end
 
-  defp ticked(%{ticks_by_row: true} = aura, now), do: Map.put(aura, :ticked_at, now)
-  defp ticked(aura, _now), do: aura
+  # When the tick was due.
+  defp ticked(%{ticks_by_row: true} = aura, at), do: Map.put(aura, :ticked_at, at)
+  defp ticked(aura, _at), do: aura
 
   # Does a tick due at `at` come before the aura is over? One due just as it ends still does, but for a row of a field that
-  # says otherwise (`field_ticks`, `Spell.GroundField.ticks/2`, or `tick_at_end?`, `Spell.TickTimes.of/1`).
+  # says otherwise (`field_ticks`, `Spell.GroundField.ticks/2`, or `tick_at_end?` and `last_tick_at`, `Spell.TickTimes.of/1`).
+  defp ticks_at?(%{last_tick_at: last}, at) when is_integer(last) and at > last, do: false
   defp ticks_at?(%{expires_at: nil}, _at), do: true
   defp ticks_at?(%{expires_at: ends, field_ticks: {_first, false}}, at), do: at < ends
   defp ticks_at?(%{expires_at: ends, tick_at_end?: false}, at), do: at < ends
@@ -755,9 +764,14 @@ defmodule BezgelorWorld.Spell.Auras do
 
   def first_tick(%{periodic: %{tick_ms: tick}} = aura, now) when is_integer(tick) and tick > 0 do
     case TickTimes.of(aura) do
-      %{first: first, longer: longer, at_end?: at_end?} ->
+      %{first: first, longer: longer, at_end?: at_end?, last: last} ->
         aura
-        |> Map.merge(%{ticks_by_row: true, next_tick_at: now + first, tick_at_end?: at_end?})
+        |> Map.merge(%{
+          ticks_by_row: true,
+          next_tick_at: now + first,
+          tick_at_end?: at_end?,
+          last_tick_at: last && now + last
+        })
         |> longer(longer)
 
       nil ->

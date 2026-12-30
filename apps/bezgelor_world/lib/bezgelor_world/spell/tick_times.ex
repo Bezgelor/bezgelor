@@ -54,7 +54,7 @@ defmodule BezgelorWorld.Spell.TickTimes do
 
   @doc """
   Do the periodic effects of `caster` (a `Spell.Unit` map) tick by their rows? A player's do, and those of what a player
-  owns (`owner_guid`: pets, bots, clones). A player's traps, mines and fields cast with the player as their caster.
+  owns (`owner_guid`: pets, companions, bots, clones). A player's traps, mines and fields cast with the player as their caster.
   """
   @spec by_row?(map() | nil) :: boolean()
   def by_row?(%{} = caster), do: Faction.player_side?(caster)
@@ -66,23 +66,34 @@ defmodule BezgelorWorld.Spell.TickTimes do
     do: if(by_row?(caster), do: Map.put(spell4, :ticks_by_row, true), else: spell4)
 
   @doc """
-  How long a cast waits before it lands, from the rows of its spell: the earliest `delayTime`. A row that ticks after a
-  delay waits for itself and is left out, or its delay would count twice (Venom's first tick at 2 s instead of 1).
+  How long a cast waits before it lands, from the rows of its spell: the earliest `delayTime`. A row that ticks waits its
+  delay by itself, so when such a row alone is the earliest the cast waits for nothing: its delay would count twice (Venom's
+  first tick at 2 s instead of 1). A later row then waits its own time as well: a healing potion (35001) heals from 1 s on
+  and blooms at 6 s. Where another row is as early or earlier, the cast waits for that one (Assassin, 82511: 15 ms).
   """
   @spec held([map()]) :: non_neg_integer()
   def held(rows) do
-    rows
-    |> Enum.reject(&(ticks?(&1) and delay(&1) > 0))
-    |> Enum.map(&delay/1)
-    |> Enum.min(fn -> 0 end)
+    {ticking, others} = Enum.split_with(rows, &ticks?/1)
+    first = ticking |> Enum.map(&delay/1) |> Enum.min(fn -> nil end)
+    other = others |> Enum.map(&delay/1) |> Enum.min(fn -> nil end)
+
+    # (nil, no such row, is later than any number)
+    if first < other, do: 0, else: other || 0
   end
 
   @doc """
-  When `aura` ticks, counted from its landing: `first` tick, how much `longer` than its duration it lasts, and whether a
-  tick due just as it ends comes (`at_end?`). nil for an aura that does not tick by its row (`by_row?/1`).
+  When `aura` ticks, counted from its landing: `first` tick, how much `longer` than its duration it lasts, whether a tick
+  due just as it ends comes (`at_end?`), and the `last` tick of a row that says how often it casts (`last/2`). nil for an
+  aura that does not tick by its row (`by_row?/1`).
   """
   @spec of(map()) ::
-          %{first: non_neg_integer(), longer: non_neg_integer(), at_end?: boolean()} | nil
+          %{
+            first: non_neg_integer(),
+            longer: non_neg_integer(),
+            at_end?: boolean(),
+            last: non_neg_integer() | nil
+          }
+          | nil
   def of(%{periodic: %{caster: caster} = periodic, spell4_id: spell4_id} = aura) do
     if by_row?(caster) do
       rows = Store.get_spell4_effects(spell4_id)
@@ -92,9 +103,12 @@ defmodule BezgelorWorld.Spell.TickTimes do
         Enum.find(rows, &(Map.get(&1, :id) == aura[:effect_id])) || Map.get(periodic, :effect) ||
           %{}
 
+      first = max(delay(row) - held(rows), 0)
+
       %{
-        first: max(delay(row) - held(rows), 0),
+        first: first,
         longer: longer(spell4_id, row),
+        last: last(row, first),
         at_end?: not item_field?(Map.get(periodic, :spell4), row)
       }
     end
@@ -111,6 +125,19 @@ defmodule BezgelorWorld.Spell.TickTimes do
   end
 
   def longer(_spell4_id, _row), do: 0
+
+  # A Proxy row's dataBits04 caps its casts (0xFFFFFFFF: no cap). Mental Boon's rows, 500 ms for 6 s, are the only ones of a
+  # class with a number there, 12: the logs show no thirteenth cast as it ends (its tier 8: 12 in 15 of 23 series). Read only
+  # where it takes that tick off; what a smaller number does nobody measured.
+  @effect_proxy 0x1A
+  defp last(
+         %{effectType: @effect_proxy, dataBits04: casts, durationTime: ms, tickTime: tick},
+         first
+       )
+       when is_integer(casts) and casts > 0 and casts == div(ms, tick),
+       do: first + (casts - 1) * tick
+
+  defp last(_row, _first), do: nil
 
   # The field of an item or a rune (a base of no class) has no tick as it ends when its first one comes at once:
   # Soothing Light (81995) and Guardian Angel (82184) tick 5 and 12 times in 5 and 12 s.

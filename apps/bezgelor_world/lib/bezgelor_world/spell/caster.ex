@@ -3943,6 +3943,9 @@ defmodule BezgelorWorld.Spell.Caster do
       single_cast: Map.get(cast, :kind, :single) == :single,
       stacks: Map.get(cast, :aura_stacks, 1)
     })
+    |> then(
+      &if(Map.get(cast, :periodic_origin, false), do: Map.put(&1, :periodic_origin, true), else: &1)
+    )
     |> CarriedBuffs.mark(cast)
     |> field_ticks(cast, true)
   end
@@ -8478,7 +8481,8 @@ defmodule BezgelorWorld.Spell.Caster do
         Bitwise.band(Map.get(effect, :flags) || 0, @row_flag_missile) == 0 and
         Enum.any?(Store.get_spell4_effects(spell4.id), fn row ->
           Map.get(row, :effectType) == type and (Map.get(row, :tickTime) || 0) > 0 and
-            Map.get(row, :durationTime) == late
+            (Map.get(row, :durationTime) || 0) > 0 and
+            (Map.get(row, :delayTime) || 0) + row.durationTime == effect.delayTime
         end)
 
     if closes?, do: late, else: 0

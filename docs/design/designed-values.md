@@ -138,10 +138,13 @@ Within each area the most gameplay-relevant entries come first.
   shields, resources and periodic proxies alike. With a delayTime of 0 the first tick comes as the effect lands and one
   more as it ends, so a row of N = durationTime / tickTime ticks N + 1 times: Eviscerator 5 times in 2 s, Murder 9 times in
   8 s, Laceration 5, Shrapnel Rounds 4, Bolster 9, Astral Infusion 6. It was N, from one tickTime on.
-  * *A delayed row waits its delay once.* The cast is not held for it, so its buff is on the unit at once. Before, a spell
-    of delayed rows alone was held for the delay and then waited a tickTime as well: Venom, Chemical Burn, Healing Aura
-    and Transfusion began at 2 s, not 1, Mending Probes (tiers up to 7) at 4 s, not 2. The Medic AMP Attrition's counter
-    (60755, delay and tick 60 s) had an exception of its own, which the rule makes needless.
+  * *A delayed row waits its delay once.* When a row that ticks is the earliest of its spell and has a delay, the cast is
+    not held for it, so its buff is on the unit at once. Before, the cast was held for the delay and the row then waited a
+    tickTime as well: Venom, Chemical Burn, Healing Aura and Transfusion began at 2 s, not 1, Mending Probes (up to tier 7)
+    at 4 s, not 2. A later row of the spell keeps its own time from the cast: the healing potion 35001 heals from 1 to 5 s
+    and blooms at 6. Where a row that does not tick is as early or earlier, the cast is held for that one, as before
+    (Assassin 82511, 15 ms). The Medic AMP Attrition's counter (60755, delay and tick 60 s) had an exception of its own,
+    which the rule makes needless.
   * *How delayed rows end.* Some last their delay and their duration, with N + 1 ticks: Venom, Healing Aura, Vitality
     Burst's tier 8 heal, Transfusion, Attrition's Focus (220 in all, not 200), Hemorrhage, Recharge, Personal Defense Unit,
     Code Red, Stay Afloat and the healing potion 87524. Others last their duration, with N: Chemical Burn, Mending
@@ -150,19 +153,35 @@ Within each area the most gameplay-relevant entries come first.
     first kind is listed by id (`@ticks_at_its_end`). A delayed row nobody measured has N (designed: no gain without a
     source).
   * *Renewals.* A refresh starts the schedule anew: a row without a delay ticks at once (Murder, 794 of 794 refreshes),
-    a delayed one waits again (Mending Probes 33 of 34, Healing Aura 106 of 130). A renewal in the same sweep of the zone as a tick
-    (50 ms) adds none, and the old schedule goes on (designed): Nullifier's field renews its Affliction each second, just
-    as it ticks, and the logs show 9 ticks for a foe in the whole field. A delayed row without an end (Resource Probes'
-    Focus 82564) keeps the waiting tick (designed: no renewal of one was measured, and waiting anew it might never tick).
+    a delayed one waits again (Mending Probes 33 of 34, Healing Aura 106 of 130). **Assassin's Suit Power (82511) differs in
+    the logs**: it kept its waiting tick in 236 clear refreshes and started anew in 92. It starts anew here too, because the
+    totals agree better: 616 ticks by this rule for the 602 of the logs, 846 if every refresh kept the waiting tick.
+    What decides it there is not known.
+  * *Renewals by a pulse.* When a periodic effect casts the renewal (a field's pulse) within 300 ms of when the old tick
+    was due, that tick and the renewal's are one, and the old schedule goes on (designed; the zone sweeps every 250 ms):
+    Nullifier's field renews its Affliction each second, just as it ticks, and the logs show 9 ticks for a foe in the
+    whole field. The drain of Augmented Blade's Kinetic Rage (79757, every 250 ms) so keeps its cadence as stacks are added.
+  * *A delayed row without an end* (Resource Probes' Focus 82564) keeps the waiting tick (designed: no renewal of one was
+    measured, and waiting anew it might never tick).
+  * *Transfusion again and again.* Its three ticks are those of a single grant (1,936 of 2,006 in the logs). Granted
+    again every 2 s, the logs lose the tick due at the refresh in 218 of 263 cases, which leaves about one tick each 2 s,
+    of the heal and of its health cost alike. The rule gives that; before, a sustained grant had about two.
+  * *Mental Boon* casts 12 times in its 6 s, none as it ends: its Proxy rows (every 500 ms for 6 s) say 12 in dataBits04,
+    and at tier 8 (55929) the logs show 12 in 15 of 23 series. They are the only rows of a class's spell in use whose number there
+    is their duration over their tick; it is read only where it takes the tick at the end off (derived).
+  * *Costs* that the rule moves to the landing are derived, no log shows them: the first drain of Kinetic Rage (79757)
+    and the Kinetic Energy of Plasma Wall's Prototype (87434, 11 times for 10). The nearest evidence is a gain,
+    Keelhaul's Kinetic Energy (N + 1 in 22 of 22).
   * *The fields of items and runes* (a base of no class) with a delay of 0 have no tick as they end: Soothing Light (81995)
     5 in 5 s, Guardian Angel (82184) 12 in 12 s. Restorative Measures (87592) has the same rows as Soothing Light (derived).
-  * *Whose.* A player's, and those of what a player owns (pets, bots, clones); traps, mines and fields are cast by the
+  * *Whose.* A player's, and those of what a player owns (pets, companions, bots, clones); traps, mines and fields are cast by the
     player. **A creature's effects are unchanged**: one tickTime after the landing, N ticks, though the logs show the same rule
     for them (Drokk's Tracking Beacon 16 ticks in 15 s). That raises what bosses deal and needs a look at their tuning first.
 
   Basis: the client's rows, and 941 different fights of WildStar Logs, 140 of them with the times of the buffs: 1,006 of
   1,006 first ticks of players' damage without a delay within 60 ms of the landing, 1,442 of 1,468 delayed ones at their
-  delay. Heals: 447 of 881 within 60 ms, 431 later, up to 450 ms, on the same schedule (cause not known; ours is at once).
+  delay. Heals: 447 of 881 within 60 ms, 431 later, up to 450 ms, on the same schedule; Bolster's first
+  comes about 340 ms after the landing in 305 of 312. The cause is not known, and that ours come at once is designed.
   Laceration, Bolster and Astral Infusion had N ticks in logs before late 2016 and N + 1 after; ours are the later. The
   server's sweep adds up to 250 ms to every tick. Where: `spell/tick_times.ex` (`by_row?/1` alone says whose, `held/1`, `of/1`),
   `spell/auras.ex` `first_tick/2`, `renewed_tick/3`, `spell/caster.ex` `effect_delay/1`, `late_buff_times/3`. Status:
@@ -182,8 +201,8 @@ Within each area the most gameplay-relevant entries come first.
   draws the circle until the hit. Rows less than 50 ms after the first land with it (`@same_moment_ms`, ours: the 10 ms
   of Triage and Calm order the rows). A row that closes a periodic one keeps its own rule (`closing_row_delay/2`), and a
   creature's Transference row lands with the first (`transference_delay/3`). A creature's ticking row (a player's
-  has the rule above) starts its first period that much later and its buff lasts as much longer (Squirg Toss 72194: ten rows of one tick,
-  2 to 11 s in). Adds (Detonate) 76781 hurts all others at once; its row on its own caster goes out in the same
+  has the rule above) starts its first period that much later and its buff lasts as much longer (Squirg Toss 72194: ten
+  rows of one tick, 2 to 11 s in). Adds (Detonate) 76781 hurts all others at once; its row on its own caster goes out in the same
   ServerSpellGo with a DelayTime of 500 ms (the server deals no creature its own damage). Basis: Spell4Effects
   delayTime. Where: `spell/caster.ex` `late/2`, `late_row/3`, `target_infos/5`, `spell/auras.ex` `first_tick/2`.
   Status: derived (timing), designed (who is hit, the 50 ms, the six spells by name).
@@ -1415,13 +1434,12 @@ Within each area the most gameplay-relevant entries come first.
   designed (the link, and that late hits give nothing), not checked in a client.
 
 - **A creature's renewed damage or heal over time keeps the tick that is waiting** (2026-12-08; for players until
-  2026-12-30). When the same caster renews
-  the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
+  2026-12-30). When the same caster renews the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
   tick from now; duration and stacks follow the renewal as before. It was made for Nullifier, whose field applies the
   Affliction every second, as often as it ticks. That needs no such rule: the Affliction's row has no delay, so each
-  renewal ticks, and the retail logs show no player's effect that keeps a waiting tick ("Periodic effects of players
-  tick by their row"). The rows of a class's field on who stands in it, and a player's delayed rows without an end, keep it too. Where:
-  `BezgelorWorld.Spell.Auras` `take_waiting_tick/2`. Status: designed.
+  renewal ticks, and the retail logs show one player's effect alone that often keeps a waiting tick, Assassin's Suit Power ("Periodic effects of players
+  tick by their row"). The rows of a class's field on who stands in it, and a player's delayed rows without an end, keep
+  it too. Where: `BezgelorWorld.Spell.Auras` `take_waiting_tick/2`. Status: designed.
 
 - **Illusion stacks leave one at a time after 8 s without a cast** (2026-12-08). The tooltip (text 735664) says so,
   and the client data runs it as a chain of delayed proxies (83557, 83558, 83556). The rows do not say how an

@@ -128,9 +128,10 @@ defmodule BezgelorWorld.Spell.NullifierClosingHitTest do
     cast(zone, medic, {:spell4, @affliction_t4}, foe)
     eventually(fn -> affliction(zone, foe, medic) end, 1_000, "no Affliction on the foe")
 
-    # The Affliction's own first tick comes after 1 s.
+    # The Affliction's own first tick comes as it lands (`Spell.TickTimes`), and is all that hurts the foe then.
     early = timed(600, 4501)
-    assert health(zone, foe) == @health, "the foe was hurt as the Affliction landed"
+    assert health(zone, foe) < @health, "the Affliction did not tick as it landed"
+    assert hits(early, @closing_row) == []
 
     packets = early ++ timed(2_500, 4501)
     assert [{launched, cast_id, ^foe}] = launches(packets, @closing_row)

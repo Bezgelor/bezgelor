@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Combat.AmpSaviorTest do
   @moduledoc """
   Savior (Spellslinger AMP 214, augment 56692): "Landing a direct heal grants Savior to the target for 4s"
   (row 135354 on trigger 20 casts 80485 at the unit healed). Savior (80485) has two rows that cast its heal over
-  time 56696 (row 135367, a tick every 2 s for 4 s), both at 30% health or less (prerequisite 9307): 213209, a
+  time 56696 (row 135367, a tick as it lands and every 2 s for 4 s: 0, 2 and 4 s), both at 30% health or less (prerequisite 9307): 213209, a
   Proxy that looks once, as Savior lands, and 213211, a proc on trigger 40 that waits on a unit above 30%
   (37998) for its health to fall. 56696 takes Savior off (row 213212).
 
@@ -155,6 +155,9 @@ defmodule BezgelorWorld.Combat.AmpSaviorTest do
     end
   end
 
+  # The ticks at 2 and 4 s, and the one of the landing unless it came before the test looked.
+  defp assert_ticks(gains), do: assert(length(gains) in 2..3, "the heal ticked #{inspect(gains)}")
+
   test "Savior's own proc listens for its holder's health; the Medic's resurrection on trigger 40 does not" do
     aura = %{spell4_id: @savior, effect_id: @savior_proc_row, proc: %{trigger: 40}}
     assert Procs.listens?(aura)
@@ -162,7 +165,7 @@ defmodule BezgelorWorld.Combat.AmpSaviorTest do
     refute Procs.listens?(%{spell4_id: 30_330, effect_id: 95_248, proc: %{trigger: 40}})
   end
 
-  test "health falling below 30% under Savior starts the heal, which ticks twice and takes Savior off",
+  test "health falling below 30% under Savior starts the heal, which ticks three times and takes Savior off",
        ctx do
     slinger = slinger(ctx, 2141, @savior_amp)
     ally = ally(ctx, 2142)
@@ -183,11 +186,11 @@ defmodule BezgelorWorld.Combat.AmpSaviorTest do
     refute has?(ctx, ally, @savior), "Savior stayed on beside its heal"
     refute has?(ctx, slinger, @savior_heal), "the heal went to the Spellslinger"
 
-    assert [_, _] = gains(ctx, ally, 5_000)
+    assert_ticks(gains(ctx, ally, 5_000))
     refute has?(ctx, ally, @savior_heal), "the heal outlived its 4 s"
   end
 
-  test "the last of two Spellslingers to grant Savior owns its two healing ticks", ctx do
+  test "the last of two Spellslingers to grant Savior owns its healing ticks", ctx do
     first = slinger(ctx, 2151, @savior_amp)
     second = slinger(ctx, 2152, @savior_amp)
     target = ally(ctx, 2153)
@@ -221,7 +224,7 @@ defmodule BezgelorWorld.Combat.AmpSaviorTest do
     refute has?(ctx, target, @savior)
     refute has?(ctx, first, @savior_heal)
     refute has?(ctx, second, @savior_heal)
-    assert [_, _] = gains(ctx, target, 5_000)
+    assert_ticks(gains(ctx, target, 5_000))
     refute has?(ctx, target, @savior_heal)
   end
 

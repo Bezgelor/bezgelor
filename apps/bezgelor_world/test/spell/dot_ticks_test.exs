@@ -165,9 +165,12 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
 
   test "Atomic Surge damages every second for its 4 s", ctx do
     {player, mob} = fight(ctx, 1, 1)
+    before = creature_health(ctx, mob)
     cast_spell(ctx, player, @atomic_surge, mob)
 
+    # The burn is on the foe with the ability's own hit, and ticks a second later for the first time.
     assert [{@atomic_surge_dot, 1_000}] = wait_dot(ctx, mob, [@atomic_surge_dot])
+    eventually(fn -> creature_health(ctx, mob) < before end, 900, "Atomic Surge itself did not hit")
     healths = damage_ticks(ctx, mob, 4)
     assert healths == Enum.sort(healths, :desc)
     no_more_ticks(ctx, mob, healths)
