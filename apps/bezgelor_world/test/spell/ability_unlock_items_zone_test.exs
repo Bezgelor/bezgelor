@@ -217,10 +217,15 @@ defmodule BezgelorWorld.Spell.AbilityUnlockItemsZoneTest do
 
     for {item_id, achievement_id, grant} <- [
           {@renowned_amp_power_upgrade, 5997, :bonus_power},
-          {@renowned_tier_point_unlock, 5996, :bonus_tier_points}
+          {@renowned_tier_point_unlock, 5996, :bonus_tier_points},
+          # The gold medals' of Stormtalon's Lair, Ruins of Kel Voreth, Skullcano and the Sanctuary of the Swordmaiden.
+          {49_974, 5698, :bonus_power},
+          {49_975, 5699, :bonus_power},
+          {49_976, 5700, :bonus_tier_points},
+          {49_977, 5701, :bonus_tier_points}
         ] do
       @tag level: 50
-      test "#{grant} renown item grants once and remains refused after fresh entry", %{
+      test "#{grant} item #{item_id} grants once and remains refused after fresh entry", %{
         character: character
       } do
         item_id = unquote(item_id)

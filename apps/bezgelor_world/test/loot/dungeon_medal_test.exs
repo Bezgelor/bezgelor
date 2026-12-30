@@ -194,8 +194,11 @@ defmodule BezgelorWorld.Loot.DungeonMedalTest do
     end
   end
 
-  # What dropped for the medal.
-  defp drops(zone),
+  # The gear that dropped for the medal, and what else did.
+  defp drops(zone), do: Enum.filter(all(zone), &is_map_key(&1.drop, :attrs))
+  defp unlocks(zone), do: Enum.reject(all(zone), &is_map_key(&1.drop, :attrs))
+
+  defp all(zone),
     do:
       zone.pid
       |> Instance.loot_list()
@@ -324,6 +327,33 @@ defmodule BezgelorWorld.Loot.DungeonMedalTest do
     assert length(drops(zone)) == 30
   end
 
+  # -- gold --------------------------------------------------------------------------------
+
+  # The patch notes of 10 September 2014; the first two are in recordings too.
+  test "gold gives the group one AMP power or ability tier point as well, in the four dungeons that have one" do
+    for {{world, _} = dungeon, item} <- [
+          {@lair, 49_974},
+          {@kel_voreth, 49_975},
+          {@skullcano, 49_976},
+          {@sanctuary, 49_977},
+          {@academy, nil},
+          {@ultimate, nil}
+        ],
+        medal <- 0..3 do
+      zone = zone(dungeon)
+      [a, b] = for name <- ["Aone", "Btwo"], do: join(zone, "#{name}#{world}x#{medal}", @warrior)
+      group_up([a, b], zone)
+      finish(zone, medal)
+      wanted = if medal == 3 and item, do: [item], else: []
+      assert item_ids(unlocks(zone)) == wanted, "world #{world}, medal #{medal}"
+
+      for unlock <- unlocks(zone) do
+        assert %{state: :rolling, drop: %{count: 1, quality: 5}} = unlock
+        assert Enum.sort(unlock.members) == Enum.sort([a.guid, b.guid])
+      end
+    end
+  end
+
   # -- where -----------------------------------------------------------------------------
 
   test "it lies where the last boss died, or beside a player when that is far away" do
@@ -386,7 +416,7 @@ defmodule BezgelorWorld.Loot.DungeonMedalTest do
   test "every class can equip what is drawn for it, in every dungeon" do
     for {world, _} <- @dungeons, class <- @classes, r <- [0.0, 0.5, 0.9999999999999999] do
       by_id = Map.new(DungeonLoot.items(world), &{&1.id, &1})
-      assert [_, _, _] = gear = Roller.medal(world, 3, [class], fn -> r end)
+      assert [_, _] = gear = Roller.medal(world, 2, [class], fn -> r end)
       for %{item_id: id} <- gear, do: assert(ExpeditionLoot.equips?(by_id[id], class))
     end
   end

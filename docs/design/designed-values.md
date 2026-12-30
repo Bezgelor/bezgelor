@@ -7650,8 +7650,15 @@ table or NF data has drop rates) and **to tune**.
     When the players are in several parties, the largest one gets it. Our choice.
   - *Ultimate Protogames* gives it whatever difficulty the server says, as its bosses do.
 
+  - *Gold gives an AMP power or ability tier point too*, always one, rolled for like the gear: the Stormtalon (49974) and
+    Kel Voreth (49975) AMP Power Upgrade, the Skullcano (49976) and Swordmaiden (49977) Ability Tier Point Unlock. The
+    patch notes of 10 September 2014 name the four dungeons and which kind each gives; both gold recordings show theirs.
+    Nobody has shown us the two ability points: for them we have the notes and the items' names. Each works once for a
+    character. The Academic (84767) and Ultimate (84768) ones would fit the two Protogames dungeons by name, but no
+    source ties them to gold, so those give none.
+
   Where: `Loot.Roller.medal/4`, `Zone.Loot.medal_won/3`, `PublicEvent.Rewards.dungeon_medal?/3`. Status: reference (one,
-  two, three; the whole dungeon's list; twice the same), designed (who is drawn, equal chances, the place).
+  two, three; the whole dungeon's list; twice the same; the AMP powers and ability points), designed (who is drawn, equal chances, the place).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many

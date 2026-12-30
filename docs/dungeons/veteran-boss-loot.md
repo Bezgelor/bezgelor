@@ -27,7 +27,8 @@ the test of the recordings.
 ## The medal
 
 A finished dungeon also gives the group gear to roll for: one piece for bronze, two for silver, three for gold, from the
-whole dungeon's list. Nine recordings, all of Prime runs:
+whole dungeon's list. Gold gives the dungeon's AMP power or ability tier point too, but in the two Protogames dungeons
+and Coldblood Citadel. Nine recordings, all of Prime runs:
 
 | Medal | Dungeon | Gear the group rolled for | Recording |
 |---|---|---|---|
@@ -38,8 +39,8 @@ whole dungeon's list. Nine recordings, all of Prime runs:
 | Silver | Coldblood Citadel | Arterial Flow Regulator, Soulfrost Emitter (purple) | [24:19](https://youtu.be/gQBavkS0h4w?t=1459) |
 | Silver | Stormtalon's Lair | Polygrip of the Overseer, Stormtalon's Legwraps (purple) | [20:43](https://youtu.be/pcXaH13diDs?t=1243) |
 | Silver | Ruins of Kel Voreth | Grond's Loose Screw (purple), Forgemaster's Glaive | [38:08](https://youtu.be/XyrFcrqm9V4?t=2288) |
-| Gold | Stormtalon's Lair | Polygrip of the Overseer twice, Invoker's Ammo Counter | [20:01](https://youtu.be/sce6ZV82HG8?t=1201) |
-| Gold | Ruins of Kel Voreth | Slavemaster's Façade, Semi-Lethal Rotdriver, Antithesis of the Corpsemaker | [31:13](https://youtu.be/xEHtHqrTjVE?t=1873) |
+| Gold | Stormtalon's Lair | Polygrip of the Overseer twice, Invoker's Ammo Counter, and the Stormtalon AMP Power Upgrade | [20:01](https://youtu.be/sce6ZV82HG8?t=1201) |
+| Gold | Ruins of Kel Voreth | Slavemaster's Façade, Semi-Lethal Rotdriver, Antithesis of the Corpsemaker, and the Kel Voreth AMP Power Upgrade | [31:13](https://youtu.be/xEHtHqrTjVE?t=1873) |
 
 ## Stormtalon's Lair
 
