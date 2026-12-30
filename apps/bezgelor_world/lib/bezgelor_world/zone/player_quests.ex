@@ -3547,7 +3547,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # The Snowblower Power Suits of Snowblower Stoppage (10034, 10035) too: the jumpstarts are a button of the suit's bar,
   # and the quest has a step of its own for it, "Re-equip the Snowblower Power Suit ... if it's removed" (the optional
   # 19133 and 21155). The suit belongs to the city's quest and stays there (`Scripts.SnowblowerSuitCity`, #3059).
-  @power_suits [70_902, 72_523]
+  # And the Anti-Primal Custodial Suit and its Charger of Anti-Primal Antics (10014): the suit comes off by its button or by a
+  # death, and the client shows both units through the collecting (`Scripts.AntiPrimalAntics`, #3872).
+  @power_suits [70_902, 72_523, 70_436, 70_437]
   # And the polymorph potions of Crafty Critter (8910): the polymorph ends when the player enters combat, and the step
   # after says "Drink Viscous Polymorph Potion, then trigger Explosives". The client offers each while its own step or
   # the next is active and the player is not under it (Creature2 `prerequisiteIdAnimState` 27923, 27925).

@@ -57,10 +57,12 @@ defmodule BezgelorProtocol.CreatureView do
 
     # (The units the zone keeps from this player: their quest state does not show them.)
     hidden = hidden_units(zone, session_data[:entity_guid])
+    in_range = creatures_in_range(zone, position, @view_range)
+    # (And those it has come to keep from them between the two answers.)
+    hidden = MapSet.union(hidden, hidden_units(zone, session_data[:entity_guid]))
 
     creatures =
-      zone
-      |> creatures_in_range(position, @view_range)
+      in_range
       |> Enum.reject(&MapSet.member?(hidden, &1.entity.guid))
       |> Enum.filter(&shown_to?(&1, session_data[:entity_guid]))
       # (what is aboard a platform after it: `BezgelorWorld.Zone.Platforms.seen_from/2`)

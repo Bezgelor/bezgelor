@@ -1086,10 +1086,12 @@
      "match": "@power_suits",
      "ids": [
       70902,
-      72523
+      72523,
+      70436,
+      70437
      ],
      "issue": "#3059",
-     "reason": "Designed: the power suits of Snowblower Stoppage stay usable until the quest's steps are done, since the jumpstarts are a button on the suit's bar and the quest has a step of its own for putting it on again. The rule that would cover the uniforms of Dicey Deliveries would cover these too."
+     "reason": "Designed: the power suits of Snowblower Stoppage, and the suit and charger of Anti-Primal Antics (10014, #3872), stay usable until the quest's steps are done, since the quest's work is done in the suit, which can come off (Snowblower Stoppage has a step of its own for putting it on again). The rule that would cover the uniforms of Dicey Deliveries would cover these too."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",

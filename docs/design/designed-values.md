@@ -31384,7 +31384,8 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   hold. Ours: each of the two volumes is read as the zone named beside it, the zones inside it included (Legion's Way has
   4403 and 4429), so the boost works in all of that zone and may reach further than retail's did. The suits stand in other
   districts (2196, 4408), where it does nothing. The volumes of the other power suits (79999 in Grimvault, 83422 in
-  Arcterra) have no zone beside them and stay undecided.
+  Arcterra) have no zone beside them: the first is read as the area of its quest's marker ("Anti-Primal Antics"), the
+  second stays undecided.
   The best evidence for the zones is the client's refusal of Thayd's boost outside it: "Must be near Snowblowers"
   (LocalizedText 741677, on Prerequisite 40281). In Illium the button is silent outside the zone.
   A player has 83882 "In Flight Zone" ("You're in the boost zone! Jump into the sky!") whenever two things hold, whichever
@@ -32869,6 +32870,37 @@ Datacube creatures/519 (24340), creatures/4599 (46129) and creatures/12103 (4621
 | Road Rage | starts with the first zombie, at 2 of 20, then one for each | `reference` | B 23:36.7, C 29:51; why the first counts two is not known |
 
 A zombie killed on foot still counts for the quest, as before; no recording shows one.
+
+## Anti-Primal Antics (10014, 2026-12-30)
+
+The Blighthaven daily in the custodial suit (GitHub #3872). No recording of it was found, so what the client's tables do not
+say is ours. The suit's work is shared with "The Price of Clean Energy". Where: `Scripts.AntiPrimalAntics`,
+`Scripts.CustodialSuit`, `Spell.Prerequisite` (`@volume_places`), `Zone.PlayerQuests` (`@power_suits`),
+`designed_spawns.json`. Test: `apps/bezgelor_world/test/quest/anti_primal_antics_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Where the suit stands (70436) | WorldLocation2 49955 | `derived` | the marker of its step; Jabbithole's users saw it there |
+| Where the Containment Field stands (70441) | WorldLocation2 49957 | `derived` | the marker's radius (98.7 m) is that of the field's model at the unit's scale (99 m) |
+| The Jet Boost's trigger volume 8154 | the area of 49957 | `derived` | as above; no table holds the volumes |
+| The intake's reach | the area of WorldLocation2 49953, 5.76 m | `derived` | the point lies over the Intake (70438); no table names it |
+| The suit's charge | none: it stays on until it is taken off | `derived` | the rows of 80000 have no time, those of the housing challenge's suit (76478) a minute. The quest's text 682312 and the line 682268 speak of recharging: the Charger puts the suit on and says so |
+| Where the wasteoids are | 27 of the 28 places the archive has (Datacube 31567, 31568) | `reference` | whole metres, taken as the middle of the metre. The 28th (4019, -5651) lies in a rock whose top is over the field's roof |
+| Their heights | 14 to 24 m over the ground; over the rocks' tops at four places that are inside a rock at any lower height, 46 to 84 m up | `guess` | the archive has no heights. Clear of the terrain and the props by 5 m; the lower ones within one Jet Boost of the ground, the others within several, which the boost's cooldown of 1 s allows |
+| How many there are | one at every place, while somebody with the quest accepted is within 300 m of the field's middle | `guess` | the archive's places were seen over time, so how many were there together is not known |
+| Which kind comes | Creepoid or Sleazoid, evenly | `guess` | 22 and 19 sightings; 13 places were seen with both |
+| When the next one comes to a place | 30 s after the last was taken | `guess` | |
+| Who shares them | everybody who has the quest accepted | `derived` | the units are the world's, shown by a condition on the quest (37500) |
+| One who carries five | leaves the wasteoids alone | `designed` | as in the housing challenge |
+| When the suit comes off by itself | with the 25th waste, when the quest is dropped, at the wearer's death, outside Blighthaven, at a logout | `designed` | with the last count as the suit of Snowblower Stoppage does in a recording |
+| When the way back is offered (79761) | with the 25th waste | `designed` | the spell's name has the quest; nothing says when |
+| When "Containment Field activated" (682212) is shown | at the yes to the Controls | `designed` | the field appears then |
+| How often the script looks | every 250 ms with somebody at work, every second without | `designed` | the housing challenge looks every 250 ms |
+| What counts as a touch | the way between two looks passes within the wasteoid's 3 m; of a way over 40 m only its end counts | `designed` | the boost makes 12.5 m between two looks, so a longer way is no flight |
+| What counts for "Equip the Custodial Suit" (19096) | wearing the suit once the Controls are used, from the suit or the Charger | `designed` | the step's `data` names the suit alone, its target group (12926) both units |
+| The Charger is offered | it is sent without uiFlags 0x80 (`BezgelorData.UnitFlags`) | `derived` | with that bit the client offers a unit's activate spell only while a condition of the unit holds (WildStar64 0x14046c4d0, 0x140479560), and row 70437 names none, unlike the Controls (their quest) and the housing challenge's charger (35628). How retail sent the unit is not known. Open: 151 simple units with an activate spell have this shape, 16 of them in the captured spawns; whether the others should be offered was not checked |
+| Who may use the Charger | who has the quest accepted, at any step; anybody else's use is refused | `derived` | its row says every step (`questAnimObjectiveIndex` 0xFFFFFFFF) of no quest (`questAnimStateId` 0); we read the missing id as 10014. Not seen on retail |
+| Using the suit again | it stays usable until the quest's steps are done | `designed` | as the suits of Snowblower Stoppage: the suit can come off before the work is done |
 
 ## Chua Stalker and Draken Engineer (2026-12-28)
 

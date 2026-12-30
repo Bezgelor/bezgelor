@@ -242,12 +242,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Other ids stay unhandled. The client's own check fails this type, so the server decides.
 
     * 27 InTriggerVolume ("You are out of bounds") - the player is in the trigger volume `value` (Equal), or
-      is not (NotEqual). The server has no volumes, so it answers for six alone. Four are read as a zone
+      is not (NotEqual). The server has no volumes, so it answers for seven alone. Four are read as a zone
       (`@volume_zones`): 8222 and 8457, the boost zones of Snowblower Stoppage in Illium and Thayd, as the zone the
       same rows name beside them, 8011, the bounds of the rowsdower of "Crafty Critter", as Southern Wilderrun,
       and 5467, the jetpack of Mutually Assured Destruction, as the Blasted Fields (a guess).
       7863, the field of a housing challenge, and 7546, the Corrupted Laboratory's, are read as "in a residence"
-      (`@volume_worlds`).
+      (`@volume_worlds`), and 8154, the field of "Anti-Primal Antics", as the area of its marker (`@volume_places`).
       Every other volume stays unhandled, and so does the type for `handled?/1`.
 
     * 27's other volumes, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
@@ -344,6 +344,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 7546 is the Corrupted Laboratory's: one row names it (32920), for its sky to stay (Spell4 73141) beside the step of
   # its quest, and its script says when the sky comes and goes (`BezgelorWorld.Scripts.Housing.CorruptedLaboratory`).
   @volume_worlds %{7_863 => 1_229, 7_546 => 1_229}
+  # The one read as the area of a WorldLocation2 (designed-values.md, "Anti-Primal Antics"): 8154 is the Containment Field of
+  # quest 10014 (37497, 37498, the Jet Boost of its suit). 49957 is the marker of the step done in the field, and its radius, 98.7 m,
+  # is that of the field's model.
+  @volume_places %{8_154 => 49_957}
   @type_random_percent 37
   @type_quest_objective 68
   @type_spell_effect 102
@@ -2072,6 +2076,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
        when is_map_key(@volume_worlds, volume),
        do: condition_met?({@type_world, comparison, Map.fetch!(@volume_worlds, volume), 0}, unit)
+
+  # And for the one of `@volume_places`: as in the area of that location.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
+       when is_map_key(@volume_places, volume),
+       do: condition_met?({@type_in_location, comparison, Map.fetch!(@volume_places, volume), 0}, unit)
 
   # RandomPercent (37): a roll of 1 to 100 against `value`.
   defp condition_met?({@type_random_percent, comparison, _object_id, value}, unit),

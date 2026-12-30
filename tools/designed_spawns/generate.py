@@ -1401,6 +1401,9 @@ OWN_POINTS = [
     (9614, 63334, 'activate', 3018, 46687),   # at her camp fire
     (9614, 63334, 'activate', 3018, 46707),
     (9614, 63334, 'activate', 3018, 46708),   # among the dead Highland Grabbers
+    # "Anti-Primal Antics" (10014; GitHub #3872), the Seraphic Wood. The archive saw the suit on its marker.
+    (10014, 70436, 'activate', 3033, 49955),   # the Custodial Suit, beside the captured Controls and Charger
+    (10014, 70441, 'scenery', 3033, 49957),   # the Containment Field: its model's radius (99 m) is the marker's (98.7 m)
 ]
 # Quest units the capture has none of, each a prop of the client's map where the Jabbithole archive saw the unit:
 # objective -> (quest, creature, area id, how the archive is cited, places). A place is (the prop's position, facing, prop
@@ -3027,6 +3030,9 @@ def main():
         if not place(m['worldId'], cid, (m['position0'], m['position1'], m['position2']), area, qid, role,
                      'WorldLocation2 %d, a point of the client for this unit' % mark, RESPAWN_MS, repeat=True):
             sys.exit('OWN_POINTS: creature %d at WorldLocation2 %d stands on another unit' % (cid, mark))
+        if role == 'scenery':
+            # The point is the unit's own height (a containment field's middle, in the air).
+            out[-1]['keep_height'] = True
     # Before the rules, so that they find these units standing.
     for oid, (qid, cid, area, cited, spots) in sorted(SIGHTED_QUEST_PROPS.items()):
         world = wl[objectives[oid]['worldLocationsIdIndicator00']]['worldId']

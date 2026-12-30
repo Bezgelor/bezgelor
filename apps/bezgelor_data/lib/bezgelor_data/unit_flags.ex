@@ -46,9 +46,15 @@ defmodule BezgelorData.UnitFlags do
   # Designed likewise (docs/design/designed-values.md, "The Assault on Kel Voreth"): the Chain Base (Creature2 30803) of
   # "Destroy the Chain Bases" (public event objective 683) loses flags bit 0, as the mound does: its row flags are 0x4011,
   # so the client refuses a cast on it whatever its faction. Its uiFlags (0x2F) have no 0x80: the mouse picks it.
+  #
+  # Designed likewise (docs/design/designed-values.md, "Anti-Primal Antics"): the Anti-Primal Custodial Suit Charger
+  # (Creature2 70437) loses uiFlags 0x80. With it the client gives a unit its activate spell only while the unit's
+  # AnimState prerequisite or quest state holds (0x140479560 returns none unless 0x14046c4d0 found one that does), and
+  # its row has neither: questAnimObjectiveIndex says every step (0xFFFFFFFF), but questAnimStateId is 0.
   @designed %{
     24_352 => [0, 1, 0, 0x80],
     17_195 => [0, 0, 0, 0x80],
+    70_437 => [0, 0, 0, 0x80],
     30_803 => [0, 1, 0, 0],
     32_882 => [0, 0, 0x20, 0],
     33_385 => [0, 0, 0, 0],

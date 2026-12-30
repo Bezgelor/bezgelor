@@ -2305,12 +2305,12 @@
     },
     "27": {
       "errors": [],
-      "handled": 11,
+      "handled": 13,
       "routes": {
-        "evaluated": 11
+        "evaluated": 13
       },
       "rows": 386,
-      "unhandled_count": 375,
+      "unhandled_count": 373,
       "unhandled_sample": [
         319,
         606,
@@ -5274,13 +5274,13 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 433,
+        "event": 432,
         "follows_previous": 5,
         "launch": 2,
         "location": 298,
         "purchase": 1,
         "quest_ability": 56,
-        "quest_script": 72,
+        "quest_script": 73,
         "redeem": 1,
         "reputation": 3,
         "ride": 11,

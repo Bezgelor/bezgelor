@@ -62,7 +62,9 @@ defmodule BezgelorWorld.Script.Actions do
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it), `credit: false` (its kill counts for nothing: no loot, no experience,
       no quest, challenge, path or achievement), `experience: n` (the first n of its creature give theirs in one run of the
-      instance, though they are a boss's adds: `BezgelorWorld.Zone.Loot.add_experience/2`), `training_dummy: true` (it is only hit: it never fights back, turns or gives
+      instance, though they are a boss's adds: `BezgelorWorld.Zone.Loot.add_experience/2`), `gated: true` (a player whose
+      quest log does not meet its creature's gate, `Zone.VisibilityGates.gate/1`, is not sent it; without such a gate everybody is),
+      `training_dummy: true` (it is only hit: it never fights back, turns or gives
       anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`),
       `keeps_wounds: true` (it runs home from a fight without being healed there),
       `undying: true` (it takes hits as any other unit and keeps the last point of its health: the ship of

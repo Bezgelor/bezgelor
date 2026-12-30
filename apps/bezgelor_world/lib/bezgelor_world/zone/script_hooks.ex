@@ -3242,6 +3242,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           state =
             BezgelorWorld.Zone.PassThrough.index_spawned(state, guid, creature_id, {x, y, z})
 
+          # `gated`: kept from the players whose quest log does not meet its creature's gate (`VisibilityGates.gate/1`).
+          state =
+            if opts[:gated], do: effect.(state, {:gate_spawned, guid, creature_id}), else: state
+
           state = effect.(state, {:introduce_creature, guid})
           state = inherit_offense(state, key, guid, creature_id, opts)
           state = inherit_difficulty(state, key, guid)

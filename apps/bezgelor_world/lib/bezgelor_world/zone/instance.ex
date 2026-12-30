@@ -4206,10 +4206,14 @@ defmodule BezgelorWorld.Zone.Instance do
       )
 
     # Filter private units before copying their states to the viewer's connection, and copy only
-    # what the view needs (`Creatures.view_state/1`).
+    # what the view needs (`Creatures.view_state/1`). `hidden` is what the connection knew as it asked: a unit whose gate
+    # has kept it from the player since is left out here.
+    viewer_info = state.player_info[viewer] || %{}
+
     entering =
       for {guid, unit} <- entering,
           BezgelorProtocol.CreatureView.shown_to?(unit, viewer),
+          not gated?(viewer_info, guid),
           not kept_from?(state, viewer, guid),
           do: {guid, Creatures.view_state(unit)}
 
@@ -16630,6 +16634,24 @@ defmodule BezgelorWorld.Zone.Instance do
     state
   end
 
+  # A unit a script spawned with `gated: true`: its creature's gate counts in this zone from now on (`refresh_gates/2`),
+  # and the players it does not show the unit to are not sent it (`introduce_creature/2`, `:view_diff`).
+  defp script_effect(state, {:gate_spawned, unit_id, creature_id}) do
+    case VisibilityGates.gate(creature_id) do
+      nil ->
+        state
+
+      gate ->
+        gates = Map.put(Map.get(state, :visibility_gates, %{}), creature_id, gate)
+
+        for {guid, %{gated_units: %MapSet{} = hidden} = info} <- state.player_info,
+            not VisibilityGates.shown?(gate, Map.get(info, :quests) || QuestLog.new()),
+            reduce: Map.put(state, :visibility_gates, gates) do
+          state -> put_in(state.player_info[guid][:gated_units], MapSet.put(hidden, unit_id))
+        end
+    end
+  end
+
   defp script_effect(state, {:introduce_creature, guid}) do
     introduce_creature(state, guid)
     state
@@ -17475,10 +17497,11 @@ defmodule BezgelorWorld.Zone.Instance do
   defp send_pilot_visuals(state, guid, mount, riding?) do
     with [_ | _] = visuals <- Mounts.pilot_visuals(mount),
          %{character: character} = info <- state.player_info[guid] do
-      # (a Disguise the player is under stays its look: Zone.DisguiseAuras)
+      # (a DisguiseOutfit the player wears and a Disguise it is under stay its look: Zone.OutfitAuras, Zone.DisguiseAuras)
+      update = BezgelorWorld.EquipmentRefresh.visual_update(guid, character)
+
       update =
-        guid
-        |> BezgelorWorld.EquipmentRefresh.visual_update(character)
+        %{update | item_visuals: BezgelorWorld.Zone.OutfitAuras.overlay(update.item_visuals, info)}
         |> BezgelorWorld.Zone.DisguiseAuras.dress(info)
 
       update =

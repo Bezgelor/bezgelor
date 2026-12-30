@@ -74031,6 +74031,57 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 70436,
+   "entity_type": 0,
+   "position": [
+    3979.49,
+    -954.643,
+    -5626.98
+   ],
+   "rotation": [
+    3.081922,
+    0.0,
+    0.0
+   ],
+   "area_id": 3033,
+   "display_info": 24624,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10014,
+   "role": "activate",
+   "basis": "WorldLocation2 49955, a point of the client for this unit",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 70441,
+   "entity_type": 10,
+   "position": [
+    3956.583,
+    -923.698,
+    -5641.73
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 3033,
+   "display_info": 35122,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10014,
+   "role": "scenery",
+   "basis": "WorldLocation2 49957, a point of the client for this unit",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
    "creature_id": 48580,
    "entity_type": 0,
    "position": [
