@@ -270,6 +270,17 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
                Prerequisite.trace(39_481, %{type: :player, costume_unlocks: [77_686]})
     end
 
+    test "type 270 (LoyaltyRewards) is the account's Cosmic Reward Points" do
+      # 39261: 122000 or more, the step of the Cosmic Rewards that gives the sky 228's unlock item.
+      assert Prerequisite.decide(39_261, %{type: :player, cosmic_points: 122_000}) == true
+      assert Prerequisite.decide(39_261, %{type: :player, cosmic_points: 121_999}) == false
+      refute Prerequisite.met?(39_261, %{type: :creature})
+
+      # 39489: a second condition of fewer than 7750.
+      assert {:ok, _, [_, {{270, 5, 0, 7750}, true}]} = Prerequisite.trace(39_489, %{type: :player, cosmic_points: 7749})
+      assert {:ok, _, [_, {{270, 5, 0, 7750}, false}]} = Prerequisite.trace(39_489, %{type: :player, cosmic_points: 7750})
+    end
+
     test "type 94 (ChecklistUnit) is the other unit's checklist bit of a quest objective (client 0x14049f5b0)" do
       alias BezgelorWorld.Quest.QuestLog
 
@@ -451,6 +462,25 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       for state <- 4..7 do
         assert Prerequisite.met?(13264, %{quests: QuestLog.new([%{id: 4834, state: state}])}),
                "state #{state} reads as 0"
+      end
+    end
+
+    # The save of a quest could not be read: the player has it in a state nobody knows.
+    test "QuestState of an unread quest is neither equal nor not equal (13264: 4834 Equal 0; 9042 asks that 9041 is not taken)" do
+      log = fn quest_id -> %{QuestLog.new() | unread: %{quest_id => true}} end
+      refute Prerequisite.met?(13264, %{quests: log.(4834)})
+      assert Prerequisite.met?(13264, %{quests: log.(1)})
+
+      {:ok, info} = BezgelorWorld.Quest.Info.get(9042)
+      id = BezgelorWorld.Quest.Info.field(info, :prerequisiteId)
+      assert Prerequisite.met?(id, %{quests: QuestLog.new()})
+      refute Prerequisite.met?(id, %{quests: log.(9041)})
+    end
+
+    test "an objective of an unread quest is not \"not done\" or \"not open\" (5029: 4525's first; 3463: 3668's third)" do
+      for {id, quest_id} <- [{5029, 4525}, {3463, 3668}] do
+        assert Prerequisite.met?(id, %{quests: QuestLog.new()})
+        refute Prerequisite.met?(id, %{quests: %{QuestLog.new() | unread: %{quest_id => "a row"}}})
       end
     end
 

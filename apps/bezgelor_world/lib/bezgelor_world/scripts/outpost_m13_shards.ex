@@ -39,6 +39,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   use BezgelorWorld.Script, map: 1319
 
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Expedition
 
   @event 108
   @kill_objective 253
@@ -49,7 +50,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   @corsair 23_453
   @plunderer 23_454
   @thieves [@corsair, @plunderer]
-  @level 14
+  @world 1319
 
   # Where the marauders come in (west and east) and where a thief with a shard
   # vanishes (those and the lower exit, Rorgh's door): measured in the client.
@@ -257,7 +258,13 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   defp spawn_thief(at, ctx, s, acc, moment \\ :wave) do
     if map_size(live_thieves(ctx)) + pending(acc) < @max_thieves do
       kind = Enum.at(@thieves, rem(s.next_kind, 2))
-      opts = %{tag: :thieves, level: @level, faction: faction(kind)}
+
+      opts = %{
+        tag: :thieves,
+        level: Expedition.creature_level(@world, ctx),
+        faction: faction(kind)
+      }
+
       # Nothing left to steal: it comes for the group (not at the opening, before the shards are in).
       opts = if moment != :opening and free_shards(ctx, s) == [], do: Map.put(opts, :aggro, true), else: opts
       {acc ++ [{:spawn, kind, at, opts}], %{s | next_kind: s.next_kind + 1}}

@@ -40,8 +40,14 @@ to it ("After the end"): the 14 Winterfest quests that have a giver here (9758, 
 10447, 10448, 10459, 10460) and the SuperMall's two (9829, 9830). `/c quest add` is a tester command and still
 gives any quest. When an event starts or ends, the players in the world see the givers come or go at once.
 
-Starfall, the zPrix and Residence Renovation are switches for their quests only, Shade's Eve for its quests and its skies in
-Thayd and Illium: they have no dates, and no units, vendors or stages of their own.
+Shade's Eve's crowd in Thayd (317 people of the captured world: the Hooligans and their victims, the Revelers, the pilgrims, the
+angel troupe, the dancers at the effigy) follows the same rule by the event's `crowd` list: creature ids, and the quests whose
+holders see them all year.
+
+Starfall, the zPrix and Residence Renovation are switches for their quests only and have no dates. Shade's Eve has dates (below) and
+switches its quests, its crowd in Thayd, its skies in Thayd and Illium, and the decor, FABkits and remodel options sold during it.
+None of the four has units, vendors or stages that come with it; what the captured Thayd holds of Shade's Eve besides the givers and
+the crowd (Peddler Cal, Effigy Engineer Barney, the effigies, candles and other objects) stands all year.
 
 ## The calendar
 
@@ -59,6 +65,7 @@ ends within a minute of its time, with no restart.
 | Event | Dates | |
 |---|---|---|
 | Winterfest | 16 December to 1 January, every year, midnight Pacific (UTC-8) | a chosen date: the 2015 retail run |
+| Shade's Eve | 19 October to 2 November, every year, midnight Pacific (two rules, UTC-7 and, for the last day, UTC-8) | a chosen date: the 2015 retail run |
 
 An event is on when the calendar or the configuration has it, unless a GM override says otherwise. The client holds no
 retail calendar, so every date is chosen.
@@ -67,7 +74,8 @@ What an operator needs to know:
 
 * The offset is fixed, not a time zone. Winterfest's -8 is Pacific Standard Time, which holds from November to March,
   so daylight saving cannot move its two edges (08:00 UTC on 16 December and on 2 January). A rule that crosses a
-  change of clocks would be an hour out on one side.
+  change of clocks would be an hour out on one side. Shade's Eve crosses it in some years: it opens at 07:00 UTC on 19 October
+  and closes at 08:00 UTC on 3 November, which is midnight, or 01:00 in a year whose clocks change after 2 November.
 * The rules are read once, when the server starts. A rule that cannot be read is logged and left out; a calendar file
   that cannot be read leaves no rules, and no event comes on by date (it is logged as `calendar ... not read`).
 * The clock is the host's UTC clock. A check that fails is logged and the next one runs a minute later.
@@ -210,7 +218,7 @@ decoration is not shown.
 Effects and emote loops the client draws without a unit are still unknown to us, except where a
 unit's own idle emote is in the client rows. The props are in the client: see The city plugs below. Performance: Winterfest
 adds 305 units to Illium, 13 of which stand aside while the plug of the arrival plaza is up, and 216 to Thayd; the zone's creature
-tick walks every creature unless `CREATURE_TICK_CULL` is set (off by default). For the 58 units of the crowd the tick was timed on a
+tick looks only at those that can act. For the 58 units of the crowd the tick was timed on a
 machine with four cores, with none, 10 and 30 simulated players in each capital, one run each with the crowd and without it: no
 rise that stands out from the scatter between runs. The crowd sends 24 to 26 messages a second to 10 players, 69 to 78 to 30. The other
 units' share was not timed.

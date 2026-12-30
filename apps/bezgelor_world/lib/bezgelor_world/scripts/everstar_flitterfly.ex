@@ -17,7 +17,8 @@ defmodule BezgelorWorld.Scripts.EverstarFlitterfly do
   The client data links none of the catch to the creature (no activate spell, no activation flag).
   Designed (docs/design/designed-values.md, "Flitterfly Chaser"): a catch is coming within
   `catch_range/0` (3.5 m, a jump, in three dimensions: they float), and the flitterfly comes back for
-  that player after `back_ms/0` (5 minutes), the challenge's own time. The flitterflies do not move.
+  that player after `back_ms/0` (5 minutes), the challenge's own time. They make short flights round the
+  spots they were captured at (`Zone.CreatureWander`, our choice), and one is caught where it is just then.
   Logs `[Flitterfly]`.
   """
   use BezgelorWorld.Script, creature: [28_977], range: 3.5

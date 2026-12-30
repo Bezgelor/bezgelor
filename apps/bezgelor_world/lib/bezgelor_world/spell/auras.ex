@@ -349,6 +349,15 @@ defmodule BezgelorWorld.Spell.Auras do
     end)
   end
 
+  @doc "Do applications of `spell4_id` by these two casters share one place on a unit (`scope/3`)?"
+  @spec one_place?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def one_place?(_spell4_id, caster_guid, caster_guid), do: true
+
+  def one_place?(spell4_id, _caster_guid, _other) do
+    rule = rule(spell4_id)
+    rule.grouped and rule.shared
+  end
+
   @doc """
   A spell's stacking rule: `%{group, cap, type, priority, grouped, shared}`
   (Spell4.spell4StackGroupId / stackPriority, Spell4StackGroup).
@@ -664,7 +673,11 @@ defmodule BezgelorWorld.Spell.Auras do
     |> then(fn {auras, due} -> {auras, Enum.reverse(due)} end)
   end
 
-  @doc "Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`."
+  @doc """
+  Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`. A creature's
+  timed row that starts later than its spell's first row (`late_start/2`) ticks that much later and lasts as much
+  longer: Squirg Toss (72194) has ten rows of one tick each with delays of 1 s to 10 s, so they tick 2 s to 11 s in.
+  """
   @spec first_tick(aura(), integer()) :: aura()
   def first_tick(%{carried_tick: at, periodic: %{tick_ms: tick}} = aura, now)
       when is_integer(at) and is_integer(tick) and tick > 0 do
@@ -677,10 +690,45 @@ defmodule BezgelorWorld.Spell.Auras do
       when is_integer(tick) and tick > 0 and spell4_id in @tick_on_landing,
       do: Map.put(aura, :next_tick_at, now)
 
-  def first_tick(%{periodic: %{tick_ms: tick}} = aura, now) when is_integer(tick) and tick > 0,
-    do: Map.put(aura, :next_tick_at, now + tick)
+  def first_tick(%{periodic: %{tick_ms: tick}} = aura, now) when is_integer(tick) and tick > 0 do
+    late = creature_late_start(aura) || 0
+
+    aura
+    |> Map.put(:next_tick_at, now + late + tick)
+    |> Map.update(:expires_at, nil, &(&1 && &1 + late))
+  end
 
   def first_tick(aura, _now), do: aura
+
+  defp creature_late_start(%{
+         periodic: %{caster: %{type: :creature}},
+         spell4_id: spell4_id,
+         effect_id: id
+       }),
+       do: late_start(spell4_id, id)
+
+  defp creature_late_start(_aura), do: nil
+
+  @doc """
+  How much later than its spell's first row a timed periodic row starts, in ms; nil for a row without a tickTime or a
+  durationTime of its own (one that lasts as long as its spell's field). The cast's effects land with the spell's first
+  row (`Spell.Caster` `effect_delay/1`), so such a row waits that much longer for its first tick (`first_tick/2`), and
+  its buff lasts as much longer.
+  """
+  @spec late_start(pos_integer(), pos_integer()) :: non_neg_integer() | nil
+  def late_start(spell4_id, effect_id) do
+    rows = Store.get_spell4_effects(spell4_id)
+    delay = &(Map.get(&1, :delayTime) || 0)
+
+    case Enum.find(rows, &(&1.id == effect_id)) do
+      %{tickTime: tick, durationTime: ms} = row
+      when is_integer(tick) and tick > 0 and is_integer(ms) and ms > 0 ->
+        delay.(row) - (rows |> Enum.map(delay) |> Enum.min())
+
+      _ ->
+        nil
+    end
+  end
 
   # Loading and applying a carried buff both count against its original duration.
   defp expires_at(%{carried_until: deadline}, _now), do: deadline

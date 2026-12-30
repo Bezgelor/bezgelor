@@ -40,6 +40,10 @@ defmodule BezgelorWorld.Progress do
       {:craft, item_id, count}                crafts of a schematic that makes item_id (BezgelorWorld.Crafting)
       {:tradeskill_tier, tier_id}             a TradeskillTier reached (learning is tier 1)
       {:tradeskill_tiers, tiers}              the character's tiers (`%{tradeskill_id => tier}`); every tier reached counts
+      {:housing_plugs, plug_ids, different}   plugs the owner placed, and how many different ones in all (at tracker start: all)
+      {:housing_neighbour}                    a neighbour set (at tracker start: the residence has one)
+      {:housing_visitors, n}                  players in the character's residence at once
+      {:housing_decor_bought, count}          decor bought for the character's own residence
 
   `achievement criteria` that no event feeds yet are listed in
   `BezgelorData.AchievementTypes` and the research doc.
@@ -128,6 +132,7 @@ defmodule BezgelorWorld.Progress do
     case result do
       {:ok, pid} ->
         initial_tiers(character.id)
+        BezgelorWorld.Housing.count_home(character.id)
         {:ok, pid}
 
       {:error, {:already_started, pid}} ->
@@ -270,7 +275,7 @@ defmodule BezgelorWorld.Progress do
   end
 
   @doc "A character's progression state (`Engine.t()`), online or from the store."
-  @spec state(integer()) :: {:ok, Engine.t()} | {:error, :no_character}
+  @spec state(integer()) :: {:ok, Engine.t()} | {:error, :no_character | :unavailable}
   def state(character_id) do
     case whereis(character_id) do
       nil -> load_offline(character_id)
@@ -293,8 +298,6 @@ defmodule BezgelorWorld.Progress do
       })
 
       result
-    else
-      {:error, :no_character} -> {:error, :no_character}
     end
   end
 
@@ -304,13 +307,10 @@ defmodule BezgelorWorld.Progress do
         {:error, :no_character}
 
       character ->
-        {:ok,
-         Engine.new(
-           character.id,
-           character.name,
-           Map.take(character, [:level, :race, :class, :faction_id, :active_path, :world_id, :world_zone_id]),
-           Store.impl().load(character.id)
-         )}
+        with {:ok, loaded} <- Store.read(character.id) do
+          facts = Map.take(character, [:level, :race, :class, :faction_id, :active_path, :world_id, :world_zone_id])
+          {:ok, Engine.new(character.id, character.name, facts, loaded)}
+        end
     end
   end
 end

@@ -12,6 +12,8 @@ defmodule BezgelorWorld.Progress.Store do
   `BezgelorDb.Reputations` use.
   """
 
+  require Logger
+
   @type loaded :: %{
           achievements: [map()],
           titles: [map()],
@@ -25,6 +27,7 @@ defmodule BezgelorWorld.Progress.Store do
           }
         }
 
+  @doc "What is saved of the character. Raises (or exits) when it cannot be read."
   @callback load(character_id :: integer()) :: loaded()
   @callback save_achievements(character_id :: integer(), rows :: [map()]) :: :ok
   @callback delete_achievement(character_id :: integer(), achievement_id :: integer()) :: :ok
@@ -44,6 +47,21 @@ defmodule BezgelorWorld.Progress.Store do
   @callback save_tutorial(integer(), integer()) :: :ok
   @callback delete_tutorials(integer(), integer() | :all) :: :ok
 
+  @doc "`load/1` of the configured store, or `{:error, :unavailable}` when what is saved cannot be read (logged)."
+  @spec read(integer()) :: {:ok, loaded()} | {:error, :unavailable}
+  def read(character_id) do
+    {:ok, impl().load(character_id)}
+  rescue
+    error -> not_read(character_id, Exception.message(error))
+  catch
+    :exit, reason -> not_read(character_id, inspect(reason, limit: 8))
+  end
+
+  defp not_read(character_id, reason) do
+    Logger.error("[Progress] Could not load character #{character_id}: #{reason}")
+    {:error, :unavailable}
+  end
+
   @doc "The configured implementation."
   @spec impl() :: module()
   def impl, do: Application.get_env(:bezgelor_world, :progress_store, BezgelorWorld.Progress.DbStore)
@@ -52,8 +70,9 @@ end
 defmodule BezgelorWorld.Progress.DbStore do
   @moduledoc """
   `BezgelorWorld.Progress.Store` on the database (`BezgelorDb.Achievements`,
-  `Titles`, `Reputations`). Database errors are logged, not raised: they must
-  not take the tracker (or anything calling it) down.
+  `Titles`, `Reputations`). Errors of a write are logged, not raised: they must
+  not take the tracker (or anything calling it) down. `load/1` raises: what was not
+  read must not be taken for "nothing" and written over.
   """
   @behaviour BezgelorWorld.Progress.Store
 
@@ -81,10 +100,6 @@ defmodule BezgelorWorld.Progress.DbStore do
         tutorials: Lore.list_tutorials(character_id)
       }
     }
-  rescue
-    error ->
-      Logger.error("[Progress] Could not load character #{character_id}: #{Exception.message(error)}")
-      %{achievements: [], titles: [], active_title: 0, reputations: %{}, lore: %{}}
   end
 
   @impl true

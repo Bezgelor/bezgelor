@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
   alias BezgelorData.Instances
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Script.UltimateProtogamesTest.Spawner
   alias BezgelorWorld.Scripts.UltimateProtogames, as: Dungeon
   alias BezgelorWorld.Scripts.UltimateProtogames.{Boss, Bubbles, Fuse, HutHut, SlimyFeast}
@@ -138,17 +138,19 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert {:ok, _} = BezgelorData.Store.get_creature_full(ink["squirglings"])
     end
 
-    test "tuning: the archived Jabbithole health (level 50, Group) and a 0.08 damage scale (the same finding as #169)" do
+    test "tuning: the archived Jabbithole health (level 50, Group) and the retail damage scale (#169), lower while the place is held" do
+      scale = HeldHazards.place(2980, "normal")
+
       for {id, health} <- [
             {@bev, 2_538_856}, {@slimy, 2_500_014}, {@hut, 2_400_000}, {@master, 1_302_657}, {@warden, 830_314},
             {@mondo, 1_369_030}, {@bubbles, 1_430_014}, {@incinerator, 1_000_000}, {@ruffles, 3_420_014}, {@marauder, 62_700}
           ] do
-        assert %{"normal" => %{health: ^health, damage_scale: 0.08}} = spec_for(id).tuning, "creature #{id}"
+        assert %{"normal" => %{health: ^health, damage_scale: ^scale}} = spec_for(id).tuning, "creature #{id}"
       end
 
       for tank <- [62_542, 62_543, 62_546], do: assert(%{"normal" => %{health: 1_563_977}} = spec_for(tank).tuning)
 
-      for a <- spec_for(@bev).abilities, a.hazard, do: assert(a.hazard.damage_scale == 0.08)
+      for a <- spec_for(@bev).abilities, a.hazard, do: assert(a.hazard.damage_scale == scale)
 
       # every boss has an enrage (soft)
       for id <- @bosses do
@@ -438,7 +440,8 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       spec = spec(@bev, abilities: [])
       {zone, _player, guid} = fight(@bev, spec, {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}) |> pull()
       trigger(zone, script_name(zone, guid), :on_timer, [:enrage, nil])
-      assert_action(zone, {:set_damage_scale, :self, 0.24})
+      enraged = 3.0 * HeldHazards.place(2980, "normal")
+      assert_action(zone, {:set_damage_scale, :self, ^enraged})
       trigger(zone, script_name(zone, guid), :on_evade, [])
       assert state_of(zone, guid).armored == nil and armor_of(zone, guid) == -1
     end
@@ -1071,6 +1074,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> run_state(zone).room.done end, 4_000), "the room is done"
       assert status_of(zone, 2676) == :succeeded
       for id <- [2868, 2869, 2872], do: assert(status_of(zone, id) == :succeeded, "objective #{id}")
+      assert lost?(zone, 2870), "Redemption Value with every tank destroyed at once"
       assert_action(zone, {:despawn, {:spawned, :phase_9}})
 
       zone = dungeon_zone(["destruct_o_derby", "petting_zoo", "hms_phineas"])
@@ -1080,6 +1084,43 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> run_state(zone).results |> Enum.any?(&match?({"destruct_o_derby", false, _}, &1)) end, 3_000)
       refute status_of(zone, 2676) == :succeeded
       assert public_events(zone)[594].status == :active, "a failed room does not fail the event"
+    end
+
+    test "Redemption Value: the three tanks at half health, none destroyed; one destroyed before that loses it" do
+      centre = {-29_034.0, -940.84, 1_574.81}
+      tanks = [62_542, 62_543, 62_546]
+
+      derby = fn ->
+        zone = dungeon_zone(["destruct_o_derby", "petting_zoo", "hms_phineas"])
+        # (among them: tanks whose foe is out of reach go home and heal)
+        player = join(zone, position: {-29_034.0, -940.84, 1_570.0})
+        room(zone, 0)
+        timer(zone, {:wave, 0, 0})
+        assert eventually(fn -> Enum.all?(tanks, &(creatures_of(zone, &1, centre, 60.0) != [])) end, 3_000), "three tanks"
+        refute lost?(zone, 2870), "lost as the room begins"
+        {zone, player, for(id <- tanks, do: creatures_of(zone, id, centre, 60.0) |> hd() |> Map.fetch!(:entity))}
+      end
+
+      half = fn zone, player, tank -> {:ok, :damaged, _} = damage(zone, tank.guid, player, div(tank.max_health, 2) + 1) end
+
+      {zone, player, [red, blue, yellow]} = derby.()
+      for tank <- [red, blue], do: half.(zone, player, tank)
+      Process.sleep(1_200)
+      refute status_of(zone, 2870) == :succeeded, "done with the third tank whole"
+      half.(zone, player, yellow)
+      assert eventually(fn -> status_of(zone, 2870) == :succeeded end, 3_000), "not done with all three at half health"
+      # (destroyed after it, as the room asks: it stays done)
+      for tank <- [red, blue, yellow], do: damage(zone, tank.guid, player, 2_000_000_000)
+      assert eventually(fn -> status_of(zone, 2676) == :succeeded end, 4_000)
+      assert status_of(zone, 2870) == :succeeded
+
+      {zone, player, [red, blue, yellow]} = derby.()
+      damage(zone, red.guid, player, 2_000_000_000)
+      assert eventually(fn -> lost?(zone, 2870) end, 3_000), "kept with a tank destroyed"
+      for tank <- [blue, yellow], do: half.(zone, player, tank)
+      Process.sleep(1_200)
+      assert lost?(zone, 2870)
+      assert script_errors(zone) == []
     end
 
     test "Pest Control runs its 180 s and succeeds at the end; critters count for Slaughterhouse; Ruffles for Hunt Ruffles" do

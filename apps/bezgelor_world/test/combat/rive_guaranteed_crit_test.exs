@@ -33,7 +33,10 @@ defmodule BezgelorWorld.Combat.RiveGuaranteedCritTest do
     id = 40
 
     player =
-      enter_player(zone, id, class: 1, level: 50, position: @pos, yaw: 0.0, health: 1_000_000)
+      enter_player(zone, id, class: 1, level: 50, position: @pos, yaw: 0.0)
+
+    # Entering gives the health of the level, and five foes would kill the Warrior before the casts are done.
+    :ok = Instance.update_entity(zone, player, &%{&1 | health: 1_000_000, max_health: 1_000_000})
 
     # No critical hit chance of the Warrior's own (rating 34, base 102), and a shield for the T4 row.
     update_info(zone, player, fn info ->

@@ -265,10 +265,11 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     case info do
       %{connection: connection} when is_pid(connection) ->
         name = Map.get(info.character || %{}, :name) || guid
-        Logger.metadata(teleporter: pad.id)
 
         Logger.info(
-          "[Teleporter] #{name} steps onto #{pad.id} (#{pad.name}) in world #{state.zone_id}"
+          "[Teleporter] #{name} steps onto #{pad.id} (#{pad.name}) in world #{state.zone_id}",
+          teleporter: pad.id,
+          character_id: Map.get(info.character || %{}, :id)
         )
 
         :telemetry.execute(
