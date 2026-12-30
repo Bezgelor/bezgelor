@@ -13,8 +13,9 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
       (`PathExplorerDoor` with no target group and entrances with creature 0) has nothing to use.
     * **Scavenger hunt** (13): activate the start creature, then solve every clue: an ActivateCreature clue by
       activating a unit of its creatures, a CreatureDrop clue by killing one, a Dig clue by searching within
-      its radius of its place. A clue that names no creature (creature and group 0), or a
-      creature with no spawn in the world, cannot be solved, so the hunt cannot be finished.
+      its radius of its place. A clue that names no creature (creature and group 0) and has no unit of its own
+      (`Explorer.clue_units/0`), or a creature with no spawn in the world, cannot be solved, so the hunt cannot be
+      finished.
   """
 
   alias BezgelorData.Paths, as: PathData

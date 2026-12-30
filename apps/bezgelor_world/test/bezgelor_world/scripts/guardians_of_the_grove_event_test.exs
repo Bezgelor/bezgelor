@@ -627,6 +627,26 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       assert script_errors(zone) == []
     end
 
+    test "who comes into view of the Strain on its way in is sent the rest of the way", %{
+      zone: zone
+    } do
+      done(zone, 2392)
+      trigger(zone, @battle, :on_timer, [:wave, nil])
+
+      # (as the view of a player who has none of the units yet is looked at)
+      {entering, []} =
+        Instance.view_diff(zone, Plan.centre(), 200.0, 220.0, MapSet.new(), MapSet.new())
+
+      strikers =
+        for {_guid, unit} <- entering,
+            unit.entity.creature_id == Plan.strain(:striker),
+            do: unit |> BezgelorProtocol.CreatureView.packets_for() |> Keyword.keys()
+
+      assert [_, _] = strikers
+      assert Enum.all?(strikers, &(:server_entity_command in &1))
+      assert script_errors(zone) == []
+    end
+
     test "a round is won when its last wave is destroyed", %{zone: zone, player: player} do
       done(zone, 2392)
 

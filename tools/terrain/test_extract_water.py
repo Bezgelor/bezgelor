@@ -51,6 +51,16 @@ class Water(unittest.TestCase):
         with self.assertRaises(ValueError):
             terrain.parse_water(chunk(surface(SQUARE, INDEXES)) + bytes(4))
 
+    def test_a_cell_is_in_the_sea_unless_it_says_no(self):
+        # (its byte follows the heightmap and a field of 16 bytes)
+        def cell(flags, data):
+            body = struct.pack('<I', flags) + data
+            return struct.pack('<I', len(body)) + body
+        cells = cell(1, bytes(722)) + cell(terrain.SEA | 1, bytes(722) + b'\0') + cell(terrain.SEA | 3, bytes(722 + 16) + b'\1')
+        sea = set()
+        terrain.parse_area(struct.pack('<4I', 0x61726561, 0, terrain.CHNK, len(cells)) + cells, sea=sea)
+        self.assertEqual(sea, {0, 2})
+
     def test_the_file(self):
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, 'Test.bzw')

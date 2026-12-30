@@ -127,7 +127,7 @@ defmodule BezgelorWorld.Zone.Admission do
     # All messages ahead of this request have now submitted their writes.
     # Keep the current unit if the writer cannot finish them in time.
     live?(guard, caller) and
-      BezgelorDb.WriteBehind.flush(character_id, [:quests], remaining(guard.deadline)) == :ok and
+      BezgelorDb.WriteBehind.flush(character_id, [:quests, :paths], remaining(guard.deadline)) == :ok and
       live?(guard, caller) and :atomics.compare_exchange(guard.gate, 1, 0, 1) == :ok
   end
 

@@ -56,7 +56,8 @@ defmodule BezgelorWorld.Zone.RaisedWanderTest do
       # (always the same one: the guids are new in each run)
       |> Enum.sort_by(& &1.spawn_position)
       |> Enum.find(fn c ->
-        match?(%{wander: %{raised: true}}, c) and CreatureCombat.combatant?(c) and
+        match?(%{wander: %{raised: true, swims: false}}, c) and c.spawn_def.swims == false and
+          CreatureCombat.combatant?(c) and
           c.ai.wander_speed <= 3.0 and
           Enum.any?(c.wander.legs, fn {from, to, _} ->
             from == 0 and

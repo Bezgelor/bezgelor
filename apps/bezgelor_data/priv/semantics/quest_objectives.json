@@ -946,6 +946,27 @@
      "reason": "Spy Hunter (5075): the kill step has the Covert-A-Tron Detection Device (Spell4 28343, tagged Q5074/Q5075, granted by no table) on its line in three recordings. The device brings the hidden saboteur out; the kill does the step, so no rule links the two."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "def done_look?(21_511)",
+     "ids": [
+      21511
+     ],
+     "issue": "#2183",
+     "reason": "Nobody Left Behind (5254): a Fallen Crewman's row has no animation priority that reads his checklist bit, by which the general rule knows a unit with a look of its own for done; his script has him stand up."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@blasters",
+     "ids": [
+      14232,
+      14583,
+      41085,
+      41925
+     ],
+     "issue": "#4060",
+     "reason": "I Shall Call Her... (7668, 8058): the last step asks for the \"Big Mama\" Blaster, Spell4 41085 and 41925, granted by no table. 14232 names 41085 in `data` and is not done by its cast alone; 14583 names no spell. The kill does the step, so no rule links the two."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@quest_line_devices",
      "ids": [
