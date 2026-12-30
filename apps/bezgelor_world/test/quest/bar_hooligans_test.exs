@@ -5,13 +5,15 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
 
   Three recordings of the live game show it (https://www.youtube.com/watch?v=q0332-JFCUM,
   https://www.youtube.com/watch?v=CEpBIjHRbdg&t=130, https://www.youtube.com/watch?v=dW2jEQ4te-E&t=1567): one punch knocks
-  him down and turns his nameplate friendly, he lies 3 s, gets up, gives in with a line, runs off and is gone about 8 s
-  after the punch. He was gone at once here, for the puncher alone; and a player who left and came back saw the hooligans
-  they had punched again and could not punch them.
+  him down and turns his nameplate friendly, he lies 3 s, gets up, gives in with a line and runs off. Here he was gone at
+  once, for the puncher alone, and stayed for everybody else under the punch, which is refused on a unit it was cast at:
+  a hooligan punched once was lost for all other players until the server started again, and for the puncher who left and
+  came back.
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Zone.Creatures
 
   # (the first load of the world takes long on a busy machine)
   @moduletag timeout: 300_000
@@ -34,6 +36,8 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     zone =
       start_zone(
         world_id: 51,
+        # (the scripts the live zone has)
+        scripts: nil,
         instance_id: 867_000 + System.unique_integer([:positive]),
         load_timeout: 240_000
       )
@@ -41,6 +45,8 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     {:ok, zone: zone}
   end
 
+  # (he runs over the generated terrain)
+  @tag :terrain
   test "a punched hooligan turns friendly, lies, gives in, runs off and is gone for everybody; then he is back",
        %{zone: zone} do
     {id, guid} = join(zone, 0)
@@ -62,17 +68,27 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     assert alive?(zone, unit)
     assert unit(zone, unit).entity.position == from, "he moves while he is down"
 
-    assert {:say, _, {:line, line}} = action(zone, :say, unit)
+    # (`:text_id`: in the chat as well; `:line` is a bubble alone)
+    assert {:say, _, {:text_id, line}} = action(zone, :say, unit)
     assert line in @gives_in
-    assert {:move_path, _, way, _speed} = action(zone, :move_path, unit)
-    assert since.() in 3_500..5_500
-    assert flat(List.last(way), from) > 8.0
 
-    assert flat(List.last(way), position(zone, guid)) > flat(from, position(zone, guid)),
-           "he runs at the player"
+    # (while he lies the knockdown keeps him from his gestures, from here on the script does)
+    refute Creatures.may_emote?(unit(zone, unit), System.monotonic_time(:millisecond)),
+           "he drinks on"
+
+    assert {:move_path, _, way, _speed} = action(zone, :move_path, unit)
+    assert since.() in 4_000..6_000
+    assert flat(List.last(way), from) > 8.0
+    assert unit(zone, unit).entity.position == List.last(way)
+
+    # (the way from the player to him, and his own: the same side)
+    {px, _, pz} = position(zone, guid)
+    {fx, _, fz} = from
+    {tx, _, tz} = hd(way)
+    assert (fx - px) * (tx - fx) + (fz - pz) * (tz - fz) > 0, "he runs at the player"
 
     assert eventually(fn -> not alive?(zone, unit) end, 6_000), "he does not go"
-    assert since.() in 6_000..10_000
+    assert since.() in 7_500..11_000
 
     for player <- [guid, other],
         do: refute(MapSet.member?(Instance.hidden_units(zone, player), unit))
@@ -86,6 +102,8 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     assert eventually(fn -> alive?(zone, unit) end, 2_000)
     assert unit(zone, unit).entity.faction == @wild
     assert flat(unit(zone, unit).entity.position, from) < 0.1
+    assert Creatures.may_emote?(unit(zone, unit), System.monotonic_time(:millisecond))
+    assert unit(zone, unit).auras == %{}
   end
 
   test "one punch counts for the quest and for the challenge", %{zone: zone} do
@@ -118,7 +136,8 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     assert eventually(fn -> not alive?(zone, unit) end, 6_000)
     respawn(zone, unit)
     assert eventually(fn -> alive?(zone, unit) end, 2_000)
-    Process.sleep(1_000)
+    # (the cooldown since the second punch)
+    Process.sleep(2_000)
     punch(zone, guid, unit)
 
     assert eventually(fn -> count(zone, guid) == 3 end, 2_000),
@@ -148,6 +167,25 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     punch(zone, guid, second)
     punch(zone, other, unit)
     assert eventually(fn -> {punched(id), count(zone, other)} == {2, 2} end, 2_000)
+  end
+
+  test "two punches at one hooligan in the same moment: he goes once and comes back as he was",
+       %{zone: zone} do
+    {id, guid} = join(zone, 0)
+    {other_id, other} = join(zone, 0)
+    [unit | _] = pair(zone)
+    punch(zone, guid, unit)
+    punch(zone, other, unit)
+    assert eventually(fn -> not alive?(zone, unit) end, 10_000)
+    assert {punched(id), punched(other_id)} == {1, 0}
+
+    assert Enum.count(actions(zone), fn {_script, a} ->
+             elem(a, 0) == :leave and elem(a, 1) == unit
+           end) == 1
+
+    respawn(zone, unit)
+    assert eventually(fn -> alive?(zone, unit) end, 2_000)
+    assert unit(zone, unit).entity.faction == @wild
   end
 
   # Report 4394: 6 of 10, a hooligan 10 m away, and the punch did nothing.

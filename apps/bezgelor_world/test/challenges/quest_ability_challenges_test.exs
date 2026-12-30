@@ -2,17 +2,9 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest.Field do
   @moduledoc false
   use BezgelorWorld.Script
 
-  # Round a player at the origin: three Bar Hooligans (one of them out of reach), a Drunk Patron, a Reprogrammed Augmentor.
-  @units [
-    {20_444, {2.0, 0.0, 0.0}},
-    {20_445, {-2.0, 0.0, 0.0}},
-    {20_444, {12.0, 0.0, 0.0}},
-    {20_054, {0.0, 0.0, 2.0}},
-    {25_997, {0.0, 0.0, -4.0}}
-  ]
-
+  # The units the binding names, where it says.
   @impl true
-  def on_add_to_map(%{type: :player}, _ctx), do: for({id, at} <- @units, do: {:spawn, id, at})
+  def on_add_to_map(%{type: :player}, ctx), do: for({id, at} <- args(ctx), do: {:spawn, id, at})
   def on_add_to_map(_entity, _ctx), do: :ok
 end
 
@@ -55,8 +47,18 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
   # (the punch's cooldown is 4 s)
   @cooldown_ms 4_200
 
-  setup do
-    {:ok, zone: start_zone(scripts: [{:map, :all, __MODULE__.Field, nil}])}
+  # Round a player at the origin: three Bar Hooligans, one of them out of reach, and a Drunk Patron.
+  @bar [
+    {@hooligan, {2.0, 0.0, 0.0}},
+    {@other_hooligan, {-2.0, 0.0, 0.0}},
+    {@hooligan, {12.0, 0.0, 0.0}},
+    {@patron, {0.0, 0.0, 2.0}}
+  ]
+
+  setup context do
+    # (the augmentor attacks the player: he is there only where a test asks for him)
+    units = Map.get(context, :units, @bar)
+    {:ok, zone: start_zone(scripts: [{:map, :all, __MODULE__.Field, units}])}
   end
 
   test "the three are the ability challenges with a quest step's ability, beside the horn's own rule (480)" do
@@ -85,6 +87,7 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
       assert eventually(fn -> count(zone, guid, @bouncing) == 2 end, 3_000), refusal()
     end
 
+    @tag units: [{@augmentor, {0.0, 0.0, -4.0}}]
     test "Reverse Engineering counts the Reverter used on a Reprogrammed Augmentor", %{zone: zone} do
       guid = join(zone, @reverse)
       cast(zone, guid, @reverter, near(zone, @augmentor), 1)
@@ -137,6 +140,7 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
   end
 
   describe "stays refused" do
+    @tag units: [{@hooligan, {2.0, 0.0, 0.0}}, {@augmentor, {0.0, 0.0, -4.0}}]
     test "without the quest and without the challenge", %{zone: zone} do
       guid = join(zone, nil)
 
@@ -152,12 +156,7 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
     test "at a unit the challenge does not count, and at none", %{zone: zone} do
       guid = join(zone, @bouncing)
 
-      for {target, cast_id} <- [
-            {near(zone, @patron), 1},
-            {near(zone, @augmentor), 2},
-            {guid, 3},
-            {0, 4}
-          ] do
+      for {target, cast_id} <- [{near(zone, @patron), 1}, {guid, 2}, {0, 3}] do
         collect_packets(100)
         cast(zone, guid, @punch, target, cast_id)
         packets = collect_packets_for(800)

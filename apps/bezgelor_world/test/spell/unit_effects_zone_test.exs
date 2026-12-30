@@ -222,6 +222,21 @@ defmodule BezgelorWorld.Spell.UnitEffectsZoneTest do
       assert Map.get(creature(zone, guid), :despawned, false)
     end
 
+    # The Knockout Punch (29093) is refused on a unit it was cast at before (its target prerequisite 7162), and its Fluff row
+    # has no end: a Bar Hooligan who came back under it was lost for everybody.
+    test "a unit does not come back under the auras it left with", %{zone: zone, w: w} do
+      enter(zone, connection(:player))
+      guid = spawn_creature(w, 45_535, @pos)
+      endless = %{{1, 29_093} => %{spell4_id: 29_093, expires_at: nil}}
+      :ok = Instance.update_creature(zone, guid, &Map.put(&1, :auras, endless))
+      pid = GenServer.whereis(Instance.via_tuple(w, 1))
+      send(pid, {:despawn_unit, guid, Map.get(creature(zone, guid), :incarnation, 0)})
+      assert eventually(fn -> Map.get(creature(zone, guid), :despawned, false) end)
+      send(pid, {:respawn_creature, guid})
+      assert eventually(fn -> not Map.get(creature(zone, guid), :despawned, false) end)
+      assert creature(zone, guid).auras == %{}
+    end
+
     test "a spawn with no respawn is removed for good", %{zone: zone, w: w} do
       guid = spawn_creature(w, 45_535, @pos)
       :ok = Instance.update_creature(zone, guid, &put_in(&1.spawn_def.respawn_time_ms, 0))

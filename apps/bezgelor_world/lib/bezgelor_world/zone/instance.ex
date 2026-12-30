@@ -14509,7 +14509,31 @@ defmodule BezgelorWorld.Zone.Instance do
       ((BezgelorWorld.Quest.ZoneAbilities.every_unit?(spell4_id) or
           not spent_target?(state, guid, spell4_id, target_id)) and
          not friendly_target?(state, guid, spell4_id, target_id) and
-         zone_ability_unit(state, guid, spell4_id) != nil)
+         (zone_ability_unit(state, guid, spell4_id) != nil or
+            challenge_unit_in_reach?(state, guid, spell4_id, target_id)))
+  end
+
+  # A quest step's ability can be a running challenge's own as well (the Knockout Punch of Last Man Standing 5026 is
+  # Breakneck Bouncing's, 701): the challenge tracker has a button for it, which needs no open step. It is for a unit the
+  # challenge counts, in the same reach; the Fire Extinguisher of Cooling Down (154) is aimed at no unit.
+  defp challenge_unit_in_reach?(state, guid, spell4_id, target_id) do
+    BezgelorWorld.Zone.PlayerChallenges.ability_aimed?(state, guid, spell4_id, target_id) and
+      (not aimed_at_unit?(spell4_id) or
+         state
+         |> spell_creatures(
+           state.entities[guid].position,
+           BezgelorWorld.Quest.ZoneAbilities.radius(spell4_id),
+           now()
+         )
+         |> Enum.any?(&(&1.entity.guid == target_id)))
+  end
+
+  # Spell4TargetMechanics `targetType` 1: the spell is cast at one unit.
+  defp aimed_at_unit?(spell4_id) do
+    case BezgelorData.Store.get(:spells, spell4_id) do
+      {:ok, spell} -> BezgelorData.Store.spell4_target_type(spell) == 1
+      _ -> false
+    end
   end
 
   # A unit already friendly to the player is one Rowsdower Roundup has done (`ZoneAbilities.friendly_spent?/1`).

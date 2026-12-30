@@ -9248,7 +9248,8 @@ first; everything after them is ours and gives way to any recording of the event
   archive's sightings (`creature_spawns_jabbithole.json`: 24 of 44283, 34 of 38850), the seven of 7881 by the marker rule.
   7880 and 7881 have no giver: creatures of the area drop the item that starts them (`quest_starter_drops.json`).
   **Ours**: the reach is the spell's targetMaxRange but at least 5 m (30042 has 1 m, 8298 3 m, 29093 1 m; the client measures between hit circles,
-  the server between centres); the unit a cast used goes from the player's view, as for the other abilities (not 13944's, who is still to be killed), and 7081's and
+  the server between centres); the unit a cast used goes from the player's view, as for the other abilities (not 13944's, who is still to be killed, nor 5026's, who
+  run off: "The Bar Hooligans"), and 7081's and
   7082's (38083, 38065) for every player after 5 s, by the spell's DespawnUnit row; a spell with
   its own QuestAdvanceObjective for the step (42691, 29093: `advances_step` in the file) counts its unit, not a second time
   by that row. A kill of such a unit counts nothing, as for every step with a tool (`ObjectiveRules.tool_only?/1`). Status: derived (the links) / designed (reach, view), not
@@ -9408,6 +9409,29 @@ first; everything after them is ours and gives way to any recording of the event
     side both finish — designed
   - `A herd of nine (35470) lies at the camp once the steps are done` — the places are Jabbithole's sightings, which fit the first
     recording (4:12); each looks to the middle of the ring but one, read by eye — reference
+- **The Bar Hooligans (#2422): "Last Man Standing" (5026, step 7180) and the challenge "Breakneck Bouncing" (701), Whitevale, Exile.**
+  What a hooligan (20444, 20445) of Thermock Hold does when the Knockout Punch, Spell4 29093, hits him. Sources: the client's tables, and
+  three recordings ([Wildstar Academy, August 2014](https://www.youtube.com/watch?v=q0332-JFCUM&t=53), the challenge alone;
+  [WildStarESP, February 2014, beta](https://www.youtube.com/watch?v=CEpBIjHRbdg&t=130) and
+  [Menelamdir, December 2018](https://www.youtube.com/watch?v=dW2jEQ4te-E&t=1567), both with the quest).
+  Where: `Scripts.BarHooligans`, `zone/instance.ex` `challenge_unit_in_reach?/4`, test/quest/bar_hooligans_test.exs,
+  test/challenges/quest_ability_challenges_test.exs.
+  - `One punch, whoever throws it, until he has gone and come back` — the spell's target prerequisite 7162 asks that the unit is not under
+    29093, and its Fluff row leaves it on him without an end — derived from the client's tables
+  - `He turns to faction 219 0.5 s after the press, gives in after 3.6 s and runs from 4.2 s on` — read at ten frames a second in the
+    second recording (2:10.1 to 2:14.3); the punch itself lands after 0.4 s, the spell's own delay — reference. Faction 219, friendly to
+    both sides — derived
+  - `He is gone after 8.2 s` — he is still running then, and in none of the recordings does he go in view — designed
+  - `He gives in with one of five lines at random (LocalizedText 187599 to 187602, 187315)` — all five are in the first recording's chat, as "[NPC Say]" — reference;
+    "Ahhh!" is 187315 or 185889, the same words — guess
+  - `He runs at 8 m/s for 32 m, away from the player over the ground, and turns where water or a step of more than 1.5 m is in the way` —
+    the speed is a thawed animal's (`Zone.Thaw`). The recordings show four runs, none long enough to say where to: two from one place go
+    the same way over a bridge — guess. He passes through fences and walls: the way knows the ground only
+  - `He goes for everybody and is back after the respawn time of his rank, 45 to 75 s` — two hooligans punched on a recording stood there again
+    132 s later at the latest, and no sooner than 40 s in another; no recording shows a second player — designed
+  - `A challenge's ability works without the quest whose step has the same one` (701; "Reverse Engineering" 545 and "Cooling Down" 154 with
+    it) — the challenge tracker has a button of its own for it; the first recording has 701 without the quest, the third goes on for five
+    punches after the quest's tenth — reference for 701, derived for the other two
 - **Reprogrammed Nanites (#3726): "Nanite Negation" (5395, step 7961, Whitevale, Dominion).** What the step's tool, Spell4
   29724, does to the convert it is used on. Sources: the client's tables and one recording
   ([BezScemy](https://www.youtube.com/watch?v=cnv2cPwj3ow&t=231)). Where: `Scripts.ReprogrammedNanites`,

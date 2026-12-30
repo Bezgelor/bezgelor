@@ -1884,7 +1884,9 @@ defmodule BezgelorWorld.Zone.Creatures do
           ai: AI.set_dead(creature_state.ai),
           respawn_timer: timer,
           move: nil,
-          busy: false
+          busy: false,
+          # (as at a death: it does not come back under what took it away)
+          auras: %{}
         })
 
       if BezgelorWorld.Zone.SpeedPads.pickup?(creature_id(creature_state)) do
