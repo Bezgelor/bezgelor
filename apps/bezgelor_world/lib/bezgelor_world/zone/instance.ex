@@ -9065,7 +9065,8 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # The tether's line: the anchor casts the line spell at the player it holds (TetherAnchors.beam_spell/0),
-  # so the client draws the beam from the anchor to the player. Not from a trap (Tether Mine draws its own).
+  # so the client draws the beam from the anchor to the player. Not from a trap (no table says
+  # what a Tether Mine's tether is drawn with).
   defp tether_line(state, anchor, player) do
     case TetherAnchors.beam_spell() do
       0 ->

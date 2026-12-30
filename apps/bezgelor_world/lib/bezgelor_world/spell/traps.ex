@@ -169,7 +169,7 @@ defmodule BezgelorWorld.Spell.Traps do
   names a positional unit, with a telegraph on its primary target that has no flag to fix it: the client draws that row on
   the primary target and moves it with that unit (WildStar64.exe 0x140547f77 -> 0x140549b90, spell +0x158). So the target
   must be the invisible unit at the point (`Spell.FieldUnit`), not who set the trap off. Rejuvenator's field (every tier)
-  and the Stun of a tier 4 Tether Mine (70814).
+  and the Snare (35%, 1 s per pulse, up to 4 s) of a tier 4 Tether Mine (70814).
   """
   @spec lays_field?(non_neg_integer()) :: boolean()
   def lays_field?(spell4_id) do

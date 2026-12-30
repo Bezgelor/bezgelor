@@ -6,13 +6,18 @@ defmodule BezgelorWorld.Spell.TrapFieldPacketsTest do
   the client draws it, and the field's two visuals, on that unit and moves them with it. The unit was whoever set the
   activator off. It is the field's own invisible unit (Creature2 24524) where the activator was now. The circle round the
   activator (2826, 60 s) belongs to the cast that placed it, and stays on the client until that cast's ServerSpellFinish.
+
+  The client turns the field, a square, with its unit too, so that unit faces, and the server's square lies, as the Medic
+  faced when they placed the activator.
   """
   use BezgelorDb.DataCase
   import BezgelorWorld.CombatCase
   @moduletag :capture_log
 
+  alias BezgelorCore.Telegraph
   alias BezgelorData.Store
   alias BezgelorWorld.Group.Manager, as: Groups
+  alias BezgelorWorld.Spell.Auras
   alias BezgelorWorld.Spell.Traps, as: SpellTraps
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
   alias BezgelorWorld.Zone.{Instance, Traps}
@@ -32,10 +37,12 @@ defmodule BezgelorWorld.Spell.TrapFieldPacketsTest do
   @rejuvenator 40_653
   @field 40_664
   @field_unit 24_524
+  # What the field casts on who stands in it every 0.5 s: a heal over time of 3 s.
+  @field_heal 77_058
   @mirage 33_366
   @tether_mine_t4 59_915
   @tether 59_927
-  @tether_stun 70_814
+  @tether_snare 70_814
 
   @medic_at {1000.0, 10.0, 1000.0}
   # 15 m ahead of a Medic of yaw 0, where the activator lies.
@@ -152,7 +159,7 @@ defmodule BezgelorWorld.Spell.TrapFieldPacketsTest do
           do: e.dataBits01
 
     fields = Enum.filter(cast, &SpellTraps.lays_field?/1)
-    assert Enum.sort(fields) == Enum.sort([@tether_stun | Map.values(@ranks)])
+    assert Enum.sort(fields) == Enum.sort([@tether_snare | Map.values(@ranks)])
 
     for {_, id} <- @ranks do
       assert [%{targetTypeFlags: 2, telegraphTimeEndMs: 8_000} = row] =
@@ -255,6 +262,115 @@ defmodule BezgelorWorld.Spell.TrapFieldPacketsTest do
     end
   end
 
+  # The field is a square, so its turn shows: a point well inside a corner of the square as it lies, outside the same square
+  # turned by 45 degrees, and one straight out from the middle of a side, the other way round.
+  describe "Rejuvenator's square is turned as the Medic faced when they placed the activator" do
+    @eighth :math.pi() / 4
+
+    # Half the side of the square that heals (12 m whole, or 12 m to each side as NexusForever reads the row), so that
+    # these tests are about its turn alone.
+    defp half_side do
+      [row] = Store.get_spell4_telegraphs(@field)
+
+      if Telegraph.inside?(Telegraph.new(row, {0.0, 0.0, 0.0}, 0.0), {9.0, 0.0, 0.0}, 0.0),
+        do: 12.0,
+        else: 6.0
+    end
+
+    # `along` and `across` (in half sides) from the activator, in the frame of a facing of `yaw`.
+    defp spot({x, y, z}, yaw, along, across) do
+      {a, c} = {along * half_side(), across * half_side()}
+      {sin, cos} = {:math.sin(yaw), :math.cos(yaw)}
+      {x - a * sin + c * cos, y, z - a * cos - c * sin}
+    end
+
+    defp healed?(zone, guid),
+      do: @field_heal in Auras.spell_ids(Map.get(zone_state(zone).player_info[guid], :auras, %{}))
+
+    for {who, trigger} <- [
+          {"a party member who faces elsewhere", :member},
+          {"the Medic, turned since", :medic}
+        ],
+        yaw <- [0.0, 0.5] do
+      test "set off by #{who}, placed at yaw #{yaw}", %{zone: zone} do
+        yaw = unquote(yaw)
+        medic = medic(zone)
+        member = member(zone)
+        move(zone, medic, @medic_at, yaw)
+        {trap, _} = place(zone, medic, @rejuvenator)
+        assert_in_delta trap.yaw, yaw, 0.001
+
+        # Two allies: one in a corner of the square, one beside it.
+        corner =
+          enter_player(zone, 4703,
+            class: 1,
+            level: 50,
+            position: spot(trap.position, yaw, 0.93, 0.93)
+          )
+
+        beside =
+          enter_player(zone, 4704,
+            class: 1,
+            level: 50,
+            position: spot(trap.position, yaw, 1.2, 0.0)
+          )
+
+        flush_sent()
+
+        # The Medic turns by 45 degrees, and whoever sets it off faces yet another way.
+        move(zone, medic, @medic_at, yaw + @eighth)
+
+        {walker, facing} =
+          if unquote(trigger) == :medic, do: {medic, yaw + @eighth}, else: {member, yaw + 0.3}
+
+        move(zone, walker, trap.position, facing)
+
+        packets = sent_until(&(starts(&1, @field) != []))
+        assert [start] = starts(packets, @field)
+
+        # What the client turns the square by: the yaw of the unit it lies on.
+        {drawn, _, _} = creature(zone, start.primary_target_id).entity.rotation
+
+        assert_in_delta drawn,
+                        yaw,
+                        0.001,
+                        "the square is drawn turned by #{drawn}, not as the Medic faced (#{yaw})"
+
+        assert_in_delta start.yaw, yaw, 0.001
+
+        assert [at] =
+                 for(
+                   p <- start.initial_positions,
+                   p.unit_id == start.primary_target_id,
+                   do: p.yaw
+                 )
+
+        assert_in_delta at, yaw, 0.001
+
+        # What it heals is the square it draws.
+        eventually(fn -> healed?(zone, walker) end, 2_000, "whoever set it off is not healed")
+        Process.sleep(600)
+        assert healed?(zone, corner), "nobody is healed in a corner of the drawn square"
+        refute healed?(zone, beside), "somebody is healed beside the drawn square"
+      end
+    end
+
+    test "it stays turned so while the Medic turns on", %{zone: zone} do
+      medic = medic(zone)
+      member = member(zone)
+      {trap, _} = place(zone, medic, @rejuvenator)
+      move(zone, member, trap.position)
+      [start] = starts(sent_until(&(starts(&1, @field) != [])), @field)
+
+      for n <- 1..4 do
+        move(zone, medic, @medic_at, n * @eighth)
+        Process.sleep(300)
+        {drawn, _, _} = creature(zone, start.primary_target_id).entity.rotation
+        assert_in_delta drawn, 0.0, 0.001, "the drawn square turned by #{drawn} with the Medic"
+      end
+    end
+  end
+
   defp change({world_id, instance}, fun),
     do: :sys.replace_state(Instance.via_tuple(world_id, instance), fun)
 
@@ -268,7 +384,7 @@ defmodule BezgelorWorld.Spell.TrapFieldPacketsTest do
     assert finished?(sent_until(&finished?(&1, placing)), placing)
   end
 
-  test "a tier 4 Tether Mine stuns where the mine lay, and still tethers the foe itself", %{
+  test "a tier 4 Tether Mine snares where the mine lay, and still tethers the foe itself", %{
     zone: zone,
     world_id: world_id
   } do
@@ -277,8 +393,8 @@ defmodule BezgelorWorld.Spell.TrapFieldPacketsTest do
     move(zone, stalker, @medic_at)
     flush_sent()
     place(zone, stalker, @tether_mine_t4, %{target_id: 0, ground_position: @activator_at})
-    packets = sent_until(&(starts(&1, @tether_stun) != [] and starts(&1, @tether) != []))
-    assert_fixed_at(packets, @tether_stun, 16_623, @activator_at, [stalker, foe])
+    packets = sent_until(&(starts(&1, @tether_snare) != [] and starts(&1, @tether) != []))
+    assert_fixed_at(packets, @tether_snare, 16_623, @activator_at, [stalker, foe])
     assert [%{primary_target_id: ^foe}] = starts(packets, @tether)
   end
 end

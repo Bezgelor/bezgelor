@@ -167,7 +167,9 @@ defmodule BezgelorWorld.Zone.Traps do
 
   @doc """
   The cast a trap that went off on `target` makes its owner cast: at that unit, or, when its spell is a field on the ground
-  (`Spell.Traps.lays_field?/1`), at a positional unit placed where the trap is.
+  (`Spell.Traps.lays_field?/1`), at a positional unit placed where the trap is and facing as the trap does: as its owner
+  faced when they placed it. The client turns the field's telegraph with that unit, and the server's hit area is turned
+  with it (`proxy_point`).
   """
   @spec request(map(), non_neg_integer()) :: map()
   def request(trap, target) do
@@ -180,11 +182,13 @@ defmodule BezgelorWorld.Zone.Traps do
       parent_spell4_id: trap.source_spell4_id,
       root_spell4_id: trap.source_spell4_id
     }
-    |> at_field_unit(Map.get(trap, :lays_field, false))
+    |> at_field_unit(trap)
   end
 
-  defp at_field_unit(request, true), do: Map.put(request, :place_field_unit, true)
-  defp at_field_unit(request, false), do: request
+  defp at_field_unit(request, %{lays_field: true} = trap),
+    do: Map.merge(request, %{place_field_unit: true, proxy_point: %{position: trap.position, yaw: trap.yaw}})
+
+  defp at_field_unit(request, _trap), do: request
 
   @doc "Remove a trap and its unit."
   @spec remove(map(), non_neg_integer()) :: map()

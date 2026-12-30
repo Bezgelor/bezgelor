@@ -2371,8 +2371,9 @@ Within each area the most gameplay-relevant entries come first.
   visuals of the field, and the client draws such a row on that unit and moves it along (WildStar64.exe 0x140547f77 ->
   0x140549b90). So the field went with whoever had walked in, while the server healed at the activator. It is cast at the
   positional unit its base names now (24524), placed where the activator was, for the field's 8 s. The rule reads the rows
-  and finds one other spell, the Stun of a Tether Mine from tier 4 on (70814); the Tether itself, which has no telegraph,
-  stays aimed at the foe. The circle round the activator (2826, 60 s) belongs to the cast that placed it, whose
+  and finds one other spell, the 35% Snare of a Tether Mine from tier 4 on (70814: 1 s per pulse, up to 4 s); the Tether
+  itself, which has no telegraph, stays aimed at the foe. The circle round the activator (2826, 60 s) belongs to the
+  cast that placed it, whose
   ServerSpellFinish waited for a Fluff row of 60 s on the Medic (223299), whatever became of the activator. Once none of a
   cast's traps waits any more its Finish goes out, and the Fluff goes with the last activator of that Medic, as it is what
   lets a Medic without a party use one. So does Mirage's circle (1372, 30 s) as the Mirage heals.
@@ -2383,6 +2384,25 @@ Within each area the most gameplay-relevant entries come first.
   Where: `spell/traps.ex` `lays_field?/1`, `zone/traps.ex` `request/2`, `waiting_casts/1`, `zone/instance.ex`
   `end_placing_cast/2`, `zone/spell_finish.ex` `traps_gone/4`. Status: client (where the field is drawn, whose circle it
   is), designed (that the cast ends as its last trap goes off, that an untouched activator lays no field).
+- **Rejuvenator's square is turned as the Medic faced when they placed the activator** (2026-12-30). The client draws the
+  field's row (2827: a square of 12 x 12 m, no rotation or offset of its own, one row for all tiers) on the cast's primary
+  target and turns it, every frame, by that unit's yaw (WildStar64.exe 0x14054b1b0: the unit is looked up at 0x14054b320,
+  its position read at 0x14054c397 and its yaw at 0x14054c3d6 -> 0x1405b42d0). So the turn is that of the unit the server
+  names. That unit, and the server's own square, had the Medic's facing at the moment somebody walked in, which had
+  nothing to do with where the activator was put. Both take the trap's facing now, kept from the press, and so do the yaw
+  of ServerSpellStart and the unit's InitialPosition; the Medic may turn as they like before and after.
+  Retail's choice is not known: the tables name none, no patch note or guide found speaks of it, and the combat logs hold
+  places but no facing. Of 139 fields in them, 19 had the Medic about 15 m from the field as it began, so that the line
+  from one to the other says how they faced; no turn of the square fits the places of the healed better than another
+  (share inside at 0 degrees less that at 45: -0.006, standard error 0.017). A recording with the Medic's press and the
+  field in view settles it. The Snare of a Tether Mine (70814), the only other field a trap lays, is a circle and has no
+  turn to see.
+  **Who is healed beside the square.** The heal the field casts every 0.5 s lasts 3 s (77058, 77060 to 77067), so whoever
+  steps out is healed for up to 3 s more, wherever they go. In the logs a Rejuvenator likewise heals for about 11 s, the
+  field's 8 s and those 3 s. The row has flag 0x200, with which the client draws the square at its own size, not wider by
+  the viewer's radius (0x14054da10); the server counts a player in from half their hit radius, 0.5 m, outside the edge,
+  as it does for every shape. Where: `zone/traps.ex` `request/2` (`proxy_point`), `spell/caster.ex` `field_unit/4`,
+  `field_yaw/2`. Status: client (what the drawn square turns with), designed (that it is the facing at the press).
 - **An area that names its heal only by its ticks takes allies**: a Proxy row with a tickTime, a
   spell to cast each tick (dataBits01) and no dataBits00 is read by the ticked spell when that spell
   only heals; before, it was read as Spell4 0, whose rows harm, and the area took foes. A general

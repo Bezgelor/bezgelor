@@ -12,8 +12,8 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
   @unknown_cast %{caster_id: nil, spell4_id: nil}
 
   @doc """
-  ServerSpellStart: `%{server_unique_id, spell4_id, caster_id, primary_target_id, field_position,
-  initial_positions, telegraphs}` (`initial_positions`: `%{unit_id, flags, position}`).
+  ServerSpellStart: `%{server_unique_id, spell4_id, caster_id, primary_target_id, field_position, yaw,
+  initial_positions, telegraphs}` (`initial_positions`: `%{unit_id, flags, position, yaw}`).
   """
   def start(bin) do
     r = PacketReader.new(bin)
@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
     {:ok, _unused, r} = PacketReader.read_uint16(r)
     {:ok, primary, r} = PacketReader.read_uint32(r)
     {position, r} = position(r)
-    {:ok, _yaw, r} = PacketReader.read_float32(r)
+    {:ok, yaw, r} = PacketReader.read_float32(r)
     {initial, r} = initial_positions(r)
     {telegraphs, _r} = telegraph_positions(r)
 
@@ -35,6 +35,7 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       caster_id: caster,
       primary_target_id: primary,
       field_position: position,
+      yaw: yaw,
       initial_positions: initial,
       telegraphs: telegraphs
     }
@@ -368,9 +369,9 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       {:ok, unit, r} = PacketReader.read_uint32(r)
       {:ok, flags, r} = PacketReader.read_bits(r, 8)
       {position, r} = position(r)
-      {:ok, _yaw, r} = PacketReader.read_float32(r)
+      {:ok, yaw, r} = PacketReader.read_float32(r)
       {:ok, _pitch, r} = PacketReader.read_float32(r)
-      {acc ++ [%{unit_id: unit, flags: flags, position: position}], r}
+      {acc ++ [%{unit_id: unit, flags: flags, position: position, yaw: yaw}], r}
     end)
   end
 

@@ -5883,7 +5883,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # the spell targets its caster (`self_cast?/2`).
         primary_target_id: if(self_cast?(unit, spell4), do: unit.guid, else: primary_target(unit, request)),
         field_position: ground || unit.position,
-        yaw: yaw(unit),
+        yaw: field_yaw(unit, request),
         initial_positions: start_initial_positions(unit, request),
         telegraph_positions:
           if(Map.get(request, :draw_telegraphs, true) == false,
@@ -5995,7 +5995,8 @@ defmodule BezgelorWorld.Spell.Caster do
            user_initiated?(request) or Map.get(request, :place_field_unit, false) or
              laid_field?(spell4, request, unit) or proxied_field?(spell4, request, unit) or
              TravellingField.travels?(spell4),
-         %{} = field <- FieldUnit.new(spell4, ground, unit) do
+         # (a trap's field faces as the trap does, whichever way its owner has turned since: `placed_unit/2`)
+         %{} = field <- FieldUnit.new(spell4, ground, placed_unit(unit, request)) do
       {Map.merge(request, %{target_id: field.guid, field_unit: field}), field, true}
     else
       _ -> {request, nil, false}
@@ -11119,7 +11120,7 @@ defmodule BezgelorWorld.Spell.Caster do
           else: [initial_position(unit)]
 
       {nil, field} ->
-        aimed_initial_positions(unit, field.guid, field.position)
+        aimed_initial_positions(unit, field.guid, field.position, field_yaw(unit, request))
 
       {target, _field} ->
         aimed_initial_positions(unit, target, Map.get(request, :target_position))
@@ -11133,6 +11134,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # start of the cast until over a second after the goop lands (https://www.youtube.com/watch?v=RmmguYW-61w&t=289).
   defp aimed_field(%{type: :player}, %{field_unit: %{guid: guid, position: _} = field, target_id: guid}), do: field
   defp aimed_field(_unit, _request), do: nil
+
+  # The yaw at a cast's field position: its caster's, but for the field a trap laid, which faces as the trap does.
+  defp field_yaw(unit, request) do
+    if aimed_field(unit, request), do: yaw(placed_unit(unit, request)), else: yaw(unit)
+  end
 
   # A player's cast the server makes at another unit: a proxy row's spell cast at the unit the
   # proxy hit. Its primary target is that unit (`primary_target/2`), and its InitialPositions name
@@ -11177,13 +11183,15 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp follow_point(_cast, _unit, _world), do: nil
 
-  defp aimed_initial_positions(unit, _target, nil),
+  defp aimed_initial_positions(unit, target, position, yaw \\ nil)
+
+  defp aimed_initial_positions(unit, _target, nil, _yaw),
     do: [Map.put(initial_position(unit), :target_flags, @initial_caster)]
 
-  defp aimed_initial_positions(unit, target, {_, _, _} = position) do
+  defp aimed_initial_positions(unit, target, {_, _, _} = position, yaw) do
     [
       Map.put(initial_position(unit), :target_flags, @initial_caster),
-      %{unit_id: target, target_flags: @initial_primary_target, position: position, yaw: yaw(unit)}
+      %{unit_id: target, target_flags: @initial_primary_target, position: position, yaw: yaw || yaw(unit)}
     ]
   end
 
@@ -11192,7 +11200,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp go_initial_positions(unit, cast, aim) do
     case {Map.get(cast, :aimed_at), aimed_field(unit, cast)} do
       {nil, nil} -> [initial_position(unit)]
-      {nil, field} -> aimed_initial_positions(unit, field.guid, field.position)
+      {nil, field} -> aimed_initial_positions(unit, field.guid, field.position, field_yaw(unit, cast))
       {target, _field} -> aimed_initial_positions(unit, target, aim)
     end
   end
@@ -11467,7 +11475,8 @@ defmodule BezgelorWorld.Spell.Caster do
   defp with_subdue_at(%{cc_state: 24} = aura, {_, _, _} = at), do: Map.put(aura, :subdue_at, at)
   defp with_subdue_at(aura, _at), do: aura
   # A cast at a point of a ProxyLinearAE line (`proxy_point`) places its telegraphs there, facing
-  # along the line, as if cast from that point; any other cast places them at its caster.
+  # along the line, as if cast from that point; any other cast places them at its caster. So does the field a trap
+  # lays (`Zone.Traps.request/2`), at the trap, facing as it does.
   defp placed_unit(unit, %{proxy_point: %{position: {_, _, _} = position, yaw: yaw}}) do
     rotation =
       case Map.get(unit, :rotation) do
