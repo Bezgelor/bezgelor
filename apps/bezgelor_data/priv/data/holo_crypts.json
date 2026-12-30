@@ -2219,7 +2219,7 @@
    "side": "exile",
    "units": [
     3,
-    20
+    19
    ],
    "provenance": "guess"
   },
@@ -4228,10 +4228,10 @@
    },
    "side": "dominion",
    "units": [
-    12,
+    13,
     1
    ],
-   "provenance": "guess"
+   "provenance": "derived"
   },
   {
    "prop": 5728778,
@@ -4252,7 +4252,7 @@
    "side": "exile",
    "units": [
     0,
-    6
+    7
    ],
    "provenance": "derived"
   },
@@ -4274,7 +4274,7 @@
    },
    "side": "dominion",
    "units": [
-    7,
+    8,
     0
    ],
    "provenance": "derived"
@@ -4644,6 +4644,75 @@
    "units": [
     0,
     18
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 7005926,
+   "world_id": 3335,
+   "position": [
+    -173.51,
+    -895.36,
+    -305.99
+   ],
+   "wake": {
+    "position": [
+     -172.63,
+     -895.27,
+     -303.65
+    ],
+    "yaw": -2.7822
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 7095672,
+   "world_id": 3335,
+   "position": [
+    -86.77,
+    -999.6,
+    -1324.59
+   ],
+   "wake": {
+    "position": [
+     -85.98,
+     -999.35,
+     -1326.96
+    ],
+    "yaw": -0.3236
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 7095674,
+   "world_id": 3335,
+   "position": [
+    -46.45,
+    -999.6,
+    -1369.51
+   ],
+   "wake": {
+    "position": [
+     -48.57,
+     -999.44,
+     -1368.2
+    ],
+    "yaw": 2.125
+   },
+   "side": null,
+   "units": [
+    0,
+    0
    ],
    "provenance": "derived"
   }
