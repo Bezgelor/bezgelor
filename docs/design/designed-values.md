@@ -1548,7 +1548,9 @@ Within each area the most gameplay-relevant entries come first.
   The same presses that end a channel also end an interaction, plus the default attack.
   The default attack request takes precedence over its cast-while-casting flag (Sword Strike
   55543 has 0x1). Only an accepted press counts. Procs, held repeats, item uses and other abilities allowed while
-  casting leave it running. An instant interaction already committed still counts. Basis:
+  casting leave it running. An ability queued behind the global cooldown before the interaction
+  starts still fires when the cooldown ends, and cancels it then (`cast_queued/5`). An instant
+  interaction already committed still counts. Basis:
   one active interaction at a time; extend the channel exception above to interaction bars.
   Where: `spell/caster.ex` `ability_press?/2`, `cancel_pending_activation/3`. Status: designed.
 - **Stack types (Spell4StackGroup.stackTypeEnum):** 0 and 2 count a group's
