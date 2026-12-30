@@ -1732,8 +1732,9 @@ Within each area the most gameplay-relevant entries come first.
   nobody was over at once, also on the client. The rule reads the rows, not a list: an Aura spell of a class with a
   duration and telegraphs, a row of which ticks damage, a heal or a spell on the units in them until removed. Such a
   field looks who is in it every 250 ms and once more 20 ms before its end, as a creature's does: who has left loses its
-  rows, who comes in takes them for the time left, the first tick one tickTime after coming in; the places under the
-  Spell4AoeTargetConstraints count stay with who is inside. A row with a time of its own is what a hit leaves behind and
+  rows, who comes in takes them for the time left, the first tick one tickTime after coming in, with the power its caster
+  has then, not the power it had as the field landed; the places under the Spell4AoeTargetConstraints count stay with who
+  is inside. A row with a time of its own is what a hit leaves behind and
   runs that out, also outside (Pyrokinetic Flame's tier 8 Weaken, rows 160298 and 160299, 4 s), and so does what a tick
   casts (Nullifier's Affliction, 2 s). A field cast at a unit whose telegraph has no flag that fixes it (0x1000, 0x4000)
   goes with that unit, as the client draws it: Telekinetic Storm, Pyrokinetic Flame and Polarity Field; Radiate goes with
@@ -1743,13 +1744,17 @@ Within each area the most gameplay-relevant entries come first.
   Basis: tooltips 314225, 426545, 363235, 574032, 348687 and 526987 ("foes inside the field", "within the hazard"); 948
   different fights of WildStar Logs. Radiate, whose start its Warrior's own row shows: of 580 runs of ticks on a target 473
   begin with it, and the other 107 begin spread evenly over its 6 s, so who comes in late is hit, on a clock of their
-  own. Four seconds after its first hit a foe that had moved more than 22 m was still hit by Telekinetic Storm in 31 of 33
-  cases, by Pyrokinetic Flame in 56 of 58, by Polarity Field in 17 of 18 (areas of 8 to 10 m), though text 426545 says "at
+  own. That three fields go with their foe rests first on their telegraph rows, which lie at the target and have no flag
+  that fixes them. The logs agree: once the first foe had moved, foes hit for the first time stood near its new place, not
+  the old one, 69 to 2 for Polarity Field and 45 to 9 for Pyrokinetic Flame (67 to 30 for Telekinetic Storm, the weakest
+  case); and four seconds after its first hit a foe that had moved more than 22 m was still hit by Telekinetic Storm in 31
+  of 33 cases, by Pyrokinetic Flame in 56 of 58, by Polarity Field in 17 of 18 (areas of 8 to 10 m). Text 426545 says "at
   the location". Where: `Spell.GroundField` `class_field?/1`, `goes_with_target?/2`; `spell/caster.ex` `stand_field/10`,
   `check_field/6`, `end_class_fields/1`. Status: derived (the fields, that they take who is inside, what they go with);
   designed (the 250 ms, the first tick after coming in, a dead foe's or a dead caster's field, the end on leaving), not
-  checked in a client. Known to differ: in the logs a field's first tick comes as it lands (Pyrokinetic Flame ticks 7
-  times in 6 s), here one tickTime later (6 times), as before.
+  checked in a client. Known to differ: in the logs Pyrokinetic Flame, Radiate and Unsteady Miasma, whose rows have no
+  delay, tick first as they land (Pyrokinetic Flame 7 times in 6 s), here one tickTime later (6 times), as before. The rows
+  of Telekinetic Storm and Polarity Field have a delayTime of 1,000 ms, so theirs is right.
 - **A player's Proxy waits out its delayTime** (beyond the earliest effect
   delay its spell already waited): the proxied spell is cast that much later,
   from wherever the player then stands; a player who died, left the zone or
