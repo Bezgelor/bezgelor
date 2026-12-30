@@ -67,6 +67,23 @@ defmodule BezgelorWorld.Combat.CreatureAbilitiesTest do
     assert stand > 0
   end
 
+  # Player report (#4026, #1645): the Landing Site's Yeti Snowstalker (51126) breathed with a cone on the ground one time and
+  # without one the next. The breath without a cone, Freeze Breath (47146), hurts nobody: it is of the staged fights.
+  test "the Landing Site's yeti breathes on a player only with its cone on the ground" do
+    CreatureAbilities.reload()
+    freeze_breath = 47_146
+    swings = CreatureCombat.auto_attacks(51_126)
+
+    assert freeze_breath in CreatureAbilities.spell_ids(51_126)
+    assert BezgelorData.Store.get_spell4_telegraphs(freeze_breath) == []
+    assert freeze_breath in CreatureAbilityRotation.held_back(51_126, swings)
+
+    cast = for a <- CreatureAbilityRotation.for_creature(51_126, swings), do: a.spell4_id
+    assert @ice_breath in cast
+    refute freeze_breath in cast
+    assert [_ | _] = BezgelorData.Store.get_spell4_telegraphs(@ice_breath)
+  end
+
   test "an unscripted creature casts its ability between its swings and stands for it", ctx do
     {player, creature} = fight(ctx)
     flush_sent()

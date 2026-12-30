@@ -34,6 +34,46 @@ defmodule BezgelorCore.AmbientEmotes do
   @spec hold_ms(pos_integer()) :: pos_integer()
   def hold_ms(gap), do: min(@hold_cap_ms, max(div(gap, 2), 1))
 
+  # Emotes: Talk, Point and Wave open an exchange, No, Shrug and Yes answer; the rest (a laugh, a raised cup) does either.
+  @opening [75, 122, 124]
+  @answering [116, 117, 118]
+  @either [113, 381]
+
+  @doc "Does this entry consist mostly of what people do while they talk?"
+  @spec talks?(entry()) :: boolean()
+  def talks?(%{emotes: emotes}) do
+    all = emotes |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+
+    said =
+      for {emote, weight} <- emotes, emote in (@opening ++ @answering ++ @either), do: weight
+
+    2 * Enum.sum(said) > all
+  end
+
+  @doc "The part of `entry` that opens an exchange, or answers in one: all of it when nothing in it does."
+  @spec part(entry(), :opens | :answers) :: entry()
+  def part(%{emotes: emotes} = entry, turn) do
+    other = if turn == :opens, do: @answering, else: @opening
+
+    case Enum.reject(emotes, fn {emote, _weight} -> emote in other end) do
+      [] -> entry
+      kept -> %{entry | emotes: kept}
+    end
+  end
+
+  @doc """
+  Somebody opens an exchange at `now` in a pair with the common gap `gap`: `{answer_at, mine, theirs}`. The other answers as the
+  first gesture ends (`hold_ms/1`); the next exchange begins 75-125 % of the gap after this one, and either may open it: `mine`
+  and `theirs` are their next times, the one who does not open it due an answer's time later, should the other be busy by then.
+  """
+  @spec exchange(pos_integer(), integer(), (-> float())) :: {integer(), integer(), integer()}
+  def exchange(gap, now, rand \\ &:rand.uniform/0) do
+    next = now + round(gap * (0.75 + rand.() / 2))
+    later = next + hold_ms(gap)
+    {mine, theirs} = if rand.() < 0.5, do: {next, later}, else: {later, next}
+    {now + hold_ms(gap), mine, theirs}
+  end
+
   @doc "An emote of `entry`, picked by weight."
   @spec pick(entry(), (-> float())) :: pos_integer()
   def pick(%{emotes: [{first, _} | _] = emotes}, rand \\ &:rand.uniform/0) do
