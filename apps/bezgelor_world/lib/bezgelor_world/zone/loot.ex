@@ -78,6 +78,7 @@ defmodule BezgelorWorld.Zone.Loot do
     ServerLootRemove,
     ServerLootRoll,
     ServerLootWinner,
+    ServerUnitAware,
     ServerUnitTagOwner
   }
 
@@ -89,6 +90,8 @@ defmodule BezgelorWorld.Zone.Loot do
   require Logger
 
   @currency_credits 1
+  # Entity type 5, HarvestUnit.
+  @harvest_unit 5
 
   defstruct drops: %{}, tags: %{}, round_robin: %{}
 
@@ -114,7 +117,7 @@ defmodule BezgelorWorld.Zone.Loot do
          %{character: %{id: cid}} <- state.player_info[attacker_guid] do
       group_id = Groups.group_id(cid) || 0
       tag = {attacker_guid, group_id}
-      announce_aware(creature_guid, attacker_guid)
+      announce_aware(state, creature_guid, attacker_guid)
       state = set_creature_tag(state, creature_guid, tag)
       :telemetry.execute([:bezgelor, :loot, :tag], %{count: 1}, %{zone_id: state.zone_id})
       Logger.debug("[Loot] #{creature_guid} tagged by #{attacker_guid} (group #{group_id})")
@@ -125,12 +128,18 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   # Sent to whoever sees the creature at its first hit, once, before its tag owner, as retail captures
-  # show (ServerUnitAware).
-  defp announce_aware(creature_guid, attacker_guid) do
-    data = encode(%BezgelorProtocol.Packets.World.ServerUnitAware{unit_id: creature_guid, other_id: attacker_guid})
+  # show (ServerUnitAware). Not for a harvest unit, which notices nobody: the client then changes the unit's visual
+  # effects for those of becoming aware (Creature2Action), and the Osun Ore Deposit of quest 6733, whose ore is
+  # such an effect and which has none for that, would be there unseen.
+  defp announce_aware(state, creature_guid, attacker_guid) do
+    creature = state.zone_creatures.creatures[creature_guid]
 
-    for pid <- BezgelorWorld.CreatureViewers.viewers(creature_guid),
-        do: Connection.send_packet(pid, :server_unit_aware, data)
+    unless match?(%{spawn_def: %{entity_type: @harvest_unit}}, creature) do
+      data = encode(%ServerUnitAware{unit_id: creature_guid, other_id: attacker_guid})
+
+      for pid <- BezgelorWorld.CreatureViewers.viewers(creature_guid),
+          do: Connection.send_packet(pid, :server_unit_aware, data)
+    end
 
     :ok
   end

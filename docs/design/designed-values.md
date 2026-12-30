@@ -11832,6 +11832,8 @@ first; everything after them is ours and gives way to any recording of the event
     Sandshifters in a recording with the stock interface, and the step moves by two as they go
     (https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=1446). The labelled bags of the 7205 recordings are an add-on's icons.
   - *Hidden steps* (flag 0x8) count at the kill: the tracker does not show them.
+  - *Osun Ore Deposits* (30872) drop their ore while they are hit and nothing at the kill ("An Osun Ore Deposit loses a
+    piece of ore for each 852 health").
   - *Primal crystals* (38425, 38445, 38446) count at the kill too, all ten fragments. What falls off them, the
     breaking hit included, is for show and counts for nothing ("The primal crystals of Tanglevine Village").
   The readings of two recordings, for 7205 and "Foot for a Foot" (7163), are those of GitHub #3271.
@@ -21718,8 +21720,24 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   Exanite Examination; GitHub #2477, 2026-12-20). Its harvesting info names no tradeskill but a condition,
   Prerequisite 10971, the quest's step: for a player on the step a use gives one sample and takes the deposit away,
   for anyone else it does nothing. Where: `Zone.Harvest` (`can_harvest?/4`); test `zone_harvest_test.exs`.
-  Basis: the prerequisite is the client's; that a use counts is designed. For a player on the step,
-  breaking a deposit leaves the ore as loot instead (Quests, "A kill leaves a collecting step's item as loot").
+  Basis: the prerequisite is the client's; that a use counts is designed. The client itself (build 16042) sends no use
+  for a deposit: its "Harvest" key makes the deposit the player's target and no more (seen 2026-12-30). For a player on
+  the step, hitting a deposit drops its ore as loot instead (the next entry).
+- **An Osun Ore Deposit loses a piece of ore for each 852 health** (30872, Exanite Examination 6733; GitHub #2888,
+  2026-12-30), while it is hit and with the blow that breaks it; nothing is drawn for the kill. Each piece is loot for
+  the player who hit it and their group near it, as a kill's is, and counts when it is picked up. Basis (reference): a
+  recording of the retail quest (https://www.youtube.com/watch?v=XXW_VmBTDus&t=610): the damage numbers against the
+  pieces that fly off and the tracker, 10 pieces of 35 from one deposit; a second one shows the same
+  (https://www.youtube.com/watch?v=Ss462DYsxRg&t=1275). 852 is the greatest common divisor of the captured health of the
+  18 deposits, which held 5, 6, 7, 9 or 10 steps. Ours have the health of their creature (8,529), so ten pieces each:
+  the damage for the 35 is the same, the deposits needed are fewer. That a group shares is designed. Where:
+  `BezgelorData.NodeHealthSteps`, `Quest.KillDrops.mined?/1`, `Zone.QuestCrystals`.
+- **A harvest unit never becomes aware of anybody:** ServerUnitAware, which whoever sees a creature is sent at its first
+  hit, is left out for entity type 5 (GitHub #2888, 2026-12-30). The client replaces a unit's visual effects by those of
+  its action set (Creature2Action) for the new event, or by none, and the ore of an Osun Ore Deposit is an effect of its
+  appearing (set 3025: events 0 and 1 only). It was gone at the first hit; the recordings show it to the end. Only the
+  deposits and the three Fallen Trees of Celestion (no action set) were sent it: a gathering node is not tagged. Where:
+  `Zone.Loot`. Status: derived (the client's code and tables), seen in the client.
 - **A gathered node is gone for everyone and returns after 3-5 minutes**
   (random). Where: `Zone.Harvest:@respawn_ms`. Status: designed; to tune.
 - **A pressed node's reach is the service reach** (GameFormula 237, 20

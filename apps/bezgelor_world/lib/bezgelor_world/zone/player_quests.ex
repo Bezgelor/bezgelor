@@ -3225,6 +3225,24 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   """
   @spec kill_drops(map(), non_neg_integer(), term()) :: [{non_neg_integer(), pos_integer()}]
   def kill_drops(info, creature_id, unit_key) do
+    for o <- wanted_drops(info, creature_id, unit_key),
+        pieces <- KillDrops.bags(o, creature_id),
+        do: {o.data, pieces}
+  end
+
+  @doc """
+  What falls off `unit` for the player to pick up as a hit takes it down to `health`, for the steps its kill would leave
+  something for (`kill_drops/3`), when it is mined (`KillDrops.mined?/1`).
+  """
+  @spec mined_drops(map(), map(), number(), term()) :: [{non_neg_integer(), pos_integer()}]
+  def mined_drops(info, %{creature_id: creature_id} = unit, health, unit_key) do
+    with [_ | _] = bags <- KillDrops.mined_bags(unit, unit.health, health) do
+      for o <- wanted_drops(info, creature_id, unit_key), pieces <- bags, do: {o.data, pieces}
+    end
+  end
+
+  # The steps, one for each item, that a kill of the unit leaves something for.
+  defp wanted_drops(info, creature_id, unit_key) do
     log = log(info)
     groups = MapSet.new(Relations.target_groups(creature_id))
 
@@ -3238,7 +3256,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           imbuement_worn?(info, quest.id),
           do: o
 
-    for o <- Enum.uniq_by(wanted, & &1.data), pieces <- KillDrops.bags(o, creature_id), do: {o.data, pieces}
+    Enum.uniq_by(wanted, & &1.data)
   end
 
   @doc "Does an active step of the player's accepted quests collect virtual item `virtual_id`?"

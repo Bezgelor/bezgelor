@@ -457,7 +457,7 @@
   "harvest_node_health_steps.json": {
    "area": "Open world and spawns: Harvest node health steps",
    "provenance": "derived",
-   "basis": "Per ore and relic node (Creature2 id), the health step of its spawns: the greatest common divisor of the health values in NexusForever's captured spawns. Every such node's health is 2, 3 or 4 steps (ore) or 2 to 5 steps (relic), about equally often (Iron Node 1,540 / 2,310 / 3,080, a step of 770). Nodes with one captured value are left out. Ids and steps only."
+   "basis": "Per ore and relic node (Creature2 id), the health step of its spawns: the greatest common divisor of the health values in NexusForever's captured spawns. Every such node's health is 2, 3 or 4 steps (ore) or 2 to 5 steps (relic), about equally often (Iron Node 1,540 / 2,310 / 3,080, a step of 770). Nodes with one captured value are left out. The Osun Ore Deposit 30872 of quest 6733 is listed by the same rule (4,260 to 8,520, a step of 852; 5 to 10 steps). Ids and steps only."
   },
   "creature_unit_flags.json": {
    "area": "Open world and spawns: Creature unit flags",

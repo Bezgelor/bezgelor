@@ -6770,7 +6770,7 @@ defmodule BezgelorWorld.Zone.Instance do
             state = QuestCrystals.hit(state, crystal)
             {result, Harvest.destroyed(state, attacker_guid, target_guid, &broken_credit/3)}
 
-          # A node mined past a health step drops a chunk now (Zone.Harvest.damaged/4), as a quest's crystal does.
+          # A node mined past a health step drops a chunk now (Zone.Harvest.damaged/4), as a quest's crystal or ore does.
           {{:ok, _, _} = result, state} ->
             state = QuestCrystals.hit(state, crystal)
             {result, Harvest.damaged(state, attacker_guid, target_guid, before)}

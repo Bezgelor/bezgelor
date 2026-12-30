@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Zone.Harvest do
   Units of the same type without a gathering tradeskill (the Fallen Trees of "A
   Fiery Escape") are quest objects: they are damaged and die as creatures do,
   but leave no corpse: they go at once and come back on their respawn timer
-  (`Zone.Creatures`).
+  (`Zone.Creatures`). The ore of an Osun Ore Deposit falls off while it is hit
+  (`Zone.QuestCrystals`).
 
   A player who presses one (ClientActivateUnit, ClientActivateUnitCast or
   ClientEntityInteract; `used/4`) also gathers it, within reach
@@ -279,7 +280,8 @@ defmodule BezgelorWorld.Zone.Harvest do
   end
 
   # Whole health steps a node of its maximum has lost at `health`.
-  defp steps_lost(node, step, health), do: div(trunc(node.max_health - max(health, 0)), step)
+  defp steps_lost(node, step, health),
+    do: BezgelorData.NodeHealthSteps.lost(step, node.max_health, health)
 
   @doc """
   The harvest data (`BezgelorData.Tradeskills.harvest_node/1`) of a gathering
