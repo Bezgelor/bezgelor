@@ -43,10 +43,18 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
 
       for {what, state} <- [{"selected", state}, {"not selected", select(state, nil)}] do
         for stance <- [@assist, @defensive, @aggressive],
-            do: assert(casts_at(in_stance(state, stance), @rival) != [], "stance #{stance} left the opponent alone (#{what})")
+            do:
+              assert(
+                casts_at(in_stance(state, stance), @rival) != [],
+                "stance #{stance} left the opponent alone (#{what})"
+              )
 
         for stance <- [@passive, @stay],
-            do: assert(casts_at(in_stance(state, stance), @rival) == [], "stance #{stance} attacked the opponent (#{what})")
+            do:
+              assert(
+                casts_at(in_stance(state, stance), @rival) == [],
+                "stance #{stance} attacked the opponent (#{what})"
+              )
       end
     end
 
@@ -54,8 +62,56 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
       state = state() |> with_bot() |> duel() |> in_stance(@passive)
       ordered = Pets.order(state, @owner, {:command, 0}, now())
 
-      assert casts_at(ordered, @rival) != [], "the attack order did not send the bot at the opponent"
+      assert casts_at(ordered, @rival) != [],
+             "the attack order did not send the bot at the opponent"
+
       assert casts_at(Pets.order(ordered, @owner, {:command, 1}, now()), @rival) == []
+    end
+
+    # "Commands your pets to stop their current actions and return to you" (text 563856).
+    test "after Stop not the opponent, selected or not, until a change of stance, the attack order or the opponent's blow" do
+      for {what, target} <- [{"selected", @rival}, {"not selected", nil}],
+          stance <- [@assist, @defensive, @aggressive] do
+        state = state() |> with_bot() |> duel() |> select(target) |> in_stance(stance)
+        stopped = Pets.order(state, @owner, {:command, 1}, now() - 1)
+        {held, casts} = ticks(stopped)
+        assert casts == [], "stance #{stance}, #{what}: Stop did not hold"
+
+        # The owner's own hit, which a shot of the bot under way is too, does not end it; the opponent's does.
+        {own, false} = PvpHooks.damaged(held, @rival, @owner, 5)
+
+        assert casts_at(own, @rival) == [],
+               "stance #{stance}, #{what}: the bot's own shot ended Stop"
+
+        for hit <- [&PvpHooks.damaged/4, &PvpHooks.absorbed/4] do
+          {struck, false} = hit.(held, @owner, @rival, 5)
+
+          assert casts_at(struck, @rival) != [],
+                 "stance #{stance}, #{what}: the opponent's blow did not end Stop"
+        end
+
+        assert held
+               |> select(@rival)
+               |> Pets.order(@owner, {:command, 0}, now())
+               |> casts_at(@rival) != []
+
+        {passive, _} = held |> in_stance(@passive) |> ticks()
+
+        assert casts_at(in_stance(passive, stance), @rival) != [],
+               "stance #{stance}, #{what}: a change of stance did not end Stop"
+      end
+    end
+
+    test "a Stop is over with the duel it was given in" do
+      stopped = state() |> with_bot() |> duel() |> Pets.order(@owner, {:command, 1}, now())
+
+      {over, _} =
+        stopped
+        |> put_in([:player_info, @owner, :duel_opponent], nil)
+        |> put_in([:player_info, @rival, :duel_opponent], nil)
+        |> ticks()
+
+      assert casts_at(duel(over), @rival) != []
     end
 
     test "nobody outside a duel or a match, by order or stance" do
@@ -87,14 +143,22 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
       for {why, changed} <- [
             {"dead", put_in(state.entities[@rival].health, 0)},
             {"in stealth", put_in(state.player_info[@rival][:auras], stealth)},
-            {"gone", state |> update_in([:player_info], &Map.delete(&1, @rival)) |> update_in([:entities], &Map.delete(&1, @rival))},
+            {"gone",
+             state
+             |> update_in([:player_info], &Map.delete(&1, @rival))
+             |> update_in([:entities], &Map.delete(&1, @rival))},
             {"41 m away", put_in(state.entities[@rival].position, {100.0, 0.0, 59.0})}
           ],
           do: assert(no_stance_attacks?(changed, @rival), "attacked one #{why}")
     end
 
     test "a pet that is no bot (Spectral Swarm's Phantom) attacks the opponent its owner has selected" do
-      spec = %{effect: %{dataBits00: @phantom, durationTime: 10_000}, spell4_id: @swarm_summon, cast_root: 2}
+      spec = %{
+        effect: %{dataBits00: @phantom, durationTime: 10_000},
+        spell4_id: @swarm_summon,
+        cast_root: 2
+      }
+
       state = Pets.summon(state(), @owner, spec)
 
       assert casts_at(state, @rival) == []
@@ -115,13 +179,19 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
       state = state() |> with_bot() |> match(0, 1)
 
       assert casts_at(in_stance(state, @aggressive), @rival) != []
-      assert casts_at(in_stance(state, @assist), @rival) == [], "it attacked a player that was only selected"
+
+      assert casts_at(in_stance(state, @assist), @rival) == [],
+             "it attacked a player that was only selected"
+
       assert casts_at(in_stance(state, @defensive), @rival) == []
 
       # The rival's hit on the owner's shield, or the owner's on the rival's.
-      for {victim, attacker} <- [{@owner, @rival}, {@rival, @owner}], stance <- [@assist, @defensive] do
+      for {victim, attacker} <- [{@owner, @rival}, {@rival, @owner}],
+          stance <- [@assist, @defensive] do
         {hit, true} = PvpHooks.absorbed(state, victim, attacker, 5)
-        assert casts_at(in_stance(hit, stance), @rival) != [], "stance #{stance}: a fight did not bring the bot in"
+
+        assert casts_at(in_stance(hit, stance), @rival) != [],
+               "stance #{stance}: a fight did not bring the bot in"
       end
     end
 
@@ -132,8 +202,9 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
       refute PvpHooks.fighting?(state, @owner, @rival, now() + 10_001)
       refute PvpHooks.fighting?(state, @owner, @rival + 1, now())
 
-      dead = update_in(state.player_info[@rival], &Map.delete(&1, :pvp_foes))
+      dead = PvpHooks.died(state, @rival, @owner, fn state, _effect -> state end)
       refute PvpHooks.fighting?(dead, @owner, @rival, now())
+      refute PvpHooks.fighting?(dead, @rival, @owner, now())
       refute PvpHooks.fighting?(put_in(state.pvp[:truce], true), @owner, @rival, now())
     end
 
@@ -160,24 +231,62 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
     state = select(state, theirs)
 
     assert casts_at(state, theirs) == []
-    assert casts_at(duel(state), theirs) != []
+    state = duel(state)
+    assert casts_at(state, theirs) != []
+
+    # 43 m from the owner, as with the opponent: by stance and by order. (Beside its own owner, whom it would walk back to.)
+    far =
+      state
+      |> put_in([:entities, @rival, Access.key(:position)], {100.0, 0.0, 55.0})
+      |> put_in(
+        [:zone_creatures, Access.key(:creatures), theirs, :entity, Access.key(:position)],
+        {100.0, 0.0, 57.0}
+      )
+
+    assert no_stance_attacks?(far, theirs), "it went after a pet 43 m from its owner"
   end
 
   describe "in a zone" do
     setup do
       {zone, _world_id} = start_zone()
       engineer = enter_player(zone, 1, class: 2, level: 50, health: 100_000, report: false)
-      warrior = enter_player(zone, 2, class: 1, level: 50, health: 100_000, report: false, position: {1000.0, 10.0, 990.0})
-      Instance.cast_spell(zone, engineer, %{spell4_id: @bot_summon, target_id: engineer, user_initiated: false})
-      bot = eventually(fn -> zone_state(zone).player_info[engineer][:pets] |> Kernel.||(%{}) |> Map.keys() |> List.first() end)
+
+      warrior =
+        enter_player(zone, 2,
+          class: 1,
+          level: 50,
+          health: 100_000,
+          report: false,
+          position: {1000.0, 10.0, 990.0}
+        )
+
+      Instance.cast_spell(zone, engineer, %{
+        spell4_id: @bot_summon,
+        target_id: engineer,
+        user_initiated: false
+      })
+
+      bot =
+        eventually(fn ->
+          zone_state(zone).player_info[engineer][:pets]
+          |> Kernel.||(%{})
+          |> Map.keys()
+          |> List.first()
+        end)
+
       %{zone: zone, engineer: engineer, warrior: warrior, bot: bot}
     end
 
-    test "the Artillerybot hurts the opponent of its owner's duel, and its last hit wins the duel", ctx do
+    test "the Artillerybot hurts the opponent of its owner's duel, and its last hit wins the duel",
+         ctx do
       start_duel(ctx.zone, ctx.engineer, ctx.warrior)
 
       # (its owner does nothing)
-      eventually(fn -> player(ctx.zone, ctx.warrior).health < 100_000 end, 30_000, "the bot did not hurt the opponent")
+      eventually(
+        fn -> player(ctx.zone, ctx.warrior).health < 100_000 end,
+        30_000,
+        "the bot did not hurt the opponent"
+      )
 
       set_player_health(ctx.zone, ctx.warrior, 1)
       over? = fn -> zone_state(ctx.zone).player_info[ctx.warrior][:duel_opponent] == nil end
@@ -191,12 +300,26 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
       Instance.pet_order(ctx.zone, ctx.engineer, {:stance, 0, @passive})
       stranger = 0x4000_0123
 
-      leave_aura(ctx.zone, ctx.warrior, ctx.bot, 900_001)
-      leave_aura(ctx.zone, ctx.warrior, stranger, 900_002)
-      assert ctx.bot in aura_casters(ctx.zone, ctx.warrior)
+      # A pet that was replaced or whose time was up.
+      gone = 0x4000_0124
+
+      leave_aura(ctx.zone, ctx.warrior, %{guid: ctx.bot, owner_guid: ctx.engineer}, 900_001)
+      leave_aura(ctx.zone, ctx.warrior, %{guid: gone, owner_guid: ctx.engineer}, 900_002)
+      leave_aura(ctx.zone, ctx.warrior, %{guid: stranger}, 900_003)
+      casters = aura_casters(ctx.zone, ctx.warrior)
+      assert ctx.bot in casters and gone in casters
 
       Instance.duel(ctx.zone, ctx.engineer, :forfeit)
-      eventually(fn -> ctx.bot not in aura_casters(ctx.zone, ctx.warrior) end, 10_000, "the bot's effect outlived the duel")
+
+      eventually(
+        fn -> ctx.bot not in aura_casters(ctx.zone, ctx.warrior) end,
+        10_000,
+        "the bot's effect outlived the duel"
+      )
+
+      assert gone not in aura_casters(ctx.zone, ctx.warrior),
+             "the effect of a pet that is gone outlived the duel"
+
       assert stranger in aura_casters(ctx.zone, ctx.warrior)
     end
   end
@@ -206,7 +329,15 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
   # The owner, and another player 10 m in front of it whom the owner has selected.
   defp state do
     player = fn guid, z ->
-      %Entity{guid: guid, type: :player, position: {100.0, 0.0, z}, rotation: {0.0, 0.0, 0.0}, level: 20, health: 1000, max_health: 1000}
+      %Entity{
+        guid: guid,
+        type: :player,
+        position: {100.0, 0.0, z},
+        rotation: {0.0, 0.0, 0.0},
+        level: 20,
+        health: 1000,
+        max_health: 1000
+      }
     end
 
     info = %{connection: self(), character: %{faction_id: 166}, pets: %{}}
@@ -234,10 +365,12 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
 
   # What `Zone.PvpHooks` keeps while a match runs.
   defp match(state, owners_team, rivals_team) do
-    state = Map.put(state, :pvp, %{state: :in_progress})
+    pvp = %{state: :in_progress, match_id: 1, stats: %{}, damaged_by: %{}}
+    state = Map.merge(state, %{pvp: pvp, zone_id: 1, instance_id: 1})
 
     for {guid, team} <- [{@owner, owners_team}, {@rival, rivals_team}], reduce: state do
-      state -> update_in(state.player_info[guid], &Map.merge(&1, %{pvp_team: team, pvp_active: true}))
+      state ->
+        update_in(state.player_info[guid], &Map.merge(&1, %{pvp_team: team, pvp_active: true}))
     end
   end
 
@@ -255,11 +388,16 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
     end)
   end
 
-  defp casts_at(state, target), do: for({_pet, %{target_id: ^target} = cast} <- state |> ticks() |> elem(1), do: cast)
+  defp casts_at(state, target),
+    do: for({_pet, %{target_id: ^target} = cast} <- state |> ticks() |> elem(1), do: cast)
 
   defp no_stance_attacks?(state, target) do
     ordered = Pets.order(state, @owner, {:command, 0}, now())
-    states = [ordered | Enum.map([@assist, @stay, @defensive, @aggressive], &in_stance(state, &1))]
+
+    states = [
+      ordered | Enum.map([@assist, @stay, @defensive, @aggressive], &in_stance(state, &1))
+    ]
+
     Enum.all?(states, &(casts_at(&1, target) == []))
   end
 
@@ -271,14 +409,18 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
     Instance.duel(zone, opponent, :accept)
     duel = eventually(fn -> Duels.duel_of(zone_state(zone).duels, challenger) end)
     # (the countdown is 5 s; it ends now)
-    send(GenServer.whereis(Instance.via_tuple(world_id, instance)), {:duel_timer, duel.id, :countdown})
+    send(
+      GenServer.whereis(Instance.via_tuple(world_id, instance)),
+      {:duel_timer, duel.id, :countdown}
+    )
+
     eventually(fn -> zone_state(zone).player_info[challenger][:duel_opponent] == opponent end)
   end
 
   # A lasting effect of `caster` on the player.
   defp leave_aura({world_id, instance}, guid, caster, id) do
     modifier = %{property: 48, flat: 1.0, percentage: 0.0, per_level: 0.0, priority: 0}
-    aura = AuraEffects.aura(%{id: id}, id, %{id: id}, %{guid: caster}, %{modifier: modifier})
+    aura = AuraEffects.aura(%{id: id}, id, %{id: id}, caster, %{modifier: modifier})
 
     :sys.replace_state(GenServer.whereis(Instance.via_tuple(world_id, instance)), fn state ->
       {info, _, _} = PlayerAuras.apply(state.player_info[guid], guid, aura, now())
@@ -287,5 +429,9 @@ defmodule BezgelorWorld.Combat.PetsFightPlayersTest do
   end
 
   defp aura_casters(zone, guid),
-    do: for({_id, aura} <- zone_state(zone).player_info[guid][:auras] || %{}, do: aura[:caster_guid])
+    do:
+      for(
+        {_id, aura} <- zone_state(zone).player_info[guid][:auras] || %{},
+        do: aura[:caster_guid]
+      )
 end

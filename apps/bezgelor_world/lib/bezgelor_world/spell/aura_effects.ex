@@ -1105,7 +1105,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       },
       extra
     )
+    |> with_caster_owner(caster)
   end
+
+  # A pet's effect says whose pet it was, for when the pet is gone before it (a duel's end, `Zone.DuelHooks`).
+  defp with_caster_owner(aura, %{owner_guid: owner}) when is_integer(owner),
+    do: Map.put(aura, :caster_owner, owner)
+
+  defp with_caster_owner(aura, _caster), do: aura
 
   # A lasting effect whose caster-persistence prerequisite the caster doesn't
   # meet doesn't land (Power Charge's 903: a Medic's builder builds only "if

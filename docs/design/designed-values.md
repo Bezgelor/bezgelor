@@ -3159,12 +3159,17 @@ Within each area the most gameplay-relevant entries come first.
   Aggressive takes the selected player, else the nearest within its 15 m. A pet that is no bot has no stance and attacks the
   selected player, as with creatures. A pet lets go of a player in stealth (they are
   out of its sight, as creatures start no fight with them) and of one more than **40 m** from its owner, since a player has
-  no leash (the distance at which a pet left behind is brought back). An attack order ends with either. A quest's companion
-  fights no player. The lasting effects a pet put on the opponent end with the duel, as its owner's do. Basis: the patch
+  no leash (the distance at which a pet left behind is brought back); of a player's pet at that distance too. An attack
+  order ends with either. Stop ("stop their current actions and return to you", texts 232141 and 563856) keeps the bots off
+  every player, selected or not, until the next order or a change of stance, until the duel or the match is over, or, for
+  the player who strikes the owner after it, until that blow. The owner's own hits do not end it, since the bots' shots under
+  way and damage over time count as such. A quest's companion
+  fights no player. The lasting effects a pet put on the opponent end with the duel, as its owner's do, also those of a pet
+  that is gone. Basis: the patch
   notes of the entry "A pet counts as its owner between players", which speak of pets that deal and take damage between
   players; no source says how their stances chose a player. Where: `zone/pets.ex` `player_target/3`, `fighting?/5`,
-  `rivals/2`, `zone/pvp_hooks.ex` `fighting?/4`, `zone/duel_hooks.ex`. Status: derived (that they attack players, and
-  whom), client (what each stance says), designed (the ranges, the 10 s, the 40 m, stealth; that Assist and Defensive
+  `rivals/2`, `stopped?/4`, `zone/pvp_hooks.ex` `fighting?/4`, `zone/duel_hooks.ex`. Status: derived (that they attack players, and
+  whom), client (what each stance and Stop say), designed (the ranges, the 10 s, the 40 m, stealth, what ends a Stop; that Assist and Defensive
   do the same here).
 - **A bot's health is its owner's maximum health at the summon,** and is full again when the owner is out of combat.
   Its Creature2 gives none (archetype 18 multiplies health by 0; the fallback was 1,350 at level 50). Basis: guides of

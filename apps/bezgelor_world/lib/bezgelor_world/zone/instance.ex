@@ -10966,7 +10966,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # A zero-health-damage hit may still drain a shield or absorb pool. Count
   # only damage the pool can take at impact, not the raw amount in the action.
   defp pvp_pool_spent(state, target, amount, left) do
-    with true <- PvpHooks.active?(state), %{} = info <- state.player_info[target] do
+    with %{} = info <- state.player_info[target],
+         true <- PvpHooks.active?(state) or info[:duel_opponent] != nil do
       min(amount, left.(info))
     else
       _ -> 0

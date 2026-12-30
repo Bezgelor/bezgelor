@@ -370,7 +370,7 @@ defmodule BezgelorWorld.Zone.PvpHooks do
 
       {state, true}
     else
-      {state, false}
+      {note_duel_blow(state, victim, attacker), false}
     end
   end
 
@@ -381,7 +381,7 @@ defmodule BezgelorWorld.Zone.PvpHooks do
     if hit_allowed?(state, victim, attacker) and living?(state, victim) do
       {mark_contact(state, victim, attacker, now()), true}
     else
-      {state, false}
+      {note_duel_blow(state, victim, attacker), false}
     end
   end
 
@@ -401,6 +401,25 @@ defmodule BezgelorWorld.Zone.PvpHooks do
     state
     |> mark_combat(victim, attacker, at)
     |> mark_combat(attacker, victim, at)
+    |> note_struck(victim, attacker, at)
+  end
+
+  # When each player last struck this one (`pvp_struck`), in a match or a duel: a pet that was told to stop fights again
+  # who strikes its owner (`Zone.Pets`).
+  defp note_struck(state, victim, attacker, at) do
+    if living?(state, victim),
+      do:
+        update_in(
+          state.player_info[victim],
+          &Map.put(&1, :pvp_struck, Map.put(&1[:pvp_struck] || %{}, attacker, at))
+        ),
+      else: state
+  end
+
+  defp note_duel_blow(state, victim, attacker) do
+    if is_integer(attacker) and get_in(state.player_info, [victim, :duel_opponent]) == attacker,
+      do: note_struck(state, victim, attacker, now()),
+      else: state
   end
 
   # When the player last exchanged a hit with anybody, and with whom (`pvp_foes`, `fighting?/4`).
@@ -415,7 +434,7 @@ defmodule BezgelorWorld.Zone.PvpHooks do
   end
 
   # Its fights are over: it died, it (re)entered, or nobody can hurt anybody.
-  defp forget_combat(info), do: Map.drop(info, [:last_pvp_hit_at, :pvp_foes])
+  defp forget_combat(info), do: Map.drop(info, [:last_pvp_hit_at, :pvp_foes, :pvp_struck])
 
   @doc """
   Do players `a` and `b` fight each other in the running match: has either hit the other (its pet's hits count, and what a
