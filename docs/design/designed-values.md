@@ -3964,6 +3964,19 @@ Within each area the most gameplay-relevant entries come first.
     client may still show the number it queued (it times that itself,
     0x1405d77a0), with no health change. The range is not checked again at
     landing. Telegraph hits are not changed.
+  - *The use of a unit* (#4137): the cast of a unit's own activate spell by the player who uses it reaches as far as
+    the unit's Creature2 row offers the use (`activateSpellMaxRange`), when that is more than the spell's range (198
+    placed units); a row with less narrows nothing. Basis: the client keeps the row's range in the same record as the
+    row's cast time, which replaces the spell's (`Zone.ClientSideInteractions.activate_range/3`). `Spell.Caster`
+    checks the range only for a unit the player can damage (`primary_reach/4`). What such a spell does to the unit
+    used is the use's work and no attack: the unit does not deflect it, and a rise between the two does not stop it as
+    it lands. That is a Damage row in six placed units: the tanks of "Heavy Armor" 24255 and 24452 (3 s after the use;
+    both recordings show the player walking off or fighting meanwhile), Plagued Rowsdower 24444 (5641, 2 s), a Ripjaw
+    Egg 26400, a Rich Lodestone 35044 (2.25 s) and the Pulsating Egg 55048 (9314, 0.5 s). A use that finds a unit the
+    player can damage out of reach as the cast goes off can send CastResult 0x69 ("Target too far", text 119775), and
+    can still count (`Spell.Caster.activation_actions/5`); a press that casts the unit's spell, on a unit that is busy
+    and not with that player, can send 0x64 (text 119770). Status: reference (the ranges), designed (the larger of the
+    two, no deflect, no line of sight as it lands, the two messages).
 
   Basis: the client knows only the units it was sent; the eye height, margins
   and lag allowance are ours (the client binary's strings include
@@ -10089,7 +10102,8 @@ first; everything after them is ours and gives way to any recording of the event
     reference. The player of the third, at level 27, gets no experience for them: a creature four
     levels below gives none (the client's grey con, "No XP").
   - For who uses the terminal while it is busy with another player (the SetBusy row of its activate spell 43829, 5 s by the
-    rule for a row without a duration) nothing happens; after that their use takes them into the run that is on. Two who
+    rule for a row without a duration) the use is refused (CastResult 0x64); after that their use takes
+    them into the run that is on. Two who
     use it in the same moment are both in one run. Who joins a run hears Avra Darkos' call then: designed.
   - They run in through the house's door, from its western side. The point is WorldLocation2 15368, the middle one of three
     rows before the house that no table names (15039 and 15470 are the others): with it the client shows them where and
@@ -12421,6 +12435,22 @@ first; everything after them is ours and gives way to any recording of the event
   retail's count of 1 fits a scripted credit and may have waited for the whole wave); **reset** the live extractors
   leave when no live player is in the chamber, and a new wave comes for the next player at the step there (a relog,
   a death, a trip out, a character already stuck). Status: guess until checked in a client.
+
+- **The sabotaged tanks of Heavy Armor** (5583; #4137, `Scripts.SabotagedTanks`). A tank blows up 3 s after its use
+  (Spell4 35719, Spell4Effects 104399). Until then a story panel counts for the player who used it: "3..." as the bar
+  ends, "2..." 1 s and "1..." 2 s later, 1 s each. Reference (the texts and the times): two recordings,
+  https://www.youtube.com/watch?v=YA0Gyn870aI&t=509 (both tanks) and https://www.youtube.com/watch?v=4UHJH34Y1OU&t=2253.
+  Guess: that it is LocalizedText 106576, 106578 and 106579, the texts of StoryPanel 1330 to 1332 (Default window, 1 s),
+  of several equal ones, as for the XAS cannon. Designed: a tank has one countdown at a time, and only its user sees it.
+  The panel before is closed first (`ServerStoryPanelHide`), as for the object panels ("Objects that show a text"): without
+  it the old panel's timer can close the new one. In the first recording the golden highlight and the prompt "Sabotage" go
+  as the bar ends, while the green outline stays. The client does that for a unit in use, so the use sends
+  `ServerUnitInUse` (which message retail sent is not known). Designed: every player who has the tank before them gets it,
+  and a tank that still stands as its SetBusy ends (5 s, `Spell.UnitEffects.default_busy_ms/0`; its user left the zone and
+  the blast was lost) is free again. Open: the message comes from the tanks' script, and the client may be told the same
+  for every SetBusy row. 319 more placed units have one, 70 of them for 33 s. A recording shows the prompt go at
+  another such use too, the Minebots' ("Bots Can't Swim" 4528; SetBusy is a row of 51755), whose script sends the message
+  as well (`Scripts.BotsCantSwim`). Where no script sends it, the prompt stays and the server refuses another player's press.
 
 ## Designed spawns (#102)
 
@@ -30159,12 +30189,13 @@ mount displays (4568, TargetGroup 12429, the client's eighteen) with the Chua di
   10 and `maxLevel` 50, [live events](live-events.md)). A level 10 group therefore meets level 50 attackers in the
   station. The levels are the client's own for these units and are kept as they are; whether the station should
   scale them is a question for the whole mall's level band, not for this station, and is not settled here.
-- **A second player's press of a display inside the busy window is dropped without an answer** (`designed`,
+- **A second player's press of a display inside the busy window is refused** (`designed`,
   2026-12-20; **open question, not a fix**). The display's activate spell marks the unit busy (SetBusy), and a
   unit busy with one player refuses every other player's press until the mark ends: the row's own duration, or
   5 s when it has none (`Spell.UnitEffects.default_busy_ms/0`, the shared rule, `Creatures.busy?`). The client is
-  told nothing, so a second player who examines a display within five seconds of the first sees no cast and no
-  count. Retail behaviour not yet checked (whether it refused with a message, let the second player in, or
+  sent CastResult 0x64 ("Can't do that to this target"), so a second player who examines a display within five
+  seconds of the first sees a refusal and no count. Retail behaviour not yet checked (whether it refused with a
+  message, let the second player in, or
   made the display busy at all). Covered by "TWO PLAYERS examine the same display" in
   `winterfest_automania_test.exs`. Status: designed, to check.
 - **Where the station stands in the run** (`guess`, 2026-12-19). The AutoMania step is placed between the Deals

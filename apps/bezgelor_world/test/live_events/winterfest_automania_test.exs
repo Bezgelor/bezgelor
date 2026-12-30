@@ -1434,10 +1434,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestAutoManiaZoneTest do
 
   describe "TWO PLAYERS examine the same display" do
     # The display's activate spell marks the unit busy (SetBusy, `Spell.UnitEffects`, five seconds when
-    # the row has no duration: designed). A press by another player in that window is dropped without an
-    # answer (the zone's `Creatures.busy?`), and the client is told nothing; the same press after it is
-    # answered and counts for the second player. This is the cause of a joined-late player's press being
-    # met with silence when it follows the first player's on the same display within five seconds.
+    # the row has no duration: designed). A press by another player in that window is refused with
+    # CastResult 0x64 (the zone's `Creatures.busy?`); the same press after it counts for the second
+    # player. This is the cause of a joined-late player's press being
+    # refused when it follows the first player's on the same display within five seconds.
     test "the second player's press within the busy window is dropped, and after it counts" do
       zone = zone()
       a = at_the_station(zone)

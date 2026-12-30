@@ -227,6 +227,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # ability pressed with none of its units in reach (its prerequisite, "You must be near a
   # Catapult in Point Firestorm", as the server judges it; `refuse_cast/4`).
   @cast_result_spell_prerequisites 0x11
+  # TargetIsNotUseable (Spell4CastResult 100, localizedTextIdDisplayText 119770).
+  @cast_result_target_not_useable 0x64
 
   @horn 34_573
   @aggression_enhancer 30_849
@@ -3180,8 +3182,19 @@ defmodule BezgelorWorld.Zone.Instance do
         {:noreply, state}
 
       Creatures.busy?(state.zone_creatures, unit_id, guid) ->
-        # SetBusy (Spell.UnitEffects): another player is using the unit.
+        # SetBusy (Spell.UnitEffects): the unit is busy, and not with this player. The client says "Can't do that to this target".
         Logger.debug("[Quest] #{guid} pressed busy unit #{unit_id}")
+
+        refuse_cast(
+          state,
+          guid,
+          %{
+            spell4_id: unit_activate_spell(state, unit_id),
+            client_cast_id: client_cast_id
+          },
+          @cast_result_target_not_useable
+        )
+
         {:noreply, state}
 
       uncovered?(state, guid, unit_id) ->

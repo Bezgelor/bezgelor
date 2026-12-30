@@ -848,6 +848,19 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert [{:unit_activated, ^guid, 77}] = Enum.filter(actions, &match?({:unit_activated, _, _}, &1))
     end
 
+    # Quest 5583, #4137: a Hellfire Tank's row offers the use of 35719 (range 5 m) from 15 m.
+    test "a use reaches as far as the unit's row offers it, and never less far than its spell" do
+      range = fn request ->
+        {caster, _} = Caster.cast(Caster.new(), Map.merge(activation(35_719), request), @player, 0)
+        [cast] = Map.values(caster.pending)
+        cast.spell4.max_range
+      end
+
+      assert range.(%{}) == 5.0
+      assert range.(%{activate_range: 15.0}) == 15.0
+      assert range.(%{activate_range: 3.0}) == 5.0
+    end
+
     # bez-i8x: movement cancels an activate cast only when its spell is Stationary
     # (propertyFlags 0x200); the unit's overrides carry no movement rule.
     test "a Stationary activate cast that the caster's movement cancels credits nothing" do

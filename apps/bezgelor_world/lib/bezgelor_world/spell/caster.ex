@@ -277,6 +277,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # "Your target must be within line of sight" (Spell4CastResult localizedTextIdDisplayText
   # 484592) through its cast-failure display (0x1405a5010 -> 0x1403a12a0).
   @cast_result_caster_needs_los 0xA6
+  # TargetRangeMax (Spell4CastResult 105): "Target too far" (localizedTextIdDisplayText 119775).
+  @cast_result_target_range_max 0x69
   # CastResult ClientSideInteractionFail (NexusForever CastResult 0x92)
   @cast_result_csi_fail 0x92
   # Spell4Base castMethod ClientSideInteraction: the cast waits for the
@@ -3515,6 +3517,7 @@ defmodule BezgelorWorld.Spell.Caster do
            SupportEffects.thrown(targets, unit) ++
            deflected(targets, cast_id) ++
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
+           use_too_far(missed, unit, cast) ++
            cooldown_changes ++
            cast_success(unit, spell4, Map.put(cast, :last?, last?), hit, targets) ++
            ravel_signal_action(unit, spell4, targets) ++
@@ -5610,7 +5613,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp start(caster, spell4, request, unit, now, cast_id) do
-    spell4 = with_activate_cast_time(spell4, request)
+    spell4 = spell4 |> with_activate_cast_time(request) |> with_activate_range(request)
 
     global_cooldown =
       case user_initiated?(request) && not ignores_global_cooldown?(request) &&
@@ -6544,6 +6547,16 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp with_activate_cast_time(spell4, _request), do: spell4
 
+  # Nor does the spell's range hold for a unit whose Creature2 row offers the use from farther
+  # (`Zone.ClientSideInteractions.activate_range/3`): held to the spell's 5 m, a use of a Hellfire Tank from the
+  # 15 m its prompt has reached nothing ("Heavy Armor" 5583, #4137). A row with less narrows nothing: the
+  # client keeps that rule itself, and its player may have moved since.
+  defp with_activate_range(%{max_range: own} = spell4, %{activate_range: range})
+       when is_number(own) and own > 0 and is_number(range) and range > own,
+       do: %{spell4 | max_range: range}
+
+  defp with_activate_range(spell4, _request), do: spell4
+
   @doc """
   Does a creature's cast of Spell4 `spell4_id` on itself take its AoE targets round the creature
   (`@round_caster_spells`)? Such a spell picks its own targets, so it is cast at the creature.
@@ -7017,7 +7030,8 @@ defmodule BezgelorWorld.Spell.Caster do
   @doc """
   Is target `t` (`%{flags, unit}`) of a cast by `caster_unit` a targeted hit, one that lands only
   in line of sight (`BezgelorWorld.Sight`): the cast's primary target, a player and a creature
-  hostile to each other? A telegraph's targets are not.
+  hostile to each other? A telegraph's targets are not. (A hit of a creature's own activate
+  spell, cast on it by a player, is not checked again as it lands: `own_use?/3`.)
   """
   @spec targeted_hit?(map(), map()) :: boolean()
   def targeted_hit?(%{flags: flags, unit: target}, caster_unit),
@@ -7031,6 +7045,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # (0x1405a5010). A creature's caster has no one to tell.
   defp out_of_sight(:no_line_of_sight, unit, spell4_id), do: line_of_sight_result(unit, spell4_id)
   defp out_of_sight(_why, _unit, _spell4_id), do: []
+
+  # A player whose use of a unit found it out of reach as the cast went off is told so. The use can still
+  # count: `activation_actions/5` does not ask whether the unit was reached.
+  defp use_too_far({:out_of_range, _, _}, %{type: :player}, %{activate_unit: unit_id, spell4: spell4})
+       when is_integer(unit_id) and unit_id > 0,
+       do: [cast_result(0, spell4.id, @cast_result_target_range_max)]
+
+  defp use_too_far(_why, _unit, _cast), do: []
 
   defp line_of_sight_result(%{type: :player}, spell4_id),
     do: [cast_result(0, spell4_id, @cast_result_caster_needs_los)]
@@ -7256,6 +7278,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # Run every effect row on its targets. Returns the targets with their effect
   # results, the actions (combat logs, damage) and the spells proxied to the caster.
   defp execute_effects(spell4, caster_unit, targets, world, params) do
+    params = Map.put(params, :spell4, spell4)
     phase = Map.get(params, :phase, -1)
     emm = Map.get(params, :emm)
 
@@ -8471,6 +8494,9 @@ defmodule BezgelorWorld.Spell.Caster do
       if targeted_hit?(t, caster_unit) and not Map.get(t, :in_area, false) and
            not List.keymember?(landed, :closing_row, 0) and not Map.get(timing, :late, false),
         do: line_of_sight_result(caster_unit, Map.get(params, :root_spell4_id, 0))
+
+    # What a unit's own activate spell does to the unit needs no line as it lands (`own_use?/3`).
+    blocked = if not own_use?(t.unit, caster_unit, Map.get(params, :spell4)), do: blocked
 
     if landed == [] or ms == 0,
       do: acc,
@@ -9753,11 +9779,27 @@ defmodule BezgelorWorld.Spell.Caster do
   # Such a row on the friend it is meant for is no attack to be deflected (designed): with the 5 % every creature deflects,
   # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.
   # Nor is what a vehicle runs over (`Zone.RunOver`): each one touched dies in the recordings.
+  # Nor what a unit's own activate spell does to the unit a player used (`own_use?/3`).
   defp killing_row?(_victim, _caster_unit, %{id: @run_over_kill}), do: true
 
   # (A creature never deflects one, also where the player could fight it: a Roughback Grazer, a kill target.)
   defp killing_row?(victim, caster_unit, spell4),
-    do: friendly_hit?(victim, spell4) and (Map.get(victim, :type) != :player or not can_damage?(victim, caster_unit))
+    do:
+      own_use?(victim, caster_unit, spell4) or
+        (friendly_hit?(victim, spell4) and
+           (Map.get(victim, :type) != :player or not can_damage?(victim, caster_unit)))
+
+  # Is `spell4` one of the activate spells of the creature `victim`, cast by a player? (That the cast is its use is not
+  # asked.) Its damage is the use's work, no
+  # attack: the charge a player lays on a Hellfire Tank ("Heavy Armor" 5583, Spell4 35719: 200 % of its health, 3 s after
+  # the use) destroys it also when the player has run on by then, as in the recordings
+  # (https://www.youtube.com/watch?v=YA0Gyn870aI&t=509). So the unit does not deflect it, and it needs no line of sight as
+  # it lands (`on_impact/6`). Designed (docs/design/designed-values.md, Combat).
+  defp own_use?(%{type: :creature, creature_id: creature_id}, %{type: :player}, %{id: spell4_id})
+       when is_integer(creature_id),
+       do: AuraEffects.activated_with?(creature_id, spell4_id)
+
+  defp own_use?(_victim, _caster_unit, _spell4), do: false
 
   defp may_take_health?(%{type: :player, guid: victim} = unit, %{type: :player, guid: caster} = caster_unit)
        when victim != caster,

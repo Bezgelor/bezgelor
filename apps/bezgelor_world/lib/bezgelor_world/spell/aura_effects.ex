@@ -1449,7 +1449,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp used_look(_t, _effect, _spell4, _caster), do: %{}
 
-  defp activated_with?(creature_id, spell4_id) do
+  @doc "Is Spell4 `spell4_id` one of the activate spells of Creature2 `creature_id`?"
+  @spec activated_with?(pos_integer(), term()) :: boolean()
+  def activated_with?(creature_id, spell4_id) do
+    activate_spell?(spell4_id) and own_activate_spell?(creature_id, spell4_id)
+  end
+
+  defp own_activate_spell?(creature_id, spell4_id) do
     case BezgelorData.Store.get_creature_full(creature_id) do
       {:ok, row} -> Enum.any?(0..3, &(Map.get(row, :"spell4IdActivate0#{&1}") == spell4_id))
       _ -> false

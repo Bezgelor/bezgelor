@@ -20,12 +20,12 @@ defmodule BezgelorWorld.Sight do
       behind one, and a targeted spell's hit does not land through one, either way: checked
       when the cast executes and, for a hit the client times (a swing that connects at its
       Hit, a missile in flight: `Spell.HitTiming`), again as it lands, where both stand then
-      (`Zone.Instance`). A player whose hit the terrain stops is sent CastResult
+      (`Zone.Instance`; not what a unit's own activate spell does to it, `Spell.Caster` `own_use?/3`). A player whose hit the terrain stops is sent CastResult
       Caster_Needs_LoS (0xA6), which the client shows as "Your target must be within line of
       sight"; a creature's simply misses.
     * **Reach.** A targeted spell (the primary target of a cast between a player and a
-      creature hostile to each other) lands only within its Spell4 range plus both hit
-      radii plus #{3.0} m for the time a position update takes (`reaches/4`), checked at
+      creature hostile to each other) lands only within its Spell4 range (for the use of
+      a unit, the range of the unit's row when that is more) plus both hit radii plus #{3.0} m for the time a position update takes (`reaches/4`), checked at
       each execution: a player who walks out of range during a cast is not hit, and a
       player's cast does not land on a creature out of its range either. A spell with no
       range is held to the view range.

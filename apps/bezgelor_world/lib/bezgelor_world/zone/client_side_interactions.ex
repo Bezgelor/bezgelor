@@ -253,6 +253,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
       target_id: unit_id,
       user_initiated: false,
       activate_unit: unit_id,
+      activate_range: zone_creatures && activate_range(zone_creatures, unit_id, spell4_id),
       client_cast_id: client_cast_id
     }
 
@@ -279,11 +280,32 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   """
   @spec activate_cast_time(Creatures.t(), non_neg_integer(), non_neg_integer()) :: non_neg_integer() | nil
   def activate_cast_time(zone_creatures, unit_id, spell4_id) do
+    case override(zone_creatures, unit_id, spell4_id, :activateSpellCastTime) do
+      ms when is_integer(ms) and ms > 0 -> ms
+      _ -> nil
+    end
+  end
+
+  @doc """
+  The range of the unit's activate spell `spell4_id` as the unit's Creature2 row sets it
+  (`activateSpellMaxRange`, metres), or nil when the row leaves the spell's own. The client keeps it in
+  the same record as the cast time (`activate_cast_time/3`) and offers the use within it: a Hellfire Tank
+  (24255, "Heavy Armor" 5583) from 15 m, where its spell 35719 has 5 m.
+  """
+  @spec activate_range(Creatures.t(), non_neg_integer(), non_neg_integer()) :: float() | nil
+  def activate_range(zone_creatures, unit_id, spell4_id) do
+    case override(zone_creatures, unit_id, spell4_id, :activateSpellMaxRange) do
+      range when is_number(range) and range > 0 -> range / 1
+      _ -> nil
+    end
+  end
+
+  # What the unit's Creature2 row says in `field` of its activate spell `spell4_id`; nil when that is not its spell.
+  defp override(zone_creatures, unit_id, spell4_id, field) do
     with %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
          {:ok, creature} <- Store.get_creature_full(creature_id),
-         true <- Enum.any?(0..3, &(Map.get(creature, String.to_atom("spell4IdActivate0#{&1}")) == spell4_id)),
-         ms when is_integer(ms) and ms > 0 <- Map.get(creature, :activateSpellCastTime) do
-      ms
+         true <- Enum.any?(0..3, &(Map.get(creature, String.to_atom("spell4IdActivate0#{&1}")) == spell4_id)) do
+      Map.get(creature, field)
     else
       _ -> nil
     end
