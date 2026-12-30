@@ -66,6 +66,14 @@ defmodule BezgelorWorld.CreatureViewTest do
     refute self() in CreatureViewers.viewers(near)
   end
 
+  test "a creature at peace comes into view with no combat state and no target" do
+    {:ok, _} = CreatureManager.spawn_creature(1, {11_000.0, 0.0, 11_000.0}, @world)
+    {packets, _session} = CreatureView.enter_world(%{}, @world, {11_000.0, 0.0, 11_000.0})
+
+    refute List.keymember?(packets, :server_unit_entered_combat, 0)
+    refute List.keymember?(packets, :server_entity_target_unit, 0)
+  end
+
   test "ignores creatures in other worlds" do
     {:ok, _other} = CreatureManager.spawn_creature(1, {12_000.0, 0.0, 12_000.0}, @world + 1)
     {packets, session} = CreatureView.enter_world(%{}, @world, {12_000.0, 0.0, 12_000.0})

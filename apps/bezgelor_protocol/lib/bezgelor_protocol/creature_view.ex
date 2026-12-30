@@ -21,10 +21,12 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityDestroy,
     ServerEntityStandState,
     ServerEntityStatUpdateInteger,
+    ServerEntityTargetUnit,
     ServerEntityVisualUpdate,
     ServerSpellFinish,
     ServerSpellGo,
-    ServerSpellStart
+    ServerSpellStart,
+    ServerUnitEnteredCombat
   }
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
@@ -210,9 +212,31 @@ defmodule BezgelorProtocol.CreatureView do
           flags ++
             effects ++
             rest_pose ++
-            node_pose ++ movement ++ weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
+            node_pose ++
+            movement ++
+            weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state) ++ fight_packets(creature_state)
     ]
   end
+
+  # The fight it is in, for who comes later: that it is in combat, and the unit it was last said to target. The create
+  # carries neither. The client plays its battle music for a unit that is in combat (unit +0x2ac) and targets the player
+  # (+0x108), and picks how intense by the levels of the two (WildStar64.exe 0x1404731da), so without the first a boss
+  # met in mid-fight had none, whomever it turned to. The threat only has to be there (0 erases the target's entry in
+  # the unit's threat map): its value is not kept current (`BezgelorWorld.Zone.CreatureCombat`, `sync_hostility/1`).
+  defp fight_packets(%{ai: %{state: :combat}, entity: %{guid: guid}} = creature_state) do
+    target =
+      case Map.get(creature_state, :announced_target) do
+        nil -> []
+        target_guid -> [%ServerEntityTargetUnit{unit_id: guid, new_target_id: target_guid, threat_level: 1}]
+      end
+
+    for %module{} = packet <- [%ServerUnitEnteredCombat{unit_id: guid, in_combat: true} | target] do
+      {:ok, writer} = module.write(packet, PacketWriter.new())
+      {module.opcode(), PacketWriter.to_binary(writer)}
+    end
+  end
+
+  defp fight_packets(_creature_state), do: []
 
   @doc """
   The aura a unit carries for as long as it stands (`BezgelorData.StandingAuras`), `[]` when it has none or is dead: a
