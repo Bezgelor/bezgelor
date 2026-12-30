@@ -2807,7 +2807,7 @@ Within each area the most gameplay-relevant entries come first.
   630116) say "you can't be killed", the buff's (363960 and 630118) "Immune to
   damage for 3s". The retail combat logs settle it: in 27 of 39 uses hits in the
   3 s after the first heal tick (41080) took recovered health, down to 1; the
-  Stalkers who died did so 2.7 s or more after it. So the hold of row 91939 (3,000 ms) leaves one health at a lethal hit
+  Stalkers who died did so 2.7 s or more after it, apart from one unclear log. So the hold of row 91939 (3,000 ms) leaves one health at a lethal hit
   and is no immunity. Where: `zone/instance.ex` `delay_death/5`. Status: derived.
 - **The on-death spell of a player who is not held goes off before the death**
   (2026-12-21, GitHub #2911). Final Salvo's DelayDeath (56710, mode 2) has no
