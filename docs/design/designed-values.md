@@ -7664,6 +7664,14 @@ table or NF data has drop rates) and **to tune**.
 
   Where: `BezgelorData.AdventureLoot`, `Loot.Roller.stage/4`, `Loot.Place.adventure_fight/3`, `Zone.Loot.stage_won/3`. Status: reference
   (which items, that bosses give none), designed (the stages, two or three, equal chances, the 83).
+- **The medal of a veteran adventure gives the group more of the adventure's own items: one for bronze, two for silver, three
+  for gold** (2026-12-30, issue 3782), beside the last stage's and drawn as those are. It takes the place of each member's
+  open-world item, which silver gave one time in four and gold always; money and experience stay. Basis: the patch notes
+  of 16 July 2014 give no, one, two and three more rolls on the list of the whole instance. They speak of dungeons and
+  adventures together, though their "final boss" fits a dungeon better; an article on the change says the same of gold
+  (https://mein-mmo.de/en/wildstar-thinks-olympic-gold-is-not-everything,12716), read from a search result only. Where:
+  `Loot.Roller.adventure_medal/4`, `Zone.Loot.adventure_medal/3`, `PublicEvent.Rewards.adventure_medal?/3`. Status:
+  reference (the numbers), designed (that they hold for a veteran adventure).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many

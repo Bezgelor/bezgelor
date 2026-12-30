@@ -1019,8 +1019,8 @@ Ambush packs: Blisterbone Pariah, Meatfiend, Junker, Runt, Raider, Skinner, Frea
   https://wildstar.fandom.com/wiki/Category:The_Malgrave_Trail_achievements).
   Reloaded: caravan 10% faster, armed members stronger, Settler bonus doubled
   (reference, [RL]). Achievement category 79 (derived).
-- On the server a destination won on veteran gives the group two or three of the adventure's own items, and bosses give no gear
-  (`docs/design/designed-values.md`, "Loot").
+- On the server a destination won on veteran gives the group two or three of the adventure's own items,
+  the medal one to three more, and bosses give no gear (`docs/design/designed-values.md`, "Loot").
 
 ## Implementation status (2026-10-13)
 

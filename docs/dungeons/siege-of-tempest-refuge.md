@@ -829,8 +829,8 @@ generator on arrival). Creature ids are in the table below (tag "Galeras Adventu
   rolls (reference via search snippet,
   https://mein-mmo.de/en/wildstar-thinks-olympic-gold-is-not-everything,12716).
   Achievement category 85 (derived).
-- On the server a round won on veteran gives the group two or three of the adventure's own items, and bosses give no gear
-  (`docs/design/designed-values.md`, "Loot").
+- On the server a round won on veteran gives the group two or three of the adventure's own items,
+  the medal one to three more, and bosses give no gear (`docs/design/designed-values.md`, "Loot").
 
 ## Implementation status (2026-10-13)
 

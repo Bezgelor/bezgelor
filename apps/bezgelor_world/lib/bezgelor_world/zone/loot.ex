@@ -560,6 +560,13 @@ defmodule BezgelorWorld.Zone.Loot do
   def stage_won(state, event_id, guids),
     do: adventure_gear(state, guids, "Stage #{event_id}", &Roller.stage(state.zone_id, &1, &2, Seed.rand({:stage, event_id})))
 
+  @doc "The players `guids` finished a veteran adventure with `medal` (0 to 3): its gear drops as a stage's does (`stage_won/3`)."
+  @spec adventure_medal(map(), [non_neg_integer()], 0..3) :: map()
+  def adventure_medal(state, guids, medal) do
+    rand = Seed.rand({:adventure_medal, state.zone_id})
+    adventure_gear(state, guids, "Medal #{medal}", fn looters, _config -> Roller.adventure_medal(state.zone_id, medal, looters, rand) end)
+  end
+
   # `roll` gives the drops for the looters, with the config.
   defp adventure_gear(state, guids, name, roll) do
     config = Config.get()

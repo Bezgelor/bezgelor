@@ -467,7 +467,8 @@ Skeech army grows with captured totems (reference, [AW]).
   kills and 13/13 totems plus 1 or 2 optionals ([OC]).
 - "+1 epic drop for Gold Rank" (reference, https://forum.lowyat.net/topic/3279102).
   Achievement category 88 (derived).
-- On the server the victory on veteran gives the group six of the adventure's own items, and bosses give no gear
+- On the server the victory on veteran gives the group six of the adventure's own items, the medal one to three more,
+  and bosses give no gear
   (`docs/design/designed-values.md`, "Loot").
 
 ## What the client's own HUD and spells add (derived, 2026-10-13)

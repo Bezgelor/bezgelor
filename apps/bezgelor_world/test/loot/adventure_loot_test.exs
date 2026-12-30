@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Loot.AdventureLootTest do
   @moduledoc """
   A won stage of a veteran adventure gives the group gear of the adventure's own, once and shared by the group's loot rules;
-  its bosses give none. Bay of Betrayal's fights, all but the last, give it too.
+  its bosses give none. The medal gives one to three more. Bay of Betrayal's fights, all but the last, give it too.
   """
   use ExUnit.Case, async: false
 
@@ -36,6 +36,15 @@ defmodule BezgelorWorld.Loot.AdventureLootTest do
     {@siege, 57},
     {@crimelords, 111},
     {@malgrave, 103},
+    {@bay_of_betrayal, 673}
+  ]
+  # {world, the adventure's own event}
+  @mains [
+    {@war_of_the_wilds, 158},
+    {@siege, 173},
+    {@siege, 174},
+    {@crimelords, 146},
+    {@malgrave, 53},
     {@bay_of_betrayal, 673}
   ]
   @calidor 67_701
@@ -227,6 +236,7 @@ defmodule BezgelorWorld.Loot.AdventureLootTest do
 
   defp drops(zone), do: zone.pid |> Instance.loot_list() |> Map.fetch!(:drops)
   defp stage_drops(zone), do: Enum.filter(drops(zone), &(&1.drop.source == :stage))
+  defp medal_drops(zone), do: Enum.filter(drops(zone), &(&1.drop.source == :medal))
   defp gear_drops(zone), do: Enum.filter(drops(zone), &(&1.drop.source == :gear))
 
   defp ids(items), do: Enum.map(items, & &1.id)
@@ -300,11 +310,14 @@ defmodule BezgelorWorld.Loot.AdventureLootTest do
     end
   end
 
-  test "each member no longer gets an open-world item for a stage; everything else pays as before" do
-    for {world, event} <- [{@siege, 57}, {@crimelords, 111}, {@malgrave, 103}] do
+  test "each member no longer gets an open-world item for a stage or the medal; everything else pays as before" do
+    for {world, event} <- @mains ++ [{@siege, 57}, {@crimelords, 111}, {@malgrave, 103}] do
       assert Rewards.adventure_gear?(event, world, %{difficulty: 1})
-      refute Rewards.adventure_gear?(event, world, %{difficulty: 0})
-      refute Rewards.adventure_gear?(event, world, nil)
+      # (Bay of Betrayal has no normal version)
+      assert Rewards.adventure_gear?(event, world, %{difficulty: 0}) ==
+               (world == @bay_of_betrayal)
+
+      assert Rewards.adventure_gear?(event, world, nil) == (world == @bay_of_betrayal)
     end
 
     for {world, event} <- [
@@ -325,6 +338,53 @@ defmodule BezgelorWorld.Loot.AdventureLootTest do
       got = a.cid |> DbInventory.get_items(:bag) |> Enum.filter(&Loot.gear_item(&1.item_id))
       assert length(got) == items, "event #{event}"
     end
+  end
+
+  # -- the medal -------------------------------------------------------------------------
+
+  test "no medal gives nothing more, bronze one item, silver two, gold three, in every adventure" do
+    for {world, main} <- @mains, medal <- 0..3 do
+      zone = zone(world)
+      a = join(zone, "Aone#{main}x#{medal}", @warrior)
+      play(zone, main, :success, medal)
+      usable = ids(AdventureLoot.items_for(world, @warrior))
+      gear = medal_drops(zone)
+      assert length(gear) == medal, "event #{main}, medal #{medal}"
+      for %{drop: drop} <- gear, do: assert(%{count: 1, quality: 4} = drop)
+      assert Enum.all?(item_ids(gear), &(&1 in usable))
+      # the last stage's come beside them, where the adventure is its own stage
+      assert stage_drops(zone) != [] == {world, main} in @stages
+      # and no open-world item, which gold always gave
+      assert a.cid |> DbInventory.get_items(:bag) |> Enum.filter(&Loot.gear_item(&1.item_id)) ==
+               []
+    end
+  end
+
+  test "a lost adventure gives nothing, and a normal one each member's open-world item as before" do
+    zone = zone(@siege)
+    join(zone, "Aone", @warrior)
+    play(zone, 173, :failure, 3)
+    assert drops(zone) == []
+
+    zone = zone(@siege, 0)
+    b = join(zone, "Btwo", @warrior)
+    play(zone, 173, :success, 3)
+    assert medal_drops(zone) == []
+    assert [_] = b.cid |> DbInventory.get_items(:bag) |> Enum.filter(&Loot.gear_item(&1.item_id))
+  end
+
+  test "the group gets the medal's items once and rolls for them" do
+    zone = zone(@malgrave)
+    [a, b] = [join(zone, "Aone", @warrior), join(zone, "Btwo", @esper)]
+    group_up([a, b], zone)
+    play(zone, 53, :success, 3)
+    assert [_, _, _] = gear = medal_drops(zone)
+
+    for drop <- gear,
+        do:
+          assert(
+            drop.state == :rolling and Enum.sort(drop.members) == Enum.sort([a.guid, b.guid])
+          )
   end
 
   # -- the group -------------------------------------------------------------------------

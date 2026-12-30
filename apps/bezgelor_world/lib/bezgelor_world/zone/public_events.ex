@@ -1435,13 +1435,20 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: state
   end
 
-  # The gear a veteran adventure gives its group for a stage: once for the event, beside what each member is paid.
+  # The gear a veteran adventure gives its group for a stage, and at its end for the medal: once for the event, beside what
+  # each member is paid.
   defp adventure_gear(state, id, out) do
     instance = get_in(state, [:zone_data, :instance])
-    paid = for {:reward, guid, _character_id, _tier, _contribution} <- out, do: guid
+    paid = for {:reward, guid, _character_id, tier, _contribution} <- out, do: {guid, tier}
+    {guids, tiers} = Enum.unzip(paid)
 
-    if paid != [] and Rewards.adventure_stage?(id, state.zone_id, instance),
-      do: BezgelorWorld.Zone.Loot.stage_won(state, id, paid),
+    state =
+      if paid != [] and Rewards.adventure_stage?(id, state.zone_id, instance),
+        do: BezgelorWorld.Zone.Loot.stage_won(state, id, guids),
+        else: state
+
+    if paid != [] and Rewards.adventure_medal?(id, state.zone_id, instance),
+      do: BezgelorWorld.Zone.Loot.adventure_medal(state, guids, Enum.max(tiers)),
       else: state
   end
 

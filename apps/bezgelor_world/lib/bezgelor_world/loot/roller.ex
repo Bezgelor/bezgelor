@@ -65,6 +65,7 @@ defmodule BezgelorWorld.Loot.Roller do
             | :fabkit
             | :personal
             | :stage
+            | :medal
         }
 
   @doc """
@@ -141,6 +142,13 @@ defmodule BezgelorWorld.Loot.Roller do
     pieces = AdventureLoot.pieces(world) || length(qualities(tier, gm, rand))
     adventure_items(world, pieces, looters, rand, :stage)
   end
+
+  @doc """
+  The gear a finished veteran adventure gives its group for the medal (0 none, 1 bronze, 2 silver, 3 gold), beside
+  `stage/4`'s and shared alike: one piece for each step.
+  """
+  @spec adventure_medal(term(), 0..3, [Loot.looter()], (-> float())) :: [drop()]
+  def adventure_medal(world, medal, looters, rand) when medal in 0..3, do: adventure_items(world, medal, looters, rand, :medal)
 
   # For each piece one of the looters (those who can roll) is drawn, then one item that they can equip, each as likely. So
   # somebody can always wear a piece, and an item can come twice.

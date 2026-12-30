@@ -371,8 +371,8 @@ Gear on par with low-end veteran dungeon gear, unique to the adventure; gold ear
 high-end gadgets (reference, [DD]). Medal thresholds not found. Achievement
 category 330 (derived).
 
-On the server Calidor's defeat gives the group two or three of the adventure's own items, and the rival teams and group
-minibosses can drop one (`docs/design/designed-values.md`, "Loot").
+On the server Calidor's defeat gives the group two or three of the adventure's own items and the medal one to three more;
+the rival teams and group minibosses can drop one (`docs/design/designed-values.md`, "Loot").
 
 ## Open questions
 

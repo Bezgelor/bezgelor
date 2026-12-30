@@ -162,11 +162,19 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
     do: AdventureLoot.stage?(world_id, event_id) and Place.veteran_adventure(world_id, instance) != nil
 
   @doc """
+  Is the public event a veteran adventure itself, whose group gets the adventure's own gear for the medal
+  (`BezgelorWorld.Zone.Loot.adventure_medal/3`)?
+  """
+  @spec adventure_medal?(non_neg_integer(), non_neg_integer(), map() | nil) :: boolean()
+  def adventure_medal?(event_id, world_id, instance),
+    do: AdventureLoot.main?(world_id, event_id) and Place.veteran_adventure(world_id, instance) != nil
+
+  @doc """
   Does the group get gear of the adventure's own for this event, in place of `loot/6` for each member?
   """
   @spec adventure_gear?(non_neg_integer(), non_neg_integer(), map() | nil) :: boolean()
   def adventure_gear?(event_id, world_id, instance),
-    do: adventure_stage?(event_id, world_id, instance) and not AdventureLoot.main?(world_id, event_id)
+    do: adventure_stage?(event_id, world_id, instance) or adventure_medal?(event_id, world_id, instance)
 
   defp actions(difficulty_id, level) do
     {xp, credits} = quest_like(difficulty_id, level)
