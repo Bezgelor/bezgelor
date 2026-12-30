@@ -141,7 +141,8 @@ crash hash and the upload folders (the files themselves stay under the server's 
 upload names no player, so the report is filed by the client's system identity: account 0
 (`BugReport.client_account_id/0`), which no account has, and no character. One crash hash is one
 report while it is open, and later uploads add to its `"reports"` count; once staff closed it, the
-same crash files a new one. Nobody is mailed about it, and like the add-on's errors it is in no
+same crash files a new one. One sender's address files at most ten new ones in an hour; the files of a further crash are
+kept without a report. Nobody is mailed about it, and like the add-on's errors it is in no
 player's list or rate limit. The `Machine=` line (the player's computer name) is not copied into the
 report.
 

@@ -788,6 +788,17 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
 
       assert CreatureWander.way(@walks, @home, {96.0, 10.0, 96.0}, fn -> 0.5 end) == nil
     end
+
+    test "one that walks a street goes back to the nearest point of it from off its walks" do
+      street = Map.put(@walks, :street, true)
+      assert [{x, y, z}] = CreatureWander.way(street, @home, {101.25, 10.0, 96.0}, fn -> 0.5 end)
+      assert_in_delta x, 101.25, 0.2
+      assert_in_delta y, 10.25, 0.2
+      assert z == 100.0
+      # On its walks it goes as all others do.
+      assert CreatureWander.way(street, @home, @home, fn -> 0.0 end) ==
+               CreatureWander.way(@walks, @home, @home, fn -> 0.0 end)
+    end
   end
 
   test "one whose row names no model walks at the speed of its look, at a post as slowly as all there" do
