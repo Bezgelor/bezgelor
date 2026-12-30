@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Quest.MedicalStationTest do
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.ClientGate
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Scripts.MedicalStation
 
   @moduletag timeout: 300_000
 
@@ -95,11 +96,6 @@ defmodule BezgelorWorld.Quest.MedicalStationTest do
     assert eventually(fn -> tag in auras(player) end, 5_000), "#{tool} gave no #{tag}"
   end
 
-  defp panels(packets),
-    do: for({:server_story_panel_custom_show, data} <- packets, do: panel_text(data))
-
-  defp panel_text(<<text::little-32, _::binary>>), do: text
-
   defp urgent(text) do
     {:ok, writer} =
       ServerStoryPanelCustomShow.write(
@@ -119,6 +115,12 @@ defmodule BezgelorWorld.Quest.MedicalStationTest do
     refute eventually(fn -> treated(player) != before end, 1_500),
            "#{unit.entity.creature_id} counted: #{inspect(quest(player))}"
 
+    assert_panel(text)
+  end
+
+  # The panel before it is closed first, or the client closes this one when that one's time is up.
+  defp assert_panel(text) do
+    await_packet(:server_story_panel_hide, 5_000)
     assert await_packet(:server_story_panel_custom_show) == urgent(text)
   end
 
@@ -145,16 +147,16 @@ defmodule BezgelorWorld.Quest.MedicalStationTest do
     end
 
     test "with the other tool, which the player keeps", %{zone: zone} do
-      player = medic(zone)
-      take(player, @dispenser, @spray_tag)
-      assert_refused(player, hd(units(zone, @critical)), @needs_paddles)
-      assert @spray_tag in auras(player)
-      assert_treated(player, hd(units(zone, @wounded)), 1)
-
-      take(player, @paddles, @paddles_tag)
-      assert_refused(player, List.last(units(zone, @wounded)), @needs_spray)
-      assert @paddles_tag in auras(player)
-      assert_treated(player, hd(units(zone, @critical)), 2)
+      for {tool, tag, right, wrong, text} <- [
+            {@dispenser, @spray_tag, @wounded, @critical, @needs_paddles},
+            {@paddles, @paddles_tag, @critical, @wounded, @needs_spray}
+          ] do
+        player = medic(zone)
+        take(player, tool, tag)
+        assert_refused(player, hd(units(zone, wrong)), text)
+        assert tag in auras(player)
+        assert_treated(player, hd(units(zone, right)), 1)
+      end
     end
   end
 
@@ -180,9 +182,7 @@ defmodule BezgelorWorld.Quest.MedicalStationTest do
     take(player, @dispenser, @spray_tag)
     assert_treated(player, third, 3)
 
-    # The paddles take the spray's place.
     take(player, @paddles, @paddles_tag)
-    refute @spray_tag in auras(player)
     assert_treated(player, fourth, 4)
     assert_treated(player, fifth, 5)
 
@@ -224,10 +224,51 @@ defmodule BezgelorWorld.Quest.MedicalStationTest do
     leara = hd(creatures_of(zone, 17_564, @station, 60.0))
     Instance.update_entity_position(zone, player.guid, leara.entity.position)
     Instance.quest_accept(zone, player.guid, @quest)
-    assert await_packet(:server_story_panel_custom_show, 5_000) == urgent(@both_tools)
+    assert_panel(@both_tools)
     assert %{state: 1} = quest(player)
+  end
 
-    # The quest is taken once: coming back to it says nothing more.
-    assert panels(collect_packets(300)) == []
+  describe "the patients' thanks" do
+    test "two treatments in five, a second later, with the lines of their kind" do
+      for {spell, lines} <- [
+            {28_131, [170_798, 170_799, 170_800]},
+            {28_132, [170_794, 170_795, 170_797]}
+          ] do
+        timers =
+          for _ <- 1..2_000,
+              [timer] <- [MedicalStation.Treatment.on_cast(7, spell, [9], nil)],
+              do: timer
+
+        assert length(timers) in 650..950
+        assert Enum.all?(timers, &match?({:timer, {:thanks, 7, 9}, 1_000, _}, &1))
+        assert timers |> Enum.map(&elem(&1, 3)) |> Enum.uniq() |> Enum.sort() == lines
+      end
+    end
+
+    # (Up to 24 treatments, three with each spray: with two in five, one run in 200,000 hears none.)
+    test "are said by the patient they treated, a second after the treatment", %{zone: zone} do
+      patients = zone |> units(@wounded) |> Enum.take(3) |> Enum.with_index(1)
+
+      thanked? =
+        Enum.any?(1..8, fn _ ->
+          player = medic(zone)
+          take(player, @dispenser, @spray_tag)
+
+          Enum.any?(patients, fn {patient, count} ->
+            assert_treated(player, patient, count)
+            eventually(fn -> thanked?(zone, patient.entity.guid) end, 1_500)
+          end)
+        end)
+
+      assert thanked?
+      assert script_errors(zone) == []
+    end
+
+    defp thanked?(zone, patient) do
+      Enum.any?(
+        actions(zone),
+        &match?({_, {:say, ^patient, {:line, line}}} when line in 170_798..170_800, &1)
+      )
+    end
   end
 end

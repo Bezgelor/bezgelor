@@ -41,10 +41,13 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Quest.TagAuras
   alias BezgelorWorld.Spell.{CastMethod, Prerequisite}
   alias BezgelorWorld.Zone.Creatures
 
   @client_side_interaction 5
+  # SpellEffectType Activate.
+  @effect_activate 0x07
 
   # CSIResponse (see the moduledoc).
   @failed 0
@@ -159,11 +162,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   # `{spells, decided?}`: decided? is false when the prerequisites were not read (no unit) or no slot
   # passed, so every slot is returned and the old choice applies.
   defp slot_choice(creature, unit) do
-    slots =
-      for i <- 0..3,
-          id = Map.get(creature, String.to_atom("spell4IdActivate0#{i}")) || 0,
-          id > 0,
-          do: {id, Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{i}")) || 0}
+    slots = slots(creature)
 
     allowed =
       if unit == nil,
@@ -174,6 +173,42 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
       do: {Enum.map(slots, &elem(&1, 0)), false},
       else: {Enum.map(allowed, &elem(&1, 0)), true}
   end
+
+  # `{spell, prerequisite}` of each activate slot in use, in slot order.
+  defp slots(creature) do
+    for i <- 0..3,
+        id = Map.get(creature, String.to_atom("spell4IdActivate0#{i}")) || 0,
+        id > 0,
+        do: {id, Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{i}")) || 0}
+  end
+
+  @doc """
+  Is the activate spell `spell4_id` how `creature` (a Creature2 row) refuses a player who lacks what its use takes? Such
+  a cast counts for nothing (`request/4`).
+
+  It has no Activate effect, while another slot's spell has one, behind a spell that a unit of the quest hands over
+  (`BezgelorWorld.Quest.TagAuras`): the "... Fail" spells 44914 and 44916 of the patients of "The Medical Station" 4760,
+  whose treatments 28131 and 28132 ask for the dispenser's spray and the paddles. Those four patients are the only units
+  this finds. A unit whose counting slot asks for a spell nothing on the server gives is left as it was: if its other slot
+  did not count either, its quest could not be finished (the Teleport Pad Power Controls 22858 of 5349, auras 69404
+  and 69405).
+  """
+  @spec refusal?(map(), non_neg_integer()) :: boolean()
+  def refusal?(creature, spell4_id) do
+    List.keymember?(slots(creature), spell4_id, 0) and not activates?(spell4_id) and tools(creature) != []
+  end
+
+  @doc """
+  The units (Creature2 ids) one of which a player has to use first for the use of `creature` to count: the Medspray
+  Dispenser 17478 for a wounded patient 17589. Empty for all but the four patients of 4760.
+  """
+  @spec tools(map()) :: [non_neg_integer()]
+  def tools(creature) do
+    for {id, prerequisite} <- slots(creature), activates?(id), giver <- TagAuras.givers_for(prerequisite), uniq: true, do: giver
+  end
+
+  defp activates?(spell4_id),
+    do: spell4_id |> Store.get_spell4_effects() |> Enum.any?(&(Map.get(&1, :effectType) == @effect_activate))
 
   # The client takes the first passing slot whatever its cast method. A creature with no gated
   # slot keeps the old choice: the first CSI spell of any slot (the Exile
@@ -242,7 +277,8 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   The cast request for a unit's activate spell. `client_cast_id` is the id of the
   client's own spell object (ClientActivateUnitCast's ClientSpellCastUniqueId), so a
   refusal reaches it (ServerSpellCastResult). The activation counts when the cast
-  succeeds (`activate_unit`). Using a unit is not a player-pressed ability
+  succeeds (`activate_unit`), unless the spell is the unit's refusal
+  (`activate_refused`, `refusal?/2`). Using a unit is not a player-pressed ability
   (`user_initiated` false: the global cooldown does not queue it, so freeing
   three survivors in a row works); a re-press of the same unit replaces the cast
   in flight (`Caster.cast/4`).
@@ -256,9 +292,23 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
       client_cast_id: client_cast_id
     }
 
+    request =
+      if zone_creatures && unit_refuses?(zone_creatures, unit_id, spell4_id),
+        do: Map.put(request, :activate_refused, true),
+        else: request
+
     case zone_creatures && activate_cast_time(zone_creatures, unit_id, spell4_id) do
       ms when is_integer(ms) and ms > 0 -> Map.put(request, :activate_cast_time, ms)
       _ -> request
+    end
+  end
+
+  defp unit_refuses?(zone_creatures, unit_id, spell4_id) do
+    with %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <- zone_creatures.creatures[unit_id],
+         {:ok, creature} <- Store.get_creature_full(creature_id) do
+      refusal?(creature, spell4_id)
+    else
+      _ -> false
     end
   end
 

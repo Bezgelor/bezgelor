@@ -3575,7 +3575,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # effect row (464 of the 8,658) credits the unit at its first execution instead, unless
   # it opens a minigame that has the row (`minigame_activates?/1`). A multiphase spell whose
   # Activate row waits for a later phase ("Burn Corpse" 45693, the end of its 3 s) credits
-  # the unit there and not before (`credit_index/2`): a use broken off counts nothing.
+  # the unit there and not before (`credit_index/2`): a use broken off counts nothing. Nor does a spell with which the
+  # unit refuses the player (`activate_refused`, `ClientSideInteractions.refusal?/2`: a patient without the medspray).
   defp activation_actions(actions, %{activate_unit: unit_id} = cast, spell4, unit, index)
        when is_integer(unit_id) and unit_id > 0 do
     actions =
@@ -3592,6 +3593,7 @@ defmodule BezgelorWorld.Spell.Caster do
     # spell's target then, `select_targets/4`).
     if index == credit_index(cast, spell4) and
          not Enum.any?(actions, &(activation_target(&1) == unit_id)) and
+         not Map.get(cast, :activate_refused, false) and
          not minigame_activates?(spell4) and
          spell4.id != @first_feeding,
        do: actions ++ [{:unit_activated, unit.guid, unit_id}],
@@ -5739,6 +5741,8 @@ defmodule BezgelorWorld.Spell.Caster do
       csi_deadline: if(csi?, do: now + @csi_open_limit_ms),
       # The unit a ClientActivateUnitCast named: the activation counts when this cast succeeds.
       activate_unit: Map.get(request, :activate_unit),
+      # (and it does not count at all: `ClientSideInteractions.refusal?/2`)
+      activate_refused: Map.get(request, :activate_refused, false),
       # The cast that started the chain of casts this one proxies from (one credit per unit per chain).
       activate_root: Map.get(request, :activate_root),
       # The attack this cast is part of, when another cast proxied it (`attack/4`).

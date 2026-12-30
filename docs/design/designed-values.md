@@ -7346,6 +7346,26 @@ first; everything after them is ours and gives way to any recording of the event
   `tools/designed_spawns/generate.py` TEXT_TARGETS. Status: guess (volume 5467 as the zone, the Exile quest's times and camp,
   the pack barring the challenge, the 3 m of height at the top), designed (what else is marked ours),
   derived (the rest: the recordings and the tables).
+- **"The Medical Station" (4760): a patient takes the right tool** (2026-12-30, GitHub #1325, reports 772, 1561, 3107). Read from
+  one recording, TheRealLink (2018, https://www.youtube.com/watch?v=gj9uQrmWz50&t=2494s, 41:34 to 42:36), and from the client's tables.
+  - *What counts.* Each patient has two activate spells: the treatment (28131 wounded, 28132 critical) behind the tool's aura, and
+    a "... Fail" spell (44914, 44916) for a player without it, which has no Activate effect. A spell with no Activate effect counts
+    as a use otherwise ("A unit's activation counts when its activate spell succeeds"); it does not when another slot of the
+    unit has one behind an aura that a unit of the quest hands over (`Zone.ClientSideInteractions.refusal?/2`; derived). By the
+    tables that is these four patients (17589, 56190, 19718, 56191) and no other unit. The Teleport Pad Power Controls 22858
+    of 5349 have slots like that too and still count every use: nothing here gives the auras (69404, 69405) they ask for.
+  - *The panels* (170666 on taking the quest, 170507 and 170505 for a patient used without the spray or the paddles) are the
+    client's Urgent story panel for 6 s, read off four of them in the recording. One that comes while another is up stays its
+    full time there, so the one before it is closed first (as for "Housing of the Future" 9160).
+  - *The tools.* Ten seconds each, for as many patients as fit in, kept through a refusal. They go with the step: in the
+    recording the paddles leave as the fifth patient is treated, 6 s after they came; the spray goes the same way
+    (guess). Both can be held at once (guess: their auras are in the default stack group; the recording has no such moment). A treatment
+    begun in time counts though the tool runs out before its 1 s is over (ours).
+  - *Thanks.* Two of the five treatments are followed, a second later, by a line in a bubble: 170798 (wounded) and 170795
+    (critical). Ours: the chance of 0.4, and the other four lines of the bank (170799, 170800; 170794, 170797), shared out by
+    their wording.
+  Where: `scripts/medical_station.ex`, `zone/client_side_interactions.ex` `refusal?/2`, `spell/caster.ex` `activation_actions/5`,
+  `quest/tag_auras.ex` `givers_for/1`. Status: reference (the recording), derived (what counts), guess and designed as marked.
 - **"An All-Consuming Passion": the recording lures the Dazed Mutation, the reunion follows, the Dominion units stand
   at the Dominion markers** (2026-12-10, GitHub #969, reports 474, 1779, 1901; production: 8818 and 8806 never
   completed). The lure steps (SucceedCSI 15812 Exile, 15825 Dominion) name a Dazed Mutation (56731, 46429) with no
@@ -8816,7 +8836,8 @@ first; everything after them is ours and gives way to any recording of the event
   spell on a creature credits it, whichever way the spell was cast (the
   activate packet, a ClientSideInteraction, an item). An activation cast also
   credits at its first execution when no Activate row names the unit, unless it opens
-  a minigame whose own spell has the row (12 spells; Hycrest's stabilizers 49352): winning it is what counts. A
+  a minigame whose own spell has the row (12 spells; Hycrest's stabilizers 49352): winning it is what counts, or the
+  spell is the unit's refusal of a player without its tool ("The Medical Station" 4760). A
   multiphase spell whose Activate row waits for a later phase credits there and not before, so a use broken off counts
   nothing. This is so for 12 of the 18 multiphase activate spells of units, among them "Burn Corpse" (45693, 5531 and
   5718), "Disarming" of the trapped corpses of 7455 and 7458 (39706) and the Recombinator of 6623 (35336). A recording of 5531 shows the count after
