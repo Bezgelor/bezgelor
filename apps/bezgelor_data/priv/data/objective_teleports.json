@@ -918,25 +918,31 @@
   },
   {
    "objective": 16364,
-   "creature": 60192,
+   "creature": 52961,
    "quest": 9063,
-   "label": "Psychic Rescue in Progress (9063): the Psionic Portal Dynamo in the Perilous Annex opens the Psionic Portal into the Mind of the Globellum",
+   "from": {
+    "world_location": 41667
+   },
+   "label": "Psychic Rescue in Progress (9063): the Psionic Portal the dynamo opened in the Perilous Annex, into the Mind of the Globellum",
    "to": {
-    "world_location": 41631
+    "world_location": 42116
    },
    "provenance": "derived",
-   "derived": "The dynamo (Creature2 60192, Spell4 56247 'Open Portal', Activate only) is the step's unit (16355) and stands 3.9 m from the portal step's marker (16364, WorldLocation2 41667), where the portal it opens stands; that portal is not captured, so the dynamo is the unit the way in is keyed on (16355 is credited by the same activation). WorldLocation2 41631 is the first marker of the way out's direction inside the Mind (16623: zone 2890), a zone-2890 marker where one of the three captured exit portals (52961) stands: arriving there puts the player in zone 2890 (BezgelorProtocol.WorldZone takes an interior from its own marker), which credits the EnterZone step 16364. The zone's exit marker (WorldZone 2890 worldLocation2IdExit 42117) is tagged zone 2889 and stands 29 m from the Absolute Terror; not used. Only while 9063 is in the log."
+   "derived": "The portal stands at the portal step's own marker (16364, WorldLocation2 41667) once the dynamo (60192, step 16355) has opened it (designed_scenery.json); its activate spell (Spell4 1817) is Activate only. Where it leads is read from the Exile twin (16478): no recording of the Dominion's side was found. For anyone who sees the portal, also after the quest."
   },
   {
    "objective": 16478,
-   "creature": 60193,
+   "creature": 52961,
    "quest": 9122,
-   "label": "Psychic Rescue in Progress (9122): the Psionic Portal Dynamo in the Uncanny Advance opens the Psionic Portal into the Mind of the Globellum",
-   "to": {
-    "world_location": 41631
+   "from": {
+    "world_location": 42126
    },
-   "provenance": "derived",
-   "derived": "As 16364, for the Exile quest: the dynamo (Creature2 60193, Spell4 56247) stands 5.3 m from the portal step's marker (16478, WorldLocation2 42126) and its activation credits 16477. Lands on the same zone-2890 marker inside the Mind (WorldLocation2 41631, the first of 16579's directions there), crediting the EnterZone step 16478. Only while 9122 is in the log."
+   "label": "Psychic Rescue in Progress (9122): the Psionic Portal the dynamo opened in the Uncanny Advance, into the Mind of the Globellum",
+   "to": {
+    "world_location": 42116
+   },
+   "provenance": "reference",
+   "derived": "Two recordings of the retail servers: the dynamo (60193) opens a portal over the couch, at the step's own marker (WorldLocation2 42126), and it is the portal that takes the player in (https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=492). They come out beside the portal at the north end of the Mind (42113), which is to their right, and look into the cave, in that recording and twice in the other (https://www.youtube.com/watch?v=pELeR-F4CAE&t=1357 and t=1440, a player long done with the quest). WorldLocation2 42116 is there with that facing, 7.7 m from the portal, as 42125 is beside the camp's portal 42126. It is in zone 2890, which credits the EnterZone step 16478. For anyone who sees the portal, also after the quest."
   },
   {
    "objective": 16623,
@@ -944,10 +950,10 @@
    "quest": 9063,
    "label": "Psychic Rescue in Progress (9063): the Psionic Portal out of the Mind of the Globellum, back to the Perilous Annex",
    "to": {
-    "world_location": 41667
+    "world_location": 41632
    },
    "provenance": "derived",
-   "derived": "The Psionic Portal (Creature2 52961, Spell4 1817, Activate only) stands at each of the three markers 16623's direction points at inside the Mind (WorldLocation2 41631, 42113, 42117). WorldLocation2 41667 is the step's own marker (EnterArea 7021) beside the Dominion dynamo, so arriving credits it. One creature serves both factions: this entry is the Dominion quest's."
+   "derived": "The Psionic Portal (Creature2 52961, Spell4 1817, Activate only) stands at each of the three markers 16623's direction points at inside the Mind (WorldLocation2 41631, 42113, 42117). The step's own marker 41667 (EnterArea 7021) is where the portal in stands, 0.75 m over the floor; 41632, 3.6 m from it, is on the floor with the same facing, as 42125 is beside the Exiles' 42126, where a recording has the player come out. The step counts there. One creature serves both factions: this entry is the Dominion quest's."
   },
   {
    "objective": 16579,
@@ -957,18 +963,23 @@
    "to": {
     "world_location": 42125
    },
-   "provenance": "derived",
-   "derived": "The same portal as 16623 (Creature2 52961). WorldLocation2 42125 is the client's marker 3.2 m from the Exile step's own marker (16579, EnterArea 7021) WorldLocation2 42126, which stands in a nook between a couch and a wall panel with no way out on foot (measured on the client's floors and walls); the step counts there, since an EnterArea counts from its marker within 15 m. WorldLocation2 42125 lies on open floor beside the Exile dynamo (60193), so arriving credits it."
+   "provenance": "reference",
+   "derived": "The same portal as 16623 (Creature2 52961). A recording of the retail quest (https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=884) has the player come out on the carpet beside the couch, looking away from it to the swamp: WorldLocation2 42125, on open floor 3.2 m from the step's own marker (16579, EnterArea 7021) WorldLocation2 42126, where the portal in stands over the couch. The step counts there."
   },
   {
    "creature": 52961,
    "quest": null,
    "label": "The Mind of the Globellum, the way back for anyone else: the Psionic Portal",
    "to": {
-    "world_location": 41667
+    "world_location": 41632
+   },
+   "to_faction": {
+    "167": {
+     "world_location": 42125
+    }
    },
    "provenance": "derived",
-   "derived": "For a player with neither Psychic Rescue quest in the log (one dropped inside the Mind): WorldLocation2 41667, the place both quests' way-out steps (16623, 16579) direct a player to outside the Mind (their QuestDirection entry for zone 2227, Blighthaven). No quest gate, so nobody is kept inside."
+   "derived": "For a player with neither Psychic Rescue quest in the log (one dropped inside the Mind, or back there after the quest): out to the camp of their own faction, the Dominion's (WorldLocation2 41632, see 16623) or the Exiles' (167, 42125, see 16579). An Exile long done with the quest comes out there twice in a recording (https://www.youtube.com/watch?v=pELeR-F4CAE&t=1430). No quest gate, so nobody is kept inside."
   },
   {
    "objective": 15134,
@@ -2087,9 +2098,9 @@
   {
    "objective": 16355,
    "quest": 9063,
-   "by": "own_unit",
+   "by": "opens_portal",
    "creatures": [
-    60192
+    52961
    ]
   },
   {
@@ -2121,9 +2132,9 @@
   {
    "objective": 16477,
    "quest": 9122,
-   "by": "own_unit",
+   "by": "opens_portal",
    "creatures": [
-    60193
+    52961
    ]
   },
   {

@@ -105,6 +105,62 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 52961,
+   "entity_type": 10,
+   "position": [
+    2184.497,
+    -1072.404,
+    -5412.741
+   ],
+   "rotation": [
+    3.790025,
+    0.0,
+    0.0
+   ],
+   "area_id": 2889,
+   "display_info": 29666,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "keep_height": true,
+   "quest_id": 9122,
+   "shown_after_step": 0,
+   "role": "activate",
+   "basis": "The Psionic Portal of 'Psychic Rescue in Progress' (9122, Exile; GitHub #4073) in the Uncanny Advance: the marker of the portal step (16478, WorldLocation2 42126; place, height and facing). Two recordings of the retail servers have it there over the couch: it fades in as the Dynamo 60193 is used (https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=492), still stands with the quest achieved (t=884) and for a player long done with it (https://www.youtube.com/watch?v=pELeR-F4CAE&t=1350). No capture has it.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 52961,
+   "entity_type": 10,
+   "position": [
+    2209.673,
+    -1092.069,
+    -5133.604
+   ],
+   "rotation": [
+    -1.570795,
+    0.0,
+    0.0
+   ],
+   "area_id": 2889,
+   "display_info": 29666,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "keep_height": true,
+   "quest_id": 9063,
+   "shown_after_step": 0,
+   "role": "activate",
+   "basis": "The Psionic Portal of 'Psychic Rescue in Progress' (9063, Dominion; GitHub #4073) in the Perilous Annex: the marker of the portal step (16364, WorldLocation2 41667; place, height and facing), as the Exile twin's stands at the marker of its own (9122, 16478), beside the Dynamo 60192. No capture has it and no recording of this side was found.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 63328,
    "entity_type": 10,
    "position": [

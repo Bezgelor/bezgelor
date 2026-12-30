@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Faction do
   faction or an ancestor* towards the other faction or one of its ancestors
   (outer loop over the other faction's ancestors). A CFactionData takes
   the rows that name it on either side and keys them by the other faction (0x1407171f0, called for both at 0x140716f5f and
-  0x140716f74); `client_level/3` reads only the rows of its own faction.
+  0x140716f74); `client_level/3` reads only the rows of its own faction. What that leaves out matters for a faction
+  whose own row is friendly to one side of the players alone (`friend_of_one_side?/2`).
   With no row the level is Beloved (10) for the unit's own faction and Neutral
   (5) for any other; 0 to 2 is hostile, 3 to 7 neutral, 8 to 10 friendly
   (0x140787830). `Unit::GetDispositionTo` (0x14045a950) asks the unit's faction
@@ -269,7 +270,10 @@ defmodule BezgelorWorld.Faction do
   (`Progress.Reputation.reputation_faction?/1`) can't be fought while the
   player has no reputation amount with it or a parent. A reputation that has
   fallen to hostile makes the player's view hostile, so the creature can be
-  fought again.
+  fought again. A creature that some content asks the player to kill is not at
+  peace (`kill_target?/1`); where its faction is friendly to the player's side
+  and not to the other, only content that asks the player's side counts
+  (`friend_of_one_side?/2`, `kill_target?/2`).
 
   "Friendly To All" (219) is such a faction: its own rows are Beloved towards
   165, the parent of both player factions. Its creatures are at peace too
@@ -290,10 +294,36 @@ defmodule BezgelorWorld.Faction do
     chain = ancestors(faction)
 
     reputation_level(chain, reputation) == nil and
-      not kill_target?(Map.get(creature, :creature_id)) and
+      not asked_of?(faction, player_faction, Map.get(creature, :creature_id)) and
       (client_level(faction, player_faction) >= @level_popular or
          Enum.any?(chain, &BezgelorWorld.Progress.Reputation.reputation_faction?/1))
   end
+
+  # Does some content ask a player of this side to kill the creature?
+  defp asked_of?(faction, player_faction, creature_id) do
+    case Map.get(kill_targets(), creature_id) do
+      nil -> false
+      sides -> player_faction in sides or not friend_of_one_side?(faction, player_faction)
+    end
+  end
+
+  # Faction2 "Dominion" and "Exile", the factions of the players.
+  @sides %{166 => 167, 167 => 166}
+
+  @doc """
+  Is `faction` friendly by its own rows to the side of `player_faction`, and not to the other side? Then a kill step of the
+  other side's quests alone (`kill_target?/2`) says nothing to its friends, whose client shows it friendly (the row is keyed
+  from both sides there, see the module doc). The captives of "Psychic Rescue in Progress": the
+  Dominion's (1250, friendly to 166) are freed in 9063 and killed in 9122, the Exiles' (1251, friendly to 167) the other
+  way round. A faction friendly to both sides (Friendly To All) is none.
+  """
+  @spec friend_of_one_side?(non_neg_integer(), non_neg_integer()) :: boolean()
+  def friend_of_one_side?(faction, player_faction) when is_map_key(@sides, player_faction) do
+    client_level(faction, player_faction) >= @level_popular and
+      client_level(faction, @sides[player_faction]) < @level_popular
+  end
+
+  def friend_of_one_side?(_faction, _player_faction), do: false
 
   @doc """
   Does some content ask the player to kill this creature? A creature whose kill
@@ -312,16 +342,31 @@ defmodule BezgelorWorld.Faction do
   Jarrok in his cage, 3166): `Quest.Foes` turns it when that step opens.
   """
   @spec kill_target?(integer() | nil) :: boolean()
-  def kill_target?(creature_id) when is_integer(creature_id), do: MapSet.member?(kill_targets(), creature_id)
+  def kill_target?(creature_id) when is_integer(creature_id),
+    do: is_map_key(kill_targets(), creature_id)
+
   def kill_target?(_), do: false
 
-  # Built once from the static tables (a few thousand objectives).
+  @doc """
+  Does some content ask a player of `player_faction` to kill this creature (`kill_target?/1`)? No when only quests for the
+  other side do (Quest2 questPlayerFactionEnum). A challenge, a public event, a holdout and a Soldier mission ask both
+  sides. So do a kill cluster step (`Quest.KillClusters`) and the kills of our own list
+  (`Quest.ObjectiveRules.designed_kill_units/0`), whichever side their quest is for.
+  """
+  @spec kill_target?(integer() | nil, non_neg_integer()) :: boolean()
+  def kill_target?(creature_id, player_faction),
+    do: player_faction in Map.get(kill_targets(), creature_id, [])
+
+  # Quest2 questPlayerFactionEnum of a quest for one side (0 Exile, 1 Dominion), as the players' factions.
+  @quest_sides %{0 => [167], 1 => [166]}
+  @both_sides [166, 167]
+
+  # `%{creature_id => [the player factions asked]}`, built once from the static tables (a few thousand objectives).
   defp kill_targets do
     case :persistent_term.get({__MODULE__, :kill_targets}, nil) do
       nil ->
-        set =
-          quest_kill_targets()
-          |> MapSet.union(BezgelorWorld.Quest.ObjectiveRules.designed_kill_units())
+        both =
+          BezgelorWorld.Quest.ObjectiveRules.designed_kill_units()
           |> MapSet.union(BezgelorWorld.Quest.KillClusters.all_units())
           |> MapSet.union(challenge_kill_targets())
           |> MapSet.union(event_kill_targets())
@@ -330,13 +375,25 @@ defmodule BezgelorWorld.Faction do
           |> MapSet.union(BezgelorData.QuestHoldouts.attackers())
           |> MapSet.union(BezgelorData.Instances.wave_attackers())
           |> MapSet.union(BezgelorData.Paths.soldier_kill_targets())
+          |> Map.new(&{&1, @both_sides})
 
-        if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :kill_targets}, set)
-        set
+        targets = Map.merge(quest_kill_targets(), both)
+        if map_size(targets) > 0, do: :persistent_term.put({__MODULE__, :kill_targets}, targets)
+        targets
 
-      set ->
-        set
+      targets ->
+        targets
     end
+  end
+
+  # The player factions a quest objective is for, by QuestObjective id: the sides of the quests that have it.
+  defp objective_sides(infos) do
+    for info <- infos,
+        side = BezgelorWorld.Quest.Info.field(info, :questPlayerFactionEnum),
+        sides = Map.get(@quest_sides, side, @both_sides),
+        objective <- info.objectives,
+        reduce: %{},
+        do: (acc -> Map.update(acc, objective.id, sides, &Enum.uniq(&1 ++ sides)))
   end
 
   # QuestObjectiveType ActivateEntity: its kill-or-use rule (`Quest.ObjectiveRules`) counts a kill too.
@@ -361,12 +418,23 @@ defmodule BezgelorWorld.Faction do
     used =
       for {id, @activate_entity, _} <- hits, freed_by_use?(id), into: MapSet.new(), do: id
 
-    held = held_kill_targets(hits)
+    infos =
+      for q <- Store.list(:quests),
+          quest_id = Map.get(q, :id) || Map.get(q, :ID),
+          is_integer(quest_id),
+          {:ok, info} <- [BezgelorWorld.Quest.Info.get(quest_id)],
+          do: info
 
-    for {id, _type, _objective} <- hits,
+    held = held_kill_targets(hits, infos)
+    sides = objective_sides(infos)
+
+    for {id, _type, objective} <- hits,
         not MapSet.member?(used, id) and not MapSet.member?(held, id),
-        into: MapSet.new(),
-        do: id
+        reduce: %{} do
+      acc ->
+        asked = Map.get(sides, objective, @both_sides)
+        Map.update(acc, id, asked, &Enum.uniq(&1 ++ asked))
+    end
   end
 
   # QuestObjectiveType SucceedCSI: the player uses an object (opens a cage, works controls).
@@ -376,14 +444,14 @@ defmodule BezgelorWorld.Faction do
 
   # Friendly To All creatures held by an earlier quest step: every quest kill objective that names
   # one belongs to a quest for one side and is a sequential step after a required SucceedCSI step of
-  # that quest (`held_objectives/0`): the player frees it from an object first. "Maintaining One's
+  # that quest (`held_objectives/1`): the player frees it from an object first. "Maintaining One's
   # Honor" (3166, reports 607 and 1447): open the Mercenary Prison Cage (9885), then slay Firewalker
   # Jarrok (9799); the quest's summary (text 89781) says "When freed, he demanded a warrior's death
   # and attacked". The Astrovoid Prisoners of "Sim Core: Marvelous Mimicry" (8833) wait on the
   # Transimulator Interface the same way. Designed (2026-12-14): such a creature is no quest kill target, so it is at peace
   # while held, and once its step opens `Quest.Foes` turns it to Hates Player and it attacks.
-  defp held_kill_targets(hits) do
-    held_objectives = held_objectives()
+  defp held_kill_targets(hits, infos) do
+    held_objectives = held_objectives(infos)
 
     hits
     |> Enum.group_by(fn {id, _type, _objective} -> id end, fn {_id, _type, objective} -> objective end)
@@ -395,11 +463,8 @@ defmodule BezgelorWorld.Faction do
 
   # The kill objectives (by QuestObjective id) of one-side quests that are sequential steps after
   # a required SucceedCSI step of the same quest.
-  defp held_objectives do
-    for q <- Store.list(:quests),
-        quest_id = Map.get(q, :id) || Map.get(q, :ID),
-        is_integer(quest_id),
-        {:ok, info} <- [BezgelorWorld.Quest.Info.get(quest_id)],
+  defp held_objectives(infos) do
+    for info <- infos,
         BezgelorWorld.Quest.Info.field(info, :questPlayerFactionEnum) in @one_side,
         {objective, index} <- Enum.with_index(info.objectives),
         objective.type in BezgelorWorld.Quest.Foes.kill_types(),

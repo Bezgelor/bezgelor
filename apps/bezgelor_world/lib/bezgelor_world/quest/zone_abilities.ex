@@ -257,7 +257,10 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # A device that may be used anywhere: its script does what the cast does, and says so when nothing is near (the
   # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37). The vind's Dig (`BezgelorWorld.Scripts.SylvanTestOfSpirit.Bar`): the last of its rows
   # is for a dig beyond 5 m of all three Dig Spots, so it went off anywhere.
-  @anywhere [28_343, 38_040]
+  #
+  # And Focused Totality of Willpower ("Psychic Rescue in Progress" 9063 and 9122): it is aimed, a strip before the player,
+  # and frees whom the strip takes, by its own Activate row (`BezgelorWorld.Scripts.PsychicRescue`).
+  @anywhere [28_343, 38_040, 56_427, 60_935]
 
   @doc """
   May Spell4 `spell4_id` be cast with none of its units in reach? Such a cast is its script's alone

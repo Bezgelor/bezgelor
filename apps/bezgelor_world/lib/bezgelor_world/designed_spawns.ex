@@ -148,6 +148,7 @@ defmodule BezgelorWorld.DesignedSpawns do
     |> put_free_mode()
     |> put_mode(e["mode"])
     |> put_switch(e["switch"])
+    |> put_shown_after(e["quest_id"], e["shown_after_step"])
     |> put_unpaid(e["role"], e["respawn_time_ms"] || 0)
   end
 
@@ -193,6 +194,13 @@ defmodule BezgelorWorld.DesignedSpawns do
   # from its row. The client picks a corpse's pose by it: 2 (hover) lays a dead Falkrin on its back.
   defp put_mode(spawn_def, mode) when is_integer(mode), do: Map.put(spawn_def, :mode, mode)
   defp put_mode(spawn_def, _mode), do: spawn_def
+
+  # The unit is there for who has done that step of its quest (0-based), and stays for them after the hand-in
+  # (`Zone.VisibilityGates.unit_index/1`).
+  defp put_shown_after(spawn_def, quest_id, step) when is_integer(quest_id) and is_integer(step),
+    do: Map.put(spawn_def, :shown_after, {quest_id, step})
+
+  defp put_shown_after(spawn_def, _quest_id, _step), do: spawn_def
 
   defp put_switch(spawn_def, name) when is_binary(name) do
     case Map.fetch(@switches, name) do

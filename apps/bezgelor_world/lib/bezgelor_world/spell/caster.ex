@@ -3728,6 +3728,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # The used unit stays before the player while the spell's own short visual plays on it: a Fluff row on the target with
   # a duration (Freeing, 64848: 1000 ms, in which the web cocoon bursts). A longer one is a state, not the use's look.
+  # A quest's own ability that takes its unit away later (a DespawnUnit row with a delay) shows what it did to it until
+  # then: the captive freed by Focused Totality of Willpower (56427, 10 s) thanks the player and fades.
   @used_look_max_ms 2_000
 
   defp unit_activated(player, unit, %{id: spell4_id}) do
@@ -3737,9 +3739,14 @@ defmodule BezgelorWorld.Spell.Caster do
           is_integer(ms) and ms in 1..@used_look_max_ms,
           do: ms
 
-    case looks do
-      [] -> {:unit_activated, player, unit}
-      _ -> {:unit_activated, player, unit, Enum.max(looks)}
+    leaves =
+      if BezgelorWorld.Quest.ZoneAbilities.objectives_of(spell4_id) == [],
+        do: 0,
+        else: BezgelorWorld.Quest.ZoneAbilities.leaves_after_ms(spell4_id)
+
+    case Enum.max([leaves | looks]) do
+      0 -> {:unit_activated, player, unit}
+      ms -> {:unit_activated, player, unit, ms}
     end
   end
 

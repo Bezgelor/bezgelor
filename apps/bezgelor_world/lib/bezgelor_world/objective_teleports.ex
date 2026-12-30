@@ -12,7 +12,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
       player (its progress reaches its maximum), whatever completed it; or
     * an **exit unit** (`"creature"`): the move happens when the unit's activation succeeds, only
       while the entry's `quest` is in the player's log (with `quest` null, for anyone: a door and
-      the way back out of it). A unit has one entry per quest: one portal can serve two quests
+      the way back out of it). A unit has one entry per quest, besides those for one place (`from`, below): one portal can serve two quests
       that return their players to different places (the Psionic Portal 52961 of "Psychic Rescue
       in Progress", Dominion 9063 and Exile 9122). The entry of a quest in the log wins over the
       unit's entry for anyone (`quest` null), which serves a player with none of its quests.
@@ -33,6 +33,10 @@ defmodule BezgelorWorld.ObjectiveTeleports do
 
   An exit unit's entry can lead the players of a faction elsewhere (`to_faction`, by faction id, for a unit with an
   activate spell): the Dustrunner's Hull Door (29385) has a hold for each side.
+
+  An exit unit's entry can be for the unit at one place only (`"from"`, a WorldLocation2; `placed/4`): the Psionic
+  Portals in the two camps lead in, those of the same Creature2 in the Mind of the Globellum lead out. It serves anyone who
+  can use that unit, and comes before the creature's other entries.
 
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
   position and yaw; `"loading_screen": false` cuts to it without the client's loading screen, for a place near enough
@@ -60,6 +64,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           optional(:objective) => non_neg_integer(),
           optional(:creature) => non_neg_integer(),
           quest: non_neg_integer() | nil,
+          from: map() | nil,
           to: map(),
           label: String.t() | nil,
           challenge: non_neg_integer() | nil,
@@ -121,6 +126,20 @@ defmodule BezgelorWorld.ObjectiveTeleports do
       on_step?(creature_id, held, table) -> nil
       true -> Map.get(table.units, {creature_id, nil})
     end
+  end
+
+  # A unit this near an entry's `from` marker is that entry's.
+  @from_reach 10.0
+
+  @doc "The entry for the unit of Creature2 `creature_id` that stands at `position` of world `world_id` (`from`), or nil."
+  @spec placed(non_neg_integer(), non_neg_integer(), tuple(), map()) :: entry() | nil
+  def placed(creature_id, world_id, {x, y, z}, table \\ all()) do
+    table.placed
+    |> Map.get(creature_id, [])
+    |> Enum.find(fn %{from: %{world_id: world, position: {fx, fy, fz}}} ->
+      world == world_id and
+        :math.sqrt((x - fx) ** 2 + (y - fy) ** 2 + (z - fz) ** 2) <= @from_reach
+    end)
   end
 
   @doc "The quests Creature2 `creature_id` is an exit unit of (not its entry for anyone)."
@@ -198,8 +217,8 @@ defmodule BezgelorWorld.ObjectiveTeleports do
 
   @doc """
   The table: `%{by_quest: %{quest_id => [entry]}, units: %{{creature_id, quest_id | nil} => entry},
-  step_units: %{creature_id => [{quest_id, objective_id}]}}` (`step_units`: the units objective
-  entries name as their step's, `used_unit`).
+  step_units: %{creature_id => [{quest_id, objective_id}]}, placed: %{creature_id => [entry]}}` (`step_units`: the units
+  objective entries name as their step's, `used_unit`; `placed`: the entries for a unit at one place, `placed/4`).
   """
   @spec all() :: map()
   def all do
@@ -224,6 +243,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           objective: e["objective"],
           creature: e["creature"],
           quest: e["quest"],
+          from: destination(e["from"]),
           to: to,
           label: e["label"],
           challenge: e["challenge"],
@@ -232,6 +252,8 @@ defmodule BezgelorWorld.ObjectiveTeleports do
         }
       end
 
+    {placed, entries} = Enum.split_with(entries, & &1.from)
+
     %{
       by_quest:
         entries
@@ -239,6 +261,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
         |> Enum.reject(& &1.creature)
         |> Enum.group_by(& &1.quest),
       units: for(e <- entries, e.creature, into: %{}, do: {{e.creature, e.quest}, e}),
+      placed: Enum.group_by(placed, & &1.creature),
       step_units:
         for(
           %{"objective" => o, "used_unit" => unit, "quest" => q} = e <- list,
@@ -250,7 +273,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
     }
   end
 
-  def parse(_), do: %{by_quest: %{}, units: %{}, step_units: %{}}
+  def parse(_), do: %{by_quest: %{}, units: %{}, step_units: %{}, placed: %{}}
 
   defp to_faction(%{} = places) do
     for {faction, to} <- places,

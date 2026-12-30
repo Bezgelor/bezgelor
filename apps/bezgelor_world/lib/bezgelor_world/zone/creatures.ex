@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   alias BezgelorCore.{AI, CreatureTemplate, Entity, Spline}
   alias BezgelorData.Store
-  alias BezgelorProtocol.{CreatureMovement, CreatureView}
+  alias BezgelorProtocol.{CreatureMovement, CreatureView, StandingSpells}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger, as: StatUpdate
   alias BezgelorWorld.{CreatureViewers, WorldManager}
@@ -2253,6 +2253,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   """
   @spec remove_auras(t(), non_neg_integer(), term(), atom(), keyword()) :: t()
   def remove_auras(%__MODULE__{} = cs, guid, selector, reason, opts \\ []) do
+    cs = end_standing_spell(cs, guid, selector)
+
     case Map.get(cs.creatures, guid) do
       %{auras: auras} = c when map_size(auras) > 0 ->
         {auras, events} = Auras.remove(auras, selector, reason, opts)
@@ -2266,6 +2268,19 @@ defmodule BezgelorWorld.Zone.Creatures do
         cs
     end
   end
+
+  # The spell a unit wears from its create (`StandingSpells`) is no aura of `:auras`: named by its Spell4, it is over for
+  # this life of the unit (`thaw/2`).
+  defp end_standing_spell(cs, guid, {:spell4, spell4_id}) do
+    with %{entity: %{creature_id: creature_id}} <- Map.get(cs.creatures, guid),
+         {^spell4_id, _effect_id} <- StandingSpells.of(creature_id) do
+      thaw(cs, guid)
+    else
+      _ -> cs
+    end
+  end
+
+  defp end_standing_spell(cs, _guid, _selector), do: cs
 
   @doc """
   The auras that ended on creatures, by their time or taken off, since the last call and whose end casts
@@ -2578,7 +2593,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   @doc """
   The spell the creature was created in (`BezgelorProtocol.StandingSpells`) ends for everybody, until its next life: a
-  frozen animal that attacks. For one player alone the zone ends it on their connection (`{:spent, player, unit}`).
+  frozen animal that attacks, a unit whose spell another spell takes off (`remove_auras/5`). For one player alone the
+  zone ends it on their connection (`{:spent, player, unit}`).
   """
   @spec thaw(t(), non_neg_integer()) :: t()
   def thaw(%__MODULE__{} = cs, guid) do

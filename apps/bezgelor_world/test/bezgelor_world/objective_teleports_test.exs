@@ -165,7 +165,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
 
   # One Psionic Portal (Creature2 52961) leads out of the Mind of the Globellum for both factions'
   # "Psychic Rescue in Progress", each back to its own dynamo: an exit unit has one entry per quest.
-  test "the Psionic Portal returns each faction's Psychic Rescue to its own side, and anyone else to the Dominion's" do
+  test "the Psionic Portal returns each faction's Psychic Rescue to its own side, and anyone else to their faction's" do
     dominion = ObjectiveTeleports.exit_unit(52961, log([{9063, [1, 1, 9, 9, 0]}]))
     exile = ObjectiveTeleports.exit_unit(52961, log([{9122, [1, 1, 9, 9, 0]}]))
     anyone = ObjectiveTeleports.exit_unit(52961, log([{5868, [0, 0, 0]}]))
@@ -175,32 +175,55 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert anyone.quest == nil
     assert ObjectiveTeleports.exit_unit(52961, nil).quest == nil
 
-    for {entry, marker} <- [{dominion, 41667}, {exile, 42125}, {anyone, 41667}] do
+    for {entry, marker} <- [
+          {dominion, 41632},
+          {exile, 42125},
+          {anyone, 41632},
+          {ObjectiveTeleports.for_faction(anyone, 167), 42125}
+        ] do
       {:ok, l} = BezgelorData.Store.get_world_location(marker)
       assert entry.to.world_id == 1061
       assert dist(entry.to.position, {l.position0, l.position1, l.position2}) < 0.01
     end
 
-    # The Exile landing (WorldLocation2 42125) stands on open floor 3.2 m from the step's own marker (42126, in a nook
-    # between a couch and a wall panel): the step's EnterArea counts there.
+    # The landings (WorldLocation2 42125 and 41632) are on open floor 3.2 and 3.6 m from the steps' own markers (42126 and
+    # 41667), where the portals in stand: the steps' EnterArea counts there.
     {:ok, psychic_rescue} = Info.get(9122)
     way_out = Enum.find(psychic_rescue.objectives, &(&1.id == 16_579))
     assert ObjectiveRules.at_location?(way_out, 1061, exile.to.position)
+    {:ok, dominion_rescue} = Info.get(9063)
+
+    assert ObjectiveRules.at_location?(
+             Enum.find(dominion_rescue.objectives, &(&1.id == 16_623)),
+             1061,
+             dominion.to.position
+           )
 
     # The two return spots are the two dynamos' sides of the Blighthaven, 280 m apart.
     assert dist(dominion.to.position, exile.to.position) > 200.0
   end
 
-  test "each faction's dynamo opens the way into the Mind of the Globellum for its own quest only" do
-    for {dynamo, quest, objective} <- [{60192, 9063, 16364}, {60193, 9122, 16478}] do
-      entry = ObjectiveTeleports.exit_unit(dynamo, log([{quest, [0, 0, 0, 0, 0]}]))
+  test "the Psionic Portal in each camp leads into the Mind of the Globellum, the dynamos lead nowhere" do
+    for {dynamo, quest, objective, marker} <- [
+          {60192, 9063, 16364, 41667},
+          {60193, 9122, 16478, 42126}
+        ] do
+      {:ok, l} = BezgelorData.Store.get_world_location(marker)
+      entry = ObjectiveTeleports.placed(52961, 1061, {l.position0, l.position1, l.position2})
       assert {entry.quest, entry.objective} == {quest, objective}
       # Zone 2890 is the Mind of the Globellum: arriving credits the EnterZone step.
       assert entry.to.world_zone == 2890
-      assert ObjectiveTeleports.exit_unit(dynamo, log([])) == nil
+      assert ObjectiveTeleports.exit_unit(dynamo, log([{quest, [0, 0, 0, 0, 0]}])) == nil
+      assert ObjectiveTeleports.placed(52961, 22, {l.position0, l.position1, l.position2}) == nil
     end
 
-    assert ObjectiveTeleports.exit_unit(60192, log([{9122, [0, 0, 0, 0, 0]}])) == nil
+    # Not those in the Mind.
+    for marker <- [41631, 42113, 42117] do
+      {:ok, l} = BezgelorData.Store.get_world_location(marker)
+
+      assert ObjectiveTeleports.placed(52961, 1061, {l.position0, l.position1, l.position2}) ==
+               nil
+    end
   end
 
   # Walk Like a Pirate Day (10588 Exile, 10593 Dominion): "Use the Transit to Palaver Point" (EnterZone 6016).
@@ -245,7 +268,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
 
   test "every entry of the table with a destination loads; a known gap (to: null) does not" do
     table = ObjectiveTeleports.all()
-    entries = Enum.flat_map(table.by_quest, &elem(&1, 1)) ++ Map.values(table.units)
+    entries = Enum.flat_map(table.by_quest, &elem(&1, 1)) ++ Map.values(table.units) ++ Enum.concat(Map.values(table.placed))
 
     # The eight hand-written entries with a destination (Enter the Station's two, Last Resistance, A Daring
     # Escape, Camp Icefury's ship controls, the Celestion portal, the whirlwind of 5515, the Woodhaven
@@ -253,8 +276,8 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # one (13949), the Recombination Chamber's Exit Teleporter (33884, issue 2747), and five doors with their ways back (ten units: four Eastern, Deadrock
     # Prison's trap door), five more doors with theirs (ten units: the Slave Den, the Whitevale Geyser,
     # the Spider Burrow, the Exile War Room's levers, Viscera Enclave's vending machine) and the
-    # Ikthian Expressway's two teleporters home, and Psychic Rescue's five (each faction's dynamo in,
-    # the portal out for each quest and for anyone else), and Solid Gold Gangster's way onto Lady
+    # Ikthian Expressway's two teleporters home, and Psychic Rescue's five (the portal in each camp,
+    # the one out for each quest and for anyone else), and Solid Gold Gangster's way onto Lady
     # Lugwrench (15134; its way back is the ship's own unit), and two Explorer doors with their ways
     # back from the generator's `explorer_door` rule (four units: Fortune's Fool, Snow Sprout Farm into
     # Flurry's Pass), and the Abandoned Protostar Tunnel into Prosperity Caverns with its way back, and Walk
@@ -300,8 +323,8 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
       |> Enum.filter(& &1["to"])
 
     {unit_rows, step_rows} = Enum.split_with(rows, & &1["creature"])
-    units = Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"]})
-    assert units == Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"], &1["to"]})
+    units = Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"], &1["from"]})
+    assert units == Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"], &1["from"], &1["to"]})
     assert length(entries) == length(step_rows) + length(units)
     assert length(entries) == 147
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))

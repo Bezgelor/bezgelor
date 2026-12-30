@@ -4885,7 +4885,10 @@ Within each area the most gameplay-relevant entries come first.
   units of `waves` and `holdouts` in the instance documents' `shiphand` blocks, normal and veteran rows,
   `Instances.wave_attackers/0`. Of the 86 such units only the boss of the last wave of Space Madness's lab was at peace,
   Exact Change 3.0, 46483, and on veteran 3.1, 69204: both rows are of faction 219, no hit took health from it, and
-  objective 1662 stayed at 3 of 4). Friendly To All (219) is such a faction too (its
+  objective 1662 stayed at 3 of 4). One exception (2026-12-30): where the creature's faction is
+  friendly by its own rows to the player's side and not to the other (`friend_of_one_side?/2`), only content that asks
+  the player's side counts (`kill_target?/2`): the captives that the Exiles kill in Psychic Rescue in Progress (9122)
+  stay at peace with a Dominion player. Friendly To All (219) is such a faction too (its
   own rows are Beloved towards 165, the players' parent), so of its 4,119
   spawned creature ids only those kill targets can be fought (2026-10-22,
   report 26: a Medic's Discharge at a yeti hit the Crash Survivor 11172 beside
@@ -4902,7 +4905,7 @@ Within each area the most gameplay-relevant entries come first.
   Queen 7537 (Spider Friendly 539, objective 3381), Derelict Silo Squirg 28124
   (Squirg Friendly 373, objectives 9381/9968), Cortex Prime Whitewater 30896
   (Ikthian Friendly 342, objectives 10438/10442); with it, none changes. Where:
-  `faction.ex` `at_peace?/3`, `kill_target?/1`; `why/target.ex` says "at peace
+  `faction.ex` `at_peace?/3`, `kill_target?/1`, `kill_target?/2`, `friend_of_one_side?/2`; `why/target.ex` says "at peace
   with you"; `test/combat/aoe_peace_test.exs`. Status: designed (owner decision;
   the 219 part designed 2026-10-22, client check pending: a Crash Survivor's
   nameplate colour and whether the client lets a hostile ability target it).
@@ -9827,9 +9830,11 @@ first; everything after them is ours and gives way to any recording of the event
   linked spells have the row, with little or no effect here: the Deletion Grenade 43117 (System Sweep 8582, 1500), whose
   step is a kill, so its unit is never recorded as used and is not taken from the view; and Winterfest's 83263 (500),
   whose packages count again, so that only the last one is taken, half a second later than before. A spell without the
-  row takes its unit at once, as before. The row itself removes the unit for every player, until it respawns
+  row takes its unit at once, as before. A unit that the spell's own Activate row uses keeps the delay too (2026-12-30):
+  the captives of Focused Totality of Willpower (56427, 60935), 10000, who thank the player meanwhile, and the units of
+  the two Cryoflashes. The row itself removes the unit for every player, until it respawns
   (`Creatures.do_despawn_unit`). Where: `ZoneAbilities.leaves_after_ms/1`, `zone/instance.ex`
-  `spell_cast_hook/4`. Status: derived.
+  `spell_cast_hook/4`, `spell/caster.ex` `unit_activated/3`. Status: derived.
 - **Quest abilities for units only their spell can be cast at (2026-12-22, issue 923, report 1675).**
   `tools/quest_zone_abilities.py`'s twelfth rule (derived): a Spell4 granted by no table, with the quest's tag anywhere in
   its description and a RavelSignal or an Activate for its target, whose cast group holds every creature of the
@@ -17685,30 +17690,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     59643, where it lands on the Keeper's Sanctuary 76 m up, and the "way down" of the next step). Scorched Wings
     (9229 / 18150) closed on 2026-12-21 (above, "The Nursery Tower").
   Status: open.
-- **Objective teleports: one exit unit, an entry per quest; Psychic Rescue in Progress** (2026-12-02). An exit unit
-  has one entry per quest now (`ObjectiveTeleports` keys them by unit and quest): the entry of a quest in the
-  player's log wins, else the unit's entry for anyone (`quest` null); the generator refuses two entries for one unit
-  and quest, and claims a step's own unit only when the unit's entry serves the step's quest. "Psychic Rescue in
-  Progress" (Grimvault, Dominion 9063, Exile 9122) needed it: one Psionic Portal (Creature2 52961, Spell4 1817,
-  Activate only) leads out of the Mind of the Globellum for both, each back to its own side. **The way in** is keyed
-  on each faction's Psionic Portal Dynamo (60192 for 9063, 60193 for 9122; Spell4 56247 'Open Portal', a yes/no,
-  Activate only): the portal the dynamo opens stands at the next step's marker (41667, 42126; 3.9 and 5.3 m from the
-  dynamos) and is not captured, so the dynamo is the only unit there. One activation credits "Activate the dynamo"
-  (16355, 16477) and moves the player, only while that quest is in the log, to WorldLocation2 41631: the first marker
-  the way out's direction points at inside the Mind (zone 2890), where a captured exit portal stands. The Mind lies
-  320 m under the Hollow Trail, so the terrain map cannot show it; 41631 is a zone-2890 marker, and the server takes
-  the player into the zone from it (`BezgelorProtocol.WorldZone.interior_at/3`), which credits the EnterZone step
-  (16364, 16478). Not chosen: the zone's exit marker (WorldZone 2890 worldLocation2IdExit 42117), which is tagged zone
-  2889 (only the client's own zone report would credit the step there) and stands 29 m from the Absolute Terror (D5).
-  **The way out**: the portal (all three spawns inside) lands a player on 9063 on its last step's marker 41667 and a
-  player on 9122 on 42125, the client's marker 3.2 m from the Exile step's own marker 42126, which stands in a nook
-  between a couch and a wall panel with no way out on foot (the step counts there, within 15 m); arriving credits the
-  step (16623, 16579; EnterArea 7021);
-  anyone else (a player who dropped the quest inside) lands on 41667, the place both quests' last steps point to from
-  Blighthaven (their QuestDirection entry for zone 2227), so nobody is kept inside. Provenance derived (the units,
-  spells, markers and directions are the client's and the capture's; no table names either trip). Where:
-  `objective_teleports.json` (five hand-written entries), `ObjectiveTeleports.exit_unit/3`, `Zone.QuestPortalsTest`.
-  Status: designed; not yet tried in a client.
+- **Objective teleports: one exit unit, an entry per quest; Psychic Rescue in Progress** (2026-12-02, corrected
+  2026-12-30). An exit unit has one entry per quest (`ObjectiveTeleports` keys them by unit and quest), besides those for one place
+  (`from`, below): the entry of a
+  quest in the player's log wins, else the unit's entry for anyone (`quest` null); the generator refuses two entries for
+  one unit, quest and `from`, and claims a step's own unit only when the unit's entry serves the step's quest. An entry with a
+  `from` (a WorldLocation2) is for the unit of that kind placed there alone, within 10 m, and comes before the others.
+  "Psychic Rescue in Progress" (Dominion 9063, Exile 9122) needs both: Psionic Portals (Creature2 52961) lead into the
+  Mind of the Globellum from each camp and out of it again. Where each stands and lands, and what of it a recording
+  shows: "Psychic Rescue in Progress (9063, 9122)" below.
 - **Objective teleports: Solid Gold Gangster's transport ship to Lady Lugwrench and back** (2026-12-02). Both
   landings are the client's own spells. "Take the transport ship in the Lugwrench Loading Bay to Lady Lugwrench in
   orbit" (8173 / 15134) is credited by walking into the loading bay (EnterArea 5058 at WorldLocation2 34159) and now
@@ -32831,6 +32821,34 @@ https://www.youtube.com/watch?v=pELeR-F4CAE (uploaded in 2019). Where: `Bezgelor
   Mad Disciples 53633 (places WorldLocation2 42151 and 42153 to 42157), Mad Zealots 53634, Spitfire 58729 with 58734 and 58568 with 58613 at
   the Spitfire Targets 53831 (42288 to 42303, 46202 to 46209), Elemental Oblivion 58626, which spares who wears One With the
   Elements 58628, and Corrupt 70292. The archive saw the units; no recording from July 2014 on shows any of it.
+
+## Psychic Rescue in Progress (9063, 9122) (2026-12-30)
+
+The Dominion's quest 9063 and the Exiles' 9122 in Blighthaven: nine captives of the player's own side are freed in the Mind
+of the Globellum, nine of the other side may be killed. Recordings, both of the Exile side:
+<https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=450> (2015, the whole of 9122) and
+<https://www.youtube.com/watch?v=pELeR-F4CAE&t=1325> (2019, a player without the quest). None of 9063 was found: its places
+are the client's own twins of the Exiles'. Where: `BezgelorWorld.Scripts.PsychicRescue`,
+`BezgelorProtocol.StandingSpells`, `BezgelorWorld.Faction.friend_of_one_side?/2`, `quest_zone_abilities.json`,
+`objective_teleports.json`, `designed_scenery.json`. Tests: `apps/bezgelor_world/test/quest/psychic_rescue_test.exs`,
+`apps/bezgelor_world/test/bezgelor_world/zone/quest_portals_test.exs`, `apps/bezgelor_world/test/faction_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| What frees a captive | Focused Totality of Willpower (Spell4 56427, 60935) on the tracker's line of the step, usable without a target | `reference` | The recording; the rows of the two spells |
+| Whom it takes | up to five of the player's own captives in a narrow strip before the player, 10 m long; never the other side's | `derived` | TelegraphDamage 11313, the spells' target limit and TargetGroups 8007 and 8374 |
+| How long a freed one stays | 10 s | `reference` | Spell4Effects 136431 and 147913; in the recording it is gone 10 s after the hit |
+| When it thanks the player | 1.7 s after the hit, in the chat and in a bubble; the one that ends the step says nothing | `reference` | The recording: eight of nine, the ninth silent (seen once) |
+| Which line it says | one at random of its race's | `guess` | Five lines were seen with their speaker; no table says whose the others are, so they are sorted by their wording |
+| How a captive looks | the blue ghost of Psionic Bondage (Spell4 70359) from its create until it is freed | `reference` | Both recordings; the ability's SpellForceRemove names the spell |
+| How a captive fights | it does not, and stays where it is | `reference` | The recording: each falls to the first hit without a blow of its own |
+| When a captive is back | 300 s | `guess` | Not seen; about thirty of each side stand in the Mind |
+| Whom a player may fight | a creature friendly by its faction's rows to the player's side alone is fought only if content asks that side to kill it | `derived` | The client keys a Faction2Relationship row under both factions (WildStar64.exe 0x1407171f0), so it shows such a creature as a friend. An area attack and a pet leave it alone too, and it starts no fight with that side |
+| The portal in the camp | at WorldLocation2 42126 (Exiles) and 41667 (Dominion), from the dynamo's step on, also after the hand-in | `reference` for the Exiles, `derived` for the Dominion | Both recordings: it stands over the couch, 6.5 minutes later still, and in 2019 for a player with an empty tracker |
+| Who sees that portal | the player who has done the dynamo's step | `designed` | No recording shows a player who has not |
+| Where it leads | beside the portal at the north end of the Mind, looking into the cave: WorldLocation2 42116 | `reference` for the Exiles, `derived` for the Dominion | Three landings in the recordings; 42116 is the client's only place there with that facing |
+| What a killed captive leaves | nothing | `reference` | The recording: no loot after four kills seen one by one |
+| Where the way out leads | WorldLocation2 42125 (Exiles) and 41632 (Dominion), on the floor beside the camp's portal; without the quest by faction | `reference` for the Exiles, `derived` for the Dominion | The recordings: the carpet beside the couch. 41632 is 3.6 m from 41667, and 42125 is 3.2 m from 42126 |
 
 ## Road Kill (5535, 5722) and Road Rage (263) (2026-12-27)
 

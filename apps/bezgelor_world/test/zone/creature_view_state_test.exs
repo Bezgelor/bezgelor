@@ -58,6 +58,7 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
   defp cases do
     plain = base()
     standing = put_spawn(plain, :stat_overrides, [%{stat_id: 12, value: 3}])
+    captive = put_in(plain, [:entity, Access.key(:creature_id)], 52_906)
     vehicle = plain |> put_spawn(:entity_type, 9) |> put_spawn(:unit_vehicle_id, 288)
 
     [
@@ -68,6 +69,8 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"held_stand", plain, Map.put(plain, :held_stand, {3, 5_122})},
       {"mimic", plain, Map.put(plain, :mimic, %{race: 1, sex: 1, item_visuals: [], bones: [0.5]})},
       {"still", plain, Map.put(plain, :still, true)},
+      # (a captive of the Globellum once freed, `BezgelorProtocol.StandingSpells`)
+      {"thawed", captive, Map.put(captive, :thawed, true)},
       {"door_open", plain, Map.put(plain, :door_open, true)},
       {"platform", plain, Map.put(plain, :platform, %{spline: spline(), started: System.monotonic_time(:millisecond)})},
       {"passengers", vehicle,

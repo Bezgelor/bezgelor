@@ -3296,6 +3296,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # The Snowshadow Energy Cages of "Freedom at Snowshadow" (5315): in the recording of the quest a hacked cage stays, its
   # field out (its first Creature2 animation priority reads its bit). Without the unit the client drew the map's own, shut.
   def kept_when_used?(20_427), do: true
+  # The Psionic Portal Dynamos of "Psychic Rescue in Progress" (9063, 9122): in the recording of the quest the console stays
+  # beside the couch, before and after the way through the portal it opens.
+  @psionic_dynamos [60_192, 60_193]
+  def kept_when_used?(creature_id) when creature_id in @psionic_dynamos, do: true
 
   # The four test animals of "Some Testing Required" (5057): in the recording of the quest they stay before Vikmos once
   # fed, the two that died too, until the hand-in.

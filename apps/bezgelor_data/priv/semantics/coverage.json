@@ -4870,8 +4870,8 @@
       "errors": [],
       "handled": 91,
       "routes": {
-        "event": 80,
-        "quest_ability": 3,
+        "event": 78,
+        "quest_ability": 5,
         "spell_effect": 8
       },
       "rows": 96,

@@ -1010,10 +1010,12 @@
      "match": "@anywhere",
      "ids": [
       28343,
-      38040
+      38040,
+      56427,
+      60935
      ],
      "issue": "#3742",
-     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide. The vind's Dig (38040, Sylvan Test of Spirit 7023, #3918) goes off anywhere: the last of its rows is for a dig beyond 5 m of all three Dig Spots (prerequisite 12679)."
+     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide. The vind's Dig (38040, Sylvan Test of Spirit 7023, #3918) goes off anywhere: the last of its rows is for a dig beyond 5 m of all three Dig Spots (prerequisite 12679). Focused Totality of Willpower (9063, 9122; #4073) is aimed and used without a target in the recording."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
@@ -1070,6 +1072,13 @@
      "match": "@mapjabbit_steps",
      "issue": "#1707",
      "reason": "Designed: Indigenous Mapping steps that need Release Mapjabbit first."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@psionic_dynamos",
+     "ids": [60192, 60193],
+     "issue": "#4073",
+     "reason": "The Psionic Portal Dynamos of Psychic Rescue in Progress (9063, 9122) stay beside the couch after their use, as in the recording. No table tells which used units stay."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",

@@ -1980,6 +1980,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = index_inert_units(%{state | zone_creatures: zone_creatures})
     # Creatures that only some quest states show (Zone.VisibilityGates).
     state = Map.put(state, :visibility_gates, VisibilityGates.index(zone_creatures))
+    state = Map.put(state, :unit_gates, VisibilityGates.unit_index(zone_creatures))
     datacubes = VisibilityGates.datacube_index(state.zone_id, zone_creatures)
     state = Map.put(state, :datacube_gates, datacubes)
     captives = TremorRidgeCages.index(state.zone_id, zone_creatures)
@@ -14050,9 +14051,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # before the use).
   defp exit_unit_activated(state, guid, unit_id, quests) do
     with %{} = info <- state.player_info[guid],
+         # (a portal the player has yet to open)
+         false <- MapSet.member?(Map.get(info, :gated_units, MapSet.new()), unit_id),
          creature when not is_nil(creature) <- Creatures.get(state.zone_creatures, unit_id, now()),
          creature_id when is_integer(creature_id) <- creature_id_of(creature),
-         %{} = entry <- ObjectiveTeleports.exit_unit(creature_id, quests),
+         %{} = entry <-
+           ObjectiveTeleports.placed(creature_id, state.zone_id, creature.entity.position) ||
+             ObjectiveTeleports.exit_unit(creature_id, quests),
          # (an agent strikes the player down first: the script takes them to the entry's place)
          false <- BezgelorWorld.Scripts.AvrasLair.agent?(creature_id),
          false <- BezgelorWorld.Zone.PlayerChallenges.active?(state, guid, entry.challenge) do
@@ -15660,7 +15665,9 @@ defmodule BezgelorWorld.Zone.Instance do
          true <- unit_done?(state, guid, unit_id, creature_id),
          :idle <- own_cast_left(state, unit_id),
          :now <-
-           if(now? or not (PlayerQuests.done_look?(creature_id) or StandingSpells.of(creature_id) != nil),
+           if(
+             now? or
+               not (PlayerQuests.done_look?(creature_id) or StandingSpells.thaws?(creature_id)),
              do: :now,
              else: :later
            ) do
@@ -15794,7 +15801,7 @@ defmodule BezgelorWorld.Zone.Instance do
          false <- MapSet.member?(Map.get(info, :thawed_units, MapSet.new()), unit_id),
          %Entity{} = entity <- Map.get(state.entities, guid),
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
-         {_spell4_id, _effect_id} <- StandingSpells.of(creature_id),
+         true <- StandingSpells.thaws?(creature_id),
          %{entity: %{position: from}} = creature <-
            Creatures.get(state.zone_creatures, unit_id, now()) do
       {opcode, remove} = Creatures.thaw_packet(unit_id)
@@ -16218,6 +16225,7 @@ defmodule BezgelorWorld.Zone.Instance do
         |> MapSet.union(
           VisibilityGates.faction_hidden(Map.get(state, :faction_limited, %{}), faction)
         )
+        |> MapSet.union(VisibilityGates.unit_hidden(Map.get(state, :unit_gates, %{}), log))
         |> MapSet.union(VisibilityGates.hand_in_hidden(Map.get(state, :event_hand_ins, %{}), log))
         |> MapSet.union(path_hidden(state, info))
         |> MapSet.union(
@@ -16469,7 +16477,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp spent_creature_id(state, entity, unit_id, now?) do
     id = state.zone_creatures |> Creatures.get(unit_id, now()) |> creature_id_of()
 
-    if now? and is_integer(id) and StandingSpells.of(id) != nil,
+    if now? and is_integer(id) and StandingSpells.thaws?(id),
       do: id,
       else: visible_creature_id(state, entity, unit_id)
   end

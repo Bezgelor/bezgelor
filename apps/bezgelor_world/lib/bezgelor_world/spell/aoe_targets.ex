@@ -155,12 +155,16 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #     whose ThreatTransfer rows would make them spells for allied players; 42792 (8214) group 5540.
   #   * Snow Ball Barrage 84032 (Snow Man's Land, a housing plug): group 14299, the plug's Lopp Vandals (73132), who are
   #     neutral to a player, and the players' factions. Of the players only those who throw themselves (`plays?/2`).
+  #   * Focused Totality of Willpower 56427 and 60935 (9063, 9122; bases 36097 and 39221): groups 8007 and 8374, the captives
+  #     of the player's own side, whom its foes' mechanic would leave out.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition. What a player's spell listed here
   # controls (a CCState row) it controls hostile or not (`Spell.AuraEffects`, `group_cc?/4`).
   @aoe_groups %{
     28_343 => 2266,
     31_757 => 2329,
     46_792 => 6786,
+    56_427 => 8007,
+    60_935 => 8374,
     77_191 => 12_344,
     77_323 => 12_373,
     80_254 => 12_373,

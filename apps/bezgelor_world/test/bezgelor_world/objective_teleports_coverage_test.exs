@@ -271,6 +271,22 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
     end
   end
 
+  # The step brings the unit that moves the player: a designed spawn shown once the step is done, with an entry of its
+  # own for that place (the Psionic Portal that the dynamo of 9063 opens).
+  defp refute_claim(%{"by" => "opens_portal", "creatures" => [c]}, step) do
+    {:ok, info} = Info.get(step.quest)
+    index = Enum.find_index(info.objectives, &(&1.id == step.objective))
+
+    brought =
+      for {world, spawns} <- BezgelorWorld.DesignedSpawns.all(),
+          %{creature_id: ^c, shown_after: {quest, ^index}, position: [x, y, z]} <- spawns,
+          quest == step.quest,
+          do: ObjectiveTeleports.placed(c, world, {x, y, z})
+
+    if brought == [] or nil in brought,
+      do: "the step brings no unit of Creature2 #{c} that moves the player"
+  end
+
   defp refute_claim(%{"by" => "portal", "creatures" => [c], "world" => w}, step) do
     worlds = step.row |> places() |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
 
@@ -295,7 +311,9 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   defp refute_claim(%{"by" => "objective_teleports"}, step) do
     table = ObjectiveTeleports.all()
     entries = table.by_quest |> Map.get(step.quest, []) |> Enum.map(& &1.objective)
-    units = table.units |> Map.values() |> Enum.map(& &1.objective)
+
+    units =
+      Enum.map(Map.values(table.units) ++ List.flatten(Map.values(table.placed)), & &1.objective)
 
     unless step.objective in entries or step.objective in units,
       do: "no objective_teleports entry for objective #{step.objective}"
@@ -349,7 +367,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
        %{table: table} do
     parsed = ObjectiveTeleports.parse(table)
     by_quest = parsed.by_quest |> Map.values() |> List.flatten()
-    units = Map.values(parsed.units)
+    units = Map.values(parsed.units) ++ Enum.concat(Map.values(parsed.placed))
 
     for e <- table["teleports"] do
       # An exit unit with no quest (a door and its way back) serves anyone.
@@ -391,7 +409,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
                "#{inspect(e["label"])} loads"
       end
 
-      assert e["provenance"] in ["derived", "guess"]
+      assert e["provenance"] in ["reference", "derived", "guess"]
       assert is_binary(e["derived"] || e["unknown"])
     end
   end

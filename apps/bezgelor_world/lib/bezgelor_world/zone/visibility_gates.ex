@@ -441,6 +441,28 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     48_448 => {575, false}
   }
 
+  @type unit_gates :: %{non_neg_integer() => {non_neg_integer(), non_neg_integer()}}
+
+  @doc """
+  The placed units that only who has done a step of a quest sees, by unit id: `{quest, step}` (`"shown_after_step"` of
+  `designed_scenery.json`). For a creature that stands elsewhere for everybody: the Psionic Portals a player's dynamo
+  opens in the camps ("Psychic Rescue in Progress" 9063, 9122) are the Creature2 of the ways out of the Mind.
+  """
+  @spec unit_index(map()) :: unit_gates()
+  def unit_index(%{creatures: creatures}),
+    do: for({unit, %{spawn_def: %{shown_after: gate}}} <- creatures, into: %{}, do: {unit, gate})
+
+  def unit_index(_zone_creatures), do: %{}
+
+  @doc "The units of `unit_index/1` that a player with quest log `log` does not see."
+  @spec unit_hidden(unit_gates(), QuestLog.t()) :: MapSet.t(non_neg_integer())
+  def unit_hidden(gates, log) do
+    for {unit, {quest_id, step}} <- gates,
+        not QuestLog.objective_complete?(log, quest_id, step),
+        into: MapSet.new(),
+        do: unit
+  end
+
   @type datacube_gates :: %{non_neg_integer() => {non_neg_integer(), boolean()}}
 
   @doc "Index the datacube models that change with a player's discoveries."
