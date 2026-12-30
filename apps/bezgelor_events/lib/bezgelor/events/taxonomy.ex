@@ -389,7 +389,7 @@ defmodule Bezgelor.Events.Taxonomy do
      doc: "A neighbour harvested a node on the owner's plot and the owner's share of the yield was mailed to the owner. `plug_item_id`, `plot`, `percent`, `items` (item ids and counts sent); the owner is a participant (`owner_character_id`)."},
     {:housing_interior_buffs, "housing.interior_buffs", :content, :event,
      subject: :residence,
-     doc: "A character in a residence's interior got (or lost) the decor buffs. `spells` (Spell4 ids), `rested_bonus`, `entered` (true entering, false leaving)."},
+     doc: "A character in a residence got the decor buffs, or they changed with the decor. `spells` (Spell4 ids, empty: none left), `rested_bonus`, `entered` (true on arrival, false for a change of the decor)."},
     {:housing_active_prop, "housing.active_prop", :content, :rollup,
      rollup: [kind: :counter, scopes: [:character, :global], fields: []],
      doc: "Usable decor spawned or removed its creature (counted)."},

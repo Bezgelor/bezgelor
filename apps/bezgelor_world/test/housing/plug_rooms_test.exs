@@ -268,10 +268,14 @@ defmodule BezgelorWorld.Housing.PlugRoomsTest do
     assert HousingRooms.plot_of(r, inside) == 3
     assert HousingRooms.plot_of(r, outside) == nil
 
-    # The room is not the house: the house's rest and decor buffs stay in the house.
-    refute HousingDoors.in_house?(r, inside)
+    # The room is not the house: a new house puts nobody out of it.
+    inside_house = fn position ->
+      HousingDoors.inside(%{player_info: %{1 => %{connection: self(), character: character}}, entities: %{1 => %{position: position}}}, r)
+    end
+
+    assert inside_house.(inside) == []
     {ax, ay, az} = Plugs.anchor(Data.residence_property(), 0)
-    assert HousingDoors.in_house?(r, {ax, ay - 100.0, az})
+    assert inside_house.({ax, ay - 100.0, az}) == [1]
 
     stand(state, inside)
     sent_plots()

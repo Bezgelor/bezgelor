@@ -20319,15 +20319,17 @@ are not listed.
 - **Interior buffs are a rested bonus.** `spell4IdInteriorBuff` (506 decor) names
   15 spells of one RestedXpDecorBonus effect (109, a float 0.2 / 0.4 / 0.6 by
   size, five categories Comfort, Lighting, Aroma, Ambience, Pride). Designed:
-  **all placed decor counts (the tables don't say which is inside); a player
-  inside the house (50 m or more under the plot's ground and above the void: every
-  interior is some hundred metres below its house, `Housing.Doors.in_house?/2`) has the
-  best spell of each category cast on it as a lasting
-  passive, and the categories add up (at most
-  3.0); its rested pool grows at the offline rate (5 % of the level's XP span
+  **the categories add up (at most
+  3.0); in the residence a player's rested pool grows at the offline rate (5 % of the level's XP span
   per hour) times 1 + bonus, up to 1.5 levels, checked every 30 s and saved with
   the character** (the client sees the pool at its next login: it has no live
-  update). The spells are kept on the player as buffs, so the client shows them: each
+  update). Reference: a recording of the live game of December 2016
+  (`https://www.youtube.com/watch?v=5ncio6YInD8`, 2:07 to 2:12, 4:43 to 4:47 and the note on
+  the screen at 4:57) has the buffs on a player outside the house, of decor placed outside, one of each
+  category, on as soon as the piece is placed. So all placed decor counts, a player in the residence has the
+  spells cast on it as lasting passives, inside and outside, and a change of the decor changes them at once.
+  Ours: visitors have them too, only the best of each category is cast, and the rest grows outside as it does
+  inside. The spells are kept on the player as buffs, so the client shows them: each
   has a text of its own for its icon (`localizedTextIdCasterIconSpellText`, "Provides a
   small decor bonus to your rested XP."). There are no plug buffs: the plug rows' provided and prerequisite
   HousingResource ids are all 0. Where: `Housing.Buffs`, `Zone.HousingBuffs`,
