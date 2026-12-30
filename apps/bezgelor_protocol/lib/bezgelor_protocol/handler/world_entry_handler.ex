@@ -308,7 +308,9 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
   end
 
   defp publish_entry(state, {world_id, instance_id} = zone_key, entity, zone_id, quest_count, login?) do
-    session = state.session_data
+    # A zone starts without the player's StateFlags: the connection tells it what it last heard
+    # of the client with the next movement packet (`EntityCommandHandler`).
+    session = Map.delete(state.session_data, :zone_move_state)
     character = session.character
     account_id = session.account_id
     guid = entity.guid
@@ -505,7 +507,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
   # A login brings the persistent buffs of the last logout, as they were written down (`:stored_buffs`). So does a change
   # of world when the zone left behind did not say which there are.
   defp entry_spell_state(session, login?) do
-    state = Teleport.carried_spell_state(session)
+    rented = BezgelorProtocol.AbilityPackets.rented_mounts(session[:mount_abilities] || [])
+    state = session |> Teleport.carried_spell_state() |> Map.put(:rented_mounts, rented)
 
     if login? or state.buffs_unread,
       do: Map.put(state, :stored_buffs, stored_buffs(session.character.id)),

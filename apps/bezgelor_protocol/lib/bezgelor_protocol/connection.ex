@@ -51,9 +51,10 @@ defmodule BezgelorProtocol.Connection do
   use GenServer
   require Logger
 
-  alias BezgelorProtocol.{ConnectionLimits, Framing, HeldCalls, Opcode, PacketStats, PacketWriter}
+  alias BezgelorProtocol.{ConnectionLimits, Framing, HeldCalls, Inactivity, Opcode, PacketStats, PacketWriter}
   alias BezgelorProtocol.Handler.EnteredWorldHandler
   alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerForceKick}
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorCrypto.PacketCrypt
   alias BezgelorDb.Characters
 
@@ -245,6 +246,9 @@ defmodule BezgelorProtocol.Connection do
     # A connection must authenticate in time and may not stay silent (ConnectionLimits).
     Process.send_after(self(), :auth_deadline, ConnectionLimits.get(:game, :auth_deadline_ms))
     watch_idle()
+    # (a bot's connection, `start_local/1`, has no player who could be away)
+    if connection_type == :world,
+      do: Process.send_after(self(), :inactivity_check, Inactivity.first_check_ms())
 
     :gen_server.enter_loop(__MODULE__, [], state)
   end
@@ -325,6 +329,27 @@ defmodule BezgelorProtocol.Connection do
     else
       Process.send_after(self(), {:idle_check, idle_ms}, idle_ms - silent_ms)
       {:noreply, state}
+    end
+  end
+
+  # A player who does nothing for a long time is told, and then logged out (BezgelorProtocol.Inactivity).
+  def handle_info(:inactivity_check, %{session_data: session} = state) do
+    case Inactivity.check(session[:in_world] == true, fn -> queued?(session) end) do
+      {:wait, ms} ->
+        Process.send_after(self(), :inactivity_check, ms)
+        {:noreply, state}
+
+      {:warn, line, ms} ->
+        Process.send_after(self(), :inactivity_check, ms)
+        {:noreply, deliver_packet(state, ServerChat.system(line))}
+
+      {:logout, idle_ms, opcode} ->
+        Logger.info(
+          "[#{server_name(state.connection_type)}] Closing: no input for #{div(idle_ms, 60_000)} min, the last was #{opcode}"
+        )
+
+        state = say_why(state, :inactivity)
+        {:stop, :normal, disconnect_reason(state, :inactivity)}
     end
   end
 
@@ -797,6 +822,11 @@ defmodule BezgelorProtocol.Connection do
   end
 
   defp say_why(state, _reason), do: state
+
+  defp queued?(session) do
+    Code.ensure_loaded?(BezgelorWorld.Instances) and
+      BezgelorWorld.Instances.waiting_for_match?(session)
+  end
 
   # The zone did not load, or what is saved of the player could not be read (`WorldEntryHandler`): the client is told
   # that the connection to the world is lost, and a new login tries again.
@@ -1702,7 +1732,16 @@ defmodule BezgelorProtocol.Connection do
         # A world change that was loading, with what it carries (cooldowns, buffs): not for the next character.
         :pending_teleport,
         :carried_cooldowns,
-        :in_world
+        :in_world,
+        :move_state,
+        :own_move_state,
+        :zone_move_state,
+        # What the character rode or stood on.
+        :mount_guid,
+        :control_guid,
+        :platform,
+        :platform_gone,
+        :riding
       ])
     )
   end

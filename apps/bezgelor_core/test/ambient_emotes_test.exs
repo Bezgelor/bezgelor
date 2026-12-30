@@ -29,6 +29,27 @@ defmodule BezgelorCore.AmbientEmotesTest do
     assert AmbientEmotes.pick(entry, always(0.76)) == 50
   end
 
+  test "talk is an entry that is mostly talk, gestures and laughter" do
+    assert AmbientEmotes.talks?(%{gap_ms: 1, emotes: [{75, 2}, {113, 1}, {40, 2}]})
+    refute AmbientEmotes.talks?(%{gap_ms: 1, emotes: [{75, 1}, {113, 1}, {40, 2}]})
+  end
+
+  test "who opens doesn't nod, who answers doesn't begin to talk, and a laugh is either's" do
+    entry = %{gap_ms: 8_000, within: 80, emotes: [{75, 5}, {118, 2}, {113, 1}, {124, 1}]}
+    assert AmbientEmotes.part(entry, :opens) == %{entry | emotes: [{75, 5}, {113, 1}, {124, 1}]}
+    assert AmbientEmotes.part(entry, :answers) == %{entry | emotes: [{118, 2}, {113, 1}]}
+    # Somebody who only ever talks answers with talk.
+    talker = %{entry | emotes: [{75, 100}]}
+    assert AmbientEmotes.part(talker, :answers) == talker
+  end
+
+  test "an answer comes as the gesture ends, and either of the two may open the next exchange" do
+    assert AmbientEmotes.exchange(8_000, 1_000, always(0.0)) == {4_000, 7_000, 10_000}
+    assert AmbientEmotes.exchange(8_000, 1_000, always(0.5)) == {4_000, 12_000, 9_000}
+    # A short gap: the gesture is over sooner, and the answer comes sooner.
+    assert {3_000, _, _} = AmbientEmotes.exchange(4_000, 1_000, always(0.5))
+  end
+
   test "a played emote is held 3 s at most, and under half a short gap" do
     assert AmbientEmotes.hold_ms(19_486) == 3_000
     assert AmbientEmotes.hold_ms(6_000) == 3_000
