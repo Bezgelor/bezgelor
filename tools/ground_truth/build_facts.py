@@ -318,10 +318,12 @@ def build_creature_files(ours):
 
 
 def vendor_fact(cid, p, how, ours):
-    """One vendor's stock list: [item id, price in copper] per row, in the order the page lists them."""
+    """One vendor's stock list: [item id, price in copper] per row, in the order the page lists them; a row priced in
+    another currency or in items is [item id, null, costs] (`jabbithole._costs`)."""
     return {'name': ours.creature_name(cid),
             'match': {'how': how, 'page': p['slug'], 'jabbithole_zone': p.get('zone')},
-            'stock': fact([[s['item_id'], s['price_copper']] for s in p['sells']], p['page'])}
+            'stock': fact([[s['item_id'], s['price_copper']] + ([s['costs']] if s['costs'] else [])
+                           for s in p['sells']], p['page'])}
 
 
 def build_guide_file(ours):
@@ -364,7 +366,8 @@ HEADER = {
                     'timestamp), `snapshot` (ISO time), `game_version` (what Jabbithole records as the last game '
                     'version the data was seen in: "Drop 4", "Drop 5", "live") and `provenance`. A Jabbithole NPC page '
                     'is per (name, zone) and pools every level variant: a level or health range spans the variants. '
-                    'Drop rows are [item id, recorded count] with `of`, the total recorded, once per page (the largest of the nested samples the page offers; `since` names it, usually \"launch\", i.e. all game versions): shares of the drops players recorded, NOT per-kill rates. Vendor rows are [item id, price in copper].'),
+                    'Drop rows are [item id, recorded count] with `of`, the total recorded, once per page (the largest of the nested samples the page offers; `since` names it, usually \"launch\", i.e. all game versions): shares of the drops players recorded, NOT per-kill rates. Vendor rows are [item id, price in copper], or [item id, null, costs] for a price in another '
+                    'currency or in items.'),
 }
 
 

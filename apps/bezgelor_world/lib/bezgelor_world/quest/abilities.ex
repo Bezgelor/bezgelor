@@ -66,6 +66,7 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.ServerQuestSpellShortcut
+  alias BezgelorProtocol.WorldZone
   alias BezgelorWorld.Quest.{FlankTanks, Info, QuestLog, ZoneAbilities}
 
   @spell_success_types [11, 13, 35, 36]
@@ -105,6 +106,43 @@ defmodule BezgelorWorld.Quest.Abilities do
   # ActivateTargetGroupChecklist). A recording (_4jrOVcqjXU 1:36 to 2:38) has the hook on this step, with the T key: Spell4 79640
   # "ARA - Q9958 - Grapply Hook - T-Spell", 80 m, 5 s cooldown, granted by no table. `BezgelorWorld.Scripts.AllBrokeUp` does the step.
   @designed_casts %{19_003 => 79_640, 10_594 => 34_887, 10_595 => 35_581, 10_596 => 35_582, 10_597 => 35_627, 9_882 => 33_669}
+
+  # A Rose Forgotten (Exile 9614, Dominion 9615, The Defile; GitHub #3574): the Holographic Tracking Device of the four steps
+  # "Track down Doctor Rose". Its Spell4 rows are described "Q9614/Q9615 Objective 1" to "4", and no table grants them; a
+  # recording (wH6_A-pAxMw, 1:32:42 on) has the device's button on the step's line, with a cooldown of 10 s. Its cast does no step
+  # (`BezgelorWorld.Scripts.RoseForgotten`: a hologram runs ahead to the next place).
+  @tracking_devices %{
+    18_377 => 73_101,
+    18_379 => 73_101,
+    18_395 => 73_110,
+    18_399 => 73_110,
+    18_396 => 73_111,
+    18_400 => 73_111,
+    18_397 => 73_112,
+    18_401 => 73_112
+  }
+
+  # "Reveal and kill Snowshadow Saboteurs" (Spy Hunter 5075, 7306; GitHub #3741): the Covert-A-Tron Detection Device brings a
+  # hidden saboteur out and the kill does the step (`BezgelorWorld.Scripts.CovertATron`). Three recordings have its button
+  # on the step's line (hVUE_kVAb2I 12:21).
+  @covert_a_tron 28_343
+  @revealing %{7306 => @covert_a_tron}
+
+  # "Use "Big Mama" to attack creatures in the wilderness" (I Shall Call Her..., Dominion 7668, Exile 8058, Southern
+  # Grimvault; GitHub #4060): the blaster the player builds in the steps before is Spell4 41085 / 41925.
+  # No table grants it (QuestObjective 14232 names 41085 in `data`, 14583 names nothing). It takes half and a tenth of the maximum
+  # health of the step's creatures (TargetGroup 12709) in a cone of 15 m, a tenth of others', and three tenths of its user's.
+  # The kill does the step, with the blaster or without it. It fires in the quest's own zone (Quest2 worldZoneId 2067) and
+  # the areas inside it, where all its map markers are (`fires_in?/2`).
+  @blasters %{14_232 => 41_085, 14_583 => 41_925}
+  @blaster_spells Map.values(@blasters)
+  @blaster_zone 2067
+
+  # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
+  # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
+  # {spell, its steps}.
+  @quest_line_devices %{5074 => {@covert_a_tron, [7272, 7491, 7492]}}
+  @quest_line_steps for {quest_id, {_, steps}} <- @quest_line_devices, step <- steps, into: %{}, do: {step, quest_id}
 
   # Quest2's objective columns.
   @quest_objective_keys [
@@ -146,8 +184,16 @@ defmodule BezgelorWorld.Quest.Abilities do
         {cast, o, index} <- objective_casts(quest.id, info),
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
         QuestLog.can_update?(quest, info, o, index),
-        into: costumes(log),
+        into: MapSet.union(costumes(log), quest_line_devices(log)),
         do: {shortcut_spell(cast), o.id}
+  end
+
+  defp quest_line_devices(log) do
+    for {quest_id, {spell, [step | _]}} <- @quest_line_devices,
+        %{state: state} <- [Map.get(log.quests, quest_id)],
+        state in [QuestLog.state(:accepted), QuestLog.state(:achieved)],
+        into: MapSet.new(),
+        do: {spell, step}
   end
 
   defp costumes(log) do
@@ -338,7 +384,15 @@ defmodule BezgelorWorld.Quest.Abilities do
           quest_advances: quest_advances,
           unnamed: unnamed,
           hidden: hidden,
-          spell_advanced: spell_advanced(quest_advances, item_spells)
+          spell_advanced: spell_advanced(quest_advances, item_spells),
+          advanced:
+            for(
+              {_spell, by_quest} <- quest_advances,
+              {quest_id, indexes} <- by_quest,
+              i <- indexes,
+              into: MapSet.new(),
+              do: {quest_id, i}
+            )
         }
 
         :persistent_term.put({__MODULE__, :index}, index)
@@ -394,6 +448,10 @@ defmodule BezgelorWorld.Quest.Abilities do
       MapSet.member?(index().spell_advanced, objective_id) or
         Map.has_key?(@designed_casts, objective_id)
 
+  @doc "Does some spell's QuestAdvanceObjective effect (0x2A) name step `index` (from 0) of quest `quest_id`?"
+  @spec advances?(non_neg_integer(), non_neg_integer()) :: boolean()
+  def advances?(quest_id, index), do: MapSet.member?(index().advanced, {quest_id, index})
+
   @doc "The objective a designed quest ability's cast does (`@designed_casts`), or nil."
   @spec designed_cast_objective(non_neg_integer()) :: non_neg_integer() | nil
   def designed_cast_objective(spell4_id),
@@ -412,12 +470,24 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp objective_spell(%{id: 8388}), do: 30_849
   # (Gates of Fire 7664, 8054: a recording has Call in Flank Tank beside both steps after the ride. Its cast does neither.)
   defp objective_spell(%{id: id}),
-    do: Map.get(@designed_casts, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
+    do:
+      Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || Map.get(@blasters, id) ||
+        ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
   def allowed?(log, spell4_id),
     do: Enum.any?(wanted(log), fn {spell, _} -> spell == spell4_id end)
+
+  @doc """
+  Whether quest spell `spell4_id` can be cast in `area` (a WorldZone, nil where none is known): the "Big Mama" Blaster only in
+  Southern Grimvault, every other one anywhere this module knows of.
+  """
+  @spec fires_in?(non_neg_integer(), non_neg_integer() | nil) :: boolean()
+  def fires_in?(spell4_id, area) when spell4_id in @blaster_spells,
+    do: is_integer(area) and (area == @blaster_zone or @blaster_zone in WorldZone.ancestors(area))
+
+  def fires_in?(_spell4_id, _area), do: true
 
   @doc "Whether an open shortcut is a spell cast or uses one of the given item IDs."
   @spec cast_source(QuestLog.t(), non_neg_integer()) ::
@@ -452,6 +522,9 @@ defmodule BezgelorWorld.Quest.Abilities do
   quest on every objective update and draws a spell row for each objective the client holds a
   shortcut for, done or not, so a shortcut must leave before the update that finishes its
   objective (#1954).
+
+  The button of a device on the quest's own line (`@quest_line_devices`) comes with the removals: the tracker puts its row
+  over the steps, as in the recordings, only when it knows the button as it first draws the quest, and under them otherwise.
   """
   @spec split_packets(MapSet.t(shortcut()), MapSet.t(shortcut())) ::
           {[{:player, atom(), binary()}], [{:player, atom(), binary()}]}
@@ -459,13 +532,15 @@ defmodule BezgelorWorld.Quest.Abilities do
     {old, new} = {tracker(old), tracker(new)}
     removed = MapSet.difference(old, new) |> Enum.sort()
     added = MapSet.difference(new, old) |> Enum.sort()
-    {Enum.map(removed, &packet(&1, false)), Enum.map(added, &packet(&1, true))}
+    {first, added} = Enum.split_with(added, fn {_spell, _reason, source} -> is_map_key(@quest_line_devices, source) end)
+    {Enum.map(removed, &packet(&1, false)) ++ Enum.map(first, &packet(&1, true)), Enum.map(added, &packet(&1, true))}
   end
 
   # The tracker's shortcuts for a set of `{spell4_id, objective_id}`: `{spell4_id, reason, source}`,
-  # on the objective, or on its quest when the objective is hidden (the tracker draws no row for it).
+  # on the objective, or on its quest when the objective is hidden (the tracker draws no row for it) or the device
+  # belongs to the quest (`@quest_line_devices`).
   defp tracker(shortcuts) do
-    hidden = index().hidden
+    hidden = Map.merge(index().hidden, @quest_line_steps)
 
     for {spell4_id, objective_id} <- shortcuts, into: MapSet.new() do
       case Map.fetch(hidden, objective_id) do

@@ -105,6 +105,28 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
     assert Prerequisite.met?(43_686, mine)
   end
 
+  # 40089 (Annihilation's Tier 8 procs, tooltip 514800 "your"): type 50, Equal, Spell4 77045.
+  test "type 50 of 40089 is a spell on the unit that the other unit (the caster) cast" do
+    medic = %{guid: 7}
+    mine = %{auras: [77_045], aura_casters: [{77_045, 7}]}
+    another_medics = %{auras: [77_045], aura_casters: [{77_045, 8}]}
+    both = %{auras: [77_045, 77_045], aura_casters: [{77_045, 8}, {77_045, 7}]}
+
+    assert Prerequisite.met?(40_089, mine, medic)
+    assert Prerequisite.met?(40_089, both, medic)
+    refute Prerequisite.met?(40_089, another_medics, medic)
+    refute Prerequisite.met?(40_089, %{auras: [], aura_casters: [{77_046, 7}]}, medic)
+    refute Prerequisite.met?(40_089, mine)
+  end
+
+  # 20118 (Spell Surge): type 50, NotEqual, 47439. Every other type 50 row ignores the caster, as before.
+  test "type 50 of any other prerequisite does not ask who cast the spell" do
+    surge = %{auras: [47_439], aura_casters: [{47_439, 8}]}
+
+    refute Prerequisite.met?(20_118, surge, %{guid: 7})
+    assert Prerequisite.met?(20_118, %{auras: [], aura_casters: []}, %{guid: 7})
+  end
+
   test "unknown prerequisites and unhandled types fail, as in NexusForever" do
     refute Prerequisite.met?(999_999_999, %{action_set: []})
 
@@ -248,6 +270,17 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
                Prerequisite.trace(39_481, %{type: :player, costume_unlocks: [77_686]})
     end
 
+    test "type 270 (LoyaltyRewards) is the account's Cosmic Reward Points" do
+      # 39261: 122000 or more, the step of the Cosmic Rewards that gives the sky 228's unlock item.
+      assert Prerequisite.decide(39_261, %{type: :player, cosmic_points: 122_000}) == true
+      assert Prerequisite.decide(39_261, %{type: :player, cosmic_points: 121_999}) == false
+      refute Prerequisite.met?(39_261, %{type: :creature})
+
+      # 39489: a second condition of fewer than 7750.
+      assert {:ok, _, [_, {{270, 5, 0, 7750}, true}]} = Prerequisite.trace(39_489, %{type: :player, cosmic_points: 7749})
+      assert {:ok, _, [_, {{270, 5, 0, 7750}, false}]} = Prerequisite.trace(39_489, %{type: :player, cosmic_points: 7750})
+    end
+
     test "type 94 (ChecklistUnit) is the other unit's checklist bit of a quest objective (client 0x14049f5b0)" do
       alias BezgelorWorld.Quest.QuestLog
 
@@ -339,6 +372,21 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       refute Prerequisite.met?(1364, %{world_id: world, position: {x, y, z}})
     end
 
+    test "type 141 is being in the area of a WorldLocation2 of the unit's world (client 0x14049e540)" do
+      # 31473: in 46720 (radius 60). The one NotEqual condition, 7963, names a location the client has no row of: false.
+      at = fn location, dx, dy ->
+        {:ok, l} = BezgelorData.Store.get_world_location(location)
+        %{world_id: l.worldId, position: {l.position0 + dx * l.radius, l.position1 + dy * l.radius, l.position2}}
+      end
+
+      assert Prerequisite.met?(31_473, at.(46_720, 0.95, 0.0))
+      refute Prerequisite.met?(31_473, at.(46_720, 1.05, 0.0))
+      # (the height counts too)
+      refute Prerequisite.met?(31_473, at.(46_720, 0.8, 0.8))
+      refute Prerequisite.met?(31_473, %{at.(46_720, 0.0, 0.0) | world_id: 51})
+      refute Prerequisite.met?(7963, at.(46_720, 1.05, 0.0))
+    end
+
     test "type 107 is the other unit's bit in a path mission's objective flags (client 0x14049fff0)" do
       # 5785: mission 654, Equal.
       mission = fn flags -> %{654 => %{row: %{pathMissionTypeEnum: 17}, progress: %{completed: false, state_flags: 0, objective_flags: flags}}} end
@@ -414,6 +462,25 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       for state <- 4..7 do
         assert Prerequisite.met?(13264, %{quests: QuestLog.new([%{id: 4834, state: state}])}),
                "state #{state} reads as 0"
+      end
+    end
+
+    # The save of a quest could not be read: the player has it in a state nobody knows.
+    test "QuestState of an unread quest is neither equal nor not equal (13264: 4834 Equal 0; 9042 asks that 9041 is not taken)" do
+      log = fn quest_id -> %{QuestLog.new() | unread: %{quest_id => true}} end
+      refute Prerequisite.met?(13264, %{quests: log.(4834)})
+      assert Prerequisite.met?(13264, %{quests: log.(1)})
+
+      {:ok, info} = BezgelorWorld.Quest.Info.get(9042)
+      id = BezgelorWorld.Quest.Info.field(info, :prerequisiteId)
+      assert Prerequisite.met?(id, %{quests: QuestLog.new()})
+      refute Prerequisite.met?(id, %{quests: log.(9041)})
+    end
+
+    test "an objective of an unread quest is not \"not done\" or \"not open\" (5029: 4525's first; 3463: 3668's third)" do
+      for {id, quest_id} <- [{5029, 4525}, {3463, 3668}] do
+        assert Prerequisite.met?(id, %{quests: QuestLog.new()})
+        refute Prerequisite.met?(id, %{quests: %{QuestLog.new() | unread: %{quest_id => "a row"}}})
       end
     end
 

@@ -8,8 +8,7 @@ defmodule BezgelorWorld.Scripts.ExoLab14Protectors do
   each one, on the floor of the client's geometry (about -1226.6 in the corridor; upstairs -1207.43 in the north and
   -1207.8 from the third place on); the order and the speed are designed.
 
-  Only a Protector inside the lab walks: the two creatures may stand elsewhere (a path mission puts a Mark II on the
-  surface).
+  Only a Protector inside the lab walks.
   """
   use BezgelorWorld.Script, creature: [36_639, 23_850]
 

@@ -85,8 +85,8 @@ defmodule BezgelorWorld.Spell.HealingSalveMaxHealthTest do
       assert amount.(id, 0.0) == 10_000.0
     end
 
-    # Stim Drone (Assault Power, Support Power and level) and Red Alert, maximum health rows of other spells.
-    for id <- [86_849, 86_047], do: assert(amount.(id, 1_000.0) == 10_000.0)
+    # Red Alert, a maximum health row of another spell. (Stim Drone's: `stim_drone_max_health_test.exs`.)
+    assert amount.(86_047, 1_000.0) == 10_000.0
   end
 
   defp actors do

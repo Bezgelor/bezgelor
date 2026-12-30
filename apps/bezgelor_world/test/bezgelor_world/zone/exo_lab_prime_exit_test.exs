@@ -2,23 +2,24 @@ defmodule BezgelorWorld.Zone.ExoLabPrimeExitTest do
   @moduledoc """
   Report 1278 ("Opening Doors: Exo-Lab Prime exit teleporter does not return to Illium"): the
   Drusera micro instance of world 2173 had no way out but `/c leave`. Its walk-in exit pad
-  (Creature2 48308, "Instance Exit Teleporter", WorldLocation2 51206 in WorldZone 2598) is an
+  (Creature2 48308, "Instance Exit Teleporter", WorldLocation2 38712 in WorldZone 2598) is an
   Eldan teleporter record with `exit: "instance"`: stepping onto it sends the connection
   `Instances.exit_instance/2`, which takes the player to the location saved when they entered,
   whichever entrance that was (quest 8870's portal in world 22, quest 8869's in world 51).
 
-  Designed (docs/design/designed-values.md, "Drusera micro instances"): the pad's position is
-  our choice on WorldLocation2 51206; the retail exit is not verified.
+  The pad is the pod the client's map draws at the entrance, where the recordings show the player
+  arrive (docs/design/designed-values.md, "Drusera micro instances"); that it is the way out too is
+  taken from the pads that work both ways.
   """
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.{Instances, Teleporters}
   alias BezgelorWorld.Zone.TeleporterHooks
 
-  # WorldLocation2 51206, the pad's trigger (eldan_teleporters.json "exo-lab-prime:exit").
-  @pad {-0.103, -149.63, -294.338}
-  # Two metres outside the pad's 4-unit trigger, on the same floor.
-  @beside {-6.0, -149.63, -294.338}
+  # WorldLocation2 38712, the pad's trigger (eldan_teleporters.json "exo-lab-prime:exit").
+  @pad {0.0, -147.97, -304.185}
+  # Two metres outside the pad's 4-unit trigger.
+  @beside {-6.0, -147.97, -304.185}
 
   test "the exit pad is a walk-in record of world 2173 that leaves the instance" do
     assert %{id: "exo-lab-prime:exit", world_id: 2173, exit: "instance"} =

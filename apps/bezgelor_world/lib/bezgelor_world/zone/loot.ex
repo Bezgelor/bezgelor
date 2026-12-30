@@ -49,6 +49,15 @@ defmodule BezgelorWorld.Zone.Loot do
   (ServerUnitTagOwner 0x093E, which greys the nameplate for everyone else):
   only that player's party loots. A tag lapses when the creature leaves
   combat. See `BezgelorWorld.Loot.Profile` and `BezgelorWorld.Loot.Rules`.
+
+  ## Personal loot
+
+  Beside its party's loot, a kill can give each player items of their own
+  (`Loot.Roller.personal/2`; no creature has any yet). The party sees them and is
+  told who took them, but only their owner can take them, whatever the group's
+  loot rules: they are never rolled, never open to the others and not tradable
+  to the group. In an instance every member of the party's group who is in it
+  gets theirs, dead or far off too; who cannot get to theirs has it at once.
   """
 
   alias BezgelorCore.{AI, Entity, EntityId}
@@ -73,7 +82,8 @@ defmodule BezgelorWorld.Zone.Loot do
   }
 
   alias BezgelorWorld.Group.Manager, as: Groups
-  alias BezgelorWorld.Loot.{Config, DropLog, Profile, Roller, Rules, Seed}
+  alias BezgelorWorld.Guild.Manager, as: Guilds
+  alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   require Logger
@@ -213,12 +223,17 @@ defmodule BezgelorWorld.Zone.Loot do
     case Map.get(state.zone_creatures.creatures, guid) do
       %{script_flags: %{^flag => true}} -> true
       %{spawn_def: %{^flag => true}} -> true
-      %{} = c -> CreatureCombat.training_dummy?(c)
+      %{} = c -> CreatureCombat.training_dummy?(c) or run_over?(c)
       nil -> false
     end
   end
 
-  defp forget(state, guid) do
+  # (nor does one a hoverbike of Road Kill ran over)
+  defp run_over?(creature), do: BezgelorWorld.Zone.RunOver.run_over?(creature, System.monotonic_time(:millisecond))
+
+  @doc "A creature died and drops nothing: its tag goes."
+  @spec forget(map(), non_neg_integer()) :: map()
+  def forget(state, guid) do
     l = loot(state)
     state = put_loot(state, %{l | tags: Map.delete(l.tags, guid)})
     %{state | zone_creatures: Creatures.update(state.zone_creatures, guid, &Map.delete(&1, :tag))}
@@ -228,7 +243,7 @@ defmodule BezgelorWorld.Zone.Loot do
     tag = Map.get(loot(state).tags, creature.guid)
     state = forget(state, creature.guid)
     config = Config.get()
-    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state)
+    profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state) |> placed(state)
 
     if Profile.lootable?(profile) and not summoned_add?(state, creature) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
@@ -254,9 +269,50 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
+  @doc """
+  Does a creature that has just died give kill experience, as far as it is a boss's add? With the zone's state, which
+  keeps count.
+
+  An add that a boss of the instance put into the world (its summoner, `summon` or `add_of`, is a boss the instance names,
+  and it is none itself) gives none, as it drops no loot: a boss can bring such adds for as long as the fight lasts. Where
+  a fight brings a fixed number of them, its script says how many (`experience: n` on the spawn, `"experience": n` in the
+  instance's file): the first n of that creature give theirs in one run of the instance, however often the fight begins
+  again. An add whose summoner is gone, and one of a creature that is no boss, pays as before. Designed:
+  docs/design/designed-values.md ("Loot").
+  """
+  @spec add_experience(map(), Entity.t()) :: {boolean(), map()}
+  def add_experience(state, %Entity{guid: guid, creature_id: id} = creature) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{spawn_def: %{experience: most}} when is_integer(most) ->
+        paid = Map.get(state, :paid_adds, %{})
+        n = Map.get(paid, id, 0)
+        if n < most, do: {true, Map.put(state, :paid_adds, Map.put(paid, id, n + 1))}, else: {false, state}
+
+      _ ->
+        {not boss_add?(state, creature), state}
+    end
+  end
+
+  defp boss_add?(state, %Entity{guid: guid, creature_id: id}) do
+    creatures = state.zone_creatures.creatures
+
+    with %{spawn_def: def} <- Map.get(creatures, guid),
+         owner when not is_nil(owner) <- Map.get(def, :summon) || Map.get(def, :add_of),
+         %{entity: %{creature_id: owner_id}} <- Map.get(creatures, owner) do
+      instance_boss?(state, owner_id) and not instance_boss?(state, id)
+    else
+      _ -> false
+    end
+  end
+
+  defp placed(nil, _state), do: nil
+
+  defp placed(profile, state),
+    do: %{profile | place: Place.of_kill(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]), profile)}
+
   defp instance_boss?(state, id) do
     case BezgelorData.Instances.for_world(Map.get(state, :zone_id)) do
-      %{} = doc -> MapSet.member?(instance_bosses(doc), id)
+      %{} = doc -> MapSet.member?(Place.bosses(doc), id)
       _ -> false
     end
   end
@@ -306,7 +362,7 @@ defmodule BezgelorWorld.Zone.Loot do
   defp instance_add_tier(%Profile{tier: tier, creature_id: id} = profile, doc) when is_map_key(@add_tiers, tier) do
     case doc do
       %{"kind" => kind} when kind != "world_boss" ->
-        bosses = instance_bosses(doc)
+        bosses = Place.bosses(doc)
         if bosses == MapSet.new() or MapSet.member?(bosses, id), do: profile, else: %{profile | tier: @add_tiers[tier]}
 
       _ ->
@@ -315,17 +371,6 @@ defmodule BezgelorWorld.Zone.Loot do
   end
 
   defp instance_add_tier(profile, _doc), do: profile
-
-  defp instance_bosses(doc) do
-    named =
-      for %{"role" => role, "creature_id" => c} <- doc["spawns"] || [],
-          role in ["boss", "miniboss"],
-          id <- if(is_map(c), do: Map.values(c), else: [c]),
-          is_integer(id),
-          do: id
-
-    doc |> BezgelorData.Instances.encounter_creatures() |> Map.keys() |> Enum.concat(named) |> MapSet.new()
-  end
 
   # The looting parties: `%{members: [guid], group_id, settings}`.
   defp parties(state, profile, tag, contributors, position, config) do
@@ -558,7 +603,45 @@ defmodule BezgelorWorld.Zone.Loot do
     classes = for g <- party.members, c = looter(state, g), do: c
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
     drops = Roller.roll(profile, config: config, classes: classes, rand: Seed.rand({:kill, creature.creature_id}))
-    place_drops(state, party, drops, creature, config, profile)
+    state = place_drops(state, party, drops, creature, config, profile)
+
+    case Roller.personal(profile, config) do
+      [] -> state
+      own -> drop_personal(state, personal_party(state, party), own, profile, creature, config)
+    end
+  end
+
+  # Each member's own drops, on the ground for the whole party. A member who cannot get to them where they lie
+  # (`can_fetch?/5`, as for a quest's items) has them at once.
+  defp drop_personal(state, party, drops, profile, creature, config) do
+    place = resting_place(creature, state, party.members, config)
+
+    Enum.reduce(party.members, state, fn guid, state ->
+      config =
+        if can_fetch?(state, guid, creature, place, config),
+          do: config,
+          else: Map.put(config, :pinatas, false)
+
+      place_drops(state, party, drops, creature, config, profile, {:personal, guid})
+    end)
+  end
+
+  # Who gets personal loot: the party, and in an instance every member of its group who is in it, dead or alive, near or
+  # far, as for a kill's quest credit (`BezgelorWorld.Group.ZoneHooks.quest_credited/3`). It has no group id: the group's
+  # turns and its trade window are for what it shares.
+  defp personal_party(state, party) do
+    group =
+      if party.group_id && get_in(state, [:zone_data, :instance]) != nil do
+        for guid <- party.members,
+            cid <- Groups.members(character_id(guid)),
+            member = EntityId.player(cid),
+            Map.has_key?(state.player_info, member),
+            do: member
+      else
+        []
+      end
+
+    %{party | group_id: nil, members: Enum.sort(Enum.uniq(party.members ++ group))}
   end
 
   defp place_drops(state, party, drops, creature, config, profile, rule_override \\ nil) do
@@ -642,12 +725,12 @@ defmodule BezgelorWorld.Zone.Loot do
 
   # Pinatas off (`BezgelorWorld.Loot.Settings.pinatas?/0`): no pinata unit and
   # no loot notify; each drop goes straight to a party member, in turn by drop
-  # (credits are still split between the members near the corpse).
+  # (credits are still split between the members near the corpse), a personal one to its owner.
   defp hand_over(state, entries) do
     entries
     |> Enum.with_index()
     |> Enum.reduce(state, fn {entry, i}, state ->
-      recipient = Enum.at(entry.members, rem(i, length(entry.members)))
+      recipient = entry.owned_by || Enum.at(entry.members, rem(i, length(entry.members)))
 
       case deliver(state, entry, recipient, :direct) do
         {:ok, state} ->
@@ -1182,14 +1265,19 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp give_credits(_state, _guid, 0, _entry, _how), do: :ok
 
-  defp give_credits(state, guid, amount, entry, how) do
+  # A guild with taxes on keeps its share back: the player is given, told and logged the rest.
+  defp give_credits(state, guid, looted, entry, how) do
     with %{character: %{id: cid} = character, connection: conn} <- state.player_info[guid] do
+      {tax, guild_id} = Guilds.loot_tax(cid, looted)
+      amount = looted - tax
+
       # The new total is told now; the credits are written behind (bez-7pn).
       case BezgelorDb.Inventory.add_currency_behind(cid, :gold, amount) do
         {:ok, gold} ->
           BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, gold, :loot)
           send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
           send_packet(conn, ServerCombatReward.currency(@currency_credits, gold))
+          collect_tax(guild_id, tax)
           record_credits(state, character, amount, entry, how)
 
         # Queued, but the total could not be read: the loot line without a new total.
@@ -1200,6 +1288,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
           BezgelorWorld.EconomyEvents.currency(cid, @currency_credits, amount, nil, :loot)
           send_packet(conn, %ServerChannelUpdateLoot{currency_id: @currency_credits, amount: amount})
+          collect_tax(guild_id, tax)
           record_credits(state, character, amount, entry, how)
 
         error ->
@@ -1209,6 +1298,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
     :ok
   end
+
+  defp collect_tax(_guild_id, 0), do: :ok
+  defp collect_tax(guild_id, tax), do: Guilds.collect_tax(guild_id, tax)
 
   defp record_credits(state, character, amount, entry, how) do
     DropLog.record(%{
@@ -1457,7 +1549,7 @@ defmodule BezgelorWorld.Zone.Loot do
   @doc """
   `guid` left the zone (logout, teleport): its open rolls are passes, drops
   it alone could take (round robin) or assign (master) become free for all,
-  and its tags lapse.
+  and its tags lapse. Its personal drops stay its own.
   """
   @spec left(map(), non_neg_integer()) :: map()
   def left(state, guid) do
@@ -1480,7 +1572,8 @@ defmodule BezgelorWorld.Zone.Loot do
           entry.state == :master and entry.master == guid ->
             to_ffa(state, entry)
 
-          entry.state == :open and entry.can_loot == MapSet.new([guid]) and length(entry.members) > 1 ->
+          entry.state == :open and entry.owned_by == nil and entry.can_loot == MapSet.new([guid]) and
+              length(entry.members) > 1 ->
             to_ffa(state, entry)
 
           true ->

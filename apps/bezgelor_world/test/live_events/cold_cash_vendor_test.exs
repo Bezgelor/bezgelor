@@ -409,8 +409,8 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
   # The vendor window draws a price from the client's own item row unless the packet gives the item an
   # extra cost (`Vendor.open/2`, WildStar64 0x14047aba0), so our two own-priced goods, which have no client
-  # buy price, showed 1 copper. Their packet entries carry the designed price as a currency cost; nothing
-  # else of any vendor's packet does.
+  # buy price, showed 1 copper. Their packet entries carry the designed price as a currency cost; of the other
+  # vendors' goods only the trade goods and the dye crates do.
   describe "the vendor window's price of the two goods of our own" do
     defp packet(creature), do: elem(Vendor.open(creature, 1), 1)
 
@@ -500,6 +500,25 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
         end)
 
       assert trade_goods != []
+
+      # Four dye crates have the price their vendor's page shows (`dye_crate_prices_test.exs`): all four at the four
+      # Renown vendors, two of them at the four Elder Gem vendors.
+      {crates, own} =
+        Enum.split_with(own, fn {_creature, item} -> item in [37_097, 37_106, 37_107, 37_108] end)
+
+      assert length(crates) == 24
+
+      # Merchant Joka's 120 and Merchant Zaraak's 144 pieces of raid armor cost an imprint (`imprint_prices_test.exs`).
+      {armor, own} =
+        Enum.split_with(own, fn {creature, _item} -> creature in [70_002, 70_004] end)
+
+      assert Enum.frequencies_by(armor, &elem(&1, 0)) == %{70_002 => 120, 70_004 => 144}
+
+      # The five runecrafting bags at the four Renown vendors (`tradeskills/rune_bag_vendors_test.exs`).
+      {bags, own} = Enum.split_with(own, fn {_creature, item} -> item in 83_755..83_759 end)
+
+      assert Enum.sort(bags) ==
+               for(creature <- [40_534, 51_882, 68_423, 68_424], bag <- 83_755..83_759, do: {creature, bag})
 
       assert Enum.sort(own) == Enum.sort(for item <- @own_stock, do: {@vendor, item}),
              "window entries that differ from the shop's stock: #{inspect(own)}"

@@ -5947,7 +5947,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 110.0,
@@ -6343,10 +6343,7 @@
       },
       "actions": [
        {
-        "damage_scale": {
-         "normal": 0.12,
-         "veteran": 1.5
-        }
+        "damage_scale": 1.5
        }
       ]
      },
@@ -7143,7 +7140,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -7453,10 +7450,7 @@
       },
       "actions": [
        {
-        "damage_scale": {
-         "normal": 0.12,
-         "veteran": 1.5
-        }
+        "damage_scale": 1.5
        }
       ]
      },
@@ -8672,7 +8666,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 110.0,
@@ -8837,10 +8831,7 @@
       },
       "actions": [
        {
-        "damage_scale": {
-         "normal": 0.12,
-         "veteran": 1.5
-        }
+        "damage_scale": 1.5
        }
       ]
      },
@@ -9994,7 +9985,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 100.0,
@@ -10430,10 +10421,7 @@
       },
       "actions": [
        {
-        "damage_scale": {
-         "normal": 0.12,
-         "veteran": 1.5
-        }
+        "damage_scale": 1.5
        }
       ]
      },
@@ -11494,7 +11482,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 100.0,
@@ -11659,6 +11647,10 @@
          "level": {
           "normal": 40,
           "veteran": 50
+         },
+         "experience": {
+          "normal": 4,
+          "veteran": 6
          }
         },
         {
@@ -11801,6 +11793,10 @@
          "level": {
           "normal": 40,
           "veteran": 50
+         },
+         "experience": {
+          "normal": 4,
+          "veteran": 6
          }
         },
         {
@@ -11991,10 +11987,7 @@
       },
       "actions": [
        {
-        "damage_scale": {
-         "normal": 0.12,
-         "veteran": 1.5
-        }
+        "damage_scale": 1.5
        }
       ]
      },
@@ -12021,7 +12014,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -12130,7 +12123,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -12199,7 +12192,8 @@
           "veteran": 50
          },
          "tag": "elementals",
-         "attack": true
+         "attack": true,
+         "experience": 2
         }
        ]
       },
@@ -12226,7 +12220,8 @@
           "veteran": 50
          },
          "tag": "elementals",
-         "attack": true
+         "attack": true,
+         "experience": 2
         }
        ]
       }
@@ -12283,7 +12278,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -12379,7 +12374,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -12477,7 +12472,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -12573,7 +12568,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -12679,7 +12674,7 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -12835,7 +12830,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -12884,7 +12879,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -12933,7 +12928,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -12978,7 +12973,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13034,7 +13029,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13090,7 +13085,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13145,7 +13140,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13191,7 +13186,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13237,7 +13232,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13283,7 +13278,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13328,7 +13323,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13374,7 +13369,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13429,7 +13424,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13501,7 +13496,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13535,7 +13530,7 @@
      "abilities": [],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13590,7 +13585,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13646,7 +13641,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13691,7 +13686,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13753,7 +13748,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13799,7 +13794,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13833,7 +13828,7 @@
      "abilities": [],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13867,7 +13862,7 @@
      "abilities": [],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13901,7 +13896,7 @@
      "abilities": [],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13935,7 +13930,7 @@
      "abilities": [],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -13993,7 +13988,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14041,7 +14036,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14087,7 +14082,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14123,7 +14118,7 @@
      "abilities": [],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14179,7 +14174,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14234,7 +14229,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14290,7 +14285,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14346,7 +14341,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14391,7 +14386,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14437,7 +14432,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14483,7 +14478,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14545,7 +14540,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [
@@ -14601,7 +14596,7 @@
      ],
      "tuning": {
       "normal": {
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      },
      "phases": [

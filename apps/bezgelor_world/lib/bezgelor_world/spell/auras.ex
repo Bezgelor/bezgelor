@@ -67,20 +67,31 @@ defmodule BezgelorWorld.Spell.Auras do
   # in a WildStar Logs raid report with four Stalkers, their copies tick on the boss in the same second.
   # Tier 8 Fissure (group 1363, its proxy 60111 alone): like Bolster's, its type-60 condition counts this caster's stacks.
   @per_caster_groups [@bolster_stack_group, 707, 1_363]
+  # A spell kept per caster in a type-1 group whose other spells are not. Annihilation's Tier 8 mark 77045 (group
+  # 1267, cap 1, with the wave spells' counter 60067): its condition, prerequisite 40089, asks for the Medic's own
+  # mark, so two Medics' overlapping fields must not take each other's off with every pulse.
+  @per_caster_spells [77_045]
   # Periodic auras whose first tick lands with them. Fatal Wounds' proxy 40935 (its row's delayTime
   # is 0): in a solo WildStar Logs report every application deals a tick at once, then one a second.
-  @tick_on_landing [40_935]
+  # The fire shot of "Recommended Doses", Vera's 69369 (8062) and the Inquisitor's 69510 (7757, the same row): in a
+  # recording of 8062 the target loses health as it is hit, then every 500 ms. No column of the row says so: its flag
+  # 0x1 (wait for the missile) is not read for a row that ticks (`Spell.HitTiming`), and Fatal Wounds' row does not
+  # have it.
+  @tick_on_landing [40_935, 69_369, 69_510]
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
   `reward_bonus`: the experience or reputation boost of a Flask of Experience, 4 hours, a Settler's
   Experience Station or a store boost). GitHub #1828: a used Flask of Experience was gone after the
-  player died. Designed (docs/design/designed-values.md, "Auras at death"); a lasting-until-removed aura
-  stays, as before.
+  player died. Nor does it end a Provisionary mount licence (`CarriedBuffs.licence?/1`): a death used to take
+  its buff off until the next zone entry. Designed (docs/design/designed-values.md, "Auras at death"); a
+  lasting-until-removed aura stays, as before.
   """
   @spec ends_on_death?(aura()) :: boolean()
-  def ends_on_death?(aura),
-    do: is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus)
+  def ends_on_death?(aura) do
+    is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus) and
+      not BezgelorWorld.Spell.CarriedBuffs.licence?(aura[:spell4_id])
+  end
 
   @doc "An empty container."
   @spec new() :: t()
@@ -338,6 +349,15 @@ defmodule BezgelorWorld.Spell.Auras do
     end)
   end
 
+  @doc "Do applications of `spell4_id` by these two casters share one place on a unit (`scope/3`)?"
+  @spec one_place?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def one_place?(_spell4_id, caster_guid, caster_guid), do: true
+
+  def one_place?(spell4_id, _caster_guid, _other) do
+    rule = rule(spell4_id)
+    rule.grouped and rule.shared
+  end
+
   @doc """
   A spell's stacking rule: `%{group, cap, type, priority, grouped, shared}`
   (Spell4.spell4StackGroupId / stackPriority, Spell4StackGroup).
@@ -359,8 +379,32 @@ defmodule BezgelorWorld.Spell.Auras do
       type: type,
       priority: Map.get(row, :stackPriority, 100),
       grouped: group != @default_group and type not in @ungrouped_types,
-      shared: type in [1, 3] and group not in @per_caster_groups
+      shared:
+        type in [1, 3] and group not in @per_caster_groups and spell4_id not in @per_caster_spells
     }
+  end
+
+  @doc """
+  Of the spells `spells`, cast in that order, the ones that hold the stack groups of the spells `of`: as many as a
+  group's cap allows, the highest priorities first and of equal ones the last cast (`add/4`). Spells of other
+  groups, and of none, are left out.
+  """
+  @spec stack_winners([non_neg_integer()], [non_neg_integer()]) :: [non_neg_integer()]
+  def stack_winners(spells, of) do
+    groups =
+      for spell <- of, %{grouped: true, group: group} <- [rule(spell)], uniq: true, do: group
+
+    spells
+    |> Enum.map(&{&1, rule(&1)})
+    |> Enum.with_index()
+    |> Enum.filter(fn {{_spell, rule}, _index} -> rule.group in groups end)
+    |> Enum.group_by(fn {{_spell, rule}, _index} -> rule.group end)
+    |> Enum.flat_map(fn {_group, [{{_, %{cap: cap}}, _} | _] = held} ->
+      held
+      |> Enum.sort_by(fn {{_spell, rule}, index} -> {rule.priority, index} end, :desc)
+      |> Enum.take(max(cap, 1))
+      |> Enum.map(fn {{spell, _rule}, _index} -> spell end)
+    end)
   end
 
   # SpellEffectType Scale.
@@ -629,7 +673,11 @@ defmodule BezgelorWorld.Spell.Auras do
     |> then(fn {auras, due} -> {auras, Enum.reverse(due)} end)
   end
 
-  @doc "Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`."
+  @doc """
+  Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`. A creature's
+  timed row that starts later than its spell's first row (`late_start/2`) ticks that much later and lasts as much
+  longer: Squirg Toss (72194) has ten rows of one tick each with delays of 1 s to 10 s, so they tick 2 s to 11 s in.
+  """
   @spec first_tick(aura(), integer()) :: aura()
   def first_tick(%{carried_tick: at, periodic: %{tick_ms: tick}} = aura, now)
       when is_integer(at) and is_integer(tick) and tick > 0 do
@@ -642,10 +690,45 @@ defmodule BezgelorWorld.Spell.Auras do
       when is_integer(tick) and tick > 0 and spell4_id in @tick_on_landing,
       do: Map.put(aura, :next_tick_at, now)
 
-  def first_tick(%{periodic: %{tick_ms: tick}} = aura, now) when is_integer(tick) and tick > 0,
-    do: Map.put(aura, :next_tick_at, now + tick)
+  def first_tick(%{periodic: %{tick_ms: tick}} = aura, now) when is_integer(tick) and tick > 0 do
+    late = creature_late_start(aura) || 0
+
+    aura
+    |> Map.put(:next_tick_at, now + late + tick)
+    |> Map.update(:expires_at, nil, &(&1 && &1 + late))
+  end
 
   def first_tick(aura, _now), do: aura
+
+  defp creature_late_start(%{
+         periodic: %{caster: %{type: :creature}},
+         spell4_id: spell4_id,
+         effect_id: id
+       }),
+       do: late_start(spell4_id, id)
+
+  defp creature_late_start(_aura), do: nil
+
+  @doc """
+  How much later than its spell's first row a timed periodic row starts, in ms; nil for a row without a tickTime or a
+  durationTime of its own (one that lasts as long as its spell's field). The cast's effects land with the spell's first
+  row (`Spell.Caster` `effect_delay/1`), so such a row waits that much longer for its first tick (`first_tick/2`), and
+  its buff lasts as much longer.
+  """
+  @spec late_start(pos_integer(), pos_integer()) :: non_neg_integer() | nil
+  def late_start(spell4_id, effect_id) do
+    rows = Store.get_spell4_effects(spell4_id)
+    delay = &(Map.get(&1, :delayTime) || 0)
+
+    case Enum.find(rows, &(&1.id == effect_id)) do
+      %{tickTime: tick, durationTime: ms} = row
+      when is_integer(tick) and tick > 0 and is_integer(ms) and ms > 0 ->
+        delay.(row) - (rows |> Enum.map(delay) |> Enum.min())
+
+      _ ->
+        nil
+    end
+  end
 
   # Loading and applying a carried buff both count against its original duration.
   defp expires_at(%{carried_until: deadline}, _now), do: deadline

@@ -120,7 +120,7 @@ defmodule BezgelorWorld.Stuck do
   @doc """
   Where the player goes. `ctx`: `world_id`, `position`, `faction_id`, `bind` (the bind point's
   arrival location or nil; read before the zone is asked, the database is not the zone's to
-  call). An optional `checkpoint` replaces the instance start for the player's current objective.
+  call). An optional `checkpoint` replaces the instance start.
   Tests may pass `terminals` (bind points), `starts` (start locations) and `instance`
   (the instance data document or nil) instead of the real data.
 

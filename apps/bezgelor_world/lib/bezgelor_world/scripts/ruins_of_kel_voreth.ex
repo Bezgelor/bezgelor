@@ -43,6 +43,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   alias BezgelorWorld.Script.{Context, Encounter}
   alias BezgelorData.Instances
   alias BezgelorWorld.Scripts.Expedition
+  alias BezgelorWorld.Zone.SpringTrap
   alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
 
   require Logger
@@ -65,14 +66,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @world 1336
   @cage 54294
   @cage_reach 2.5
-  @cage_respawn_ms 25_000
   @cage_poll_ms 500
-  # The cage's model (PRP_Bones_EnvironmentHazard_Trap_000): Default_Ready (151) is the trap lying in
-  # the ground, Default_Birth (1334, 1.2 s) springs it up, Default_Stand (150) stands. Emote 157 holds
-  # 151 (StandState 7), emote 276 plays 1334 (Emotes.tbl); a community tester: the cages lie in the ground.
-  @cage_buried 157
-  @cage_spring 276
-  @cage_spring_ms 1_200
+  # (the cage's poses and times are the shared trap cycle, `Zone.SpringTrap`: in the ground, the
+  # spring's 1.2 s animation and standing, and 25 s of rest before it is ready again)
   @bone_clamp 40_784
   @fleas [33_837, 56_485]
   # A flea is there to be led into a cage, so it follows as far as Grond does (his `leash_range`), not the 40 m of an
@@ -612,7 +608,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         ps -> for n <- 0..2, do: Enum.at(Enum.shuffle(ps), rem(n, length(ps)))
       end
 
-    {Enum.map(spots, &bomb_out(state, &1)), state}
+    {Enum.map(spots, &bomb_out(state, &1, false)), state}
   end
 
   # Enslave: each player to a place of their own, each with an Enslavement Unit that tethers them.
@@ -631,7 +627,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
           {:push, player, spot},
           {:spawn, @enslave_ids[difficulty(state)], unit,
            %{tag: :enslave_units, faction: @hostile, level: if(difficulty(state) == 1, do: 50, else: 25),
-             script_data: %{holds: player}}}
+             experience: false, script_data: %{holds: player}}}
         ]
       end)
 
@@ -734,7 +730,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   # Sprung: it stands until it is ready again.
   def on_timer({:cage_up, guid}, _data, ctx) do
-    if MapSet.member?(state(ctx).spent, guid), do: [{:stand_state, guid, 3, 0, :held}], else: :ok
+    if MapSet.member?(state(ctx).spent, guid), do: [posed(guid, SpringTrap.up())], else: :ok
   end
 
   # Each blaster keeps its own rhythm, players near or not (a community tester's retail video: 20 s on, 7 to 15 s
@@ -902,7 +898,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
             "bombs" ->
               spots = bomb_spots()
               last = spots |> Enum.map(&bomb_ms/1) |> Enum.max()
-              [hide | Enum.map(spots, &bomb_out(state, &1))] ++ [{:timer, :drokk_bombs_done, last + 1_000}]
+              [hide | Enum.map(spots, &bomb_out(state, &1, length(spots)))] ++ [{:timer, :drokk_bombs_done, last + 1_000}]
 
             "constructs" ->
               [hide | for(n <- 0..(@constructs - 1), do: {:timer, {:drokk_construct, n}, n * @construct_every_ms})]
@@ -939,7 +935,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         level = if difficulty(state) == 1, do: 50, else: 25
 
         [
-          {:spawn, @construct_ids[difficulty(state)], @drokk_gate, %{tag: tag, faction: @hostile, level: level, aggro: true}},
+          {:spawn, @construct_ids[difficulty(state)], @drokk_gate, %{tag: tag, faction: @hostile, level: level, aggro: true, experience: @constructs}},
           {:timer, {:drokk_construct_go, tag, target.guid}, 100}
         ]
 
@@ -1647,11 +1643,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # How long a Bombshell takes from the gate to `to` and through its cast.
   defp bomb_ms(to), do: round(Context.distance(@drokk_gate, to) / @bomb_fly * 1000) + @detonate_ms + 500
 
-  defp bomb_out(state, to) do
+  # (`experience`: the grid's Bombshells give theirs, once in a run; those of the last stage come as long as it lasts and give none)
+  defp bomb_out(state, to, experience) do
     level = if difficulty(state) == 1, do: 50, else: 25
 
     {:spawn, @bomb_ids[difficulty(state)], @drokk_gate,
-     %{tag: :drokk_bombs, faction: @hostile, level: level, script_data: %{to: to, speed: @bomb_fly}}}
+     %{tag: :drokk_bombs, faction: @hostile, level: level, experience: experience, script_data: %{to: to, speed: @bomb_fly}}}
   end
 
   # The warning in the middle of the screen as a construct is called on a player (retail screenshot, a community
@@ -1933,11 +1930,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       {:set_flags, {:spawned, :cages},
        %{passive: true, stationary: true, invulnerable: true, untargetable: true}},
       {:auto_attack, {:spawned, :cages}, false},
-      {:stand_state, {:spawned, :cages}, 7, @cage_buried, :held}
+      posed({:spawned, :cages}, SpringTrap.buried())
     ]
   end
 
-  defp bury(cage), do: {:stand_state, cage, 7, @cage_buried, :held}
+  defp bury(cage), do: posed(cage, SpringTrap.buried())
+
+  # A pose of the shared trap cycle: the unit holds it, also for a player who comes into view later.
+  defp posed(who, {stand_state, emote}), do: {:stand_state, who, stand_state, emote, :held}
 
   @doc """
   The cage positions: `bone_cages.positions` of the `grond` encounter in the instance data
@@ -1982,11 +1982,11 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     Enum.reduce(caught, {[], state}, fn {cage, {kind, guid}}, {actions, state} ->
       mechanic(ctx, "bone_cage_" <> Atom.to_string(kind), "grond")
       state = %{state | spent: MapSet.put(state.spent, cage)}
-      respawn = if state.enraged, do: [], else: [{:timer, {:cage_ready, cage}, @cage_respawn_ms}]
+      respawn = if state.enraged, do: [], else: [{:timer, {:cage_ready, cage}, SpringTrap.rest_ms()}]
       clamp = [
         {:apply_aura, guid, @bone_clamp, cage},
-        {:stand_state, cage, 7, @cage_spring, :held},
-        {:timer, {:cage_up, cage}, @cage_spring_ms}
+        posed(cage, SpringTrap.spring()),
+        {:timer, {:cage_up, cage}, SpringTrap.spring_ms()}
       ]
 
       # (the challenge belongs to Grond's fight: a cage stepped into before or after it clamps, nothing more)

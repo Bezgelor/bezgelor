@@ -128,11 +128,45 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert [{:added, _}] = events
     end
 
+    # "Recommended Doses" (8062, 7757): the fire shot takes health as it lands, then every 500 ms (recording).
+    test "the fire of Vera and of the Inquisitor hurts as it lands, another burn one tick later" do
+      for {spell, first} <- [{69_369, 0}, {69_510, 0}, {@phantasmal_armor, 500}] do
+        burn = Map.put(aura(spell, id: 1, cast: 1, duration: 7_000), :periodic, %{tick_ms: 500})
+        {auras, _} = Auras.add(%{}, burn, 0)
+        assert %{1 => %{next_tick_at: ^first}} = auras
+      end
+
+      burn = Map.put(aura(69_369, id: 1, cast: 1, duration: 7_000), :periodic, %{tick_ms: 500})
+      {auras, _} = Auras.add(%{}, burn, 0)
+
+      {_, ticks} =
+        Enum.reduce(0..8_000//250, {auras, 0}, fn now, {auras, ticks} ->
+          {auras, due} = Auras.advance_ticks(auras, now)
+          {auras, ticks + length(due)}
+        end)
+
+      assert ticks == 15
+    end
+
     test "Fatal Wounds from the same Stalker still refreshes (cap 1)" do
       {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, cast: 1, duration: 8_000))
       {auras, events} = add(auras, aura(@fatal_wounds, id: 2, cast: 2, duration: 8_000), 1_500)
       assert Map.keys(auras) == [2]
       assert [{:removed, _, :replaced}, {:added, _}] = events
+    end
+
+    # Annihilation's Tier 8 mark 77045 and the old wave spells' counter 60067 share group 1267 (cap 1, type 1).
+    test "Annihilation's mark is kept per caster, and the counter of its group is not" do
+      for {spell, kept} <- [{77_045, [1, 2]}, {60_067, [2]}] do
+        {auras, _} = add(%{}, aura(spell, id: 1, cast: 1, duration: 1_000))
+        {auras, _} = add(auras, aura(spell, id: 2, cast: 7, caster: @other, duration: 1_000))
+        assert Enum.sort(Map.keys(auras)) == kept, "#{spell}"
+      end
+
+      # The same Medic's next pulse still replaces their mark.
+      {auras, _} = add(%{}, aura(77_045, id: 1, cast: 1, duration: 1_000))
+      {auras, _} = add(auras, aura(77_045, id: 2, cast: 2, duration: 1_000), 500)
+      assert Map.keys(auras) == [2]
     end
 
     test "effects of one cast are one application" do

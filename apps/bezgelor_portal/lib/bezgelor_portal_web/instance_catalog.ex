@@ -73,7 +73,8 @@ defmodule BezgelorPortalWeb.InstanceCatalog do
   ]
 
   @not_built [
-    "Riot in the Void"
+    "Riot in the Void",
+    "Coldblood Citadel"
   ]
 
   def dungeons, do: build(@dungeons)

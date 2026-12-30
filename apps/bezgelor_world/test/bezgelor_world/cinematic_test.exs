@@ -34,6 +34,9 @@ defmodule BezgelorWorld.CinematicTest do
     OpeningDoorsRescue,
     OutpostM13Arrival,
     OutpostM13Departure,
+    RageLogicArrival,
+    RageLogicBossIntro,
+    RageLogicDeparture,
     TreacherousTerritory,
     TresayneIntro
   }
@@ -64,6 +67,9 @@ defmodule BezgelorWorld.CinematicTest do
     OutpostM13Departure,
     InfestationArrival,
     InfestationDeparture,
+    RageLogicArrival,
+    RageLogicBossIntro,
+    RageLogicDeparture,
     TreacherousTerritory,
     TresayneIntro,
     FallenStars.Morgano,
@@ -458,23 +464,39 @@ defmodule BezgelorWorld.CinematicTest do
     end
   end
 
-  test "the Genesis fade removes the floating Drusera before showing the quest NPC" do
-    npc = 0x1000_0044
-    viewer = Map.put(@exile, :visible_creature, fn 48_318 -> npc end)
-    frames = packets(OpeningDoorsGenesis, viewer)
+  # A viewer who skips a scene gets none of its later frames, and the client keeps the mark of a creature hidden by its
+  # id (`Cinematic`, moduledoc): the Drusera of the Genesis Chamber was gone for good (#2706).
+  test "no scene hides a creature of the world by its id, which a skipped scene would leave hidden" do
+    # (the top of the creatures' ids: the scenes number their own actors from the bottom)
+    npc = 0x4FFF_FFF0
+
+    {:ok, modules} = :application.get_key(:bezgelor_world, :modules)
+
+    scenes =
+      for module <- modules,
+          Code.ensure_loaded?(module),
+          Cinematic in List.wrap(module.module_info(:attributes)[:behaviour]),
+          do: module
+
+    assert length(scenes) >= length(@cinematics)
+    assert OpeningDoorsGenesis in scenes
+
+    for module <- scenes,
+        side <- [@exile, @dominion],
+        viewer = Map.put(side, :visible_creature, fn _creature -> npc end),
+        frame <- packets(module, viewer) do
+      refute match?(%World.ServerCinematicActorVisibility{unit_id: ^npc, hide: true}, frame),
+             "#{inspect(module)} hides a creature of the world"
+    end
+  end
+
+  test "the Genesis fade takes the floating Drusera away before the scene ends" do
+    frames = packets(OpeningDoorsGenesis, @exile)
     [guide] = for %World.ServerCinematicActorAdd{creature2_id: 53_808} = a <- frames, do: a
     [removal] = for %World.ServerCinematicActorRemove{} = m <- frames, do: m
     assert removal.unit_id == guide.unit_id
-
-    assert [{hide, true}, {show, false}] =
-             for(
-               %World.ServerCinematicActorVisibility{unit_id: ^npc} = v <- frames,
-               do: {v.delay, v.hide}
-             )
-
     duration = OpeningDoorsGenesis.duration_ms()
-    assert hide < guide.delay
-    assert duration - 1000 <= removal.delay and removal.delay < show and show < duration
+    assert duration - 1000 <= removal.delay and removal.delay < duration
   end
 
   test "the rescue holds a low shot of the fallen player through Drusera's closing cast" do
@@ -508,7 +530,7 @@ defmodule BezgelorWorld.CinematicTest do
 
     fires = for %World.ServerCinematicActorAdd{creature2_id: 48_922} = f <- frames, do: f.unit_id
 
-    assert length(fires) == 2
+    assert length(fires) == 3
 
     assert fires ==
              for(
@@ -531,6 +553,40 @@ defmodule BezgelorWorld.CinematicTest do
     ids = Enum.map(subtitles, & &1.localized_text_id)
     assert ids == [618_143, 0, 618_147, 0, 618_148, 0, 618_149, 0]
     assert List.last(subtitles).delay == heal.delay
+  end
+
+  test "Rage Logic arrival: the ships on the map's own prop, three shots, black and white until 19 s" do
+    packets = packets(RageLogicArrival, @exile)
+    actors = for %World.ServerCinematicActorAdd{} = a <- packets, do: a
+    assert Enum.map(actors, & &1.creature2_id) == [70_039, 70_040, 70_041]
+    assert Enum.map(actors, & &1.active_prop_id) == [0, 0, 6_879_153]
+    camera = hd(actors).unit_id
+    shots = for %World.ServerCinematicCameraAttach{parent_unit_id: ^camera} = s <- packets, do: {s.attach_id, s.delay}
+    assert shots == [{7, 0}, {8, 7_467}, {9, 12_333}]
+
+    [%{visual_effect_unique_id: id}] = for %World.ServerCinematicVisualEffectAdd{visual_effect_id: 46_873} = v <- packets, do: v
+    assert [%{delay: 19_000}] = for(%World.ServerCinematicVisualEffectEnd{visual_effect_unique_id: ^id} = e <- packets, do: e)
+    assert %World.ServerCinematicNotify{delay: 27_667} = hd(packets)
+  end
+
+  test "Rage Logic's boss intro and departure: at the place the client's table has for them, cut as their camera is" do
+    for {module, creatures, shots, duration} <- [
+          {RageLogicBossIntro, [70_515, 70_516, 70_517], [{7, 0}, {8, 7_833}, {9, 12_400}], 15_667},
+          {RageLogicDeparture, [70_063, 70_064, 70_065, 70_066, 70_067], [{7, 0}, {8, 10_433}], 22_033}
+        ] do
+      packets = packets(module, @exile)
+      actors = for %World.ServerCinematicActorAdd{} = a <- packets, do: a
+      assert Enum.map(actors, & &1.creature2_id) == creatures
+      camera = hd(actors).unit_id
+      assert shots == for(%World.ServerCinematicCameraAttach{parent_unit_id: ^camera} = s <- packets, do: {s.attach_id, s.delay})
+      assert %World.ServerCinematicNotify{delay: ^duration} = hd(packets)
+
+      {:ok, at} = BezgelorData.get_world_location(if(module == RageLogicBossIntro, do: 49_650, else: 49_651))
+      {x, y, z} = hd(actors).position
+      assert_in_delta x, at.position0, 0.001
+      assert_in_delta y, at.position1, 0.001
+      assert_in_delta z, at.position2, 0.001
+    end
   end
 
   test "ids are unique across cinematics" do

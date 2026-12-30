@@ -8,6 +8,7 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorWorld.ObjectiveTeleports
+  alias BezgelorWorld.Quest.{Info, ObjectiveRules}
 
   defp log(quests),
     do: %{
@@ -103,10 +104,10 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
   end
 
   # The Emissary (5263, Whitevale; GitHub #2181): each Special Agent Boyd offers "Go to Avra's Lair?" (Spell4 40565,
-  # a client Yes/No with no teleport). A Yes takes a player on the quest into Avra's Lair (WorldZone 1117), at its
-  # exit marker (WorldLocation2 20731), where the debriefing with Avra Darkos and the pads back are.
+  # a client Yes/No with no teleport). A Yes takes a player on the quest into Avra's Lair (WorldZone 1117), at the
+  # entrance (WorldLocation2 15903), where the debriefing with Avra Darkos and the pads back are.
   test "Special Agent Boyd takes a player on The Emissary into Avra's Lair, and nobody else" do
-    {:ok, marker} = BezgelorData.Store.get_world_location(20_731)
+    {:ok, marker} = BezgelorData.Store.get_world_location(15_903)
 
     for boyd <- [21_688, 27_100, 27_101], progress <- [[0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0]] do
       entry = ObjectiveTeleports.exit_unit(boyd, log([{5263, progress}]))
@@ -114,11 +115,16 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
       assert entry.to.position == {marker.position0, marker.position1, marker.position2}
     end
 
+    # the fourth Boyd, for the quest handed in to Avra in the lair (Escape from Junction Snowshadow 5112)
+    entry = ObjectiveTeleports.exit_unit(21_969, log([{5112, [1, 1, 1, 0, 0]}]))
+    assert entry.to.position == {marker.position0, marker.position1, marker.position2}
+    assert ObjectiveTeleports.exit_unit(21_969, log([{5263, [0, 0, 0, 0, 0, 0]}])) == nil
+
     assert ObjectiveTeleports.exit_unit(21_688, log([])) == nil
     assert ObjectiveTeleports.exit_unit(21_688, nil) == nil
   end
 
-  test "the Portal to Celestion moves a player on The Path to Celestion into Greenbough Glen, and nobody else" do
+  test "the Portal to Celestion moves a player on The Path to Celestion into Greenbough Glen, and anyone else too" do
     entry = ObjectiveTeleports.exit_unit(32269, log([{6844, [0]}]))
     assert entry.to.world_id == 51
 
@@ -131,8 +137,15 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # there (the first attempt) turned the player the wrong way (on a test server, 2026-11-30).
     {yaw, 0.0, 0.0} = entry.to.rotation
     assert_in_delta yaw, -3.0928, 0.001
-    assert ObjectiveTeleports.exit_unit(32269, log([])) == nil
-    assert ObjectiveTeleports.exit_unit(32269, nil) == nil
+
+    # The client offers the portal to whoever has beaten the Firestorm Tank (prerequisiteIdAnimState 11752,
+    # achievement 1724), also to a player who never took the quest or dropped it.
+    for log <- [log([]), log([{6312, [1]}]), nil] do
+      anyone = ObjectiveTeleports.exit_unit(32269, log)
+      assert anyone.quest == nil
+      assert anyone.to == entry.to
+    end
+
     assert ObjectiveTeleports.exit_unit(12_345, log([{6844, [0]}])) == nil
   end
 
@@ -162,11 +175,17 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert anyone.quest == nil
     assert ObjectiveTeleports.exit_unit(52961, nil).quest == nil
 
-    for {entry, marker} <- [{dominion, 41667}, {exile, 42126}, {anyone, 41667}] do
+    for {entry, marker} <- [{dominion, 41667}, {exile, 42125}, {anyone, 41667}] do
       {:ok, l} = BezgelorData.Store.get_world_location(marker)
       assert entry.to.world_id == 1061
       assert dist(entry.to.position, {l.position0, l.position1, l.position2}) < 0.01
     end
+
+    # The Exile landing (WorldLocation2 42125) stands on open floor 3.2 m from the step's own marker (42126, in a nook
+    # between a couch and a wall panel): the step's EnterArea counts there.
+    {:ok, psychic_rescue} = Info.get(9122)
+    way_out = Enum.find(psychic_rescue.objectives, &(&1.id == 16_579))
+    assert ObjectiveRules.at_location?(way_out, 1061, exile.to.position)
 
     # The two return spots are the two dynamos' sides of the Blighthaven, 280 m apart.
     assert dist(dominion.to.position, exile.to.position) > 200.0
@@ -262,12 +281,40 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     # Plus the teleport pad of the Strange Glade (40754, The Gatekeeper; issue 3149).
     # Plus the escape from the Terraformer (13691, 13692; Mutually Assured Destruction, issue 3349).
     # Plus the eight consoles of the crashed ships of Western Grimvault: into and out of each ship and each department
-    # behind the sick bays (issues 2536 and 3267).
-    assert length(entries) == 122
+    # behind the sick bays (issues 2536 and 3267). Plus Boyd's prompt for quest 5112 (21969) and the Boyd inside
+    # Avra's Lair, the way out (21971; GitHub #2880).
+    # Plus the Surface Portal out of the Nursery (54034; The Never-Ending Corruption, issue 3265).
+    # Plus the Portal to Surface of the Genesis Chamber (59947; Descent Into Madness).
+    # Plus the Portal to Celestion for a player who is not on its quest (32269).
+    #
+    # The number follows the table: every row with a destination loads, a unit once per quest. An Explorer door of
+    # two missions has a row for each, with the same destination.
+    rows =
+      :code.priv_dir(:bezgelor_data)
+      |> Path.join("data/objective_teleports.json")
+      |> File.read!()
+      |> Jason.decode!()
+      |> Map.fetch!("teleports")
+      |> Enum.filter(& &1["to"])
+
+    {unit_rows, step_rows} = Enum.split_with(rows, & &1["creature"])
+    units = Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"]})
+    assert units == Enum.uniq_by(unit_rows, &{&1["creature"], &1["quest"], &1["to"]})
+    assert length(entries) == length(step_rows) + length(units)
+    assert length(entries) == 144
     assert Enum.any?(entries, &(&1.creature == 33_186 and &1.quest == nil))
     assert Enum.any?(entries, &(&1.creature == 60_247 and &1.quest == nil and &1.to.world_zone == 1577))
     assert Enum.any?(entries, &(&1.creature == 37049 and &1.to.world_id == 990))
     refute Enum.any?(entries, &(&1.objective == 11_518))
     for e <- entries, do: assert(is_integer(e.to.world_id) and tuple_size(e.to.position) == 3)
+  end
+
+  # The zone's exit marker (45985) lies in the housing of the lever that leads out.
+  test "the lever in Thayd leads onto the platform of the Secret Ops Center, not to its zone's exit marker" do
+    {:ok, inside} = BezgelorProtocol.Teleport.world_location(46_297)
+    {:ok, exit} = BezgelorProtocol.Teleport.world_location(45_985)
+    assert %{to: to} = ObjectiveTeleports.exit_unit(62_142, nil)
+    assert to.position == inside.position
+    assert to.position != exit.position
   end
 end

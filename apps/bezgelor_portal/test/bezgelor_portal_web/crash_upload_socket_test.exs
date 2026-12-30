@@ -14,7 +14,7 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
 
   alias BezgelorDb.Repo
   alias BezgelorDb.Schema.BugReport
-  alias BezgelorPortal.ClientFiles
+  alias BezgelorPortal.{ClientFiles, RateLimiter}
 
   defmodule Site do
     @moduledoc false
@@ -37,6 +37,9 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
 
   setup tags do
     :ok = BezgelorDb.DataCase.checkout_sandbox(tags)
+
+    # Every test's uploads come from this address.
+    for limit <- ~w(crash_new crash_room), do: Hammer.delete_buckets("#{limit}:127.0.0.1")
 
     home = Path.join(System.tmp_dir!(), "client-files-#{System.unique_integer([:positive])}")
     File.mkdir_p!(home)
@@ -68,22 +71,23 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
   end
 
   # The four parts in the client's order, about 240 KB in all.
-  defp body do
-    part("Id", nil, @id) <>
+  defp body(id \\ @id) do
+    part("Id", nil, id) <>
       part("Info", "info.txt", "Exception: access violation\r\nCall stack:\r\n") <>
       part("Dump", "crash.dmp", "MDMP" <> :binary.copy(<<0xAB>>, 200_000)) <>
       part("Log", "log.txt", :binary.copy("log line\r\n", 3_500)) <>
       "--#{@boundary}--\r\n"
   end
 
-  # Sends `sent` as the body of a request that declares `declared` bytes, then closes the client's side.
-  defp upload(port, sent, declared) do
+  # Sends `sent` as the body of a request that declares `declared` bytes, then closes the client's side. `headers` are
+  # further header lines.
+  defp upload(port, sent, declared, headers \\ "") do
     {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false])
 
     head =
       "POST /errors.php HTTP/1.1\r\nHost: crash.na.wildstar-online.com\r\n" <>
         "Content-Type: multipart/form-data; boundary=#{@boundary}\r\n" <>
-        "Content-Length: #{declared}\r\nConnection: Keep-Alive\r\n\r\n"
+        "Content-Length: #{declared}\r\nConnection: Keep-Alive\r\n#{headers}\r\n"
 
     :ok = :gen_tcp.send(socket, head <> sent)
     :ok = :gen_tcp.shutdown(socket, :write)
@@ -116,6 +120,27 @@ defmodule BezgelorPortalWeb.CrashUploadSocketTest do
       reports ->
         reports
     end
+  end
+
+  # The front web server passes the upload on over loopback and names the player's address, so its own address must
+  # not be what is counted: all players would share one limit.
+  test "the sender counted is the player's address, not the front web server's", %{port: port} do
+    [used_up, other] = for n <- [1, 2], do: "198.51.100.#{n}"
+    for address <- ["127.0.0.1", used_up], _ <- 1..10, do: RateLimiter.check_new_crash(address)
+
+    on_exit(fn ->
+      for address <- ["127.0.0.1", used_up, other], do: Hammer.delete_buckets("crash_new:#{address}")
+    end)
+
+    send = fn address, hash ->
+      body = body(String.replace(@id, "EF56", hash))
+      answer = upload(port, body, byte_size(body), "X-Forwarded-For: #{address}\r\nX-Forwarded-Proto: https\r\n")
+      assert {:ok, "HTTP/1.1 200" <> _} = answer
+      for report <- crash_reports(), do: report.context["client_crash"]["hash"]
+    end
+
+    assert send.(used_up, "AA11") == []
+    assert send.(other, "BB22") == ["BB22"]
   end
 
   test "a whole upload of about 240 KB is kept with its four parts and answered 200", %{

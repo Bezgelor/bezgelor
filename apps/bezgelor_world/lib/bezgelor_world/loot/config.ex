@@ -126,6 +126,9 @@ defmodule BezgelorWorld.Loot.Config do
     # widened by `gear_widen` when that finds nothing.
     gear_level_band: 3,
     gear_widen: 3,
+    # The highest item level of a piece of the world gear pool, by where it comes from (`Loot.Place`; no entry: any).
+    # A boss with a list of its own gives that list's pieces whatever their level.
+    item_level_caps: %{world: 54, adventure_boss: 70, dungeon_boss: 80},
     # Share of gear rolls restricted to what the looter's class can use
     # (Class.startingItemProficiencies against the item's proficiency).
     smart_loot: 1.0,
@@ -137,6 +140,8 @@ defmodule BezgelorWorld.Loot.Config do
     # A family meat (named after the creature) instead of a generic tier.
     family_meat_chance: 0.5,
     tiers: @tiers,
+    # Personal loot: what a kill gives each player for themselves, `%{creature_id => [item_id]}`. Nothing has any yet.
+    personal: %{},
     # Pinatas
     pinata_lifetime_ms: 180_000,
     pinata_scatter: 1.5,

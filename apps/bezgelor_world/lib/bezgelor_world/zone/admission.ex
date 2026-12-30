@@ -60,8 +60,8 @@ defmodule BezgelorWorld.Zone.Admission do
   defp admit(request, {old, leave}, guard) do
     with :drain <- ask(guard.zone, request, Map.put(guard, :handover, true)) do
       case ask(old, leave, guard) do
-        :retired ->
-          install(request, guard)
+        {:retired, buffs} ->
+          request |> with_buffs(buffs) |> install(guard)
 
         :absent ->
           admit(request, nil, guard)
@@ -76,6 +76,12 @@ defmodule BezgelorWorld.Zone.Admission do
       end
     end
   end
+
+  # What the retired unit still had on, in place of the last write the login read (`Spell.CarriedBuffs`).
+  defp with_buffs(request, nil), do: request
+
+  defp with_buffs({:enter, _, _, _, _, _, spells} = request, buffs),
+    do: put_elem(request, 6, spells |> Map.delete(:stored_buffs) |> Map.put(:carried_buffs, buffs))
 
   # The destination has accepted and the old zone won the gate. As with
   # same-zone entry after claim, only process failure can interrupt install.
@@ -121,7 +127,7 @@ defmodule BezgelorWorld.Zone.Admission do
     # All messages ahead of this request have now submitted their writes.
     # Keep the current unit if the writer cannot finish them in time.
     live?(guard, caller) and
-      BezgelorDb.WriteBehind.flush(character_id, [:quests], remaining(guard.deadline)) == :ok and
+      BezgelorDb.WriteBehind.flush(character_id, [:quests, :paths], remaining(guard.deadline)) == :ok and
       live?(guard, caller) and :atomics.compare_exchange(guard.gate, 1, 0, 1) == :ok
   end
 

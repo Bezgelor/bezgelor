@@ -538,7 +538,9 @@ defmodule BezgelorWorld.Faction do
     end)
   end
 
-  defp player_side?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :owner_guid) != nil
+  @doc "Is the unit a player, or one a player owns (a pet)?"
+  @spec player_side?(map()) :: boolean()
+  def player_side?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :owner_guid) != nil
 
   # The faction and its ancestors, nearest first.
   defp ancestors(faction_id, acc \\ []) do

@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Quest.IncongruousImplicationsTest do
   @moduledoc """
   "Incongruous Implications" (9276), the imbuement of the Shiny Loppstuff (40288): four objects of the West Glen. Three
   have an activate spell (1817). The "Incongruous Plushie" (53556) has none: the client writes "Activate" beside it but
-  sends nothing for the key, so it is taken as the pages of The Burned Journal are, by running into it.
+  sends nothing for the key, so it is taken by running into it.
   """
   use BezgelorDb.DataCase
   import BezgelorWorld.ScriptCase

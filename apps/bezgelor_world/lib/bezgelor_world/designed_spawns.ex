@@ -113,12 +113,14 @@ defmodule BezgelorWorld.DesignedSpawns do
       hit_radius: e["hit_radius"] && e["hit_radius"] * 1.0,
       position: Enum.map(e["position"], &(&1 * 1.0)),
       rotation: Enum.map(e["rotation"] || [0.0, 0.0, 0.0], &(&1 * 1.0)),
+      # It stands still unless the entry says how far from its place it wanders (metres).
+      wander: e["wander"] || false,
       area_id: e["area_id"] || 0,
       display_info: e["display_info"] || 0,
       outfit_info: e["outfit_info"] || 0,
       faction1: e["faction1"],
       faction2: e["faction2"],
-      respawn_time_ms: e["respawn_time_ms"] || 0,
+      respawn_time_ms: respawn_time(e["role"], e["respawn_time_ms"] || 0),
       # None unless the entry gives one: the Spline2 it goes along, with the client's spline mode and its pace (m/s), as
       # a captured spawn's (`Zone.Creatures`).
       patrol_path_id: e["patrol_path_id"],
@@ -143,7 +145,25 @@ defmodule BezgelorWorld.DesignedSpawns do
     |> put_free_mode()
     |> put_mode(e["mode"])
     |> put_switch(e["switch"])
+    |> put_unpaid(e["role"], e["respawn_time_ms"] || 0)
   end
+
+  # Somebody a quest needs to speak with comes back when killed, as a captured quest giver does: most of their entries
+  # give no respawn time, and with 0 the zone drops a dead unit for good (`Zone.Creatures`), so their quest could be neither taken
+  # nor handed in until the zone started again. A creature's area spell aimed at a player is enough to kill one (#3602).
+  # Designed, docs/design/designed-values.md, "Designed spawns". The citizens of our own design (`citizen`, `talker`) come back
+  # as well, and pay nothing.
+  @people ["giver", "receiver", "talk", "citizen", "talker"]
+  @people_respawn_ms 60_000
+
+  defp respawn_time(role, 0) when role in @people, do: @people_respawn_ms
+  defp respawn_time(_role, ms), do: ms
+
+  # Those same people give no loot and no experience when killed (`Zone.Loot`). What a quest wants of their kill still counts.
+  defp put_unpaid(spawn_def, role, 0) when role in @people,
+    do: Map.merge(spawn_def, %{no_loot: true, no_experience: true})
+
+  defp put_unpaid(spawn_def, _role, _ms), do: spawn_def
 
   # A museum's relic display (`role` "display", a Simple object the generator places on its pedestal's
   # spot, `tools/designed_spawns/generate.py`) is sent at the height it was given: created with the client's
@@ -188,7 +208,8 @@ defmodule BezgelorWorld.DesignedSpawns do
   defp put_switch(spawn_def, _name), do: spawn_def
   # An entry may give the StandState (Stat 12) the unit is created in, as a captured spawn's
   # entity stats do: a corpse lying on the ground (StandState 9).
-  defp stand_state(state) when is_integer(state), do: [%{stat_id: 12, value: state}]
+  @stat_stand_state 12
+  defp stand_state(state) when is_integer(state), do: [%{stat_id: @stat_stand_state, value: state}]
   defp stand_state(_state), do: []
 
   # An entry may give the unit's health (stat 0) as the captures of its creature carry it: a
@@ -231,7 +252,8 @@ defmodule BezgelorWorld.DesignedSpawns do
   Ship Controls of "Last Resistance" (39962) stood 6 m above the dock, on a transport ship the
   world data lacks (bez-in1x). A move marked `"retire": true` takes the captured unit out of the
   world instead (a duplicate the capture holds twice, Camp Icefury's second ship controls). A move
-  with a `"rotation"` also turns the unit (`[yaw, pitch, roll]`); without one the capture's stays.
+  with a `"rotation"` also turns the unit (`[yaw, pitch, roll]`); without one the capture's stays. A
+  `"stand_state"` is the pose it is created in (StandState 9: a corpse, lying), in place of the capture's.
   Missing file: no moves.
   """
   @spec apply_moves([map()], non_neg_integer(), %{non_neg_integer() => [map()]}) :: [map()]
@@ -251,7 +273,7 @@ defmodule BezgelorWorld.DesignedSpawns do
     case Enum.find(moves, &(&1.creature_id == id and near?(&1.from, position))) do
       nil -> spawn_def
       %{retire: true} -> :retired
-      m -> turn(%{spawn_def | position: m.to}, m.rotation)
+      m -> %{spawn_def | position: m.to} |> turn(m.rotation) |> pose(m.stand_state)
     end
   end
 
@@ -260,6 +282,13 @@ defmodule BezgelorWorld.DesignedSpawns do
   # A move may turn the unit too: the move's own rotation replaces the capture's.
   defp turn(spawn_def, nil), do: spawn_def
   defp turn(spawn_def, rotation), do: Map.put(spawn_def, :rotation, rotation)
+
+  defp pose(spawn_def, nil), do: spawn_def
+
+  defp pose(spawn_def, state) do
+    others = Enum.reject(spawn_def[:stat_overrides] || [], &(&1.stat_id == @stat_stand_state))
+    Map.put(spawn_def, :stat_overrides, others ++ stand_state(state))
+  end
 
   defp near?(a, b) do
     d = a |> Enum.zip(b) |> Enum.map(fn {x, y} -> (x - y) * (x - y) end) |> Enum.sum()
@@ -290,6 +319,7 @@ defmodule BezgelorWorld.DesignedSpawns do
         from: Enum.map(m["from"], &(&1 * 1.0)),
         to: Enum.map(m["to"] || m["from"], &(&1 * 1.0)),
         rotation: m["rotation"] && Enum.map(m["rotation"], &(&1 * 1.0)),
+        stand_state: m["stand_state"],
         retire: m["retire"] == true
       }
     end)

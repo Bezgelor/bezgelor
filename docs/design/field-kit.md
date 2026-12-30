@@ -385,9 +385,11 @@ parts, both read when the tab opens:
   The `news` reply must fit one ServerICCommDirectedMessage (32767 bytes; a longer one is not sent and
   the tab says the news could not be loaded). When the whole news is longer (`News.fit/2`), a shipped
   entry is sent without its `body` (the same items as its parts, which the add-on draws) and the reply's
-  `lines` keep its heading only; if that is still too long, the oldest notes are left out, then the last
-  fixes, and a last note with a heading only says how many older notes are on the website's release
-  notes page. `/c news` still prints everything.
+  `lines` keep its heading only; if that is still too long, the oldest notes are left out, and a last
+  note with a heading only says how many older notes are on the website's release notes page. A newest
+  entry that is still too long keeps its first items, as many as fit, and its last item says how many
+  more are on that page; while that would be less than half of them, the last fixes are left out first.
+  `/c news` still prints everything.
 * **Fixes you helped with** (from 1.1.11 not on the News tab, which shows only the release notes; the rows are in *My reports* (Retest.lua) and `/c news` still prints them): the account's own reports whose fix is in the running server, the
   retest queue's states `check` (*fixed, please check it*: *Works now* and *Still broken* as in *My
   reports*, the same `bug.confirm` and `bug.reopen`, with the same two presses for *Still broken*) and
@@ -546,7 +548,7 @@ page's own explanation stays where it was, the line under its title (`QuestsHint
   `<add-on folder>\<file>` with that file in the folder, every sprite of ours that the form or Lua
   names defined and every other one a stock `Doc:Name`, the TGA uncompressed 32-bit with 8 alpha
   bits, a power of two and holding each frame; every tooltip `TooltipType="OnCursor"`, also those
-  the Lua sets; and, with `lua5.1` installed, `addons/test/field_kit_test.lua`: the add-on's logic
+  the Lua sets; and, with `lua5.1` and `luac5.1` installed (skipped otherwise, with a notice), `addons/test/field_kit_test.lua`: the add-on's logic
   against stand-ins for the client (the Quests page, the hooks against stand-ins of QuestTracker and
   ContextMenuPlayer, the retest queue, the link's start and join, the title logo shown while
   `IsSpriteLoaded` is still false, errors caught, shown, sent or kept). The stand-ins are as strict as

@@ -6,6 +6,7 @@
 import os
 import sys
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jabbithole_spawns as js  # noqa: E402
@@ -129,6 +130,11 @@ class RightRows(unittest.TestCase):
         zone = self.zone()
         self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, None, None, "")]), [(500, None, 2)])
         self.assertEqual(zone["creature_spawns"], [])
+
+    def test_the_right_units_are_step_7s_to_place(self):
+        wrong = [(1421, 500, 600, (0.0, 50.0), ""), (1421, 500, None, None, ""), (22, 500, 700, None, ""),
+                 (1421, 501, [(601, (1.0, 2.0, 3.0)), (602, (4.0, 5.0, 6.0))], None, "")]
+        self.assertEqual(js.right_units(1421, wrong), {600, 601, 602})
 
     def test_another_world_is_left_alone(self):
         self.assertEqual(js.right_rows(self.zone(), self.TABLES, [(22, 500, None, None, "")]), [])
@@ -282,6 +288,66 @@ class Share(unittest.TestCase):
         steps = [dict(o, type=2, data=0) for o in self.STEPS]
         tables = self.tables(self.QUESTS, steps, c1={"questIdGiven00": 21}, c2={"questIdGiven00": 20})
         self.assertEqual(js.share_sightings(self.zone((1, 0.0, 219), (10, 5.0, 170)), tables), [])
+
+    def test_a_named_door_stands_at_its_own_marker(self):
+        # As Drybore Hollow (#3166): three entrances of one name, all seen as the first.
+        zone, tables = self.zone((1, 501.0, 219), (1, 2.0, 219), (1, 200.0, 219)), self.tables([], [])
+        with unittest.mock.patch.dict(js.NAMED_DOORS, {9: [(2, 1, 5)]}):
+            self.assertEqual(js.share_sightings(zone, tables), [(2, 1, "d", 1)])
+            self.assertEqual(self.units(zone), [(1, 501.0), (2, 2.0), (1, 200.0)])
+            self.assertEqual(js.share_sightings(zone, tables), [])
+
+    def test_a_lone_boss_keeps_its_busiest_place_at_the_marker(self):
+        # As Rotter the Undying (#3166): the first place inside the marker stays, one outside it and a second one go.
+        zone, tables = self.zone((1, 90.0, 219), (1, 4.0, 219), (1, 0.0, 219), (10, 90.0, 170)), self.tables([], [])
+        with unittest.mock.patch.dict(js.ONE_PLACE, {9: [(1, 5)]}):
+            self.assertEqual(js.share_sightings(zone, tables), [(1, 1, "e, left out", 2)])
+            self.assertEqual(self.units(zone), [(1, 4.0), (10, 90.0)])
+            self.assertEqual(js.share_sightings(zone, tables), [])
+
+
+class Transients(unittest.TestCase):
+    """Units an ability makes for a while (step 10)."""
+
+    def tables(self, objectives=(), **descriptions):
+        return {"creatures": {int(c[1:]): {"description": d} for c, d in descriptions.items()},
+                "objectives": {o["ID"]: o for o in objectives}, "groups": {}, "name": lambda c: "Unit %d" % c}
+
+    def zone(self, *units, world_id=2997):
+        return {"world_id": world_id, "object_spawns": [],
+                "creature_spawns": [{"id": i + 1, "creature_id": c} for i, c in enumerate(units)]}
+
+    def test_an_ability_s_unit_is_left_out_and_recorded_once(self):
+        zone = self.zone(1, 2, 1, 3)
+        tables = self.tables(c1="[SPELL](ct) Warbot - Anchor", c2="Warbot [CB-CBC]", c3="(ct) Shock Wave - Orbitog")
+        skipped = js.leave_out_transients(zone, tables)
+        self.assertEqual([s["creature_id"] for s in zone["creature_spawns"]], [2])
+        self.assertEqual([(e["creature_id"], e["world_id"]) for e in skipped], [(1, 2997), (3, 2997)])
+        self.assertEqual(js.leave_out_transients(zone, tables), [])
+
+    def test_a_creature_from_a_combat_template_stays(self):
+        zone = self.zone(1)
+        self.assertEqual(js.leave_out_transients(zone, self.tables(c1="Guard - [GUARDTEMPLATE](ct) PvE Chua")), [])
+        self.assertEqual(len(zone["creature_spawns"]), 1)
+
+    def test_what_players_set_up_for_others_stays(self):
+        zone = self.zone(28142, 25857, 59334, 70317)
+        tables = self.tables(c28142="Settler's Campfire - Tier 1", c59334="LB0004 - Soldier - Path Ability - Supply Drop",
+                             c25857="Settler Template - Improvement - Activate - Move Speed", c70317="Toy - Boom-box")
+        self.assertEqual(js.leave_out_transients(zone, tables), [])
+        self.assertEqual(len(zone["creature_spawns"]), 4)
+
+    def test_a_named_unit_is_left_out(self):
+        zone = self.zone(33916)
+        [entry] = js.leave_out_transients(zone, self.tables(c33916="Tether Anchor"))
+        self.assertEqual(zone["creature_spawns"], [])
+        self.assertIn("Tether", entry["reason"])
+
+    def test_a_unit_a_quest_step_counts_stays(self):
+        zone = self.zone(1)
+        step = {"ID": 5, "type": 2, "data": 1}
+        self.assertEqual(js.leave_out_transients(zone, self.tables([step], c1="[SUMMON](ct) Beast")), [])
+        self.assertEqual(len(zone["creature_spawns"]), 1)
 
 
 if __name__ == "__main__":

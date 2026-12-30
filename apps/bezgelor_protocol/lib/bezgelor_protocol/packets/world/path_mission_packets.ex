@@ -251,6 +251,27 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
       "ServerPathSoldierHoldoutDeath (0x067F): a participant died during the holdout (`SoldierHoldoutDeath`)."
   )
 
+  defmessage(
+    W.ServerPathSoldierTowerDefenseUnitUpdate,
+    :server_path_soldier_tower_defense_unit_update,
+    [path_soldier_event_id: 14, unit_id: 32, value: 32, max_health: :float],
+    doc: """
+    ServerPathSoldierTowerDefenseUnitUpdate (0x0678): one more unit of a running holdout, whatever its kind. The client
+    (handler 0x1403cb8e0) keeps pairs of unit and `value` in the set that the units of `ServerPathSoldierHoldoutStatus`
+    go to: 0 a unit to defend, 1 an auxiliary one (an item that thieves are after), 2 one that is escaping (a thief with
+    an item). `max_health` becomes the most of its kind for 0 and 1. It fires `UpdateSoldierBuild`, so that the window
+    does not write "Holdout starting!" as for a status.
+    """
+  )
+
+  defmessage(
+    W.ServerPathSoldierTowerDefenseUnitRemove,
+    :server_path_soldier_tower_defense_unit_remove,
+    [path_soldier_event_id: 14, unit_id: 32, value: 32],
+    doc:
+      "ServerPathSoldierTowerDefenseUnitRemove (0x067A): takes a pair of unit and value out of a holdout's units again (`ServerPathSoldierTowerDefenseUnitUpdate`)."
+  )
+
   # ---- Scientist ----------------------------------------------------------------------
 
   defmessage(

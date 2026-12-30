@@ -107,8 +107,7 @@ defmodule BezgelorWorld.Path.ScanMissionsTest do
       end
       |> Enum.filter(fn {_id, bits, wanted} -> bits < wanted end)
 
-    # "Exanite Extraction" (3227): the capture numbers its four units 33 and 34, which are no bits.
-    assert short == [{3227, 0, 4}]
+    assert short == []
   end
 
   # (An interior is told with the zone maps.)
@@ -120,8 +119,7 @@ defmodule BezgelorWorld.Path.ScanMissionsTest do
       end
       |> Enum.split_with(&elem(&1, 1))
 
-    # Four units, twelve scans: done over several visits, as before.
-    assert stuck == [{3227, false}]
+    assert stuck == []
 
     # Those that need the units' own end (`Scientist.all_held?/3`): without it they stop short.
     short =
@@ -131,7 +129,9 @@ defmodule BezgelorWorld.Path.ScanMissionsTest do
           not scan_all(here, row, Missions.new(row)).completed,
           do: id
 
-    assert Enum.sort(short) == [1738, 1854, 2007, 2085, 2341, 3071, 3122, 3156, 3168, 3218, 3225]
+    # The console puzzle of 3122 is not in the world. (The Air creatures of 3168 stand in their chamber since "Braving the
+    # Elements", 9016, has every kind.)
+    assert Enum.sort(short) == [3122]
   end
 
   # Twice over the units: one can wait for others (the panel of 3242).
@@ -163,8 +163,8 @@ defmodule BezgelorWorld.Path.ScanMissionsTest do
     world = world(row)
 
     for unit <- units(row),
-        area = unit[:area_id],
-        area in [nil, 0] or episode?(area, row) or interior?(world, unit, row),
+        area = unit[:area_id] || 0,
+        area == 0 or episode?(area, row) or interior?(world, unit, row),
         do: unit
   end
 
@@ -211,6 +211,90 @@ defmodule BezgelorWorld.Path.ScanMissionsTest do
       end)
       |> then(&assert(&1.completed, "mission #{row.id} cannot be completed"))
     end
+  end
+
+  # The client draws a checklist's markers from the mission's QuestDirection: the entry of a bit goes once the bit
+  # is set. "DREDplex Weapon Designs" (2132, #3528): fourteen terminals, ten scans.
+  test "each DREDplex terminal has the index of its own marker, and any ten of the fourteen finish 2132" do
+    row = Paths.mission(2132)
+    # (Not the DREDplex Cannon 37482, which has the index of the first terminal.)
+    assert Enum.sort(Scientist.targets(row)) == [37_471, 37_473]
+    terminals = for u <- units(row), u.creature_id in [37_471, 37_473], do: u
+    entries = Enum.map(Store.quest_direction_locations(row.questDirectionId), &location/1)
+
+    assert Enum.sort(Enum.map(terminals, & &1.quest_checklist_idx)) == Enum.to_list(0..13)
+
+    for u <- terminals,
+        do: assert(flat(u.position, Enum.at(entries, u.quest_checklist_idx)) < 1.5)
+
+    for skip <- 0..13 do
+      order = Enum.drop(terminals, skip) ++ Enum.take(terminals, skip)
+
+      {done, scanned} =
+        Enum.reduce(Enum.take(order, 10), {Missions.new(row), 0}, fn u, {progress, set} ->
+          refute progress.completed
+          bit = u.quest_checklist_idx
+          assert {:check, ^bit} = Scientist.scan_step(row, progress, u.creature_id, bit)
+          next = Missions.advance(progress, row, {:check, bit})
+          assert next.objective_flags == (set ||| 1 <<< bit)
+          {next, next.objective_flags}
+        end)
+
+      assert done.completed
+      assert Missions.popcount(scanned) == 10
+    end
+  end
+
+  # The same for the missions whose units the capture lacks (tools/designed_spawns/scan_units.py). Each clue is on its
+  # marker, but the Door Controls and the Cryo Pod stand a few metres from theirs.
+  test "each Sparking Wire and each clue aboard the ships has the index of its marker" do
+    for {id, count} <- [{3156, 8}, {3218, 5}, {3225, 5}] do
+      row = Paths.mission(id)
+      entries = Enum.map(Store.quest_direction_locations(row.questDirectionId), &location/1)
+      here = for u <- units(row), Enum.any?(entries, &(flat(u.position, &1) < 6.0)), do: u
+
+      assert Enum.sort(Enum.map(here, & &1.quest_checklist_idx)) == Enum.to_list(0..(count - 1))
+      for u <- here, do: assert(flat(u.position, Enum.at(entries, u.quest_checklist_idx)) < 6.0)
+      assert Missions.needed_for(row) == count
+    end
+  end
+
+  @tag :zone_map
+  test "a Scan mission of the captured worlds has the five units of its five scans, but for 1693" do
+    short =
+      for row <- missions([2]),
+          world(row) in [22, 51, 1061],
+          length(in_episode(row)) < 5,
+          do: row.id
+
+    assert short == [1693]
+
+    row = Paths.mission(1693)
+    four = for u <- in_episode(row), do: {u.creature_id, u[:quest_checklist_idx]}
+    assert length(four) == 4
+    refute Scientist.all_held?(row, %{Missions.new(row) | objective_flags: 60}, four)
+    assert Scientist.all_held?(row, %{Missions.new(row) | objective_flags: 80}, four)
+
+    # As many units as the zone asks for are never held by an open mission: with five there it takes the fifth scan.
+    asked = List.duplicate({31_370, nil}, Scientist.units_asked(row))
+    refute Scientist.all_held?(row, %{Missions.new(row) | objective_flags: 80}, asked)
+  end
+
+  test "the Hoogle Stones (3184) are eighteen statues of the client's map, and the totem is none" do
+    stones = units(Paths.mission(3184))
+    assert length(stones) == 18
+    assert Enum.all?(stones, &(&1.creature_id in [54_358, 54_359]))
+    assert stones |> Enum.map(& &1.active_prop_id) |> Enum.uniq() |> length() == 18
+  end
+
+  defp location(id) do
+    {:ok, w} = Store.get_world_location(id)
+    {w.position0, w.position1, w.position2}
+  end
+
+  defp flat(position, {x2, _, z2}) do
+    [x, _, z] = if is_tuple(position), do: Tuple.to_list(position), else: position
+    :math.sqrt((x - x2) ** 2 + (z - z2) ** 2)
   end
 
   # The four Galeras puzzle buttons are near one another. Other scan targets in the

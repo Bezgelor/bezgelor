@@ -46,7 +46,12 @@ defmodule BezgelorWorld.WarmupTest do
     BezgelorWorld.Zone.CreatureCombat,
     AuraEffects,
     SettlerStructures,
-    StepForms
+    StepForms,
+    BezgelorWorld.DesignedSpawns,
+    BezgelorWorld.Harvest.Tools,
+    BezgelorWorld.Crafting.QuestSalvage,
+    BezgelorWorld.Scripts.CombatTrainingRoom,
+    BezgelorWorld.TeleportShortcuts
   ]
 
   # Tables of modules whose others are built elsewhere at start-up, or are none of the warm-up's.
@@ -58,6 +63,7 @@ defmodule BezgelorWorld.WarmupTest do
   # Static data read from JSON files at the first use (the loot tables are 10 MB of JSON: 0.3 s in the
   # zone that rolled the first drop).
   @data_modules [
+    BezgelorData.Instances,
     BezgelorData.Loot,
     BezgelorData.CreatureAbilities,
     BezgelorData.AmbientEmotes,
@@ -120,6 +126,7 @@ defmodule BezgelorWorld.WarmupTest do
     ObjectiveRules.inert_steps()
     ObjectiveRules.anim_unit_steps()
     ObjectiveRules.touch_collectables()
+    ObjectiveRules.press_collectables()
     ObjectiveRules.event_success_objectives()
     BezgelorWorld.Quest.KillClusters.mates(1)
     ScanSteps.unit?(1)
@@ -135,6 +142,11 @@ defmodule BezgelorWorld.WarmupTest do
     Relations.faction_group_creatures(3513)
     AuraEffects.activate_spell?(1)
     SettlerStructures.units(Paths.row(:improvement_group, 733), 0)
+    BezgelorWorld.DesignedSpawns.all()
+    BezgelorData.Instances.all()
+    BezgelorWorld.Harvest.Tools.tool_spell?(1)
+    BezgelorWorld.Crafting.QuestSalvage.all()
+    BezgelorWorld.Scripts.CombatTrainingRoom.quests()
   end
 
   # The cold controls clear the same keys that the application built before its zones.
@@ -163,6 +175,42 @@ defmodule BezgelorWorld.WarmupTest do
     assert Enum.map(timings, &elem(&1, 0)) == Enum.map(Warmup.steps(), &elem(&1, 0))
 
     assert scans(&first_uses/0) == []
+  end
+
+  # The lists added for the first gather, crafting window, training room visit, instance entry and
+  # connection `/c tp`: after the warm-up their first call reads no table whole.
+  test "after run/0 the first use of each added list reads no table" do
+    reset_tables()
+    Warmup.run()
+
+    for first_use <- [
+          fn -> BezgelorWorld.DesignedSpawns.all() end,
+          fn -> BezgelorWorld.DesignedSpawns.for_world(51) end,
+          fn -> BezgelorData.Instances.all() end,
+          fn -> BezgelorData.Instances.for_world(51) end,
+          fn -> BezgelorWorld.Harvest.Tools.tool_spell?(1) end,
+          fn -> BezgelorWorld.Crafting.QuestSalvage.all() end,
+          fn -> BezgelorWorld.Scripts.CombatTrainingRoom.quests() end,
+          fn -> BezgelorWorld.Zone.Creatures.encounter_armor_ids() end,
+          fn -> BezgelorWorld.Tutorial.unit_objective?(1) end
+        ] do
+      assert scans(first_use) == []
+    end
+  end
+
+  # The `/c tp` command tables (the spawn index reads every world's spawns).
+  test "after run/0 the first /c tp lookup reads no table" do
+    reset_tables()
+    Warmup.run()
+
+    for first_use <- [
+          fn -> BezgelorWorld.TeleportShortcuts.to_npc(1, %{}) end,
+          fn -> BezgelorWorld.TeleportShortcuts.resolve_quest("test", %{}) end,
+          fn -> BezgelorWorld.TeleportShortcuts.run(["challenge", "test"], %{}) end,
+          fn -> BezgelorWorld.TeleportShortcuts.place_of(1, :giver, %{world_id: 51, instance_id: 1, position: nil}) end
+        ] do
+      assert scans(first_use) == []
+    end
   end
 
   # The first Holo-Crypt wake after a start: the zone built the bind points for it and answered nobody for

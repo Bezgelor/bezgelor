@@ -186,21 +186,18 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "limits: placed (GameFormula 1178: 500), owned (GameFormula 1035: 1000), per category" do
-      assert Rules.placed_limit(residence()) == 500
+      assert Rules.placed_limit(:interior) == 500
+      assert Rules.placed_limit(:exterior) == 500
       assert Rules.owned_limit() == 1000
 
       light = Enum.find(Data.decor_list(), &(&1.housingDecorLimitCategoryId == 2))
       assert Data.category_limit(2) == 40
       placed = List.duplicate(light, 40)
-      assert {:error, 22} = Rules.placement_limits(residence(), light, placed)
-      assert :ok = Rules.placement_limits(residence(), light, Enum.take(placed, 39))
+      assert {:error, 22} = Rules.placement_limits(light, placed)
+      assert :ok = Rules.placement_limits(light, Enum.take(placed, 39))
 
-      assert {:error, 22} =
-               Rules.placement_limits(
-                 residence(),
-                 Data.decor(4),
-                 List.duplicate(Data.decor(4), 500)
-               )
+      refute Rules.placed_full?(residence(), :interior, 499)
+      assert Rules.placed_full?(residence(), :interior, 500)
     end
 
     test "price: HousingDecorInfo cost and currency" do
@@ -411,12 +408,17 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "a plug that is unlocked asks for its achievement; what the server cannot decide does not refuse" do
-      # The Haunted House (its unlock item's achievement), the Osun House (its prerequisite's tooltip says so).
-      for {id, achievement} <- [{524, 6894}, {543, 6752}] do
-        plug = Data.plug(id)
-        assert {:error, 32} = Rules.plug_allowed?(plug, player(50, 166))
-        assert :ok = Rules.plug_allowed?(plug, player(50, 166, [achievement]))
-      end
+      # The Haunted House: its unlock item's achievement.
+      haunted = Data.plug(524)
+      assert {:error, 32} = Rules.plug_allowed?(haunted, player(50, 166))
+      assert :ok = Rules.plug_allowed?(haunted, player(50, 166, [6894]))
+
+      # The Osun House, the last reward of the sixth tier of the Cosmic Rewards: its achievement and that tier's points.
+      osun = Data.plug(543)
+      points = &Map.merge(&1, %{type: :player, cosmic_points: &2})
+      assert {:error, 32} = Rules.plug_allowed?(osun, points.(player(50, 166), 300_000))
+      assert {:error, 32} = Rules.plug_allowed?(osun, points.(player(50, 166, [6752]), 299_999))
+      assert :ok = Rules.plug_allowed?(osun, points.(player(50, 166, [6752]), 300_000))
 
       # A warplot plug asks for a rating of the warparty, which the server does not keep.
       assert :ok = Rules.plug_allowed?(Data.plug(450), player(50, 166))
@@ -513,7 +515,11 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "placing from the crate counts against the placed limit" do
-      decor = Map.new(1..500, &{&1, %{crated(&1) | decor_type: 4}}) |> Map.put(501, crated(501))
+      # 500 inside (the default update below is 700 under the plot's ground).
+      decor =
+        Map.new(1..500, &{&1, %{crated(&1) | decor_type: 4, position: {0.0, -700.0, 0.0}}})
+        |> Map.put(501, crated(501))
+
       r = residence(decor: decor)
       assert {:error, 22} = Residence.change_decor(r, update(id: 501))
       # Moving an already placed one is fine.
