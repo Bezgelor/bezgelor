@@ -15818,6 +15818,12 @@ messages; everything below is ours.
   is read from its buff's text (63211, "You are infused with Elemental Power"). Designed, with no recording: every
   scan infuses, before and after the survey, and a throw uses the orb up (the client's "Lose Water Ball" and its
   siblings take the infusion away). Where: `scripts/primal_infusions.ex`, `path/lore_scans.ex`. Status: designed.
+- **A scanned Hoogle Totem protects the scientist, without its shield's flashes** ("ANALYSIS: Hoogle Totems",
+  PathMission 1714): the mission's scan buff, "Shield of the Hoogle Guardian" (Spell4 34686), is not cast. The client
+  loops its visuals for 30 s on the totem, a comet at scale 40 and a ring pulse at scale 15, and a player beside it sees
+  the whole screen flash white and purple, which can hurt light-sensitive players. The scientist gets the spell its row
+  names, "Hoogle Totem Protection Aura" (34687, 5 % less physical damage for 3 minutes). The client's text gives it to
+  "nearby players"; here only the scientist has it. Where: `path/scientist.ex` (`buff_cast/3`). Status: designed.
 - **Scientist scanbot scan visual** (#1297, player reports 855, 1127, 1294, 1460): a scan counted
   but showed nothing, because the server sent nothing when a scan began. Retail screenshots show the
   scanbot hovering beside the scanned unit and a glow on the unit while it scans. Now, for the scan,
