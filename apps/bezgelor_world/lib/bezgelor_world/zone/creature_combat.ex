@@ -1198,10 +1198,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             |> touch(target_guid, now)
             |> stand_facing(ability, target, now)
 
-          # The target's position: telegraphs that land on the target are placed there.
+          # The target's position: telegraphs that land on the target are placed there. A spell the client aims at
+          # its caster, without telegraph or damage, is cast at the creature itself.
           request = %{
             spell4_id: ability.spell4_id,
-            target_id: target_guid,
+            target_id: if(Map.get(ability, :at_self, false), do: guid(c), else: target_guid),
             target_position: target.position,
             user_initiated: false
           }
@@ -1211,6 +1212,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
             if CreatureAbilityRotation.places_anchor?(ability),
               do: Map.put(request, :place_tether_anchor, true),
               else: request
+
+          # The field it lays hurts who stands in it (`Spell.Caster`, `stand_field/10`).
+          request = if fights_as_before?(c, target), do: request, else: Map.put(request, :own_ability, true)
 
           {c, [{guid(c), request}]}
       end
@@ -1249,12 +1253,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # world, a creature without a row. Designed (docs/design/designed-values.md, Combat: creatures).
   @group_boss ~r/\[BAM\]|Group Boss|Duo Boss|Group Quest/i
   @last_solo_rank 6
-  defp long_cooldown?(c, target) do
+  defp long_cooldown?(c, target),
+    do: fights_as_before?(c, target) or for_a_group?(Store.get_creature_full(c.entity.creature_id))
+
+  # Does the creature stand where fights stay as they are: a new player meets it, or it is in an instance (or nobody
+  # knows where)?
+  defp fights_as_before?(c, target) do
     world_id = Map.get(target, :world_id)
 
-    (c.entity.level || 1) <= @beginner_level or is_nil(world_id) or
-      BezgelorWorld.Instances.Rules.instanced?(world_id) or
-      for_a_group?(Store.get_creature_full(c.entity.creature_id))
+    (c.entity.level || 1) <= @beginner_level or is_nil(world_id) or BezgelorWorld.Instances.Rules.instanced?(world_id)
   end
 
   defp for_a_group?({:ok, row}) do
@@ -2251,7 +2258,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     health = kept || Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
 
     # (A training dummy never left its place nor turned, and stays at the height it was put at.)
-    stop = CreatureMovement.stop_commands(home, ServerEntityCreate.walk_mode(c))
+    stop = CreatureMovement.stop_commands(home, ServerEntityCreate.idle_mode(c, home))
     if not training_dummy?(c), do: send_commands(c, stop ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})
     {shield, max_shield} = CreatureShield.values(c)
@@ -2319,14 +2326,20 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     speed = (speed || base_run_speed(c, profile(c))) / 1
     path = [from | points]
     finish = List.last(points)
-
-    send_commands(
-      c,
-      CreatureMovement.path_commands(path, speed, ServerEntityCreate.walk_mode(c, path))
-    )
+    mode = ServerEntityCreate.walk_mode(c, path)
+    send_commands(c, CreatureMovement.path_commands(path, speed, mode))
 
     duration = trunc(path_length(path) / speed * 1000)
-    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, points: path, aim: finish}
+
+    move = %{
+      from: from,
+      to: finish,
+      started_at: now,
+      arrives_at: now + duration,
+      mode: mode,
+      points: path,
+      aim: finish
+    }
 
     c |> Map.put(:move, move) |> then(&%{&1 | entity: %{&1.entity | position: finish}})
   end
@@ -2607,16 +2620,16 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       end
 
     # (The way home ends on the prop of one that walks there: with the ground bit it would go through the prop and come up at the end.)
-    points = if c.ai.state == :evade, do: nil, else: path
+    # (One that swims goes home as the way is: in the water, or over land.)
+    points = if c.ai.state == :evade and not ServerEntityCreate.swims?(c), do: nil, else: path
 
-    send_commands(
-      c,
-      CreatureMovement.path_commands(path, speed, ServerEntityCreate.walk_mode(c, points))
-    )
+    mode = ServerEntityCreate.walk_mode(c, points)
+    send_commands(c, CreatureMovement.path_commands(path, speed, mode))
 
     finish = List.last(path)
     duration = trunc(path_length(path) / speed * 1000)
-    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration}
+    # (the mode it was sent in goes to who comes into view on the way: `BezgelorProtocol.CreatureView`)
+    move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, mode: mode}
     # A lifted leg keeps its points (`current_position/2`) and the end asked for (`off/2`).
     move = if path == [from, to], do: move, else: Map.merge(move, %{points: path, aim: to})
 

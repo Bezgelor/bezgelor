@@ -953,7 +953,9 @@ def rooms():
                  'client objective 2873; On Fire is Spell4 72628', spells=[72628], max=1, distinct=True),
             rule(2871, 'optional', 'no_death', 'No Deaths: complete the event without anyone in your group dying', 'derived (objective) / guess (scope)', 'client objective 2871'),
             unbuilt(2867, 'challenge', 'Incinerate: hit all 3 tanks with Incinerate without letting Incinerate hit more than one player', 'the Incinerator\'s line does not hurt the tanks'),
-            unbuilt(2870, 'challenge', 'Redemption Value: get all of the tanks to 50% health without destroying any of them', 'needs the tanks to share health tracking'),
+            rule(2870, 'challenge', 'health_low', 'Redemption Value: get all of the tanks to 50% health without destroying any of them', 'derived (objective) / guess (how it is counted)',
+                 'client objective 2870: Redemption Value: get all of the tanks to 50% health without destroying any of them. All three tanks stand at 50% of their health or less at one moment, looked at every 0.5 s; it is lost when one is destroyed before that',
+                 creatures=[62542, 62543, 62546], pct=50),
         ])
     R['petting_zoo'] = dict(
         name='Pest Control (Protostar Petting Zoo)', kind='event', objective=2672, extra_main=[], zone=4348, start=plus(A(41741), 5.0, 5.0),

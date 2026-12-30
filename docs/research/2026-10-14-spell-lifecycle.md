@@ -104,6 +104,23 @@ cast that opened a threshold window (ThresholdStart names its cast id) waits for
 and a cast waits for the casts its Proxy effects started (at once or delayed) to finish: each child
 carries its parent's cast id, and a child's Finish (or its failure, cancellation or interruption)
 releases the parent. Channels and multiphase casts keep their Finish at the last pulse or phase.
+(Since 2026-12-27 they wait for the hits still on their way after it, whose results the client attaches to the cast.)
+(And a multiphase cast waits for the auras its phases put on: the retail logs keep Stagger's debuff for its stun.)
+(Since 2026-12-28 a ChanneledField, castMethod 3, waits for its auras too; a Channeled cast, castMethod 1, does not.)
+
+**Which channels can wait** (read in the client, not observed in the game):
+
+* The caster's current cast (unit +0x1600) is set in 0x14053dd00 when 0x1407a1820 allows it: never for castMethod 3,
+  for castMethod 1 when it has a cast bar or is its own root. A Start with "use creature overrides" and a cast time sets
+  it for any method. Finish clears it (0x1404698a0). While it is set, 0x1403afb10 refuses presses or queues them and
+  0x140472f70 feeds the animation its progress, so a late Finish would be seen on a Channeled cast.
+* The client counts a channel's ServerSpellGos: (max - initial + pulse) / pulse (0x14053d1f0). At the last one it
+  releases the visuals (0x140541130). A channel that stops earlier never gets there and needs its Finish at once.
+* A telegraph with no end time blinks out at the channel's max time (0x14054b1b0) unless telegraphDamageFlags has
+  0x1000000 or 0x2000000. Where the last pulse comes before the max time, a waiting Finish leaves it drawn until then.
+* ServerSpellInterrupted2 (0x07FA: 0x1405a56b0 -> 0x14053df40) clears the current cast and keeps the target entries, so
+  it could end a Channeled cast and leave its buffs for a later Finish. It also stops the visuals (0x14053fd20), and no
+  capture shows retail using it so. We do not send it.
 
 Waiting for the children is a precaution. The client keeps the objects apart (a child refers to its
 parent's Spell4 id, not its cast id), but a Leap press (32128, propertyFlags 0x4000000) sits in the
