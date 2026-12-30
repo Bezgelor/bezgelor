@@ -2787,6 +2787,10 @@ Within each area the most gameplay-relevant entries come first.
   Medic's probe group (29942, type 130). Holder 70754 checks the same caster for each rank (29937–29941,
   type 50, client 0x1404699f0 compares aura +0x154). Limit the five children's removal of base 25667 to
   that caster too: probes in groups 744 and 2088 can coexist. The removal scope is inferred from the gate.
+  Tier 8 Devastator Probes explode for the same amount with one probe or two: median 1.47 ticks over 174
+  explosions, 1.46 over 252 (retail logs).
+- **Tier 8 Dual Shock's healing ticks go to allies, not the Medic** (retail logs): two casts by one Medic in one
+  fight. Weak evidence.
 - **Annihilation's Tier 8 field marks the foes it hits** (2026-12-25, GitHub
   #2911). The field's Proxy row 228840 (Spell4 60071) names the mark, 77045, in
   dataBits01 and nothing in dataBits00, and is read so for this row only. The
