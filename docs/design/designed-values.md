@@ -10478,6 +10478,44 @@ first; everything after them is ours and gives way to any recording of the event
     name, heard by everybody in range.
   Where: `Scripts.DarkspurKaraoke`, `Cinematic.DarkspurKaraoke`, the rest as above. Status: designed (the designed
   points), the rest from the client and the recordings.
+- **Data Mining's game (2026-12-30, #1566):** the session at the Datapad Interface of 7027 (steps 13554 and 12852, map
+  script `Scripts.DataMining`). Both steps name no unit and have a marker at the panel (WorldLocation2 28273), so being
+  there did them.
+  - From the client: the panel (33347) and its buff "Data Mining" (Spell4 36494) with a bar of three buttons (36481 yellow,
+    36482 green, 36483 red), which lasts within 16 m of the panel (Prerequisite 13920); the nodes (33271 to 33273), whose
+    death is the burst; where each colour starts (WorldLocation2 25653 to 25655); thirty hits (12852) and three minutes
+    (`maxTimeAllowedMS` of 13554); the texts 340820, 339670, 339671 and 338728: reference. The three reticules (34323) are
+    captured units: reference.
+  - From two recordings: the quest from its nineteenth hit on
+    ([Mind The Gap, 2014-04-20](https://www.youtube.com/watch?v=0YyiRXI8Rsk)), and the challenge "Dancing with Data" at the
+    same panel ([2014-07-06](https://www.youtube.com/watch?v=GEmSTyCnO6A&t=19)). Yellow, green and red from left to right;
+    a node every 1.5 s in the quest (twelve of them, 1.525 s apart; 1.03 s in the challenge), all at one speed, 1.5 m/s;
+    presses that hit from 0.2 s before the middle of the reticule to 0.4 s after it; a node nobody mines is gone about
+    0.45 s after the middle; a mined node bursts in its reticule; the last hit ends the session at once, and the nodes on
+    their way still rise: reference. The countdown stands at the top of the screen, where the client has its Informational
+    panel (`StoryPanel.xml`): reference.
+  - Thirty hits are one session: the challenge's recording has exactly thirty. The quest's shows the last twelve, with the
+    clock at 2:09 of 3:00 after the last, which is where thirty nodes 1.5 s apart end: derived. That a node stops at the
+    height of WorldLocation2 49484, 0.69 m over the middle reticule, which no table names: derived.
+  - Designed, as no recording shows the start of the quest's session, a miss, a wrong button, the end of the time, a second
+    try or two players:
+    - the colours come in random order (in both recordings no order is seen);
+    - the countdown of the challenge (3, 2, 1, "Dataset Loaded!") is the quest's too, and the first node leaves 3.6 s after
+      the start, as there;
+    - a press counts from 0.45 s before the middle of the reticule to 0.8 s after it (`window_ms`): the seen range, wider on
+      the late side for a slow connection. A node waits at its top for the rest of that time, so a late hit still shows;
+    - a missed node and a press that mines nothing say "You missed a data node!" and cost nothing else. In three minutes
+      about 115 nodes come, and thirty are needed. The line is in the Center panel, below the middle of the screen: in the
+      Informational one it would cover the middle reticule while nodes are in it;
+    - a session ends with its time, with the player's death and when they leave the panel's 16 m or the zone. Its hits
+      stay, and the panel, which stays in view until the quest is done (`zone/player_quests.ex` `ride_kept?/4`), starts
+      another that goes on from them. The client keeps the hits at the end of its clock too. It starts that clock once,
+      with the step, so in a second session the tracker stays at 0:00 (seen in the client: no update of the steps starts
+      it again), while the session has its three minutes;
+    - each player has nodes of their own, which nobody else sees;
+    - the hits that walking past the panel gave before this change are taken back at the panel's first use. A quest that
+      was done then stays done.
+  Where: `Scripts.DataMining`, test/quest/data_mining_test.exs. Status: designed (the designed points), the rest as said.
 - **Quest holdout "Rowsdower at Stake" (2026-12-17, #1346):** the monster's step of 7000 (12763, event 316) runs as the
   quest holdouts above. Coming to the post did the step until then, with no attacker.
   - From the client: the kind (Defend), the first wave's delay (0), 40 s between waves, the limit (120 s), the two

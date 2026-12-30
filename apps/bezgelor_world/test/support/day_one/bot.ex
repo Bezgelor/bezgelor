@@ -2499,6 +2499,8 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp describe_plan({kind, list}) when is_list(list),
     do: "#{kind} #{inspect(Enum.take(list, 8))}"
 
+  defp describe_plan({:colour_game, game}), do: "colour game at panel #{game.panel}"
+
   defp describe_plan({:escort, route}),
     do: "#{route.kind} #{route.creature_id} over #{length(route.points)} points (#{route.provenance})"
 
@@ -2536,6 +2538,23 @@ defmodule BezgelorWorld.DayOne.Bot do
     case nearest_live(s, [creature], 60.0) do
       nil -> s
       unit -> s |> move_to(near(unit.entity.position, s.position, 3.0), unit.entity.position) |> use_unit(unit, :activate)
+    end
+  end
+
+  defp play(s, quest, index, max, game, until) do
+    if progress_of(s, quest.id, index) >= max or now_ms() > until do
+      s
+    else
+      nodes = for c <- creatures_near(s, s.position, 30.0), c.spawn_def[:only_for] == s.guid, do: c.entity
+
+      button =
+        Enum.find_index(game.lanes, fn lane ->
+          Enum.any?(nodes, &(&1.creature_id == lane.node and abs(elem(&1.position, 1) - lane.reticule) < 0.5))
+        end)
+
+      s = if button, do: send_msg(s, :client_game_command, Wire.bar_button(1, button, 0, s.guid)), else: s
+      {s, _} = pump(s, 250)
+      play(s, quest, index, max, game, until)
     end
   end
 
@@ -2617,6 +2636,20 @@ defmodule BezgelorWorld.DayOne.Bot do
     budget = round(Enum.sum(lengths) / BezgelorWorld.Escorts.speed(route) * 1000) + 60_000
     max = BezgelorWorld.Quest.Info.max_progress(objective)
     escort_follow(s, quest, index, route, max, now_ms() + budget)
+  end
+
+  # A colour game (Knowledge.plan's {:colour_game, game}, BezgelorWorld.Scripts.DataMining): use the panel, then press
+  # the button of each node of the bot's own as it passes its reticule, until the step is done or a session's time is over.
+  defp do_objective(s, quest, objective, index, {:colour_game, game}) do
+    with [{world, at} | _] <- Knowledge.locations(objective),
+         s = travel(s, world, at),
+         %{} = panel <- nearest_live(s, [game.panel], 30.0) do
+      at = panel.entity.position
+      s = s |> move_to(near(at, s.position, 2.0), at) |> use_unit(panel, :activate)
+      play(s, quest, index, BezgelorWorld.Quest.Info.max_progress(objective), game, now_ms() + game.time_ms)
+    else
+      _ -> s
+    end
   end
 
   # A ride (Knowledge.plan's {:ride, vehicle}, BezgelorWorld.Escorts): board the quest vehicle

@@ -26,6 +26,8 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     * `{:ride, vehicle_creature_id}` - board the quest vehicle and ride its route to the end
     * `{:escort, route}` - go to an escort's start (a watch: near its end) and keep beside the unit the
       server walks until it arrives (`BezgelorWorld.Escorts.route/1`)
+    * `{:colour_game, game}` - use the game's panel and press the buttons of its bar in time
+      (`BezgelorWorld.Scripts.DataMining`)
     * `{:holdout, holdout}` - start the step's holdout (`BezgelorData.QuestHoldouts`), then kill its waves at its
       place (`attackers/1`)
     * `{:quest, quest_id}` - complete another quest (CompleteQuest)
@@ -53,6 +55,10 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   @doc "The creatures a holdout sends (`plan/1`'s `{:holdout, holdout}`)."
   def attackers(holdout),
     do: for(%{spawns: spawns} <- holdout.waves, {creature, _} <- spawns, uniq: true, do: creature)
+
+  defp colour_game(objective_id) do
+    Enum.find(BezgelorWorld.Scripts.DataMining.games(), &(objective_id in [elem(&1.session, 0), elem(&1.hits, 0)]))
+  end
 
   @doc "How long a holdout can take from its start, in ms, with time to be let in and to count."
   def holdout_budget(holdout), do: holdout.initial_spawn_time + holdout.max_event_time + 20_000
@@ -567,6 +573,10 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       match?({:ok, _}, BezgelorWorld.Escorts.route(Map.get(o, :id))) ->
         {:ok, route} = BezgelorWorld.Escorts.route(o.id)
         {:escort, route}
+
+      # A colour game: its two steps are done together, by playing it.
+      (game = colour_game(Map.get(o, :id))) != nil ->
+        {:colour_game, game}
 
       # A ride (BezgelorWorld.Escorts): board the quest vehicle (ClientVehicleBoard) and stay on to
       # the end of its route.

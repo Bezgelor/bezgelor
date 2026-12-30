@@ -3359,12 +3359,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @polymorph_potions [50_364, 50_369]
   # And the Projectionbot Supplies of 6346 and 6440: every later step is done with the bot
   # (`BezgelorWorld.Quest.RemoteProbes`). And the Flank Tanks of 7664 and 8054, for who comes back without one
-  # (`BezgelorWorld.Quest.FlankTanks`).
+  # (`BezgelorWorld.Quest.FlankTanks`). And the panel of a colour game: its own step is the first of the quest, and a
+  # session that ran out of time is begun again there (`BezgelorWorld.Scripts.DataMining`).
 
   defp ride_kept?(quest, info_q, creature_id, unit_key) do
     (creature_id in @delivery_uniforms or creature_id in @power_suits or
        BezgelorWorld.Quest.RemoteProbes.supply?(creature_id) or BezgelorWorld.Quest.FlankTanks.activator?(creature_id) or
-       creature_id in @polymorph_potions or vehicle_unit?(creature_id)) and
+       BezgelorWorld.Scripts.DataMining.panel?(creature_id) or creature_id in @polymorph_potions or vehicle_unit?(creature_id)) and
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()

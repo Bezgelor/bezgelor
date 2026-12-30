@@ -344,6 +344,13 @@ defmodule BezgelorWorld.Why.Objective do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
   end
 
+  # The Darkwhisper database's colours (`BezgelorWorld.Scripts.DataMining`), whose script owns both steps.
+  defp counts_text(%{id: id}, _ids) when id in [13_554, 12_852] do
+    {"Use the Datapad Interface and press the button of a data node's colour as the node passes its ring: thirty hits " <>
+       "are one session. A miss costs nothing, and when the time is up you can use the Datapad Interface again and go on.",
+     false}
+  end
+
   # The Protostar Formbot's quiz (`BezgelorWorld.Scripts.OnRecord`), whose script owns the step.
   defp counts_text(%{id: 13_589}, _ids) do
     {"Talk to the Protostar Formbot and answer its question, one question a talk, four in all. " <>
