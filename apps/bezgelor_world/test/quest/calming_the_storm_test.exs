@@ -141,8 +141,10 @@ defmodule BezgelorWorld.Quest.CalmingTheStormTest do
 
       assert script_errors(zone) == []
 
-      # Nobody frees him where he went out of sight.
-      Instance.player_moved(zone, guid, Instance.get_creature(zone, miner).entity.position, nil)
+      # Nobody frees him where he went out of sight. (Two metres short of it: his way can end beside another miner, whom the
+      # player would free there.)
+      gone = Instance.get_creature(zone, miner).entity.position
+      Instance.player_moved(zone, guid, toward_pond(gone, 2.0), nil)
       Process.sleep(700)
       assert rescued(id) == 1, "freed while he is away"
 
@@ -239,6 +241,12 @@ defmodule BezgelorWorld.Quest.CalmingTheStormTest do
     {x - metres, y, z}
   end
 
+  defp toward_pond({x, y, z} = from, metres) do
+    {px, _, pz} = @pond
+    part = metres / apart(from, @pond)
+    {x + (px - x) * part, y, z + (pz - z) * part}
+  end
+
   defp come(zone, objectives, position, opts \\ []) do
     id = 74_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
@@ -261,9 +269,13 @@ defmodule BezgelorWorld.Quest.CalmingTheStormTest do
       enter(zone, client,
         id: id,
         position: position,
-        health: 50_000_000,
         character: [level: 40, faction_id: 166]
       )
+
+    # (`enter` gives the player the character's own health, and the wildlife about the pond kills it now and then: a dead
+    # player frees nobody)
+    :ok =
+      Instance.update_entity(zone, guid, &%{&1 | health: 50_000_000, max_health: 50_000_000})
 
     {id, guid}
   end
