@@ -4259,7 +4259,11 @@ Within each area the most gameplay-relevant entries come first.
   Status: guess, client test (docs/research/2026-10-14-creature-facing-skywatch.md).
 - **An evading creature is immune** (every hit: CombatLogImmune, no damage,
   threat or aura; damage can't pull it back into combat), loses the fight's
-  auras and gets its interrupt armor back when it starts to evade, and heals
+  auras and gets its interrupt armor back when it starts to evade (also one that
+  stands at its place already and so is idle at once: it kept them until 2026-12-30,
+  and a damage over time pulled it back into combat at every tick; designed, as
+  retail is not settled: 120 logged fights show no clear reset with a damage over
+  time running), and heals
   to full at home (not a unit a script spawned with `keeps_wounds: true`:
   "Guardians of the Grove"). Retail: "It's based on distance from their starting point,
   you can't keep them on you with damage"; evade clears cooldowns and resets

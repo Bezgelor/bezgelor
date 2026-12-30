@@ -3144,8 +3144,9 @@ defmodule BezgelorWorld.Zone.Creatures do
         {creature_state, new_casts} = CreatureCombat.tick(creature_state, fought, now, pack)
         cs = cs |> put(creature_state) |> note_kit_cast(creature_state, fought, now)
 
+        # (one that stands at its place already is home in the same tick: idle, without an evade in between)
         cs =
-          if before == :combat and creature_state.ai.state == :evade,
+          if before == :combat and creature_state.ai.state in [:evade, :idle],
             do: evaded(cs, creature_state),
             else: cs
 
@@ -3208,7 +3209,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp plain_object?(_), do: false
 
-  # A creature that just started to evade resets: its auras go (debuffs, crowd
+  # A creature that just gave up its fight resets: its auras go (debuffs, crowd
   # control and DoTs from the fight, told to its viewers) and its base
   # interrupt armor comes back, as it heals to full when it gets home
   # (CreatureCombat). Designed: retail evade is a full reset (health,
