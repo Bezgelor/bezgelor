@@ -499,7 +499,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         end
 
       # An instant CC (no duration: Interrupt 22, the Pull 18 of a grab): it
-      # interrupts the target's cast when it is a state that stops one (not a Pushback).
+      # interrupts the target's cast when it is a state that stops one (not a Pushback or a Disorient).
       InterruptArmor.stops_cast?(cc) ->
         acc
         |> listed(t, index, effect, effect_id)

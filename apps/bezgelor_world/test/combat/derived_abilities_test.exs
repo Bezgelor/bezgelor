@@ -543,7 +543,7 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
     [table] = Regex.run(~r/^HARD_CC = \{(.+)\}$/m, File.read!(@tool), capture: :all_but_first)
     hard = for [_, state] <- Regex.scan(~r/(\d+): '/, table), do: String.to_integer(state)
 
-    # These interrupt a cast too, and the player keeps moving or is only moved: Silence, Disorient, Blind,
+    # Interrupt armor blocks these too, and the player keeps moving or is only moved: Silence, Disorient, Blind,
     # Knockback, Pushback, Pull, PositionSwitch, Interrupt.
     others = [4, 11, 15, 16, 17, 18, 19, 22]
     assert Enum.filter(0..63, &InterruptArmor.interrupt?/1) -- others == Enum.sort(hard)

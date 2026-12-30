@@ -6451,10 +6451,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
     by = Map.get(aura, :caster_guid)
 
-    # An interrupting CC that got through stops the creature's cast.
+    # An interrupting CC that got through stops the creature's cast (not a Disorient).
     state =
       if is_integer(aura[:cc_state]) and
-           BezgelorWorld.Spell.InterruptArmor.interrupt?(aura.cc_state),
+           BezgelorWorld.Spell.InterruptArmor.stops_cast?(aura.cc_state),
          do: interrupt_creature_cast(state, target_guid, by, aura[:spell4_id], aura.cc_state),
          else: state
 
@@ -8650,9 +8650,9 @@ defmodule BezgelorWorld.Zone.Instance do
         send_packet_to_players(state, packet)
     end
 
-    # An interrupting CC that got through stops the player's cast.
+    # An interrupting CC that got through stops the player's cast (not a Disorient).
     state =
-      case Enum.filter(Map.get(changes, :cc, []), &BezgelorWorld.Spell.InterruptArmor.interrupt?/1) do
+      case Enum.filter(Map.get(changes, :cc, []), &BezgelorWorld.Spell.InterruptArmor.stops_cast?/1) do
         [] ->
           state
 
@@ -11579,12 +11579,12 @@ defmodule BezgelorWorld.Zone.Instance do
   # put on itself (a vehicle's Disable) is not crowd control done to it.
   @cc_snare 21
 
-  # The unit whose interrupting crowd control just landed (`player_aura_changes/4` events) and the
+  # The unit whose crowd control that stops casts just landed (`player_aura_changes/4` events) and the
   # Spell4 it came from, or nils.
   defp cc_source(events) do
     Enum.find_value(events, {nil, nil}, fn
       {:added, %{cc_state: cc, caster_guid: caster} = aura} when is_integer(cc) ->
-        if BezgelorWorld.Spell.InterruptArmor.interrupt?(cc),
+        if BezgelorWorld.Spell.InterruptArmor.stops_cast?(cc),
           do: {caster, Map.get(aura, :spell4_id)}
 
       _ ->

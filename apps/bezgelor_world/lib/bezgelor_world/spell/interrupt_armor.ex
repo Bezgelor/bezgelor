@@ -28,8 +28,8 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   Root, Snare, Daze, Disarm, Taunt, Detaunt, Vulnerability, Tether, Grounded
   and the cinematic/ability restrictions don't use armor.
 
-  Armor blocks a Pushback too, but one that lands stops no cast (`stops_cast?/1`), and
-  a Blind that lands stops few (`stops?/2`).
+  Armor blocks a Pushback and a Disorient too, but one that lands stops no cast
+  (`stops_cast?/1`), and a Blind that lands stops few (`stops?/2`).
   """
 
   alias BezgelorData.Store
@@ -39,7 +39,8 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   # PositionSwitch 19, Interrupt 22, Subdue 24.
   @interrupts [0, 1, 4, 5, 6, 7, 8, 11, 12, 15, 16, 17, 18, 19, 22, 24]
 
-  @pushback 17
+  # Armor blocks these, but they stop no cast: Disorient, Pushback.
+  @stop_no_cast [11, 17]
 
   @doc "Is crowd-control state `cc` one that interrupt armor blocks?"
   @spec interrupt?(non_neg_integer()) :: boolean()
@@ -51,8 +52,9 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
   @doc """
   Does crowd-control state `cc`, once past the armor, stop a cast of `spell4`? A Blind stops only a spell whose
   Spell4CCConditions row (the states it can't be cast under) names the Blind: row 14, four spells. A Pushback
-  stops none (`stops_cast?/1`). Every other interrupting state stops every cast, whatever the row says: in the retail
-  combat logs a Stun, a Knockdown and an Interrupt stopped casts whose row names none of them (designed-values.md).
+  and a Disorient stop none (`stops_cast?/1`). Every other interrupting state stops every cast, whatever the row
+  says: in the retail combat logs a Stun, a Knockdown and an Interrupt stopped casts whose row names none of them
+  (designed-values.md).
   `nil`: no crowd control did it.
   """
   @spec stops?(non_neg_integer() | nil, map()) :: boolean()
@@ -71,15 +73,19 @@ defmodule BezgelorWorld.Spell.InterruptArmor do
 
   @doc """
   Does crowd-control state `cc` stop the cast of the unit it lands on? Every state that armor blocks but the
-  Pushback (Tremor, Whirlwind). No row of the client's Spell4CCConditions (the states a spell can't be cast under)
-  names the Pushback, and in the retail combat logs none of 3,110 that landed on a creature without armor
-  interrupted a cast, where 258 of 1,419 Knockdowns did (designed-values.md).
+  Pushback (Tremor, Whirlwind) and the Disorient. No row of the client's Spell4CCConditions (the states a spell
+  can't be cast under) names either. In the retail combat logs none of 3,110 Pushbacks that landed on a creature
+  without armor interrupted a cast, where 258 of 1,419 Knockdowns did, and none of 42 Disorients that landed alone
+  on a player (31) or a player's pet (11) did; a player's 3 s channel went on through one. (The logs label 12 more
+  on players a Disorient, whose spells 72343 to 72346 are other states in the client's tables; none of those
+  interrupted either.) On a creature a Disorient was only logged together with a PositionSwitch (Spatial Shift,
+  which has an Interrupt row of its own), so there it is derived (designed-values.md).
 
-  Every Pushback row is instant (47 of 47), so this decides where an instant state lands (`Spell.AuraEffects`).
+  Asked where an instant state lands (`Spell.AuraEffects`) and where a lasting one does (`Zone.Instance`).
   Which casts a state stops: `stops?/2`.
   """
   @spec stops_cast?(non_neg_integer()) :: boolean()
-  def stops_cast?(cc), do: interrupt?(cc) and cc != @pushback
+  def stops_cast?(cc), do: interrupt?(cc) and cc not in @stop_no_cast
 
   @doc "A unit's current interrupt armor (`:interrupt_armor` on its spell unit)."
   @spec value(map()) :: non_neg_integer()

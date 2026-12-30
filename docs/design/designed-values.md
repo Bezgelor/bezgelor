@@ -2114,18 +2114,43 @@ Within each area the most gameplay-relevant entries come first.
   Knockdowns that landed alone did. The tooltips say what a Blind does (it hinders
   vision and raises the chance to be deflected) and name no interrupt. Where:
   `spell/interrupt_armor.ex` `stops?/2`. Status: derived.
-- **The interrupting states other than the Pushback and the Blind stop every cast,
-  whatever its row names** (looked into 2026-12-29, not changed). Spell4CCConditions says which states a
+- **A Disorient that lands stops no cast** (2026-12-30). It takes interrupt armor
+  and is blocked by it as before, but the cast, channel, charge or timed interaction
+  of the unit it lands on goes on. Before, it stopped every cast. Basis: the retail
+  combat logs (994 pulls). They label 43 landings on players and 11 on their pets
+  a Disorient, without armor and without a PositionSwitch, and none interrupted.
+  12 of the 43 are set aside: they come from Crate Destruction's proxies 72343 to
+  72346, which are a Blind, a Subdue, a Knockdown and a Stun in the client's tables,
+  and to each of which the logs give several different states. That leaves 31 on
+  players and 11 on pets, all from Shallaos' Echo (42027) and Concussion Blitz
+  (41753). At the rate of a lone Stun on players (34 of 321) none in 31 has a chance
+  of about 3 %, none in the 42 about 0.9 %; at a Knockdown's (188 of 926) none in 31
+  about 0.1 %. How many of them were casting is not logged,
+  but one was: an Engineer's Particle Ejector (56102, a 3 s channel) hit 235 ms
+  before a Disorient (41753) landed on the Engineer, and again 211 and 715 ms after. No row of
+  Spell4CCConditions names the state, and the tooltips give it no interrupt
+  ("Confuses movement"). On creatures it was only logged together with a
+  PositionSwitch (Spatial Shift), so there the rule is read across from players and
+  pets. Spatial Shift still interrupts: by its PositionSwitch, and by the Interrupt
+  row beside the Disorient at all nine tiers. That a Disorient earns no Moment of
+  Opportunity is derived too, from its interrupting nothing: none of the 2,217
+  interrupts on creatures in the logs is followed by a Vulnerability entry within
+  600 ms, so they cannot settle it. The CCStates `flags` column fits: bit
+  0x8 is set on Stun, Sleep, Knockdown, Disable, Knockback, Pull, Interrupt,
+  DisableCinematic and AbilityRestriction and not on the Disorient. That it means
+  "stops a cast" is inferred: the client has a function that tests the bit, but no
+  caller of it was found, and the Subdue and the PositionSwitch lack the bit and
+  stop casts in the logs. So the bit is not used as a rule. Where:
+  `spell/interrupt_armor.ex` `stops_cast?/1`. Status: derived.
+- **The interrupting states other than the Pushback, the Blind and the Disorient stop
+  every cast, whatever its row names** (looked into 2026-12-29, not changed). Spell4CCConditions says which states a
   spell can't be started under; it does not say which states stop it once it runs.
   In the same logs, by states that landed alone on a creature without armor: the
   Interrupt stopped 146 casts under row 1, which does not name it (only rows 10 and
   14 do), and under rows 0 and 2, which name nothing, the Stun stopped 43, the
   Interrupt 21, the Knockdown 16, the Pull 14 and the Subdue 8. Players' casts
   under row 2 were stopped by a Stun, Knockdown, Disable, Knockback and Subdue too.
-  Open: the Disorient. No row names it, and it landed alone 43 times on players
-  and 11 on their pets without an interrupt, but how many of them were casting is
-  not known. On creatures it never landed alone: all 32 came with a
-  PositionSwitch (Spatial Shift). It still stops every cast. For the Silence, Sleep, Polymorph and
+  For the Silence, Sleep, Polymorph and
   Fear the logs show nothing; a Hold landed alone 13 times on players without an
   interrupt, too few to tell. Status: designed.
 - **Each cast of a stacking interrupt armor spell adds its points.** Stack
