@@ -421,6 +421,22 @@ defmodule BezgelorWorld.Loot.DungeonMedalTest do
     end
   end
 
+  test "a quarter of the pieces are purple, at the same item level, and none is orange" do
+    {world, _} = @lair
+
+    qualities =
+      for step <- 0..99 do
+        # The draws: the item (there is one player only), then its quality.
+        assert [%{quality: quality, attrs: attrs}] =
+                 Roller.medal(world, 1, [@warrior], turns([0.0, step / 100]))
+
+        assert %{item_level: 80, prime_tier: 0, item_quality: ^quality} = attrs
+        quality
+      end
+
+    assert Enum.frequencies(qualities) == %{4 => 75, 5 => 25}
+  end
+
   # As in https://youtu.be/sce6ZV82HG8?t=1201 (Polygrip of the Overseer).
   test "the same item can come twice" do
     {world, _} = @lair

@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Loot.Roller do
   """
 
   alias BezgelorData.{DungeonLoot, Loot, ScaledItems}
-  alias BezgelorWorld.Loot.{Config, DecorFinds, Place, Profile}
+  alias BezgelorWorld.Loot.{Config, DecorFinds, Place, PrimeCopy, Profile}
 
   # The lowest quality of the gear pool (Good).
   @lowest_gear 3
@@ -133,10 +133,10 @@ defmodule BezgelorWorld.Loot.Roller do
 
   @doc """
   The gear a finished veteran dungeon gives its group for the medal (0 none, 1 bronze, 2 silver, 3 gold), to be rolled for:
-  one, two or three of the dungeon's own items, at the level of its bosses' (`own/3`). For each piece one of `looters`
-  (`looter/1`, those who can roll) is drawn, then one item of the whole dungeon that they can equip, each as likely. So
-  somebody can always wear a piece, and an item can come twice. Gold gives the dungeon's AMP power or ability tier point
-  too, when it has one (`BezgelorData.DungeonLoot.gold/1`).
+  one, two or three of the dungeon's own items, at the level of its bosses' (`own/3`), a quarter of them Eldan Prime
+  (`BezgelorWorld.Loot.PrimeCopy`). For each piece one of `looters` (`looter/1`, those who can roll) is drawn, then one
+  item of the whole dungeon that they can equip, each as likely. So somebody can always wear a piece, and an item can come
+  twice. Gold gives the dungeon's AMP power or ability tier point too, when it has one (`BezgelorData.DungeonLoot.gold/1`).
   """
   @spec medal(term(), 0..3, [Loot.looter()], (-> float())) :: [drop()]
   def medal(world, medal, looters, rand) do
@@ -153,7 +153,7 @@ defmodule BezgelorWorld.Loot.Roller do
         items = DungeonLoot.whole_for(world, pick(looters, rand)),
         items != [],
         item = pick(items, rand),
-        {:ok, attrs} <- [ScaledItems.at_level(item.id, @dungeon_level, nil)] do
+        {:ok, attrs} <- [PrimeCopy.attrs(item.id, @dungeon_level, rand)] do
       %{id: item.id, q: attrs.item_quality} |> item_drop(1, :medal) |> Map.put(:attrs, attrs)
     end
   end

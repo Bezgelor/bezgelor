@@ -7645,6 +7645,8 @@ table or NF data has drop rates) and **to tune**.
     group's loot range) is drawn, then an item their class can equip, each as likely, as for the bosses' personal items.
     So somebody can always wear a piece. The same item can come twice, as in a recording. Our choice: in the recordings
     13 of 17 pieces are ones every class can use, more than this rule gives, but no source speaks of weights.
+  - *A quarter of the pieces are Eldan Prime*, purple at the same item level, as a veteran expedition's items
+    are. Three of the 17 pieces in the recordings are purple.
   - *Where it lies.* Where the last boss died, or beside a player when none is within the group's loot range of that place:
     Ultimate Protogames can end in its last room without Hut-Hut's death, thousands of metres from the boss before.
     When the players are in several parties, the largest one gets it. Our choice.
@@ -7658,7 +7660,7 @@ table or NF data has drop rates) and **to tune**.
     source ties them to gold, so those give none.
 
   Where: `Loot.Roller.medal/4`, `Zone.Loot.medal_won/3`, `PublicEvent.Rewards.dungeon_medal?/3`. Status: reference (one,
-  two, three; the whole dungeon's list; twice the same; the AMP powers and ability points), designed (who is drawn, equal chances, the place).
+  two, three; the whole dungeon's list; twice the same; the AMP powers and ability points), designed (who is drawn, equal chances, the place, the 25%).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many
