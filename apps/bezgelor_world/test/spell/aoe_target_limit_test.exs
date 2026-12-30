@@ -262,6 +262,18 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
     assert Enum.sort(damaged) == Enum.sort([primary.guid, near_a.guid, near_b.guid])
   end
 
+  # Crush's hit is aimed at its primary target and its area (targetFlags 0x6), and its 4 foes are the others: retail
+  # logs have five foes in one Crush, though the tables say 4.
+  test "Esper Crush (32812) hits the primary foe and the 4 closest of the five others within 4 m of it" do
+    esper = player(0x2000_0001, 3, @pos)
+    primary = creature(0x4000_0011, at(5.0, 0.0), @hostile)
+    others = for i <- 1..5, do: creature(0x4000_0011 + i, at(5.0 + i * 0.5, 0.0), @hostile)
+
+    damaged = damage_of_delayed_proxies(32_812, esper, Enum.reverse([primary | others]), primary.guid)
+
+    assert Enum.sort(damaged) == Enum.map([primary | Enum.take(others, 4)], & &1.guid)
+  end
+
   # SWAT: Fire in the Hole (path mission 1028, issue 992): the Soldier's Burrow Buster Grenade (28564)
   # has no Spell4Telegraph row and its damage (effect 50106) aims at telegraph targets only (0x4), with
   # AoE constraints of 10 targets within 10 m. The player throws it at a burrow it has targeted: with no
@@ -279,6 +291,17 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
           do: guid
 
     assert Enum.sort(hit) == Enum.sort([burrow.guid, near.guid])
+  end
+
+  # Its rows are aimed at the area alone (0x4), so the unit it is thrown at is one of its 10.
+  test "the Burrow Buster Grenade (28564) takes 10 units, the one it is thrown at among them" do
+    soldier = player(0x2000_0001, 1, @pos)
+    foes = for i <- 0..11, do: creature(0x4000_0021 + i, at(8.0 + i * 0.5, 0.0), @hostile)
+
+    hit =
+      for {:impact, _ms, guid, _landed, _blocked} <- channel(28_564, soldier, foes, hd(foes).guid), do: guid
+
+    assert Enum.sort(hit) == foes |> Enum.take(10) |> Enum.map(& &1.guid)
   end
 
   test "a Stalker Soldier's delayed Burrow Buster hit closes a Canimid Burrow" do

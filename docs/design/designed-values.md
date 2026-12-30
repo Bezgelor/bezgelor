@@ -3562,8 +3562,9 @@ Within each area the most gameplay-relevant entries come first.
   0x4) casts 42297 (and tiers) at that foe. The proxied spell has no Spell4Telegraph row; its
   Spell4AoeTarget is constraints 704 (360 degrees, 4 targets, 0 to 4 m, Closest) and its effects aim at the
   primary target and the telegraph (targetFlags 0x6). Without a point the cast took no telegraph target, so
-  only the primary foe was hit. Such a cast takes the units of its constraints round the unit it was cast at, the unit
-  itself counted among them and hit once (its entry gets the telegraph flag as well). Applies to a player's
+  only the primary foe was hit. Such a cast takes the units of its constraints round the unit it was cast at, and that
+  unit is hit once (its entry gets the telegraph flag as well; the next entry says when it is one of the count).
+  Applies to a player's
   proxied cast (`user_initiated: false`) at a unit other than the caster, with a constraints circle
   (`angle` 360 or none, `maxRange` above 0), no telegraph, and a primary target in reach (one out of sight
   takes no circle either). Engineer's Unstable Anomaly and Bio Shell have the same shape in the client data
@@ -3571,6 +3572,22 @@ Within each area the most gameplay-relevant entries come first.
   tooltips say the same ("closest enemy and the enemies near it"), and three reports. Where:
   `spell/caster.ex` `circle_at_proxy_target/3`.
   Status: derived.
+- **The count of such a circle leaves out the unit it was cast at, when a row hits that unit beside the area**
+  (2026-12-29, GitHub #1201 on Explosive Ammo). The unit took the closest place, so each such spell hit one unit too
+  few. A row aimed at the primary target and the area together (targetFlags 0x6) hits that unit as itself, and the count
+  is of the others: "to the foe and 4 foes" (Explosive Ammo 531873), "to the target and 4 foes" (Detonation 694486,
+  Unstable Anomaly 267357), "3 foes within ... of your victim" (Eradication 466631), "4 additional allies" (Mirage
+  507931). Most units hit at one moment in 948 retail fights (direct hits, no Multi-Hits), beside the table's count:
+  Explosive Ammo 5 with 4 (82 times), Crush 42297 5 with 4 (4) and its tier 52062 the same (7), Eradication 4 with 3
+  (105), Detonation 5 with 4 (365), Scatter Shots 4 with 3 (87 for its damage, 19 for its healing), Rejuvenating Rain 3
+  with 2 (55), Hardened 6 with 5 (8). Crush's own text takes its number from a field the client's tables do not have
+  (lasData02), so for Crush the logs decide. One Crush of 925 shows 6 at one moment, which two casts can do. Unstable
+  Anomaly never shows more than 3, but only 16 of its 276 hits had a second foe near, so its logs say nothing of the limit; its
+  tooltip does. When every row is aimed at the area alone (0x4: the Burrow Buster Grenade, Restraint's root), the unit
+  is one of the count: spells with such rows never pass theirs in the logs (Atomic Charge 5 with 5, 201 times; Burning
+  Rage 5 with 5, 45 times), but those are cast round the caster, so for a unit cast at this is derived. Not changed: a
+  spell cast at its own caster (Urgency), whose area never counted the caster. Where: `spell/aoe_targets.ex`
+  `counts_others?/1`. Status: reference (the spells named with counts), derived (the others with such rows).
 - **A chain bounces to another unit, and counts its caster's own stacks** (2026-12-24, GitHub #2911). Chain
   Lightning (Tier 8 Electrocute) is two spells, 70410 and 80424: each hurts its primary target, casts the other
   at a telegraph target 1 ms later (Proxy rows 212966 and 212967) while Prerequisite 37947 holds (type 60: fewer
@@ -30910,9 +30927,3 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
-
-### Engineer: Explosive Ammo
-
-Text 531873 counts the foe hit separately from the four closest foes within 6 m (constraints 665).
-Exclude it before filling the four slots. Reference: 82 bursts of five direct hits by 70812 in the
-retail fight sample, grouped by fight, source and timestamp, excluding Multi-Hits.

@@ -6412,8 +6412,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # A player's ability that proxies its hit at the unit it took (Esper Crush 32812: the cone's closest foe,
   # then Proxy 42297, "the 4 closest foes within 4 m" of it; Engineer's Unstable Anomaly 34669 the same, 5 m)
   # casts a spell with no telegraph of its own and a Spell4AoeTargetConstraints circle (`maxRange`, 360
-  # degrees): the circle is round that unit. Without the point such a cast hit only its primary target
-  # (reports #1007). Returns the cast placed at the unit, or nil when this is not such a cast.
+  # degrees): the circle is round that unit, which has no place among the 4 (`AoeTargets.counts_others?/1`).
+  # Without the point such a cast hit only its primary target (reports #1007). Returns the cast placed at the
+  # unit, or nil when this is not such a cast.
   defp circle_at_proxy_target(%{ground_position: {_, _, _}}, _unit, _world), do: nil
 
   # A Soldier's SWAT tool (the Burrow Buster Grenade 28564 of "SWAT: Fire in the Hole", mission 1028,
@@ -6622,10 +6623,9 @@ defmodule BezgelorWorld.Spell.Caster do
     # A chain (Chain Lightning) goes on from the unit it hit to another one: that unit is not one of those its
     # circle chooses from, nor a telegraph target (`AoeTargets.chain?/1`).
     chain? = circle != nil and AoeTargets.chain?(cast.spell4)
-    # Explosive Ammo (text 531873) likewise chooses four *other* foes. Its damage
-    # row 181080 already takes the primary, who would otherwise use the closest slot.
+    # Nor is it when the spell's own rows hit it beside the area: its count is of the others ("the target and 4 foes").
     circle =
-      if circle != nil and (chain? or cast.spell4.id == 70_812),
+      if circle != nil and (chain? or AoeTargets.counts_others?(cast.spell4)),
         do: Map.put(circle, :excluded_from_circle, cast.target_id),
         else: circle
 

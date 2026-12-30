@@ -445,6 +445,19 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   def starts_at_caster?(_spell4), do: false
 
   @doc """
+  Does the count of a circle round the unit the spell was cast at leave that unit out? It does when a row is aimed at
+  the primary target and the telegraph together (targetFlags 0x6): the primary target is hit as itself, and the count
+  is of the units beside it ("the target and 4 foes": Explosive Ammo 70812, Detonation 81821, Unstable Anomaly 35272;
+  Crush 42297). In retail logs such spells reach their count plus one and no more. A spell whose rows are aimed at the
+  telegraph alone (0x4: the Burrow Buster Grenade 28564, Restraint's root 54550) takes that unit as one of its count.
+  """
+  @spec counts_others?(map()) :: boolean()
+  def counts_others?(%{id: id}) do
+    both = bor(@target_primary, @target_telegraph)
+    Enum.any?(Store.get_spell4_effects(id), &(band(Map.get(&1, :targetFlags, 0) || 0, both) == both))
+  end
+
+  @doc """
   Is the spell one hit of a chain that "bounces between foes"? A Proxy row of its own casts a second spell at a
   telegraph target, and a Proxy row of that spell casts the first one back at a telegraph target: Chain Lightning
   (70410 and 80424; the weapon rune's 81816 and 81818) and the healers' Rejuvenating Bonds (81906 and 81909).
