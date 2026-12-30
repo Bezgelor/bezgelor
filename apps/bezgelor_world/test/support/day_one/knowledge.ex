@@ -336,6 +336,17 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     BezgelorCore.TimeScale.scale_ms(:respawn, ms)
   end
 
+  @doc """
+  The units one of which has to be used first for the use of this one to count, as the client's own conditions say
+  (`BezgelorWorld.Zone.ClientSideInteractions.tools/1`): the Medspray Dispenser for a wounded patient of 4760. Else [].
+  """
+  def tools_for(creature_id) do
+    case creature(creature_id) do
+      nil -> []
+      c -> BezgelorWorld.Zone.ClientSideInteractions.tools(c)
+    end
+  end
+
   defp first_activate_spell(creature) do
     Enum.find_value(0..3, fn i ->
       id = Map.get(creature, :"spell4IdActivate0#{i}", 0)

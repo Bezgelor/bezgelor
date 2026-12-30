@@ -3789,7 +3789,7 @@ defmodule BezgelorWorld.DayOne.Bot do
             s =
               if pass_through?,
                 do: pass_through(s, objective, c),
-                else: s |> approach(c) |> use_unit(c, how)
+                else: s |> take_tool(c, how) |> approach(c) |> use_unit(c, how)
 
             # Not an object and nothing moved: a creature to defeat ("free",
             # "rescue" and escort objectives also count kills).
@@ -3959,6 +3959,19 @@ defmodule BezgelorWorld.DayOne.Bot do
       s
     end)
   end
+
+  # What the unit's use takes, from the nearest unit that hands it over (`Knowledge.tools_for/1`): the medspray before each
+  # wounded patient of 4760, for it lasts ten seconds.
+  defp take_tool(s, c, :activate) do
+    with [_ | _] = tools <- Knowledge.tools_for(c.entity.creature_id),
+         %{} = tool <- nearest_live(s, tools, 60.0) do
+      s |> approach(tool) |> use_unit(tool, :activate)
+    else
+      _ -> s
+    end
+  end
+
+  defp take_tool(s, _c, _how), do: s
 
   defp use_unit(s, c, how), do: Clock.within(:using, fn -> use_unit_untimed(s, c, how) end)
 
