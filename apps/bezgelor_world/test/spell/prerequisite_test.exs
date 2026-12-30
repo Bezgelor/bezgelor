@@ -465,6 +465,25 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       end
     end
 
+    # The save of a quest could not be read: the player has it in a state nobody knows.
+    test "QuestState of an unread quest is neither equal nor not equal (13264: 4834 Equal 0; 9042 asks that 9041 is not taken)" do
+      log = fn quest_id -> %{QuestLog.new() | unread: %{quest_id => true}} end
+      refute Prerequisite.met?(13264, %{quests: log.(4834)})
+      assert Prerequisite.met?(13264, %{quests: log.(1)})
+
+      {:ok, info} = BezgelorWorld.Quest.Info.get(9042)
+      id = BezgelorWorld.Quest.Info.field(info, :prerequisiteId)
+      assert Prerequisite.met?(id, %{quests: QuestLog.new()})
+      refute Prerequisite.met?(id, %{quests: log.(9041)})
+    end
+
+    test "an objective of an unread quest is not \"not done\" or \"not open\" (5029: 4525's first; 3463: 3668's third)" do
+      for {id, quest_id} <- [{5029, 4525}, {3463, 3668}] do
+        assert Prerequisite.met?(id, %{quests: QuestLog.new()})
+        refute Prerequisite.met?(id, %{quests: %{QuestLog.new() | unread: %{quest_id => "a row"}}})
+      end
+    end
+
     test "OtherPrerequisite with comparison 0 is Equal (707: 705 OR 706, quest 2506 achieved or completed)" do
       done = %{quests: QuestLog.new([%{id: 2506, state: 3}])}
       assert Prerequisite.met?(705, done)

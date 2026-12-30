@@ -1074,6 +1074,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> run_state(zone).room.done end, 4_000), "the room is done"
       assert status_of(zone, 2676) == :succeeded
       for id <- [2868, 2869, 2872], do: assert(status_of(zone, id) == :succeeded, "objective #{id}")
+      assert lost?(zone, 2870), "Redemption Value with every tank destroyed at once"
       assert_action(zone, {:despawn, {:spawned, :phase_9}})
 
       zone = dungeon_zone(["destruct_o_derby", "petting_zoo", "hms_phineas"])
@@ -1083,6 +1084,43 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> run_state(zone).results |> Enum.any?(&match?({"destruct_o_derby", false, _}, &1)) end, 3_000)
       refute status_of(zone, 2676) == :succeeded
       assert public_events(zone)[594].status == :active, "a failed room does not fail the event"
+    end
+
+    test "Redemption Value: the three tanks at half health, none destroyed; one destroyed before that loses it" do
+      centre = {-29_034.0, -940.84, 1_574.81}
+      tanks = [62_542, 62_543, 62_546]
+
+      derby = fn ->
+        zone = dungeon_zone(["destruct_o_derby", "petting_zoo", "hms_phineas"])
+        # (among them: tanks whose foe is out of reach go home and heal)
+        player = join(zone, position: {-29_034.0, -940.84, 1_570.0})
+        room(zone, 0)
+        timer(zone, {:wave, 0, 0})
+        assert eventually(fn -> Enum.all?(tanks, &(creatures_of(zone, &1, centre, 60.0) != [])) end, 3_000), "three tanks"
+        refute lost?(zone, 2870), "lost as the room begins"
+        {zone, player, for(id <- tanks, do: creatures_of(zone, id, centre, 60.0) |> hd() |> Map.fetch!(:entity))}
+      end
+
+      half = fn zone, player, tank -> {:ok, :damaged, _} = damage(zone, tank.guid, player, div(tank.max_health, 2) + 1) end
+
+      {zone, player, [red, blue, yellow]} = derby.()
+      for tank <- [red, blue], do: half.(zone, player, tank)
+      Process.sleep(1_200)
+      refute status_of(zone, 2870) == :succeeded, "done with the third tank whole"
+      half.(zone, player, yellow)
+      assert eventually(fn -> status_of(zone, 2870) == :succeeded end, 3_000), "not done with all three at half health"
+      # (destroyed after it, as the room asks: it stays done)
+      for tank <- [red, blue, yellow], do: damage(zone, tank.guid, player, 2_000_000_000)
+      assert eventually(fn -> status_of(zone, 2676) == :succeeded end, 4_000)
+      assert status_of(zone, 2870) == :succeeded
+
+      {zone, player, [red, blue, yellow]} = derby.()
+      damage(zone, red.guid, player, 2_000_000_000)
+      assert eventually(fn -> lost?(zone, 2870) end, 3_000), "kept with a tank destroyed"
+      for tank <- [blue, yellow], do: half.(zone, player, tank)
+      Process.sleep(1_200)
+      assert lost?(zone, 2870)
+      assert script_errors(zone) == []
     end
 
     test "Pest Control runs its 180 s and succeeds at the end; critters count for Slaughterhouse; Ruffles for Hunt Ruffles" do

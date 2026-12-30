@@ -28,16 +28,20 @@ defmodule BezgelorWorld.Zone.Creatures do
     Auras,
     DesignedLinks,
     DiminishingReturns,
-    InterruptArmor
+    InterruptArmor,
+    Tether,
+    Unit
   }
 
   alias BezgelorWorld.Zone.{
     CorpseFall,
     CreatureActivity,
     CreatureCombat,
+    CreatureGreetings,
     CreatureIndex,
     CreatureRest,
     CreatureShield,
+    CreatureTalks,
     CreatureWander,
     Hazards,
     PlayerResources,
@@ -100,7 +104,9 @@ defmodule BezgelorWorld.Zone.Creatures do
             far_view: MapSet.new(),
             # player guid => the last ability of a kit cast at it (`CreatureCombat.t:pack/0`)
             kit_casts: %{},
-            wanderers: %{}
+            wanderers: %{},
+            # who notices a player that walks up to them (`CreatureGreetings.t()`), nil before `CreatureGreetings.mark/1`
+            greetings: nil
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -918,6 +924,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :entity,
     :template,
     :ai,
+    :move,
     :spawn_def,
     :tag,
     :node_display,
@@ -934,7 +941,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :max_shield,
     :shield,
     :held_casts,
-    :thawed
+    :thawed,
+    :spawn_position
   ]
   @view_entity_keys [
     :guid,
@@ -980,6 +988,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :scale,
     :socket_id,
     :stat_overrides,
+    :swims,
     :unit_vehicle_id,
     :vendor,
     :visible_items,
@@ -1003,6 +1012,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     |> project(:entity, @view_entity_keys)
     |> project(:ai, @view_ai_keys)
     |> project_route()
+    |> project_move()
     |> project(:spawn_def, @view_spawn_keys)
     |> project_pet()
     |> project_look(Map.get(creature_state, :auras))
@@ -1095,6 +1105,10 @@ defmodule BezgelorWorld.Zone.Creatures do
     do: %{view | ai: %{ai | patrol_spline: %{route | points: [], tangents: [], arrive: [], depart: []}}}
 
   defp project_route(view), do: view
+
+  # A scene's motion is not sent to who comes into view during it, and it may have many points.
+  defp project_move(%{move: %{posed: true}} = view), do: Map.delete(view, :move)
+  defp project_move(view), do: view
 
   # The spawn's `:pet` is read for its owner only (`get_in(spawn_def, [:pet, :owner])`).
   defp project_pet(%{spawn_def: %{pet: %{} = pet} = spawn_def} = view),
@@ -1939,7 +1953,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         creature_state.entity.creature_id,
         died_at,
         own_floor(creature_state),
-        mode(creature_state)
+        ServerEntityCreate.movement_mode(creature_state)
       )
 
     position =
@@ -2059,7 +2073,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         fall_ms,
         CreatureCombat.death_rotation(creature_state, died_at),
         surface,
-        mode(creature_state)
+        ServerEntityCreate.movement_mode(creature_state)
       )
     )
 
@@ -2680,19 +2694,18 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       %{ai: %{state: state}} = c when state != :dead ->
         c = CreatureCombat.held(c, now)
+        mode = ServerEntityCreate.rest_mode(c, position)
 
         commands =
           if Keyword.get(opts, :blend, true),
-            do:
-              CreatureMovement.stop_commands(
-                position,
-                ServerEntityCreate.rest_mode(c, position)
-              ),
-            else: [
-              %{type: :set_state_default},
-              %{type: :set_move_defaults, blend: false},
-              %{type: :set_position, position: position, blend: false}
-            ]
+            do: CreatureMovement.stop_commands(position, mode),
+            else:
+              CreatureMovement.mode_commands(mode) ++
+                [
+                  %{type: :set_state_default},
+                  %{type: :set_move_defaults, blend: false},
+                  %{type: :set_position, position: position, blend: false}
+                ]
 
         broadcast_entity_commands(guid, commands)
         put(cs, %{c | entity: %{c.entity | position: position}})
@@ -2717,7 +2730,10 @@ defmodule BezgelorWorld.Zone.Creatures do
       do:
         broadcast_entity_commands(
           creature_state.entity.guid,
-          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(creature_state))
+          CreatureMovement.stop_commands(
+            position,
+            ServerEntityCreate.idle_mode(creature_state, position)
+          )
         )
 
     %{
@@ -2766,7 +2782,91 @@ defmodule BezgelorWorld.Zone.Creatures do
         tick_one(acc, guid, creature_state, ctx, now)
       end)
 
-    {wander(cs, ctx, now), casts}
+    {cs |> wander(ctx, now) |> greet(ctx, now), casts}
+  end
+
+  # People notice a player who walks up to them (`Zone.CreatureGreetings`).
+  defp greet(%{greetings: %{turned: _}} = cs, %{idle?: true, players?: true} = ctx, now) do
+    cs = turn_back(cs, now)
+    person = &Map.get(cs.creatures, &1)
+    {greetings, met} = CreatureGreetings.step(cs.greetings, ctx.players, {person, &greets?(&1, &2, ctx, now)}, now)
+
+    Enum.reduce(met, %{cs | greetings: greetings}, fn {player, c}, cs ->
+      if ctx.seed?, do: :rand.seed(:exsss, {c.entity.guid, now, 12})
+      greeting(cs, c, player, ctx.players, now)
+    end)
+  end
+
+  defp greet(cs, _ctx, _now), do: cs
+
+  # It stands there with nothing else to do, and the player has it in view, is in no fight, and is one it would greet: it is no enemy
+  # of theirs, and they could not attack it (neutral people a quest sends them to kill, say).
+  defp greets?(c, guid, ctx, now) do
+    player = Map.fetch!(ctx.players, guid)
+    {faction, _} = ServerEntityCreate.creature_factions(c)
+    pid = Map.get(player, :connection)
+    attacker = %{type: :player, faction: player.faction, reputation: Map.get(player, :reputation) || %{}}
+
+    stands?(c, now) and may_emote?(c, now) and is_pid(pid) and Map.get(player, :alive?, true) and
+      not Map.get(player, :stealthed?, false) and not Map.has_key?(ctx.fighters, guid) and
+      pid in CreatureViewers.viewers(c.entity.guid) and
+      BezgelorWorld.Faction.client_disposition(faction, player.faction) != :hostile and
+      not BezgelorWorld.Faction.units_hostile?(attacker, Unit.target_fields(c))
+  end
+
+  defp greeting(cs, %{entity: %{guid: guid, creature_id: id, position: at}} = c, player, players, now) do
+    entry = BezgelorData.AmbientEmotes.get(id)
+    watchers = watchers(%{within: CreatureGreetings.shown()}, c, players)
+
+    cs =
+      if CreatureGreetings.turns?(c) do
+        yaw = CreatureGreetings.yaw(at, players[player].position)
+        send_facing(guid, {yaw, 0.0, 0.0}, watchers)
+        put_in(cs.greetings.turned[guid], {now + CreatureGreetings.turned_ms(), watchers})
+      else
+        cs
+      end
+
+    play_emote(guid, BezgelorCore.AmbientEmotes.pick(CreatureGreetings.gestures(entry)), watchers)
+
+    put(
+      cs,
+      Map.merge(c, %{
+        greeted_at: now,
+        emote_ends_at: now + BezgelorCore.AmbientEmotes.hold_ms(entry.gap_ms),
+        emote_for: watchers,
+        next_emote_at: now + entry.gap_ms
+      })
+    )
+  end
+
+  # Who turned to a player looks where it looked before. (The server's own facing of it never changed. After a fight it is turned
+  # back anyway, and one that is busy waits until it is done.)
+  defp turn_back(cs, now) do
+    Enum.reduce(cs.greetings.turned, cs, fn {guid, {until, watchers}}, cs ->
+      c = Map.get(cs.creatures, guid)
+
+      cond do
+        until > now ->
+          cs
+
+        c != nil and c.ai.state == :idle and not stands?(c, now) ->
+          cs
+
+        true ->
+          if c != nil and c.ai.state == :idle, do: send_facing(guid, c.entity.rotation, watchers)
+          update_in(cs.greetings.turned, &Map.delete(&1, guid))
+      end
+    end)
+  end
+
+  defp send_facing(guid, rotation, watchers) do
+    data = CreatureMovement.encode(guid, CreatureMovement.face_commands(rotation))
+
+    for pid <- watching(guid, watchers),
+        do: BezgelorProtocol.Connection.send_packet(pid, :server_entity_command, data)
+
+    :ok
   end
 
   # How many creatures fight each player (the one each is turned to since its last tick).
@@ -2815,12 +2915,13 @@ defmodule BezgelorWorld.Zone.Creatures do
       cs
       |> due_walks(ctx, players, range, near, now)
       |> Enum.reduce({cs, CreatureWander.no_starts()}, fn {_at, guid}, {cs, starts} ->
+        cs = wake_on_street(cs, Map.fetch!(cs.creatures, guid), ctx, now)
         c = Map.fetch!(cs.creatures, guid)
         if ctx.seed?, do: :rand.seed(:exsss, {guid, now, 11})
 
         case CreatureWander.step(
                c,
-               may_emote?(c, now),
+               may_roam?(c, now),
                CreatureWander.near_home(near, c),
                range,
                starts,
@@ -2832,7 +2933,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               CreatureMovement.path_commands(
                 path,
                 c.ai.wander_speed,
-                ServerEntityCreate.walk_mode(c)
+                ServerEntityCreate.idle_mode(c, hd(path))
               )
             )
 
@@ -2850,6 +2951,21 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp wander(cs, _ctx, _now), do: cs
+
+  # Who walks a street can be due for a player near its other end while it is too far from everybody to be awake
+  # (`CreatureActivity`). Its walk there, or an emote, has not been ended then, and it would stand there until somebody comes: it
+  # has the idle tick it missed.
+  defp wake_on_street(cs, %{wander: %{street: true}, ai: %{state: state}, entity: %{position: position}} = c, ctx, now)
+       when state in [:idle, :wandering] do
+    if CreatureActivity.awake?(ctx.cells, position, ctx.range) do
+      cs
+    else
+      if ctx.seed?, do: Process.put(:ai_clock, now)
+      idle_tick(cs, c, now, ctx)
+    end
+  end
+
+  defp wake_on_street(cs, _c, _ctx, _now), do: cs
 
   defp due_walks(cs, %{every: nil}, _players, _range, near, now),
     do: CreatureWander.due(cs.wanderers, near, now)
@@ -3052,7 +3168,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         before = creature_state.ai.state
         creature_state =
           creature_state
-          |> Map.drop([:next_emote_at, :emote_ends_at, :emote_for])
+          |> Map.drop([:next_emote_at, :emote_ends_at, :emote_for, :reply])
           |> CreatureRest.disturbed()
           |> recharge_armor(now)
 
@@ -3236,7 +3352,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # A creature out of combat plays its ambient emotes (BezgelorData.AmbientEmotes, scheduled by
   # BezgelorCore.AmbientEmotes) to whoever sees it. Not a scripted unit without the
-  # `ambient_emotes` flag, a busy unit, one under crowd control, or a quest scene's (its pose is the scene).
+  # `ambient_emotes` flag, a busy unit, one under crowd control, or a quest scene's that holds a pose (`posed?/2`).
   # A gesture of our choice (an entry with `within`) is for the players that near, and only while the creature stands.
   defp ambient_emote(cs, guid, players, now) do
     cs |> end_emote(guid, now) |> play_ambient_emote(guid, players, now)
@@ -3256,7 +3372,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Only after a gesture of our choice: many who hold something were recorded emoting every ten seconds or so, and
         # a weapon that goes and comes back so often looks wrong.
-        if watchers != :all and stands?(c, now) and weapon_out?(c),
+        if ours?(c) and stands?(c, now) and weapon_out?(c),
           do: draw_weapon(guid, watchers)
 
         put(cs, Map.drop(c, [:emote_ends_at, :emote_for]))
@@ -3266,19 +3382,31 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # Are its gestures our choice?
+  defp ours?(%{entity: %{creature_id: id}}),
+    do: match?(%{within: _}, BezgelorData.AmbientEmotes.get(id))
+
   defp play_ambient_emote(cs, guid, players, now) do
     with %{ai: %{state: state}, entity: %{creature_id: creature_id}} = c when state in [:idle, :patrol, :wandering] <-
            Map.get(cs.creatures, guid),
          # Not due yet: `AmbientEmotes.step/3` waits and keeps the time, whoever may emote.
          false <- emote_not_due?(c, now),
          %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id),
-         true <- may_emote?(c, now),
+         true <- may_emote?(c, now) and not posed?(entry, c),
          # One that walks about emotes when it stands: an emote sets its stand state, and it would slide along.
          false <- state == :wandering and Map.has_key?(c, :wander),
          true <- not Map.has_key?(entry, :within) or stands?(c, now) do
-      {what, next_at} = BezgelorCore.AmbientEmotes.step(Map.get(c, :next_emote_at), gap, now)
+      step = BezgelorCore.AmbientEmotes.step(Map.get(c, :next_emote_at), gap, now)
+      {what, next_at, entry, cs} = take_turn(step, entry, c, cs, now)
 
-      watchers = if what == :play, do: watchers(entry, c, players), else: %{}
+      watchers =
+        case what do
+          :play -> watchers(entry, c, players)
+          {:answer, other} -> entry |> watchers(c, players) |> who_have(other)
+          :wait -> %{}
+        end
+
+      c = Map.delete(c, :reply)
 
       c =
         if watchers == %{} do
@@ -3289,13 +3417,40 @@ defmodule BezgelorWorld.Zone.Creatures do
           if watchers == :all, do: c, else: Map.put(c, :emote_for, watchers)
         end
 
-      if next_at == Map.get(c, :next_emote_at) and what != :play,
+      if next_at == Map.get(c, :next_emote_at) and what == :wait,
         do: cs,
         else: put(cs, Map.put(c, :next_emote_at, next_at))
     else
       _ -> cs
     end
   end
+
+  # Two who talk (`Zone.CreatureTalks`) take turns: whose gesture comes first opens, and the other answers as it ends. While one
+  # of them has something else to do, the other gestures at its own pace, and an answer to somebody who is gone is left out.
+  # A player who doesn't have the one it answers (hidden for them by a quest's state, say) isn't shown the answer (`who_have/2`).
+  @late_answer_ms 2_000
+  defp take_turn({:play, alone_at}, entry, %{talk: %{gap: gap, with: other} = talk} = c, cs, now) do
+    partner = Map.get(cs.creatures, other)
+    # (One that was busy when it was to answer lets it be.)
+    reply = if now - c.next_emote_at <= @late_answer_ms, do: Map.get(c, :reply)
+    free? = &(&1 != nil and stands?(&1, now) and may_emote?(&1, now))
+
+    cond do
+      not (free?.(c) and free?.(partner) and CreatureTalks.near?(c, partner)) ->
+        {if(reply, do: :wait, else: :play), alone_at, entry, cs}
+
+      reply != nil ->
+        next_at = if reply > now, do: reply, else: alone_at
+        {{:answer, other}, next_at, CreatureTalks.part(entry, talk, :answers), cs}
+
+      true ->
+        {answer_at, mine, theirs} = BezgelorCore.AmbientEmotes.exchange(gap, now)
+        partner = Map.merge(partner, %{next_emote_at: answer_at, reply: theirs})
+        {:play, mine, CreatureTalks.part(entry, talk, :opens), put(cs, partner)}
+    end
+  end
+
+  defp take_turn({what, next_at}, entry, _c, cs, _now), do: {what, next_at, entry, cs}
 
   # Does it stand, with nothing else to do: no walk, no patrol, no move, no pose a script holds it in, no cast, and nobody
   # who fought it (the loot tag)?
@@ -3318,16 +3473,22 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp watchers(_entry, _c, _players), do: :all
 
+  # Those of them who have creature `guid` too.
+  defp who_have(watchers, guid) do
+    have = CreatureViewers.viewers(guid)
+    if watchers == :all, do: Map.new(have, &{&1, true}), else: Map.take(watchers, have)
+  end
+
   defp watching(guid, :all), do: CreatureViewers.viewers(guid)
   defp watching(guid, pids), do: Enum.filter(CreatureViewers.viewers(guid), &is_map_key(pids, &1))
 
-  # The mode a creature moves and falls in (`CreatureMovement.path_commands/3`).
-  defp mode(creature_state), do: ServerEntityCreate.movement_mode(creature_state)
+  # The mode a creature takes its idle ways in (`CreatureMovement.path_commands/3`, `spline_commands/3`).
+  defp mode(creature_state), do: ServerEntityCreate.route_mode(creature_state)
 
   # A resting creature's cycle (Zone.CreatureRest): lie, get up, walk a few metres, lie down.
   defp rest(cs, guid, now) do
     with %{rest: _} = c <- Map.get(cs.creatures, guid),
-         {action, c} <- CreatureRest.step(c, now, may_emote?(c, now)) do
+         {action, c} <- CreatureRest.step(c, now, may_roam?(c, now)) do
       c =
         case action do
           {:walk, path} ->
@@ -3360,8 +3521,19 @@ defmodule BezgelorWorld.Zone.Creatures do
   def may_emote?(c, now) do
     match?(%{ambient_emotes: true}, Map.get(c, :script_flags, %{ambient_emotes: true})) and
       Map.get(c, :busy) != true and not Sparring.in_bout?(c) and
-      not CreatureCombat.incapacitated?(c, now) and not CreatureCombat.scene_creature?(c)
+      not CreatureCombat.incapacitated?(c, now)
   end
+
+  # Who may walk about or lie down and get up: who may emote, but nobody of a quest scene, which has a place for each.
+  defp may_roam?(c, now), do: may_emote?(c, now) and not CreatureCombat.scene_creature?(c)
+
+  # Is it one of a quest scene (only some players see it) that was recorded in a pose, not at a gesture: standing (Emotes 50),
+  # a gun or a fist at the ready (39, 43), cowering (92), hurt on the ground or on its feet (98, 101), a prisoner on the knees (102)? An
+  # emote of ours ends after 3 s, and the captive would stand up, or the gun go down, each time.
+  @poses [39, 43, 50, 92, 98, 101, 102]
+
+  defp posed?(%{emotes: emotes}, c),
+    do: Enum.any?(emotes, fn {emote, _} -> emote in @poses end) and CreatureCombat.scene_creature?(c)
 
   # Silent: no chat line for the emote.
   defp play_emote(guid, emote_id, watchers) do
@@ -3411,7 +3583,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # Whether a player is sent the creature with something in its hand: it holds an item (Creature2.itemIdDisplayItemRight), and its spawn
   # doesn't say Sheathed.
-  defp weapon_out?(%{entity: %{creature_id: creature_id}} = c) do
+  @doc false
+  def weapon_out?(%{entity: %{creature_id: creature_id}} = c) do
     sheathed = StatUpdate.stat_sheathed()
 
     held? =
@@ -3455,13 +3628,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Patrols and wandering (combat and evade are CreatureCombat's). A creature under crowd control that stops it
   # acting (Stun, Sleep, Hold, Knockdown, Disable, ...: `CreatureCombat.incapacitated?/2`) does not walk, as it
   # does not in a fight: the leg it is on ends where it has got to, and the next one starts when the crowd
-  # control is over (a creature that is held lies where it was caught). A creature on a table spline is the client's
-  # to move and is left to it.
+  # control is over (a creature that is held lies where it was caught). One that is rooted or tethered stops too: a
+  # stroll goes to a place chosen before, which may lie beyond the tether's length. A creature on a table spline is
+  # the client's to move and is left to it.
   defp process_creature_ai(%{ai: %{patrol_spline: nil, state: state}} = creature_state, now)
        when state in [:idle, :patrol, :wandering] do
-    if CreatureCombat.incapacitated?(creature_state, now),
-      do: stand_where_it_is(creature_state, now),
-      else: walk_creature_ai(creature_state, now)
+    if CreatureCombat.incapacitated?(creature_state, now) or CreatureCombat.rooted?(creature_state, now) or
+         Tether.active(Map.get(creature_state, :auras), now) != nil,
+       do: stand_where_it_is(creature_state, now),
+       else: walk_creature_ai(creature_state, now)
   end
 
   defp process_creature_ai(creature_state, now), do: walk_creature_ai(creature_state, now)
@@ -3469,7 +3644,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp stand_where_it_is(%{ai: ai, entity: entity} = creature_state, now) do
     if is_integer(ai.movement_start_time) and ai.state in [:patrol, :wandering] do
       position = CreatureCombat.current_position(creature_state, now)
-      mode = ServerEntityCreate.walk_mode(creature_state)
+      mode = ServerEntityCreate.idle_mode(creature_state, position)
       broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position, mode))
 
       # A patrol stays a patrol with no leg under way (its next leg starts from here, to the waypoint it was
@@ -3526,7 +3701,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       {:start_spline_patrol, new_ai, position} ->
         # One command; the client follows the whole spline from here on.
         {_elapsed, t} = AI.spline_progress(new_ai, now)
-        mode = ServerEntityCreate.movement_mode(creature_state)
+        mode = mode(creature_state)
 
         broadcast_entity_commands(
           entity.guid,
