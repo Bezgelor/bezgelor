@@ -458,6 +458,18 @@
    "retire": true
   },
   {
+   "world_id": 22,
+   "creature_id": 23138,
+   "from": [
+    -5674.268,
+    -981.2174,
+    -501.4494
+   ],
+   "label": "Sacrificial Warpig - Bloodfire Altar, Deradune (quest 5420 Fights of Passage), captured during a rite (retired: the rite brings it)",
+   "basis": "derived: Creature2 23138 (\"Sacrificial Warpig\") stands at the foot of the Bloodfire Altar's stairs only as the countdown of public event 577 ends, and runs up to the middle of the altar: 5fkQ21Vykeg (2015, https://www.youtube.com/watch?v=5fkQ21Vykeg, 7:49 to 7:53; the altar without it 7:32 to 7:49), jGewJWCcj5Q (2016), -DUw6GjDXHQ (2017), MkdfebpfmLI (2015), mv78y3pdZhI (2016), gRe74TbG27I (2014). The world capture holds it at that place. Taken out: BezgelorWorld.Scripts.FightsOfPassage spawns it for each rite.",
+   "retire": true
+  },
+  {
    "world_id": 2997,
    "creature_id": 36985,
    "from": [

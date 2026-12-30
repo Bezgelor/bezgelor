@@ -50,6 +50,17 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     end
   end
 
+  # The minute of the countdown (public event 577's objective 4654), and time for the warpig and the three ancestors.
+  @fights_of_passage %{
+    quest_id: 5420,
+    world: 22,
+    position: {-5674.2, -978.8, -467.2},
+    start: nil,
+    waves: [%{spawns: [{23_138, 1}, {22_944, 1}, {22_945, 1}, {22_946, 1}]}],
+    initial_spawn_time: 60_000,
+    max_event_time: 150_000
+  }
+
   @doc "The creatures a holdout sends (`plan/1`'s `{:holdout, holdout}`)."
   def attackers(holdout),
     do: for(%{spawns: spawns} <- holdout.waves, {creature, _} <- spawns, uniq: true, do: creature)
@@ -550,6 +561,11 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       # A holdout, whatever the type of its step (a stone of "Sanctuary Enshrined" is a unit to use).
       BezgelorData.QuestHoldouts.about(o.id) != nil ->
         {:holdout, BezgelorData.QuestHoldouts.about(o.id)}
+
+      # The rite on the Bloodfire Altar (5420) goes like one: stand there and fight whoever comes, a countdown and four
+      # deaths long. Nothing starts it but being there (BezgelorWorld.Scripts.FightsOfPassage).
+      o.id == 7965 ->
+        {:holdout, @fights_of_passage}
 
       # The tutorial's sim-mines: the table's data names the wrong unit; the server credits the
       # objective on the mine (BezgelorWorld.Tutorial.activated/5), so use the mine.

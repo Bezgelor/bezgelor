@@ -3686,12 +3686,12 @@
       "unhandled": 60
     },
     "no_definition": {
-      "events": 333,
-      "handled": 497,
+      "events": 332,
+      "handled": 496,
       "no_event": 0,
-      "rows": 1893,
+      "rows": 1888,
       "scripted": 17,
-      "unhandled": 1379
+      "unhandled": 1375
     },
     "no_event_row": {
       "events": 16,
@@ -3702,11 +3702,11 @@
       "unhandled": 0
     },
     "open_world": {
-      "events": 78,
-      "handled": 212,
+      "events": 79,
+      "handled": 213,
       "no_event": 0,
-      "rows": 323,
-      "scripted": 27,
+      "rows": 328,
+      "scripted": 31,
       "unhandled": 84
     }
   },
@@ -4389,8 +4389,8 @@
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 151,
-      "unhandled_count": 878,
+      "scripted": 155,
+      "unhandled_count": 874,
       "unhandled_sample": [
         35,
         36,
@@ -5272,13 +5272,13 @@
       "routes": {
         "equip": 12,
         "escort": 11,
-        "event": 448,
+        "event": 447,
         "follows_previous": 5,
         "launch": 2,
         "location": 305,
         "purchase": 1,
         "quest_ability": 56,
-        "quest_script": 50,
+        "quest_script": 51,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,

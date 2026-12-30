@@ -63,6 +63,23 @@
       "cooldown_ms": 300000
     },
     {
+      "id": 577,
+      "name": "Fights of Passage (Deradune, Bloodfire Altar; quest 5420)",
+      "provenance": "derived", "basis": "reference: the five objectives, the 60 s of the countdown (4654) and the place with its 22 m (WorldLocation2 16604) are the client table's; their order, the next countdown at once after the last kill (no cooldown) and the tracker shown only to who stands on the altar are those of six recordings of the live servers (2014 to 2017); derived: a kill counts for the step whose text names the creature, and the red column that takes the warpig's body is the client's VisualEffect 11945, by its name (Fire_BloodAltar_Buff_RED) and its look in the recordings; designed: the countdown first begins as somebody steps on the altar, and nothing is paid besides the quest (docs/design/designed-values.md, Public events)",
+      "start": {"kind": "proximity"},
+      "radius": 22,
+      "cooldown_ms": 0,
+      "sequence": [[4654], [2616], [2617], [2618], [2619]],
+      "credit": {
+        "2616": {"kill": [23138]},
+        "2617": {"kill": [22944]},
+        "2618": {"kill": [22945]},
+        "2619": {"kill": [22946]}
+      },
+      "script_effects": {"red_column": 11945},
+      "no_reward": true
+    },
+    {
       "id": 100,
       "name": "Bloodfire Arena (Deradune, Bloodfire Beach)",
       "provenance": "guess", "basis": "derived (255 TimedWin 10 min completes the event; Exterminate waves 341-360 of TargetGroup 2450 = Stonetusk Goliath 11790, Enraged Stonetusk 11791; no spawn data); wave sizes and the proximity start are guesses",

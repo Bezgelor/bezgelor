@@ -125,6 +125,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       kill made while the objective is still closed is kept and counts when it opens, so the step cannot be lost;
     * `script_only` - `[objective_id]`: objectives that using or talking to a unit of theirs does not advance, only the script
       (Hycrest's captives, 201, who count once each, and only when their guards are down);
+    * `script_effects` - `%{name => VisualEffect id}`: rows of the client's VisualEffect table that the event's script plays
+      on units and that no spell has, by the name the script asks for (the red column of Fights of Passage, 577);
     * `phase_on` - `[%{"phase" => n, "on" => "start" | "active:<objective>" |
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
@@ -288,6 +290,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       enter_zones: int_map(e["enter_zones"], & &1),
       early_kills: e["early_kills"] || [],
       script_only: e["script_only"] || [],
+      script_effects: e["script_effects"] || %{},
       resource_pool: e["resource_pool"] || [],
       counts: int_map(e["counts"], & &1),
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),

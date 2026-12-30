@@ -2527,6 +2527,18 @@
    ],
    "special_cases": [
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/fights_of_passage.ex",
+     "match": "@steps [sacrifice: 2616",
+     "ids": [
+      2616,
+      2617,
+      2618,
+      2619
+     ],
+     "issue": "#1308",
+     "reason": "Fights of Passage (event 577): each step brings its own unit, the warpig and then an ancestor, and the script does that when the step opens. Only the sacrifice's row names its unit (TargetGroup 8945); the three ancestors are named by the steps' texts."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/evil_from_the_ether.ex",
      "match": "@dont_get_hit 4942",
      "ids": [

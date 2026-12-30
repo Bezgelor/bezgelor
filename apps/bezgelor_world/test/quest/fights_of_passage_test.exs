@@ -166,6 +166,9 @@ defmodule BezgelorWorld.Quest.FightsOfPassageTest do
     assert eventually(fn -> progress(id) == [1] end, 3_000)
     assert eventually(fn -> aura?(zone, guid, @blessing) end, 3_000), "the blessing"
     await_packet(:server_story_text_communicator, 3_000)
+
+    # ("The spirits of the great Bloodfire warriors have honored you ...", with the face of Bloodshaman Sorkan)
+    assert_action(zone, {:talking_head, ^guid, {:text, 649_345, 10_819}})
     assert opened?(zone, @countdown), "the next rite is prepared at once"
     assert units(zone) == []
   end
