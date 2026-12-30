@@ -3142,10 +3142,30 @@ Within each area the most gameplay-relevant entries come first.
   owner's team faction. Creatures fight an Engineer's bot as before. Basis: the client's nameplate and target frame
   color a pet by its owner's flag and group (`Nameplates.lua`, `TargetFrame.lua`); patch notes 2014-05-21 ("Class Pets
   now respect their Master's PvP Offense and Defense"), 2014-11-11 (friend or foe fields attack "engineer bots of the
-  correct faction") and 2015-02-03 ("Hostile players or player pets in instanced pvp"). Not modelled: a bot attacking a
-  player by itself, and its owner's PvP Defense on a hit it takes. Where: `zone/pets.ex` `with_owner_side/2`,
+  correct faction") and 2015-02-03 ("Hostile players or player pets in instanced pvp"). Not modelled: its owner's PvP
+  Defense on a hit it takes. Where: `zone/pets.ex` `with_owner_side/2`,
   `faction.ex` `units_hostile?/2`, `zone/instance.ex` `damage_impact_allowed?/4`. Status: derived (a pet follows its
   owner's PvP state), designed (never in the open world: the server has no PvP flag).
+- **A class pet attacks players where its owner may hurt them** (GitHub #4293), by order and by stance as it attacks
+  creatures: the opponent of an active duel and the other team of a running match, and their pets that can be hurt. In the
+  open world, in a duel's countdown, in a match's preparation or truce and after either has ended it attacks no player.
+  Before, it looked for its target among creatures only. The stances follow the client's texts for "your pets": Assist
+  "attack any foe that enters combat with you" (563859), Stay "remain out of combat" (563861), Passive "never enter combat"
+  (563863), Defensive "attack any foes that attack you" (563865), Aggressive "attack all foes which are within their agro
+  range" (563867). So Assist and Defensive take the player who fights the owner, the selected one first and else the nearest
+  within **30 m**, and Stay takes none; the attack order (563853) overrides all of them. The two fight
+  from the start of a duel, and in a match for **10 s** after the last hit between the two (the creatures' threat
+  timeout; a hit of a pet or on a shield counts), until one of them dies. A player's pet fights whom its owner does.
+  Aggressive takes the selected player, else the nearest within its 15 m. A pet that is no bot has no stance and attacks the
+  selected player, as with creatures. A pet lets go of a player in stealth (they are
+  out of its sight, as creatures start no fight with them) and of one more than **40 m** from its owner, since a player has
+  no leash (the distance at which a pet left behind is brought back). An attack order ends with either. A quest's companion
+  fights no player. The lasting effects a pet put on the opponent end with the duel, as its owner's do. Basis: the patch
+  notes of the entry "A pet counts as its owner between players", which speak of pets that deal and take damage between
+  players; no source says how their stances chose a player. Where: `zone/pets.ex` `player_target/3`, `fighting?/5`,
+  `rivals/2`, `zone/pvp_hooks.ex` `fighting?/4`, `zone/duel_hooks.ex`. Status: derived (that they attack players, and
+  whom), client (what each stance says), designed (the ranges, the 10 s, the 40 m, stealth; that Assist and Defensive
+  do the same here).
 - **A bot's health is its owner's maximum health at the summon,** and is full again when the owner is out of combat.
   Its Creature2 gives none (archetype 18 multiplies health by 0; the fallback was 1,350 at level 50). Basis: guides of
   2013 and 2014 say that bots scale with the Engineer's stats and describe them as another pool of health; no source
@@ -3417,7 +3437,9 @@ Within each area the most gameplay-relevant entries come first.
   So a bot kept at its old rank could be neither ordered nor replaced by its button. What retail did with it is not
   known. Where: `zone/spec_hooks.ex` `put_spec/5`, `zone/pets.ex` `dismiss_bots/3`. Status: client (the two checks),
   designed (that the bot goes).
-- **What the bots' stances do:** the client names the five stances; the behaviour is ours. Assist
+- **What the bots' stances do to creatures** (to players: "A class pet attacks players where its owner may hurt them"):
+  the client names the five stances and says in a text what each does (563859 to 563867); the behaviour here is ours, and
+  differs from the texts for Assist (any foe that enters combat with the owner) and Stay (out of combat). Assist
   (the default) attacks the owner's target once it fights the owner, not when it is only selected; a unit
   that never fights back (an object to destroy) counts once it is hurt. Basis: a player's report (GitHub #3551),
   no retail source. Stay does the same from the spot where it was given.

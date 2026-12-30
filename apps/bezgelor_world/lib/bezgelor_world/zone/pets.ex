@@ -31,6 +31,12 @@ defmodule BezgelorWorld.Zone.Pets do
       instead (`pet_rotation/1`). Otherwise follow the owner, staying within 5 m of
       its place beside the owner's line (two on one point walked one path,
       merged); Go To sends each bot to its place beside the point.
+    * **Players** (GitHub #4293): a player is a target as a creature is, by order and by stance, where the owner may
+      hurt them: the opponent of an active duel and the other team of a running match (`player_target/3`). Two
+      differences, by the client's texts of the stances (563859, 563861): on Assist a bot also takes one who fights the
+      owner and is not selected, on Stay none. Never
+      otherwise, nor one in stealth, dead, or more than 40 m from the owner. Two players fight each other from the start
+      of their duel, or while they exchange hits in a match (`fighting?/5`), and a player's pet fights whom its owner does.
     * **Threat and credit:** the pet's damage counts as its owner's (the
       creature fights the owner, the owner gets the kill). A pet is on a threat
       list only with what it took from its owner: a Tier 8 Geist takes 75% of
@@ -104,7 +110,7 @@ defmodule BezgelorWorld.Zone.Pets do
   }
 
   alias BezgelorWorld.CreatureViewers
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PlayerAuras}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PlayerAuras, PvpHooks}
 
   @view_range 200.0
   # The ActionBarShortcutSets of the bots' bars (see the moduledoc): the commands in the pet
@@ -794,7 +800,7 @@ defmodule BezgelorWorld.Zone.Pets do
 
     unit
     |> Map.put(:duel_opponent, info[:duel_opponent])
-    |> Map.merge(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info))
+    |> Map.merge(PvpHooks.unit_fields_of(info))
   end
 
   def with_owner_side(unit, _player_info), do: unit
@@ -1145,12 +1151,12 @@ defmodule BezgelorWorld.Zone.Pets do
         |> BezgelorWorld.Progress.ReputationCache.get()
         |> PlayerAuras.with_overrides(info)
     }
-    |> Map.merge(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info))
+    |> Map.merge(PvpHooks.unit_fields_of(info))
   end
 
   # The faction a pet is made with, which its owner's allies and foes see: its team's in a match, else its own.
   defp owner_faction(info) do
-    Map.get(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info), :faction) || Map.get(info.character, :faction_id) || 166
+    Map.get(PvpHooks.unit_fields_of(info), :faction) || Map.get(info.character, :faction_id) || 166
   end
 
   defp gathering_node?(%{entity_type: 5, creature_id: id}),
@@ -1187,44 +1193,76 @@ defmodule BezgelorWorld.Zone.Pets do
         nil
 
       @defensive ->
-        if owners && fighting?(state, owners.guid, owner),
+        if owners && fighting?(state, owners.guid, owner, pet, now),
           do: owners,
-          else: nearest_fighter(state, info, owner, pet, c, now)
+          else: nearest_fighter(state, info, owner, pet, c, now, Creatures.fighters(state.zone_creatures))
 
       @aggressive ->
         owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
 
-      _assist_or_stay ->
-        if owners && joined?(state, owners.guid, owner, pet), do: owners
+      # "Stay at their current locations and remain out of combat" (text 563861): with creatures it does as Assist.
+      @stay ->
+        if owners && rival_of(state, owners.guid) == nil && joined?(state, owners.guid, owner, pet, now), do: owners
+
+      # "Attack any foe that enters combat with you" (text 563859): a player who fights the owner need not be selected.
+      @assist ->
+        cond do
+          owners && joined?(state, owners.guid, owner, pet, now) -> owners
+          bot?(pet) -> nearest_fighter(state, info, owner, pet, c, now, [])
+          true -> nil
+        end
     end
   end
+
+  # The player whose side `guid` is on: a player themselves, or the owner of a pet; nil for any other creature.
+  defp rival_of(state, guid), do: if(is_map_key(state.player_info, guid), do: guid, else: owner(state, guid))
 
   # May an Assist or Stay bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
   # the owner selected). A unit that never fights back (an object to destroy) is on nobody's threat list: it counts once it
   # is hurt. A pet that is no bot (the Esper's Phantoms) has no stance to choose, and attacks the target it was summoned at.
-  defp joined?(state, guid, owner, pet) do
-    c = Map.get(state.zone_creatures.creatures, guid)
-
-    not bot?(pet) or fighting?(state, guid, owner) or
-      (not Creatures.fights?(c) and c.entity.health < c.entity.max_health)
+  defp joined?(state, guid, owner, pet, now) do
+    not bot?(pet) or fighting?(state, guid, owner, pet, now) or
+      case Map.get(state.zone_creatures.creatures, guid) do
+        nil -> false
+        c -> not Creatures.fights?(c) and c.entity.health < c.entity.max_health
+      end
   end
 
-  # A creature in combat with `owner` on its threat list.
-  defp fighting?(state, guid, owner) do
-    match?(
-      %{ai: %{state: :combat, threat_table: %{^owner => _}}},
-      Map.get(state.zone_creatures.creatures, guid)
-    )
+  # Does `guid` fight `owner`: a creature in combat with the owner on its threat list, or a player, or a player's pet, whose
+  # side is in a duel or exchanges hits in a match with the owner? A quest's companion minds the creatures only.
+  defp fighting?(state, guid, owner, pet, now) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{ai: %{state: :combat, threat_table: %{^owner => _}}} ->
+        true
+
+      _ ->
+        rival = rival_of(state, guid)
+
+        is_integer(rival) and not is_map_key(pet, :companion) and
+          (get_in(state.player_info, [owner, :duel_opponent]) == rival or PvpHooks.fighting?(state, owner, rival, now))
+    end
   end
 
-  # The nearest creature that fights the owner: from the zone's fighters, not a range query over every creature.
-  defp nearest_fighter(state, info, owner, pet, c, now) do
+  # The players the owner may be at blows with now: its duel's opponent, the other team of its running match. Nobody,
+  # and no look at the zone's players, for an owner in neither. (`unit_target/5` has the last word on each.)
+  defp rivals(_state, %{duel_opponent: opponent}) when is_integer(opponent), do: [opponent]
+
+  defp rivals(state, %{pvp_active: true, pvp_team: team}) when team != nil,
+    do: for({guid, %{pvp_team: other}} <- state.player_info, other not in [nil, team], do: guid)
+
+  defp rivals(_state, _info), do: []
+
+  # The nearest unit that fights the owner: from `fighters` (the zone's fighting creatures) and the owner's rivals with
+  # their pets, not a range query over every creature.
+  defp nearest_fighter(state, info, owner, pet, c, now, fighters) do
     position = CreatureCombat.current_position(c, now)
 
-    state.zone_creatures
-    |> Creatures.fighters()
+    theirs = state |> rivals(info) |> Enum.flat_map(&[&1 | Map.keys(get_in(state.player_info, [&1, :pets]) || %{})])
+
+    fighters
+    |> Enum.concat(theirs)
     |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
-    |> Enum.filter(&fighting?(state, &1, owner))
+    |> Enum.filter(&fighting?(state, &1, owner, pet, now))
     |> unit_targets(state, info, now)
     |> Enum.filter(&(&1 && distance(&1.position, position) <= @defend_range))
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
@@ -1237,11 +1275,19 @@ defmodule BezgelorWorld.Zone.Pets do
     state.zone_creatures
     |> Creatures.in_range(position, range, false, now)
     |> Enum.map(& &1.entity.guid)
+    |> Enum.concat(rivals_in_range(state, info, position, range))
     |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
     |> Enum.filter(keep?)
     |> unit_targets(state, info, now)
     |> Enum.reject(&is_nil/1)
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
+  end
+
+  defp rivals_in_range(state, info, position, range) do
+    for guid <- rivals(state, info),
+        %Entity{position: {_, _, _} = at} <- [state.entities[guid]],
+        distance(at, position) <= range,
+        do: guid
   end
 
   # `unit_target/5` of each: the owner as the rules see it is the same for all, so it is built once.
@@ -1252,8 +1298,13 @@ defmodule BezgelorWorld.Zone.Pets do
     Enum.map(guids, &unit_target(state, info, &1, now, owner))
   end
 
-  # The creature `guid`, when it is a living creature the owner may fight.
-  defp unit_target(state, info, guid, now, owner \\ nil) do
+  # The unit `guid`, when it is a living creature or player the owner may fight.
+  defp unit_target(state, info, guid, now, owner \\ nil)
+
+  defp unit_target(%{player_info: players} = state, info, guid, _now, owner) when is_map_key(players, guid),
+    do: player_target(state, guid, owner || owner_unit(info))
+
+  defp unit_target(state, info, guid, now, owner) do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
@@ -1266,6 +1317,22 @@ defmodule BezgelorWorld.Zone.Pets do
          false <- gathering_node?(unit),
          true <- owner_may_hurt?(owner, unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
+    else
+      _ -> nil
+    end
+  end
+
+  # The player `guid`, when the owner may hurt them (the rule of its own spells, `owner_may_hurt?/2`: a duel or a running
+  # match). One in stealth is out of the pet's sight, and one further from the owner than a pet is let to stray
+  # (`@catch_up_distance`) is let go: a player has no leash to bring the pet back.
+  defp player_target(state, guid, owner) do
+    with %{} = info <- state.player_info[guid],
+         %Entity{position: {_, _, _} = position} = entity <- state.entities[guid],
+         true <- owner_may_hurt?(owner, BezgelorWorld.Spell.Unit.player_target_fields(entity, info)),
+         false <- PlayerAuras.stealthed?(info),
+         %Entity{position: {_, _, _} = home} <- state.entities[owner.guid],
+         true <- distance(position, home) <= @catch_up_distance do
+      %{guid: guid, position: position, hit_radius: 1.0}
     else
       _ -> nil
     end

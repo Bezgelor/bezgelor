@@ -90,7 +90,7 @@ defmodule BezgelorWorld.Zone.PvpHooks do
     players =
       Map.new(state.player_info, fn
         {guid, %{pvp_team: t} = info} when t != nil ->
-          info = if active?, do: info, else: Map.delete(info, :last_pvp_hit_at)
+          info = if active?, do: info, else: forget_combat(info)
           {guid, Map.put(info, :pvp_active, active?)}
 
         other ->
@@ -305,7 +305,7 @@ defmodule BezgelorWorld.Zone.PvpHooks do
     with %{teams: teams} <- get(state),
          %{character: %{id: cid}} <- state.player_info[guid],
          team when team in [0, 1] <- Map.get(teams, cid) do
-      state = update_in(state.player_info[guid], &Map.delete(&1, :last_pvp_hit_at))
+      state = update_in(state.player_info[guid], &forget_combat/1)
       state = put_in(state.player_info[guid][:pvp_team], team)
       state = put_in(state.player_info[guid][:pvp_active], active?(state))
       Logger.debug("[Pvp] #{inspect(guid)} joined team #{team}", zone_id: state.zone_id, character_id: cid)
@@ -399,14 +399,34 @@ defmodule BezgelorWorld.Zone.PvpHooks do
 
   defp mark_contact(state, victim, attacker, at) do
     state
-    |> mark_combat(victim, at)
-    |> mark_combat(attacker, at)
+    |> mark_combat(victim, attacker, at)
+    |> mark_combat(attacker, victim, at)
   end
 
-  defp mark_combat(state, guid, at) do
-    if living?(state, guid),
-      do: put_in(state.player_info[guid][:last_pvp_hit_at], at),
-      else: state
+  # When the player last exchanged a hit with anybody, and with whom (`pvp_foes`, `fighting?/4`).
+  defp mark_combat(state, guid, other, at) do
+    if living?(state, guid) do
+      info = state.player_info[guid]
+      foes = info |> Map.get(:pvp_foes, %{}) |> Map.put(other, at)
+      put_in(state.player_info[guid], Map.merge(info, %{last_pvp_hit_at: at, pvp_foes: foes}))
+    else
+      state
+    end
+  end
+
+  # Its fights are over: it died, it (re)entered, or nobody can hurt anybody.
+  defp forget_combat(info), do: Map.drop(info, [:last_pvp_hit_at, :pvp_foes])
+
+  @doc """
+  Do players `a` and `b` fight each other in the running match: has either hit the other (its pet's hits count, and what a
+  shield or an absorb took) within the time a creature keeps a player it exchanges nothing with? Not once one of them died.
+  """
+  @spec fighting?(map(), non_neg_integer(), non_neg_integer(), integer()) :: boolean()
+  def fighting?(state, a, b, now) do
+    cutoff = now - CreatureCombat.threat_timeout_ms()
+    since = fn one, other -> get_in(state.player_info, [one, :pvp_foes, other]) || cutoff - 1 end
+
+    active?(state) and since.(a, b) >= cutoff and since.(b, a) >= cutoff
   end
 
   defp living?(state, guid),
@@ -435,7 +455,7 @@ defmodule BezgelorWorld.Zone.PvpHooks do
         state
         |> add_stat(guid, :deaths, 1)
         |> reset_streak(guid)
-        |> update_in([:player_info, guid], &Map.delete(&1, :last_pvp_hit_at))
+        |> update_in([:player_info, guid], &forget_combat/1)
 
       assists =
         if killer_ok?,

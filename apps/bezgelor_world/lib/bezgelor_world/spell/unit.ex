@@ -183,6 +183,26 @@ defmodule BezgelorWorld.Spell.Unit do
   end
 
   @doc """
+  The fields of a player's unit that say whether another player or its pet can attack it (`Spell.Caster.damageable?/2`):
+  `target_fields/1` for a player, with the opponent of its duel and its side in a match. `entity` and `info` are the
+  zone's. For a class pet's search, which builds no whole unit.
+  """
+  @spec player_target_fields(map(), map()) :: map()
+  def player_target_fields(entity, info) do
+    Map.merge(
+      %{
+        guid: entity.guid,
+        type: :player,
+        entity_type: @entity_type_player,
+        health: entity.health || 0,
+        alive?: (entity.health || 0) > 0,
+        duel_opponent: info[:duel_opponent]
+      },
+      BezgelorWorld.Zone.PvpHooks.unit_fields_of(info)
+    )
+  end
+
+  @doc """
   The fields of a creature's unit (`from_creature/1`) that say whether a player or its pet can attack it
   (`Spell.Caster.damageable?/2`, `Faction.units_hostile?/2`), with the same values and none of the rest: for a
   class pet's search, which builds no whole unit. A field those rules come to read belongs here too. What a
