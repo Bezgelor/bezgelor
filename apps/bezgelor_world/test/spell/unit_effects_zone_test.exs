@@ -231,9 +231,11 @@ defmodule BezgelorWorld.Spell.UnitEffectsZoneTest do
       :ok = Instance.update_creature(zone, guid, &Map.put(&1, :auras, endless))
       pid = GenServer.whereis(Instance.via_tuple(w, 1))
       send(pid, {:despawn_unit, guid, Map.get(creature(zone, guid), :incarnation, 0)})
-      assert eventually(fn -> Map.get(creature(zone, guid), :despawned, false) end)
+      _ = Instance.info(zone)
+      assert Map.get(creature(zone, guid), :despawned, false)
       send(pid, {:respawn_creature, guid})
-      assert eventually(fn -> not Map.get(creature(zone, guid), :despawned, false) end)
+      _ = Instance.info(zone)
+      refute Map.get(creature(zone, guid), :despawned, false)
       assert creature(zone, guid).auras == %{}
     end
 

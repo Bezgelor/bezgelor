@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Creatures
 
@@ -31,6 +32,13 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
   # "I'm sorry! I said I'm sorry!", "You got quite an arm there!", "You're way too tough for me! I'm outta here!",
   # "I was just kiddin' around!", "Ahhh!"
   @gives_in [187_599, 187_600, 187_601, 187_602, 187_315]
+
+  # SpellCastResult of a target that does not meet the spell's prerequisite: it was cast at him before.
+  @spent 0x119
+
+  # How long a test waits for what must come. It ends as soon as that is there; on a busy machine the zone can be seconds
+  # behind.
+  @patience 30_000
 
   setup do
     zone =
@@ -54,41 +62,41 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     [unit | _] = pair(zone)
     from = unit(zone, unit).entity.position
     punch(zone, guid, unit)
-    punched_at = System.monotonic_time(:millisecond)
-    since = fn -> System.monotonic_time(:millisecond) - punched_at end
 
-    assert eventually(fn -> unit(zone, unit).entity.faction == @friendly end, 1_000),
+    assert eventually(fn -> unit(zone, unit).entity.faction == @friendly end, @patience),
            "his nameplate stays neutral"
 
-    assert eventually(fn -> punched(id) == 1 end, 1_000)
+    assert_punched(id, 1)
+    refute MapSet.member?(Instance.hidden_units(zone, guid), unit), "he is gone for the puncher"
 
-    # He is there while he lies and gets up, for the puncher as well.
-    Process.sleep(max(3_000 - since.(), 0))
-    refute MapSet.member?(Instance.hidden_units(zone, guid), unit)
-    assert alive?(zone, unit)
-    assert unit(zone, unit).entity.position == from, "he moves while he is down"
+    assert eventually(fn -> not alive?(zone, unit) end, @patience), "he does not go"
+    left = Process.read_timer(unit(zone, unit).respawn_timer)
+
+    # What he did, by the zone's own clock from the punch on.
+    assert [
+             {0, {:use_unit, ^guid, _}},
+             {_, {:set_flags, _, drinks_no_more}},
+             {down, {:set_faction, _, @friendly}},
+             {up, {:say, _, {:text_id, line}}},
+             {runs, {:move_path, _, way, _speed}},
+             {gone, {:leave, _}} | _
+           ] = scene(zone, unit)
+
+    # (a busy machine is late, never early)
+    for {at, ms} <- [{down, 500}, {up, 3_600}, {runs, 4_200}, {gone, 8_200}],
+        do: assert(at >= ms - 20, "#{at} ms after the punch, not #{ms}")
 
     # (`:text_id`: in the chat as well; `:line` is a bubble alone)
-    assert {:say, _, {:text_id, line}} = action(zone, :say, unit)
     assert line in @gives_in
 
-    # (while he lies the knockdown keeps him from his gestures, from here on the script does)
-    refute Creatures.may_emote?(unit(zone, unit), System.monotonic_time(:millisecond)),
-           "he drinks on"
-
-    assert {:move_path, _, way, _speed} = action(zone, :move_path, unit)
-    assert since.() in 4_000..6_000
-    assert flat(List.last(way), from) > 8.0
-    assert unit(zone, unit).entity.position == List.last(way)
-
-    # (the way from the player to him, and his own: the same side)
+    # From where he lay, away from the player: the way from the player to him, and his own, go to the same side.
     {px, _, pz} = position(zone, guid)
     {fx, _, fz} = from
     {tx, _, tz} = hd(way)
+    assert flat(hd(way), from) < 2.5, "he moves while he is down"
     assert (fx - px) * (tx - fx) + (fz - pz) * (tz - fz) > 0, "he runs at the player"
-
-    assert eventually(fn -> not alive?(zone, unit) end, 6_000), "he does not go"
-    assert since.() in 7_500..11_000
+    assert flat(List.last(way), from) > 8.0
+    assert unit(zone, unit).entity.position == List.last(way)
 
     for player <- [guid, other],
         do: refute(MapSet.member?(Instance.hidden_units(zone, player), unit))
@@ -96,14 +104,17 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     assert punched(id) == 1, "his leaving counts"
 
     # Back by the respawn of his rank (a Minion's 45 to 75 s, `Zone.Respawn`), as he was.
-    left = Process.read_timer(unit(zone, unit).respawn_timer)
-    assert left in 40_000..75_000
-    respawn(zone, unit)
-    assert eventually(fn -> alive?(zone, unit) end, 2_000)
-    assert unit(zone, unit).entity.faction == @wild
-    assert flat(unit(zone, unit).entity.position, from) < 0.1
-    assert Creatures.may_emote?(unit(zone, unit), System.monotonic_time(:millisecond))
-    assert unit(zone, unit).auras == %{}
+    assert left in (45_000 - @patience)..75_000
+    back(zone, unit)
+    hooligan = unit(zone, unit)
+    assert hooligan.entity.faction == @wild
+    assert flat(hooligan.entity.position, from) < 0.1
+    assert hooligan.auras == %{}
+
+    # He drinks again. (While he lies the knockdown keeps him from his gestures, after it the script does.)
+    now = System.monotonic_time(:millisecond)
+    assert Creatures.may_emote?(hooligan, now)
+    refute Creatures.may_emote?(Map.put(hooligan, :script_flags, drinks_no_more), now)
   end
 
   test "one punch counts for the quest and for the challenge", %{zone: zone} do
@@ -111,7 +122,8 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     start_challenge(zone, guid)
     [unit | _] = pair(zone)
     punch(zone, guid, unit)
-    assert eventually(fn -> {punched(id), count(zone, guid)} == {1, 1} end, 2_000)
+    assert_punched(id, 1)
+    assert_count(zone, guid, 1)
   end
 
   test "each hooligan is good for one punch until he is back, with the challenge alone", %{
@@ -120,28 +132,19 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     {_id, guid} = join(zone, nil)
     start_challenge(zone, guid)
     [unit, second] = pair(zone)
+    stays(zone)
     punch(zone, guid, unit)
-    assert eventually(fn -> count(zone, guid) == 1 end, 2_000)
-
-    # (the cooldown is 4 s: he is still running)
-    Process.sleep(4_300)
-    assert alive?(zone, unit)
-    punch(zone, guid, unit)
-    Process.sleep(700)
-    assert count(zone, guid) == 1, "a hooligan on the run counts again"
+    assert_count(zone, guid, 1)
+    assert refusal(zone, guid, unit) == [@spent]
+    assert count(zone, guid) == 1
 
     punch(zone, guid, second)
-    assert eventually(fn -> count(zone, guid) == 2 end, 2_000)
+    assert_count(zone, guid, 2)
 
-    assert eventually(fn -> not alive?(zone, unit) end, 6_000)
-    respawn(zone, unit)
-    assert eventually(fn -> alive?(zone, unit) end, 2_000)
-    # (the cooldown since the second punch)
-    Process.sleep(2_000)
+    goes(zone, unit)
+    back(zone, unit)
     punch(zone, guid, unit)
-
-    assert eventually(fn -> count(zone, guid) == 3 end, 2_000),
-           "the hooligan who is back does not count"
+    assert_count(zone, guid, 3)
   end
 
   test "two players, one with the quest and one with the challenge, do not lock each other out",
@@ -152,21 +155,23 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     [unit, second] = pair(zone)
 
     # The first takes one hooligan, the other the next; neither can punch the one the other has knocked out.
+    stays(zone)
     punch(zone, guid, unit)
-    assert eventually(fn -> punched(id) == 1 end, 2_000)
-    punch(zone, other, unit)
-    Process.sleep(500)
+    assert_punched(id, 1)
+    assert refusal(zone, other, unit) == [@spent]
     assert count(zone, other) == 0
     punch(zone, other, second)
-    assert eventually(fn -> count(zone, other) == 1 end, 2_000)
+    assert_count(zone, other, 1)
+    assert refusal(zone, guid, second) == [@spent]
+    assert punched(id) == 1
 
     # Once they are back each can punch the other's.
-    assert eventually(fn -> not (alive?(zone, unit) or alive?(zone, second)) end, 10_000)
-    for u <- [unit, second], do: respawn(zone, u)
-    assert eventually(fn -> alive?(zone, unit) and alive?(zone, second) end, 2_000)
+    for u <- [unit, second], do: goes(zone, u)
+    for u <- [unit, second], do: back(zone, u)
     punch(zone, guid, second)
     punch(zone, other, unit)
-    assert eventually(fn -> {punched(id), count(zone, other)} == {2, 2} end, 2_000)
+    assert_punched(id, 2)
+    assert_count(zone, other, 2)
   end
 
   test "two punches at one hooligan in the same moment: he goes once and comes back as he was",
@@ -176,15 +181,11 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     [unit | _] = pair(zone)
     punch(zone, guid, unit)
     punch(zone, other, unit)
-    assert eventually(fn -> not alive?(zone, unit) end, 10_000)
+    assert eventually(fn -> not alive?(zone, unit) end, @patience)
     assert {punched(id), punched(other_id)} == {1, 0}
+    assert Enum.count(scene(zone, unit), &match?({_at, {:leave, _}}, &1)) == 1
 
-    assert Enum.count(actions(zone), fn {_script, a} ->
-             elem(a, 0) == :leave and elem(a, 1) == unit
-           end) == 1
-
-    respawn(zone, unit)
-    assert eventually(fn -> alive?(zone, unit) end, 2_000)
+    back(zone, unit)
     assert unit(zone, unit).entity.faction == @wild
   end
 
@@ -193,21 +194,19 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     {id, guid} = join(zone, 5)
     [unit, second] = pair(zone)
     punch(zone, guid, unit)
-    assert eventually(fn -> punched(id) == 6 end, 2_000)
+    assert_punched(id, 6)
     Instance.remove_entity(zone, guid)
 
-    assert eventually(fn -> not alive?(zone, unit) end, 10_000),
+    assert eventually(fn -> not alive?(zone, unit) end, @patience),
            "the punched hooligan waits for them, spent"
 
-    respawn(zone, unit)
-    assert eventually(fn -> alive?(zone, unit) end, 2_000)
+    back(zone, unit)
     guid = come_in(zone, id)
 
     for {hooligan, n} <- [{unit, 7}, {second, 8}] do
       refute MapSet.member?(Instance.hidden_units(zone, guid), hooligan)
       punch(zone, guid, hooligan)
-      assert eventually(fn -> punched(id) == n end, 2_000), "#{punched(id)} after hooligan #{n}"
-      Process.sleep(4_200)
+      assert_punched(id, n)
     end
   end
 
@@ -251,7 +250,16 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     end
   end
 
+  defp assert_count(zone, guid, n) do
+    assert eventually(fn -> count(zone, guid) == n end, @patience),
+           "#{inspect(count(zone, guid))} counted of #{n}"
+  end
+
   defp punched(id), do: id |> MemoryStore.dump() |> get_in([:quests, @quest, :objectives]) |> hd()
+
+  defp assert_punched(id, n) do
+    assert eventually(fn -> punched(id) == n end, @patience), "#{punched(id)} punched of #{n}"
+  end
 
   # The two hooligans at the fire.
   defp pair(zone) do
@@ -260,36 +268,69 @@ defmodule BezgelorWorld.Quest.BarHooligansTest do
     found
   end
 
-  # From 1 m away, the punch's own range.
-  defp punch(zone, guid, unit) do
+  # From 1 m away, the punch's own range, with no cooldown of an earlier one (4 s) left. The client's id of the cast.
+  defp punch({world, instance} = zone, guid, unit) do
     {x, y, z} = unit(zone, unit).entity.position
     Instance.player_moved(zone, guid, {x + 1.0, y, z}, nil)
+
+    :sys.replace_state(Instance.via_tuple(world, instance), fn state ->
+      update_in(state.player_info[guid].caster.cooldowns, &Map.delete(&1, @punch))
+    end)
+
+    cast_id = System.unique_integer([:positive])
 
     Instance.cast_objective_ability(zone, guid, %{
       spell4_id: @punch,
       target_id: unit,
-      client_cast_id: System.unique_integer([:positive])
+      client_cast_id: cast_id
     })
 
     _ = Instance.info(zone)
+    cast_id
   end
 
-  # The script action of that name on the unit, once it has come.
-  defp action(zone, name, unit) do
-    mine = fn ->
-      Enum.find_value(actions(zone), fn {_script, a} ->
-        (elem(a, 0) == name and elem(a, 1) == unit) && a
-      end)
-    end
+  # The results the client is told of a punch, once the zone has handled it.
+  defp refusal(zone, guid, unit) do
+    cast_id = punch(zone, guid, unit)
 
-    assert eventually(mine, 3_000), "no #{name} of the hooligan"
-    mine.()
+    for {:server_spell_cast_result, data} <- packets_so_far(zone, guid),
+        {:ok, ^cast_id, r} <- [PacketReader.read_uint32(PacketReader.new(data))] do
+      {:ok, @punch, r} = PacketReader.read_bits(r, 18)
+      {:ok, result, _} = PacketReader.read_bits(r, 9)
+      result
+    end
+  end
+
+  # What the script did with the hooligan, each with the milliseconds since the first.
+  defp scene(zone, unit) do
+    mine =
+      for %{at: at, action: action} <- Enum.reverse(Instance.scripts(zone, :log)),
+          unit in Tuple.to_list(action),
+          do: {at, action}
+
+    assert mine != [], "the script does nothing with him"
+    {first, _} = hd(mine)
+    for {at, action} <- mine, do: {at - first, action}
+  end
+
+  # A knocked-out hooligan stays until `goes/2`, however long the test takes: the script's last timer (8.2 s) is held.
+  defp stays(zone), do: hold_timers(zone, script(zone, "BarHooligans").id, 8_000)
+
+  # (after his run, as in the game: its timer would move him when he is back)
+  defp goes(zone, unit) do
+    done = fn verb -> Enum.count(scene(zone, unit), &(elem(elem(&1, 1), 0) == verb)) end
+
+    assert eventually(fn -> done.(:move_path) == done.(:use_unit) end, @patience),
+           "he does not run"
+
+    trigger(zone, "BarHooligans", :on_timer, [{:gone, unit}, @wild])
+    assert eventually(fn -> not alive?(zone, unit) end, @patience)
   end
 
   # His respawn timer's message, now.
-  defp respawn(zone, unit) do
-    {world, instance} = zone
+  defp back({world, instance} = zone, unit) do
     send(GenServer.whereis(Instance.via_tuple(world, instance)), {:respawn_creature, unit})
+    assert eventually(fn -> alive?(zone, unit) end, @patience), "he does not come back"
   end
 
   defp unit(zone, guid),

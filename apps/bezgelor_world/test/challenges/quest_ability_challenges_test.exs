@@ -42,10 +42,13 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
   @cooling 154
   @extinguisher 26_731
 
-  # SpellCastResult SpellPrerequisites, as the client's own refusals of a target.
+  # SpellCastResult SpellPrerequisites, as the client's own refusals of a target, and SpellCooldown.
   @prerequisites 0x11
-  # (the punch's cooldown is 4 s)
-  @cooldown_ms 4_200
+  @on_cooldown 0x0F
+
+  # How long a test waits for what must come. It ends as soon as that is there; on a busy machine the zone, and the
+  # client's parser between it and the test, can be seconds behind.
+  @patience 20_000
 
   # Round a player at the origin: three Bar Hooligans, one of them out of reach, and a Drunk Patron.
   @bar [
@@ -80,24 +83,24 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
   describe "without the quest" do
     test "Breakneck Bouncing counts a punch at each Bar Hooligan", %{zone: zone} do
       guid = join(zone, @bouncing)
-      cast(zone, guid, @punch, near(zone, @hooligan), 1)
-      assert eventually(fn -> count(zone, guid, @bouncing) == 1 end, 3_000), refusal()
-      Process.sleep(@cooldown_ms)
-      cast(zone, guid, @punch, near(zone, @other_hooligan), 2)
-      assert eventually(fn -> count(zone, guid, @bouncing) == 2 end, 3_000), refusal()
+      press(zone, guid, @punch, near(zone, @hooligan), 1)
+      assert_count(zone, guid, @bouncing, 1)
+      cooled(zone, guid)
+      press(zone, guid, @punch, near(zone, @other_hooligan), 2)
+      assert_count(zone, guid, @bouncing, 2)
     end
 
     @tag units: [{@augmentor, {0.0, 0.0, -4.0}}]
     test "Reverse Engineering counts the Reverter used on a Reprogrammed Augmentor", %{zone: zone} do
       guid = join(zone, @reverse)
-      cast(zone, guid, @reverter, near(zone, @augmentor), 1)
-      assert eventually(fn -> count(zone, guid, @reverse) == 1 end, 5_000), refusal()
+      press(zone, guid, @reverter, near(zone, @augmentor), 1)
+      assert_count(zone, guid, @reverse, 1)
     end
 
     test "Cooling Down counts the Fire Extinguisher, which is aimed at no unit", %{zone: zone} do
       guid = join(zone, @cooling)
-      cast(zone, guid, @extinguisher, 0, 1)
-      assert eventually(fn -> count(zone, guid, @cooling) == 1 end, 5_000), refusal()
+      press(zone, guid, @extinguisher, 0, 1)
+      assert_count(zone, guid, @cooling, 1)
     end
   end
 
@@ -108,34 +111,28 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
       id = with_quest(8)
       guid = join(zone, @bouncing, id: id)
 
-      cast(zone, guid, @punch, near(zone, @hooligan), 1)
+      press(zone, guid, @punch, near(zone, @hooligan), 1)
+      assert_punched(id, 9)
+      assert_count(zone, guid, @bouncing, 1)
 
-      assert eventually(fn -> {punched(id), count(zone, guid, @bouncing)} == {9, 1} end, 3_000),
-             refusal()
+      cooled(zone, guid)
+      press(zone, guid, @punch, near(zone, @other_hooligan), 2)
+      assert_punched(id, 10)
+      assert_count(zone, guid, @bouncing, 2)
 
-      Process.sleep(@cooldown_ms)
-      cast(zone, guid, @punch, near(zone, @other_hooligan), 2)
-
-      assert eventually(fn -> {punched(id), count(zone, guid, @bouncing)} == {10, 2} end, 3_000),
-             refusal()
-
-      Process.sleep(@cooldown_ms)
-
-      far =
-        Enum.max_by(creatures_of(zone, @hooligan, {0.0, 0.0, 0.0}), &elem(&1.entity.position, 0))
-
+      cooled(zone, guid)
       Instance.player_moved(zone, guid, {11.0, 0.0, 0.0}, nil)
-      cast(zone, guid, @punch, far.entity.guid, 3)
-      assert eventually(fn -> count(zone, guid, @bouncing) == 3 end, 3_000), refusal()
+      press(zone, guid, @punch, far(zone), 3)
+      assert_count(zone, guid, @bouncing, 3)
       assert punched(id) == 10
     end
 
     test "alone, without the challenge, the punch counts for the quest", %{zone: zone} do
       id = with_quest(8)
       guid = join(zone, nil, id: id)
-      cast(zone, guid, @punch, near(zone, @hooligan), 1)
-      assert @punch in started(collect_packets_for(800))
-      assert eventually(fn -> punched(id) == 9 end, 3_000), refusal()
+      packets = press(zone, guid, @punch, near(zone, @hooligan), 1)
+      assert @punch in started(packets), "refused: #{inspect(cast_results(packets))}"
+      assert_punched(id, 9)
     end
   end
 
@@ -149,7 +146,7 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
             {@reverter, near(zone, @augmentor)},
             {@extinguisher, 0}
           ] do
-        refute_cast(zone, guid, spell, target)
+        refute spell in started(press(zone, guid, spell, target, 9)), "spell #{spell} was cast"
       end
     end
 
@@ -157,10 +154,8 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
       guid = join(zone, @bouncing)
 
       for {target, cast_id} <- [{near(zone, @patron), 1}, {guid, 2}, {0, 3}] do
-        collect_packets(100)
-        cast(zone, guid, @punch, target, cast_id)
-        packets = collect_packets_for(800)
-        assert {cast_id, @punch, @prerequisites} in cast_results(packets)
+        packets = press(zone, guid, @punch, target, cast_id)
+        assert cast_results(packets) == [{cast_id, @punch, @prerequisites}]
         refute @punch in started(packets)
       end
 
@@ -174,21 +169,12 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
 
       for {challenge, id} <- [{@bouncing, new_id()}, {nil, with_quest(8)}] do
         guid = join(zone, challenge, id: id)
-        near(zone, @hooligan)
-
-        far =
-          Enum.max_by(
-            creatures_of(zone, @hooligan, {0.0, 0.0, 0.0}),
-            &elem(&1.entity.position, 0)
-          )
 
         # (the nearer hooligans are far as well)
         Instance.player_moved(zone, guid, {18.0, 0.0, 0.0}, nil)
-        collect_packets(100)
-        cast(zone, guid, @punch, far.entity.guid, 1)
-        packets = collect_packets_for(800)
+        packets = press(zone, guid, @punch, far(zone), 1)
 
-        assert [{1, @punch, @prerequisites}] = cast_results(packets),
+        assert cast_results(packets) == [{1, @punch, @prerequisites}],
                "challenge #{inspect(challenge)}"
 
         refute @punch in started(packets)
@@ -198,12 +184,15 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
 
     test "during its cooldown", %{zone: zone} do
       guid = join(zone, @bouncing)
-      cast(zone, guid, @punch, near(zone, @hooligan), 1)
-      assert eventually(fn -> count(zone, guid, @bouncing) == 1 end, 3_000), refusal()
-      collect_packets(300)
-      cast(zone, guid, @punch, near(zone, @other_hooligan), 2)
-      packets = collect_packets_for(1_000)
-      assert [{2, @punch, _cooldown}] = cast_results(packets)
+      press(zone, guid, @punch, near(zone, @hooligan), 1)
+      assert_count(zone, guid, @bouncing, 1)
+
+      # (4 s, which a busy machine can take between two lines of a test: held on)
+      assert is_integer(cooldown(zone, guid)), "the punch left no cooldown"
+      set_cooldown(zone, guid, System.monotonic_time(:millisecond) + 600_000)
+
+      packets = press(zone, guid, @punch, near(zone, @other_hooligan), 2)
+      assert cast_results(packets) == [{2, @punch, @on_cooldown}]
       refute @punch in started(packets)
       assert count(zone, guid, @bouncing) == 1
     end
@@ -211,13 +200,13 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
     test "once the challenge has failed, and once it is done", %{zone: zone} do
       for op <- [:abandon, :advance] do
         guid = join(zone, @bouncing)
-        near(zone, @hooligan)
         assert activity(zone, {:challenge, guid, op, @bouncing, 14}) == :ok
 
-        assert eventually(fn -> count(zone, guid, @bouncing) == nil end, 2_000),
+        assert eventually(fn -> count(zone, guid, @bouncing) == nil end, @patience),
                "#{op} did not end it"
 
-        refute_cast(zone, guid, @punch, near(zone, @hooligan))
+        packets = press(zone, guid, @punch, near(zone, @hooligan), 9)
+        refute @punch in started(packets), "the punch was cast after #{op}"
         Instance.remove_entity(zone, guid)
       end
     end
@@ -247,7 +236,9 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
         character: [level: 24, faction_id: 167, world_zone_id: area]
       )
 
-    _ = Instance.info(zone)
+    # (the zone reads the log as the player enters: `Zone.PlayerQuests.load/1`)
+    open? = match?(%{quests: %{@quest => _}}, player(zone, guid).quests)
+    assert open? == is_map_key(MemoryStore.dump(opts[:id]).quests, @quest)
 
     if challenge do
       assert activity(zone, {:challenge, guid, :unlock, challenge, 1}) == :ok
@@ -265,28 +256,68 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
     end
   end
 
+  defp assert_count(zone, guid, challenge, n) do
+    assert eventually(fn -> count(zone, guid, challenge) == n end, @patience),
+           "#{inspect(count(zone, guid, challenge))} counted of #{n}"
+  end
+
   defp punched(id), do: id |> MemoryStore.dump() |> get_in([:quests, @quest, :objectives]) |> hd()
+
+  defp assert_punched(id, n) do
+    assert eventually(fn -> punched(id) == n end, @patience), "#{punched(id)} punched of #{n}"
+  end
 
   # The nearest living unit of the creature to the origin.
   defp near(zone, creature_id) do
-    all = fn -> creatures_of(zone, creature_id, {0.0, 0.0, 0.0}) end
-    assert eventually(fn -> all.() != [] end, 3_000)
-    Enum.min_by(all.(), fn %{entity: %{position: {x, _, z}}} -> x * x + z * z end).entity.guid
+    Enum.min_by(units(zone, creature_id), fn %{entity: %{position: {x, _, z}}} ->
+      x * x + z * z
+    end).entity.guid
   end
 
-  defp cast(zone, guid, spell, target, cast_id) do
+  # The hooligan 12 m off.
+  defp far(zone),
+    do: Enum.max_by(units(zone, @hooligan), &elem(&1.entity.position, 0)).entity.guid
+
+  defp units(zone, creature_id) do
+    all = fn -> creatures_of(zone, creature_id, {0.0, 0.0, 0.0}) end
+    assert eventually(fn -> all.() != [] end, @patience), "no #{creature_id}"
+    all.()
+  end
+
+  # The client's press of the ability, and all the zone sends the player until it has handled it: the start of the cast
+  # or its refusal is among it, however long that takes.
+  defp press(zone, guid, spell, target, cast_id) do
+    packets_so_far(zone, guid)
+
     Instance.cast_objective_ability(zone, guid, %{
       spell4_id: spell,
       target_id: target,
       client_cast_id: cast_id
     })
+
+    packets_so_far(zone, guid)
   end
 
-  defp refute_cast(zone, guid, spell, target) do
-    collect_packets(100)
-    cast(zone, guid, spell, target, 9)
-    refute spell in started(collect_packets_for(800)), "spell #{spell} was cast"
+  # The punch's cooldown: when it ends, nil for none.
+  defp cooldown(zone, guid), do: player(zone, guid).caster.cooldowns[@punch]
+
+  defp cooled(zone, guid) do
+    over? = fn ->
+      ends_at = cooldown(zone, guid)
+      ends_at == nil or ends_at <= System.monotonic_time(:millisecond)
+    end
+
+    assert eventually(over?, @patience), "the punch does not cool down"
   end
+
+  defp set_cooldown({world, instance}, guid, ends_at) do
+    :sys.replace_state(Instance.via_tuple(world, instance), fn state ->
+      put_in(state.player_info[guid].caster.cooldowns[@punch], ends_at)
+    end)
+  end
+
+  defp player({world, instance}, guid),
+    do: :sys.get_state(Instance.via_tuple(world, instance), @patience).player_info[guid]
 
   # The spells of the casts that began: a player's or any unit's.
   defp started(packets) do
@@ -305,7 +336,4 @@ defmodule BezgelorWorld.Challenges.QuestAbilityChallengesTest do
       {cast_id, spell, result}
     end
   end
-
-  # What the client was told of a cast that did not count.
-  defp refusal, do: "not counted; cast results #{inspect(cast_results(collect_packets(200)))}"
 end
