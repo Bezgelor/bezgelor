@@ -28,8 +28,8 @@ defmodule BezgelorWorld.Imbuements do
   # KillTargetGroups (BezgelorWorld.Quest.ObjectiveRules).
   @kill_types [2, 8, 16]
 
-  # Imbuement quests of one VirtualCollect (32) step, or more, by what gives the virtual item. All are the first and
-  # only imbuement of their items. Those not here are listed in docs/design/designed-values.md, "Imbuements".
+  # Imbuement quests of one VirtualCollect (32) step, or more, by what gives the virtual item, and one of objects that
+  # are only used. All are the first and only imbuement of their items. Those not here are listed in docs/design/designed-values.md, "Imbuements".
   @collecting [
     # objects: The Eldan Giant, Incongruous Implications, Veggie Might!, Eager Egg Hunt, Malevolent Marbles
     9265,
@@ -51,7 +51,9 @@ defmodule BezgelorWorld.Imbuements do
     9298,
     9302,
     # an object, then a walk with a ghost (`BezgelorWorld.Escorts`): An Earnest Request
-    9306
+    9306,
+    # nothing collected, four altars used and then a chest: The Secret of Kel
+    9312
   ]
 
   # ItemImbuementReward type 0: a property bonus.

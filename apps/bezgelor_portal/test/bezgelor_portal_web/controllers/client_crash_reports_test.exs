@@ -18,6 +18,9 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
   setup tags do
     :ok = BezgelorDb.DataCase.checkout_sandbox(tags)
 
+    # Every test's uploads come from this address.
+    for limit <- ~w(crash_new crash_room), do: Hammer.delete_buckets("#{limit}:127.0.0.1")
+
     home = Path.join(System.tmp_dir!(), "client-files-#{System.unique_integer([:positive])}")
     File.mkdir_p!(home)
     previous = System.get_env("XDG_DATA_HOME")
@@ -110,7 +113,7 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     for {chmod, reason} <- [{no_folder, :eperm}, {no_file, :eperm}, {no_effect, :mode_not_set}] do
       logged =
         ExUnit.CaptureLog.capture_log(fn ->
-          assert CrashReport.store(params, chmod) == {:error, reason}
+          assert CrashReport.store(params, chmod: chmod) == {:error, reason}
         end)
 
       assert logged =~ "[CrashReport] not kept"
@@ -218,6 +221,93 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     assert File.read!(Path.join(dir, "log.txt")) == "last line"
   end
 
+  test "the 1,001st report is kept: the oldest of the most frequent crash goes", %{conn: conn} do
+    root = ClientFiles.crash_reports_dir()
+    names = for n <- 1..999, do: "FREQ/20261219T#{101_000 + rem(n, 60) + 100 * rem(div(n, 60), 60)}Z-#{n}"
+    [oldest | _] = Enum.sort(names)
+    for name <- ["RARE/20261101T101010Z-1" | names], do: File.mkdir_p!(Path.join(root, name))
+
+    assert post(conn, "/errors.php", %{"Id" => @id}).status == 200
+    assert [_] = File.ls!(Path.join(root, "AB12cd34"))
+    assert [_] = File.ls!(Path.join(root, "RARE"))
+    assert length(File.ls!(Path.join(root, "FREQ"))) == 998
+    refute File.exists?(Path.join(root, oldest))
+    assert [%{context: %{"client_crash" => %{"hash" => "AB12cd34"}}}] = crash_reports()
+  end
+
+  # A report from the address that the front web server names, over loopback.
+  defp post_from(address, hash) do
+    build_conn()
+    |> put_req_header("x-forwarded-for", address)
+    |> post("/errors.php", %{"Id" => "Hash=#{hash}\r\n"})
+  end
+
+  # The first three groups of an address no other test counts.
+  defp network do
+    "2001:db8:" <> Integer.to_string(rem(System.unique_integer([:positive, :monotonic]), 65_536), 16)
+  end
+
+  test "one sender files 10 new crashes an hour; a further one is kept without a bug report" do
+    net = network()
+    for n <- 1..10, do: assert(post_from("#{net}:0::#{n}", "CRASH#{n}").status == 200)
+    assert length(crash_reports()) == 10
+
+    log = ExUnit.CaptureLog.capture_log(fn -> assert post_from("#{net}:0::11", "CRASH11").status == 200 end)
+    assert log =~ "not filed: :rate_limited"
+    refute log =~ net
+    assert [_] = File.ls!(Path.join(ClientFiles.crash_reports_dir(), "CRASH11"))
+    assert length(crash_reports()) == 10
+
+    # One that has its report still joins it, and somebody else's upload files the eleventh.
+    assert post_from("#{net}:0::1", "CRASH1").status == 200
+    assert [2] = for(%{context: %{"client_crash" => %{"hash" => "CRASH1", "reports" => n}}} <- crash_reports(), do: n)
+    assert post_from("#{net}:1::1", "CRASH11").status == 200
+    assert length(crash_reports()) == 11
+  end
+
+  test "one sender makes room in a full store 10 times an hour, then others still do" do
+    root = ClientFiles.crash_reports_dir()
+    for n <- 1..1_000, do: File.mkdir_p!(Path.join(root, "FREQ/20261219T101010Z-#{n}"))
+    left = fn -> length(File.ls!(Path.join(root, "FREQ"))) end
+
+    # An IPv6 network counts as one sender.
+    net = network()
+    for n <- 1..10, do: assert(post_from("#{net}:0::#{n}", "CRASH#{n}").status == 200)
+    assert left.() == 990
+
+    log = ExUnit.CaptureLog.capture_log(fn -> assert post_from("#{net}:0::11", "CRASH11").status == 200 end)
+    assert log =~ "full, and its sender has made room often enough this hour: one dropped"
+    refute log =~ net
+    assert left.() == 990
+    refute File.exists?(Path.join(root, "CRASH11"))
+    assert length(crash_reports()) == 10
+
+    assert post_from("#{net}:1::1", "OTHER").status == 200
+    assert left.() == 989
+    assert [_] = File.ls!(Path.join(root, "OTHER"))
+  end
+
+  test "for one upload no more reports go than its sender may still delete" do
+    root = ClientFiles.crash_reports_dir()
+    address = network() <> "::1"
+    for n <- 1..1_005, do: File.mkdir_p!(Path.join(root, "FREQ/20261219T101010Z-#{n}"))
+
+    # Six go for the first; the second would need six more.
+    assert post_from(address, "CRASH1").status == 200
+    assert length(File.ls!(Path.join(root, "FREQ"))) == 999
+    for n <- 1..5, do: File.mkdir_p!(Path.join(root, "FREQ/20261220T101010Z-#{n}"))
+    assert post_from(address, "CRASH2").status == 200
+    assert length(File.ls!(Path.join(root, "FREQ"))) == 1_004
+    refute File.exists?(Path.join(root, "CRASH2"))
+
+    # What was refused is not counted: one that needs four finds them.
+    for n <- 1..2, do: File.rm_rf!(Path.join(root, "FREQ/20261220T101010Z-#{n}"))
+    assert post_from(address, "CRASH3").status == 200
+    assert length(File.ls!(Path.join(root, "FREQ"))) == 998
+    assert [_] = File.ls!(Path.join(root, "CRASH3"))
+  end
+
+  # Its one report is the last of its crash, so it makes no room.
   test "past 2 GB of kept reports one more is dropped, and still answered", %{conn: conn} do
     old = Path.join([ClientFiles.crash_reports_dir(), "OLD", "20261219T221530Z-1"])
     File.mkdir_p!(old)
@@ -227,7 +317,12 @@ defmodule BezgelorPortalWeb.ClientCrashReportsTest do
     :ok = :file.truncate(file)
     :ok = :file.close(file)
 
-    assert post(conn, "/errors.php", %{"Id" => @id}).status == 200
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert post(conn, "/errors.php", %{"Id" => @id}).status == 200
+      end)
+
+    assert log =~ "full, and no older report of a frequent crash can make room: one dropped"
     refute File.exists?(Path.join(ClientFiles.crash_reports_dir(), "AB12cd34"))
     assert crash_reports() == []
   end
