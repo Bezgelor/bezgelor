@@ -62,7 +62,8 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
 
     [
       {"tag", plain, Map.put(plain, :tag, {EntityId.player(7), 0})},
-      {"node_display", plain, Map.put(plain, :node_display, 12_345)},
+      # (A display the client has: the packets send any other as none.)
+      {"node_display", plain, Map.put(plain, :node_display, 25_001)},
       {"scurried", standing, Map.put(standing, :scurried, true)},
       {"pose", plain, Map.put(plain, :pose, {8, 0})},
       {"held_stand", plain, Map.put(plain, :held_stand, {3, 5_122})},
@@ -98,7 +99,7 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
        %{Map.put(plain, :pose, {8, 0}) | ai: %{plain.ai | state: :dead}}}
     ] ++
       if Code.ensure_loaded?(BezgelorWorld.Zone.OreWurms),
-        do: [{"burrowed_display", plain, Map.put(plain, :burrowed_display, 12_345)}],
+        do: [{"burrowed_display", plain, Map.put(plain, :burrowed_display, 25_001)}],
         else: []
   end
 

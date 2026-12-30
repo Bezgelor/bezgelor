@@ -2592,15 +2592,40 @@ defmodule BezgelorData.Store do
   what ServerEntityCreate's DisplayInfo carries; 0 for group 0 or an unknown group. With
   several entries one is picked by weight using `pick` (a float in [0, 1); 0.0, the
   default, takes the first entry). NexusForever's PetEntity does the same lookup.
+
+  An entry whose Creature2DisplayInfo row the client does not have is left out
+  (`display_info_or_none/1`), so a group with no other entry gives 0.
   """
   @spec display_info_for_group(non_neg_integer(), float()) :: non_neg_integer()
   def display_info_for_group(group_id, pick \\ 0.0),
-    do: pick_group_entry(:creature_display_groups, group_id, pick)
+    do: pick_group_entry(:creature_display_groups, group_id, pick, &display_info?/1)
+
+  @doc """
+  Whether the client has a Creature2DisplayInfo row `display_info_id`. True for any id when that table is not
+  loaded, as in a clone without client tables: then there is nothing to check against.
+  """
+  @spec display_info?(non_neg_integer()) :: boolean()
+  def display_info?(display_info_id) do
+    table = table_name(:creature_display_infos)
+    :ets.member(table, display_info_id) or :ets.info(table, :size) == 0
+  end
+
+  @doc """
+  `display_info_id` as it can be sent: 0, "no display", in place of one the client does not have.
+
+  The client looks the display of a unit up as it makes the unit or changes its look (0x14047c210). For an id that is
+  not in its table it writes an error report with a memory dump, and sends it, before it draws the next frame: the
+  game stood still for 0.9 s in a recording. It does so up to three times a session. It looks nothing up for 0. Some of
+  the client's own Creature2DisplayGroupEntry rows name displays that its Creature2DisplayInfo does not have.
+  """
+  @spec display_info_or_none(non_neg_integer()) :: non_neg_integer()
+  def display_info_or_none(display_info_id),
+    do: if(display_info?(display_info_id), do: display_info_id, else: 0)
 
   @doc "A Creature2OutfitInfo id of a Creature2 outfit group (like `display_info_for_group/2`)."
   @spec outfit_info_for_group(non_neg_integer(), float()) :: non_neg_integer()
   def outfit_info_for_group(group_id, pick \\ 0.0),
-    do: pick_group_entry(:creature_outfit_groups, group_id, pick)
+    do: pick_group_entry(:creature_outfit_groups, group_id, pick, fn _outfit_info -> true end)
 
   @doc """
   The item visuals of a Creature2OutfitInfo as `{item_slot_id, item_display_id, item_color_set_id}` (the slot from the display's
@@ -2616,12 +2641,18 @@ defmodule BezgelorData.Store do
 
   def outfit_visuals(_outfit_info_id), do: []
 
-  defp pick_group_entry(_table, group_id, _pick) when not is_integer(group_id) or group_id <= 0,
+  defp pick_group_entry(_table, group_id, _pick, _usable?) when not is_integer(group_id) or group_id <= 0,
     do: 0
 
-  defp pick_group_entry(table, group_id, pick) do
-    case get(table, group_id) do
-      {:ok, %{entries: [_ | _] = entries}} ->
+  defp pick_group_entry(table, group_id, pick, usable?) do
+    entries =
+      case get(table, group_id) do
+        {:ok, %{entries: entries}} -> Enum.filter(entries, fn [info, _weight] -> usable?.(info) end)
+        _ -> []
+      end
+
+    case entries do
+      [_ | _] ->
         total = entries |> Enum.map(fn [_, w] -> max(w, 0) end) |> Enum.sum()
         target = pick * total
 

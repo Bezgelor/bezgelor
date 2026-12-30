@@ -375,6 +375,14 @@ CLUE_UNITS = [
     # "Delaying DRED Disaster!" (3209, Illium; GitHub #3873), clue 516 "a surprise for Malvolio".
     (61375, {42371: (-3280.84, -896.25, -1147.75)}, 'clue 516 of path mission 3209'),
 ]
+# What a creature is drawn as whose display group names only Creature2DisplayInfo rows that the client does not have.
+# For such a row the client stops its game to write and send an error report as it makes the unit, up to three times a
+# session. The look is our choice.
+STAND_IN_DISPLAYS = {
+    # Damaged Skywatch Battlebot (group 24147, display 21560): the display of the Exile Battlebots (25839, 47969, 61853)
+    # and of the dead one on Crimson Isle (25804).
+    2368: 25001,
+}
 CORRECTED_PLACES = {
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
     # the rescue. Furlo Gre's captured unit at the quest's other location faces as that row does (0.891), so these do.
@@ -1567,6 +1575,23 @@ def display_entries(client_db):
     return entries
 
 
+def known_displays(client_db):
+    """The ids of the client's Creature2DisplayInfo rows, from the same places as `display_entries`."""
+    from tbl_extractor import TblExtractor
+    path = os.path.join(client_db, 'Creature2DisplayInfo.tbl')
+    rows = TblExtractor(path).extract() if os.path.exists(path) else load('Creature2DisplayInfo.json')
+    return {r['ID'] for r in rows}
+
+
+def display_of(cid, group_entries, known):
+    """The display a spawn of creature `cid` carries: the first of its group's that the client has, else its stand-in,
+    else 0 (none)."""
+    for e in sorted(group_entries, key=lambda e: e['id']):
+        if e['creature2DisplayInfoId'] in known:
+            return e['creature2DisplayInfoId']
+    return STAND_IN_DISPLAYS.get(cid, 0)
+
+
 def cast_groups(client_db):
     """Spell4Base id -> TargetGroup id of its `targetGroupIdCastGroup`, for the bases that have one.
 
@@ -1659,6 +1684,7 @@ def main():
     args = ap.parse_args()
 
     entries = display_entries(args.client_db)
+    displays = known_displays(args.client_db)
 
     creatures = {}
     for i in range(1, 5):
@@ -2127,8 +2153,7 @@ def main():
         return 'objective %d marker WorldLocation2 %d (%s of %d)' % (o['ID'], m['ID'], role, n)
 
     def display_info(cid):
-        es = sorted(entries.get(creatures[cid].get('creature2DisplayGroupId', 0), []), key=lambda e: e['id'])
-        return es[0]['creature2DisplayInfoId'] if es else 0
+        return display_of(cid, entries.get(creatures[cid].get('creature2DisplayGroupId', 0), []), displays)
 
     placed = collections.defaultdict(list)  # (world, cid) -> [position]
     designed_ids = set()

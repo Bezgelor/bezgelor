@@ -72,7 +72,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   import Bitwise, only: [&&&: 2]
 
-  alias BezgelorData.{Floors, Terrain}
+  alias BezgelorData.{Floors, Store, Terrain}
   alias BezgelorProtocol.{CreatureMovement, PacketWriter, StandingSpells}
   alias BezgelorProtocol.Packets.World.SpellInit
   alias BezgelorDb.WornCache
@@ -426,8 +426,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       |> write_unknown_c8(packet.unit_name_id)
       # MiniMapMarker (14 bits)
       |> PacketWriter.write_bits(0, 14)
-      # DisplayInfo (17 bits)
-      |> PacketWriter.write_bits(packet.display_info, 17)
+      # DisplayInfo (17 bits); one the client does not have would stop its game for an error report
+      |> PacketWriter.write_bits(Store.display_info_or_none(packet.display_info), 17)
       # OutfitInfo (15 bits)
       |> PacketWriter.write_bits(packet.outfit_info, 15)
       |> PacketWriter.flush_bits()

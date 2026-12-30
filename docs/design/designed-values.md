@@ -12446,6 +12446,11 @@ and locations, the sightings' median lies within 3.7 units of the designed spot 
 21.5 for three quarters. 17 spawns for 16 creatures (Overseer Tongo of 3506, Director Kalea of 5548,
 Explorer Vectra of 6005, Agent Infivan of 9130, ...); the faces of communicator calls among them that stood
 beside the captured NPC were dropped on 2026-12-12 (see "A communicator call's face" below).
+A spawn carries the first display of its creature's display group that the client has. 253 of the client's groups name
+only a Creature2DisplayInfo row that it lacks; for such a row the client stops its game to write and send an error
+report. One creature the tool places has such a group, the Damaged Skywatch Battlebot (2368, quest 5079, southeast of
+Thermock Hold). It is drawn as display 25001, that of the Exile Battlebots (25839, 47969, 61853) and of the dead one on
+Crimson Isle (25804): a guess, as nothing we have shows the unit (`STAND_IN_DISPLAYS`).
 Farside (world 1421) has no capture: its spawns are the Jabbithole sightings
 (`creature_spawns_jabbithole.json`, #1757), and the tool reads them as the world's spawns, as the server does
 (2026-12-14, #309). Its quests' units the sightings lack are placed by the rules above: 138 spawns (92 objects to

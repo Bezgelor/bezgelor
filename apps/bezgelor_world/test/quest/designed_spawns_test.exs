@@ -223,6 +223,29 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     end
   end
 
+  # A unit sent with a display that its Creature2DisplayInfo lacks makes the client stop its game for an error report.
+  # The packets send such a unit without a display (`Store.display_info_or_none/1`), so it is found here.
+  test "every unit the open worlds spawn has a display the client has" do
+    missing =
+      for %{world_id: world} <- Store.get_all_spawn_zones(),
+          {:ok, defs, _designed} <- [Creatures.world_spawn_defs(world)],
+          s <- defs,
+          display = s[:display_info] || 0,
+          display > 0 and not Store.display_info?(display),
+          do: {world, s.creature_id, display, s.position}
+
+    assert missing == [],
+           "{world, creature, display, position} without a Creature2DisplayInfo row: #{inspect(missing)}"
+  end
+
+  test "the Damaged Skywatch Battlebot (2368) southeast of Thermock Hold is drawn as an Exile Battlebot" do
+    assert [battlebot] = for(s <- DesignedSpawns.for_world(51), s.creature_id == 2368, do: s)
+    {:ok, exile_battlebot} = BezgelorData.get_creature(25_839)
+
+    assert battlebot.display_info ==
+             Store.display_info_for_group(exile_battlebot.display_group_id)
+  end
+
   test "designed units keep a metre from other units except for intended scenery pairs" do
     # Check different creature IDs as well as duplicates. The Poxbrew prisoners are
     # deliberately inside their captured cage props, which remain separate cure targets;
