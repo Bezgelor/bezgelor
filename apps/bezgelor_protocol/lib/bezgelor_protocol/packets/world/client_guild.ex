@@ -21,6 +21,7 @@ defmodule BezgelorProtocol.Packets.World.ClientGuild do
   | 0x0477 | ClientGuildBankTabOpen | guild identity, location 9 bits (100 + tab) |
   | 0x076F | ClientRecruitmentGuildSubscribe | subscribe 1 |
   | 0x0956 | ClientWarPartyBossTokensRequest | guild identity |
+  | 0x094F | ClientCastGuildBossToken | guild identity, item id 18, u32 (the client's cast counter) |
 
   `ClientGuildOperation`'s `data` means (by operation, from the senders in the
   client): MemberInvite/Promote/Demote/Kick/MakeLeader/Vote the name in `text`
@@ -214,6 +215,14 @@ defmodule BezgelorProtocol.Packets.World.ClientGuild do
 
   defp do_read(:client_war_party_boss_tokens_request, r) do
     with {:ok, guild, _r} <- identity(r), do: {:ok, %{guild: guild}}
+  end
+
+  defp do_read(:client_cast_guild_boss_token, r) do
+    with {:ok, guild, r} <- identity(r),
+         {:ok, item_id, r} <- PacketReader.read_bits(r, 18),
+         {:ok, cast_id, _r} <- PacketReader.read_bits(r, 32) do
+      {:ok, %{guild: guild, item_id: item_id, client_cast_id: cast_id}}
+    end
   end
 
   defp do_read(opcode, _r), do: {:error, {:unknown_guild_message, opcode}}

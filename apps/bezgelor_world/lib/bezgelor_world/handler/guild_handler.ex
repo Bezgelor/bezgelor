@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   alias BezgelorProtocol.Packets.World.ClientGuild
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
   alias BezgelorWorld.Guild.{Bank, Manager, Result, Types}
-  alias BezgelorWorld.{Interaction, Social}
+  alias BezgelorWorld.{Interaction, Social, Warplots}
   alias BezgelorWorld.Social.Presence
 
   require Logger
@@ -58,12 +58,14 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   message BankMoney, :client_guild_bank_money_transaction
   message RecruitmentSubscribe, :client_recruitment_guild_subscribe
   message BossTokens, :client_war_party_boss_tokens_request
+  message CastBossToken, :client_cast_guild_boss_token
 
   @tab_base 100
   # Creature2.activationFlags
   @registrar_flag 0x100
   @community_registrar_flag 0x4000000
   @bank_flag 0x8000
+  @warparty_bank_flag 0x80000
 
   @doc false
   def handle(opcode, payload, state) do
@@ -143,9 +145,24 @@ defmodule BezgelorWorld.Handler.GuildHandler do
     {:ok, state}
   end
 
-  defp run(:client_war_party_boss_tokens_request, m, _character, state) do
+  defp run(:client_war_party_boss_tokens_request, m, character, state) do
     {_realm, gid} = m.guild
-    reply([%P.WarPartyBossTokens{id: gid, tokens: []}], state)
+    reply([Warplots.Tokens.list(gid, character.id)], state)
+  end
+
+  # A boss token chosen in the battle window: its spell, cast in the battle, whose script summons the boss and takes the
+  # token from the bank (`Scripts.WarplotBattle`).
+  defp run(:client_cast_guild_boss_token, m, character, state) do
+    {_realm, gid} = m.guild
+
+    with {:ok, spell} <- Warplots.Tokens.castable(gid, character.id, m.item_id),
+         :ok <- BezgelorWorld.Recall.cast_spell(state.session_data, spell, m.client_cast_id) do
+      reply([], state)
+    else
+      {:error, reason} ->
+        Logger.warning("[Warplot] #{character.name} can't use boss token #{m.item_id} of warparty #{gid}: #{reason}")
+        reply([BezgelorProtocol.Packets.World.Chat.ServerChat.system(Warplots.Tokens.refusal(reason))], state)
+    end
   end
 
   ## Bank
@@ -153,7 +170,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   defp run(:client_guild_bank_tab_open, m, character, state) do
     {_realm, gid} = m.guild
 
-    with :ok <- banker(state) do
+    with :ok <- banker(state, gid) do
       reply(Bank.open_tab(ctx(character), gid, m.tab), state)
     else
       {:error, result} -> reply([%P.Result{id: gid, result: Result.code(result)}], state)
@@ -163,7 +180,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   defp run(:client_guild_bank_transaction2, m, character, state) do
     {_realm, gid} = m.guild
 
-    with :ok <- banker(state) do
+    with :ok <- banker(state, gid) do
       packets =
         case {bank_tab(m.dest), bank_tab(m.source)} do
           # inventory -> bank: a deposit
@@ -192,7 +209,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   defp run(:client_guild_bank_transaction, m, character, state) do
     {_realm, gid} = m.guild
 
-    with :ok <- banker(state),
+    with :ok <- banker(state, gid),
          {:bank, from_tab, from_slot} <- bank_tab(m.location),
          {:bank, to_tab, to_slot} <- bank_tab(m.location2) do
       # Unlike the deposit and withdrawal message, the first location is the source.
@@ -209,7 +226,7 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   defp run(:client_guild_bank_money_transaction, m, character, state) do
     {_realm, gid} = m.guild
 
-    with :ok <- banker(state) do
+    with :ok <- banker(state, gid) do
       reply(Bank.money(ctx(character), gid, m.amount), state)
     else
       {:error, result} -> reply([%P.Result{id: gid, result: Result.code(result)}], state)
@@ -226,18 +243,30 @@ defmodule BezgelorWorld.Handler.GuildHandler do
 
   ## Checks
 
-  # The player must have a guild bank open and be within reach of it.
-  defp banker(state) do
+  # The player must have the guild's kind of bank open and be within reach of it.
+  defp banker(state, gid) do
+    guild = Manager.guild(gid)
+    flag = if match?(%{type: 3}, guild), do: @warparty_bank_flag, else: @bank_flag
+
     case state.session_data[:guild_bank_unit] do
       unit when is_integer(unit) and unit != 0 ->
-        if creature_flag?(state.session_data, unit, @bank_flag) and Interaction.near?(state.session_data, unit),
-          do: :ok,
+        if creature_flag?(state.session_data, unit, flag) and Interaction.near?(state.session_data, unit),
+          do: enough_members(guild, state),
           else: {:error, :banker_out_of_range}
 
       _ ->
         {:error, :banker_out_of_range}
     end
   end
+
+  # A warparty's bank opens once it has enough members (not asked of a GM).
+  defp enough_members(%{type: 3, members: members}, state) do
+    if Warplots.Rules.bank_opens?(length(members)) or BezgelorWorld.Housing.gm?(state.session_data[:character].id),
+      do: :ok,
+      else: {:error, :insufficent_members}
+  end
+
+  defp enough_members(_guild, _state), do: :ok
 
   defp register_checks(m, character, state) do
     level = (Presence.get(character.id) || %{}) |> Map.get(:level, character.level)

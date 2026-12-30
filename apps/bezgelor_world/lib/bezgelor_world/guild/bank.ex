@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Guild.Bank do
 
   ## Rules (designed)
 
-  * The player must be a member of a **guild** (type 1) with a rank that sees
+  * The player must be a member of a **guild** (type 1) or warparty with a rank that sees
     the tab; a guild has as many tabs as bank tab perks (up to 5, 128 slots each).
   * Deposit needs the rank's deposit bit; a bound item can't go in. A stack
     may be split (the count the client sends, 0 = all). A stack dropped on the
@@ -38,6 +38,8 @@ defmodule BezgelorWorld.Guild.Bank do
     bank. The day is the UTC date.
   * Every deposit and withdrawal of an item or credits is logged (the log the
     bank window shows); moves are not.
+  * A **warparty** (type 3) has one tab, for its boss tokens and warplot kits only
+    (`Warplots.Rules.bankable?/1`), and no credits. What is in it is used there: nothing can be withdrawn.
 
   ## Reliability
 
@@ -58,6 +60,11 @@ defmodule BezgelorWorld.Guild.Bank do
   alias BezgelorWorld.Inventory
 
   require Logger
+
+  # The guild types with a bank: a guild, and a warparty (`BezgelorWorld.Warplots`), whose bank holds what its warplot
+  # uses and gives nothing back.
+  @warparty 3
+  @banks [1, @warparty]
 
   @slots 128
   @credits 1
@@ -121,6 +128,10 @@ defmodule BezgelorWorld.Guild.Bank do
 
         if BezgelorWorld.Trade.Rules.soulbound?(item.item_id, Map.get(item.stored, :bound) == true),
           do: rollback(:cannot_deposit_bank_item)
+
+        if access.type == @warparty and not BezgelorWorld.Warplots.Rules.bankable?(item.item_id),
+          do: rollback(:cannot_deposit_bank_item)
+
         count = pick_count(req.count, item.quantity)
         slot = req.slot || Guilds.first_free_slot(gid, tab, @slots) || rollback(:cannot_deposit_bank_item)
         if slot not in 0..(@slots - 1), do: rollback(:cannot_deposit_bank_item)
@@ -193,6 +204,8 @@ defmodule BezgelorWorld.Guild.Bank do
         tab = req.tab
         check!(tab_exists(access, tab))
         check!(visible(access, tab))
+        # (Nothing comes out of a warparty's bank.)
+        if access.type == @warparty, do: rollback(:bank_tab_cannot_withdraw)
         withdraw = count_withdrawal!(access, withdrawals_today(access.member, now), tab)
 
         if req.slot not in 0..(@slots - 1), do: rollback(:no_bank_item_selected)
@@ -357,6 +370,7 @@ defmodule BezgelorWorld.Guild.Bank do
     result =
       Guilds.transaction(fn ->
         access = lock(gid, cid)
+        if access.type == @warparty, do: rollback(:no_bank)
         now = DateTime.utc_now()
         withdraw = withdrawals_today(access.member, now)
 
@@ -481,6 +495,56 @@ defmodule BezgelorWorld.Guild.Bank do
     end
   end
 
+  ## A warparty's bank, without a member's bags
+
+  @doc """
+  Put `count` of an item in tab 0, inside the caller's transaction, as bought by member `cid`: the tab packets for
+  `Guild.Manager.bank_changed/2` once it is committed. Rolls back with `:cannot_deposit_bank_item` when the tab is full.
+  """
+  @spec put!(integer(), pos_integer(), pos_integer(), integer()) :: [tuple()]
+  def put!(gid, item_id, count, cid) do
+    info = Inventory.item_info(item_id)
+
+    changed_tab(gid, fn ->
+      give!(gid, 0, item_id, count, if(info.stackable?, do: info.max_stack, else: 1), nil)
+      log!(gid, 100_000, cid, item_id, count, DateTime.utc_now())
+    end)
+  end
+
+  @doc """
+  Take `count` of an item out of tab 0, inside the caller's transaction, as used by member `cid`: the tab packets, as
+  `put!/4`. Rolls back with `:cannot_afford` when the bank has fewer.
+  """
+  @spec take!(integer(), pos_integer(), pos_integer(), integer()) :: [tuple()]
+  def take!(gid, item_id, count, cid) do
+    Guilds.lock_data(gid) || rollback(:not_a_guild)
+
+    changed_tab(gid, fn ->
+      left =
+        for %{item_id: ^item_id} = row <- Guilds.bank_items(gid, 0), reduce: count do
+          0 ->
+            0
+
+          left when row.quantity <= left ->
+            Guilds.delete_bank_item(row)
+            left - row.quantity
+
+          left ->
+            {:ok, _} = Guilds.update_bank_item(row, %{quantity: row.quantity - left})
+            0
+        end
+
+      if left > 0, do: rollback(:cannot_afford)
+      log!(gid, 100_001, cid, item_id, count, DateTime.utc_now())
+    end)
+  end
+
+  defp changed_tab(gid, change) do
+    before = Guilds.bank_items(gid, 0)
+    change.()
+    diff_rows(gid, before, Guilds.bank_items(gid, 0))
+  end
+
   ## Game master
 
   @doc """
@@ -494,7 +558,7 @@ defmodule BezgelorWorld.Guild.Bank do
     result =
       Guilds.transaction(fn ->
         data = Guilds.lock_data(gid) || rollback(:not_found)
-        tabs = tab_count(gid)
+        tabs = tab_count(gid, Guilds.get(gid).type)
 
         case action do
           {:money, delta} ->
@@ -580,12 +644,15 @@ defmodule BezgelorWorld.Guild.Bank do
     data = Guilds.lock_data(gid) || rollback(:not_a_guild)
     member = Guilds.lock_member(gid, cid) || rollback(:not_in_that_guild)
     guild = Guilds.get(gid)
-    if guild.type != 1, do: rollback(:no_bank)
+    if guild.type not in @banks, do: rollback(:no_bank)
     rank = Guilds.get_rank(gid, member.rank) || rollback(:not_in_that_guild)
-    %{data: data, member: member, rank: rank, tabs: tab_count(gid)}
+    %{data: data, member: member, rank: rank, type: guild.type, tabs: tab_count(gid, guild.type)}
   end
 
-  defp tab_count(gid) do
+  # A warparty has the one tab its bank window opens, without a perk.
+  defp tab_count(_gid, @warparty), do: 1
+
+  defp tab_count(gid, _type) do
     ids = MapSet.new(Guilds.perk_ids(gid))
     Rules.bank_tab_count(Map.new(ids, &{&1, true}))
   end
@@ -599,10 +666,10 @@ defmodule BezgelorWorld.Guild.Bank do
 
   # The access of a member outside a transaction (opening a tab).
   defp access(gid, cid) do
-    with %{type: 1} <- Guilds.get(gid),
+    with %{type: type} when type in @banks <- Guilds.get(gid),
          %{} = member <- Guilds.get_member(gid, cid),
          %{} = rank <- Guilds.get_rank(gid, member.rank) do
-      {:ok, %{member: member, rank: rank, tabs: tab_count(gid)}}
+      {:ok, %{member: member, rank: rank, type: type, tabs: tab_count(gid, type)}}
     else
       %{} -> {:error, :no_bank}
       _ -> {:error, :not_in_that_guild}

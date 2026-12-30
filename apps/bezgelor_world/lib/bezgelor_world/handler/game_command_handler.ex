@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
   `0x14070b2de`): BindPoint 0x12, House (GoToHouse) 0x13, EscapeHouse 0x14
   (the housing bar's content 20), Warplot 0x15, Illium 0x1c, Thayd 0x1d; each
   names a spell through GameFormula (778 GoToHouse: Spell4 38408; 801
-  EscapeHouse: 41323). Which field carries the command id isn't settled
+  EscapeHouse: 41323; 838 Warplot: 42408). Which field carries the command id isn't settled
   (docs/research/2026-10-11-housing.md, open question): this reads the first
   u32 as the command when it is one of those ids (designed), starts the
   command's spell in the player's zone, and logs every message at info so the
@@ -32,6 +32,7 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
   @bind_point 0x12
   @go_to_house 0x13
   @escape_house 0x14
+  @go_to_warplot 0x15
 
   @impl true
   def handle(payload, state) do
@@ -73,6 +74,8 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
   defp command(@escape_house, session),
     do: started(session, Recall.cast_spell(session, escape_spell(), 0), :escape_house)
 
+  defp command(@go_to_warplot, session), do: started(session, warplot(session), :go_to_warplot)
+
   defp command(_other, _session), do: :ok
 
   defp bar_button(session, button) do
@@ -101,6 +104,13 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
     end
   end
 
+  defp warplot(session) do
+    case BezgelorWorld.Warplots.warparty(session[:character_id]) do
+      %{} -> Recall.cast_spell(session, warplot_spell(), 0)
+      nil -> {:error, :no_warparty}
+    end
+  end
+
   defp started(session, result, what) do
     case result do
       :ok ->
@@ -111,9 +121,10 @@ defmodule BezgelorWorld.Handler.GameCommandHandler do
     end
   end
 
-  # GameFormula 778 / 801 dataint0.
+  # GameFormula 778 / 801 / 838 dataint0.
   defp house_spell, do: formula(778, 38_408)
   defp escape_spell, do: formula(801, 41_323)
+  defp warplot_spell, do: formula(838, 42_408)
 
   defp formula(id, default) do
     case BezgelorData.Store.get_game_formula(id) do

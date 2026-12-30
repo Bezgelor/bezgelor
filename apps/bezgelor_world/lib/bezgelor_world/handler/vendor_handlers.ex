@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
   alias BezgelorProtocol.Packets.World.ClientVendorPurchase
   alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.Vendor
+  alias BezgelorWorld.Warplots.Tokens
 
   require Logger
 
@@ -17,7 +18,7 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
           Logger.debug("[Vendor] the client's repeat of the purchase at #{p.vendor_index}: not bought twice")
           {:ok, state}
         else
-          result = buy(state, p)
+          result = if for_war_coins?(p.vendor_index), do: buy_for_warparty(state, p), else: buy(state, p)
           Vendor.bought(p.vendor_index)
           result
         end
@@ -35,6 +36,24 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
       Vendor.expire_buyback(),
       purchase_notice(state.session_data, p.vendor_index)
     )
+  end
+
+  # A price in War Coins is paid by the player's warparty, whose bank gets the item (`Warplots.Tokens`).
+  defp for_war_coins?(index) do
+    item_id = Vendor.item_at(index)
+    is_integer(item_id) and Tokens.price(item_id) != nil
+  end
+
+  defp buy_for_warparty(state, p) do
+    character = state.session_data[:character]
+    item_id = Vendor.item_at(p.vendor_index)
+
+    with {:error, reason} <- Tokens.buy(character, item_id, p.vendor_item_qty) do
+      Logger.warning("[Warplot] #{character.name} can't buy item #{item_id}: #{reason}")
+      BezgelorWorld.Social.system_message(character.id, Tokens.refusal(reason))
+    end
+
+    {:ok, state}
   end
 
   # What the zone is told once a purchase is saved: the open vendor's unit and the item, for the

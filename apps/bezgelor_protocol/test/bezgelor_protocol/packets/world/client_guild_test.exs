@@ -214,6 +214,13 @@ defmodule BezgelorProtocol.Packets.World.ClientGuildTest do
              ClientGuild.read(:client_recruitment_guild_subscribe, bytes(W.write_bits(W.new(), 1, 1)))
   end
 
+  test "ClientCastGuildBossToken (0x094F): the warparty, the token's item and the client's cast id" do
+    payload = W.new() |> identity(7) |> W.write_bits(20_857, 18) |> W.write_bits(77, 32) |> bytes()
+
+    assert {:ok, %{guild: {1, 7}, item_id: 20_857, client_cast_id: 77}} =
+             ClientGuild.read(:client_cast_guild_boss_token, payload)
+  end
+
   test "ClientWarPartyBossTokensRequest (0x0956)" do
     payload = W.new() |> identity(7) |> bytes()
     assert {:ok, %{guild: {1, 7}}} = ClientGuild.read(:client_war_party_boss_tokens_request, payload)

@@ -57,12 +57,18 @@ defmodule BezgelorWorld.Housing.Login do
   defp residence_packets(character, %{world_id: world_id} = spawn) do
     instance_id = Map.get(spawn, :instance_id) || 1
 
-    if instance_id != 1 and BezgelorWorld.Instances.Rules.kind(world_id) == :residence do
+    # (A warplot battle's map has both sides' plots, and no action bar of housing.)
+    battle? = world_id == BezgelorData.Warplots.battle_world()
+
+    if instance_id != 1 and (battle? or BezgelorWorld.Instances.Rules.kind(world_id) in [:residence, :warplot_home]) do
       case GenServer.call(
              BezgelorWorld.Zone.Instance.via_tuple(world_id, instance_id),
              {:housing, :snapshot},
              10_000
            ) do
+        {:ok, packets} when battle? ->
+          packets
+
         {:ok, packets} when packets != [] ->
           packets ++ [%P.ServerShowActionBar{unit_id: BezgelorCore.EntityId.player(character.id)}]
 

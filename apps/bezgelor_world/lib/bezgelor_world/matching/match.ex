@@ -111,8 +111,10 @@ defmodule BezgelorWorld.Matching.Match do
       empty_since: nil,
       # The PvP half (Matching.Pvp), made when the instance is.
       pvp: nil,
-      # A GM match's overrides (`prep_ms`, `match_ms`, `wave_ms`) for the PvP half.
-      pvp_opts: Map.get(p, :opts, %{})
+      # A GM match's overrides (`prep_ms`, `match_ms`, `wave_ms`, `no_forfeit`, `warplot`) for the PvP half.
+      pvp_opts: Map.get(p, :opts, %{}),
+      # The guild ids of a warplot match's two warparties, by team.
+      warparties: Map.get(p, :warparties) || Map.get(Map.get(p, :opts, %{}), :warparties)
     }
   end
 

@@ -1,0 +1,1477 @@
+{
+ "_comment": "What each warplot plug puts on its plot in a battle (BezgelorData.Warplots). Generated: change tools/warplots/battle_data.py, not this file.",
+ "generated_by": "tools/warplots/battle_data.py",
+ "provenance": "derived",
+ "basis": {
+  "structures": "derived: the names of the Creature2 rows; variant n is taken as the nth plug of the family after Basic",
+  "guards": "derived: the counts are the plug's own tooltip; which creature row is Red's and which Blue's is its faction (391, 392), and that the rows of a small plug take turns is a guess",
+  "objectives": "derived: the PublicEventObjective rows named after the plug, team 6 for Blue's plug and 7 for Red's; that the first of two is the north side is a guess",
+  "buffs": "derived: the Spell4 rows named after the plug, one for each tier",
+  "strikes": "derived: the Creature2 rows and Spell4 rows named after the weapon; how long a caster stands, and that an attack ship fires once a second, are guesses",
+  "bosses": "derived: the Creature2 rows named \"Warplot Boss\", Team 1 of faction 391 and Team 2 of 392, by the token of that boss"
+ },
+ "families": [
+  {
+   "family": "warbot",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 336,
+     "structure": 37173,
+     "stationed": 9,
+     "mobile": 1
+    },
+    {
+     "plug": 439,
+     "structure": 51228,
+     "stationed": 12,
+     "mobile": 1
+    },
+    {
+     "plug": 440,
+     "structure": 51229,
+     "stationed": 14,
+     "mobile": 1
+    },
+    {
+     "plug": 441,
+     "structure": 51230,
+     "stationed": 9,
+     "mobile": 3
+    },
+    {
+     "plug": 442,
+     "structure": 51231,
+     "stationed": 9,
+     "mobile": 4
+    }
+   ],
+   "guards": {
+    "red": [
+     36416
+    ],
+    "blue": [
+     36474
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     1508,
+     1510
+    ],
+    "blue": [
+     1507,
+     1509
+    ]
+   }
+  },
+  {
+   "family": "aggressorbot",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 399,
+     "structure": 37293,
+     "stationed": 9,
+     "mobile": 3
+    },
+    {
+     "plug": 431,
+     "structure": 51043,
+     "stationed": 12,
+     "mobile": 3
+    },
+    {
+     "plug": 432,
+     "structure": 51044,
+     "stationed": 14,
+     "mobile": 3
+    },
+    {
+     "plug": 433,
+     "structure": 51045,
+     "stationed": 9,
+     "mobile": 9
+    },
+    {
+     "plug": 434,
+     "structure": 51046,
+     "stationed": 9,
+     "mobile": 12
+    }
+   ],
+   "guards": {
+    "red": [
+     37286
+    ],
+    "blue": [
+     37796
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     1521,
+     1523
+    ],
+    "blue": [
+     1520,
+     1522
+    ]
+   }
+  },
+  {
+   "family": "battlebot",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 368,
+     "structure": 43594,
+     "stationed": 9,
+     "mobile": 2
+    },
+    {
+     "plug": 435,
+     "structure": 51224,
+     "stationed": 12,
+     "mobile": 2
+    },
+    {
+     "plug": 436,
+     "structure": 51225,
+     "stationed": 14,
+     "mobile": 2
+    },
+    {
+     "plug": 437,
+     "structure": 51226,
+     "stationed": 9,
+     "mobile": 6
+    },
+    {
+     "plug": 438,
+     "structure": 51227,
+     "stationed": 9,
+     "mobile": 8
+    }
+   ],
+   "guards": {
+    "red": [
+     48428
+    ],
+    "blue": [
+     48429
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     1789,
+     1791
+    ],
+    "blue": [
+     1788,
+     1790
+    ]
+   }
+  },
+  {
+   "family": "rescue_squad",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 335,
+     "structure": 43595,
+     "stationed": 9,
+     "mobile": 2
+    },
+    {
+     "plug": 427,
+     "structure": 51220,
+     "stationed": 12,
+     "mobile": 2
+    },
+    {
+     "plug": 428,
+     "structure": 51221,
+     "stationed": 14,
+     "mobile": 2
+    },
+    {
+     "plug": 429,
+     "structure": 51222,
+     "stationed": 9,
+     "mobile": 4
+    },
+    {
+     "plug": 430,
+     "structure": 51223,
+     "stationed": 9,
+     "mobile": 4
+    }
+   ],
+   "guards": {
+    "red": [
+     52976
+    ],
+    "blue": [
+     53359
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2214,
+     2216
+    ],
+    "blue": [
+     2213,
+     2215
+    ]
+   }
+  },
+  {
+   "family": "chompacabra",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 443,
+     "structure": 49772,
+     "stationed": 9,
+     "mobile": 2
+    },
+    {
+     "plug": 444,
+     "structure": 51232,
+     "stationed": 12,
+     "mobile": 2
+    },
+    {
+     "plug": 445,
+     "structure": 51233,
+     "stationed": 14,
+     "mobile": 2
+    },
+    {
+     "plug": 446,
+     "structure": 51234,
+     "stationed": 9,
+     "mobile": 4
+    },
+    {
+     "plug": 447,
+     "structure": 51235,
+     "stationed": 9,
+     "mobile": 4
+    }
+   ],
+   "guards": {
+    "red": [
+     50341
+    ],
+    "blue": [
+     50342
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2185,
+     2187
+    ],
+    "blue": [
+     2184,
+     2186
+    ]
+   }
+  },
+  {
+   "family": "pumera",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 448,
+     "structure": 49776,
+     "stationed": 9,
+     "mobile": 2
+    },
+    {
+     "plug": 449,
+     "structure": 51236,
+     "stationed": 12,
+     "mobile": 2
+    },
+    {
+     "plug": 450,
+     "structure": 51237,
+     "stationed": 14,
+     "mobile": 2
+    },
+    {
+     "plug": 451,
+     "structure": 51238,
+     "stationed": 9,
+     "mobile": 4
+    },
+    {
+     "plug": 452,
+     "structure": 51239,
+     "stationed": 9,
+     "mobile": 4
+    }
+   ],
+   "guards": {
+    "red": [
+     50343
+    ],
+    "blue": [
+     50344
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2181,
+     2183
+    ],
+    "blue": [
+     2180,
+     2182
+    ]
+   }
+  },
+  {
+   "family": "frizlet",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 453,
+     "structure": 49777,
+     "stationed": 9,
+     "mobile": 2
+    },
+    {
+     "plug": 454,
+     "structure": 51240,
+     "stationed": 12,
+     "mobile": 2
+    },
+    {
+     "plug": 455,
+     "structure": 51241,
+     "stationed": 14,
+     "mobile": 2
+    },
+    {
+     "plug": 456,
+     "structure": 51242,
+     "stationed": 9,
+     "mobile": 4
+    },
+    {
+     "plug": 457,
+     "structure": 51243,
+     "stationed": 9,
+     "mobile": 4
+    }
+   ],
+   "guards": {
+    "red": [
+     50671
+    ],
+    "blue": [
+     50672
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2026,
+     2028
+    ],
+    "blue": [
+     2025,
+     2027
+    ]
+   }
+  },
+  {
+   "family": "moodie",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 458,
+     "structure": 49778,
+     "stationed": 9,
+     "mobile": 2
+    },
+    {
+     "plug": 459,
+     "structure": 51244,
+     "stationed": 12,
+     "mobile": 2
+    },
+    {
+     "plug": 460,
+     "structure": 51245,
+     "stationed": 14,
+     "mobile": 2
+    },
+    {
+     "plug": 461,
+     "structure": 51246,
+     "stationed": 9,
+     "mobile": 4
+    },
+    {
+     "plug": 462,
+     "structure": 51247,
+     "stationed": 9,
+     "mobile": 4
+    }
+   ],
+   "guards": {
+    "red": [
+     50658,
+     50660
+    ],
+    "blue": [
+     50661,
+     50662
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2271,
+     2272
+    ],
+    "blue": [
+     2269,
+     2270
+    ]
+   }
+  },
+  {
+   "family": "osun",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 467,
+     "structure": 49779,
+     "stationed": 9,
+     "mobile": 2
+    },
+    {
+     "plug": 468,
+     "structure": 51252,
+     "stationed": 12,
+     "mobile": 2
+    },
+    {
+     "plug": 470,
+     "structure": 51253,
+     "stationed": 14,
+     "mobile": 2
+    },
+    {
+     "plug": 471,
+     "structure": 51254,
+     "stationed": 9,
+     "mobile": 4
+    },
+    {
+     "plug": 472,
+     "structure": 51255,
+     "stationed": 9,
+     "mobile": 4
+    }
+   ],
+   "guards": {
+    "red": [
+     50673
+    ],
+    "blue": [
+     50674
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2256,
+     2257
+    ],
+    "blue": [
+     2254,
+     2255
+    ]
+   }
+  },
+  {
+   "family": "swordmaiden",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 463,
+     "structure": 49780,
+     "stationed": 9,
+     "mobile": 2
+    },
+    {
+     "plug": 464,
+     "structure": 51248,
+     "stationed": 12,
+     "mobile": 2
+    },
+    {
+     "plug": 469,
+     "structure": 51249,
+     "stationed": 14,
+     "mobile": 2
+    },
+    {
+     "plug": 465,
+     "structure": 51250,
+     "stationed": 9,
+     "mobile": 4
+    },
+    {
+     "plug": 466,
+     "structure": 51251,
+     "stationed": 9,
+     "mobile": 4
+    }
+   ],
+   "guards": {
+    "red": [
+     51492
+    ],
+    "blue": [
+     51493
+    ]
+   },
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2260,
+     2261
+    ],
+    "blue": [
+     2258,
+     2259
+    ]
+   }
+  },
+  {
+   "family": "nuclear",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 473,
+     "structure": 49782,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 474,
+     "structure": 51256,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 475,
+     "structure": 51257,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2014,
+     2016
+    ],
+    "blue": [
+     2013,
+     2015
+    ]
+   }
+  },
+  {
+   "family": "gas",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 476,
+     "structure": 49783,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 477,
+     "structure": 51258,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 478,
+     "structure": 51259,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2018,
+     2020
+    ],
+    "blue": [
+     2017,
+     2019
+    ]
+   }
+  },
+  {
+   "family": "furnace",
+   "kind": "large",
+   "plugs": [
+    {
+     "plug": 479,
+     "structure": 49784,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 480,
+     "structure": 51260,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 481,
+     "structure": 51261,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 312,
+    "blue": 311
+   },
+   "objectives": {
+    "red": [
+     2022,
+     2024
+    ],
+    "blue": [
+     2021,
+     2023
+    ]
+   }
+  },
+  {
+   "family": "silo",
+   "kind": "small",
+   "plugs": [
+    {
+     "plug": 333,
+     "structure": 39459,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 401,
+     "structure": 45558,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 402,
+     "structure": 45559,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 360,
+    "blue": 359
+   },
+   "objectives": {
+    "red": [
+     1342,
+     1512
+    ],
+    "blue": [
+     1341,
+     1511
+    ]
+   },
+   "buffs": [
+    41480,
+    43974,
+    43975
+   ]
+  },
+  {
+   "family": "comm_tower",
+   "kind": "small",
+   "plugs": [
+    {
+     "plug": 334,
+     "structure": 39488,
+     "stationed": 2,
+     "mobile": 0
+    },
+    {
+     "plug": 403,
+     "structure": 45560,
+     "stationed": 2,
+     "mobile": 0
+    },
+    {
+     "plug": 404,
+     "structure": 45561,
+     "stationed": 2,
+     "mobile": 0
+    }
+   ],
+   "guards": {
+    "red": [
+     53483,
+     53486
+    ],
+    "blue": [
+     53485,
+     53487
+    ]
+   },
+   "events": {
+    "red": 360,
+    "blue": 359
+   },
+   "objectives": {
+    "red": [
+     1349,
+     1517
+    ],
+    "blue": [
+     1348,
+     1516
+    ]
+   },
+   "buffs": [
+    41485,
+    44049,
+    44050
+   ]
+  },
+  {
+   "family": "watchtower",
+   "kind": "small",
+   "plugs": [
+    {
+     "plug": 405,
+     "structure": 39489,
+     "stationed": 2,
+     "mobile": 0
+    },
+    {
+     "plug": 406,
+     "structure": 45565,
+     "stationed": 2,
+     "mobile": 0
+    },
+    {
+     "plug": 407,
+     "structure": 45566,
+     "stationed": 2,
+     "mobile": 0
+    }
+   ],
+   "guards": {
+    "red": [
+     53422,
+     53418
+    ],
+    "blue": [
+     53444,
+     53443
+    ]
+   },
+   "events": {
+    "red": 360,
+    "blue": 359
+   },
+   "objectives": {
+    "red": [
+     1351,
+     1519
+    ],
+    "blue": [
+     1350,
+     1518
+    ]
+   },
+   "buffs": [
+    41486,
+    44065,
+    44066
+   ]
+  },
+  {
+   "family": "bunker",
+   "kind": "small",
+   "plugs": [
+    {
+     "plug": 413,
+     "structure": 48440,
+     "stationed": 2,
+     "mobile": 0
+    },
+    {
+     "plug": 414,
+     "structure": 48441,
+     "stationed": 2,
+     "mobile": 0
+    },
+    {
+     "plug": 415,
+     "structure": 48442,
+     "stationed": 2,
+     "mobile": 0
+    }
+   ],
+   "guards": {
+    "red": [
+     53502,
+     53500
+    ],
+    "blue": [
+     53503,
+     53501
+    ]
+   },
+   "events": {
+    "red": 360,
+    "blue": 359
+   },
+   "objectives": {
+    "red": [
+     1793,
+     1795
+    ],
+    "blue": [
+     1792,
+     1794
+    ]
+   },
+   "buffs": [
+    46793,
+    46794,
+    46795
+   ]
+  },
+  {
+   "family": "refinery",
+   "kind": "small",
+   "plugs": [
+    {
+     "plug": 410,
+     "structure": 48459,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 411,
+     "structure": 51210,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 412,
+     "structure": 51211,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 360,
+    "blue": 359
+   },
+   "objectives": {
+    "red": [
+     1811,
+     1813
+    ],
+    "blue": [
+     1810,
+     1812
+    ]
+   },
+   "buffs": [
+    46819,
+    46828,
+    46829
+   ]
+  },
+  {
+   "family": "research",
+   "kind": "small",
+   "plugs": [
+    {
+     "plug": 416,
+     "structure": 46381,
+     "stationed": 2,
+     "mobile": 0
+    },
+    {
+     "plug": 417,
+     "structure": 51212,
+     "stationed": 2,
+     "mobile": 0
+    },
+    {
+     "plug": 418,
+     "structure": 51213,
+     "stationed": 2,
+     "mobile": 0
+    }
+   ],
+   "guards": {
+    "red": [
+     53526,
+     53523
+    ],
+    "blue": [
+     53527,
+     53524
+    ]
+   },
+   "events": {
+    "red": 395,
+    "blue": 394
+   },
+   "objectives": {
+    "red": [
+     1622,
+     1624
+    ],
+    "blue": [
+     1621,
+     1623
+    ]
+   }
+  },
+  {
+   "family": "orbital_laser",
+   "kind": "super",
+   "plugs": [
+    {
+     "plug": 329,
+     "structure": 37436,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 482,
+     "structure": 51266,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 483,
+     "structure": 51267,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 484,
+     "structure": 51268,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 485,
+     "structure": 51270,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 323,
+    "blue": 322
+   },
+   "objectives": {
+    "red": [
+     1220
+    ],
+    "blue": [
+     1219
+    ]
+   },
+   "strike": {
+    "casters": [
+     61444,
+     61445
+    ],
+    "spells": [
+     71086,
+     71087,
+     71088
+    ],
+    "ms": 8000
+   }
+  },
+  {
+   "family": "rocket_launcher",
+   "kind": "super",
+   "plugs": [
+    {
+     "plug": 486,
+     "structure": 49787,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 487,
+     "structure": 51262,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 488,
+     "structure": 51263,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 489,
+     "structure": 51264,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 490,
+     "structure": 51265,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 323,
+    "blue": 322
+   },
+   "objectives": {
+    "red": [
+     2201
+    ],
+    "blue": [
+     2200
+    ]
+   },
+   "strike": {
+    "casters": [
+     61470,
+     61471
+    ],
+    "spells": [
+     71117,
+     71118,
+     71119
+    ],
+    "ms": 12000
+   }
+  },
+  {
+   "family": "attack_ship",
+   "kind": "super",
+   "plugs": [
+    {
+     "plug": 491,
+     "structure": 49788,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 492,
+     "structure": 51271,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 493,
+     "structure": 51272,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 494,
+     "structure": 51273,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 495,
+     "structure": 51274,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 323,
+    "blue": 322
+   },
+   "objectives": {
+    "red": [
+     2218
+    ],
+    "blue": [
+     2217
+    ]
+   },
+   "strike": {
+    "casters": [
+     61584,
+     61585
+    ],
+    "spells": [
+     71237,
+     71237,
+     71237
+    ],
+    "ms": 25000,
+    "every_ms": 1000
+   }
+  },
+  {
+   "family": "eldan_beacon",
+   "kind": "super",
+   "plugs": [
+    {
+     "plug": 496,
+     "structure": 49789,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 497,
+     "structure": 51275,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 498,
+     "structure": 51276,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 499,
+     "structure": 51277,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 500,
+     "structure": 51278,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 323,
+    "blue": 322
+   },
+   "objectives": {
+    "red": [
+     2222
+    ],
+    "blue": [
+     2221
+    ]
+   },
+   "strike": {
+    "casters": [
+     52945,
+     52946
+    ],
+    "spells": [
+     56435,
+     56439,
+     56440
+    ],
+    "ms": 20000
+   }
+  },
+  {
+   "family": "boss_summoner",
+   "kind": "boss",
+   "plugs": [
+    {
+     "plug": 408,
+     "structure": 45706,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 501,
+     "structure": 51279,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 502,
+     "structure": 51280,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 362,
+    "blue": 361
+   },
+   "objectives": {
+    "red": [
+     1982
+    ],
+    "blue": [
+     1981
+    ]
+   }
+  },
+  {
+   "family": "teleport_center",
+   "kind": "travel",
+   "plugs": [
+    {
+     "plug": 338,
+     "structure": 39091,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 369,
+     "structure": 44130,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 370,
+     "structure": 44131,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 488,
+    "blue": 487
+   },
+   "objectives": {
+    "red": [
+     1316
+    ],
+    "blue": [
+     1315
+    ]
+   }
+  },
+  {
+   "family": "respawn_terminal",
+   "kind": "travel",
+   "plugs": [
+    {
+     "plug": 400,
+     "structure": 45431,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 422,
+     "structure": 51216,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 423,
+     "structure": 51217,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 488,
+    "blue": 487
+   },
+   "objectives": {
+    "red": [
+     1332
+    ],
+    "blue": [
+     1331
+    ]
+   }
+  },
+  {
+   "family": "deployment_station",
+   "kind": "travel",
+   "plugs": [
+    {
+     "plug": 409,
+     "structure": 45761,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 420,
+     "structure": 51214,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 421,
+     "structure": 51215,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 488,
+    "blue": 487
+   },
+   "objectives": {
+    "red": [
+     2123
+    ],
+    "blue": [
+     2122
+    ]
+   }
+  },
+  {
+   "family": "intraplot_transport",
+   "kind": "travel",
+   "plugs": [
+    {
+     "plug": 424,
+     "structure": 49751,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 425,
+     "structure": 51218,
+     "stationed": 0,
+     "mobile": 0
+    },
+    {
+     "plug": 426,
+     "structure": 51219,
+     "stationed": 0,
+     "mobile": 0
+    }
+   ],
+   "events": {
+    "red": 488,
+    "blue": 487
+   },
+   "objectives": {
+    "red": [
+     1581
+    ],
+    "blue": [
+     1580
+    ]
+   }
+  }
+ ],
+ "bosses": [
+  {
+   "token": 1,
+   "red": 37795,
+   "blue": 45741
+  },
+  {
+   "token": 2,
+   "red": 51730,
+   "blue": 51740
+  },
+  {
+   "token": 3,
+   "red": 51935,
+   "blue": 51939
+  },
+  {
+   "token": 4,
+   "red": 51690,
+   "blue": 51693
+  },
+  {
+   "token": 5,
+   "red": 52598,
+   "blue": 52599
+  },
+  {
+   "token": 6,
+   "red": 53247,
+   "blue": 53248
+  },
+  {
+   "token": 7,
+   "red": 53825,
+   "blue": 53826
+  },
+  {
+   "token": 8,
+   "red": 60057,
+   "blue": 60058
+  },
+  {
+   "token": 9,
+   "red": 60269,
+   "blue": 60271
+  },
+  {
+   "token": 10,
+   "red": 67911,
+   "blue": 67912
+  }
+ ]
+}

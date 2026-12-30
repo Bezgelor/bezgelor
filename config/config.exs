@@ -193,6 +193,10 @@ config :bezgelor_world,
   # report 1314): :trailblazing (the Explorer Trailblazing flag buff only), :all (every stacking aura) or :off (a
   # stack counts once, as before). STACK_PROPERTY_MODIFIERS overrides it at the start (config/runtime.exs).
   stack_property_modifiers: :trailblazing,
+  # The queue for warplot battles (BezgelorWorld.Warplots.battles/0; designed-values.md, "Warplots"): closed until a battle
+  # has been played by full teams. The warplots themselves are open. WARPLOT_BATTLES=on opens it at the start
+  # (config/runtime.exs); `/c warplot queue open|closed` switches a running server until it restarts.
+  warplot_battles: false,
   # Fragment Zero puts the client's exit object (Creature2 69013, "Transport from Fragment Zero", InstancePortal 185)
   # on the surface when the mission's event has ended (BezgelorWorld.Scripts.Shiphand.exit_ship/1); the client has
   # the object but no spawn of it survives, so the place is ours. Designed. FRAGMENT_ZERO_EXIT overrides it at the

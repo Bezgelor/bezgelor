@@ -2100,6 +2100,7 @@
   "ultimate-protogames": {"name":{"text_id":507230},"kind":"dungeon","world_id":2980,"level":"2"},
   "walatiki-temple": {"name":{"text_id":310742},"kind":"pvp","world_id":797},
   "war-of-the-wilds": {"name":{"text_id":224954},"kind":"adventure","world_id":1393,"level":"2"},
+  "warplot-battle": {"name":{"text_id":291656},"kind":"pvp","world_id":1610},
   "metal-maw": {"name":{"text_id":203104},"kind":"world_boss","world_id":22,"level":"2"},
   "metal-maw-prime": {"name":{"text_id":223380},"kind":"world_boss","world_id":51,"level":"2"},
   "kraggar": {"name":{"text_id":231562},"kind":"world_boss","world_id":51,"level":"3"},

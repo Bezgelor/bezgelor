@@ -358,7 +358,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     {:client_guild_bank_transaction2, GuildHandler.BankTransaction2},
     {:client_guild_bank_money_transaction, GuildHandler.BankMoney},
     {:client_recruitment_guild_subscribe, GuildHandler.RecruitmentSubscribe},
-    {:client_war_party_boss_tokens_request, GuildHandler.BossTokens}
+    {:client_war_party_boss_tokens_request, GuildHandler.BossTokens},
+    {:client_cast_guild_boss_token, GuildHandler.CastBossToken}
   ]
 
   @doc """

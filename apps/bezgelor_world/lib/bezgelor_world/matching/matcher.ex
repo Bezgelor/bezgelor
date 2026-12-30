@@ -29,7 +29,8 @@ defmodule BezgelorWorld.Matching.Matcher do
       plug a matchmaking-rating spread in here.
 
   A battleground is two teams, one per faction (`try_pvp`); an arena is two teams
-  of whole requests, each of one faction (`try_arena`: the Slaughterdome).
+  of whole requests, each of one faction (`try_arena`: the Slaughterdome); a warplot
+  battle is two warparties, filled up with mercenaries (`try_warplot`).
 
   A request is a map: `id, match_type, faction, map_ids, members:
   [%{cid, roles}], queued_at, solo_match?`.
@@ -71,6 +72,7 @@ defmodule BezgelorWorld.Matching.Matcher do
 
     cond do
       maps != [] and Rules.arena?(hd(maps).match_type) -> try_arena(anchor, sorted, maps, opts)
+      maps != [] and Rules.warplot?(hd(maps).match_type) -> try_warplot(anchor, sorted, maps, opts)
       maps != [] and Rules.pvp?(hd(maps).match_type) -> try_pvp(anchor, sorted, maps, opts)
       true -> try_pve(anchor, sorted, opts)
     end
@@ -193,6 +195,70 @@ defmodule BezgelorWorld.Matching.Matcher do
 
   defp arena_second(_map, [], _opts), do: {[], 0}
   defp arena_second(map, [seed | rest], opts), do: if(fits?(map, seed.members), do: build(map, seed, rest, opts), else: {[], 0})
+
+  # -- warplots ----------------------------------------------------------------------------------
+
+  # Two different warparties, the requests of each on its own side (`:warparty`, the guild the request is for; nil for a
+  # mercenary's), oldest first. Each needs `Warplots.Rules.queue_members/0` of its own in the queue. Mercenaries, oldest
+  # first, go to the side with fewer players. Both sides full: a match. After the PvP fill timeout one starts as it is,
+  # the larger side trimmed (newest first) to the smaller, never below what a warparty needs of its own.
+  defp try_warplot(%{warparty: mine} = anchor, sorted, maps, opts) when is_integer(mine) do
+    Enum.find_value(maps, fn map ->
+      candidates = Enum.filter(sorted, &(map.id in &1.map_ids))
+      mercenaries = Enum.filter(candidates, &(&1[:warparty] == nil))
+      needed = BezgelorWorld.Warplots.Rules.queue_members()
+
+      enemies = candidates |> Enum.map(& &1[:warparty]) |> Enum.reject(&(&1 in [nil, mine])) |> Enum.uniq()
+
+      with true <- fits?(map, anchor.members),
+           {red, red_n} when red_n >= needed <- warparty_side(map, candidates, mine, opts),
+           {blue, blue_n} <- Enum.find_value(enemies, &enough(warparty_side(map, candidates, &1, opts), needed)) do
+        {red, red_n, blue, blue_n} = hire(map, mercenaries, {red, red_n, blue, blue_n}, opts)
+        waited? = opts.now - anchor.queued_at >= BezgelorWorld.Pvp.Rules.fill_timeout_ms()
+
+        cond do
+          red_n == map.team_size and blue_n == map.team_size ->
+            {:ok, map, mark(red, 0) ++ mark(blue, 1), :full}
+
+          waited? ->
+            n = min(red_n, blue_n)
+            {:ok, map, mark(trim(red, red_n, n), 0) ++ mark(trim(blue, blue_n, n), 1), :short}
+
+          true ->
+            nil
+        end
+      else
+        _ -> nil
+      end
+    end)
+  end
+
+  # (A mercenary's request starts nothing: a warparty's hires it.)
+  defp try_warplot(_anchor, _sorted, _maps, _opts), do: nil
+
+  defp enough({_team, n} = side, needed) when n >= needed, do: side
+  defp enough(_side, _needed), do: nil
+
+  defp warparty_side(map, candidates, warparty, opts) do
+    case Enum.filter(candidates, &(&1[:warparty] == warparty)) do
+      [] -> {[], 0}
+      [first | rest] -> build(map, first, rest, opts)
+    end
+  end
+
+  defp hire(map, mercenaries, sides, opts) do
+    Enum.reduce(mercenaries, sides, fn e, {red, red_n, blue, blue_n} = sides ->
+      size = length(e.members)
+      red? = red_n + size <= map.team_size and compatible?(map, red, e, opts)
+      blue? = blue_n + size <= map.team_size and compatible?(map, blue, e, opts)
+
+      cond do
+        red? and (red_n <= blue_n or not blue?) -> {red ++ [e], red_n + size, blue, blue_n}
+        blue? -> {red, red_n, blue ++ [e], blue_n + size}
+        true -> sides
+      end
+    end)
+  end
 
   defp mark(team, side), do: Enum.map(team, &Map.put(&1, :arena_team, side))
 

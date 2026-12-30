@@ -1,0 +1,437 @@
+{
+  "schema": "bezgelor.instance.v2",
+  "generated_by": "hand-written for docs/research/2026-12-25-warplots.md",
+  "slug": "warplot-battle",
+  "name": "Warplot vs. Warplot Battle",
+  "kind": "pvp",
+  "world_id": 1610,
+  "world_asset": "Map/WarplotsMap",
+  "zone_ids": [
+    140,
+    1581,
+    1628,
+    1629,
+    2123,
+    2124,
+    2404,
+    2405,
+    4467,
+    4468
+  ],
+  "public_event_ids": [
+    253,
+    531,
+    311,
+    312,
+    322,
+    323,
+    359,
+    360,
+    361,
+    362,
+    394,
+    395,
+    487,
+    488
+  ],
+  "matching_game_map_ids": [
+    1
+  ],
+  "level": {
+    "portal_level_range": [
+      50,
+      50
+    ],
+    "provenance": "derived",
+    "basis": "MatchingGameType 1: level 50"
+  },
+  "group_size": {
+    "max": 60,
+    "provenance": "derived",
+    "basis": "MatchingGameType 1 teamSize 30, two teams"
+  },
+  "lockout": {
+    "period": "none",
+    "provenance": "reference",
+    "basis": "Warplots had no lockout."
+  },
+  "spawn_source": "instance",
+  "labels": "source is derived (a client table gives it), reference (public record) or guess",
+  "entrances": [
+    {
+      "kind": "start",
+      "team": 0,
+      "label": "Red",
+      "world_id": 1610,
+      "world_location_id": 27860,
+      "position": [-581.1, -909.7, 2544.1],
+      "yaw": -90.0,
+      "provenance": "derived",
+      "basis": "WorldLocation2 27860, zone 4467 'Warplot - Red Team'"
+    },
+    {
+      "kind": "start",
+      "team": 1,
+      "label": "Blue",
+      "world_id": 1610,
+      "world_location_id": 27859,
+      "position": [450.7, -909.2, 2545.7],
+      "yaw": 90.0,
+      "provenance": "derived",
+      "basis": "WorldLocation2 27859, zone 4468 'Warplot - Blue Team'"
+    }
+  ],
+  "pvp": {
+    "kind": "warplot",
+    "energy": {
+      "objectives": {
+        "red": 1494,
+        "blue": 1495
+      },
+      "count": 10000,
+      "provenance": "derived",
+      "basis": "PublicEventObjective 1494 and 1495, a team's own Energy (resource pool, count 10000, teams 6 and 7)"
+    },
+    "nano_paks": {
+      "objectives": {
+        "red": 2441,
+        "blue": 2463
+      },
+      "provenance": "derived",
+      "basis": "PublicEventObjective 2441 and 2463 'Your Nano-Paks' (teams 6 and 7)"
+    },
+    "nodes": [
+      {
+        "id": 1,
+        "label": "Cascade Oasis",
+        "creature_id": 45990,
+        "objective_id": 1605,
+        "world_location_id": 37794,
+        "position": [-193.7, -942.5, 2239.1],
+        "provenance": "derived",
+        "basis": "Creature2 45990 and WorldLocation2 37794, the location of PublicEventObjective 1605"
+      },
+      {
+        "id": 2,
+        "label": "Outlaw's Canyon",
+        "creature_id": 46064,
+        "objective_id": 1606,
+        "world_location_id": 37795,
+        "position": [-1.4, -937.5, 2306.0],
+        "provenance": "derived",
+        "basis": "Creature2 46064 and WorldLocation2 37795, the location of PublicEventObjective 1606"
+      },
+      {
+        "id": 3,
+        "label": "Slaughter Basin",
+        "creature_id": 46065,
+        "objective_id": 1607,
+        "world_location_id": 37796,
+        "position": [-61.0, -970.1, 2543.4],
+        "provenance": "derived",
+        "basis": "Creature2 46065 and WorldLocation2 37796, the location of PublicEventObjective 1607"
+      },
+      {
+        "id": 4,
+        "label": "Liquefy Springs",
+        "creature_id": 46066,
+        "objective_id": 1608,
+        "world_location_id": 37797,
+        "position": [61.8, -966.9, 2848.1],
+        "provenance": "derived",
+        "basis": "Creature2 46066 and WorldLocation2 37797, the location of PublicEventObjective 1608"
+      },
+      {
+        "id": 5,
+        "label": "Fossil Ruins",
+        "creature_id": 46067,
+        "objective_id": 1609,
+        "world_location_id": 37798,
+        "position": [-131.1, -939.2, 2785.7],
+        "provenance": "derived",
+        "basis": "Creature2 46067 and WorldLocation2 37798, the location of PublicEventObjective 1609"
+      }
+    ],
+    "sides": {
+      "red": {
+        "team": 0,
+        "property": 97,
+        "generators": [
+          {
+            "sector": "north",
+            "creature_id": 36217,
+            "objective_id": 1389,
+            "world_location_id": 31139,
+            "position": [-458.7, -940.56, 2416.0],
+            "provenance": "derived",
+            "basis": "Creature2 36217, WorldLocation2 31139 and PublicEventObjective 1389; the height is that of the platform under it"
+          },
+          {
+            "sector": "south",
+            "creature_id": 36217,
+            "objective_id": 1390,
+            "world_location_id": 31138,
+            "position": [-458.2, -940.59, 2672.0],
+            "provenance": "derived",
+            "basis": "Creature2 36217, WorldLocation2 31138 and PublicEventObjective 1390; the height is that of the platform under it"
+          }
+        ],
+        "plots": [
+          {
+            "index": 1,
+            "kind": "travel",
+            "sector": "centre",
+            "socket_id": 1794,
+            "position": [-352.0, -940.1, 2544.0]
+          },
+          {
+            "index": 2,
+            "kind": "large",
+            "sector": "south",
+            "socket_id": 1796,
+            "position": [-384.0, -943.6, 2704.0]
+          },
+          {
+            "index": 3,
+            "kind": "small",
+            "sector": "south",
+            "socket_id": 1797,
+            "position": [-336.0, -943.9, 2624.0]
+          },
+          {
+            "index": 4,
+            "kind": "vehicle",
+            "sector": "centre",
+            "socket_id": 1800,
+            "position": [-288.0, -947.4, 2544.0]
+          },
+          {
+            "index": 5,
+            "kind": "small",
+            "sector": "north",
+            "socket_id": 1804,
+            "position": [-336.0, -943.9, 2464.0]
+          },
+          {
+            "index": 6,
+            "kind": "large",
+            "sector": "north",
+            "socket_id": 1806,
+            "position": [-384.0, -943.75, 2384.0]
+          },
+          {
+            "index": 7,
+            "kind": "super",
+            "sector": "centre",
+            "socket_id": 1793,
+            "position": [-512.0, -921.75, 2544.0]
+          },
+          {
+            "index": 8,
+            "kind": "boss",
+            "sector": "centre",
+            "socket_id": 1855,
+            "position": [-416.0, -940.0, 2544.0]
+          }
+        ],
+        "boss": {
+          "summon": {
+            "position": [-410.3, -939.9, 2543.4]
+          },
+          "arrival": {
+            "position": [-364.8, -940.0, 2542.5]
+          },
+          "patrol": [
+            [-364.8, -940.0, 2542.5],
+            [-360.3, -940.0, 2517.6],
+            [-364.4, -940.0, 2570.0]
+          ],
+          "objectives": {
+            "may_summon": 1577,
+            "place": 1578
+          },
+          "provenance": "guess",
+          "basis": "The summoning place is WorldLocation2 39385 and the patrol 41888, 41877 and 41878 (derived); that a boss sent to this warplot, \"to the center of the enemy's Warplot\" in the words of Direct Boss, arrives at the first point of that patrol and walks it is a guess."
+        },
+        "exits": {
+          "north": [
+            [-265.2, -946.84, 2464.8]
+          ],
+          "south": [
+            [-260.9, -947.6, 2624.1]
+          ],
+          "provenance": "derived",
+          "basis": "WorldLocation2 38648 and 38646; the heights are those of the ramps there"
+        },
+        "super_weapon": {
+          "objective": 1049,
+          "provenance": "derived",
+          "basis": "PublicEventObjective 1049, which prerequisites of the ability read"
+        },
+        "teleport_center": {
+          "objective": 1321,
+          "provenance": "derived",
+          "basis": "PublicEventObjective 1321, which the ability's prerequisite reads"
+        },
+        "reinforcements": {
+          "north": [1154, 1126, 1785],
+          "south": [1155, 1502, 1787],
+          "provenance": "derived",
+          "basis": "The prerequisites of the Reinforcements spells: any of the three active"
+        }
+      },
+      "blue": {
+        "team": 1,
+        "property": 98,
+        "generators": [
+          {
+            "sector": "north",
+            "creature_id": 36214,
+            "objective_id": 1387,
+            "world_location_id": 31136,
+            "position": [330.5, -940.66, 2416.2],
+            "provenance": "derived",
+            "basis": "Creature2 36214, WorldLocation2 31136 and PublicEventObjective 1387; the height is that of the platform under it"
+          },
+          {
+            "sector": "south",
+            "creature_id": 36214,
+            "objective_id": 1388,
+            "world_location_id": 31137,
+            "position": [330.5, -940.66, 2672.3],
+            "provenance": "derived",
+            "basis": "Creature2 36214, WorldLocation2 31137 and PublicEventObjective 1388; the height is that of the platform under it"
+          }
+        ],
+        "plots": [
+          {
+            "index": 1,
+            "kind": "travel",
+            "sector": "centre",
+            "socket_id": 1814,
+            "position": [224.0, -940.4, 2544.0]
+          },
+          {
+            "index": 2,
+            "kind": "large",
+            "sector": "north",
+            "socket_id": 1816,
+            "position": [256.0, -943.75, 2384.0]
+          },
+          {
+            "index": 3,
+            "kind": "small",
+            "sector": "north",
+            "socket_id": 1817,
+            "position": [208.0, -943.4, 2464.0]
+          },
+          {
+            "index": 4,
+            "kind": "vehicle",
+            "sector": "centre",
+            "socket_id": 1820,
+            "position": [160.0, -947.9, 2544.0]
+          },
+          {
+            "index": 5,
+            "kind": "small",
+            "sector": "south",
+            "socket_id": 1824,
+            "position": [208.0, -943.9, 2624.0]
+          },
+          {
+            "index": 6,
+            "kind": "large",
+            "sector": "south",
+            "socket_id": 1826,
+            "position": [256.0, -944.0, 2704.0]
+          },
+          {
+            "index": 7,
+            "kind": "super",
+            "sector": "centre",
+            "socket_id": 1813,
+            "position": [384.0, -922.25, 2544.0]
+          },
+          {
+            "index": 8,
+            "kind": "boss",
+            "sector": "centre",
+            "socket_id": 1856,
+            "position": [288.0, -940.0, 2544.0]
+          }
+        ],
+        "boss": {
+          "summon": {
+            "position": [280.1, -939.9, 2543.0]
+          },
+          "arrival": {
+            "position": [237.4, -940.0, 2545.9]
+          },
+          "patrol": [
+            [237.4, -940.0, 2545.9],
+            [234.3, -940.0, 2517.9],
+            [233.0, -940.0, 2570.8]
+          ],
+          "objectives": {
+            "may_summon": 1575,
+            "place": 1576
+          },
+          "provenance": "guess",
+          "basis": "The summoning place is WorldLocation2 39386 and the patrol 41930, 41920 and 41919 (derived); that a boss sent to this warplot, \"to the center of the enemy's Warplot\" in the words of Direct Boss, arrives at the first point of that patrol and walks it is a guess."
+        },
+        "exits": {
+          "north": [
+            [138.8, -946.56, 2464.1]
+          ],
+          "south": [
+            [132.7, -947.97, 2623.6]
+          ],
+          "provenance": "derived",
+          "basis": "WorldLocation2 38649 and 38647; the heights are those of the ramps there"
+        },
+        "super_weapon": {
+          "objective": 1047,
+          "provenance": "derived",
+          "basis": "PublicEventObjective 1047, which prerequisites of the ability read"
+        },
+        "teleport_center": {
+          "objective": 1320,
+          "provenance": "derived",
+          "basis": "PublicEventObjective 1320, which the ability's prerequisite reads"
+        },
+        "reinforcements": {
+          "north": [1152, 1123, 1784],
+          "south": [1153, 1501, 1786],
+          "provenance": "derived",
+          "basis": "The prerequisites of the Reinforcements spells: any of the three active"
+        }
+      }
+    },
+    "structures": {
+      "provenance": "guess",
+      "basis": "Each plot's centre and height are its HousingPlotInfo's socket (derived). That a plug's structure unit stands at the centre of its plot, with its guards around it, is a guess: the client's tables give the units no position."
+    },
+    "defensive_cannon": {
+      "creature_id": 62846,
+      "provenance": "derived",
+      "basis": "Creature2 62846 'Warplot Node Guard - Rapid Fire Sentry Gun: Basic'"
+    },
+    "phase_events": {
+      "event": 253,
+      "sub_event": 531,
+      "prepare": 2432,
+      "fight": 2431,
+      "provenance": "derived",
+      "basis": "PublicEventObjective 2432 (the preparation) and 2431 (the fight) of PublicEvent 531"
+    }
+  },
+  "objectives": [],
+  "spawns": [],
+  "encounters": [],
+  "notes": "The battle's rules are in BezgelorWorld.Warplots.Battle and its map script in BezgelorWorld.Scripts.WarplotBattle; the values chosen are in docs/design/designed-values.md under Warplots. What each plug puts on its plot is in warplot_battle_plugs.json.",
+  "sources": [
+    "Client tables: MatchingGameMap 1, MatchingGameType 1, PublicEvent, PublicEventObjective, HousingPropertyInfo 97 and 98, HousingPlotInfo, HousingPlugItem, HousingWarplotPlugInfo, HousingWarplotBossToken, Creature2, Spell4, Prerequisite, WorldLocation2, the text table",
+    "Client Lua: Warplots.lua, WarpartyBattle.lua, MatchTracker.lua"
+  ]
+}

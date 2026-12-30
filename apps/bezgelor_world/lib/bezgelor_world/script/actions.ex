@@ -308,6 +308,8 @@ defmodule BezgelorWorld.Script.Actions do
       `{:public_event, :advance, event_id, objective_id, amount}` (or `{:public_event, :advance,
       event_id, {objective_id, amount, player}}`: the player's contribution),
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
+      `{:public_event, :deactivate, event_id, objective_id}` (off the tracker, `:activate` brings it back),
+      `{:public_event, :reopen, event_id, objective_id}` (one that succeeded or failed is active again),
       `{:public_event, :phase, event_id, phase}`,
       `{:public_event, :members, event_id, [player]}` (who takes part in an event of `scope` "script"),
       `{:public_event, :set, event_id, {objective_id, count}}` (a count set, not added:
@@ -362,6 +364,13 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:remove_aura, who, spell4_id}` - take an aura off a player, or off the script's own
       creature (`:self`); `{:remove_aura, who, spell4_id, :any}` takes it off the creatures of
       `who` too (a pose a script put on the people of a scene with `:apply_aura`)
+    * `{:pvp, :warplot, who, fields}` - players of a warplot battle: `nano_paks:` their team's Nano-Paks (the vital their
+      abilities cost), `permissions:` the mask of their warparty rank (GuildPermission bits, which the abilities'
+      prerequisites read) and `bar:` the buttons `[{type, id}]` of their battle bar; each only when given
+    * `{:pvp, :warplot_token, who, item_id}` - the boss token those players summoned a boss with is taken from the bank of
+      their warparty
+    * `{:pvp, :warplot_result, winner, destroyed}` - a warplot battle is over: the warparties are paid their War Coins and
+      everybody sees the figures (`BezgelorWorld.Warplots.Rules.spoils/2`)
     * `{:reset_cooldowns, who}` - end every running spell cooldown of players
     * `{:award, player, achievement_id}` - award a scripted achievement (Achievement type 12,
       which nothing in the event stream completes) to the players of `player`; one already

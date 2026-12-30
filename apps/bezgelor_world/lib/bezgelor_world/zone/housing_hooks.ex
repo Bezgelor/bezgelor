@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   alias BezgelorWorld.Appearance.Costumes
   alias BezgelorWorld.Housing.{Mannequins, PlugPayment, Plugs, Residence, Rules}
   alias BezgelorWorld.Spell.Unit, as: Spell
+  alias BezgelorWorld.Warplots
   alias BezgelorWorld.Zone.{HouseBar, HousingBuffs, HousingDoors, HousingMicrophone, HousingPlugs, HousingProps}
 
   require Logger
@@ -110,11 +111,21 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             })
             |> HousingPlugs.loaded()
             |> HousingProps.reconcile()
-            |> BezgelorWorld.Zone.HousingExit.spawn()
-            |> BezgelorWorld.Zone.HousingVendor.spawn()
-            |> HousingMicrophone.sync()
-            |> elem(0)
+            |> spawn_units(residence)
         end
+    end
+  end
+
+  # The units of the ground itself: a warplot's arrival room, or a house's island.
+  defp spawn_units(state, residence) do
+    if Warplots.warplot?(residence) do
+      BezgelorWorld.Zone.WarplotServices.spawn(state)
+    else
+      state
+      |> BezgelorWorld.Zone.HousingExit.spawn()
+      |> BezgelorWorld.Zone.HousingVendor.spawn()
+      |> HousingMicrophone.sync()
+      |> elem(0)
     end
   end
 
@@ -176,8 +187,9 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   @spec snapshot(map()) :: [struct()]
   def snapshot(state) do
     case residence(state) do
+      # (A warplot battle's map has the warplots of both sides.)
       nil ->
-        []
+        BezgelorWorld.Warplots.Field.packets(get_in(state, [:pvp, :warplots]))
 
       r ->
         plug_entities(r) ++
@@ -206,12 +218,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
           | Mannequins.costume_packets(r.decor)
         ])
 
-        Logger.info("[Housing] #{name} entered residence #{r.id} (#{relation})")
+        Logger.info("[Housing] #{name} entered residence #{r.id} (#{Rules.relation_name(relation)})")
 
         Bezgelor.Events.emit(:housing_entered, %{
           character_id: cid,
           residence_id: r.id,
-          relation: relation,
+          relation: Rules.relation_name(relation),
           visitors: visitor_count(state, r),
           owner_character_id: r.owner_id,
           participant_character_ids: List.wrap(r.owner_id)
@@ -248,11 +260,13 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     end
   end
 
-  defp plug_entities(r) do
+  @doc "The entities of a residence's plugs. `offset` sets the unit ids of a second residence on the same map apart."
+  @spec plug_entities(map(), non_neg_integer()) :: [struct()]
+  def plug_entities(r, offset \\ 0) do
     for {index, plot} <- Enum.sort(r.plots),
         plot.plug_item_id > 0,
         packet = plug_entity(r, index, plot),
-        do: packet
+        do: %{packet | guid: plug_guid(offset + index)}
   end
 
   defp plug_entity(r, index, plot) do
@@ -280,18 +294,22 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     end
   end
 
+  # A warplot's plugs all stand the way its property faces (`Warplots.Rules.facing/0`).
+  defp plug_facing(%{guild_owner_id: id} = r, _index, plot) when is_integer(id), do: property_facing(r, plot)
+
   # The house always stands the way its property faces: the client places the
   # house's parts and doors by HousingPropertyInfo's facing (0x1405af080) and
   # doesn't let a player turn a house. Other facings of a house plug are often a
   # placeholder world (1699) without a house.
-  defp plug_facing(r, 0, plot) do
+  defp plug_facing(r, 0, plot), do: property_facing(r, plot)
+  defp plug_facing(_r, _index, plot), do: Rules.facing(plot.plug_facing)
+
+  defp property_facing(r, plot) do
     case Data.property(r.property_info_id) do
       %{housingFacingEnum: facing} -> Rules.facing(facing)
       _ -> Rules.facing(plot.plug_facing)
     end
   end
-
-  defp plug_facing(_r, _index, plot), do: Rules.facing(plot.plug_facing)
 
   defp plug_guid(index), do: EntityId.build(:object, @plug_guid_base + index)
 
@@ -579,8 +597,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   defp handle(state, r, ctx, {:plug, request}) do
     with true <- target(request.residence) == r.id || {:error, 38},
-         true <- Rules.may_manage?(ctx.relation) || {:error, 14},
-         %{} = plot <- Residence.plot_by_info(r, request.plot_info_id) || {:error, 35} do
+         %{} = plot <- Residence.plot_by_info(r, request.plot_info_id) || {:error, 35},
+         :ok <- may_plug(ctx, plot, request) do
       plug_request(state, r, ctx, plot, request)
     else
       {:error, code} ->
@@ -967,16 +985,31 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         }
       ])
 
-      send(
-        pid,
-        {:run, self(), make_ref(), &BezgelorWorld.Instances.exit_instance(&1, :housing_privacy)}
-      )
+      send_out(pid, :housing_privacy)
     end
 
     state
   end
 
+  defp send_out(pid, reason),
+    do: send(pid, {:run, self(), make_ref(), &BezgelorWorld.Instances.exit_instance(&1, reason)})
+
   defp gm?(character_id), do: BezgelorWorld.Housing.gm?(character_id)
+
+  # What the players here are to the residence changed: roommates (or a warparty's ranks) gain or lose the
+  # right to decorate, and who may no longer be here is sent out.
+  defp relations_changed(state, r) do
+    for {_guid, %{character: character, connection: pid}} <- state.player_info do
+      send_to(pid, [
+        %P.ServerHousingOwnership{
+          residence_id: r.id,
+          ownership: Rules.ownership(Residence.relation(r, character))
+        }
+      ])
+    end
+
+    remove_unwelcome(state, r)
+  end
 
   # -- plugs ----------------------------------------------------------------------------
 
@@ -985,18 +1018,18 @@ defmodule BezgelorWorld.Zone.HousingHooks do
          :ok <- plug_allowed(request, ctx, plug),
          :ok <- Rules.plug_fits?(plot, plug),
          :ok <- if(request[:free], do: :ok, else: Rules.new_plug?(plot, plug)),
-         {:ok, charges} <- plug_charges(request, Plugs.cost(plug)) do
+         {:ok, charges} <- plug_charges(r, request, Plugs.cost(plug)) do
       build_ms = Rules.build_ms(plug)
       build_state = if build_ms > 0, do: Rules.build_starting(), else: Rules.build_complete()
 
       attrs = %{
         plug_item_id: plug.id,
-        plug_facing: Rules.facing(request.plug_facing),
+        plug_facing: placed_facing(r, request),
         build_state: build_state,
         upkeep_expires_at: if(build_ms > 0, do: nil, else: HousingPlugs.new_expiry(plug, DateTime.utc_now()))
       }
 
-      pay = {Map.put(ctx, :source, plug_source(request, plug)), charges, :place}
+      pay = {Map.put(ctx, :source, plug_source(request, ctx, plug)), charges, :place}
 
       case set_plot(state, r, plot.index, attrs, ctx.character.name, pay) do
         {:ok, state} ->
@@ -1042,7 +1075,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     with %{} = plug <- (plot.plug_item_id > 0 && Data.plug(plot.plug_item_id)) || {:error, 33},
          true <- Plugs.upkeep(plug) != nil || {:error, 35},
          true <- HousingPlugs.decayed?(plot, now) || {:error, 35},
-         {:ok, charges} <- plug_charges(request, Plugs.upkeep_cost(plug)) do
+         {:ok, charges} <- plug_charges(r, request, Plugs.upkeep_cost(plug)) do
       attrs = %{upkeep_expires_at: HousingPlugs.new_expiry(plug, now)}
 
       case set_plot(state, r, plot.index, attrs, ctx.character.name, {ctx, charges, :repair}) do
@@ -1083,10 +1116,33 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     state
   end
 
-  # Who puts a plug there, for `housing.plug_placed`: the owner, or a GM command. The Construction Yard is an empty
-  # house plot, not a plug the owner placed.
-  defp plug_source(%{free: true}, _plug), do: :gm
-  defp plug_source(_request, plug), do: if(plug.id == Rules.construction_yard(), do: :empty, else: :owner)
+  # (A warplot's plugs can't be turned: `plug_facing/3`.)
+  defp placed_facing(%{guild_owner_id: id}, _request) when is_integer(id), do: Warplots.Rules.facing()
+  defp placed_facing(_r, request), do: Rules.facing(request.plug_facing)
+
+  # Who may change a plot's plug: the owner, or, in a warplot, the ranks the warparty gave it to
+  # (`Warplots.Rules.may_plug/3`: the GM commands' are not asked).
+  defp may_plug(%{relation: {:warparty, _}} = ctx, plot, request) do
+    if Map.get(request, :free, false),
+      do: Warplots.Rules.may_plug(:gm, plot, request.operation),
+      else: with(:ok <- Warplots.Rules.may_plug(ctx.relation, plot, request.operation), do: not_queued(ctx))
+  end
+
+  defp may_plug(ctx, _plot, _request), do: if(Rules.may_manage?(ctx.relation), do: :ok, else: {:error, 14})
+
+  # (No change while the warparty is queued for a battle or fights one: the battle has a copy of the plots.)
+  defp not_queued(ctx) do
+    case Warplots.warparty(ctx.character.id) do
+      %{id: id} -> if(Warplots.busy?(id), do: {:error, 14}, else: :ok)
+      _ -> :ok
+    end
+  end
+
+  # Who puts a plug there, for `housing.plug_placed`: the owner, a GM command, or a warparty's member in its warplot (no
+  # home of theirs). The Construction Yard is an empty house plot, not a plug the owner placed.
+  defp plug_source(%{free: true}, _ctx, _plug), do: :gm
+  defp plug_source(_request, %{relation: {:warparty, _}}, _plug), do: :warparty
+  defp plug_source(_request, _ctx, plug), do: if(plug.id == Rules.construction_yard(), do: :empty, else: :owner)
 
   defp placed_by({%{source: source, character: %{id: id}}, _charges, :place}), do: %{source: source, character_id: id}
   defp placed_by(_pay), do: %{source: :empty}
@@ -1104,10 +1160,13 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   # What a plug costs, from the client's contributions (or, for the GM commands
   # and scripts, `free: true`).
-  defp plug_charges(%{free: true}, _slots), do: {:ok, %{money: %{}, items: %{}}}
+  defp plug_charges(_r, %{free: true}, _slots), do: {:ok, %{money: %{}, items: %{}}}
 
-  defp plug_charges(request, slots) do
+  defp plug_charges(r, request, slots) do
+    {coins, slots} = if Warplots.warplot?(r), do: Warplots.Rules.war_coins(slots), else: {0, slots}
+
     case Plugs.charges(slots, Map.get(request, :contributions)) do
+      {:ok, charges} when coins > 0 -> {:ok, Map.put(charges, :war_coins, coins)}
       {:ok, charges} -> {:ok, charges}
       {:error, :war_coins} -> {:error, 32}
       {:error, :short} -> {:error, 34}
@@ -1228,7 +1287,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp write_plot(r, index, attrs, placed, {ctx, charges, what}) do
     write = fn -> with :ok <- Db.put_plot(r.id, index, attrs), do: write_placed(r, placed) end
 
-    case PlugPayment.charge(ctx.character.id, charges, write, what) do
+    case charge_plug(r, ctx.character.id, charges, write, what) do
       {:ok, _value, packets} ->
         send_to(ctx.connection, packets)
         plug_id = Map.get(attrs, :plug_item_id) || r.plots[index].plug_item_id
@@ -1255,6 +1314,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         {:error, 1}
     end
   end
+
+  # (War Coins are the warparty's, not the member's.)
+  defp charge_plug(%{guild_owner_id: guild_id}, character_id, %{war_coins: _} = charges, write, what),
+    do: Warplots.charge(guild_id, character_id, charges, write, what)
+
+  defp charge_plug(_r, character_id, charges, write, what), do: PlugPayment.charge(character_id, charges, write, what)
 
   defp write_placed(r, placed) do
     if placed == (Map.get(r, :placed_plugs) || []),
@@ -1309,6 +1374,26 @@ defmodule BezgelorWorld.Zone.HousingHooks do
       {_, state} ->
         state
     end
+  end
+
+  # A member of the warplot's warparty left, or a rank's permissions changed (`BezgelorWorld.Warplots`).
+  def info(state, {:warparty_changed, guild_id}) do
+    case residence(state) do
+      %{guild_owner_id: ^guild_id} = r -> relations_changed(state, r)
+      _ -> state
+    end
+  end
+
+  # The warplot's warparty queued for a battle (`Warplots.queued/1`): its players go back to where they came from.
+  def info(state, {:warparty_queued, guild_id}) do
+    with %{guild_owner_id: ^guild_id} <- residence(state) do
+      for {_guid, %{character: %{id: cid}, connection: pid}} <- state.player_info, not gm?(cid) do
+        send_packets_now(pid, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(Warplots.refusal(:queued))])
+        send_out(pid, :warparty_queued)
+      end
+    end
+
+    state
   end
 
   def info(state, :interior_tick), do: HousingBuffs.tick(state)
@@ -1376,6 +1461,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   @spec call(map(), term()) :: {term(), map()}
   def call(state, request) do
     case residence(state) do
+      nil when request == :snapshot -> {{:ok, snapshot(state)}, state}
       nil -> {{:error, :not_a_residence}, state}
       r -> with {reply, state} <- do_call(state, r, request), do: {reply, reconcile_props(state, r.decor)}
     end
@@ -1515,19 +1601,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   defp do_call(state, r, :neighbours_changed) do
     r = Residence.put_neighbours(r, safe_db(fn -> Db.neighbours(r.id) end) || [])
-
-    # Roommates gain or lose the right to decorate.
-    for {_guid, %{character: character, connection: pid}} <- state.player_info do
-      send_to(pid, [
-        %P.ServerHousingOwnership{
-          residence_id: r.id,
-          ownership: Rules.ownership(Residence.relation(r, character))
-        }
-      ])
-    end
-
-    state = put_residence(state, r)
-    {:ok, remove_unwelcome(state, r)}
+    {:ok, state |> put_residence(r) |> relations_changed(r)}
   end
 
   defp do_call(state, r, {:add_item_decor, decor_info_id}) do

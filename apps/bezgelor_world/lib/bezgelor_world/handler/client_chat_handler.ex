@@ -577,6 +577,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       ["house" | args] ->
         BezgelorWorld.Housing.Commands.run(args, state)
 
+      # Warplots: a warparty's fortress (BezgelorWorld.Warplots.Commands)
+      ["warplot" | args] ->
+        BezgelorWorld.Warplots.Commands.run(args, state)
+
       # Tradeskills: learn, XP, schematics, satchel (BezgelorWorld.Tradeskills.Commands)
       ["tradeskill" | args] ->
         BezgelorWorld.Tradeskills.Commands.run(args, state)

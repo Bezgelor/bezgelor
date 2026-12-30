@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Matching.Pvp do
     * **preparation**: the game type's `preparationTimeMS` (Walatiki: 90 s):
       nobody can hurt anybody, the gates are shut.
     * **in_progress**: until the map script reports a winner, or for the game
-      type's `matchTimeMS` (30 min). At the time limit the map script is asked
+      type's `matchTimeMS` (30 min; a warplot battle has none). At the time limit the map script is asked
       for the winner (NF: always a draw); it is a draw if the script does not
       answer within 10 s.
     * **finished**: the winner and the reason are announced (MatchPvpFinished,
@@ -35,8 +35,8 @@ defmodule BezgelorWorld.Matching.Pvp do
 
   ## Teams, forfeit, deserters
 
-  Teams are the two factions (Dominion Red, Exile Blue; `Pvp.Rules`), or, for a
-  GM match, assigned in turns. A side with nobody left in the match, or nobody
+  Teams are the two factions (Dominion Red, Exile Blue; `Pvp.Rules`), a warplot's two
+  warparties, or, for a GM match, assigned in turns. A side with nobody left in the match, or nobody
   inside for `Pvp.Rules.forfeit_grace_ms/0`, forfeits. A player who leaves a match
   that is under way is a **deserter**: closed out of the battleground queue for
   `Pvp.Rules.deserter_ms/0` and told the time (ServerMatchingPenaltyUpdated).
@@ -104,6 +104,14 @@ defmodule BezgelorWorld.Matching.Pvp do
       respawn_ms: match.pvp.respawn_ms,
       team_size: match.team_size
     }
+    |> warplot_setup(match)
+  end
+
+  # A warplot battle: whose warplots stand on the map, and a GM's test options (`Warplots.Field.sides/2`).
+  defp warplot_setup(setup, match) do
+    if Rules.warplot?(match.match_type),
+      do: Map.merge(setup, %{warparties: match.warparties || %{}, warplot_opts: opt(match, :warplot) || %{}}),
+      else: setup
   end
 
   # -- state ------------------------------------------------------------------------------
@@ -156,7 +164,8 @@ defmodule BezgelorWorld.Matching.Pvp do
   end
 
   defp ends_at(pvp, :preparation, now), do: now + pvp.prep_ms
-  defp ends_at(pvp, :in_progress, now), do: now + pvp.match_ms
+  # (A game type without a time, the warplots', goes on until a team has won.)
+  defp ends_at(%{match_ms: ms}, :in_progress, now), do: if(ms in [nil, 0], do: nil, else: now + ms)
   defp ends_at(_pvp, _state, _now), do: nil
 
   @doc """
@@ -298,7 +307,7 @@ defmodule BezgelorWorld.Matching.Pvp do
         {state, more} = advance(state, match, :in_progress, now)
         {state, more}
 
-      pvp.state == :in_progress and pvp.expiring_at == nil and now >= pvp.ends_at ->
+      pvp.state == :in_progress and pvp.expiring_at == nil and pvp.ends_at != nil and now >= pvp.ends_at ->
         # Time is up: the map script names the winner (NF: a draw).
         match = %{match | pvp: %{pvp | expiring_at: now + @expiry_grace_ms}}
         {put(state, match), [zone(match, {:time_expired}), {:log, :info, "match #{match.id}: time expired"}]}
@@ -311,7 +320,9 @@ defmodule BezgelorWorld.Matching.Pvp do
     end
   end
 
-  # A side with nobody inside for the grace forfeits.
+  # A side with nobody inside for the grace forfeits (not in a match a GM started for the players of one side).
+  defp forfeit_check(state, %{pvp_opts: %{no_forfeit: true}}, _now), do: {state, []}
+
   defp forfeit_check(state, %{pvp: %{state: s}} = match, now) when s in [:preparation, :in_progress] do
     inside = fn team -> Enum.any?(match.members, fn {_c, m} -> m.team == team and m.in_instance end) end
 
@@ -372,7 +383,7 @@ defmodule BezgelorWorld.Matching.Pvp do
     current = state.matches[match.id]
 
     {state, forfeit} =
-      if current != nil and under_way? and
+      if current != nil and under_way? and match.pvp_opts[:no_forfeit] != true and
            not Enum.any?(current.members, fn {_c, m} -> m.team == member.team end) and
            Enum.any?(current.members, fn {_c, m} -> m.team != member.team end) do
         finish(state, current, PvpRules.other(member.team), :forfeit, now)

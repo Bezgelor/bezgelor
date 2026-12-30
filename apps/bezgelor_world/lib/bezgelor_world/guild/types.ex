@@ -18,8 +18,9 @@ defmodule BezgelorWorld.Guild.Types do
   the client's own `GuildLib.GetMinimumLevel` / `GetCreateCost` (GameFormula
   rows 1044, 872, 764, 1159).
 
-  Arena teams and war parties exist as data (they can be created, joined and
-  disbanded) but have no PvP behaviour yet: no matches, queue or rating changes.
+  Arena teams exist as data (they can be created, joined and disbanded) but have no
+  PvP behaviour yet: no matches, queue or rating changes. A war party has its warplot
+  and its battles (`BezgelorWorld.Warplots`), without a rating.
   """
 
   import Bitwise, only: [|||: 2]

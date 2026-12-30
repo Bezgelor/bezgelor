@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Matching do
 
   alias BezgelorWorld.Group
   alias BezgelorWorld.Matching.Manager
+  alias BezgelorWorld.Warplots
 
   require Logger
 
@@ -51,6 +52,7 @@ defmodule BezgelorWorld.Matching do
         true ->
           members = if party?, do: Enum.map(group.members, &Map.put(&1, :faction, &1.faction)), else: [player]
           members = Enum.map(members, &Map.take(&1, [:cid, :name, :level, :class, :faction, :online]))
+          warparty = Warplots.queue_for(msg.match_type, msg.queue_flags, player.cid, Enum.map(members, & &1.cid))
 
           req = %{
             kind: kind,
@@ -67,7 +69,11 @@ defmodule BezgelorWorld.Matching do
           }
 
           Logger.debug("[Matching] #{player.name} queues (#{kind}#{if party?, do: ", group"}): #{inspect(Map.drop(req, [:player, :members, :conn]))}")
-          Manager.queue(req)
+
+          case warparty do
+            {:ok, guild_id} -> Manager.queue(Map.put(req, :warparty, guild_id))
+            {:error, code} -> refuse(player, code)
+          end
       end
     end
 

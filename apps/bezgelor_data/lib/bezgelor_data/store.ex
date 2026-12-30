@@ -110,8 +110,6 @@ defmodule BezgelorData.Store do
     :public_event_virtual_item_depots,
     :virtual_items,
     :mythic_affixes,
-    # PvP data
-    :warplot_plugs,
     # The hoverboard speed pads and holorings, and the boost each casts (designed)
     :speed_pads,
     :kill_reputation_places,
@@ -714,20 +712,6 @@ defmodule BezgelorData.Store do
 
   def get_weekly_affix_rotation(_week), do: nil
 
-  # PvP queries
-
-  @doc """
-  Get a warplot plug definition by ID.
-  """
-  @spec get_warplot_plug(non_neg_integer()) :: {:ok, map()} | :error
-  def get_warplot_plug(id), do: get(:warplot_plugs, id)
-
-  @doc """
-  Get all warplot plugs.
-  """
-  @spec get_all_warplot_plugs() :: [map()]
-  def get_all_warplot_plugs, do: list(:warplot_plugs)
-
   @doc """
   The taxi vehicle record for flights within `world_id` (designed,
   `priv/data/taxi_vehicles.json`: `creature_id`, `passenger_spell4_id`): the
@@ -854,48 +838,6 @@ defmodule BezgelorData.Store do
       %{objective_id: objective_id, item_id: item_id, creature_ids: Enum.sort(ids)}
     end)
     |> Enum.sort_by(& &1.objective_id)
-  end
-
-  @doc """
-  Get warplot plugs by category.
-  """
-  @spec get_warplot_plugs_by_category(String.t()) :: [map()]
-  def get_warplot_plugs_by_category(category) do
-    list(:warplot_plugs)
-    |> Enum.filter(fn plug -> plug.category == category end)
-  end
-
-  @doc """
-  Get warplot plug categories with descriptions.
-  """
-  @spec get_warplot_plug_categories() :: map() | nil
-  def get_warplot_plug_categories do
-    case :ets.lookup(table_name(:warplot_plugs), :categories) do
-      [{:categories, categories}] -> categories
-      [] -> nil
-    end
-  end
-
-  @doc """
-  Get warplot socket layout.
-  """
-  @spec get_warplot_socket_layout() :: map() | nil
-  def get_warplot_socket_layout do
-    case :ets.lookup(table_name(:warplot_plugs), :socket_layout) do
-      [{:socket_layout, layout}] -> layout
-      [] -> nil
-    end
-  end
-
-  @doc """
-  Get warplot settings.
-  """
-  @spec get_warplot_settings() :: map() | nil
-  def get_warplot_settings do
-    case :ets.lookup(table_name(:warplot_plugs), :warplot_settings) do
-      [{:warplot_settings, settings}] -> settings
-      [] -> nil
-    end
   end
 
   # Creature Spawn queries
@@ -3295,8 +3237,6 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:virtual_items, "virtual_items.json", "virtualitem") end,
       # Instance/dungeon data
       fn -> load_mythic_affixes() end,
-      # PvP data
-      fn -> load_warplot_plugs() end,
       # Hoverboard speed pads and holorings (designed, BezgelorWorld.Zone.SpeedPads)
       fn -> load_speed_pads() end,
       fn -> load_kill_reputation_places() end,
@@ -4364,45 +4304,6 @@ defmodule BezgelorData.Store do
   rescue
     # Silently ignore cache write failures
     _ -> :ok
-  end
-
-  defp load_warplot_plugs do
-    table_name = table_name(:warplot_plugs)
-
-    # Clear existing data
-    :ets.delete_all_objects(table_name)
-
-    json_path = DataDir.resolve("warplot_plugs.json")
-
-    case load_json_raw(json_path) do
-      {:ok, data} ->
-        # Load plug definitions
-        plugs = Map.get(data, :plugs, [])
-
-        for plug <- plugs do
-          :ets.insert(table_name, {plug.id, plug})
-        end
-
-        # Store categories as metadata
-        if categories = Map.get(data, :categories) do
-          :ets.insert(table_name, {:categories, categories})
-        end
-
-        # Store socket layout as metadata
-        if socket_layout = Map.get(data, :socket_layout) do
-          :ets.insert(table_name, {:socket_layout, socket_layout})
-        end
-
-        # Store warplot settings as metadata
-        if warplot_settings = Map.get(data, :warplot_settings) do
-          :ets.insert(table_name, {:warplot_settings, warplot_settings})
-        end
-
-        Logger.debug("Loaded #{length(plugs)} warplot plugs")
-
-      {:error, reason} ->
-        Logger.warning("Failed to load warplot plugs: #{inspect(reason)}")
-    end
   end
 
   # The speed pads and holorings (designed): creature id -> pad record.

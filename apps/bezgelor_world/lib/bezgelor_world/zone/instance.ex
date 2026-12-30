@@ -1666,6 +1666,11 @@ defmodule BezgelorWorld.Zone.Instance do
     GenServer.cast(via_tuple(zone_id, instance_id), {:pvp, message})
   end
 
+  @doc "A player asks the warplot battle running here for something (`Zone.PvpHooks.warplot_request/4`)."
+  @spec warplot_request({non_neg_integer(), instance_id()}, non_neg_integer(), tuple() | atom()) :: :ok | {:ok, String.t()} | {:error, atom()}
+  def warplot_request({zone_id, instance_id}, guid, request),
+    do: GenServer.call(via_tuple(zone_id, instance_id), {:pvp, {:warplot, guid, request}}, @call_timeout)
+
   @doc "The battleground running here (teams, state, stats; `Zone.PvpHooks.info/1`), or nil."
   @spec pvp_info({non_neg_integer(), instance_id()}) :: map() | nil
   def pvp_info({zone_id, instance_id}),
@@ -2234,6 +2239,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
       case UnstuckHooks.gate(state, guid, request) do
         :ok ->
+          state = note_aim(state, guid, request[:ground_position])
+
           state =
             update_caster(state, guid, fn caster, unit, info ->
               traced_cast(
@@ -3902,12 +3909,13 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_call({:bar_button, guid, b}, _from, state) do
     info = Map.get(state.player_info, guid)
 
+    set_id = shown_bar_set(info, b.set) || shown_bar_set(info, floating_for(info, b.set))
+
     # ponytail: with a bot out and an aura's bar in the same slot the press is read as the bot
     # bar's, whichever the client showed last; keep the shown set per slot if that ever matters.
-    with set_id when is_integer(set_id) <-
-           shown_bar_set(info, b.set) || shown_bar_set(info, floating_for(info, b.set)),
-         {type, spell4_id} when type in [6, 7, 10] and spell4_id > 0 <-
-           BezgelorData.Store.action_bar_shortcut(set_id, b.index) do
+    # (A warplot battle's bar has no set of the client's: its buttons are the ones the server sent.)
+    with {type, spell4_id} when type in [6, 7, 10] and spell4_id > 0 <-
+           bar_shortcut(set_id, b.index) || warplot_shortcut(info, b) do
       request = %{
         spell4_id: BezgelorWorld.Spell.AuraEffects.bar_spell(info[:auras], spell4_id),
         # (the pilot: when the client names the vehicle they fight or fly, and for a spell of its bar for "yourself or an ally")
@@ -4173,6 +4181,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_call({:duels, :list}, _from, state), do: {:reply, DuelHooks.list(state), state}
   def handle_call({:pvp, :info}, _from, state), do: {:reply, PvpHooks.info(state), state}
+
+  def handle_call({:pvp, {:warplot, guid, request}}, _from, state) do
+    {reply, state} = PvpHooks.warplot_request(state, guid, request, &script_effect/2)
+    {:reply, reply, state}
+  end
 
   def handle_call({:board_taxi, guid, vehicle, at}, _from, state) do
     {reply, state} = board_taxi_vehicle(state, guid, vehicle, at)
@@ -7857,7 +7870,8 @@ defmodule BezgelorWorld.Zone.Instance do
        %{
          position: entity.position,
          hit_radius: 1.0,
-         faction: PlayerAuras.faction(info) || Map.get(info.character, :faction_id) || 166,
+         # In a match a player is of their team's faction, for the guards of the other team too.
+         faction: combat_faction(info),
          alive?: (entity.health || 0) > 0,
          level: entity.level || 1,
          connection: info.connection,
@@ -7879,6 +7893,9 @@ defmodule BezgelorWorld.Zone.Instance do
        }}
     end
   end
+
+  defp combat_faction(%{pvp_team: team}) when team in [0, 1], do: BezgelorWorld.Pvp.Rules.team_faction(team)
+  defp combat_faction(info), do: PlayerAuras.faction(info) || Map.get(info.character, :faction_id) || 166
 
   # The unit a player is using: the one its pending ClientActivateUnitCast names, or nil.
   defp activating(%{caster: %{pending: pending}}) when map_size(pending) > 0,
@@ -12264,6 +12281,10 @@ defmodule BezgelorWorld.Zone.Instance do
   defp perform_spell_action(state, _guid, _info, {:house_recall, target}),
     do: BezgelorWorld.Zone.HousingHooks.recall(state, target)
 
+  # Teleport to Warplot's WarplotTeleport effect: to the warparty's warplot.
+  defp perform_spell_action(state, _guid, _info, {:warplot_recall, target}),
+    do: BezgelorWorld.Warplots.recall(state, target)
+
   # EscapeHouse's HousingEscape effect: out of the residence.
   defp perform_spell_action(state, _guid, _info, {:housing_escape, target}),
     do: BezgelorWorld.Zone.HousingHooks.escape(state, target)
@@ -12944,6 +12965,21 @@ defmodule BezgelorWorld.Zone.Instance do
     slots = Enum.uniq(PlayerAuras.bar_slots(info) ++ Mounts.bar_slots(info) ++ step)
     deliver(state, guid, Enum.map(slots, &PlayerAuras.action_bar(guid, &1, 0)))
     state
+  end
+
+  defp bar_shortcut(nil, _index), do: nil
+  defp bar_shortcut(set_id, index), do: BezgelorData.Store.action_bar_shortcut(set_id, index)
+
+  # Where on the ground a player of a match aims (a map script's `on_player_spell`).
+  defp note_aim(state, guid, position) do
+    case state.player_info[guid] do
+      %{pvp_team: team} = info when team != nil -> put_in(state.player_info[guid], Map.put(info, :aimed_at, position))
+      _ -> state
+    end
+  end
+
+  defp warplot_shortcut(info, b) do
+    with spell4_id when is_integer(spell4_id) <- PvpHooks.bar_spell(info || %{}, b.set, b.index), do: {6, spell4_id}
   end
 
   # The bar shown in `slot`, whichever source shows it (the slot is nil for none). A ride's goes before an aura's

@@ -98,6 +98,253 @@
       "no_reward": true,
       "idle_reset_ms": 3600000,
       "cooldown_ms": 1000
+    },
+    {
+      "id": 253,
+      "name": "Warplot Public Event",
+      "provenance": "guess",
+      "basis": "designed. The energy, Nano-Pak, generator and node objectives with their counts and teams 6 and 7 are the client tables (derived); that every player of the battle takes part, joins the team of its temporary faction (Faction2 391 Red, 392 Blue) and that the event pays no public event reward (the group finder and the warparties do) are designs; the map script (BezgelorWorld.Scripts.WarplotBattle) drives it.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [1494, 1495],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 531,
+      "name": "Warplot battle: the preparation and the fight (the sub event of 253)",
+      "provenance": "guess",
+      "basis": "designed. The objectives 2432 (the preparation) and 2431 (the fight) are the client tables (derived); the map script starts the event with the preparation and moves it to the fight when the match is in progress, as the battlegrounds' sub events do.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [2431],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 311,
+      "name": "Large Base Plugs - Blue Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 312,
+      "name": "Large Base Plugs - Red Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 322,
+      "name": "Super Weapon - Blue Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [1219, 2200, 2217, 2221],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 323,
+      "name": "Super Weapon - Red Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [1220, 2201, 2218, 2222],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 359,
+      "name": "Small Base Plugs - Blue Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [1792],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 360,
+      "name": "Small Base Plugs - Red Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 361,
+      "name": "Boss Summoner - Blue Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [1981],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 362,
+      "name": "Boss Summoner - Red Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [1982],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 394,
+      "name": "Military Research Center - Blue Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 395,
+      "name": "Military Research Center - Red Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 487,
+      "name": "Travel Plugs - Blue Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [1315, 1331, 1580, 2122],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
+    },
+    {
+      "id": 488,
+      "name": "Travel Plugs - Red Warplot",
+      "provenance": "guess",
+      "basis": "designed. The objectives, one for each kind of plug that can stand on the plots, are the client tables (derived); the map script activates those of the plugs that stand and takes one off the tracker while its plug is destroyed.",
+      "start": {
+        "kind": "script"
+      },
+      "scope": "instance",
+      "faction_teams": {
+        "391": 6,
+        "392": 7
+      },
+      "no_complete": [1316, 1332, 1581, 2123],
+      "no_reward": true,
+      "idle_reset_ms": 3600000,
+      "cooldown_ms": 1000
     }
   ]
 }

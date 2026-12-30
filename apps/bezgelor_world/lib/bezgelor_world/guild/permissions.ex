@@ -40,6 +40,25 @@ defmodule BezgelorWorld.Guild.Permissions do
     officer_chat: 12,
     bank_tab_rename: 13,
     remove_community_plot_reservation: 14,
+    # A warparty's warplot (GuildPermission.tbl's luaVariable beside each).
+    # bCanActivatePlugs
+    activate_plug: 15,
+    # bCanAddDeployablesHousing
+    decorate_warplot: 16,
+    # bCanAddPlugHousing
+    add_plug: 17,
+    # bCanUpgradePlugWarplot
+    upgrade_plug: 18,
+    # bCanRemovePlugHousing
+    remove_plug: 19,
+    # bCanPayUpkeepPlugsHousing: repairs at home, not in a battle (the permission's name, text 375460)
+    repair_plug: 20,
+    # bCanRepairPlugsInMatch
+    repair_plug_in_match: 21,
+    warplot_surrender_vote: 22,
+    queue_warparty: 23,
+    warplot_vehicles: 24,
+    kick_from_warplot: 25,
     message_of_the_day: 27,
     delete_community_decor: 28,
     bank_tab_log: 29,

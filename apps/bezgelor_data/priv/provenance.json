@@ -564,10 +564,20 @@
    "provenance": "guess",
    "basis": "Hand-written placeholder patrol routes with no source in the client tables."
   },
-  "warplot_plugs.json": {
+  "warplot_battle_plugs.json": {
+   "area": "PvP: Warplots and arenas",
+   "provenance": "derived",
+   "basis": "What each warplot plug puts on its plot in a battle (tools/warplots/battle_data.py): the names of the client's Creature2, Spell4 and PublicEventObjective rows and the counts in the plugs' tooltips. Which of a pair of objectives is the north side's, and how long a super weapon's caster stands, are guesses."
+  },
+  "warplot_battle_ground.json": {
+   "area": "PvP: Warplots and arenas",
+   "provenance": "derived",
+   "basis": "The ground of each warplot plug on each plot of the battle map, measured on the client's map (tools/warplots/plug_ground.py). That the building stands in the middle of the plot and the guards on a ring of 11 m around it is a guess."
+  },
+  "warplot_token_drops.json": {
    "area": "PvP: Warplots and arenas",
    "provenance": "guess",
-   "basis": "Plug list, costs and settings are hand-written; only the plug idea comes from the game."
+   "basis": "Which bosses drop which boss tokens is an archived page or the token's own text; the chance of each is chosen (each entry says so)."
   },
   "mythic_affixes.json": {
    "area": "Instances and bosses: Dungeons",

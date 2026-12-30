@@ -1,0 +1,47 @@
+{
+ "_comment": "The bosses that drop a warplot boss token (docs/design/designed-values.md, \"Warplots\"): one roll of `chance` per kill, for the group. The token of Jack Shade (49741) has no entry: no page names where it came from.",
+ "drops": [
+  {
+   "item_id": 36413,
+   "creature_id": 28736,
+   "chance": 0.002,
+   "provenance": "reference",
+   "basis": "Jabbithole item page warplot-boss-token-selene-36413 (snapshot 2015-04-16): dropped by Spiritmother Selene the Corrupted, 0.2% (27 of 13267 recorded drops); the share is used as the chance per kill"
+  },
+  {
+   "item_id": 36426,
+   "creature_id": 32533,
+   "chance": 0.002,
+   "provenance": "guess",
+   "basis": "The boss: the game's own feature notes for warplots (official forum, topic 19048, 2014-02-03): \"There are also Warplot Boss Tokens which have a chance to drop off of the following bosses in Veteran Dungeons: Spiritmother Selene, Forgemaster Trogun, Mordechai Redmoon, and Stormtalon\". No page records a rate; this is the one recorded for Selene."
+  },
+  {
+   "item_id": 32924,
+   "creature_id": 24895,
+   "chance": 0.002,
+   "provenance": "guess",
+   "basis": "The boss: the game's own feature notes for warplots (official forum, topic 19048, 2014-02-03): \"There are also Warplot Boss Tokens which have a chance to drop off of the following bosses in Veteran Dungeons: Spiritmother Selene, Forgemaster Trogun, Mordechai Redmoon, and Stormtalon\". No page records a rate; this is the one recorded for Selene."
+  },
+  {
+   "item_id": 20857,
+   "creature_id": 33406,
+   "chance": 0.002,
+   "provenance": "guess",
+   "basis": "The boss: the game's own feature notes for warplots (official forum, topic 19048, 2014-02-03): \"There are also Warplot Boss Tokens which have a chance to drop off of the following bosses in Veteran Dungeons: Spiritmother Selene, Forgemaster Trogun, Mordechai Redmoon, and Stormtalon\". No page records a rate; this is the one recorded for Selene."
+  },
+  {
+   "item_id": 42994,
+   "creature_id": 49395,
+   "chance": 0.0153,
+   "provenance": "reference",
+   "basis": "Jabbithole item page warplot-boss-token-ohmna-42994 (snapshot 2015-04-16): dropped by Dreadphage Ohmna, 1.53% (121 of 7927 recorded drops); the share is used as the chance per kill"
+  },
+  {
+   "item_id": 42993,
+   "creature_id": 30505,
+   "chance": 0.0153,
+   "provenance": "guess",
+   "basis": "The boss: patch notes of 2014-07-31, \"Players must defeat Avatus to receive a boss token for use in a Warplot match\". No page records a rate; this is the one recorded for Ohmna."
+  }
+ ]
+}

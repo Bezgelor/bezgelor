@@ -48,13 +48,13 @@ defmodule BezgelorWorld.Pvp.RulesTest do
       assert Rules.wave_ms(halls) == 20_000
     end
 
-    test "Walatiki Temple is available to the queue; the rated version, arenas and warplots are not" do
+    test "Walatiki Temple and the warplot battle are available to the queue; the rated version and arenas are not" do
       data = BezgelorWorld.Matching.Data
       assert data.available?(data.map(27))
       assert data.available?(data.map(28))
       refute data.available?(data.map(38))
       refute data.available?(data.map(2))
-      refute data.available?(data.map(1))
+      assert data.available?(data.map(1))
     end
 
     test "Halls of the Bloodsworn is available to the queue (maps 99 and 104); the rated map 105 is not" do

@@ -340,6 +340,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # HousingEscape (0x74, no handler in NexusForever): EscapeHouse (Spell4 41323,
   # the housing bar's Escape) takes the caster out of the residence.
   @effect_housing_escape 0x74
+  # WarplotTeleport (0x30): "Teleport to Warplot" (Spell4 42408, the Recall menu's
+  # Warplot) takes the caster to its warparty's warplot.
+  @effect_warplot_teleport 0x30
   # SupportStuck (130): the unstuck kills its caster; dataBits00 (a float) is 1.0 for the free one.
   @effect_support_stuck 130
   @effect_modify_spell_cooldown 0x49
@@ -3255,6 +3258,7 @@ defmodule BezgelorWorld.Spell.Caster do
             {tag, _, _} when tag in [:teleport, :summon_mount] -> true
             {:recall, _} -> true
             {:house_recall, _} -> true
+            {:warplot_recall, _} -> true
             {:housing_escape, _} -> true
             _ -> false
           end)
@@ -7672,6 +7676,7 @@ defmodule BezgelorWorld.Spell.Caster do
         @effect_teleport,
         @effect_rapid_transport,
         @effect_housing_teleport,
+        @effect_warplot_teleport,
         @effect_housing_escape
       ] ->
         effect_id = next_effect_id(world)
@@ -8554,6 +8559,10 @@ defmodule BezgelorWorld.Spell.Caster do
         @effect_housing_teleport ->
           {:ok, :house}
 
+        # The warparty's warplot (BezgelorWorld.Warplots.recall/2).
+        @effect_warplot_teleport ->
+          {:ok, :warplot}
+
         @effect_housing_escape ->
           {:ok, :escape}
 
@@ -8573,6 +8582,11 @@ defmodule BezgelorWorld.Spell.Caster do
         info = %{entry: effect, effect_unique_id: effect_id}
         targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
         {targets, actions ++ [{:house_recall, t.unit.guid}], proxies}
+
+      {:player, {:ok, :warplot}} ->
+        info = %{entry: effect, effect_unique_id: effect_id}
+        targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+        {targets, actions ++ [{:warplot_recall, t.unit.guid}], proxies}
 
       {:player, {:ok, :escape}} ->
         info = %{entry: effect, effect_unique_id: effect_id}

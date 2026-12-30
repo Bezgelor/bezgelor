@@ -19065,7 +19065,7 @@ The instance machinery (`BezgelorWorld.Instances`, `Instances.Rules`,
   leaves them plain maps. The instance data's `kind` wins when present. Where:
   `Instances.Rules` `@world_types`. Status: NF deviation (9, 10, 7, 8).
 - **Group size when the instance data has none: 5 for expeditions,
-  adventures, dungeons and micro-instances; 20 raids; 40 PvP and warplots; 50
+  adventures, dungeons and micro-instances; 20 raids; 40 PvP; 50 a warparty's own warplot,
   residences and communities.** Basis: WildStar's five-player group content and
   20-player raids (the research's `group_size`); the rest are placeholders
   until matching and housing set them. Where: `Instances.Rules` `@max_players`.
@@ -20240,7 +20240,7 @@ are not listed.
   counts the client sends in ClientHousingPlugUpdate's 5 x 5 u32 contributions
   (`contributionPointValueTier00..04` points per item of `item2IdTier00..04`),
   taken from the bags first and the supply satchel second; a War Coins row
-  (warplot plugs) can't be paid (Plug_PrereqNotMet 32); too little is
+  (warplot plugs) is paid by the warparty ("Warplots" below); too little is
   Plug_CannotAfford 34. Designed: **the whole price is taken at placement, not
   contributed over time** (the client has no contribution message for private
   residences; ClientHousingCommunityDonate 0x04F5 is the community one); **an
@@ -21519,6 +21519,70 @@ are not listed.
   (the suit and its minute, the stacks, the 3 m, the 66%, the goals 30, 40 and 50); derived (its plug, the Controls' and
   the forks' places); guess (the other places, how many wasteoids and how soon they return, the Intake's reach, the
   suit's edge, the clock).
+
+### Warplots
+
+What the sources say, with their addresses, is in [2026-12-25-warplots.md](../research/2026-12-25-warplots.md). In a client
+only going into the warplot and four plugs built there by command have been tried.
+
+- **A warparty's warplot is a residence of its own kind**, made the first time a member goes there: no neighbours, no privacy
+  setting, members only, **50** players at most. Its name is the warparty's. Its Return Portal, bank and vendor stand in the arrival
+  room, at places of ours. Basis: the client's property 96 and world 1940; the pages name the three but no place. Where:
+  `Warplots`, `Zone.WarplotServices`, `Instances.Rules` (`warplot_home`). Status: derived (the world, the plots), guess (the
+  places), designed (the rest).
+- **War Coins:** a warparty starts with **500**; a battle pays both **180**, the winner **60** more, and **12** for each plug
+  destroyed. Basis: the game's own notes. A battle a GM starts pays too. Where: `Warplots.Rules.founding/1`, `spoils/2`.
+  Status: reference; designed (the GM's).
+- **Who may do what:** the ranks' own permissions. Placing a plug over another asks for the permission to remove as well; buying with War
+  Coins at the vendor asks for the one to add plugs, as the client has none for it; the ranks of a new warparty but the leader's have no warplot
+  permission. Decor is destroyed by the ranks that may decorate, as a warplot has no owner. The foundation can't be changed. A plug's kit may come from the bags of the member who places it. Where:
+  `Warplots.Rules.may_plug/3`, `Housing.Rules.may_destroy?/1`, `Warplots.Tokens.buy/3`. Status: designed.
+- **The warparty's bank opens from 10 members** (config `:warparty_bank_members`) **and takes boss tokens and warplot kits only**, as
+  nothing comes out of it again. Basis: the tutorial and the feature notes (the ten, and that nothing comes out). Where:
+  `Warplots.Rules.bank_opens?/1`, `bankable?/1`. Status: reference (10), designed (what it takes).
+- **Boss tokens drop** from Selene at **0.2%** and Ohmna at **1.53%**, the shares a fan database recorded, one roll a kill for the
+  group; Trogun, Mordechai and Stormtalon get Selene's rate and Avatus Ohmna's. Where: `warplot_token_drops.json`. Status: reference (those
+  two), guess (the others). Jack Shade's token has no source, so only `/c warplot token` gives it.
+- **The battles' queue is closed until an operator opens it** (`config :bezgelor_world, warplot_battles: true`, `WARPLOT_BATTLES=on`,
+  or `/c warplot queue open` until the restart). While it is closed, warparties and mercenaries get the client's refusal without a reason (result 14,
+  text 359337); the warplots themselves are open, and a GM can start a battle (`/c warplot battle`). Without the tables
+  `HousingWarplotPlugInfo`, `HousingWarplotBossToken` and `Item2WarplotBossToken` no battle is made at all, whatever the setting: no plug could be
+  put up, and with no time limit it would not end. Basis: none in the game; our choice, since no battle has been played by full teams yet.
+  Where: `Warplots.battles/0`, `queue_for/4`, `Matching.Data.available?/1`. Status: designed.
+- **The queue:** a warparty needs **10** members online to queue and 10 in the queue to be matched (config
+  `:warplot_queue_members`; a GM's request is not asked for the first). Every request of its members that is not a mercenary's plays on its side, and
+  it takes the rank's permission: a member without it comes in the group of one who has it, or as a mercenary. Mercenaries go to the
+  side with fewer players. A battle starts with 30 against 30, or, after the battlegrounds' wait, with as many as the smaller side has.
+  Mercenaries alone start nothing. While the warparty is queued or fighting nobody enters its warplot, no plug is changed, and its
+  players there are sent back. Basis: the feature notes and the patch notes of July 2014. Where: `Warplots.queue_for/4`,
+  `Matching.Matcher` (`try_warplot`), `Matching.Core.warparty_busy?/2`. Status: reference (the ten, the closing), designed (the rest).
+- **Energy: 144,000 for each side, 100 less every 2 s.** A battle nobody fights lasts 48 minutes. A death costs **32** (4, 8 or 12
+  less with a Respawn Terminal), a plug **2,500**, a boss **4,320** (3%). Basis: the drain of 100 a tick, the deaths and the Terminal are the game's
+  own notes; 2,500 and 3% are what two players wrote; the pool and the tick are chosen so that a battle fits the "thirty to forty-five
+  minute" of a preview. Where: `Warplots.Battle.rules/0` (config `:warplot_battle`). Status: reference (100, 32, 4/8/12), guess (2,500, 3%, the pool, the tick);
+  to tune.
+- **Nano-Paks: 1 a second for each node held.** Basis: none found; at that rate three nodes pay for an Orbital Laser strike in six minutes. A
+  repair costs **60**, the cost of the client's spell. Where: `Warplots.Battle.rules/0`. Status: guess (the income; to tune), reference (the repair).
+- **Nodes:** 15 s to take a neutral one, 30 s an enemy's, 10, 20 or 30% less with a Refinery by its tier. The holder stops a capture by using the node.
+  Basis: the feature notes; the Refinery's tooltip. Status: reference.
+- **The generators can be damaged once both plugs of their side are down**, from an open front: the rules of Drop 4 without its nodes, as
+  the game was after May 2015. An empty plot counts as down. Status: reference; designed (the empty plot).
+- **A side with nothing built, or without a warparty, plays with a set of ours:** Teleport Center, Warbot Factory, Silo, Bunker,
+  Aggressorbot Factory, Orbital Laser and Boss Summoner, all Basic. Where: `Warplots.Field.default_layout/0`. Status: designed.
+- **A plug's building stands in the middle of its plot, its guards in a ring of 11 m around it**, each at the nearest free place on the
+  ground the plug has there (`warplot_battle_ground.json`, `tools/warplots/plug_ground.py`); those that go out walk between their
+  side's way out and the other side's, and back. They follow a player for **30 m** and return **60 s** after their death. Their health grows with
+  the plug's tier (by **15%** from tier 2) and from tier 3 what they deal. Guards and bosses fight players, not buildings. Basis: how many there are and that
+  they grow is in the plugs' tooltips; no source gives a place, a way or a number. Where: `Scripts.WarplotBattle`. Status: guess.
+- **An ability is held for the whole team** while it cools down, since it is the plug's. Super weapons strike players only.
+  An Orbital Laser's caster stands 8 s, a rocket launcher's 12 s, a beacon's 20 s and the attack ships 25 s, firing once a second. Where:
+  `Warplots.Battle.use_ability/6`, `warplot_battle_plugs.json`. Status: designed (the hold), guess (the times).
+- **One boss at a time for each team, 15 minutes after the last.** Direct Boss sends it to the other warplot's centre, where it walks that
+  side's patrol, or back. Its token is used as it appears. Basis: the tokens' tooltip; the ability's. Status: reference (the 15 minutes), guess
+  (the way it walks).
+- **Prestige and experience are a battleground's.** Basis: one player's "about 200" a match is all there is. Where: `Pvp.Rules.rewards/1`. Status: to tune.
+- **`/c warplot battle fast`** for testers: 10 s of preparation and respawn wave, 20 times the Nano-Paks, buildings with 5% of their health, guards
+  with 25%, half as many, dealing 10%. Status: designed.
 
 ## Housing decor sources (2026-12-25)
 
@@ -27469,8 +27533,8 @@ public record, a 2014 guide) or **guess**. NF means NexusForever.
   match's instance belongs to the match (`{:match, id}`) and players keep their
   own groups.** Basis: designed (NF forms a team group). Where:
   `Matching.Manager.make_instance/2`. Status: designed.
-- **Rated battlegrounds (match type 5), arenas and warplots are not offered**
-  (UnableToQueue). Basis: no ratings or maps yet. Where: `Rules.pvp_built?/1`.
+- **Rated battlegrounds (match type 5) and rated arenas (3) are not offered**
+  (UnableToQueue). Basis: no ratings yet. Where: `Rules.pvp_built?/1`.
   Status: designed (leftover issue).
 
 ### The match
@@ -28243,7 +28307,7 @@ Convention in `docs/design/provenance.md`; report `docs/community/wildstar-delta
   designed.
 - **Whole-file classifications in `priv/provenance.json`**: the loot pools, vendor
   stock and `npc_vendors.json` are guess (retail lists are not in the client);
-  `dungeon_waypoints.json`, `patrol_paths.json`, `warplot_plugs.json`
+  `dungeon_waypoints.json`, `patrol_paths.json`
   and `mythic_affixes.json` are guess (hand-written, no source);
   the NexusForever imports are reference; `housing_props.json` is derived.
   Basis: read from the generators and the data. Where:

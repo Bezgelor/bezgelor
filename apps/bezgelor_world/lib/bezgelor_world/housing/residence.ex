@@ -248,7 +248,8 @@ defmodule BezgelorWorld.Housing.Residence do
       id: r.id,
       neighbourhood_id: 0,
       owner_id: r.owner_id || 0,
-      guild_owner_id: 0,
+      # A warplot's warparty: the client shows the residence as its warplot to that warparty's members.
+      guild_owner_id: r[:guild_owner_id] || 0,
       # ResidenceType.Residence
       type: 1,
       tile_id: 0,

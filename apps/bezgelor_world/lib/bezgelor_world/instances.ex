@@ -67,7 +67,9 @@ defmodule BezgelorWorld.Instances do
     in_use: 0x83,
     wrong_level: 0x85,
     # A closed live event's world (BezgelorWorld.LiveEvents): the client's "instance not found".
-    event_closed: 0x58
+    event_closed: 0x58,
+    # A warplot, for a character who is in no warparty or not in that one.
+    no_warparty: 0x58
   }
 
   @doc "InteractionType.InstancePortal."
@@ -207,17 +209,16 @@ defmodule BezgelorWorld.Instances do
       saved: saved(cid, world_id, difficulty)
     }
 
-    # A residence's instance is keyed by the residence (BezgelorWorld.Housing).
-    req = BezgelorWorld.Housing.instance_request(req, opts)
-
-    case Manager.call({:resolve, req}) do
-      {:ok, instance} ->
-        {:ok, located(location, instance)}
-
-      {:error, _} = error ->
-        error
+    with {:ok, req} <- owned_request(req, opts),
+         {:ok, instance} <- Manager.call({:resolve, req}) do
+      {:ok, located(location, instance)}
     end
   end
+
+  # A warparty's warplot is keyed by the warplot and entered by its members only (BezgelorWorld.Warplots); a
+  # residence's instance is keyed by the residence (BezgelorWorld.Housing).
+  defp owned_request(%{kind: :warplot_home} = req, opts), do: BezgelorWorld.Warplots.instance_request(req, opts)
+  defp owned_request(req, opts), do: {:ok, BezgelorWorld.Housing.instance_request(req, opts)}
 
   defp saved(cid, world_id, difficulty) do
     case safe_db(fn -> BezgelorDb.Instances.lockout(cid, world_id, difficulty) end) do
@@ -347,6 +348,7 @@ defmodule BezgelorWorld.Instances do
     cond do
       # A residence: back into it, or the character's own (BezgelorWorld.Housing).
       Rules.kind(spawn.world_id) == :residence -> BezgelorWorld.Housing.login_spawn(character, spawn)
+      Rules.kind(spawn.world_id) == :warplot_home -> BezgelorWorld.Warplots.login_spawn(character, spawn)
       Rules.instanced?(spawn.world_id) -> content_login_spawn(character, spawn)
       true -> {spawn, %{}}
     end
@@ -448,8 +450,8 @@ defmodule BezgelorWorld.Instances do
   """
   @spec default_return(non_neg_integer(), map()) :: map()
   def default_return(world_id, character) do
-    if Rules.kind(world_id) == :residence do
-      # A residence has no open-world entrance: bind point, else the capital.
+    if Rules.kind(world_id) in [:residence, :warplot_home] do
+      # A residence (or a warplot) has no open-world entrance: bind point, else the capital.
       BezgelorWorld.Housing.Exit.fallback(character)
     else
       content_default_return(world_id, character)

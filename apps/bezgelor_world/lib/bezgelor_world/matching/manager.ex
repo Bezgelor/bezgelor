@@ -123,6 +123,10 @@ defmodule BezgelorWorld.Matching.Manager do
   @doc "How long `announce_restart/0` waits for the manager (part of the server's stop budget)."
   def announce_restart_timeout_ms, do: 5_000
 
+  @doc "Is a warparty queued for a warplot battle, or fighting one (`Core.warparty_busy?/2`)?"
+  @spec warparty_busy?(integer()) :: boolean()
+  def warparty_busy?(guild_id), do: call({:warparty_busy?, guild_id}, 2_000)
+
   @doc "Wait until every earlier cast has been handled (tests)."
   def sync, do: call(:sync)
 
@@ -243,6 +247,8 @@ defmodule BezgelorWorld.Matching.Manager do
     end
   end
 
+  def handle_call({:warparty_busy?, guild_id}, _from, state), do: {:reply, Core.warparty_busy?(state.core, guild_id), state}
+
   def handle_call({:force_remove, cid}, _from, state), do: {:reply, :ok, run(state, &Core.force_remove(&1, cid, &2))}
 
   def handle_call({:force_close, match_id}, _from, state) do
@@ -325,6 +331,11 @@ defmodule BezgelorWorld.Matching.Manager do
   end
 
   defp effect(state, {:form_match, match_id}, now), do: form_match(state, match_id, now)
+
+  defp effect(state, {:warparty_queued, guild_id}, _now) do
+    BezgelorWorld.Warplots.queued(guild_id)
+    state
+  end
 
   defp effect(state, {:backfill, match_id, cids}, _now) do
     with %{group_id: gid} = match when is_integer(gid) <- state.core.matches[match_id] do

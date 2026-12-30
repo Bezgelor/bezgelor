@@ -761,16 +761,16 @@ defmodule BezgelorWorld.DeathZoneTest do
   end
 
   describe "revival by world kind without a PvP match" do
-    for {kind, world} <- [{:pvp, @walatiki}, {:warplot, @warplots_map}] do
-      test "Wake Here fills Focus and sends the update in a #{kind} world" do
-        {kind, world} = unquote({kind, world})
+    for {name, world} <- [{"battleground", @walatiki}, {"warplot battle", @warplots_map}] do
+      test "Wake Here fills Focus and sends the update in a #{name}'s world" do
+        world = unquote(world)
         rules(:gentle, %{countdown_ms: 0, cost: 0, force_rez_ms: 0})
         zone = start_zone(world_id: world)
         guid = enter(zone, connection(), character: [class: 4])
         collect_packets(200)
         set_focus(zone, guid, 100.0)
 
-        assert Rules.kind(world) == kind
+        assert Rules.kind(world) == :pvp
         refute PvpHooks.pvp?(:sys.get_state(zone_server(zone)))
         assert Bitwise.band(die(zone, guid).flags, Death.flag(:wake_here)) != 0
         Instance.resurrect(zone, guid, Death.flag(:wake_here))

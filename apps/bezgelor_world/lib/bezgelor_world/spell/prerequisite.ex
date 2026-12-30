@@ -411,6 +411,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_residence_owner 182
   @type_residence_plug_use 260
   @type_residence_neighbour 186
+  @type_warplot_plug_tier 187
+  @type_warplot_permission 188
+  @type_warplot_upgrade 234
   @type_scavenger_hunt_unit 171
   @type_current_faction 4
   @type_challenge_activated 69
@@ -657,6 +660,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_pet_flair,
                    @type_residence_owner,
                    @type_residence_neighbour,
+                   @type_warplot_plug_tier,
+                   @type_warplot_permission,
+                   @type_warplot_upgrade,
                    @type_residence_plug_use,
                    @type_scavenger_hunt_unit,
                    @type_reputation,
@@ -740,7 +746,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     |> Map.put(:prerequisite_other, guid)
     |> Map.put(
       :prerequisite_other_unit,
-      Map.take(other, [:position, :rotation, :residence_id, :type, :entity_type, :quest_checklist_idx, :difficulty])
+      Map.take(other, [:position, :rotation, :residence_id, :type, :entity_type, :quest_checklist_idx, :difficulty, :plug_tier, :plug_info_id])
     )
     |> then(&met?(id, &1))
   end
@@ -1054,6 +1060,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :cc_states,
         :dueling?,
         :zone_residence,
+        :warplot_permissions,
+        :plug_tier,
         :hunt_units,
         :recent_events,
         :script_counters,
@@ -1273,6 +1281,32 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_has_residence, comparison, _object_id, _value}, unit) do
     case Map.get(unit, :character_id) do
       cid when is_integer(cid) -> yes_no(comparison, BezgelorWorld.Housing.residence_of(cid) != nil)
+      _ -> false
+    end
+  end
+
+  # 188 WarplotPermission: the player's rank in the warparty whose warplot they fight for has permission `value` (a
+  # GuildPermission row: 15 activate a plug, 18 upgrade, 21 repair in a match). `:warplot_permissions` is the mask the
+  # battle gives them (`Scripts.WarplotBattle`); nobody has one elsewhere.
+  defp condition_met?({@type_warplot_permission, comparison, _object_id, permission}, unit),
+    do: yes_no(comparison, Bitwise.band(Map.get(unit, :warplot_permissions, 0), Bitwise.bsl(1, permission)) != 0)
+
+  # 187 WarplotPlugUpgrade: the unit is a warplot plug's building whose upgrade tier (0 to 2, as its entity model has it)
+  # compares so with `value`: the upgrade (43718) asks for less than 2. Any other unit fails.
+  defp condition_met?({@type_warplot_plug_tier, comparison, _object_id, tier}, unit) do
+    case Map.get(unit, :plug_tier) do
+      at when is_integer(at) -> compare_value(comparison, at, tier)
+      _ -> false
+    end
+  end
+
+  # 234 WarplotUpgrade: the player's team has the Nano-Paks (the vital 23) of the next tier of the plug whose building
+  # is the other unit; false at the last tier, and with any other unit.
+  defp condition_met?({@type_warplot_upgrade, comparison, _object_id, _value}, unit) do
+    with %{plug_tier: tier, plug_info_id: info_id} when tier in [0, 1] <- Map.get(unit, :prerequisite_other_unit),
+         %{upgrade_costs: costs} <- BezgelorData.Warplots.plug_info_row(info_id) do
+      yes_no(comparison, Map.get(Map.get(unit, :vitals) || %{}, 23, 0.0) >= elem(costs, tier + 1))
+    else
       _ -> false
     end
   end

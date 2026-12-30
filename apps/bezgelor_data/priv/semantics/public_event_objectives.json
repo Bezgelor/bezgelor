@@ -3770,6 +3770,15 @@
      "reason": "The Chain Store station of the SuperMall (event 679): objective 4540 is the loss rule that follows the five-minute goal; the script succeeds the count when it fires. The data gives no way to know that this id is the one the script means."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/warplot_battle.ex",
+     "match": "@prepare 2432",
+     "ids": [
+      2432
+     ],
+     "issue": "#154",
+     "reason": "The warplot battle's script: the sub event 531 is driven by the match state, not by the data, as the battlegrounds' are. Objective 2432 (type 5) of event 531 is activated when the match goes to its preparation and completed when the fight starts (designed); the data (type, count, TargetGroup) gives no way to say when that happens."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/rage_logic_asteroid.ex",
      "match": "@hack_objective 1496",
      "ids": [
@@ -7111,6 +7120,15 @@
      "reason": "Outpost M-13's gold medal timer (4702, type 25, ScriptWithoutMax, count 0): the 20 minutes run from the cargo hold on, as the retail tracker showed (a community tester). Nothing in the row gives the objective it starts from or its length, so the script names it and its clock."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/warplot_battle.ex",
+     "match": "@participate 2431",
+     "ids": [
+      2431
+     ],
+     "issue": "#154",
+     "reason": "The warplot battle's script: objective 2431 (type 25) of event 531 is activated when the fight starts and stays active until the match ends (designed): the client's upgrade spell asks for it to be active. The data (type, count, TargetGroup) gives no way to say when that happens."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/guardians_of_the_grove/battle.ex",
      "match": "@summon_specials 2440",
      "ids": [
@@ -8003,6 +8021,11 @@
     "where": "apps/bezgelor_world/lib/bezgelor_world/public_event.ex",
     "match": "@default_thresholds",
     "reason": "bronze, silver and gold contribution points (25, 50, 100): designed thresholds (designed-values.md, Public events), not ids"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/warplot_battle.ex",
+    "match": "use BezgelorWorld.Script, map: 1610",
+    "reason": "the battle map (World 1610), which is also the number of an objective of event 253: not an objective here"
    }
   ]
  },

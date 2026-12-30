@@ -7,10 +7,10 @@ defmodule BezgelorWorld.Matching.Data do
 
   A map is **available** when this server can put a team into it: an
   instanced world with instance data and a start position (the F4b instance
-  documents). PvP maps are available when they are unrated battlegrounds or open
-  arenas whose instance data has a `pvp` block and a start for each team
-  (Walatiki Temple, the Slaughterdome); rated battlegrounds, rated arenas and
-  warplots are not built.
+  documents). PvP maps are available when they are unrated battlegrounds, open
+  arenas or the warplots' whose instance data has a `pvp` block and a start for each team
+  (Walatiki Temple, the Slaughterdome); rated battlegrounds and rated arenas are not built.
+  The warplots' also needs the tables its plugs are made from (`BezgelorData.Warplots.missing/0`).
   NexusForever's `MatchingQueueValidator` refuses the same way, with
   UnableToQueue, for a world without a map entrance. The portal lists the
   unavailable ones so it is clear what is missing.
@@ -68,8 +68,7 @@ defmodule BezgelorWorld.Matching.Data do
 
   @doc """
   Can the server run a team in this map? Instance data with a start position;
-  a PvP map also needs the `pvp` block and a start per team (unrated
-  battlegrounds only).
+  a PvP map also needs the `pvp` block and a start per team (`Rules.pvp_built?/1`).
   """
   @spec available?(map_info()) :: boolean()
   def available?(%{match_type: mt, world_id: world_id}) do
@@ -82,8 +81,10 @@ defmodule BezgelorWorld.Matching.Data do
 
     if Rules.pvp?(mt),
       # A battleground: its instance data has a start for each team and a PvP
-      # block the map script reads; rated play, arenas and warplots are not built.
-      do: Rules.pvp_built?(mt) and Instances.kind(instance) == :pvp and is_map(instance["pvp"]) and Instances.team_start(instance, 0) != nil,
+      # block the map script reads; rated play is not built.
+      do:
+        Rules.pvp_built?(mt) and Instances.kind(instance) == :pvp and is_map(instance["pvp"]) and Instances.team_start(instance, 0) != nil and
+          (not Rules.warplot?(mt) or BezgelorData.Warplots.missing() == []),
       else: Instances.start(instance) != nil
   end
 

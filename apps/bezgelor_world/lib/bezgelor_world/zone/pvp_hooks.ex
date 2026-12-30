@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Zone.PvpHooks do
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World, as: W
   alias BezgelorWorld.Pvp.{Deathmatch, Rules}
+  alias BezgelorWorld.Warplots
   alias BezgelorWorld.Zone.{CreatureCombat, PublicEvents, ScriptHooks}
 
   require Logger
@@ -81,8 +82,103 @@ defmodule BezgelorWorld.Zone.PvpHooks do
   def unit_fields_of(info) do
     case info[:pvp_team] do
       nil -> %{}
-      team -> %{pvp_team: team, pvp_active: info[:pvp_active] == true, faction: Rules.team_faction(team)}
+      team ->
+        %{
+          pvp_team: team,
+          pvp_active: info[:pvp_active] == true,
+          faction: Rules.team_faction(team),
+          warplot_permissions: Map.get(info, :warplot_permissions, 0)
+        }
     end
+  end
+
+  # The Vital that Nano-Paks are (a cost type of the warplot abilities), and the FloatingSpellBar, where the bar of a
+  # battle is shown.
+  @nano_paks 23
+  @warplot_bar 7
+
+  @doc """
+  A player of a warplot battle has these Nano-Paks (`nano_paks:`, their team's: a cast that costs more is refused as any
+  cast is that its caster cannot pay), these permissions (`permissions:`) and this bar (`bar:`, `[{type, id}]`, sent when
+  it changes). A script's `{:pvp, :warplot, who, fields}`.
+  """
+  def set_warplot(state, guid, fields) do
+    case state.player_info[guid] do
+      %{} = info ->
+        vitals = Map.get(info, :vitals) || %{}
+        vitals = if fields[:nano_paks], do: Map.put(vitals, @nano_paks, fields.nano_paks / 1), else: vitals
+        info = Map.put(info, :vitals, vitals)
+        info = if fields[:permissions], do: Map.put(info, :warplot_permissions, fields.permissions), else: info
+
+        info =
+          if fields[:bar] && fields.bar != info[:warplot_bar] do
+            packet = %W.Warplot.ServerActionBarSetDynamic{shortcut_set: @warplot_bar, unit_id: guid, buttons: fields.bar}
+            if info[:connection], do: Connection.send_packet(info.connection, packet.__struct__.opcode(), encode(packet))
+            Map.put(info, :warplot_bar, fields.bar)
+          else
+            info
+          end
+
+        put_in(state.player_info[guid], info)
+
+      _ ->
+        state
+    end
+  end
+
+  @doc "The spell of button `index` of the battle bar a player is shown in `slot`, or nil."
+  def bar_spell(info, slot, index) when slot in [@warplot_bar, 0] do
+    case Enum.at(info[:warplot_bar] || [], index) do
+      {6, spell4_id} -> spell4_id
+      _ -> nil
+    end
+  end
+
+  def bar_spell(_info, _slot, _index), do: nil
+
+  @doc """
+  A player asks the warplot battle for something without a cast (`/c warplot ...`): the map script's
+  `on_signal(:warplot, {guid, request}, ctx)`. `{:ok | {:error, reason}, state}`, the `reply` the script leaves.
+  """
+  def warplot_request(state, guid, request, effect) do
+    case {get(state), ScriptHooks.map_script(state, BezgelorWorld.Scripts.WarplotBattle)} do
+      {%{}, key} when key != nil ->
+        state = ScriptHooks.signal(state, key, :warplot, {guid, request}, effect)
+        {Map.get(ScriptHooks.run_state(state, key) || %{}, :reply, :ok), state}
+
+      _ ->
+        {{:error, :no_battle}, state}
+    end
+  end
+
+  @doc """
+  A player summoned a boss with a token of their warparty: it is taken from the bank, in their connection's process.
+  """
+  def warplot_token(state, guid, item_id) do
+    with %{warplots: %{} = sides} <- get(state),
+         %{pvp_team: team, character: %{id: cid}, connection: connection} when is_pid(connection) <- state.player_info[guid],
+         %{guild_id: guild_id} when is_integer(guild_id) <- sides[team] do
+      send(connection, {:run, self(), make_ref(), &{Warplots.Tokens.spend(guild_id, item_id, cid), [], &1}})
+    end
+
+    state
+  end
+
+  @doc """
+  A warplot battle is over (`winner` 0, 1 or `:draw`; `destroyed` the plugs each team destroyed): the warparties get
+  their War Coins (`Warplots.Rules.spoils/2`), and every member the figures of both sides.
+  """
+  def warplot_result(state, winner, destroyed) do
+    coins = Warplots.Rules.spoils(winner, destroyed)
+
+    for {team, %{guild_id: id}} when is_integer(id) <- get(state)[:warplots] || %{} do
+      result = Warplots.add_war_coins(id, coins[team])
+      Logger.info("[Warplot] warparty #{id} gets #{coins[team]} War Coins for a battle: #{inspect(result)}", zone_id: state.zone_id)
+    end
+
+    # (No ratings and no repair costs: neither is part of a battle here.)
+    broadcast_members(state, %W.ServerWarPartyMatchResults{entries: for(team <- [0, 1], do: [0, 0, destroyed[team], coins[team]])})
+    state
   end
 
   # Members may hurt each other only while the match is in progress.
@@ -199,6 +295,9 @@ defmodule BezgelorWorld.Zone.PvpHooks do
       respawn_ms: Map.get(setup, :respawn_ms) || 5_000,
       team_size: Map.get(setup, :team_size),
       respawns: %{},
+      # The warplots of a warplot battle (`BezgelorWorld.Warplots.Field`), by team.
+      warplots: if(Map.has_key?(setup, :warparties), do: Warplots.Field.sides(setup.warparties, setup.warplot_opts)),
+      warplot_opts: Map.get(setup, :warplot_opts, %{}),
       # The result an arena reported to the group finder, `{winner, reason}` (once).
       ending: nil,
       # The match ended without a reward for anybody (`{:finish, winner, reason, :unpaid}`).

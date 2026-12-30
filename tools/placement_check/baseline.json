@@ -1608,6 +1608,8 @@
   {"creature": 49582, "position": [-871.56, -34.64, -1558.72], "source": "instances/exile-arkship.json", "verdict": "sunk", "world": 1537},
   {"creature": 54818, "position": [1423.88, 73.21, 746.75], "source": "instances/exile-arkship.json", "verdict": "inside a prop", "world": 1537},
   {"creature": 70943, "position": [1503.09, 71.93, 754.17], "source": "instances/exile-arkship.json", "verdict": "sunk", "world": 1537},
+  {"creature": 45990, "position": [-193.7, -942.5, 2239.1], "source": "instances/warplot-battle.json", "verdict": "inside a prop", "world": 1610},
+  {"creature": 46064, "position": [-1.4, -937.5, 2306.0], "source": "instances/warplot-battle.json", "verdict": "inside a prop", "world": 1610},
   {"creature": 32302, "position": [-286.78, -709.83, -25.12], "source": "instances/rage-logic.json", "verdict": "sunk", "world": 1627},
   {"creature": 32302, "position": [-125.47, -691.29, 55.93], "source": "instances/rage-logic.json", "verdict": "floating", "world": 1627},
   {"creature": 32302, "position": [-83.85, -687.59, 116.21], "source": "instances/rage-logic.json", "verdict": "inside a prop", "world": 1627},

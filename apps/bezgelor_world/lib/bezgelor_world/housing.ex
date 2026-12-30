@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Housing do
   alias BezgelorProtocol.Packets.World.Housing, as: P
   alias BezgelorWorld.Housing.{Plugs, Residence, Rules}
   alias BezgelorWorld.Instances.Manager
+  alias BezgelorWorld.Warplots.Rules, as: Warplots
 
   require Logger
 
@@ -208,13 +209,15 @@ defmodule BezgelorWorld.Housing do
     end
   end
 
-  @doc "The running zone instance of a residence, or nil."
+  @doc "The running zone instance of a residence (or of a warparty's warplot), or nil."
   @spec zone(integer()) :: pid() | nil
   def zone(residence_id) do
-    case Manager.call({:bound, {:residence, residence_id}, world_id()}) do
-      %{key: key} -> BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, key)
-      _ -> nil
-    end
+    Enum.find_value([world_id(), BezgelorWorld.Warplots.world_id()], fn world ->
+      case Manager.call({:bound, {:residence, residence_id}, world}) do
+        %{key: key} -> BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, key)
+        _ -> nil
+      end
+    end)
   end
 
   @doc "Call a residence's running zone (`Zone.HousingHooks.call/2`); `{:error, :not_running}` when none runs."
@@ -253,7 +256,7 @@ defmodule BezgelorWorld.Housing do
   """
   @spec login_spawn(map(), map()) :: {map(), map()}
   def login_spawn(character, spawn) do
-    ret = safe(fn -> BezgelorDb.Instances.get_return(character.id) end)
+    ret = instance_return(character)
 
     visited =
       with %{instance_world_id: w, instance_id: id} when is_integer(id) <- ret,
@@ -266,7 +269,18 @@ defmodule BezgelorWorld.Housing do
         _ -> nil
       end
 
-    residence = visited || elem(own_residence(character), 1)
+    log_into(character, spawn, visited || elem(own_residence(character), 1), :residence)
+  end
+
+  defp instance_return(character), do: safe(fn -> BezgelorDb.Instances.get_return(character.id) end)
+
+  @doc """
+  `login_spawn/2` into `residence` (a row), whose world is of instance kind `kind`: into its instance, at the saved
+  position; without one (nil, or a refusal), out to where the character came from.
+  """
+  @spec log_into(map(), map(), map() | term(), atom()) :: {map(), map()}
+  def log_into(character, spawn, residence, kind) do
+    ret = instance_return(character)
 
     case residence do
       %{id: rid} ->
@@ -274,7 +288,7 @@ defmodule BezgelorWorld.Housing do
           character_id: character.id,
           group_id: nil,
           world_id: spawn.world_id,
-          kind: :residence,
+          kind: kind,
           difficulty: 0,
           prime_level: 0,
           rally: false,
@@ -329,7 +343,7 @@ defmodule BezgelorWorld.Housing do
   @doc "May `character` enter residence `r` (a row or a loaded residence)?"
   @spec may_visit?(map(), map()) :: boolean()
   def may_visit?(r, %{id: character_id} = character) do
-    owner = safe(fn -> BezgelorDb.Characters.get_character(r.owner_id) end)
+    owner = r.owner_id && safe(fn -> BezgelorDb.Characters.get_character(r.owner_id) end)
 
     neighbours =
       case safe(fn -> Db.neighbour(r.id, character_id) end) do
@@ -341,6 +355,7 @@ defmodule BezgelorWorld.Housing do
       Rules.relation(
         %{
           owner_id: r.owner_id,
+          guild_owner_id: Map.get(r, :guild_owner_id),
           owner_account_id: owner && owner.account_id,
           neighbours: neighbours
         },
@@ -706,20 +721,21 @@ defmodule BezgelorWorld.Housing do
 
   @doc """
   Reset a residence's rows to a new residence's (decor deleted, or crated with
-  `keep_decor: true`; default remodel, name and plots, nothing sown).
+  `keep_decor: true`; default remodel, name and plots, nothing sown). A warplot becomes a new warplot, with its name.
   """
   @spec reset_rows(integer(), String.t() | nil, keyword()) :: :ok | {:error, term()}
   def reset_rows(residence_id, owner_name, opts) do
-    attrs =
-      Map.merge(Rules.default_remodel(), %{
-        name: Rules.default_name(owner_name || "Someone"),
-        garden: %{}
-      })
+    residence = safe(fn -> Db.get(residence_id) end)
 
-    plots =
-      Rules.default_plots(Data.residence_property())
-      |> Enum.map(&(&1 |> Map.delete(:plot_info_id) |> Map.put(:upkeep_expires_at, nil)))
+    {attrs, plots} =
+      if BezgelorWorld.Warplots.warplot?(residence) do
+        {Warplots.new_warplot(residence.name), Warplots.default_plots()}
+      else
+        {Map.merge(Rules.default_remodel(), %{name: Rules.default_name(owner_name || "Someone"), garden: %{}}),
+         Rules.default_plots(Data.residence_property())}
+      end
 
+    plots = Enum.map(plots, &(&1 |> Map.delete(:plot_info_id) |> Map.put(:upkeep_expires_at, nil)))
     safe(fn -> Db.reset(residence_id, attrs, plots, opts) end) || {:error, :database}
   end
 

@@ -11,8 +11,9 @@ defmodule BezgelorWorld.Guild.Manager do
   the old state and tells the requester), delivers the packets (each encoded
   once per broadcast), and mirrors what the hot paths read into ETS:
 
-    * `{{:guild, id}, %{id, type, name, leader_id, members, chat, officer}}` -
-      the members, and those who may use the guild and officer chat
+    * `{{:guild, id}, %{id, type, name, leader_id, members, chat, officer, permissions}}` -
+      the members, those who may use the guild and officer chat, and, of a
+      warparty, each member's permission mask (what it may do in the warplot)
     * `{{:member, character_id}, [guild_id]}`
     * `{{:plate, character_id}, guild_id}` - the nameplate guild
 
@@ -48,6 +49,8 @@ defmodule BezgelorWorld.Guild.Manager do
 
   @table __MODULE__.Mirror
   @tick_ms 10_000
+  # The guild type of a warparty.
+  @warparty 3
 
   ## Client API
 
@@ -84,7 +87,7 @@ defmodule BezgelorWorld.Guild.Manager do
   @doc "`ClientGuildStandardModify` / `ClientGuildSetStandard`."
   def set_standard(cid, gid, standard), do: cast({:set_standard, cid, gid, standard})
 
-  @doc "The bank changed (`BezgelorWorld.Guild.Bank`): `%{money: n, member: {cid, withdrawal}}`."
+  @doc "The bank changed (`BezgelorWorld.Guild.Bank`, `BezgelorWorld.Warplots`): `%{money: n, war_coins: n, member: {cid, withdrawal}}`."
   def bank_changed(gid, change), do: cast({:bank_changed, gid, change})
 
   @doc """
@@ -528,12 +531,13 @@ defmodule BezgelorWorld.Guild.Manager do
   end
 
   # A guild with anything in its bank can't be disbanded by its leader: the
-  # items and credits would be lost (designed; a game master may). Taxes on their way are in it.
+  # items and credits would be lost (designed; a game master may). Taxes on their way are in it. A warparty can: nothing
+  # comes out of its bank anyway, and what is in it goes with it.
   defp operation(state, cid, %{operation: :disband, guild: {_, gid}} = op) do
     state = pay_taxes(state)
 
     with %{leader_id: ^cid} <- Core.guild(state.core, gid),
-         false <- bank_in_use?(gid) do
+         false <- bank_in_use?(Core.guild(state.core, gid)) do
       run_op(state, cid, op)
     else
       true ->
@@ -555,7 +559,9 @@ defmodule BezgelorWorld.Guild.Manager do
     run(state, cid, &Operations.dispatch(&1, cid, op, &2))
   end
 
-  defp bank_in_use?(gid) do
+  defp bank_in_use?(%{type: 3}), do: false
+
+  defp bank_in_use?(%{id: gid}) do
     not Guilds.bank_empty?(gid)
   rescue
     _ -> false
@@ -613,7 +619,7 @@ defmodule BezgelorWorld.Guild.Manager do
           flags: 0,
           leader_id: cid,
           fee: Map.get(req, :fee, 0),
-          data: standard_attrs(req),
+          data: Map.merge(standard_attrs(req), BezgelorWorld.Warplots.Rules.founding(req.type)),
           ranks: BezgelorWorld.Guild.Permissions.default_ranks(req.type, req.master_title, req.council_title, req.member_title)
         }
 
@@ -1043,13 +1049,22 @@ defmodule BezgelorWorld.Guild.Manager do
 
   # Write the guilds and memberships that differ between two core states.
   defp sync_mirror(old, new) do
-    for {gid, guild} <- new.guilds, Map.get(old.guilds, gid) != guild do
-      :ets.insert(@table, {{:guild, gid}, mirror(guild)})
-    end
+    warparties =
+      for {gid, guild} <- new.guilds, Map.get(old.guilds, gid) != guild do
+        view = mirror(guild)
+        known = :ets.lookup(@table, {:guild, gid})
+        :ets.insert(@table, {{:guild, gid}, view})
+        if guild.type == @warparty and known != [{{:guild, gid}, view}], do: gid
+      end
 
-    for {gid, _} <- old.guilds, not Map.has_key?(new.guilds, gid) do
-      :ets.delete(@table, {:guild, gid})
-    end
+    disbanded =
+      for {gid, guild} <- old.guilds, not Map.has_key?(new.guilds, gid) do
+        :ets.delete(@table, {:guild, gid})
+        if guild.type == @warparty, do: gid
+      end
+
+    # (After the mirror: the warplot reads it.)
+    for gid <- warparties ++ disbanded, gid, do: BezgelorWorld.Warplots.warparty_changed(gid)
 
     for {cid, ids} <- new.by_char, Map.get(old.by_char, cid) != ids do
       if ids == [], do: :ets.delete(@table, {:member, cid}), else: :ets.insert(@table, {{:member, cid}, ids})
@@ -1077,7 +1092,12 @@ defmodule BezgelorWorld.Guild.Manager do
       flags: guild.flags,
       members: members,
       chat: for(cid <- members, Core.can?(guild, cid, :member_chat), do: cid),
-      officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid)
+      officer: for(cid <- members, Core.can?(guild, cid, :officer_chat), do: cid),
+      permissions: if(guild.type == @warparty, do: permissions(guild), else: %{})
     }
+  end
+
+  defp permissions(guild) do
+    for {cid, _member} <- guild.members, rank = Core.rank_of(guild, cid), into: %{}, do: {cid, rank.permissions}
   end
 end

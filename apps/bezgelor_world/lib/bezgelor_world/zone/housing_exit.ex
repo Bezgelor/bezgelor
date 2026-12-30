@@ -21,10 +21,12 @@ defmodule BezgelorWorld.Zone.HousingExit do
 
   @combat_text 61374
 
-  @doc "Spawn the exit teleporter into a residence zone (`state.housing` set)."
-  @spec spawn(map()) :: map()
-  def spawn(%{housing: %{} = housing} = state) do
-    with %{} = spawn_def <- Exit.spawn_def(),
+  @doc "Spawn the exit teleporter into a residence zone (`state.housing` set), at a house's pad or as `spawn_def`."
+  @spec spawn(map(), map() | nil) :: map()
+  def spawn(state, spawn_def \\ Exit.spawn_def())
+
+  def spawn(%{housing: %{} = housing} = state, spawn_def) do
+    with %{} <- spawn_def,
          {{:ok, guid}, cs} <- Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
       # Never aggro or be attacked: the flag the combat code honours.
       cs =
@@ -41,7 +43,7 @@ defmodule BezgelorWorld.Zone.HousingExit do
     end
   end
 
-  def spawn(state), do: state
+  def spawn(state, _spawn_def), do: state
 
   @doc "Is `unit_id` this residence's exit teleporter?"
   @spec exit_teleporter?(map(), non_neg_integer()) :: boolean()

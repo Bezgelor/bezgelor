@@ -32,6 +32,7 @@ defmodule BezgelorWorld.Matching.Core do
     * `{:backfill, match_id, [cid]}` - add accepted replacements to the match's group
     * `{:teleport_in, cid, match_id}` / `{:exit_player, cid, match_id, reason}`
     * `{:close_instance, instance_key, reason}`
+    * `{:warparty_queued, guild_id}` - a warparty queued: its warplot is cleared of players
     * `{:group_leave, group_id, cid}` - the player leaves the match's group
     * `{:reward, match_id, [cid]}` - the completion reward
     * `{:telemetry, event, measurements, metadata}`, `{:log, level, message}`
@@ -91,6 +92,13 @@ defmodule BezgelorWorld.Matching.Core do
 
   @doc "The role check a character must answer, or nil."
   def role_check_of(state, cid), do: state.role_checks[state.char_role_check[cid]]
+
+  @doc "Is a warparty queued for a warplot battle, or fighting one? Its warplot is closed to changes meanwhile."
+  @spec warparty_busy?(t(), integer()) :: boolean()
+  def warparty_busy?(state, guild_id) do
+    Enum.any?(state.entries, fn {_id, e} -> e[:warparty] == guild_id end) or
+      Enum.any?(state.matches, fn {_id, m} -> m.status != :finished and guild_id in Map.values(m.warparties || %{}) end)
+  end
 
   @doc "The match types a character is queued for."
   def queued_types(state, cid), do: state.char_entries |> Map.get(cid, %{}) |> Map.keys() |> Enum.sort()
@@ -181,6 +189,8 @@ defmodule BezgelorWorld.Matching.Core do
       party?: req.party?,
       random?: req.kind == :random,
       solo_match?: flag?(req[:flags], :solo_match),
+      # The warparty a warplot request is for, nil for a mercenary's (`Matching.Matcher`).
+      warparty: req[:warparty],
       faction: req.player.faction,
       leader: req.player.cid,
       members: members
@@ -450,7 +460,7 @@ defmodule BezgelorWorld.Matching.Core do
           {:log, :info, "queued #{entry_label(entry)} for match type #{entry.match_type} (maps #{inspect(entry.map_ids)})"},
           {:telemetry, [:bezgelor, :matching, :queued], %{count: length(entry.members)},
            %{match_type: entry.match_type, party: entry.party?, random: entry.random?, solo_match: entry.solo_match?, characters: Enum.map(entry.members, & &1.cid)}}
-        ]
+        ] ++ if(entry[:warparty], do: [{:warparty_queued, entry.warparty}], else: [])
 
     {state, more} = sweep(state, now)
     {state, effects ++ more}
@@ -618,10 +628,10 @@ defmodule BezgelorWorld.Matching.Core do
         members = for p <- players, do: member(p, Roles.eligible(p.class), [map])
 
         # A battleground: the players take the sides in turns (a 1v1 test needs
-        # two players of the same faction on opposite teams).
+        # two players of the same faction on opposite teams), unless `opts[:teams]` (cid => team) says.
         members =
           if Rules.pvp?(map.match_type),
-            do: members |> Enum.with_index() |> Enum.map(fn {m, i} -> Map.put(m, :team, rem(i, 2)) end),
+            do: members |> Enum.with_index() |> Enum.map(fn {m, i} -> Map.put(m, :team, Map.get(opts[:teams] || %{}, m.cid, rem(i, 2))) end),
             else: members
 
         id = state.seq + 1
@@ -728,6 +738,7 @@ defmodule BezgelorWorld.Matching.Core do
       entry_ids: Enum.map(entries, & &1.id),
       responses: Map.new(cids, &{&1, nil}),
       sides: sides,
+      warparties: warparties(entries),
       created_at: now,
       expires_at: now + Rules.proposal_ms(),
       match_id: nil
@@ -750,6 +761,14 @@ defmodule BezgelorWorld.Matching.Core do
         ]
 
     {state, effects}
+  end
+
+  # The two warparties of a warplot match, by team; nil for any other.
+  defp warparties(entries) do
+    case for(%{warparty: id, arena_team: team} when is_integer(id) <- entries, into: %{}, do: {team, id}) do
+      none when none == %{} -> nil
+      ids -> ids
+    end
   end
 
   # {allies, enemies} a member is shown: everyone on a PvE proposal is an ally.

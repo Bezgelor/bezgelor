@@ -96,7 +96,9 @@ defmodule BezgelorWorld.Script do
   vote_id, winner, ctx)` (a vote ended; `winner` is the option index), `on_match_finish(ctx)`,
   `on_pvp_match_state(state, ctx)`, `on_pvp_match_finish(winner, reason, ctx)`,
   `on_creature_spell(caster, spell4_id, hit_guids, ctx)` (any creature's spell
-  executed: dungeon challenges such as "nobody hit by Lightning Strike").
+  executed: dungeon challenges such as "nobody hit by Lightning Strike"),
+  `on_player_spell(player, spell4_id, hit_guids, aimed, ctx)` (any player's spell executed; `aimed` is the point on the
+  ground the player aimed it at, or nil: a warplot's abilities, `BezgelorWorld.Scripts.WarplotBattle`).
 
   Creature (NF INonPlayerScript / IUnitScript / IGridEntityScript, and the hook
   points of NF's `CombatAI`): `on_add_to_map(ctx)` (spawned),
@@ -212,6 +214,14 @@ defmodule BezgelorWorld.Script do
   @callback on_creature_spell(entity(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
+  @callback on_player_spell(
+              entity(),
+              non_neg_integer(),
+              [non_neg_integer()],
+              {float(), float(), float()} | nil,
+              Context.t()
+            ) :: result()
+
   @callback on_wake(entity(), Context.t()) :: result()
   @callback on_login(entity(), Context.t()) :: result()
   @callback on_logout(entity(), Context.t()) :: result()
@@ -289,6 +299,7 @@ defmodule BezgelorWorld.Script do
                       on_cast_completed: 3,
                       on_interrupted: 2,
                       on_creature_spell: 4,
+                      on_player_spell: 5,
                       on_wake: 2,
                       on_login: 2,
                       on_logout: 2,

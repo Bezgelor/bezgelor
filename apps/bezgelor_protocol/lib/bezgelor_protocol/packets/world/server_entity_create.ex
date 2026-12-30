@@ -99,6 +99,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # Plug: a housing plug (a FABkit or a house) on a residence plot (NexusForever PlugEntity)
   @entity_type_plug 15
 
+  # StructuredPlug: the building of a warplot plug in a battle (BezgelorWorld.Scripts.WarplotBattle)
+  @entity_type_structured_plug 17
   @entity_type_pinata_loot 18
   @entity_type_player 20
   # GuildType 1: a guild, whose name the nameplate shows under the character's
@@ -190,6 +192,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   HousingPlugItem.worldIdPlug0n) and PlugFlags 6 (NexusForever `PlugModel`, 63).
   """
   def plug_type, do: @entity_type_plug
+
+  @doc """
+  EntityType StructuredPlug (17): the building of a warplot plug in a battle, an ordinary unit with health. Its model is
+  CreatureId 18, the plug's upgrade tier 2 (0 to 2) and its HousingWarplotPlugInfo row 14. The client reads the tier
+  and the price of the next one from these, for the unit's tooltip and to offer the upgrade, and only as the unit is
+  created: a plug that goes up a tier is created again.
+  """
+  def structured_plug_type, do: @entity_type_structured_plug
 
   # Stat enum values (from NexusForever)
   @stat_health 0
@@ -295,6 +305,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
             socket_id: 0,
             plug_id: 0,
             plug_flags: 63,
+            # StructuredPlug entity model fields (type = 17): the plug's tier and HousingWarplotPlugInfo row
+            plug_tier: 0,
+            plug_info_id: 0,
             # Tagging (Unit:IsTagged / IsTaggedByMe): the tagging player's unit id
             # and group id (ServerUnitTagOwner updates them later).
             unit_tag_owner: 0,
@@ -521,6 +534,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     |> PacketWriter.write_bits(packet.socket_id, 14)
     |> PacketWriter.write_bits(packet.plug_id, 15)
     |> PacketWriter.write_bits(packet.plug_flags, 6)
+  end
+
+  # StructuredPlugEntityModel: CreatureId 18, tier 2, HousingWarplotPlugInfo id 14.
+  defp write_entity_model(writer, %{entity_type: @entity_type_structured_plug} = packet) do
+    writer
+    |> PacketWriter.write_bits(packet.creature_id, 18)
+    |> PacketWriter.write_bits(packet.plug_tier, 2)
+    |> PacketWriter.write_bits(packet.plug_info_id, 14)
   end
 
   # Housing harvest plug (34) and plant ground (35): CreatureId 18, WorldSocket id 14.
@@ -1389,6 +1410,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # A world vehicle's seats and who sits in them (BezgelorWorld.Zone.VehicleSeats).
       unit_vehicle_id: spawn_def[:unit_vehicle_id] || 0,
       passengers: Map.get(creature_state, :passengers) || [],
+      plug_tier: spawn_def[:plug_tier] || 0,
+      plug_info_id: spawn_def[:plug_info_id] || 0,
       quest_checklist_idx: spawn_def[:quest_checklist_idx] || 0,
       active_prop_id: spawn_def[:active_prop_id] || 0,
       socket_id: spawn_def[:socket_id] || 0,
@@ -1800,6 +1823,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       @entity_type_instance_portal -> @entity_type_instance_portal
       @entity_type_housing_harvest_plug -> @entity_type_housing_harvest_plug
       @entity_type_housing_plant -> @entity_type_housing_plant
+      @entity_type_structured_plug -> @entity_type_structured_plug
       _ -> @entity_type_nonplayer
     end
   end

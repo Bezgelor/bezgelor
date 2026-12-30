@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Matching.Rules do
   def flag(:veteran), do: @flag_veteran
   def flag(:type_veteran), do: @type_flag_veteran
 
-  @doc "Is the match type PvP (battlegrounds, arenas, warplots)? Battlegrounds and open arenas are built."
+  @doc "Is the match type PvP (battlegrounds, arenas, warplots)? Battlegrounds, open arenas and warplots are built."
   def pvp?(match_type), do: match_type in @pvp
 
   @doc """
@@ -78,11 +78,17 @@ defmodule BezgelorWorld.Matching.Rules do
   def arena?(match_type), do: match_type in [3, 6]
 
   @doc """
-  Can the server run the PvP match type? Unrated battlegrounds (0) and open
-  arenas (6: the Slaughterdome). Rated battlegrounds (5) and rated arenas (3)
-  need ratings and arena teams (guilds of type ArenaTeam), warplots (4) their own maps.
+  Can the server run the PvP match type? Unrated battlegrounds (0), open
+  arenas (6: the Slaughterdome) and warplots (4). Rated battlegrounds (5) and rated arenas (3)
+  need ratings and arena teams (guilds of type ArenaTeam).
   """
-  def pvp_built?(match_type), do: match_type in [0, 6]
+  def pvp_built?(match_type), do: match_type in [0, 4, 6]
+
+  @doc """
+  Is the match type the warplots' (4)? Its teams are two warparties, each filled up with mercenaries
+  (`Matcher.try_warplot`), and may be of both factions.
+  """
+  def warplot?(match_type), do: match_type == 4
 
   @doc """
   Are roles enforced (one tank, one healer, three damage dealers) for the
@@ -97,9 +103,9 @@ defmodule BezgelorWorld.Matching.Rules do
   teams are the factions, an arena's are built of one each); PvE teams may mix
   the two, as groups may (`Group.Core`: each member's client is told its
   groupmates of the other faction are of its own). Direct invites, join requests and
-  the group finder all follow this.
+  the group finder all follow this. A warparty may have members of both factions, and so may its team.
   """
-  def single_faction?(match_type), do: pvp?(match_type)
+  def single_faction?(match_type), do: pvp?(match_type) and not warplot?(match_type)
 
   @doc """
   Can a player who left a match come back (the client's per-type flag, bit 0 of

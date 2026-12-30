@@ -559,6 +559,22 @@ TABLE_CONFIG = {
         'transform': lambda records: [{k: v for k, v in r.items() if k != 'assetPath'} for r in records],
         'compact': True
     },
+    # Warplots (BezgelorData.Warplots): what a warplot plug is in a match (upgrade costs in Nano-Paks,
+    # maintenance, abilities) and the summon spell of each boss token.
+    'HousingWarplotPlugInfo.tbl': {'output': 'HousingWarplotPlugInfo.json', 'key': 'housingwarplotpluginfo',
+                                   'transform': lambda records: records, 'compact': True},
+    'HousingWarplotBossToken.tbl': {'output': 'HousingWarplotBossToken.json', 'key': 'housingwarplotbosstoken',
+                                    'transform': lambda records: records, 'compact': True},
+    # Items that are boss tokens (BezgelorData.Warplots)
+    'Item2WarplotBossToken': {
+        'source': 'Item2.tbl',
+        'output': 'Item2WarplotBossToken.json',
+        'key': 'item2warplotbosstoken',
+        'transform': lambda records: [
+            {'ID': r['ID'], 'housingWarplotBossTokenId': r['housingWarplotBossTokenId']}
+            for r in records if r.get('housingWarplotBossTokenId')],
+        'compact': True
+    },
     # Items that are decor (ClientHousingAddItemToCrate: the item becomes crated decor)
     'Item2HousingDecor': {
         'source': 'Item2.tbl',

@@ -981,6 +981,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :pet,
     :outfit_info,
     :owner,
+    :plug_info_id,
+    :plug_tier,
     :quest_checklist_idx,
     :raised,
     :riding,

@@ -1094,7 +1094,7 @@ defmodule BezgelorWorld.Guild.Core do
     if tab in 0..(View.bank_tabs(guild) - 1)//1, do: :ok, else: {:error, :not_a_bank_tab, ""}
   end
 
-  defp bank_guild(%{type: 1}), do: :ok
+  defp bank_guild(%{type: type}) when type in [1, 3], do: :ok
   defp bank_guild(_), do: {:error, :no_bank, ""}
 
   @doc "`ClientGuildStandardModify` / `ClientGuildSetStandard`: change the holomark (costs influence)."
@@ -1444,7 +1444,10 @@ defmodule BezgelorWorld.Guild.Core do
     {%{state | guilds: Map.put(state.guilds, gid, guild)}, effects}
   end
 
-  @doc "The bank's money or a member's withdrawals changed (a bank operation ran): refresh the cache and tell the guild."
+  @doc """
+  The bank's money, a warparty's War Coins (`:war_coins`) or a member's withdrawals changed (a bank operation ran, a
+  warplot's plug was paid): refresh the cache and tell the guild.
+  """
   @spec bank_changed(state(), integer(), map(), DateTime.t()) :: {state(), effects()}
   def bank_changed(state, gid, change, now) do
     case state.guilds[gid] do
@@ -1452,7 +1455,8 @@ defmodule BezgelorWorld.Guild.Core do
         {state, []}
 
       guild ->
-        guild = if change[:money], do: %{guild | money: change.money}, else: guild
+        totals = Map.take(change, [:money, :war_coins])
+        guild = Map.merge(guild, totals)
 
         guild =
           case change[:member] do
@@ -1461,7 +1465,7 @@ defmodule BezgelorWorld.Guild.Core do
           end
 
         state = %{state | guilds: Map.put(state.guilds, gid, guild)}
-        effects = if change[:money], do: [{:guild, gid, influence_packet(guild, now)}], else: []
+        effects = if totals != %{}, do: [{:guild, gid, influence_packet(guild, now)}], else: []
 
         effects =
           case change[:member] do

@@ -149,6 +149,14 @@ defmodule BezgelorWorld.CommandPermissions do
        {["here"], "housing.view"},
        {["decor", "lookup"], "housing.view"}
      ]},
+    {"warplot", "housing.manage",
+     [
+       {[:end], "characters.teleport"},
+       {["leave"], "characters.teleport"},
+       {["info"], "housing.view"},
+       {["plugs"], "housing.view"}
+     ] ++
+       for(word <- ~w(queue battle score node paks use upgrade repair boss hit drain), do: {[word], "instances.close"})},
     {"loot", "loot.pinata", [{["pinatas", :end], "loot.view"}, {["pinatas"], "loot.manage"}]},
 
     # Account and store

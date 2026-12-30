@@ -374,7 +374,7 @@ defmodule Bezgelor.Events.Taxonomy do
     {:housing_remodelled, "housing.remodelled", :content, :event,
      subject: :residence, doc: "A residence was remodelled (roof, wallpaper, entryway, door, sky, music, ground, interior wallpaper). `fields`."},
     {:housing_plug_placed, "housing.plug_placed", :content, :event,
-     subject: :residence, doc: "A plug (house or FABkit) was placed on a plot. `plug_item_id`, `plot`, `facing`, `source` (owner, gm, empty: the Construction Yard a removed house leaves), `different` (how many different plugs the owner has placed so far)."},
+     subject: :residence, doc: "A plug (house or FABkit) was placed on a plot. `plug_item_id`, `plot`, `facing`, `source` (owner, gm, warparty: a member in its warplot, empty: the Construction Yard a removed house leaves), `different` (how many different plugs the owner has placed so far)."},
     {:housing_plug_removed, "housing.plug_removed", :content, :event,
      subject: :residence, doc: "A plug was removed from a plot. `plug_item_id`, `plot`."},
     {:housing_plug_paid, "housing.plug_paid", :economy, :event,

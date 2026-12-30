@@ -435,6 +435,35 @@ From NexusForever's house commands (`teleport`, `decor add`, `decor lookup`), wi
 `characters.teleport`, the permission of `/c house visit`, also lets an account visit any residence through the
 game's own housing window, whatever its privacy.
 
+### Warplots
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/c warplot` | `characters.teleport` | Into your warparty's warplot |
+| `/c warplot leave` | `characters.teleport` | Out of it, to the place you entered from |
+| `/c warplot info` | `housing.view` | Your warparty, its warplot and its plugs |
+| `/c warplot plugs [text]` | `housing.view` | The plugs a warplot takes, with their plot type and price |
+| `/c warplot create <name>` | `housing.manage` | A warparty of your own, without level, fee or registrar |
+| `/c warplot disband` | `housing.manage` | Dissolve your warparty |
+| `/c warplot coins <n>` | `housing.manage` | Give your warparty War Coins, or take them (negative) |
+| `/c warplot tokens` | `housing.manage` | The boss tokens, and how many your warparty has |
+| `/c warplot token <item> [n]` | `housing.manage` | Put boss tokens in your warparty's bank |
+| `/c warplot plug <plot 1-8> <plugItemId>` | `housing.manage` | Place a plug for free, in your warplot |
+| `/c warplot unplug <plot 1-8>` | `housing.manage` | Remove one |
+| `/c warplot queue [open or closed]` | `instances.close` | Is the queue for battles open? Opens or closes it on this server until it restarts; `WARPLOT_BATTLES=on` in the server's environment opens it at the start. It is closed by default, and always without the client's three warplot tables |
+| `/c warplot battle [fast] [default] [name ...]` | `instances.close` | Start a battle now, with any number of players: your group is Red, the named characters Blue. `fast` shortens it, `default` gives both sides the standard plugs |
+| `/c warplot score` | `instances.close` | Energy, Nano-Paks, nodes, generators and plugs of both sides |
+| `/c warplot node <1-5>` | `instances.close` | Use a node from anywhere |
+| `/c warplot paks <n>` | `instances.close` | Nano-Paks for your team |
+| `/c warplot use <plot>` | `instances.close` | The ability of your team's plug on a plot, at your target or where you stand |
+| `/c warplot upgrade [plot]` | `instances.close` | Upgrade a plug of yours: the plot's, or the building you target |
+| `/c warplot repair [plot]` | `instances.close` | Repair a quarter of one |
+| `/c warplot boss <item>` | `instances.close` | Summon the boss of a token without using one |
+| `/c warplot hit <plot, north or south> [percent]` | `instances.close` | Damage a building of the other side by a share of its health (all of it, if not said) |
+| `/c warplot drain <percent>` | `instances.close` | Take a share of the other side's Energy |
+
+Example: `/c warplot battle fast` starts a battle for you alone. `/c matching close` ends it.
+
 ### Loot drops
 
 | Command | Permission | What it does |

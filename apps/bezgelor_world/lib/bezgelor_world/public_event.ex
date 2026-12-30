@@ -1324,6 +1324,23 @@ defmodule BezgelorWorld.PublicEvent do
   def deactivate(e, _objective_id, _now), do: {e, []}
 
   @doc """
+  A script opens an objective again that has succeeded or failed (a warplot's to summon a boss, text 421056, done
+  while a boss is out): it is active, with nothing counted. One that is inactive is activated; one that is active is left alone.
+  """
+  @spec reopen(t(), non_neg_integer(), integer()) :: {t(), out()}
+  def reopen(%__MODULE__{status: :active} = e, objective_id, now) do
+    case e.objectives[objective_id] do
+      %{status: status} when status in [:succeeded, :failed] ->
+        e |> update_objective(objective_id, &%{&1 | status: :inactive, count: 0, ratio: 0.0}) |> activate(objective_id, now)
+
+      _ ->
+        activate(e, objective_id, now)
+    end
+  end
+
+  def reopen(e, _objective_id, _now), do: {e, []}
+
+  @doc """
   An objective succeeds whatever it counts (a tester starting an instance at a later boss,
   `BezgelorWorld.Instances.BossStart`): from active or inactive, without being activated first, so
   the units an objective brings when it opens do not appear. What follows a success follows: the

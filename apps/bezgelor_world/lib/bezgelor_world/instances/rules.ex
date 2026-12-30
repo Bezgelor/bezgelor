@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Instances.Rules do
           | :residence
           | :community
           | :warplot
+          | :warplot_home
           | :tutorial
 
   # World.tbl `type` -> kind. NexusForever MapFactory makes MiniDungeon (1),
@@ -34,14 +35,15 @@ defmodule BezgelorWorld.Instances.Rules do
   # Residence (5) / Community (2) residence instances. The client's World table
   # also has 9 (the raids: Genetic Archives, Datascape, Red Moon Terror, ...),
   # 10 (quest micro-instances: "...MicroInstance") and 7/8 (warplots), which NF
-  # leaves as plain maps; here they are instanced too.
+  # leaves as plain maps; here they are instanced too: 7 is a warparty's own
+  # warplot (WarplotSkyMap, BezgelorWorld.Warplots), 8 the battle (WarplotsMap).
   @world_types %{
     1 => :expedition,
     2 => :community,
     3 => :pvp,
     5 => :residence,
     6 => :adventure,
-    7 => :warplot,
+    7 => :warplot_home,
     8 => :warplot,
     9 => :raid,
     10 => :micro,
@@ -61,6 +63,7 @@ defmodule BezgelorWorld.Instances.Rules do
     raid: 20,
     pvp: 40,
     warplot: 40,
+    warplot_home: 50,
     residence: 50,
     community: 50,
     tutorial: 1

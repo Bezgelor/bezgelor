@@ -254,6 +254,13 @@ case config_env() != :test && String.downcase(String.trim(System.get_env("FRAGME
   value -> raise "FRAGMENT_ZERO_EXIT is not true or false: #{inspect(value)}"
 end
 
+# WARPLOT_BATTLES: on opens the queue for warplot battles (BezgelorWorld.Warplots.battles/0). Unset keeps config.exs (off).
+case config_env() != :test && String.downcase(String.trim(System.get_env("WARPLOT_BATTLES", ""))) do
+  value when value in [false, ""] -> :ok
+  value when value in ["on", "off"] -> config :bezgelor_world, warplot_battles: value == "on"
+  value -> raise "WARPLOT_BATTLES is not on or off: #{inspect(value)}"
+end
+
 # CREATURE_INDEX (on or off) and CREATURE_INDEX_CHECK_EVERY (one query in n checked, 0 off): the
 # creature index (BezgelorWorld.Zone.CreatureIndex). config.exs reads them when the release is built;
 # these read them when the server starts. Unset keeps the built value.

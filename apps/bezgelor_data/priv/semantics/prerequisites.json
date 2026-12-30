@@ -4376,7 +4376,9 @@
    "tests": []
   },
   "187": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4397,27 +4399,27 @@
      "kind": "data-correlation",
      "note": "3 conditions; comparisons {1: 2, 5: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 187"
-     ],
-     "statement": "The condition tests what the failure text names ('Warplot plug upgrade tier requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "the upgrade (Spell4 43718) asks its target for a tier below 2 (comparison 5), with a refusal text of its own; HousingWarplotPlugInfo has a price for two upgrades",
+     "source": "Prerequisite.tbl 17652, Spell4.tbl, HousingWarplotPlugInfo.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Warplot plug upgrade tier requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The unit is the building of a warplot plug whose upgrade tier (0 to 2, as its entity model has it) compares so with `value`. `objectId` is 0 in every condition and is not read here.",
    "name": "WarplotPlugUpgrade",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "In a warplot battle, target a building of tier 3 and see whether the client still offers the upgrade.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/warplots/warplot_prerequisites_test.exs"
+   ]
   },
   "188": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4438,24 +4440,22 @@
      "kind": "data-correlation",
      "note": "12 conditions; comparisons {1: 12}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 188"
-     ],
-     "statement": "The condition tests what the failure text names ('Warplot permission requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "the values are the GuildPermission rows the spells that name them need: 15 on the plugs' abilities, 18 on the upgrade (Spell4 43718), 21 on the repair in a match (43715)",
+     "source": "Prerequisite.tbl, Spell4.tbl, GuildPermission.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Warplot permission requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The player's rank in the warparty they fight for has the GuildPermission `value` (Equal); `objectId` is not read (0 in ten of the twelve conditions).",
    "name": "WarplotPermission",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "In a warplot battle, take permission 15 from a rank and see whether the client still offers the abilities.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/warplots/warplot_prerequisites_test.exs"
+   ]
   },
   "189": {
    "consumers": [],
@@ -6550,7 +6550,9 @@
    ]
   },
   "234": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -6571,24 +6573,22 @@
      "kind": "data-correlation",
      "note": "1 conditions; comparisons {1: 1}",
      "source": "Prerequisite.tbl"
-    }
-   ],
-   "hypotheses": [
+    },
     {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 234"
-     ],
-     "statement": "The condition tests what the failure text names ('Warplot upgrade requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "kind": "data-correlation",
+     "note": "its one condition is the caster's of the upgrade (Spell4 43718), whose cost column is empty and whose tooltip says that the building's tooltip shows the cost; the prices are HousingWarplotPlugInfo upgradeCost01 and upgradeCost02",
+     "source": "Prerequisite.tbl 17653, Spell4.tbl, HousingWarplotPlugInfo.tbl"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Warplot upgrade requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The player's team has the Nano-Paks for the next tier of the plug whose building is the other unit. `objectId` and `value` are 0 in its one condition.",
    "name": "WarplotUpgrade",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "In a warplot battle, target a building with fewer Nano-Paks than its next tier costs and see whether the client refuses the upgrade.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/warplots/warplot_prerequisites_test.exs"
+   ]
   },
   "235": {
    "consumers": [],

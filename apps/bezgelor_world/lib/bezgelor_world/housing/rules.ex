@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Housing.Rules do
   alias BezgelorWorld.Account.{Entitlements, Rewards, Tier}
   alias BezgelorWorld.Housing.Exterior
   alias BezgelorWorld.Spell.Prerequisite
+  alias BezgelorWorld.Warplots.Rules, as: Warplots
 
   require Logger
 
@@ -134,7 +135,11 @@ defmodule BezgelorWorld.Housing.Rules do
   The owner's other characters are roommates, listed or not: they can't be
   invited, one account has one character online.
   """
-  @spec relation(map(), map()) :: :owner | :roommate | :neighbour | :visitor
+  @spec relation(map(), map()) :: :owner | :roommate | :neighbour | :visitor | {:warparty, non_neg_integer()}
+  # A warplot is its warparty's: `{:warparty, permissions}` for a member (BezgelorWorld.Warplots).
+  def relation(%{guild_owner_id: guild_id}, %{id: character_id}) when is_integer(guild_id),
+    do: BezgelorWorld.Warplots.relation(guild_id, character_id)
+
   def relation(%{owner_id: owner_id}, %{id: owner_id}), do: :owner
 
   def relation(%{owner_account_id: account_id}, %{account_id: account_id}) when is_integer(account_id),
@@ -156,6 +161,7 @@ defmodule BezgelorWorld.Housing.Rules do
   """
   @spec may_visit?(0..3, atom()) :: boolean()
   def may_visit?(_level, :owner), do: true
+  def may_visit?(_level, {:warparty, _permissions}), do: true
   def may_visit?(@public, _), do: true
   def may_visit?(@neighbours_only, relation), do: relation in [:neighbour, :roommate]
   def may_visit?(@roommates_only, relation), do: relation == :roommate
@@ -172,12 +178,14 @@ defmodule BezgelorWorld.Housing.Rules do
   roommates (the Lua's housing datachron: "Roommates can only modify interior &
   exterior decor"; NexusForever's `CanModifyResidence` has the roommate TODO).
   """
+  def may_decorate?({:warparty, _permissions} = relation), do: Warplots.may?(relation, :decorate_warplot)
   def may_decorate?(relation), do: relation in [:owner, :roommate]
 
   @doc """
   May a character with `relation` destroy decor? The owner only (WildStar's Strain patch notes: "Roommates can no longer
-  delete decor."); a roommate puts it in the crate.
+  delete decor."); a roommate puts it in the crate. A warplot has no owner: the ranks that may decorate it.
   """
+  def may_destroy?({:warparty, _permissions} = relation), do: may_decorate?(relation)
   def may_destroy?(relation), do: relation == :owner
 
   @doc "May a character with `relation` remodel, rename, set privacy and plugs? The owner only."
@@ -189,7 +197,13 @@ defmodule BezgelorWorld.Housing.Rules do
   """
   def ownership(:owner), do: 2
   def ownership(:roommate), do: 1
+  def ownership({:warparty, _permissions} = relation), do: if(may_decorate?(relation), do: 1, else: 0)
   def ownership(_), do: 0
+
+  @doc "A relation as a word, for the logs and the events."
+  @spec relation_name(atom() | tuple()) :: atom()
+  def relation_name({:warparty, _permissions}), do: :warparty
+  def relation_name(relation), do: relation
 
   # -- a new residence ----------------------------------------------------------------
 

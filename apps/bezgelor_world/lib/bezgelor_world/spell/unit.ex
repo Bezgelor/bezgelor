@@ -278,6 +278,9 @@ defmodule BezgelorWorld.Spell.Unit do
       scurried?: Map.get(creature_state, :scurried) == true,
       # One that gives up instead of dying (a script's `yields_at:`): no hit kills it.
       yields?: is_number(spawn_def[:yields_at]),
+      # A warplot plug's building in a battle: its tier and its HousingWarplotPlugInfo row (prerequisites 187, 234).
+      plug_tier: spawn_def[:plug_tier],
+      plug_info_id: spawn_def[:plug_info_id],
       faction: faction,
       level: entity.level || 1,
       health: entity.health || 0,
