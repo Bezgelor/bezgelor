@@ -1431,7 +1431,17 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     state = ScriptHooks.public_event_transitions(state, id, transitions, effect)
 
     if Enum.any?(transitions, &match?({:finished, _}, &1)),
-      do: finished(state, id, transitions),
+      do: state |> adventure_gear(id, out) |> finished(id, transitions),
+      else: state
+  end
+
+  # The gear a veteran adventure gives its group for a stage: once for the event, beside what each member is paid.
+  defp adventure_gear(state, id, out) do
+    instance = get_in(state, [:zone_data, :instance])
+    paid = for {:reward, guid, _character_id, _tier, _contribution} <- out, do: guid
+
+    if paid != [] and Rewards.adventure_stage?(id, state.zone_id, instance),
+      do: BezgelorWorld.Zone.Loot.stage_won(state, id, paid),
       else: state
   end
 
@@ -1580,6 +1590,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     gear =
       with nil <- bag && [],
+           false <- Rewards.adventure_gear?(id, state.zone_id, instance) && [],
            [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand),
            do: event_gear(tier, paid_level, character, state.zone_id, instance, rand)
 

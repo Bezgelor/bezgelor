@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Loot.Place do
   recorded with single pieces above that (`recorded/1`).
   """
 
-  alias BezgelorData.{Instances, Loot}
+  alias BezgelorData.{AdventureLoot, Instances, Loot}
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Loot.Profile
 
@@ -47,6 +47,28 @@ defmodule BezgelorWorld.Loot.Place do
     else
       :uncapped -> :uncapped
       _ -> :world
+    end
+  end
+
+  @doc """
+  The veteran adventure in `world_id` that has items of its own (`BezgelorData.AdventureLoot`), as its world; nil on normal
+  difficulty and everywhere else.
+  """
+  @spec veteran_adventure(term(), map() | nil) :: pos_integer() | nil
+  def veteran_adventure(world_id, instance) do
+    veteran? = Rules.difficulty_name(Map.get(instance || %{}, :difficulty)) == :veteran
+    if (veteran? or AdventureLoot.veteran_only?(world_id)) and AdventureLoot.items(world_id) != [], do: world_id
+  end
+
+  @doc "`veteran_adventure/2` for a creature that is one of its bosses or other fights; nil for its ordinary creatures."
+  @spec adventure_fight(term(), map() | nil, Profile.t()) :: pos_integer() | nil
+  def adventure_fight(world_id, instance, %Profile{} = profile) do
+    with world when world != nil <- veteran_adventure(world_id, instance),
+         doc when is_map(doc) <- Instances.for_world(world_id),
+         true <- fight?(doc, profile) do
+      world
+    else
+      _ -> nil
     end
   end
 
