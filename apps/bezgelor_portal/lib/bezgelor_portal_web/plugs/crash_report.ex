@@ -29,17 +29,19 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   Each kept report is also a bug report (`BezgelorDb.BugReports`, source `client_crash`, area
   `other`), so crashes reach staff the way players' reports do: one open report per crash hash on this
   server instance, which later uploads of the same crash join (`"reports"` counts them, `"dirs"` names
-  their folders). The upload names no player, so the report is filed by the client's system identity
-  (`BezgelorDb.Schema.BugReport.client_account_id/0`) with no character, and the `Machine=` line is
-  not copied into it.
+  their folders). One sender files at most 10 new ones an hour (`BezgelorPortal.RateLimiter.check_new_crash/1`);
+  the files of a further crash are kept without one. The upload names no player, so the report is filed by the
+  client's system identity (`BezgelorDb.Schema.BugReport.client_account_id/0`) with no character, and the
+  `Machine=` line is not copied into it.
 
   **Anyone can send one, without signing in, so every cost has a limit.** At most two uploads are read at once
   (`BezgelorPortal.CrashUploads`); a further one is answered 503 before its body is read. An upload is at most
   #{div(64_000_000, 1_000_000)} MB, all parts together: one that declares more, or no length, is refused unread. It has
   60 seconds to arrive. Of `Id` and `Info` the first 4 MB are kept, of `Log` the last 4 MB. The body is held in
-  memory once and its parts are not copied. At most 1,000 reports and 2 GB of them are kept; past that a report is
-  dropped. `BezgelorPortal.CrashReportRetention` deletes a report after 90 days. The connection closes after the
-  answer.
+  memory once and its parts are not copied. At most 1,000 reports and 2 GB of them are kept: past that, the oldest
+  report of the most frequent crash makes room for a new one, at most 10 an hour for one sender
+  (`BezgelorPortal.RateLimiter.check_crash_room/2`). `BezgelorPortal.CrashReportRetention` does that, and
+  deletes a report after 90 days. The connection closes after the answer.
 
   **The front web server must pass `POST /errors.php` on over plain HTTP** (#2499, deploy/caddy-site.tmpl).
   The client opens its request without WinHTTP's secure flag, whatever its address says, and writes the body as it
@@ -60,12 +62,11 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
   alias BezgelorDb.BugReports
   alias BezgelorDb.Schema.BugReport
-  alias BezgelorPortal.{ClientFiles, CrashUploads}
+  alias BezgelorPortal.{ClientFiles, CrashReportRetention, CrashUploads, RateLimiter}
+  alias BezgelorPortalWeb.ClientIp
 
   # The plug's options, for tests: a whole upload's bytes, and the time it may take.
   @limits %{max_bytes: 64_000_000, upload_ms: 60_000}
-  @max_reports 1_000
-  @max_kept_bytes 2_000_000_000
   @max_text_bytes 4_000_000
   @max_part_headers 8_192
   # The client sends four.
@@ -129,7 +130,7 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   # Parameters given as such (a test's `post/3` with a map): nothing to read.
   defp receive_report(%Plug.Conn{body_params: params} = conn, _limits)
        when not is_struct(params, Plug.Conn.Unfetched) do
-    store(params)
+    store(params, sender: sender(conn))
     conn
   end
 
@@ -202,7 +203,7 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
 
   # What went wrong is logged by its kind only: an error's message can quote the upload.
   defp parse_and_store(conn, body) do
-    body |> IO.iodata_to_binary() |> whole_parts(boundary(conn)) |> store()
+    body |> IO.iodata_to_binary() |> whole_parts(boundary(conn)) |> store(sender: sender(conn))
   rescue
     e ->
       Logger.info("[CrashReport] refused: #{inspect(e.__struct__)}")
@@ -349,11 +350,16 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     end
   end
 
-  @doc false
-  # `chmod` sets a file's or folder's mode, as `File.chmod/2` does.
-  def store(params, chmod \\ &File.chmod/2)
+  # The player's address, which the front web server names, as the other limits by address count it.
+  defp sender(conn), do: ClientIp.rate_limit_key(%{address: conn.remote_ip}, conn.req_headers)
 
-  def store(params, chmod) when is_map(params) do
+  @doc false
+  # `:sender` is the key the sender is counted under. `:chmod` sets a file's or folder's mode, as `File.chmod/2` does.
+  def store(params, opts \\ [])
+
+  def store(params, opts) when is_map(params) do
+    sender = Keyword.get(opts, :sender, "unknown")
+    chmod = Keyword.get(opts, :chmod, &File.chmod/2)
     root = ClientFiles.crash_reports_dir()
 
     files =
@@ -361,40 +367,43 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
         {file, if(field in @text_parts, do: field |> shortened(text) |> without_secrets(), else: text)}
       end
 
-    cond do
-      files == [] ->
+    dir = Path.join(hash(params["Id"]), stamp())
+
+    may_make_room = &(RateLimiter.check_crash_room(sender, &1) == :ok)
+
+    case files != [] && CrashReportRetention.keep(dir, files, chmod: chmod, may_make_room: may_make_room) do
+      false ->
         :ignored
 
-      full?(root, files) ->
-        Logger.warning("[CrashReport] #{@max_reports} reports or #{@max_kept_bytes} bytes kept already: one dropped")
+      :ok ->
+        Logger.info("[CrashReport] kept #{dir}")
+        file_report(params["Id"], dir, sender)
+        {:ok, Path.join(root, dir)}
+
+      :full ->
+        Logger.warning("[CrashReport] full, and no older report of a frequent crash can make room: one dropped")
         :full
 
-      true ->
-        dir = Path.join(hash(params["Id"]), stamp())
+      :refused ->
+        Logger.warning("[CrashReport] full, and its sender has made room often enough this hour: one dropped")
+        :refused
 
-        case ClientFiles.keep_crash_report(root, dir, files, chmod) do
-          :ok ->
-            Logger.info("[CrashReport] kept #{dir}")
-            file_report(params["Id"], dir)
-            {:ok, Path.join(root, dir)}
-
-          {:error, reason} ->
-            Logger.error("[CrashReport] not kept, its files could not be written privately: #{inspect(reason)}")
-            {:error, reason}
-        end
+      {:error, reason} ->
+        Logger.error("[CrashReport] not kept, its files could not be written privately: #{inspect(reason)}")
+        {:error, reason}
     end
   end
 
-  def store(_params, _chmod), do: :ignored
+  def store(_params, _opts), do: :ignored
 
   # Files the kept report as a bug report, or counts it on the open one for the same crash. A
   # failure is logged: the files are kept and the client is answered all the same.
-  defp file_report(id, dir) do
+  defp file_report(id, dir, sender) do
     hash = hash(id)
 
     result =
       case BugReports.open_client_crash(hash) do
-        nil -> BugReports.create(report_attrs(id, hash, dir))
+        nil -> with :ok <- RateLimiter.check_new_crash(sender), do: BugReports.create(report_attrs(id, hash, dir))
         report -> BugReports.add_client_crash(report, dir)
       end
 
@@ -449,12 +458,5 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   defp stamp do
     now = DateTime.utc_now() |> Calendar.strftime("%Y%m%dT%H%M%SZ")
     "#{now}-#{System.unique_integer([:positive])}"
-  end
-
-  defp full?(root, files) do
-    reports = Path.wildcard(Path.join(root, "*/*"))
-    kept = for file <- Path.wildcard(Path.join(root, "*/*/*")), {:ok, stat} <- [File.stat(file)], do: stat.size
-    new = for {_name, content} <- files, do: byte_size(content)
-    length(reports) >= @max_reports or Enum.sum(kept) + Enum.sum(new) > @max_kept_bytes
   end
 end

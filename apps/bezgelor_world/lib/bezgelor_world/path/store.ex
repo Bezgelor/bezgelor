@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Path.DbStore do
 
   @impl true
   def load(character_id, active_path) do
-    WriteBehind.flush(character_id, [:paths])
+    WriteBehind.flush!(character_id, [:paths])
 
     %{
       entries: Paths.entries(character_id, active_path),

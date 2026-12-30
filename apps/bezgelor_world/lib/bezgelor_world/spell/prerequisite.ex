@@ -2047,7 +2047,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     case comparison do
       @equal -> complete?
-      @not_equal -> not complete?
+      @not_equal -> not complete? and BezgelorWorld.Quest.QuestLog.loaded?(log, quest_id)
       _ -> false
     end
   end
@@ -2145,11 +2145,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # player doesn't have is state 0, and Botched, Mentioned, Abandoned and
   # Ignored (4-7) count as 0 too, so "Equal 0" means "not taken" (103 quests use
   # it, e.g. the pair 4830/4834 that exclude each other). NexusForever compares
-  # the raw state, where a missing quest never equals 0.
+  # the raw state, where a missing quest never equals 0. The state of a saved quest that could not be read is not
+  # known: neither is met.
   defp condition_met?({@type_quest_state, comparison, quest_id, value}, %{quests: log})
        when comparison in [@equal, @not_equal] do
     state = client_quest_state(BezgelorWorld.Quest.QuestLog.quest_state(log, quest_id))
-    if comparison == @equal, do: state == value, else: state != value
+    met? = if comparison == @equal, do: state == value, else: state != value
+    met? and BezgelorWorld.Quest.QuestLog.loaded?(log, quest_id)
   end
 
   # IsObjectiveActive (NexusForever names the type, no check): the quest (`object`) is
@@ -2160,7 +2162,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_objective_active, comparison, quest_id, value}, %{quests: log})
        when comparison in [@equal, @not_equal] do
     active? = BezgelorWorld.Quest.QuestLog.objective_active?(log, quest_id, value)
-    if comparison == @equal, do: active?, else: not active?
+    if comparison == @equal, do: active?, else: not active? and BezgelorWorld.Quest.QuestLog.loaded?(log, quest_id)
   end
 
   # QuestChecklistBit (94, see the moduledoc): the unit's bit in objective `index` of the quest.
