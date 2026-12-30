@@ -12,9 +12,10 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
 
   alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorWorld.DayOne.Knowledge
   alias BezgelorWorld.Faction
+  alias BezgelorWorld.Handler.PathMissionHandler
   alias BezgelorWorld.Path.{Explorer, MemoryStore, Missions}
 
   @moduletag timeout: 300_000
@@ -139,6 +140,116 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     assert eventually(fn -> progress(id).completed end, 3_000)
   end
 
+  # The hunt's dig clue and the centre of its circle, 60 units in radius.
+  defp dig_place do
+    {2, dig} = List.keyfind(Explorer.clues(PathData.mission(@hunt)), 2, 0)
+    {:ok, place} = Store.get(:world_locations, dig.worldLocation2IdMiniMap)
+    assert place.radius == 60.0
+    {dig, {place.position0, place.position1, place.position2}}
+  end
+
+  test "a dig counts 45 units from the centre of the clue's circle", %{id: id, zone: zone} do
+    guid = join(zone, id, @leona_at)
+    start_hunt(zone, guid)
+    {dig, {x, y, z}} = dig_place()
+
+    # The client shows the button there (radius band 1), and the marker's middle is out of sight.
+    Instance.player_moved(zone, guid, {x + 45.0, y, z}, nil)
+    _ = collect_packets_for(100)
+    dig_from_client(zone, guid, 78, 1, dig.id)
+    assert eventually(fn -> solved?(id, 2) end, 3_000)
+    refute Enum.any?(collect_packets_for(300), &(elem(&1, 0) == :server_spell_cast_result))
+  end
+
+  test "a dig outside the circle finds nothing and is refused as the cast it is", %{
+    id: id,
+    zone: zone
+  } do
+    guid = join(zone, id, @leona_at)
+    start_hunt(zone, guid)
+    {dig, {x, y, z}} = dig_place()
+
+    # "Invalid position", for the spell of radius band 0.
+    Instance.player_moved(zone, guid, {x + 90.0, y, z}, nil)
+    dig_from_client(zone, guid, 77, 0, dig.id)
+    assert refusal(await_packet(:server_spell_cast_result, 3_000)) == {77, 27_712, 174}
+    refute solved?(id, 2)
+  end
+
+  test "a dig belongs to a started hunt, as the use of an object does", %{id: id, zone: zone} do
+    guid = join(zone, id, @leona_at)
+    {dig, at} = dig_place()
+    Instance.player_moved(zone, guid, at, nil)
+    dig_from_client(zone, guid, 79, 2, dig.id)
+    _ = collect_packets_for(500)
+    refute solved?(id, 2)
+
+    # Leona is half a kilometre away: nobody uses a unit their client is not shown.
+    beside(zone, guid, @leona_at)
+    start_hunt(zone, guid)
+    Instance.player_moved(zone, guid, at, nil)
+    dig_from_client(zone, guid, 80, 2, dig.id)
+    assert eventually(fn -> solved?(id, 2) end, 3_000)
+  end
+
+  # ClientCastPathExplorerSearching: the client's cast id, the radius band, the clue.
+  defp dig_from_client({world, instance}, guid, cast, band, clue) do
+    writer =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(cast, 32)
+      |> PacketWriter.write_bits(band, 2)
+      |> PacketWriter.write_bits(clue, 14)
+
+    session = %{session_data: %{entity_guid: guid, world_id: world, instance_id: instance}}
+    {:ok, _} = PathMissionHandler.Searching.handle(PacketWriter.to_binary(writer), session)
+  end
+
+  defp refusal(payload) do
+    {:ok, cast, r} = PacketReader.read_bits(PacketReader.new(payload), 32)
+    {:ok, spell, r} = PacketReader.read_bits(r, 18)
+    {:ok, result, _} = PacketReader.read_bits(r, 9)
+    {cast, spell, result}
+  end
+
+  test "a clue whose row names no unit is given the one at its place, in a started hunt only", %{
+    id: id,
+    zone: zone
+  } do
+    # Receiving Stolen Property (880): "One piece of the relic was stored in a lockbox", Dominion Lockbox 23136.
+    mission = PathData.mission(880)
+    start = Explorer.hunt(mission).creature2IdStart
+    [giver | _] = creatures_of(zone, start, {0.0, 0.0, 0.0}, 100_000.0)
+    {x, y, z} = giver.entity.position
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 1.5, y, z},
+        character: [
+          level: 50,
+          faction_id: 166,
+          active_path: 3,
+          world_zone_id: PathData.episode(mission.pathEpisodeId).worldZoneId
+        ],
+        health: 1_000_000
+      )
+
+    saved = fn -> Map.get(MemoryStore.dump(id).missions, 880) || Missions.new(mission) end
+    [box | _] = creatures_of(zone, 23_136, {x, y, z}, 100_000.0)
+    beside(zone, guid, box.entity.position)
+    Instance.activate_unit(zone, guid, box.entity.guid, :plain)
+    _ = Instance.info(zone)
+    refute Missions.bit?(saved.(), 0)
+
+    beside(zone, guid, giver.entity.position)
+    Instance.activate_unit(zone, guid, giver.entity.guid)
+    assert eventually(fn -> Missions.hunt_started?(saved.()) end, 5_000)
+
+    beside(zone, guid, box.entity.position)
+    Instance.activate_unit(zone, guid, box.entity.guid, :plain)
+    assert eventually(fn -> Missions.bit?(saved.(), 0) end, 3_000)
+  end
+
   test "a hunt that was not started gets no clues on entry and counts nothing", %{
     id: id,
     zone: zone
@@ -170,7 +281,7 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
                 3165,
                 3169,
                 3234
-              ]
+              ] ++ [713, 787, 815, 880, 1483, 2082, 2311] ++ [1583, 2274, 2310, 2356, 2959, 3209]
 
   @tag timeout: 900_000
   test "every hunt with its units in the world can be played to the end", %{id: id} do
@@ -181,6 +292,10 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
       |> Enum.flat_map(fn {world, missions} ->
         zone =
           start_zone(world_id: world, instance_id: 850_000 + System.unique_integer([:positive]))
+
+        # `start_zone/1` gives a test's first zone the database, and this test starts several: a kill reads the bags.
+        [{pid, _}] = Registry.lookup(BezgelorWorld.ZoneRegistry, zone)
+        Ecto.Adapters.SQL.Sandbox.allow(BezgelorDb.Repo, self(), pid)
 
         for {m, n} <- Enum.with_index(missions),
             unsolved = play(zone, m, id + 100_000 + n),
@@ -284,6 +399,30 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
         end
       end
       |> List.flatten()
+    end
+
+    test "a clue whose row leaves its unit out has that unit at its place" do
+      by_id =
+        for m <- Store.list(:path_missions),
+            m.pathMissionTypeEnum == 13,
+            {_, clue} <- Explorer.clues(m),
+            into: %{},
+            do: {clue.id, clue}
+
+      for {id, creature} <- Explorer.clue_units() do
+        clue = Map.fetch!(by_id, id)
+        assert {clue.creature2Id, clue.targetGroupId} == {0, 0}
+        assert Explorer.clue_kind(clue) == :activate
+        assert Explorer.clue_creatures(clue) == [creature]
+        {:ok, wl} = Store.get(:world_locations, clue.worldLocation2IdMiniMap)
+
+        assert Enum.any?(Map.get(Knowledge.spawns(wl.worldId), creature, []), fn u ->
+                 {x, _y, z} = u.position
+                 off = :math.sqrt((x - wl.position0) ** 2 + (z - wl.position2) ** 2)
+                 u.live and off <= wl.radius
+               end),
+               "clue #{id}: no #{creature} in its circle"
+      end
     end
 
     test "a unit with an activate spell is used, never killed" do

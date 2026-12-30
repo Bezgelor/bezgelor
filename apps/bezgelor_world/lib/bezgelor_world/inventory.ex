@@ -60,7 +60,7 @@ defmodule BezgelorWorld.Inventory do
 
   @containers %{@equipped => :equipped, @inventory => :bag, @bank => :bank}
 
-  # Item state an item keeps when it leaves and re-enters the inventory (mail):
+  # Item state an item keeps when it leaves and re-enters the inventory (mail, vendor buyback):
   # saved with a new item when its `stored` map has them.
   @carried_attrs [
     :max_durability,
@@ -69,7 +69,8 @@ defmodule BezgelorWorld.Inventory do
     :enchant_id,
     :gem_ids,
     :circuit,
-    :runes
+    :runes,
+    :imbuement_progress
   ]
   @locations %{equipped: @equipped, bag: @inventory, bank: @bank}
 
@@ -1122,15 +1123,23 @@ defmodule BezgelorWorld.Inventory do
       rows = new_rows(changes)
 
       packets =
-        Enum.map(model.packets, fn
+        Enum.flat_map(model.packets, fn
+          # One message shows a new item as these changes leave it (none when it is gone again), so
+          # what happened to it in between is not told: the client has no such item to change yet.
           {:item_add, ref, reason} ->
-            ServerItemAdd.from_db(Map.fetch!(rows, Map.fetch!(ids, ref)), reason)
+            for id <- List.wrap(ids[ref]), do: ServerItemAdd.from_db(Map.fetch!(rows, id), reason)
+
+          {:item_resend, {:new, _ref}} ->
+            []
+
+          %{guid: {:new, _ref}} ->
+            []
 
           {:item_resend, guid} ->
-            resend(model, guid)
+            [resend(model, guid)]
 
           packet ->
-            packet
+            [packet]
         end)
 
       # Inside a transaction that may still roll back, the caller emits after it

@@ -153,13 +153,15 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     end
   end
 
-  defp stun(cs, guid, until) do
+  defp stun(cs, guid, until), do: control(cs, guid, until, %{cc_state: 0})
+
+  # Under the crowd control `extra` names, until `until`.
+  defp control(cs, guid, until, extra) do
     aura = %{
       effect_unique_id: 1,
       effect_id: 1,
       spell4_id: 58_591,
       type: 17,
-      cc_state: 0,
       caster_guid: guid,
       cast_id: 1,
       duration: 5_000,
@@ -167,7 +169,7 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
       expires_at: until
     }
 
-    Creatures.update(cs, guid, &Map.put(&1, :auras, %{1 => aura}))
+    Creatures.update(cs, guid, &Map.put(&1, :auras, %{1 => Map.merge(aura, extra)}))
   end
 
   test "creatures round a player walk, stay on their walks and in their circle, and come back home",
@@ -477,6 +479,29 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     until(cs, players, now, guid, 120, &(&1.ai.state == :wandering))
   end
 
+  test "a root and a tether stop the walk where it is; a snare does not", %{wilds: cs} do
+    {cs, players, now, guid} = walking(cs)
+    walker = cs.creatures[guid]
+    at = CreatureCombat.current_position(walker, now)
+    goal = walker.entity.position
+    assert flat(at, goal) > 0.5
+    tether = %{anchor_id: 1, anchor_position: at, length: 3.0}
+
+    for held <- [%{cc_state: 2}, %{cc_state: 20, tether: tether}] do
+      held_cs = control(cs, guid, now + 60_000, held)
+      {held_cs, _now} = run(held_cs, players, now, 55)
+      assert %{ai: %{state: :idle}, entity: %{position: position}} = held_cs.creatures[guid]
+      # (its next tick is 250 ms on)
+      assert flat(position, at) <= 1.0, "held by #{inspect(held.cc_state)}, it went #{flat(position, at)} m on"
+      assert flat(position, goal) > 0.1
+    end
+
+    {cs, now} = cs |> control(guid, now + 60_000, %{cc_state: 21}) |> run(players, now, 1)
+    assert cs.creatures[guid].ai.state == :wandering or cs.creatures[guid].entity.position == goal
+    {cs, _now} = until(cs, players, now, guid, 60, &(&1.ai.state == :idle))
+    assert cs.creatures[guid].entity.position == goal
+  end
+
   # The emotes this process was sent as a viewer so far.
   defp emotes do
     receive do
@@ -762,6 +787,17 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
              ]
 
       assert CreatureWander.way(@walks, @home, {96.0, 10.0, 96.0}, fn -> 0.5 end) == nil
+    end
+
+    test "one that walks a street goes back to the nearest point of it from off its walks" do
+      street = Map.put(@walks, :street, true)
+      assert [{x, y, z}] = CreatureWander.way(street, @home, {101.25, 10.0, 96.0}, fn -> 0.5 end)
+      assert_in_delta x, 101.25, 0.2
+      assert_in_delta y, 10.25, 0.2
+      assert z == 100.0
+      # On its walks it goes as all others do.
+      assert CreatureWander.way(street, @home, @home, fn -> 0.0 end) ==
+               CreatureWander.way(@walks, @home, @home, fn -> 0.0 end)
     end
   end
 
