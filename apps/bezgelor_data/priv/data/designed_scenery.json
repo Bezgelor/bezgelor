@@ -1424,6 +1424,162 @@
    "provenance": "derived"
   },
   {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2102.894,
+    -867.534,
+    -1391.79
+   ],
+   "rotation": [
+    1.857076,
+    -0.1627493,
+    0.1834519
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2103.037,
+    -867.715,
+    -1390.414
+   ],
+   "rotation": [
+    1.774346,
+    -0.114957,
+    -0.3397366
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2103.863,
+    -867.604,
+    -1391.175
+   ],
+   "rotation": [
+    -0.824741,
+    0.03647261,
+    -0.1185236
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2102.214,
+    -867.808,
+    -1392.48
+   ],
+   "rotation": [
+    0.445412,
+    -0.2442237,
+    -0.09488046
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2101.528,
+    -867.743,
+    -1391.684
+   ],
+   "rotation": [
+    -2.832341,
+    -0.01720504,
+    0.1607576
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2102.415,
+    -867.899,
+    -1391.304
+   ],
+   "rotation": [
+    1.774346,
+    0.226884,
+    0.03680423
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
    "world_id": 426,
    "creature_id": 11917,
    "entity_type": 0,

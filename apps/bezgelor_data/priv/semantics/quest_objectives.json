@@ -1558,6 +1558,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "kept_when_used?(33_699)",
+     "ids": [33699],
+     "issue": "#1438",
+     "reason": "The Cargo Lifter of Swapping Troubles (7003) stays in view, empty, once the eggs are picked up, as a recording of the quest shows."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "@kept_when_used",
      "ids": [
       24931,

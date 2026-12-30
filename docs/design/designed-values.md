@@ -12315,6 +12315,23 @@ first; everything after them is ours and gives way to any recording of the event
   - **It throws who stands in the circle** 5 m away in 0.5 s, by its ForcedMove row of kind 4, which the player's client
     flies as it does the Land Mine's (`Spell.SupportEffects`), and the landing costs nothing. Status: derived.
   Where: `Scripts.RiggedCankertails`, `quest/objective_rules.ex`. Test: `test/quest/garbage_collection_blast_test.exs`.
+- **Swapping Troubles (7003, Exile; GitHub #1438, player reports 1091, 4659, 4661).** Evidence: two retail recordings of 2014,
+  https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140 and https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169.
+  - **Six Burgaska Eggs (48568) lie on the Cargo Lifter (33699)** until the player has picked them up, by the creature's own
+    gate (prerequisite 23604). Status: reference (that they are there, and until when), derived (their number and places: those
+    of the six captured eggs 48587 on the first lifter, 32989, turned with this one's facing).
+  - **The lifter stays, empty, once it is used** (`PlayerQuests.kept_when_used?/1`). Status: reference (the first recording, 19:02).
+  - **A nest (33159) gets an egg (33168) with the count, it breaks after 6 s, and a Burgaska Baby (32991) comes out.** Two
+    recorded eggs broke 6.1 s and 6.0 s after the count. Status: reference. The shell goes 1.6 s after the egg breaks:
+    one recorded shell was gone after 1.5 s, another was still there after 1.7 s. Status: designed within that span.
+  - **The baby stays for 35 s.** A recorded one was still there after 15 s, and no recording shows one leave. One round of
+    the gestures in its action set (2820) takes 33.2 s. Status: designed.
+  - **Each player has the egg and the baby to themselves**, as each has the nest's glow. They go when the player leaves
+    the zone or drops the quest, and stay when the quest is handed in (one recording shows a baby come after the hand-in).
+    The recordings show one player alone. Status: designed, the hand-in reference.
+  - **A nest used in an earlier stay is empty**: a player who comes back at 2/5 finds no egg and no baby in those two, and can use
+    the others. No recording shows it. Status: designed.
+  Where: `Scripts.BurgaskaNests`, `designed_scenery.json`. Test: `test/quest/swapping_troubles_test.exs`.
 - **A captive freed by moving through its trap is passed through and cannot be fought** (2026-12-14, GitHub
   #1070, player reports 1595, 1778, 2279, 2360). A unit a move-through objective names (`pass_through_text?/1`)
   with nothing to use (no activate spell, prompt, datacube or seat) whose own faction is friendly (level 8 or

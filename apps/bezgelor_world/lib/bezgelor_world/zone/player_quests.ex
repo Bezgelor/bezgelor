@@ -3134,6 +3134,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @flamethrower_owners [24_572, 25_031]
   def kept_when_used?(creature_id) when creature_id in @flamethrower_owners, do: true
 
+  # The Cargo Lifter of "Swapping Troubles" (7003): in a recording of the quest it still floats there, empty, once the eggs
+  # are picked up.
+  def kept_when_used?(33_699), do: true
+
   # And a unit whose own activate condition reads the step its use has done (`ObjectiveRules.steps_shut_by_use/1`: the Soul
   # Sprouts of "The Cries of the Forest", 5118): the client stops offering it, and in the recording of the quest the plant
   # still stands there without its glow.
