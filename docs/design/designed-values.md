@@ -2802,6 +2802,13 @@ Within each area the most gameplay-relevant entries come first.
   `bezgelor_core` `telegraph.ex` `@ellipsoids`. Status: derived (the rows, and
   the tooltip, text 767075, which has the ability damage foes in the plural);
   the choices above are designed.
+- **Last Stand (Stalker AMP 822) keeps the Stalker from dying for 3 s; hits still
+  take health** (#3760). The client's texts disagree: the AMP's (357832 and
+  630116) say "you can't be killed", the buff's (363960 and 630118) "Immune to
+  damage for 3s". The retail combat logs settle it: in 27 of 39 uses hits in the
+  3 s after the first heal tick (41080) took recovered health, down to 1; the
+  Stalkers who died did so 2.7 s or more after it. So the hold of row 91939 (3,000 ms) leaves one health at a lethal hit
+  and is no immunity. Where: `zone/instance.ex` `delay_death/5`. Status: derived.
 - **The on-death spell of a player who is not held goes off before the death**
   (2026-12-21, GitHub #2911). Final Salvo's DelayDeath (56710, mode 2) has no
   hold time, so its spell started and the death that followed at once ended it
