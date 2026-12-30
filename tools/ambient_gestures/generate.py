@@ -12,12 +12,12 @@ nod. Most people have no entry and stand still. This gives those the gestures of
 
 Only gestures that a person makes standing (GESTURES; the server ends each after 3 s), and of those only what somebody of the same
 race was recorded doing. Nobody gets any who guards or fights (`on_duty`), is dead, hurt, held, asleep, mad, on parade, part of a
-staged fight or quarrel or a quest's scene, at work, used, or has a pose of its own or something in hand, by its row or by an effect, whether the
+staged fight or quarrel, held in a pose by a quest's state, at work, used, or has a pose of its own or something in hand, by its row or by an effect, whether the
 server sends it or the client plays it by itself (`Who.never`, `Who.here`); a creature id is left out as a whole when that holds for
 some of its units.
 
 Two who face each other talk, unless their factions are enemies or one of them is on duty. A vignette, a refugee, a line that waits
-for a quest are no reasons to stand still: recorded people of each kind gesture.
+for a quest, a condition on who sees them are no reasons to stand still: recorded people of each kind gesture.
 
 The captures lack some people a quest needs, whom we placed ourselves (designed_spawns.json). They gesture by the same rules, and only who gives
 or takes a quest or is there to be spoken with, always stands there, and holds no weapon (`ours`). Nobody knows which way one of them looked,
@@ -81,6 +81,7 @@ READ = {20264,                      # in her cage (zone/tremor_ridge_cages.ex)
         17327, 17328, 17539, 19015, 27481,  # in a staged fight
         20901,                      # over captives
         38410, 35657, 37319, 32386, # beside the wounded
+        22933,                      # beside a stunned patient
         23768,                      # a priest over the dead
         66008, 66009, 66011, 66012, 65078,  # Shade's Eve's chroniclers and the Hooligans' victims in Thayd: people of the event
         17913,                      # saboteurs at a fence
@@ -99,6 +100,7 @@ READ = {20264,                      # in her cage (zone/tremor_ridge_cages.ex)
         10476, 11904, 16814, 17498, # placed by us: a clan's lord by a row of no use, among fighters, twice at one spot, beside a poisoned farmer,
         22695, 31234, 40432,        # nearly frozen, beside a cage, at a prison,
         30313, 40726, 56778, 65943, # the only survivor, on guard over a pod in quarantine, two archivists of enemy sides face to face
+        36329,                      # hunters round the Elderoot Refuge, each alone with a drawn weapon: they may be its watch
         54826, 54827, 54828, 54836, 54837, 54838, 54841, 54842, 54843, 54844, 54853, 54854}     # squirgs run at them (squirg_attack.ex)
 # Who guards, or is a soldier or a fighter, is on duty and stands still, the weapon at hand: by the name (DUTY), by the row's description when the
 # name is no trade's (ON_DUTY), and by the combat class such a description gives (FIGHTS). Whose part is unclear stands too. OFF_DUTY are words
@@ -253,9 +255,9 @@ class Who:
             return 'held, kept or hurt'
         if BUSY.search(re.sub(r'[_\W]+', ' ', name + ' ' + words)):
             return 'in no mood for it, or busy'
-        # (A line that waits for a quest says nothing of how it stands. The server plays nothing for who has a condition on who sees them,
-        # `Zone.CreatureCombat.scene_creature?/1`.)
-        if row['prerequisiteIdVisibility'] or row['prerequisiteIdAnimState'] or row['questAnimStateId']:
+        # (Neither a line that waits for a quest nor a condition on who sees them says how they stand: the server shows a gesture only to
+        # those who are sent its unit, and recorded people whom only some players see talk, like Whitevale's Palerock Settlers.)
+        if row['prerequisiteIdAnimState'] or row['questAnimStateId']:
             return 'a quest scene'
         if any(row.get(c) for c in choose.POSES):
             return 'a pose of its own'
@@ -335,11 +337,13 @@ def armed(table):
 
 def ours(placed, captured_ones, table):
     """The people of the open worlds whom only we placed (captured.placed), those of a creature who all are of the SPOKEN, with no pose, height
-    or walk of their own and no event that brings them (`for`), and with no weapon: nobody knows whether it was in the hand."""
+    or walk of their own and no event that brings them (`for`), and with no weapon: nobody knows whether it was in the hand. Nor those whom only
+    some players see: whom they stand beside has not been read."""
     seen, of = {u['creature'] for u in captured_ones}, collections.defaultdict(list)
     for u in placed:
         of[u['creature']].append(u)
-    return [u for i, some in sorted(of.items()) if i not in seen and not (table.get(i) or {}).get('itemIdDisplayItemRight') and
+    out = lambda row: row.get('itemIdDisplayItemRight') or row.get('prerequisiteIdVisibility')
+    return [u for i, some in sorted(of.items()) if i not in seen and not out(table.get(i) or {}) and
             all(u['for'] in SPOKEN and not u['type'] and u['world'] in choose.OPEN_WORLDS for u in some)
             for u in some if u['race'] in choose.PEOPLE and u['name']]
 

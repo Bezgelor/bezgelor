@@ -80,22 +80,38 @@ defmodule BezgelorWorld.Quest.ReportedMissingUnitsTest do
     end
   end
 
-  test "I Shall Call Her... (7668): the handle, barrel and trigger show on their steps and count" do
-    handle_at = {2730.0, -886.5, 960.0}
-    p = on_quest(1061, 7668, [0, 0, 0, 0, 0], handle_at, @dominion, 46)
+  # {quest, faction, [{part, where the player looks, objective}]}. For 8058 the barrel's is the reporter's own place, in the
+  # second of its two marked areas, where none stood (#3885).
+  for {quest, faction, parts} <- [
+        {7668, @dominion,
+         [
+           {38_715, {2730.0, -886.5, 960.0}, 0},
+           {38_720, {3150.0, -972.0, 828.0}, 1},
+           {38_722, {3222.0, -953.1, 512.0}, 2}
+         ]},
+        {8058, @exile,
+         [
+           {40_241, {836.1, -959.2, 708.8}, 0},
+           {40_242, {775.8, -937.0, 448.0}, 1},
+           {40_243, {789.0, -932.5, 204.0}, 2}
+         ]}
+      ] do
+    test "I Shall Call Her... (#{quest}): the handle, barrel and trigger show on their steps and count" do
+      parts = unquote(Macro.escape(parts))
 
-    for {part, near, index} <- [
-          {38_715, handle_at, 0},
-          {38_720, {3150.0, -972.0, 828.0}, 1},
-          {38_722, {3222.0, -953.1, 512.0}, 2}
-        ] do
-      step(p, near)
-      assert [unit] = in_view(p, part, near), "#{part} is not in view on its step"
-      step(p, unit.entity.position)
-      use_unit(p, unit)
+      p =
+        on_quest(1061, unquote(quest), [0, 0, 0, 0, 0], elem(hd(parts), 1), unquote(faction), 46)
 
-      assert eventually(fn -> Enum.at(progress(p), index) > 0 end, 10_000),
-             "#{part} did not count: #{inspect(progress(p))}"
+      for {part, near, index} <- parts do
+        step(p, near)
+        assert [_ | _] = units = in_view(p, part, near), "#{part} is not in view on its step"
+        unit = Enum.min_by(units, &distance(&1.entity.position, near))
+        step(p, unit.entity.position)
+        use_unit(p, unit)
+
+        assert eventually(fn -> Enum.at(progress(p), index) > 0 end, 10_000),
+               "#{part} did not count: #{inspect(progress(p))}"
+      end
     end
   end
 

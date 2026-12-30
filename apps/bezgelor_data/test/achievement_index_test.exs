@@ -61,6 +61,15 @@ defmodule BezgelorData.AchievementIndexTest do
     assert Enum.map(AchievementIndex.lookup(:housing_plugs, 0), & &1.def.id) |> Enum.sort() == [4996, 4997, 4998]
   end
 
+  test "multi-kill achievements are found by CombatReward row, the guild's apart" do
+    # 5 = Triple Kill: Triple Threat (4815-4819) and Guild: The Third Degree (4850-4854)
+    player = for e <- AchievementIndex.lookup(:combat_reward, 5), do: {e.def.id, e.def.value}
+    assert Enum.sort(player) == Enum.zip(4815..4819, [1, 100, 250, 500, 1000])
+
+    guild = for e <- AchievementIndex.guild_lookup(:combat_reward, 5), do: e.def.value
+    assert Enum.sort(guild) == [500, 1000, 2500, 5000, 10_000]
+  end
+
   test "unknown objects find nothing" do
     assert AchievementIndex.lookup(:kill_creature, 999_999_999) == []
     assert AchievementIndex.definition(999_999_999) == nil
