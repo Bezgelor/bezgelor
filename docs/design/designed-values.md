@@ -358,10 +358,14 @@ Within each area the most gameplay-relevant entries come first.
   `@self_proxy_bases`, `spell/aoe_targets.ex` `limit/4`; tests
   `test/spell/projected_spirit_test.exs`. Status: derived (the number 5, the Esper's
   own heal); inferred (the place, that a unit counts once and the 5 over all phases,
-  the Esper's own heal for the cooldown). No retail recording was compared. Each phase checks
-  terrain sight from the start before counting allies (designed, #3639). The server moves the
-  Esper immediately, so the landing position cannot tell us where a wall stopped the dash.
-  Buildings and props absent from the heightmap can still let the heal through.
+  the Esper's own heal for the cooldown). No retail recording was compared. Each phase leaves
+  out an ally the dash could not have reached over the ground (designed, #3639): the terrain hides
+  the ally from the start of the dash (`Sight.clear?/3`) and rises somewhere on that line by more
+  than 1 m for each metre, 45 degrees (`Sight.steep?/3`, samples about a metre apart; a drop does
+  not count). Sight alone also refused allies behind a gentle mound, which a dash crosses. The 1 m
+  is our choice, not the client's own limit for a slope. The server moves the Esper immediately, so
+  the landing position cannot tell us where a wall stopped the dash. Buildings and props absent
+  from the heightmap can still let the heal through.
 - **Without a hidden row, rows of identical geometry are one target** (shape,
   parameters, placement and facing): two preview decals (displayFlags 1 and
   2), a placement reticle (0x100) and its decal, duplicated data (Precision

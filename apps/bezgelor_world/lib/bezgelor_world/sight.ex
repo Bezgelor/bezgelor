@@ -30,8 +30,10 @@ defmodule BezgelorWorld.Sight do
       player's cast does not land on a creature out of its range either. A spell with no
       range is held to the view range.
 
-  Telegraphs normally hit what is inside their shape. Projected Spirit also checks
-  terrain from the start of the dash.
+  Telegraphs normally hit what is inside their shape. Projected Spirit's line also
+  leaves out an ally behind ground that stops its dash: out of sight from the start of
+  the dash, with a step on the way too steep to dash over (`steep?/3`). A gentle mound
+  hides an ally as well, but the dash crosses it.
   """
 
   alias BezgelorData.Terrain
@@ -43,6 +45,9 @@ defmodule BezgelorWorld.Sight do
   @terrain_margin 0.5
   @under_terrain 1.0
   @step 1.0
+  # `steep?/3`: more rise than this (m) for each metre along the line, 45 degrees (and a
+  # millimetre, so that rounding does not make a slope of just that steep).
+  @steep_rise 1.0
   # The most parts a line is sampled in, twice the view range: beyond it the samples lie further apart.
   @max_steps 400
   @reach_margin 3.0
@@ -74,7 +79,7 @@ defmodule BezgelorWorld.Sight do
   def clear?(nil, _from, _to), do: true
 
   def clear?(world_id, {fx, fy, fz} = from, {tx, ty, tz} = to) do
-    n = min(trunc(horizontal(from, to) / @step), @max_steps)
+    n = parts(from, to)
 
     with true <- n >= 2,
          map when is_binary(map) <- Terrain.map_name(world_id) do
@@ -93,6 +98,35 @@ defmodule BezgelorWorld.Sight do
       _ -> true
     end
   end
+
+  @doc """
+  Does the terrain on the line from `from` to `to` in world `world_id` have a step too
+  steep to dash over: more than #{1.0} m of rise for each metre along the line, between
+  two samples about a metre apart? Only a rise counts, not a drop. False without a world
+  or without terrain for its map.
+  """
+  @spec steep?(non_neg_integer() | nil, vec3(), vec3()) :: boolean()
+  def steep?(nil, _from, _to), do: false
+
+  def steep?(world_id, {fx, _, fz} = from, {tx, _, tz} = to) do
+    n = max(parts(from, to), 1)
+
+    case Terrain.map_name(world_id) do
+      map when is_binary(map) ->
+        most = @steep_rise * horizontal(from, to) / n
+
+        map
+        |> Terrain.heights(for(i <- 0..n, do: {fx + (tx - fx) * i / n, fz + (tz - fz) * i / n}))
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.any?(fn [a, b] -> is_number(a) and is_number(b) and b - a > most + 0.001 end)
+
+      _ ->
+        false
+    end
+  end
+
+  # How many parts of about a metre a line is sampled in.
+  defp parts(from, to), do: min(trunc(horizontal(from, to) / @step), @max_steps)
 
   # The terrain at each sample (t along the line) is at most the margin above the line
   # between the eyes; no terrain there is no obstacle.

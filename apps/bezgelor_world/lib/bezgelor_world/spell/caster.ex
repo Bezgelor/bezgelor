@@ -6600,12 +6600,17 @@ defmodule BezgelorWorld.Spell.Caster do
 
     # The dash has already moved the caster. Check from the lane's start in every
     # phase, before a blocked ally can take a place or earn a cooldown reduction.
+    # Blocked is an ally out of sight behind a step the dash cannot cross: a gentle
+    # mound hides an ally too, but the Esper dashes over it (`Sight.steep?/3`).
     telegraphed =
       if once_per_cast_line?(cast.spell4) do
         from = line_start(unit, cast.spell4, cast).position
 
         Enum.filter(telegraphed, fn {_t, guid, target} ->
-          guid == unit.guid or BezgelorWorld.Sight.clear?(world[:world_id], from, target.unit.position)
+          to = target.unit.position
+
+          guid == unit.guid or BezgelorWorld.Sight.clear?(world[:world_id], from, to) or
+            not BezgelorWorld.Sight.steep?(world[:world_id], from, to)
         end)
       else
         telegraphed

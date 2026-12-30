@@ -85,6 +85,27 @@ defmodule BezgelorWorld.Combat.SightTest do
     end
   end
 
+  describe "a step too steep to dash over" do
+    test "a rise of more than a metre for each metre along the line; not a slope of 45 degrees, not a drop" do
+      # The ridge, then 20 m of a slope from x = 200 (45 degrees) and from x = 300 (steeper).
+      slope = fn x, from -> min(max(x - from, 0.0), 20.0) end
+      write_map("Eastern", 64, 64, fn x, z -> ridge(x, z) + slope.(x, 200.0) + 1.25 * slope.(x, 300.0) end)
+      assert Sight.steep?(@world, {80.0, -100.0, 50.0}, {120.0, -100.0, 50.0})
+      assert Sight.steep?(@world, {120.0, -100.0, 50.0}, {80.0, -100.0, 50.0})
+      # On the flat, and off the ridge.
+      refute Sight.steep?(@world, {10.0, -100.0, 50.0}, {90.0, -100.0, 50.0})
+      refute Sight.steep?(@world, {102.0, -94.0, 50.0}, {120.0, -100.0, 50.0})
+
+      refute Sight.steep?(@world, {190.3, -100.0, 50.0}, {230.0, -80.0, 50.0})
+      assert Sight.steep?(@world, {290.3, -80.0, 50.0}, {330.0, -55.0, 50.0})
+    end
+
+    test "no terrain, no world: nothing is steep" do
+      refute Sight.steep?(nil, {80.0, -100.0, 50.0}, {120.0, -100.0, 50.0})
+      refute Sight.steep?(@world, {80.0, -100.0, 50.0}, {120.0, -100.0, 50.0})
+    end
+  end
+
   describe "a targeted spell's reach, either way" do
     setup do
       write_map("Eastern", 64, 64, &ridge/2)

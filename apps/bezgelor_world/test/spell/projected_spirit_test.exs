@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Spell.ProjectedSpiritTest do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorWorld.Faction
+  alias BezgelorWorld.{Faction, Sight}
   alias BezgelorWorld.Spell.{Caster, PlayerProperties, Vital}
   alias BezgelorWorld.Test.SpellPacketDecode
 
@@ -174,8 +174,10 @@ defmodule BezgelorWorld.Spell.ProjectedSpiritTest do
     end
   end
 
-  @tag :tmp_dir
-  test "a ridge cuts off both the hidden segments and the final lane", %{tmp_dir: dir} do
+  @world 51
+
+  # World 51's map with the height `fun.(m)` at `m` metres from the Esper's start (as a square round it).
+  defp ground(dir, fun) do
     previous = Application.get_env(:bezgelor_data, :terrain_dir)
 
     on_exit(fn ->
@@ -184,17 +186,41 @@ defmodule BezgelorWorld.Spell.ProjectedSpiritTest do
         else: Application.delete_env(:bezgelor_data, :terrain_dir)
     end)
 
-    BezgelorWorld.FloorsFixture.write_map(dir, "Eastern", 64, 64, fn x, z ->
-      if max(abs(x - 100), abs(z - 100)) in 10..14, do: 6, else: 0
-    end)
-
+    BezgelorWorld.FloorsFixture.write_map(dir, "Eastern", 64, 64, fn x, z -> fun.(max(abs(x - 100), abs(z - 100))) end)
     Application.put_env(:bezgelor_data, :terrain_dir, dir)
+  end
+
+  @tag :tmp_dir
+  test "a ridge cuts off both the hidden segments and the final lane", %{tmp_dir: dir} do
+    ground(dir, &if(&1 in 10..14, do: 6, else: 0))
     near = ally(1, 4.0)
     far = ally(2, 22.0)
-    refute BezgelorWorld.Sight.clear?(51, @pos, far.position)
-    result = run(@dash_t4, [near, far], 0.0, 51)
+    refute Sight.clear?(@world, @pos, far.position)
+    assert Sight.steep?(@world, @pos, far.position)
+    result = run(@dash_t4, [near, far], 0.0, @world)
     assert result.heals == [@esper, near.guid]
     assert result.cooldown == run(@dash_t4, [near]).cooldown
+  end
+
+  @tag :tmp_dir
+  test "an ally behind a gentle mound, which the dash crosses, is healed", %{tmp_dir: dir} do
+    # 3 m high over 20 m
+    ground(dir, &max(3 - abs(&1 - 12) * 0.3, 0))
+    behind = ally(1, 23.0)
+    refute Sight.clear?(@world, @pos, behind.position)
+    refute Sight.steep?(@world, @pos, behind.position)
+    result = run(@dash_t4, [behind], 0.0, @world)
+    assert result.heals == [@esper, behind.guid]
+    assert result.cooldown == run(@dash_t4, [behind]).cooldown
+  end
+
+  @tag :tmp_dir
+  test "an ally in sight on top of a steep bank is healed", %{tmp_dir: dir} do
+    ground(dir, &if(&1 >= 12, do: 2.5, else: 0))
+    on_top = update_in(ally(1, 20.0).position, &put_elem(&1, 1, 2.5))
+    assert Sight.clear?(@world, @pos, on_top.position)
+    assert Sight.steep?(@world, @pos, on_top.position)
+    assert run(@dash_t4, [on_top], 0.0, @world).heals == [@esper, on_top.guid]
   end
 
   test "the path is the one the dash began on, for an Esper who turns round once under way" do
