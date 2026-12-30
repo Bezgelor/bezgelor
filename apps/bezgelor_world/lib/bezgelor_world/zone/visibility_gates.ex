@@ -775,7 +775,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
            {gate, idx} = key <- unit_gate(gates, unit_id, creature) do
         met =
           Map.put_new_lazy(met, key, fn ->
-            Prerequisite.met?(gate, %{quests: log, checklist_idx: idx})
+            Prerequisite.met?(gate, Map.put(view(log), :checklist_idx, idx))
           end)
 
         {if(met[key], do: hidden, else: MapSet.put(hidden, unit_id)), met}
@@ -859,7 +859,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # A checklist gate needs a spawn index. Its per-unit check is in hidden/3.
   def shown?({:checklist_set, _, _}, _log), do: false
 
-  def shown?(prerequisite, log), do: Prerequisite.met?(prerequisite, %{quests: log})
+  def shown?(prerequisite, log), do: Prerequisite.met?(prerequisite, view(log))
+
+  # A saved quest that could not be read counts as not taken for what a player sees: the copy of an NPC that stands before
+  # the quest stays, with the other quests it has to give. (Where a condition decides on a quest, an item or a spell, it
+  # counts as neither: `Spell.Prerequisite`.)
+  defp view(log), do: %{quests: Map.replace(log, :unread, %{})}
 
   @doc """
   The units of `zone_creatures` a player with quest log `log` does not see: those of a

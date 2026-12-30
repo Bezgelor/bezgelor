@@ -7,6 +7,7 @@ defmodule BezgelorProtocol.Packets.World.ServerGenericError do
   `instance_transfer_pending/0` (0x7F), `instance_invalid_destination/0` (0x80),
   for purchases `vendor_failed_pre_req/0` (0x0F),
   for taxis `vendor_too_far/0` (0x11), `vendor_not_enough_cash/0` (0x14),
+  for sales `vendor_i_wont_buy_that/0` (0x17),
   `embark_no_spline_for_taxi/0` (0x2E), `embark_cannot_do_while_on_taxi/0` (0x34), and for a quest
   turn-in the bags cannot hold, `item_inventory_full/0` (0x1B).
   """
@@ -37,6 +38,9 @@ defmodule BezgelorProtocol.Packets.World.ServerGenericError do
 
   @doc "GenericError.VendorNotEnoughCash."
   def vendor_not_enough_cash, do: 0x14
+
+  @doc "GenericError.VendorIWontBuyThat: the client says \"Item cannot be sold\"."
+  def vendor_i_wont_buy_that, do: 0x17
 
   @doc "GenericError.EmbarkNoSplineForTaxi: a taxi route without a flight spline."
   def embark_no_spline_for_taxi, do: 0x2E
