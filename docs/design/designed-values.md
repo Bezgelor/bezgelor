@@ -7939,6 +7939,22 @@ first; everything after them is ours and gives way to any recording of the event
   who stands still there as well, and one that was shot down flies again from its respawn on; a ship whose route cannot be read is looked at again every 5 s;
   of the two "After" rows (21013, 22308) the second stands there. Status: reference (what happens, the times, the text), derived
   (units, spells, effects, the spline event), designed (the rest).
+- **The Heart of Air of Heartbreaker** (2026-12-30, #1400): how the Primal Air Anomaly (Creature2 59392) at Deepfall Spires gives
+  its heart ("Collect a Heart of Air", 7770, QuestObjective 18078, Wilderrun, both factions) is read off [a recording of the
+  retail quest](https://www.youtube.com/watch?v=8EfoXXA_Xxg&t=584) (2015, one Exile player, 9:44 to 10:02, at a twentieth of a
+  second). Before, a touch did nothing and the anomaly's kill left the heart as loot.
+  - From the recording: the player climbs a finger of the bone hand under the anomaly and jumps into it. The step counts as they
+    touch, with no key, fight, bag or loot line, and the ball bursts. The other two hearts are left by Pyrolos (38387) and
+    Stonelord Sklor (38384), who are killed, and count as the bag is picked up: unchanged.
+  - From the client's tables: the anomaly plays "State_Dead" while the heart is in (prerequisite 29123) and stands before those
+    whose hidden step 18079 is open (29124), so 18079 is what takes it from a player's view after the burst. Its Creature2 `flags`
+    have bit 0, with which the client refuses every spell aimed at a unit, and it is Friendly To All: it is not hurt now.
+  - Derived: the reach, 3.5 m about its centre, is that of the units a player passes through (hit radius 1.5 m and 2.0 m), as a
+    sphere. On the client's map the finger ends 4.6 m from the centre and a jump is 2.5 m high, so the finger alone is out of
+    reach and a jump from it is not. In the recording the ball begins to fade with the player's feet some 3 m below it.
+  - Designed: 18079 follows the heart after 1,000 ms, also for a character saved between the two. The mist of the burst is gone
+    some 1.3 s after it begins in the recording, and some 1.2 s after with this delay in the client.
+  Where: `Scripts.Heartbreaker`. Status: reference (the jump, the burst), derived (the reach), designed (the delay).
 - **Mayor Crofton's call at the Target Dummies** (2026-12-23, 4926, step 6961). "See those target dummies? ..." (text 176731)
   plays on both recordings of the quest (youtube p02b2-jlGXQ, 1:08.75; ZL_MSI7oq0Q, about 4:55), as the player passes the
   first pile (Creature2 20228, which gives "Target This" 4758). No CommunicatorMessages row has the text, so retail's script

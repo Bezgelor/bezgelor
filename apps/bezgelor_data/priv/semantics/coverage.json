@@ -4999,10 +4999,11 @@
       "errors": [],
       "handled": 645,
       "routes": {
-        "event": 584,
+        "event": 583,
         "loot": 8,
         "purchase": 1,
         "quest_ability": 1,
+        "quest_script": 1,
         "spell_effect": 22,
         "undriven": 29
       },
@@ -5278,12 +5279,12 @@
         "location": 305,
         "purchase": 1,
         "quest_ability": 56,
-        "quest_script": 50,
+        "quest_script": 51,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,
         "spell_effect": 100,
-        "undriven": 72
+        "undriven": 71
       },
       "rows": 1556,
       "unhandled_count": 480,
