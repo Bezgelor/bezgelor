@@ -1114,6 +1114,7 @@ defmodule BezgelorWorld.Spell.Caster do
   runs (Flak Cannon: an instant press, 25623, whose Proxy casts the 2.5 s channel 41090):
   the channel is that ability's cast, and a repeat after the press's global cooldown
   would start a second channel beside it, since a repeat ends no channel (`end_channels/5`).
+  So does the channel a default attack set off through that ability.
   """
   @spec held_repeat_waits?(t(), non_neg_integer(), integer()) :: boolean()
   def held_repeat_waits?(%__MODULE__{} = caster, spell4_base_id, now) do
@@ -1128,10 +1129,13 @@ defmodule BezgelorWorld.Spell.Caster do
       end)
   end
 
-  # A Channeled cast that a press of the ability `spell4_base_id` set off (its root spell).
-  defp proxied_channel_of?(%{root_spell4_id: root, spell4: spell4}, spell4_base_id) do
+  # A Channeled cast that the ability `spell4_base_id` set off: the ability is its root spell when its key was
+  # pressed, and the spell that cast it when a default attack cast the ability (the root is the attack then).
+  defp proxied_channel_of?(%{spell4: spell4} = cast, spell4_base_id) do
     CastMethod.of(spell4) == CastMethod.channeled() and
-      match?({:ok, %{base_spell_id: ^spell4_base_id}}, Store.get(:spells, root))
+      Enum.any?([:root_spell4_id, :parent_spell4_id], fn key ->
+        match?({:ok, %{base_spell_id: ^spell4_base_id}}, Store.get(:spells, Map.get(cast, key, 0)))
+      end)
   end
 
   @effect_spell_force_remove 0x50
@@ -5315,7 +5319,9 @@ defmodule BezgelorWorld.Spell.Caster do
   #
   # The attack also waits for the cast bar of the builder it would cast again: Telekinetic Strike's bar is 1250 ms and
   # its global cooldown 1000, and the client lets a click through during a cast (propertyFlags 0x1,
-  # `CastMethod.cast_while_casting?/1`).
+  # `CastMethod.cast_while_casting?/1`). The bar of a builder that is an instant press with a channel behind it (Flak
+  # Cannon) is that channel's: a click ends no channel (`end_channels/5`), so one after the press's 1250 ms started a
+  # second beside the 2.5 s one still pulsing.
   #
   # A swing that casts nothing (no builder on the action set and nobody to hit) starts no cooldown either, and the
   # client resends it every 380 ms: the next one waits as long as after the hit it would have cast (designed). It
@@ -5348,7 +5354,8 @@ defmodule BezgelorWorld.Spell.Caster do
     Enum.max(hits, fn -> 0 end)
   end
 
-  # When the bars of the pending casts of `attack`'s builders end, from their keys or from an attack. The builders
+  # When the bars of the pending casts of `attack`'s builders end, or of the channels these set off
+  # (`proxied_channel_of?/2`), from their keys or from an attack. The builders
   # are the abilities its Proxy rows name by Spell4Base (dataBits08 1).
   defp builder_bars(%{pending: pending}, attack) when map_size(pending) > 0 do
     bases =
@@ -5357,7 +5364,8 @@ defmodule BezgelorWorld.Spell.Caster do
           do: base
 
     for {_id, cast} <- pending,
-        Map.get(cast.spell4, :base_spell_id) in bases,
+        Map.get(cast.spell4, :base_spell_id) in bases or
+          Enum.any?(bases, &proxied_channel_of?(cast, &1)),
         do: Map.get(cast, :started_at, 0) + CastMethod.duration(cast.spell4)
   end
 

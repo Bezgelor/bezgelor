@@ -267,7 +267,16 @@ Within each area the most gameplay-relevant entries come first.
   the press's 1.25 s global cooldown started a second channel beside the
   first, since a repeat ends no channel (below), so two channels pulsed at
   once. A held key now runs the channel out and then presses again, as it
-  does for a spell that is a channel itself. Mount and recall
+  does for a spell that is a channel itself. A click (the default attack, which casts Flak Cannon when it is on the
+  action set) had the same fault and waits the same way, for a channel its own click or the key set off, and a held
+  key waits for a click's channel (`builder_bars/2`, `proxied_channel_of?/2`): a held button had two channels
+  pulsing at once, twice the damage and Volatility. Flak Cannon is the only builder of a default attack with a channel
+  behind its press. The client does not say so: its check lets a click and a key press through once the global cooldown
+  is over, as the channel's propertyFlags have 0x40 (0x1403afb10). Retail logs do: in 18 fights the hits come in a
+  steady 500 ms rhythm (1,139 gaps of 400 to 599 ms, 65 of 200 to 399), in runs of up to 18 hits, so across
+  several channels, with no second channel between them. Two limits: a tapped key still replaces the running channel, and
+  tapping gives about 20 % more pulses than holding; and a click in the last 1.5 s of a channel is kept and starts one more
+  volley when it ends, though the button is up by then. Mount and recall
   slots are not repeated, nor are toggles and ChargeRelease spells (Charged
   Shot): a charge's key charges it. Basis: the client sends ClientCastSpellContinuous
   once when the key goes down and once when it comes up, and nothing in
