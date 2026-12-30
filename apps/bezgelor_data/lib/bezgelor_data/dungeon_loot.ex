@@ -111,6 +111,8 @@ defmodule BezgelorData.DungeonLoot do
     },
     # Ultimate Protogames
     2980 => %{
+      # The server also enters it as "normal".
+      veteran_only: true,
       source: 94,
       add: [91_767, 91_788, 91_938, 91_949, 91_951, 91_954],
       shares: [
@@ -219,6 +221,15 @@ defmodule BezgelorData.DungeonLoot do
       []
     end
   end
+
+  @doc "The items of the whole dungeon in `world_id` that a character can equip, whichever boss's they are."
+  @spec whole_for(term(), Loot.looter()) :: [map()]
+  def whole_for(world_id, looter), do: usable(items(world_id), looter)
+
+  @doc "Is the dungeon in `world_id` only played as a veteran one, whatever difficulty the server says?"
+  @spec veteran_only?(term()) :: boolean()
+  def veteran_only?(world_id),
+    do: @dungeons |> Map.get(world_id, %{}) |> Map.get(:veteran_only, false)
 
   defp usable(items, looter), do: Enum.filter(items, &ExpeditionLoot.equips?(&1, looter))
 

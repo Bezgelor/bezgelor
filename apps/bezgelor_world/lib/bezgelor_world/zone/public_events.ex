@@ -1431,8 +1431,22 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     state = ScriptHooks.public_event_transitions(state, id, transitions, effect)
 
     if Enum.any?(transitions, &match?({:finished, _}, &1)),
-      do: finished(state, id, transitions),
+      do: state |> dungeon_medal(id, out) |> finished(id, transitions),
       else: state
+  end
+
+  # The gear a veteran dungeon gives its group for the medal: once for the event, beside what each member is paid.
+  defp dungeon_medal(state, id, out) do
+    instance = get_in(state, [:zone_data, :instance])
+    paid = for {:reward, guid, _character_id, tier, _contribution} <- out, do: {guid, tier}
+    kind = ContentSteps.content_kind(id, instance)
+
+    if paid != [] and Rewards.dungeon_medal?(kind, state.zone_id, instance) do
+      {guids, tiers} = Enum.unzip(paid)
+      BezgelorWorld.Zone.Loot.medal_won(state, guids, Enum.max(tiers))
+    else
+      state
+    end
   end
 
   defp apply_item(state, _id, {:send, guid, packet}, ts, _effect) do
@@ -1575,13 +1589,17 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     rand = BezgelorWorld.Loot.Seed.rand({:event_reward, id, class})
 
     # A veteran expedition gives an item of its own in place of the open world's, and a world boss the bag of that boss
-    # to everybody of its level who took part (`BossBagDelivery`).
+    # to everybody of its level who took part (`BossBagDelivery`); a veteran dungeon gives its own to the group
+    # (`dungeon_medal/3`).
     bag = boss_bag(id, tier, level, character, rand)
 
     gear =
-      with nil <- bag && [],
-           [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand),
-           do: event_gear(tier, paid_level, character, state.zone_id, instance, rand)
+      if bag || Rewards.dungeon_medal?(kind, state.zone_id, instance) do
+        []
+      else
+        with [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand),
+             do: event_gear(tier, paid_level, character, state.zone_id, instance, rand)
+      end
 
     # Housing decor of the content's end chest, and an expedition's supplies (Loot.DecorFinds).
     decor =

@@ -7586,7 +7586,7 @@ table or NF data has drop rates) and **to tune**.
 - **A boss of a veteran dungeon gives each player one of the dungeon's own items, at item level 80 whatever the Prime
   level** (2026-12-29, issue 3782), as personal loot ("Personal loot" below). It takes the place of the world gear these
   bosses and minibosses dropped, the few pieces they are recorded with included. Money, junk, materials, signs and
-  decor stay the group's; the normal dungeons, ordinary creatures and the medal's reward stay as they were.
+  decor stay the group's; the normal dungeons and ordinary creatures stay as they were. The medal: the next entry.
   - *The level.* 80 at Prime level 0, from the same spreadsheet as the expeditions' 65. Prime levels and upgrades are
     off for now, as for the expeditions.
   - *One each.* In recordings the five players of a group get five items from Gurka
@@ -7632,6 +7632,26 @@ table or NF data has drop rates) and **to tune**.
   `CreatureCombat.shared_fight?/2`. Status: reference (80, the
   accessories' dungeon, the bosses the recordings show), derived (the item sources), designed (the other bosses, equal
   chances, 80 at every Prime level, who took part).
+- **The medal of a finished veteran dungeon gives the group shared gear of that dungeon, at item level 80: one piece for
+  bronze, two for silver, three for gold, none without a medal** (2026-12-30, issue 3782). It drops once for the group,
+  which shares it by its loot rules (blue is rolled for by default; a player alone just takes it), in place of the
+  open-world item each member could get. Experience, money and decor of the medal, normal dungeons, expeditions and
+  adventures stay as they were.
+  - *How many.* The patch notes of 16 July 2014 give one, two and three rolls more on a list of the whole instance, and
+    nine recordings of Prime runs fit it without exception ([veteran-boss-loot.md](../dungeons/veteran-boss-loot.md),
+    "The medal"). They show gold in Stormtalon's Lair and Ruins of Kel Voreth only; the others are taken to be alike.
+    The bonus chance the same notes give at the last boss's purple items has no number there, and is left out.
+  - *Which items.* Any of the dungeon's, whichever boss's: for each piece one member who can roll (alive, within the
+    group's loot range) is drawn, then an item their class can equip, each as likely, as for the bosses' personal items.
+    So somebody can always wear a piece. The same item can come twice, as in a recording. Our choice: in the recordings
+    13 of 17 pieces are ones every class can use, more than this rule gives, but no source speaks of weights.
+  - *Where it lies.* Where the last boss died, or beside a player when none is within the group's loot range of that place:
+    Ultimate Protogames can end in its last room without Hut-Hut's death, thousands of metres from the boss before.
+    When the players are in several parties, the largest one gets it. Our choice.
+  - *Ultimate Protogames* gives it whatever difficulty the server says, as its bosses do.
+
+  Where: `Loot.Roller.medal/4`, `Zone.Loot.medal_won/3`, `PublicEvent.Rewards.dungeon_medal?/3`. Status: reference (one,
+  two, three; the whole dungeon's list; twice the same), designed (who is drawn, equal chances, the place).
 - **Items that carry an imbuement drop** (2026-12-24). The client gives them no source (itemSourceId 0), so the pool
   above left them out; 75 of the 222 below are in a vendor's stock or a quest's rewards. Jabbithole's archive, read
   through [Datacube](https://datacube.nexus), recorded who dropped them. 222 items, all bind on pickup, came from many
@@ -23884,7 +23904,7 @@ it is designed.
 - `Rewards by tier as a quest of Quest2Difficulty 2 (no medal), 3 (bronze), 4 (silver), 5 (gold) at the player's level` — reuses the quest formulas (XP and credits) — `PublicEvent.Rewards.for_event/2` — designed
 - `An open-world event pays a member by their level, but at most 4 levels above its own; money, experience and gear alike` — a quest too pays by its own level, and 4 levels below is where kills stop paying; the event's level is the highest of the creatures its steps have the player kill, or that of the place where no such creature gives one (`public_event_levels.json`, each with its basis: the client tables have none); not for world bosses, dungeons, adventures and expeditions, which have no level there. An event without one pays by the member's level alone — `PublicEvent.Rewards.pay_level/2` — designed
 - `An event's own unit whose Creature2 row allows nearly any level (40 or more apart) and which has no captured spawn stands at the event's level` — the Vitara Elemental (484, Creature2 49949, 1 to 99) came at a random one — `Zone.ScriptHooks.any_level/2` — designed
-- `Gear from the loot framework: silver 25% a good (3) item, gold a good item with 20% chance of excellent (4); a veteran expedition gives an item of its own instead (Loot), and a world boss its bag (World boss bags)` — open-world drops near the level, usable by the class — `PublicEvent.Rewards:@event_gear` — designed
+- `Gear from the loot framework: silver 25% a good (3) item, gold a good item with 20% chance of excellent (4); a veteran expedition gives an item of its own instead and a veteran dungeon gear for the group (Loot), and a world boss its bag (World boss bags)` — open-world drops near the level, usable by the class — `PublicEvent.Rewards:@event_gear` — designed
 - `Experience with ExpReason 17 (PublicEvent)` — the client's CodeEnumExpReason order counted from Load = 0, as Cheat 1, KillCreature 2, Quest 3 are — `PublicEvent.Rewards:@exp_reason_public_event` — derived
 - `Cooldown after an event ends: 60 s by default (5-10 min for the village, arena and Pikefall events)` — keeps a proximity event from restarting at once — definition `cooldown_ms` — designed
 - `An event nobody is in ends quietly after 3 minutes (units despawned); a world boss's does not` — open-world events must not run forever; NF finishes an event when its last member leaves — definition `idle_reset_ms` — designed (NF deviation)
