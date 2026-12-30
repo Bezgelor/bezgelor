@@ -51,7 +51,7 @@ defmodule BezgelorProtocol.Connection do
   use GenServer
   require Logger
 
-  alias BezgelorProtocol.{ConnectionLimits, Framing, HeldCalls, Inactivity, Opcode, PacketStats, PacketWriter}
+  alias BezgelorProtocol.{ArrivalVoice, ConnectionLimits, Framing, HeldCalls, Inactivity, Opcode, PacketStats, PacketWriter}
   alias BezgelorProtocol.Handler.EnteredWorldHandler
   alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerForceKick}
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
@@ -1066,7 +1066,10 @@ defmodule BezgelorProtocol.Connection do
   defp teleport(location, state) do
     {_result, packets, state} =
       case travel(location, state) do
-        {:ok, packets, state} -> {:ok, packets, state}
+        {:ok, packets, state} ->
+          session = ArrivalVoice.started(state.session_data, location)
+          {:ok, packets, %{state | session_data: session}}
+
         {:error, reason, packets, state} ->
           Logger.info("Teleport refused: #{inspect(reason)}")
           {:error, packets, state}
@@ -1735,6 +1738,7 @@ defmodule BezgelorProtocol.Connection do
         :logout,
         # A world change that was loading, with what it carries (cooldowns, buffs): not for the next character.
         :pending_teleport,
+        :arrival_voice,
         :carried_cooldowns,
         :in_world,
         :move_state,

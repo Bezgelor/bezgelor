@@ -6012,10 +6012,12 @@ docs/research/2026-10-14-death-and-flavour.md.
 - `The Death tutorial (Tutorial 289) after each death outside battlegrounds` — its page (226)
   explains Holo-Crypts and Wake Here; the client shows it once — `Zone.DeathHooks.died/3` —
   designed
-- `No server message for the Holo-Crypt voice` — the client plays its own Holo-Crypt voice lines
-  (the "Enable Holo-Crypt Voices" option, `sound.holoCryptVOEnable`; text 537262 "[this event will
-  play a random line from the Holo-Crypt bank]"); NexusForever sends nothing either —
-  `Zone.DeathHooks` — derived, to confirm in the client
+- `One voice line behind ServerPlayerEnteredWorld: 0x010D after a wake at a Holo-Crypt (chosen or by
+  the auto-release), 0x00B7 after a Transmat Recall that changes the world; none for a Recall within the
+  world` — the client plays its line on these empty messages only; four chosen wakes in two recordings
+  have one line each as the health returns, and nothing we have shows when 0x00B7 came
+  (docs/research/2026-10-14-death-and-flavour.md) — `BezgelorProtocol.ArrivalVoice` — derived (the
+  chosen wake), designed (the rest)
 
 ## Experience and progression
 
