@@ -274,9 +274,9 @@ HANDS = {5, 34, 62, 84, 85, 87, 95, 111, 119, 148, 178, 184, 188, 189, 198, 299,
 ROOTED = {61}       # stemdragons: plants
 OBJECT = 29         # Creature2ArcheType of objects
 SWIMMER, HOVERS = 0x200, 0x1000     # Creature2.flags
-# Swimmers whose models have no walk, only a swim, and that were captured where the map files hold no water: Longsnouts, Hookjaws,
-# Coastal Hunters, Chaars, Medusas and Piranhas. (More models have no walk; those of them that walk were captured in water the map knows.)
-FISH = frozenset({9608, 9609, 19249, 19879, 22610, 26045, 34811, 34964, 50812})
+# Swimmers whose models have no walk, only a swim, and that were captured in the sea, which the map files don't hold (README.md): Longsnouts, Hookjaws,
+# Coastal Hunters, Shellarks, Chaars, Medusas and Piranhas. (More models have no walk; those of them that walk were captured in water the map knows.)
+FISH = frozenset({9608, 9609, 19249, 19879, 19885, 22610, 22611, 26045, 34811, 34964, 50812})
 # Units that stand whatever their race did: the archive has people of these trades at their posts (90 to 100 %).
 POSTED = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|miners?|lookout|watchman|gunner|'
                     r'marine|officer|captain|commander|sergeant|merchant|vendor|trader|citizen|patron|turret|security\w*)\b', re.I)
@@ -803,15 +803,15 @@ class Rules:
         return id(unit) in self.parades
 
 
-def camps(units):
+def camps(units, reach=CAMP):
     """The units of one name and world in camps, each in the order of a walk from one to the nearest next."""
     left, out = sorted(units, key=lambda u: (u['position'], u['creature'])), []
     while left:
         camp = [left.pop(0)]
         while left:
             near = min(left, key=lambda u: math.dist(u['position'], camp[-1]['position']))
-            if min(math.dist(near['position'], u['position']) for u in camp) > CAMP:
-                near = next((u for u in left if any(math.dist(u['position'], c['position']) <= CAMP for c in camp)), None)
+            if min(math.dist(near['position'], u['position']) for u in camp) > reach:
+                near = next((u for u in left if any(math.dist(u['position'], c['position']) <= reach for c in camp)), None)
             if near is None:
                 break
             left.remove(near)
@@ -1029,6 +1029,14 @@ def fuller(rules, units, walkers, stuck, still=()):
     return asked(rules, units, walkers, stuck, rules.most, Full, still)
 
 
+def shoals(rules, units, walkers, stuck, still=()):
+    """Who swims besides `walkers` of the sea creatures (FISH): they live alone or far from each other, and three quarters of a camp of one are
+    nobody, so here all of a name in a world are one camp. By the rules of `fuller`, after everybody else, so that nobody else's walk changes."""
+    out = asked(rules, [u for u in units if u['creature'] in FISH], walkers, stuck, rules.most, Full, [u for u in still if u['creature'] in FISH], math.inf)
+    nearer(rules, out, walkers + out, stuck)
+    return out
+
+
 def nearer(rules, some, walkers, stuck):
     """Those of `some` that have no way to go in the circle of their kind and may have one close by are CLOSE from then on, where they have
     room besides `walkers`."""
@@ -1067,7 +1075,7 @@ def strollers(rules, table):
     return out
 
 
-def asked(rules, units, walkers, stuck, who, crowd, still=()):
+def asked(rules, units, walkers, stuck, who, crowd, still=(), reach=CAMP):
     """Who walks besides `walkers`: `who` gives the kind each one may walk as and the share of its camp that does. After all others, so that nobody
     else's walk changes: of each
     camp as many as its share wants, those counted who walk already. One always stands: of two or more of a camp, and of the posts nearer to
@@ -1085,7 +1093,7 @@ def asked(rules, units, walkers, stuck, who, crowd, still=()):
         if id(u) in those or id(u) in taken or id(u) in rests:
             groups[(u['world'], u['name'])].append(u)
     for _, group in sorted(groups.items()):
-        for camp in camps(group):
+        for camp in camps(group, reach):
             left = [u for u in camp if id(u) in those]
             if not left:
                 continue
@@ -1272,6 +1280,9 @@ def chosen():
     walk += more
     more = strollers(rules, table)
     why['citizens of our own design'] = len(more)
+    walk += more
+    more = shoals(rules, [u for u in wide if not rules.by_hand(u)], walk, stuck(), [u for u in wide if rules.by_hand(u)])
+    why['sea creatures that live alone'] = len(more)
     walk += more
     why['wanders'] = len(walk)
     return rules, walk, why

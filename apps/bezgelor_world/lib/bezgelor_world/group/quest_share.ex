@@ -226,14 +226,14 @@ defmodule BezgelorWorld.Group.QuestShare do
     end
   end
 
-  # Whether a player has the quest: :active, :completed, :no, or :unknown (no quest log).
+  # Whether a player has the quest: :active, :completed, :no, or :unknown (no quest log, or it could not be read).
   defp holds(state, guid, quest_id) do
     case state.player_info[guid] do
       %{quests: %QuestLog{} = log} ->
         case QuestLog.quest_state(log, quest_id) do
           quest_state when quest_state in [1, 2] -> :active
           3 -> :completed
-          _ -> :no
+          _ -> if QuestLog.loaded?(log, quest_id), do: :no, else: :unknown
         end
 
       _ ->

@@ -145,9 +145,12 @@ defmodule BezgelorData.DataDirTest do
   end
 
   test "test_tags/0 only includes :no_client_data without the client data" do
-    previous = System.get_env("BEZGELOR_NO_CLIENT_DATA")
-    on_exit(fn -> restore_env("BEZGELOR_NO_CLIENT_DATA", previous) end)
-    System.delete_env("BEZGELOR_NO_CLIENT_DATA")
+    # A run with REQUIRE_CLIENT_DATA=1 is about the real data; the scratch directory here is empty on purpose.
+    for name <- ["BEZGELOR_NO_CLIENT_DATA", "REQUIRE_CLIENT_DATA"] do
+      previous = System.get_env(name)
+      on_exit({:env, name}, fn -> restore_env(name, previous) end)
+      System.delete_env(name)
+    end
 
     write_extraction()
     # The third-party tags depend on other files (the next test); only the client part here.

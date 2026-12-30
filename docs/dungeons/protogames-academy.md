@@ -505,13 +505,13 @@ and `e2e/protogames_session_test.exs`.
 | Invulnotron | 2 | the Shield and Destroy cycle per quarter of health (4 interrupts, 3 points of armor), knockdown / tether / disarm / basic variants, Moment of Opportunity, failure hurts 60% then kills, veteran Disintegrate and Unstable Energy | the client's tether and weapon actions; veteran Security Grid, Build Up, Discharge, Corroded Armor (#224, #225) |
 | Gromka | 2 | three stages (totems; waves from the other end; both), the dash between the Teleport anchors, Flame Waves, Shield and Destroy 35 s | rotating cones (aimed bursts instead); veteran Hellfire, Inferno (#224) |
 | Iruki | 2 | Shield and Destroy 15 s (armor 2) per phase, Annihilate with the four donut casts and the safe bubble, Meteor Fire on every player | veteran Annihilate details, Anti-Matter Mines, Force Field (#224) |
-| Seek-N-Slaughter | 2 | Barrage with its armor, the Homing Missile circle, Bomb-O-Tron (explodes in 20 s) | veteran Short Fuse channel (#224) |
+| Seek-N-Slaughter | 2 | Barrage with its armor, the Homing Missile circle, Bomb-O-Tron (explodes in 20 s; veteran Short Fuse: it burns down in 31 s and explodes when destroyed) | the veteran bomb's movement (#224) |
 | Icebox Mk. 2 | 2 (guess) | Frost Machine with Frost Blast, Melee Mech probes that detonate, Blast, veteran Ice Spikes | the machine's spin; the whole fight is guessed (#226) |
 | Super-Invulnotron | 2 (guess) | Super ProtoShield, generator waves with three Botherbots, the shatter and the Moment of Opportunity, Smash and Pound, Blast, veteran Kinetic Lance | no source covers it (#226) |
 | Wrathbone | 2 | Ground and Pound with its armor, Magma Rock and eight Magma Shards, Elemental Swarm and Meteor Storm transitions with the leap, Flamelings, Inevitable Destruction | veteran Elemental Storm's rocks (#224) |
 | Trash | n/a | none: the Academy is a boss gauntlet | |
 | Entry, exit, gauntlet | 2 | portal 67845 in, the Exit Panel (67330) in the saucer and an exit portal when Wrathbone falls (`/c leave` anywhere), one boss at a time, the Launcher (67539) in the middle of the room throws who steps into it to Gromka and back for Iruki (3 s, two turns), the group is carried to the Seminar and the Review Zone with the loading screen | the client's own Launch (the server flies the player along an arc instead), the teleporter of objectives 4500 / 4501 and the gather objectives (#225) |
-| Medals, challenges | 2 | bronze / silver / gold by points, timer bonus (23 min), Immortal, nine challenges tracked, 4934-4936 on veteran | 4930-4933 (#224) |
+| Medals, challenges | 2 | bronze / silver / gold by points, timer bonus (23 min), Immortal, nine challenges tracked, 4933-4936 on veteran | 4930-4932 (#224) |
 
 **Chosen values** (labels as in the rest of this doc; all in `docs/design/designed-values.md`):
 

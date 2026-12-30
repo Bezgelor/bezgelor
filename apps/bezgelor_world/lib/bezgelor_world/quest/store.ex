@@ -14,6 +14,12 @@ defmodule BezgelorWorld.Quest.Store do
   (`%{id, state, flags, objectives, reset}`).
   """
 
+  @doc """
+  The stored quests. Raises when the database does not answer: `[]` means a character without any.
+
+  A quest that is stored and cannot be read is `%{id: quest_id, unread: reason}`; `%{id: :all, unread: reason}` stands
+  for all of them. `QuestLog.new/1` keeps these apart from the quests (`QuestLog.loaded?/2`).
+  """
   @callback load(character_id :: integer()) :: [map()]
   @callback save_quest(character_id :: integer(), quest :: map()) :: :ok
   @callback delete_quest(character_id :: integer(), quest_id :: integer()) :: :ok
