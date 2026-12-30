@@ -336,8 +336,6 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     with %{} = r <- residence(state),
          %{character: %{id: cid} = character, connection: connection} <-
            get_in(state, [:player_info, guid]) do
-      Logger.metadata(character_id: cid, character: character.name)
-
       ctx = %{
         guid: guid,
         character: character,
@@ -345,7 +343,9 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         relation: Residence.relation(r, character)
       }
 
-      state |> handle(r, ctx, request) |> reconcile_props(r.decor)
+      BezgelorWorld.LogPlayer.during([character_id: cid, character: character.name], fn ->
+        state |> handle(r, ctx, request) |> reconcile_props(r.decor)
+      end)
     else
       _ ->
         Logger.warning("[Housing] #{inspect(elem(request, 0))} from #{guid} outside a residence")

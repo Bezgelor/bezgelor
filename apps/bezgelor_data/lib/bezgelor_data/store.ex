@@ -4113,7 +4113,8 @@ defmodule BezgelorData.Store do
   # `designed_vendor_stock.json`: items we add to a vendor on top of its list in vendor_stock.json
   # (kept apart so the generated file can be rebuilt or replaced without losing them). Appended
   # after the vendor's own items, in file order (a creature may have several entries, each with its
-  # own basis); an item it already sells is not added again.
+  # own basis); an item it already sells is not added again. An entry may name a `group`, the
+  # LocalizedText id of the heading its items are listed under in the vendor window.
   defp add_designed_stock(inventories) do
     path = Path.join(DataDir.designed(), "designed_vendor_stock.json")
 
@@ -4121,9 +4122,9 @@ defmodule BezgelorData.Store do
       with true <- File.exists?(path),
            {:ok, data} <- load_json_raw(path) do
         (Map.get(data, :additions) || [])
-        |> Enum.group_by(& &1.creature_id, & &1.item_ids)
+        |> Enum.group_by(& &1.creature_id, fn entry -> Enum.map(entry.item_ids, &{&1, entry[:group]}) end)
         |> Map.new(fn {creature_id, lists} ->
-          {creature_id, lists |> Enum.concat() |> Enum.uniq()}
+          {creature_id, lists |> Enum.concat() |> Enum.uniq_by(&elem(&1, 0))}
         end)
       else
         false -> %{}
@@ -4136,8 +4137,10 @@ defmodule BezgelorData.Store do
       have = MapSet.new(inv.items, & &1.item_id)
 
       added =
-        for item_id <- Map.get(additions, inv.creature_id, []), not MapSet.member?(have, item_id),
-          do: %{item_id: item_id, quantity: -1, price_multiplier: 1.0}
+        for {item_id, group} <- Map.get(additions, inv.creature_id, []), not MapSet.member?(have, item_id) do
+          item = %{item_id: item_id, quantity: -1, price_multiplier: 1.0}
+          if group, do: Map.put(item, :group, group), else: item
+        end
 
       %{inv | items: inv.items ++ added}
     end)

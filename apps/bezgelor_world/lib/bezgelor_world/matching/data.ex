@@ -108,6 +108,46 @@ defmodule BezgelorWorld.Matching.Data do
   @spec level_ok?(map_info(), non_neg_integer()) :: boolean()
   def level_ok?(m, level), do: level >= m.min_level and (m.max_level == 0 or level <= m.max_level)
 
+  # PrerequisiteType BaseFaction, comparison Equal (`Spell.Prerequisite`).
+  @base_faction 250
+  @equal 1
+
+  @doc """
+  Is a map with this prerequisite (MatchingGameMap.prerequisiteId) open to a character of `faction`? Two maps ask for a
+  side: The Hycrest Insurrection for an Exile (prerequisite 19), Riot in the Void for a Dominion character (18); the
+  client's description of the two says the same ("Exile Only", "Dominion Only"). Any other prerequisite is not looked at
+  here and lets everybody in.
+  """
+  @spec side_met?(non_neg_integer(), non_neg_integer()) :: boolean()
+  def side_met?(prerequisite_id, faction), do: side_faction(prerequisite_id) in [nil, faction]
+
+  @doc "The side a map with this prerequisite is for, by name; nil when it is for both."
+  @spec side(non_neg_integer()) :: String.t() | nil
+  def side(prerequisite_id), do: %{166 => "Dominion", 167 => "Exile"}[side_faction(prerequisite_id)]
+
+  @doc """
+  The normal map of `match_type` that opens next to all of `members` (`level`, `faction`): of those above the lowest
+  level among them, the one with the lowest; nil when there is none.
+  """
+  @spec next_map(non_neg_integer(), [map()]) :: map_info() | nil
+  def next_map(match_type, members) do
+    level = members |> Enum.map(& &1.level) |> Enum.min()
+
+    match_type
+    |> maps_for_match_type()
+    |> Enum.filter(fn m ->
+      not m.veteran? and m.min_level > level and available?(m) and Enum.all?(members, &side_met?(m.prerequisite_id, &1.faction))
+    end)
+    |> Enum.min_by(& &1.min_level, fn -> nil end)
+  end
+
+  defp side_faction(prerequisite_id) do
+    case Store.get_prerequisite(prerequisite_id) do
+      {:ok, %{prerequisiteTypeId0: @base_faction, prerequisiteComparisonId0: @equal, value0: faction}} -> faction
+      _ -> nil
+    end
+  end
+
   @doc """
   The world difficulty a map runs at: veteran (1) when its game type is a
   veteran or prime type, else normal (0).
