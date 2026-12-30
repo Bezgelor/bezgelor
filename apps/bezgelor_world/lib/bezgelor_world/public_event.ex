@@ -354,6 +354,7 @@ defmodule BezgelorWorld.PublicEvent do
 
         {e,
          [{:send, player.guid, start_packet(e, team, now)} | unit_markers(e, player.guid)] ++
+           Enum.map(medal_points_packets(e), &{:send, player.guid, &1}) ++
            ability_shortcuts(e, player.guid, true) ++ music(e, player.guid, true) ++ rookie_out}
     end
   end
@@ -1964,6 +1965,12 @@ defmodule BezgelorWorld.PublicEvent do
           {:transition, {:objective, id, status, o.count}}
         ]
 
+    # (the group's medal points went up: the client's dungeon bar)
+    out =
+      if status == :succeeded and (o.def.medal_points || 0) > 0,
+        do: out ++ Enum.map(medal_points_packets(e), &{:members, &1}),
+        else: out
+
     {e, out} = if status == :succeeded, do: then_succeed_with({e, out}, id, now), else: {e, out}
     out = out ++ ability_shortcut_change(e, id, false)
 
@@ -2188,7 +2195,7 @@ defmodule BezgelorWorld.PublicEvent do
           event_id: e.id,
           reason: reason,
           elapsed_ms: elapsed(e, now),
-          personal_stats: int_stats(p.stats),
+          personal_stats: shown_stats(e, p),
           team_stats: team_stats,
           participants: participants,
           objective_statuses: statuses,
@@ -2279,6 +2286,29 @@ defmodule BezgelorWorld.PublicEvent do
 
   defp int_stats(stats), do: Map.new(stats, fn {k, v} -> {k, trunc(v)} end)
 
+  # A member's stats as the client is told them. In an event whose medal comes from the group's points the medal points
+  # are the group's total, not the member's own credit: the client's dungeon bar and end window hold them against
+  # the medal thresholds.
+  defp shown_stats(e, p), do: p.stats |> int_stats() |> with_group_points(e)
+
+  defp with_group_points(stats, %{definition: %{medal: :points}} = e),
+    do: Map.put(stats, :medal_points, medal_points(e))
+
+  defp with_group_points(stats, _e), do: stats
+
+  # The group's medal points for the client's dungeon bar (the addon DungeonMedals). It reads the member's own stat
+  # (`GetStat`), which ServerPublicEventStatsUpdate (the scoreboard) does not fill. Empty for the other events.
+  defp medal_points_packets(%{definition: %{medal: :points}} = e),
+    do: [
+      %World.ServerPublicEventPersonalStatUpdate{
+        event_id: e.id,
+        stat: :medal_points,
+        value: medal_points(e)
+      }
+    ]
+
+  defp medal_points_packets(_e), do: []
+
   defp team_stats(e) do
     e.participants
     |> Map.values()
@@ -2289,7 +2319,8 @@ defmodule BezgelorWorld.PublicEvent do
           Map.merge(acc, int_stats(p.stats), fn _k, a, b -> a + b end)
         end)
 
-      %{team: team, stats: stats}
+      # (the group's points once, not once for each member)
+      %{team: team, stats: with_group_points(stats, e)}
     end)
   end
 
@@ -2307,7 +2338,7 @@ defmodule BezgelorWorld.PublicEvent do
         character_id: cid,
         class: p.class,
         path: p.path,
-        stats: int_stats(p.stats)
+        stats: shown_stats(e, p)
       }
     end
   end
