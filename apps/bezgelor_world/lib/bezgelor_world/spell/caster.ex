@@ -206,6 +206,7 @@ defmodule BezgelorWorld.Spell.Caster do
     SupportEffects,
     TelegraphRows,
     Tether,
+    TickTimes,
     Transfusion,
     Traps,
     TravellingField,
@@ -5744,7 +5745,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp start(caster, spell4, request, unit, now, cast_id) do
-    spell4 = with_activate_cast_time(spell4, request)
+    spell4 = spell4 |> with_activate_cast_time(request) |> TickTimes.cast_by(unit)
 
     global_cooldown =
       case user_initiated?(request) && not ignores_global_cooldown?(request) &&
@@ -6402,23 +6403,23 @@ defmodule BezgelorWorld.Spell.Caster do
   # DelayTime, `target_infos/4`), and proxies and the Finish wait for it too, so
   # the damage comes exactly when it did.
   #
-  # Nor does a counter whose delayTime is the wait for its own first tick. Attrition's (the Medic AMP's
-  # 60755, row 147079: delayTime and tickTime 60 s, while in combat) is put on as combat starts: "While
-  # remaining in combat for 60 s you restore 20 focus ..." (text 532846), and the AMP starts it only
-  # while it is not on yet (row 141648, Prerequisite 31395). Held back, it landed after a minute and
-  # ticked after two, and a fight begun meanwhile started another.
+  # Nor does a player's cast wait for a row that ticks: its delayTime is the wait for its own first tick
+  # (`Spell.TickTimes.held/1`). Attrition's counter (the Medic AMP's 60755, row 147079: delayTime and
+  # tickTime 60 s, while in combat) is put on as combat starts: "While remaining in combat for 60 s you
+  # restore 20 focus ..." (text 532846), and the AMP starts it only while it is not on yet (row 141648,
+  # Prerequisite 31395). Held back, it would land after a minute, and a fight begun meanwhile would start another.
   @effect_despawn_unit 0x61
   @effect_faction_set 0x09
-  @delay_is_first_tick [60_755]
-
-  defp effect_delay(%{id: spell4_id}) when spell4_id in @delay_is_first_tick, do: 0
 
   defp effect_delay(spell4) do
     effects = Store.get_spell4_effects(spell4.id)
 
-    if Enum.all?(effects, &(Map.get(&1, :effectType) == @effect_despawn_unit)),
-      do: 0,
-      else: effects |> Enum.map(&(Map.get(&1, :delayTime) || 0)) |> Enum.min()
+    cond do
+      Enum.all?(effects, &(Map.get(&1, :effectType) == @effect_despawn_unit)) -> 0
+      # (marked as the cast starts, `Spell.TickTimes.cast_by/2`)
+      Map.get(spell4, :ticks_by_row, false) -> TickTimes.held(effects)
+      true -> effects |> Enum.map(&(Map.get(&1, :delayTime) || 0)) |> Enum.min()
+    end
   end
 
   # Rows this close to the spell's earliest land with it: the 10 ms of Triage's and Reap's second row order them, no
@@ -10915,16 +10916,21 @@ defmodule BezgelorWorld.Spell.Caster do
     end)
   end
 
-  # A creature's periodic row that starts later than its spell's first row lasts that much longer on the server
-  # (`Spell.Auras.first_tick/2`): its buff's time says so. The client counts a row's delay in as well when it is given
-  # no time (docs/research/2026-12-06-buff-time.md).
-  defp late_buff_times(targets, spell4, %{type: :creature}) do
+  # A periodic row that lasts longer on the server than its durationTime: a player's that ticks as it ends too
+  # (`Spell.TickTimes.longer/2`), a creature's that starts later than its spell's first row (`Spell.Auras.late_start/2`).
+  # Its buff's time says so. The client counts a row's delay in as well when it is given no time
+  # (docs/research/2026-12-06-buff-time.md).
+  defp late_buff_times(targets, spell4, unit) do
+    longer =
+      cond do
+        TickTimes.by_row?(unit) -> &TickTimes.longer(spell4.id, &1)
+        Map.get(unit, :type) == :creature -> &(BezgelorWorld.Spell.Auras.late_start(spell4.id, &1.id) || 0)
+        true -> fn _entry -> 0 end
+      end
+
     late = fn
       %{entry: entry, time_remaining: ms} = effect when is_integer(ms) and ms > 0 ->
-        %{
-          effect
-          | time_remaining: ms + (BezgelorWorld.Spell.Auras.late_start(spell4.id, entry.id) || 0)
-        }
+        %{effect | time_remaining: ms + longer.(entry)}
 
       effect ->
         effect
@@ -10932,8 +10938,6 @@ defmodule BezgelorWorld.Spell.Caster do
 
     Enum.map(targets, &%{&1 | effects: Enum.map(&1.effects, late)})
   end
-
-  defp late_buff_times(targets, _spell4, _unit), do: targets
 
   # NexusForever SendSpellGo: targets with effects; targets whose every effect
   # was dropped (deflected) are left out; proxy effects aren't listed. After a

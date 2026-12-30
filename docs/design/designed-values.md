@@ -133,14 +133,41 @@ Within each area the most gameplay-relevant entries come first.
   ServerSpellGo ("Level Up and Leave", 35262: 5 s), on which the client plays the
   Go-stage visuals. A cast that waited for it as well would count the delay
   twice. Where: `spell/caster.ex` `effect_delay/1`. Status: NF deviation.
-- **Attrition's counter starts as combat does** (2026-12-24). The Medic AMP's counter 60755 has one row
-  (147079: a periodic Proxy, delayTime and tickTime both 60 s, while in combat). Held back for the
-  delayTime it landed after a minute and first ticked after two. It now lands with its cast, so its first
-  tick comes after 60 s and the next every 60 s. Basis: the tooltip (532846, "While remaining in combat for
-  60 s you restore 20 focus every 1 s for 10 s. This will continue to apply every 60 s you remain in
-  combat") and the AMP's row 141648, which starts the counter only while it is not on (Prerequisite 31395).
-  Other spells whose delayTime equals their tickTime still wait for it. Where: `spell/caster.ex`
-  `@delay_is_first_tick`. Status: derived (client data).
+- **Periodic effects of players tick by their row** (2026-12-30). A row of a player's spell that ticks (Spell4Effects
+  tickTime) ticks first at its own `delayTime` after the spell lands, and every tickTime from then on: damage, heals,
+  shields, resources and periodic proxies alike. With a delayTime of 0 the first tick comes as the effect lands and one
+  more as it ends, so a row of N = durationTime / tickTime ticks N + 1 times: Eviscerator 5 times in 2 s, Murder 9 times in
+  8 s, Laceration 5, Shrapnel Rounds 4, Bolster 9, Astral Infusion 6. It was N, from one tickTime on.
+  * *A delayed row waits its delay once.* The cast is not held for it, so its buff is on the unit at once. Before, a spell
+    of delayed rows alone was held for the delay and then waited a tickTime as well: Venom, Chemical Burn, Healing Aura
+    and Transfusion began at 2 s, not 1, Mending Probes (tiers up to 7) at 4 s, not 2. The Medic AMP Attrition's counter
+    (60755, delay and tick 60 s) had an exception of its own, which the rule makes needless.
+  * *How delayed rows end.* Some last their delay and their duration, with N + 1 ticks: Venom, Healing Aura, Vitality
+    Burst's tier 8 heal, Transfusion, Attrition's Focus (220 in all, not 200), Hemorrhage, Recharge, Personal Defense Unit,
+    Code Red, Stay Afloat and the healing potion 87524. Others last their duration, with N: Chemical Burn, Mending
+    Probes, Protection Probes, Nano Virus, Haunt's, Charged Shot's and Mortar Strike's tier 8 damage, Assassin, Speed of
+    the Void. No column of Spell4, Spell4Base, Spell4Aura, Spell4Casting or Spell4Effects tells them apart, so the
+    first kind is listed by id (`@ticks_at_its_end`). A delayed row nobody measured has N (designed: no gain without a
+    source).
+  * *Renewals.* A refresh starts the schedule anew: a row without a delay ticks at once (Murder, 794 of 794 refreshes),
+    a delayed one waits again (Mending Probes 33 of 34, Healing Aura 106 of 130). A renewal in the same sweep of the zone as a tick
+    (50 ms) adds none, and the old schedule goes on (designed): Nullifier's field renews its Affliction each second, just
+    as it ticks, and the logs show 9 ticks for a foe in the whole field. A delayed row without an end (Resource Probes'
+    Focus 82564) keeps the waiting tick (designed: no renewal of one was measured, and waiting anew it might never tick).
+  * *The fields of items and runes* (a base of no class) with a delay of 0 have no tick as they end: Soothing Light (81995)
+    5 in 5 s, Guardian Angel (82184) 12 in 12 s. Restorative Measures (87592) has the same rows as Soothing Light (derived).
+  * *Whose.* A player's, and those of what a player owns (pets, bots, clones); traps, mines and fields are cast by the
+    player. **A creature's effects are unchanged**: one tickTime after the landing, N ticks, though the logs show the same rule
+    for them (Drokk's Tracking Beacon 16 ticks in 15 s). That raises what bosses deal and needs a look at their tuning first.
+
+  Basis: the client's rows, and 941 different fights of WildStar Logs, 140 of them with the times of the buffs: 1,006 of
+  1,006 first ticks of players' damage without a delay within 60 ms of the landing, 1,442 of 1,468 delayed ones at their
+  delay. Heals: 447 of 881 within 60 ms, 431 later, up to 450 ms, on the same schedule (cause not known; ours is at once).
+  Laceration, Bolster and Astral Infusion had N ticks in logs before late 2016 and N + 1 after; ours are the later. The
+  server's sweep adds up to 250 ms to every tick. Where: `spell/tick_times.ex` (`by_row?/1` alone says whose, `held/1`, `of/1`),
+  `spell/auras.ex` `first_tick/2`, `renewed_tick/3`, `spell/caster.ex` `effect_delay/1`, `late_buff_times/3`. Status:
+  retail logs (the spells named); derived (every other row without a delay, periodic proxies but for Fatal Wounds);
+  designed (as marked), not checked in a client.
 - **A row with a later `delayTime` than its spell's first lands at its own time**: an instant hit or heal waits the
   difference on top of its missile or swing, and ServerSpellGo's EffectInfo DelayTime says so, so the client shows the
   number then (Extricate's heal 500 ms after the cast, Purify's and Antidote's 300 ms, Grapple's hit 234 ms after its
@@ -154,8 +181,8 @@ Within each area the most gameplay-relevant entries come first.
   Arachnapocalypse 39998 (3.5 s): a creature that walks out of the circle would be hit all the same, though the client
   draws the circle until the hit. Rows less than 50 ms after the first land with it (`@same_moment_ms`, ours: the 10 ms
   of Triage and Calm order the rows). A row that closes a periodic one keeps its own rule (`closing_row_delay/2`), and a
-  creature's Transference row lands with the first (`transference_delay/3`). A creature's ticking row starts its first
-  period that much later and its buff lasts as much longer (Squirg Toss 72194: ten rows of one tick,
+  creature's Transference row lands with the first (`transference_delay/3`). A creature's ticking row (a player's
+  has the rule above) starts its first period that much later and its buff lasts as much longer (Squirg Toss 72194: ten rows of one tick,
   2 to 11 s in). Adds (Detonate) 76781 hurts all others at once; its row on its own caster goes out in the same
   ServerSpellGo with a DelayTime of 500 ms (the server deals no creature its own damage). Basis: Spell4Effects
   delayTime. Where: `spell/caster.ex` `late/2`, `late_row/3`, `target_infos/5`, `spell/auras.ex` `first_tick/2`.
@@ -1387,12 +1414,14 @@ Within each area the most gameplay-relevant entries come first.
   (as for Meditate and Quantum Cascade) and `channel_over?/3`. Status: client (spells, amount, "while channeling"),
   designed (the link, and that late hits give nothing), not checked in a client.
 
-- **A renewed damage or heal over time keeps the tick that is waiting** (2026-12-08). When the same caster renews
+- **A creature's renewed damage or heal over time keeps the tick that is waiting** (2026-12-08; for players until
+  2026-12-30). When the same caster renews
   the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
-  tick from now; duration and stacks follow the renewal as before. Basis: Nullifier's tooltip (text 574032) has its
-  field apply the Affliction every second and the Affliction damage every second (effects 141450 and 200387), which
-  a tick that starts over at each renewal cannot do. Retail's rule for renewals is not on record. Where:
-  `BezgelorWorld.Spell.Auras`. Status: designed.
+  tick from now; duration and stacks follow the renewal as before. It was made for Nullifier, whose field applies the
+  Affliction every second, as often as it ticks. That needs no such rule: the Affliction's row has no delay, so each
+  renewal ticks, and the retail logs show no player's effect that keeps a waiting tick ("Periodic effects of players
+  tick by their row"). The rows of a class's field on who stands in it, and a player's delayed rows without an end, keep it too. Where:
+  `BezgelorWorld.Spell.Auras` `take_waiting_tick/2`. Status: designed.
 
 - **Illusion stacks leave one at a time after 8 s without a cast** (2026-12-08). The tooltip (text 735664) says so,
   and the client data runs it as a chain of delayed proxies (83557, 83558, 83556). The rows do not say how an
@@ -1584,10 +1613,11 @@ Within each area the most gameplay-relevant entries come first.
   casters. Retail keeps one copy per Stalker: in a WildStar Logs raid report (Bonedoctor Muburu kill, four
   Stalkers) three or four Stalkers' Fatal Wounds tick on the boss in 35 of 39 seconds. A Stalker's own
   re-application still replaces their copy (cap 1). Its first tick lands with it, then one a second: in a
-  solo WildStar Logs report all 74 applications deal a tick within 40 ms. The row's delayTime is 0; the other
+  solo WildStar Logs report all 74 applications deal a tick within 40 ms. The row's delayTime is 0, so this is the
+  rule for every periodic effect of a player ("Periodic effects of players tick by their row"); the other
   spell in group 707 (77959, an adventure copy) has delayTime 1000. Where: `spell/auras.ex`
-  `@per_caster_groups`, `@tick_on_landing`. Status: retail logs (only group 707 and spell 40935; the other
-  type-1 groups and periodic auras are unchanged).
+  `@per_caster_groups`. Status: retail logs (only group 707 and spell 40935; the other type-1 groups are
+  unchanged).
 - **Expired stack candidates can still have a final tick due.** Exclude
   them from stacking and slot competition. If the next tick was scheduled
   at or before the deadline, keep that row for the zone's
@@ -1772,9 +1802,8 @@ Within each area the most gameplay-relevant entries come first.
   back stood in creatures' fields only. Where: `Spell.GroundField` `ticks/2`, `spell/caster.ex` `field_ticks/3`,
   `spell/auras.ex` `first_tick/2`. Status: retail logs (the first tick, the last one, who comes in late or back);
   derived (that Nullifier and Rejuvenator follow the same rule); guess (that targetType 8 is what spares the last hit:
-  Unsteady Miasma and a creature's Toxic Web, 43846, are all there is); designed (ticks given back). Known to differ:
-  ordinary damage and heals over time, whose rows have a durationTime, do the same in the logs (Eviscerator 459 of 459
-  at 0, spell 87366 176 of 176) and still wait one tickTime here.
+  Unsteady Miasma and a creature's Toxic Web, 43846, are all there is); designed (ticks given back). Ordinary
+  damage and heals over time, whose rows have a durationTime, do the same: "Periodic effects of players tick by their row".
 - **A player's Proxy waits out its delayTime** (beyond the earliest effect
   delay its spell already waited): the proxied spell is cast that much later,
   from wherever the player then stands; a player who died, left the zone or
@@ -7596,9 +7625,9 @@ first; everything after them is ours and gives way to any recording of the event
   * *Every shot at one creature counts.* Four shots at one Corrupted Pouncer give 12, 25, 37 and 50 % (7757).
     Where: `designed_counts_again.json`. Status: reference (7757), derived (8062, the same step).
   * *The fire hurts as it lands, then every 500 ms.* The target's health falls 0.13 s after the missile is first seen
-    and again 0.4 to 0.5 s later (8062). Its last tick falls on the end of its 7 s, so it can tick 15 times. No column of
-    the row tells it from a burn that waits, so 69369 and 69510 are listed by id. Where: `spell/auras.ex`
-    `@tick_on_landing`. Status: reference (69369), derived (69510, the same row; the count of ticks).
+    and again 0.4 to 0.5 s later (8062). Its last tick falls on the end of its 7 s, so it can tick 15 times. Its row's
+    delayTime is 0, as that of 69510: every periodic effect of a player ticks so ("Periodic effects of players tick by
+    their row"). Where: `spell/tick_times.ex`. Status: reference (69369), derived (69510, the same row; the count of ticks).
 - **A unit advances an objective once per player, for every objective type**
   (bez-n4e, widened): an activation or interaction that moves an objective
   records the unit against that objective in the quest (`quest.used_units`,

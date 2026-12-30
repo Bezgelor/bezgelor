@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Combat.TransfusionAmpTest do
 
   The client data: 60901's Proxy row 147771 ticks every 2 s in combat at 30% health or more (prerequisite 37274) and
   casts 77769, whose row 203516 casts 60902 on one unit within 15 m that prerequisite 11587 (health, comparison 6,
-  80) takes, the one missing the most health. 60902 ticks twice, a second apart: row 147773 heals the ally by 0.37
+  80) takes, the one missing the most health. 60902 ticks three times, a second apart (200 of 206 in the logs): row 147773 heals the ally by 0.37
   Support Power and 3.92 a level, row 147780 takes 0.25 Support Power of health from the Medic. Both stop when the
   Medic is below 30% (24396).
 
@@ -40,8 +40,8 @@ defmodule BezgelorWorld.Combat.TransfusionAmpTest do
   @cost 155
   @heal 425
 
-  # A transfer's two ticks, and some.
-  @transfer_ms 3_500
+  # A transfer's three ticks, 1, 2 and 3 s in, and some.
+  @transfer_ms 4_500
 
   setup do
     {zone, world_id} = start_zone()
@@ -191,7 +191,7 @@ defmodule BezgelorWorld.Combat.TransfusionAmpTest do
     assert tick.(100, false) == []
   end
 
-  test "a hurt party member is healed twice, a second apart, for the Medic's health", ctx do
+  test "a hurt party member is healed three times, a second apart, for the Medic's health", ctx do
     medic = medic(ctx)
     ally = enter(ctx, @ally_id, 5.0)
     party([@medic_id, @ally_id])
@@ -203,8 +203,8 @@ defmodule BezgelorWorld.Combat.TransfusionAmpTest do
     assert seen.targets == [ally],
            "Transfusion was not granted to the party member: #{inspect(seen)}"
 
-    assert seen.steps[medic] == [-@cost, -@cost]
-    assert [_, _] = seen.steps[ally]
+    assert seen.steps[medic] == [-@cost, -@cost, -@cost]
+    assert [_, _, _] = seen.steps[ally]
 
     # A heal rolls 95 to 102% of its base (`DamageCalculator.heal/4`).
     for step <- seen.steps[ally],
@@ -237,7 +237,7 @@ defmodule BezgelorWorld.Combat.TransfusionAmpTest do
 
     seen = grant(ctx, medic, [medic, ally])
     assert seen.targets == [ally]
-    assert length(seen.steps[ally]) == 2, "the ally was not healed twice: #{inspect(seen)}"
+    assert length(seen.steps[ally]) == 3, "the ally was not healed three times: #{inspect(seen)}"
   end
 
   test "below 30% health the Medic gives nothing, and a transfer in progress stops", ctx do

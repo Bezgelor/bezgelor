@@ -17,15 +17,18 @@ defmodule BezgelorWorld.Spell.KineticRageStackTest do
   @guid 1
   @player %{character: %{level: 50}, properties: %{137 => 0.2, 138 => 1.0}}
 
-  test "Rage reports one aggregate count and scales both properties without restarting its drain" do
+  # The drain's row has no delay: it ticks as Rage lands and as each new stack does, then every 250 ms.
+  test "Rage reports one aggregate count and scales both properties, and its drain ticks with each stack" do
     {one, _} = rage(@player, 1, 0)
     assert_rage(one, 1)
+    assert drain_aura(one).next_tick_at == 0
+    {one, [%{effect_id: @drain}]} = PlayerAuras.advance_ticks(one, 0)
     assert drain_aura(one).next_tick_at == 250
 
     {two, packets} = rage(one, 2, 200)
     assert_rage(two, 2)
     assert buff_counts(packets) == [stack_packet(@guid, 2, 2)]
-    assert drain_aura(two).next_tick_at == 250
+    assert drain_aura(two).next_tick_at == 200
     refute Enum.any?(Map.values(two.auras), & &1.expires_at)
 
     {one, packets, changes} =
@@ -34,7 +37,7 @@ defmodule BezgelorWorld.Spell.KineticRageStackTest do
     assert_rage(one, 1)
     assert buff_counts(packets) == [stack_packet(@guid, 2, 1)]
     assert Enum.sort(changes.properties) == [137, 138]
-    assert drain_aura(one).next_tick_at == 250
+    assert drain_aura(one).next_tick_at == 200
 
     {capped, _} =
       Enum.reduce(3..101, {two, []}, fn cast, {info, _} -> rage(info, cast, cast * 1_000) end)
@@ -169,7 +172,7 @@ defmodule BezgelorWorld.Spell.KineticRageStackTest do
 
   defp rage(info, cast, now) do
     {:ok, spell} = Store.get(:spells, @rage)
-    unit = %{guid: @guid}
+    unit = %{guid: @guid, type: :player}
     target = %{unit: unit, effects: []}
 
     Store.get_spell4_effects(@rage)

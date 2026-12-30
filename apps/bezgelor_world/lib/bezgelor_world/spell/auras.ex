@@ -43,6 +43,7 @@ defmodule BezgelorWorld.Spell.Auras do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.Spell.TickTimes
 
   @type aura :: map()
   @type t :: %{non_neg_integer() => aura()}
@@ -71,13 +72,6 @@ defmodule BezgelorWorld.Spell.Auras do
   # 1267, cap 1, with the wave spells' counter 60067): its condition, prerequisite 40089, asks for the Medic's own
   # mark, so two Medics' overlapping fields must not take each other's off with every pulse.
   @per_caster_spells [77_045]
-  # Periodic auras whose first tick lands with them. Fatal Wounds' proxy 40935 (its row's delayTime
-  # is 0): in a solo WildStar Logs report every application deals a tick at once, then one a second.
-  # The fire shot of "Recommended Doses", Vera's 69369 (8062) and the Inquisitor's 69510 (7757, the same row): in a
-  # recording of 8062 the target loses health as it is hit, then every 500 ms. No column of the row says so: its flag
-  # 0x1 (wait for the missile) is not read for a row that ticks (`Spell.HitTiming`), and Fatal Wounds' row does not
-  # have it.
-  @tick_on_landing [40_935, 69_369, 69_510]
 
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
@@ -269,10 +263,24 @@ defmodule BezgelorWorld.Spell.Auras do
 
   defp carry_interrupt_armor(aura, _replaced, _rule), do: aura
 
-  # Keep only ticks the old caster could still deliver. A shared stack group
+  # What the replaced rows leave to the ones that renew them. A shared stack group
   # may replace another caster's application, but that is not a renewal.
+  #
+  # A row that ticks by itself (`TickTimes`) begins anew with every renewal: at once, or after its delay. It takes over no
+  # more than when the old one last ticked and would again (`{:own, ticked_at, next}`). Any other row (a creature's, a
+  # class's field) keeps the tick that is waiting, if the old one could still have delivered it.
   defp waiting_ticks(replaced, caster_guid) do
     Enum.reduce(replaced, %{}, fn
+      %{
+        caster_guid: ^caster_guid,
+        ticks_by_row: true,
+        effect_id: effect,
+        periodic: %{tick_ms: tick},
+        next_tick_at: next
+      } = aura,
+      waiting ->
+        Map.put(waiting, {effect, tick}, {:own, aura[:ticked_at], next})
+
       %{
         caster_guid: ^caster_guid,
         effect_id: effect,
@@ -290,14 +298,40 @@ defmodule BezgelorWorld.Spell.Auras do
     end)
   end
 
+  # A field that casts a burn again just as the burn ticks (Nullifier: a pulse each second, a tick each second) renews it in
+  # the zone's same sweep. The old tick and the one of the renewal are then one, as in the retail logs (9 ticks for a foe
+  # in the whole field, not 15), and the next comes when the old one was to tick again.
+  @same_sweep_ms 50
+
   defp take_waiting_tick(%{periodic: %{tick_ms: tick}, next_tick_at: fresh} = aura, waiting) do
     case Map.pop(waiting, {aura.effect_id, tick}) do
-      {nil, waiting} -> {aura, waiting}
-      {at, waiting} -> {%{aura | next_tick_at: min(fresh, at)}, waiting}
+      {nil, waiting} ->
+        {aura, waiting}
+
+      {{:own, ticked, next}, waiting} ->
+        {%{aura | next_tick_at: renewed_tick(aura, ticked, next)}, waiting}
+
+      {at, waiting} ->
+        {%{aura | next_tick_at: min(fresh, at)}, waiting}
     end
   end
 
   defp take_waiting_tick(aura, waiting), do: {aura, waiting}
+
+  # A delayed row without an end (Resource Probes' Focus 82564, every 2 s) keeps the waiting tick when a proc puts it on
+  # again: the logs show renewals of timed rows only, and one that waited anew each time might never tick.
+  defp renewed_tick(%{periodic: %{tick_ms: tick}, next_tick_at: fresh} = aura, ticked, next) do
+    cond do
+      is_integer(ticked) and fresh - ticked <= @same_sweep_ms -> min(fresh + tick, next)
+      endless?(aura) and fresh > aura.applied_at -> min(fresh, next)
+      true -> fresh
+    end
+  end
+
+  # (Energy Pulse's 79284 has a spell duration of 0xFFFFFFFF ms, so an end 50 days away)
+  @endless_ms 0xFFFF_FFFF
+  defp endless?(aura),
+    do: aura.expires_at == nil or (Map.get(aura, :duration) || 0) >= @endless_ms
 
   # The first row replaces the whole application. Carry unused deadlines on
   # that row so subsequent rows of this cast can renew their own matching ticks.
@@ -680,7 +714,7 @@ defmodule BezgelorWorld.Spell.Auras do
       {id, %{next_tick_at: at, periodic: %{tick_ms: tick}} = a}, {auras, due}
       when is_integer(at) and at <= now ->
         if ticks_at?(a, at),
-          do: {Map.put(auras, id, %{a | next_tick_at: at + tick}), [a | due]},
+          do: {Map.put(auras, id, ticked(%{a | next_tick_at: at + tick}, now)), [a | due]},
           else: {auras, due}
 
       _, acc ->
@@ -689,15 +723,20 @@ defmodule BezgelorWorld.Spell.Auras do
     |> then(fn {auras, due} -> {auras, Enum.reverse(due)} end)
   end
 
+  defp ticked(%{ticks_by_row: true} = aura, now), do: Map.put(aura, :ticked_at, now)
+  defp ticked(aura, _now), do: aura
+
   # Does a tick due at `at` come before the aura is over? One due just as it ends still does, but for a row of a field that
-  # says otherwise (`field_ticks`, `Spell.GroundField.ticks/2`).
+  # says otherwise (`field_ticks`, `Spell.GroundField.ticks/2`, or `tick_at_end?`, `Spell.TickTimes.of/1`).
   defp ticks_at?(%{expires_at: nil}, _at), do: true
   defp ticks_at?(%{expires_at: ends, field_ticks: {_first, false}}, at), do: at < ends
+  defp ticks_at?(%{expires_at: ends, tick_at_end?: false}, at), do: at < ends
   defp ticks_at?(%{expires_at: ends}, at), do: at <= ends
 
   @doc """
-  Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`. A field's row
-  says how long after it took the unit (`field_ticks`, `Spell.GroundField.ticks/2`). A creature's
+  Schedule a periodic aura's first tick. A player's comes at its row's own delayTime, 0 for most: as it lands
+  (`Spell.TickTimes`). A field's row says how long after it took the unit (`field_ticks`, `Spell.GroundField.ticks/2`).
+  Any other's (a creature's) comes one tick after it lands. A creature's
   timed row that starts later than its spell's first row (`late_start/2`) ticks that much later and lasts as much
   longer: Squirg Toss (72194) has ten rows of one tick each with delays of 1 s to 10 s, so they tick 2 s to 11 s in.
   """
@@ -706,26 +745,30 @@ defmodule BezgelorWorld.Spell.Auras do
       when is_integer(at) and is_integer(tick) and tick > 0 do
     # Skip the ticks spent loading without resetting the interval or repeating a landing tick.
     next = if at >= now, do: at, else: now + Integer.mod(at - now, tick)
-    aura |> Map.delete(:carried_tick) |> Map.put(:next_tick_at, next)
+    aura = aura |> Map.delete(:carried_tick) |> Map.put(:next_tick_at, next)
+    if TickTimes.of(aura), do: Map.put(aura, :ticks_by_row, true), else: aura
   end
 
   def first_tick(%{periodic: %{tick_ms: tick}, field_ticks: {first, _at_end?}} = aura, now)
       when is_integer(tick) and tick > 0,
       do: Map.put(aura, :next_tick_at, now + first)
 
-  def first_tick(%{periodic: %{tick_ms: tick}, spell4_id: spell4_id} = aura, now)
-      when is_integer(tick) and tick > 0 and spell4_id in @tick_on_landing,
-      do: Map.put(aura, :next_tick_at, now)
-
   def first_tick(%{periodic: %{tick_ms: tick}} = aura, now) when is_integer(tick) and tick > 0 do
-    late = creature_late_start(aura) || 0
+    case TickTimes.of(aura) do
+      %{first: first, longer: longer, at_end?: at_end?} ->
+        aura
+        |> Map.merge(%{ticks_by_row: true, next_tick_at: now + first, tick_at_end?: at_end?})
+        |> longer(longer)
 
-    aura
-    |> Map.put(:next_tick_at, now + late + tick)
-    |> Map.update(:expires_at, nil, &(&1 && &1 + late))
+      nil ->
+        late = creature_late_start(aura) || 0
+        aura |> Map.put(:next_tick_at, now + late + tick) |> longer(late)
+    end
   end
 
   def first_tick(aura, _now), do: aura
+
+  defp longer(aura, ms), do: Map.update(aura, :expires_at, nil, &(&1 && &1 + ms))
 
   defp creature_late_start(%{
          periodic: %{caster: %{type: :creature}},
