@@ -32,6 +32,11 @@ defmodule BezgelorWorld.Spell.VoidHitsTest do
   @heal 33_368
   # Kick: damage and a Knockdown, for whoever its telegraph covers.
   @kick 58_591
+  # Restrictor at its eighth tier (its field lies 6 s) and the field's Snare.
+  @field 60_010
+  @field_snare 77_127
+  # Exo-Lab 71's Eldan Security Beam: hits every 250 ms who is within 2 m.
+  @beam 36_198
   @health 1_000_000
 
   setup do
@@ -447,8 +452,77 @@ defmodule BezgelorWorld.Spell.VoidHitsTest do
     eventually(fn -> hurt?(ctx, ctx.slinger) end, 1_500, "the boss does not reach the Void")
   end
 
-  test "an attack from the Void starts no fight that lasts, and a damage over time left behind none either",
+  # 38441 on it: damage every second for 10 s.
+  defp left_behind(ctx, foe) do
+    player_cast(ctx, ctx.slinger, @dot, foe)
+
+    eventually(
+      fn -> ticking?(ctx, foe) and hurt?(ctx, foe) end,
+      3_000,
+      "no damage over time on the creature"
+    )
+
+    slip(ctx, ctx.slinger)
+  end
+
+  defp ticking?(ctx, foe),
+    do: Enum.any?(Map.values(creature(ctx.zone, foe)[:auras] || %{}), &(&1.spell4_id == @dot))
+
+  test "a damage over time left on a creature fought alone goes with its fight, and does not pull it after the Void",
        ctx do
+    # (one that fights, as `foe/3` does not)
+    mob = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 20.0), health: @health, level: 12)
+    :ok = Instance.update_creature(ctx.zone, mob, &Map.put(&1, :auto_attack, false))
+    left_behind(ctx, mob)
+
+    eventually(
+      fn -> not ticking?(ctx, mob) end,
+      2_500,
+      "it still ticks on a creature that went home"
+    )
+
+    eventually(
+      fn -> not hurt?(ctx, mob) and creature(ctx.zone, mob).ai.state == :idle end,
+      3_000,
+      "it did not go home"
+    )
+
+    eventually(fn -> planes(ctx, ctx.slinger) == Planes.world() end, 4_500)
+
+    for _ <- 1..8 do
+      Process.sleep(200)
+      assert creature(ctx.zone, mob).ai.state == :idle, "a tick after the Void pulled it"
+      refute hurt?(ctx, mob)
+    end
+  end
+
+  test "one left on a creature somebody else fights goes on; the slinger is not whom it fights till they are back",
+       ctx do
+    mob = foe(ctx, 20.0, [])
+    held_by_another(ctx, mob)
+    left_behind(ctx, mob)
+    # (what its ticks do to its list lasts until it looks next)
+    on_list? = fn -> Map.has_key?(creature(ctx.zone, mob).ai.threat_table, ctx.slinger) end
+    left = health(ctx, mob)
+    target = fn -> creature(ctx.zone, mob).ai.target_guid end
+
+    seen =
+      for _ <- 1..50 do
+        Process.sleep(40)
+        assert target.() != ctx.slinger, "it fights who is in the Void"
+        on_list?.()
+      end
+
+    assert planes(ctx, ctx.slinger) == Planes.void()
+    assert health(ctx, mob) < left, "it stopped ticking"
+    assert ticking?(ctx, mob)
+    assert false in seen, "the slinger stays on its list"
+
+    eventually(fn -> planes(ctx, ctx.slinger) == Planes.world() end, 4_500)
+    eventually(on_list?, 2_500, "its ticks count for nothing after the Void")
+  end
+
+  test "an attack from the Void starts no fight that lasts", ctx do
     mob = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 20.0), health: @health, level: 12)
     slip(ctx, ctx.slinger)
     Instance.creature_enter_combat(ctx.zone, mob, ctx.slinger)
@@ -457,6 +531,62 @@ defmodule BezgelorWorld.Spell.VoidHitsTest do
       fn -> creature(ctx.zone, mob).ai.threat_table == %{} end,
       1_500,
       "it holds who is in the Void on its list"
+    )
+  end
+
+  # The Medic's Restrictor leaves a field that snares whoever stands in it every half second.
+  test "one's own field on the ground takes nobody while its owner is in the Void, and takes them again after",
+       ctx do
+    medic = enter(ctx.zone, 4, class: 4, level: 50)
+    foe = foe(ctx, 4.0)
+
+    # When it took the foe last, nil for a foe free of its Snare. (Monotonic time: below 0.)
+    taken = fn ->
+      Enum.find_value(Map.values(creature(ctx.zone, foe)[:auras] || %{}), fn aura ->
+        if aura.spell4_id == @field_snare, do: aura.applied_at
+      end)
+    end
+
+    player_cast(ctx, medic, @field, medic)
+    first = eventually(taken, 3_000, "the field snares nobody")
+    eventually(fn -> taken.() > first end, 1_000, "the field does not take its foe again")
+    slip(ctx, medic)
+    # (what was on its way)
+    Process.sleep(200)
+    last = taken.()
+    assert is_integer(last)
+
+    for _ <- 1..20 do
+      Process.sleep(100)
+      assert taken.() in [last, nil], "it took the foe from the Void"
+    end
+
+    assert planes(ctx, medic) == Planes.void()
+
+    eventually(fn -> planes(ctx, medic) == Planes.world() end, 4_000)
+    again = eventually(taken, 1_500, "it takes nobody any more")
+    assert again > last
+  end
+
+  test "a hazard passes over who is in the Void", ctx do
+    friend = enter(ctx.zone, 2, class: 4, level: 50, position: ahead(@pos, 0.0, 3.0))
+    beam = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 1.0), creature_id: @beam, level: 12)
+    slip(ctx, ctx.slinger)
+    set_player_health(ctx.zone, ctx.slinger, div(full(ctx, ctx.slinger), 2))
+    low = health(ctx, ctx.slinger)
+    view(beam, self())
+    Process.sleep(1_200)
+    assert planes(ctx, ctx.slinger) == Planes.void()
+    assert health(ctx, ctx.slinger) >= low, "the beam hit who is in the Void"
+    assert hurt?(ctx, friend), "the beam hits nobody"
+
+    eventually(fn -> planes(ctx, ctx.slinger) == Planes.world() end, 4_000)
+    low = health(ctx, ctx.slinger)
+
+    eventually(
+      fn -> health(ctx, ctx.slinger) < low end,
+      3_000,
+      "the beam does not hit the slinger in the world either"
     )
   end
 
