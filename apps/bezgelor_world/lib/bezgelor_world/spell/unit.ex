@@ -416,7 +416,10 @@ defmodule BezgelorWorld.Spell.Unit do
         @entity_type_player
       ]
 
-  @doc "Is the candidate a player in the caster's party or raid? The zone supplies membership at execution."
+  @doc """
+  Is the candidate a player in the caster's party or raid, or on their team in a match? The zone supplies
+  membership at execution (`world.same_group?`).
+  """
   @spec party_member?(map(), map(), map()) :: boolean()
   def party_member?(%{type: :player, guid: guid}, caster, %{same_group?: same_group?}),
     do: same_group?.(caster.guid, guid)

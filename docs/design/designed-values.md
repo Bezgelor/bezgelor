@@ -2823,6 +2823,14 @@ Within each area the most gameplay-relevant entries come first.
   zone's group check before choosing the nearest eligible allies, as for Transfusion. This
   includes raid members and excludes pets and NPCs. Status: derived; counting the whole raid
   is inferred from the limit. Where: `spell/caster.ex`, `spell/unit.ex` `party_member?/3`.
+  Open: Protection Probes (text 361398), Volatile Injection (366562), Reverie (245171) and
+  Bloodthirst (322585) also say "party members" and have no such check: they take any ally.
+- **In a battleground or an arena a player's party is their team** (designed). A match puts its
+  teams in no group, so a check of the group alone left Empowering Probes on the Medic only. Two
+  members of a match are party members when their team is the same, and only then, whatever group
+  they are in; everywhere else the group decides. The rule is the one Extricate's pull has, and
+  applies to Empowering Probes, Transfusion and Critical Priority. Where: `zone/instance.ex`
+  `same_group?/3`.
 - **Transfusion's one place goes to a hurt party member round the Medic, and
   its cost is a loss of health, not a hit** (2026-12-24, GitHub #2911). The
   area spell the AMP's tick casts (77769) places no telegraph and its

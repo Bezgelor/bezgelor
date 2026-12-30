@@ -9368,8 +9368,14 @@ defmodule BezgelorWorld.Zone.Instance do
         )
   end
 
+  # Are two players of the zone party members: of one group (a raid is one group too), or of one team in a
+  # battleground or an arena, where a match puts its teams in no group (`Matching.Manager.match_group/2`)?
+  # Between two members of a match the team decides alone. As `Spell.SupportEffects` `same_side?/2` for Extricate.
   defp same_group?(state, a, b) do
     case {state.player_info[a], state.player_info[b]} do
+      {%{pvp_team: one}, %{pvp_team: other}} when one != nil and other != nil ->
+        one == other
+
       {%{character: one}, %{character: other}} ->
         group = GroupHooks.group_id(one)
         group != 0 and group == GroupHooks.group_id(other)
@@ -12291,7 +12297,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end,
       # Does a creature still fight someone (a cast whose target is gone: Spell.Caster)?
       fights_on?: &fights_on?(state, &1),
-      # Are two players of the zone in one group (Spell.Transfusion)?
+      # Are two players of the zone in one group, or on one team of a match (`Spell.Unit.party_member?/3`)?
       same_group?: &same_group?(state, &1, &2),
       units_near: fn position, radius ->
         creatures =
