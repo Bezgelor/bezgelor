@@ -18,9 +18,9 @@ defmodule BezgelorWorld.Zone.KillChains do
   (0x4cf990; PlayerNotificationType 3). A player sees a call every 2.2 s, and misses some of the steps
   when many creatures die in a few seconds; they count all the same.
 
-  Each step counts for the objectives of type 44 (CombatMomentum, by CombatReward row) and
-  the achievements of type 61, the guild's as well. Nothing is kept: a chain ends with its window,
-  or when the player leaves the zone.
+  Each step counts for the objectives of type 44 (CombatMomentum, by CombatReward row) and the
+  achievements of type 61, the guild's as well. A Godly Kill told again counts for neither. Nothing is
+  kept: a chain ends with its window, or when the player leaves the zone.
   """
 
   alias BezgelorCore.{Entity, KillChain}
@@ -61,6 +61,10 @@ defmodule BezgelorWorld.Zone.KillChains do
         {:step, reward} ->
           send_step(info.connection, elem(chain, 0), reward)
           credit(state, killer, info, reward, effect)
+
+        {:again, reward} ->
+          send_step(info.connection, elem(chain, 0), reward)
+          state
       end
     else
       _ -> state

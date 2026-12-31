@@ -6069,8 +6069,9 @@ docs/research/2026-10-14-death-and-flavour.md.
 - **Kill chains** (Double Kill, Triple Kill, ...): each creature a player kills within **7 s** of the
   last one makes the chain one longer, and at seven lengths the player gets a step, a CombatReward
   row: 2 Double (4), 3 Triple (5), 5 Super (20), 8 Uber (7), 12 Mega (6), 16 Epic (21), 20 Godly (22).
-  Every other length is neither told nor counted, and **after the twentieth kill nothing comes** until
-  the chain has ended.
+  Every other length is neither told nor counted. **While the chain goes on after its Godly Kill, the
+  first kill 7 s or more after the last Godly call is told as a Godly Kill again**, with the chain's
+  length; it counts for no achievement, objective or contract.
   - *The steps* are read from recordings of the live game, the number from the client's text ("Kill
     Chain x8") and the name from the voice: youtube.com/watch?v=-VHwuYohsm4 (October 2014: 0:05.6
     Double, 0:07.3 Triple, 0:13.6 Super, 0:21.7 x8, 0:29.0 x12, 0:38.9 x16, 0:50.3 x20, and nothing at
@@ -6081,9 +6082,10 @@ docs/research/2026-10-14-death-and-flavour.md.
     for the client's seven voices): a Triple Kill follows its Double Kill up to 6.9 s later, and the
     next Double Kill comes 7.5 s after the last one at the earliest. Half a second either way is
     possible. Two Triple Kills came later, after 7.4 and 8.4 s.
-  - *After twenty*: the first recording has one more kill in the same chain, perhaps two, with no call,
-    and the client has no row above Godly. That a longer chain stays silent too, at 40 kills for
-    instance, is ours.
+  - *The Godly Kill again*, and its 7 s, are ours: a long chain is not silent, and is not told at every
+    kill. The client has no row above Godly. The first recording has one more kill in the same chain,
+    perhaps two, the last 1.2 s after "Kill Chain x20", and no call: it agrees, and shows nothing of a
+    longer chain.
   - *Kills at once* are a Double Kill, then a Triple Kill (patch notes of 2015-02-03). Before that patch
     they were counted first, so an older recording can show another number (KeiHvN4u9Gs, June 2014,
     8:12: the voice of Uber with "x9").
@@ -6099,7 +6101,7 @@ docs/research/2026-10-14-death-and-flavour.md.
     (text 536819 "Multi-kill! +$1c XP", and "Multi-Kills now grant an Enlighten") is not given: no
     source has the amount.
   - *Where*: `BezgelorCore.KillChain`, `zone/kill_chains.ex`. Status: rows, message and steps
-    reference, window derived, silence after the twenty-first kill guess.
+    reference, window derived, the Godly Kill told again designed.
 - **Rested XP:** 5% of the current level's span per hour offline, after the
   first 15 minutes, capped at 1.5 levels' worth (the cap is retail: "150% of a
   level", fan wiki). Kills and quests take NF's 50% bonus out of the pool (NF
