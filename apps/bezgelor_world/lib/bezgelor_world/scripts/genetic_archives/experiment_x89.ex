@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   **What destroys platforms** (reference: the wiki and Origination guides):
 
     * Shattering Shockwave (47271, at the tank): the last platform its 85 m
-      line touches (derived line: half-width 12, length 85);
+      line touches (derived line: 12 wide, length 85);
     * Corruption Globule (47316 on a player other than the tank, 5 s): the
       platform under the player when it explodes;
     * Strain Bomb (47285, 10 s, every 4th on the tank; reference RaidCore): the
@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.ExperimentX89 do
   @hex_spacing 19.05
   @rings 4
   @shockwave_length 85.0
-  @shockwave_half_width 12.0
+  @shockwave_half_width 6.0
   @bomb_radius 30.0
   @bomb_blast 50.0
   @bomb_damage_pct 0.4

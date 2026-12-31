@@ -16,6 +16,13 @@ defmodule BezgelorCore.Telegraph do
   centre (Static Wave's 63-70 m to 0-70 m, Lightning Rod's 14-100 m); a cross is
   two centred arms param00 wide and param02 long at right angles (Thunder
   Cross's X, 10 wide and 34 / 103 long; full sizes, see `inside_cross?/3`).
+
+  A Square's param00 and param02 are its whole width and length, and a Rectangle's param00 its whole width (its
+  length runs from the caster), where NexusForever reads each as the distance to either side of the middle. The
+  client builds the shapes it draws in the function at 0x14054D170 (WildStar64.exe, build 16042): it halves all
+  three sizes of a Square, a Cross and a Rectangle into the half sizes it draws with, moves a Rectangle ahead by half
+  its length, and takes a Circle's radius and an Ellipsoid's sizes as they are. docs/design/designed-values.md,
+  "Telegraphs: squares and rectangles".
   """
 
   @pi :math.pi()
@@ -39,12 +46,15 @@ defmodule BezgelorCore.Telegraph do
   #   its way. Its ability's lane (16374, a rectangle) has the same 1.5 m to each side and 1.5 m of height.
   @ellipsoids [7403, 16_373]
 
+  # A body this near (m) to a lane touches it. Many lanes begin 1 m ahead of their caster, whose hit radius is 1 m: without
+  # this the rounding of the numbers decided, by the way they faced, whether Energy Auger's lane took its Engineer.
+  @touch 0.01
+
   # Frigid Slam (Spell4 45117, the Girroks' and Crushers' slam; no other spell has these rows): four hidden squares
   # end to end ahead of the caster, struck one after the other, under the one lane the client draws (4292). Read as
-  # every other square (twice as wide and long, plus half a hit radius) they lie over each other, and one slam struck a
-  # player who stood still two or three times, also beside and behind the lane. So a unit is on one of them when the
-  # point between its feet is on the square as the row gives it, and a seam belongs to the farther square only.
-  # GitHub #2288; the repair of every shape replaces this list.
+  # every other square (its size plus half a hit radius) they lie over each other at the seams, and one slam struck a
+  # player who stood still there twice. So a unit is on one of them when the point between its feet is on the square as
+  # the row gives it, and a seam belongs to the farther square only. GitHub #2288.
   @feet_on_square [4288, 4289, 4290, 4291]
 
   defstruct [:telegraph_damage, :position, :yaw, caster_hit_radius: 0.0, caster_is_player: true]
@@ -81,7 +91,8 @@ defmodule BezgelorCore.Telegraph do
       @circle -> param(td, :param00)
       @ring -> param(td, :param01)
       @cross -> param(td, :param02) / 2 + param(td, :param00)
-      s when s in [@cone, @long_cone, @square, @rectangle] -> param(td, :param01)
+      s when s in [@cone, @long_cone] -> param(td, :param01)
+      s when s in [@square, @rectangle] -> box_reach(td)
       # Pie: NexusForever returns 0; use its radius so candidates are found.
       @pie -> param(td, :param01)
       @ellipse -> if ellipsoid?(td), do: max(param(td, :param00), param(td, :param02)), else: 0.0
@@ -90,11 +101,11 @@ defmodule BezgelorCore.Telegraph do
   end
 
   @doc """
-  How far from where it is placed a telegraph reaches (units), whatever the
-  caster's facing: a circle's radius, a ring's, cone's or pie's outer radius, a
-  cross's arm, a rectangle's or square's length. `search_radius/1` follows
-  NexusForever's candidate search and reads a box's height for a rectangle;
-  this is the reach a target must be within to be hit at all.
+  How far a telegraph reaches (units), whatever the caster's facing: a circle's
+  radius, a ring's, cone's or pie's outer radius, a cross's arm, a rectangle's
+  length, a square's corner. This is the reach a target must be within to be hit
+  at all. The entry's offsets count for a square alone, which is also used as a
+  lane laid ahead of its caster (Laser Blast 60437: 12 x 130, placed 65 ahead).
   """
   @spec reach(map()) :: float()
   def reach(td) do
@@ -103,15 +114,33 @@ defmodule BezgelorCore.Telegraph do
       @ring -> param(td, :param01)
       @cross -> param(td, :param02) / 2 + param(td, :param00)
       s when s in [@cone, @long_cone, @pie] -> param(td, :param01)
-      s when s in [@square, @rectangle] -> param(td, :param02)
+      @square -> box_reach(td) + offset_length(td)
+      @rectangle -> param(td, :param02)
       @ellipse -> if ellipsoid?(td), do: max(param(td, :param00), param(td, :param02)), else: 0.0
       _ -> 0.0
     end
   end
 
-  @doc "Is a unit at `position` with `hit_radius` inside the telegraph?"
+  @doc """
+  Is a unit at `position` with `hit_radius` inside the telegraph? A Rectangle takes a unit whose body touches it, the
+  whole hit radius from its edge; every other shape counts half the hit radius, as NexusForever does. Retail logs show
+  the whole radius for lanes (docs/design/designed-values.md, "Telegraphs: squares and rectangles").
+
+  A piece of a lane that goes off piece after piece (`segment?` in its row, set by
+  `BezgelorWorld.Spell.TelegraphRows.mark_segments/1`) counts half at its two ends, or two pieces would hit whoever stands
+  near where they meet; its sides count the whole.
+  """
   @spec inside?(t(), vec3(), number()) :: boolean()
+  def inside?(%__MODULE__{telegraph_damage: %{segment?: true} = td} = t, position, hit_radius) do
+    {along, _across} = in_frame(t, position)
+    margin = hit_radius * 0.5
+
+    along >= -margin and along <= param(td, :param02) + margin and
+      inside?(%{t | telegraph_damage: %{td | segment?: false}}, position, hit_radius)
+  end
+
   def inside?(%__MODULE__{telegraph_damage: td} = t, position, hit_radius) do
+    whole_radius = hit_radius
     hit_radius = hit_radius * 0.5
 
     case shape(td) do
@@ -124,10 +153,11 @@ defmodule BezgelorCore.Telegraph do
         angle = param(td, :param02) + param(td, :param00) / 2
         hit_inside_angle?(t, position, hit_radius, start, radius, angle)
 
-      s when s in [@square, @rectangle] ->
-        if feet_on_square?(td),
-          do: on_square?(t, position),
-          else: inside_box?(t, s, position, hit_radius)
+      @square ->
+        if feet_on_square?(td), do: on_square?(t, position), else: inside_box?(t, @square, position, hit_radius)
+
+      @rectangle ->
+        inside_box?(t, @rectangle, position, whole_radius + @touch)
 
       @ring ->
         d = distance(t.position, position)
@@ -151,6 +181,26 @@ defmodule BezgelorCore.Telegraph do
       _ ->
         false
     end
+  end
+
+  @doc "How far ahead of where a telegraph is placed, and how far beside it, a point lies (units, as the telegraph faces)."
+  @spec in_frame(t(), vec3()) :: {along :: float(), across :: float()}
+  def in_frame(%__MODULE__{position: {cx, _, cz}, yaw: yaw}, {px, _, pz}) do
+    a = yaw + @pi / 2
+    {fx, fz} = {:math.cos(a), -:math.sin(a)}
+    {dx, dz} = {px - cx, pz - cz}
+    {dx * fx + dz * fz, dz * fx - dx * fz}
+  end
+
+  # From where a box is placed to its farthest corner: a square lies about that point, a rectangle ahead of it.
+  defp box_reach(td) do
+    length = if shape(td) == @square, do: param(td, :param02) / 2, else: param(td, :param02)
+    :math.sqrt(:math.pow(param(td, :param00) / 2, 2) + length * length)
+  end
+
+  defp offset_length(td) do
+    {x, z} = {param(td, :xPositionOffset), param(td, :zPositionOffset)}
+    :math.sqrt(x * x + z * z)
   end
 
   # -- placement ---------------------------------------------------------------
@@ -248,9 +298,12 @@ defmodule BezgelorCore.Telegraph do
       along >= middle - half_length and along < middle + half_length
   end
 
+  # param00 wide and param02 long (whole sizes: a square about its middle, a rectangle from its near edge). The height
+  # is still param01 up and param01 down, NexusForever's reading: the client draws half of it each way, but the ground
+  # it paints does not say how high above it a unit was still hit.
   defp inside_box?(t, shape, {_px, py, _pz} = position, hit_radius) do
     td = t.telegraph_damage
-    width = param(td, :param00)
+    half_width = param(td, :param00) / 2
     height = param(td, :param01)
     length = param(td, :param02)
     {_tx, ty, _tz} = t.position
@@ -258,10 +311,10 @@ defmodule BezgelorCore.Telegraph do
     if py >= ty + height or py <= ty - height do
       false
     else
-      back = if shape == @rectangle, do: 0.0, else: -length
+      {back, front} = if shape == @rectangle, do: {0.0, length}, else: {-length / 2, length / 2}
 
       polygon =
-        [{width, back}, {width, length}, {-width, length}, {-width, back}]
+        [{half_width, back}, {half_width, front}, {-half_width, front}, {-half_width, back}]
         |> Enum.map(fn {x, z} -> add(rotate_point({x, 0.0, z}, t.yaw), t.position) end)
 
       point_inside_polygon?(polygon, position) or

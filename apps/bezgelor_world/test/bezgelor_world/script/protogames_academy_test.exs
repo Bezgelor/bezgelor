@@ -700,6 +700,38 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert script_errors(zone) == []
     end
 
+    # Disintegrate's square is 80 m wide and 4 m long: it reaches 40 m to either side, so his `cast_range` is 40 m, not
+    # 4. That is only whom he keeps in the fight: he never walks, and his swings keep their own reach.
+    test "veteran: a player in reach of his Disintegrate stays in the fight; he stands still and swings at who is beside him" do
+      spec = spec(@invulnotron_vet, abilities: ["Disintegrate"], first: 60_000, auto_attack: spec_for(@invulnotron_vet).auto_attack) |> quick()
+      assert_in_delta BezgelorWorld.Script.EncounterSpec.cast_range(spec), 40.05, 0.01
+      spec = update_in(spec.extra["cycle"], &Map.put(&1, "repeat_ms", 60_000))
+      {zone, tank, guid} = fight(@invulnotron_vet, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}) |> pull()
+      [aside, away] = for {id, x} <- [{7_102, 30.0}, {7_103, 60.0}], do: join(zone, id: id, position: {x, 0.0, 0.0})
+
+      assert eventually(fn -> untouchable?(zone, guid) end, 4_000), "no shield"
+      trigger(zone, script_name(zone, guid), :on_interrupted, [[state_of(zone, guid).cycle.spell]])
+      # (his shield is down)
+      for {player, n} <- [{aside, 1}, {away, 1}, {tank, 100}], do: {:ok, :damaged, _} = damage(zone, guid, player, n)
+
+      # (the cast throws the players back; they stand in their places again from then on)
+      place = fn -> for {player, x} <- [{tank, 4.0}, {aside, 30.0}, {away, 60.0}], do: Instance.update_entity(zone, player, &%{&1 | position: {x, 0.0, 0.0}}) end
+      threat = fn -> Instance.get_creature(zone, guid).ai.threat_table end
+      swings = fn -> Map.get(Instance.get_creature(zone, guid), :swing, 0) end
+
+      # (who has hit him within 10 s stays wherever they stand)
+      for _ <- 1..13 do
+        place.()
+        Process.sleep(1_000)
+      end
+
+      assert swings.() >= 3, "he swung #{swings.()} times in 13 s at the player 4 m from him"
+      assert Instance.get_creature(zone, guid).ai.target_guid == tank
+      refute is_map_key(threat.(), away), "the player at 60 m stays"
+      assert is_map_key(threat.(), aside), "the player at 30 m was dropped"
+      assert Instance.get_creature(zone, guid).entity.position == {0.0, 0.0, 0.0}, "he left his place"
+    end
+
     test "he does not swing before his first cast" do
       {zone, _player, guid, swings} = invulnotron_swings(60_000)
       refute eventually(fn -> swings.() > 0 end, 4_000), "he swung at the player 4 m from him before his first cast"
@@ -2815,6 +2847,9 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
         {zone, player, guid} = wrathbone_fight(abilities: ["Ground and Pound"], player_at: unquote(Macro.escape(at)))
         assert eventually(fn -> 76_742 in casts(zone) end, 4_000), "no Ground and Pound"
         Process.sleep(300)
+        # (facing him: Grapple's lane is 2.5 m to each side and runs straight ahead)
+        facing = BezgelorCore.Telegraph.angle_to(unquote(Macro.escape(at)), boss_at(zone, guid))
+        :ok = Instance.update_entity(zone, player, &%{&1 | rotation: {facing, 0.0, 0.0}})
         :ok = Instance.update_creature(zone, guid, &Map.put(&1, :interrupt_armor, 0))
         Instance.cast_spell(zone, player, %{spell4_id: unquote(spell), target_id: guid, client_cast_id: 2})
         cc = fn -> for(%{cc_state: s} <- Map.values(Map.get(Instance.get_creature(zone, guid), :auras, %{})), s != nil, do: s) end

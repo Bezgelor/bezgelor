@@ -187,6 +187,64 @@ defmodule BezgelorWorld.Spell.TelegraphRowsTest do
     assert repeats == []
   end
 
+  describe "mark_segments/1" do
+    # Two pieces of a lane, 5 m long, the second at the end of the first and one phase later.
+    defp pieces(second \\ []) do
+      piece = [damageShapeEnum: 7, param00: 3.0, param02: 5.0]
+
+      [
+        row(1, 0x40, piece ++ [phaseFlags: 0x1]),
+        row(2, 0x40, Keyword.merge(piece ++ [phaseFlags: 0x2, zPositionOffset: 5.0], second))
+      ]
+    end
+
+    defp marked(rows, yaw \\ 0.0) do
+      placed = Enum.map(rows, &Telegraph.new(&1, {7.0, 0.0, -3.0}, yaw))
+      for t <- TelegraphRows.mark_segments(placed), TelegraphRows.segment?(t), do: t.telegraph_damage.id
+    end
+
+    test "pieces end to end that go off one after another are segments, whichever way they face" do
+      for yaw <- [0.0, 0.7, 3.0, -2.0], do: assert(marked(pieces(), yaw) == [1, 2])
+      assert marked(pieces(zPositionOffset: 7.4)) == [1, 2]
+      assert marked(pieces(zPositionOffset: 2.6)) == [1, 2]
+    end
+
+    test "other lanes are not" do
+      for {why, second} <- [
+            {"the same phase", [phaseFlags: 0x1]},
+            {"every phase", [phaseFlags: 0xFFFF_FFFF]},
+            {"further off than half a piece", [zPositionOffset: 7.6]},
+            {"over one another", [zPositionOffset: 2.4]},
+            {"beside each other", [xPositionOffset: 0.2]},
+            {"another facing", [rotationDegrees: 10.0]},
+            {"drawn, not hidden", [telegraphDamageFlags: 0x20]},
+            {"a square", [damageShapeEnum: 2]}
+          ],
+          do: assert(marked(pieces(second)) == [], why)
+
+      assert marked(Enum.take(pieces(), 1)) == []
+    end
+
+    # The same count as `follows` in tools/ground_truth/creature_damage.py finds.
+    test "over the client's tables: 141 multiphase spells with 474 segments" do
+      unit = %{position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, hit_radius: 1.0}
+
+      caught =
+        for spell4 <- Store.list(:spells),
+            spell4.id != 0,
+            n = Enum.count(BezgelorWorld.Spell.Caster.telegraphs(spell4, unit), &TelegraphRows.segment?/1),
+            n > 0,
+            into: %{},
+            do: {spell4.id, n}
+
+      assert {map_size(caught), caught |> Map.values() |> Enum.sum()} == {141, 474}
+      # Bum Rush, Projected Spirit's heal, Annihilation; Stinger Charge, Furious Charge; Selene's Whirlwind.
+      for id <- [58_512, 36_696, 41_625, 54_655, 53_506, 42_478], do: assert(is_map_key(caught, id), "#{id}")
+      # Gamma Rays, Charged Shot, Electrocute's lanes go off as one.
+      for id <- [29_874, 34_775, 49_011], do: refute(is_map_key(caught, id), "#{id}")
+    end
+  end
+
   describe "once_per_unit?/1" do
     test "Evil Eye hits a unit once however many of its three drawn rows hold it" do
       assert TelegraphRows.once_per_unit?(56_490)
