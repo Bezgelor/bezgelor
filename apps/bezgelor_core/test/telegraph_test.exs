@@ -387,11 +387,15 @@ defmodule BezgelorCore.TelegraphTest do
       refute Telegraph.inside?(first, {0.0, -10.0, -2.0}, 1.0)
     end
 
-    test "the same squares under other rows' ids read as before" do
+    # (their whole sizes and half the hit radius, so two of them at a seam)
+    test "the same squares under other rows' ids read as every square" do
       lane = slam(@origin, 0.0, 10)
-      assert squares(lane, on_lane(@origin, 0.0, 6.0, 0.0)) == [true, true, true, false]
-      assert squares(lane, on_lane(@origin, 0.0, 6.0, 4.4)) == [true, true, true, false]
-      assert squares(lane, on_lane(@origin, 0.0, -2.4, 0.0)) == [true, false, false, false]
+      assert squares(lane, on_lane(@origin, 0.0, 6.0, 0.0)) == [false, true, false, false]
+      assert squares(lane, on_lane(@origin, 0.0, 8.0, 0.0)) == [false, true, true, false]
+      assert squares(lane, on_lane(@origin, 0.0, 6.0, 2.4)) == [false, true, false, false]
+      assert squares(lane, on_lane(@origin, 0.0, 6.0, 2.6)) == [false, false, false, false]
+      assert squares(lane, on_lane(@origin, 0.0, -0.4, 0.0)) == [true, false, false, false]
+      assert squares(lane, on_lane(@origin, 0.0, -0.6, 0.0)) == [false, false, false, false]
     end
   end
 
