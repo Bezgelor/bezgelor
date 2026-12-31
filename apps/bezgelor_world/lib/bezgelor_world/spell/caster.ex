@@ -1908,6 +1908,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # #2304): who leaves is rid of its ticks, and who comes in while the client draws it takes them for the time left.
   # And so do the fields of the classes whose rows only last (`lasting_field`, `GroundField.lasting_field/1`: Energy Auger's
   # speed, Nerve Induction).
+  # Recursive Matrix goes with its Engineer and casts its spells on each ally who comes in (`giving`,
+  # `GroundField.casts_on_entry?/1`); who leaves keeps them for their own time.
   @field_check_ms 250
 
   defp stand_field(caster, next, cast_id, cast, targets, telegraphs, params, unit, world, now) do
@@ -1924,6 +1926,7 @@ defmodule BezgelorWorld.Spell.Caster do
       }
 
       field = if ground_harm?(cast), do: harmful_field(field, targets, unit, world), else: field
+      field = if giving?(cast), do: Map.put(field, :given, field.inside), else: field
 
       # Its Finish, which takes the field unit away, waits for the field's end even with nobody left in it.
       next =
@@ -1947,7 +1950,10 @@ defmodule BezgelorWorld.Spell.Caster do
   defp stands?(%{spell4: spell4} = cast),
     do:
       field_at_target?(spell4) or (Map.get(cast, :owns_field_unit) == true and field_at_caster?(spell4)) or
-        ground_harm?(cast) or lasting_field(cast) != nil
+        ground_harm?(cast) or lasting_field(cast) != nil or giving?(cast)
+
+  # A field that casts its spells on each ally who comes in (Recursive Matrix); its `given` are those who have been in it.
+  defp giving?(cast), do: Map.get(cast, :giving, false)
 
   # Whom a class's field whose rows only last is for, `:allies` or `:foes`; nil for any other cast.
   defp lasting_field(cast), do: Map.get(cast, :lasting_field)
@@ -1992,6 +1998,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
     %{field | telegraphs: telegraphs, shown: shown}
   end
+
+  defp field_now(%{given: _, cast: cast} = field, unit, _world),
+    do: %{
+      field
+      | telegraphs: cast.spell4 |> telegraphs(unit) |> Enum.filter(&CastMethod.in_phase?(&1.telegraph_damage, field.params.phase))
+    }
 
   defp field_now(field, _unit, _world), do: field
 
@@ -2044,6 +2056,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp taken_back(field, _cast_id, _unit_guid, _world), do: field
 
   defp ticks_given(%{ticked: ticked, given_back: back} = field, came), do: %{field | ticked: ticked ++ (came -- back)}
+  defp ticks_given(%{given: given} = field, came), do: %{field | given: Enum.uniq(came ++ given)}
   defp ticks_given(field, _came), do: field
 
   # When a field looks again, nil for never. A creature's field looks once more just before its end, so that who has left
@@ -2169,6 +2182,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp enter_field(caster, cast_id, %{cast: cast, params: params} = field, entered, unit, now, world) do
     spell4 = Map.put(cast.spell4, :duration, field.until - now)
     {targets, actions, proxies} = execute_effects(spell4, unit, entered, world, params)
+    proxies = if is_map_key(field, :given), do: not_again(proxies, field), else: proxies
 
     actions =
       Enum.map(actions, fn
@@ -2204,6 +2218,13 @@ defmodule BezgelorWorld.Spell.Caster do
       })
 
     {caster, actions ++ [{:to_all, :server_spell_go, go}] ++ proxied}
+  end
+
+  # Without the spells a field like Recursive Matrix casts once on each (`GroundField.once_spells/1`: the absorb), for who
+  # has been in it before.
+  defp not_again(proxies, %{cast: cast, given: given}) do
+    once = GroundField.once_spells(cast.spell4)
+    Enum.reject(proxies, &(Map.get(&1, :target_id) in given and &1.spell4_id in once))
   end
 
   # A field that moves (`Spell.TravellingField`, Electro-Drill's drill): its unit sets off along its path and, every
@@ -5872,6 +5893,10 @@ defmodule BezgelorWorld.Spell.Caster do
             Map.get(request, :visual_only, false) != true,
           do: GroundField.lasting_field(spell4)
         ),
+      # A class's field that casts its spells on each ally who comes in (`stand_field/10`).
+      giving:
+        Map.get(unit, :type) == :player and not laid? and not carried? and
+          Map.get(request, :visual_only, false) != true and GroundField.casts_on_entry?(spell4),
       # (the Medic's Fusion Probe, which flies off from there: Spell.FusionProbe)
       flying_field: laid? and FusionProbe.launch?(spell4),
       # The stacks its lasting effects land with, when the Proxy row that cast it says (`proxied_spell/1`).

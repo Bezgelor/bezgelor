@@ -2896,6 +2896,31 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `stand_field/10`; tests `test/spell/lasting_field_test.exs`. Status: reference (that who leaves
   loses it and who comes in gets it: the logs, for Energy Auger), derived (Nerve Induction, from its rows and text);
   the interval is designed.
+- **Recursive Matrix casts its spells on who walks in** (2026-12-31). The Engineer's field (Spell4 42572, 55096 to 55103:
+  an Aura of 10 s, 20 m round the Engineer, 4 allies) casts a spell of 10 s on each ally in it (41841, 55110 to 55117:
+  Deflect Chance and CC Resilience) and from tier 4 the absorb 70484. It did so at the press alone. Now it looks every
+  250 ms (`@field_check_ms`) for its 10 s, round where the Engineer is then. Who comes in is given the spells, for their
+  own full time, and who leaves keeps them. Who comes back has the buff renewed and gets no second absorb. The buff's
+  rows are for its caster too (targetFlags 3), so each ally's renews the Engineer's own. At most 4 allies hold a place at
+  one time (Spell4AoeTargetConstraints 572), and who walks out frees theirs. The rule reads the rows
+  (`GroundField.casts_on_entry?/1`): a class's Aura spell with a duration and telegraphs, for allies round its caster,
+  whose rows on the telegraph targets are Proxy rows that cast a spell and do not tick. Only Recursive Matrix has them.
+  Its Proxy rows with flag 0x2 are cast once on each unit (`GroundField.once_spells/1`): the absorb's have it, the buff's
+  have not. That this is what the flag means is our reading of the logs.
+  Basis: retail logs, 40 fights with 124 casts that gave the absorb.
+  * 52 players had their first absorb of a cast more than 300 ms after the press. Of the 49 whose place is known, 43 were
+    18 to 24 m from the Engineer at that moment (the logged places are late); their distances to where the Engineer had
+    cast it are spread from 4 to 66 m. So it is given on walking in, and the circle goes with the Engineer.
+  * 28 of 37 absorbs that ended on someone more than 22 m away had run their full time.
+  * Of 44 players who came in from beyond 22.5 m for the first time 38 got the absorb; of 48 who came back when their
+    first was gone 5 did. We cannot explain those 5.
+  * The buff is in one cast of one fight only (55113): a Medic who had been 30 m away and a Warrior who had been at the
+    edge had it renewed, a Spellslinger got it on walking in, each time with the Engineer's own, and each ran 10 s from
+    then.
+  Not settled: in 64 casts more than 4 allies had the absorb at the press, and it ran 5 s where the table says 10 s, so
+  those fights had other numbers; ours are the table's. Where: `spell/ground_field.ex`, `spell/caster.ex` `stand_field/10`;
+  tests `test/spell/recursive_matrix_field_test.exs`. Status: reference (late, kept, the moving circle; the renewed buff
+  from one cast), derived (which row is cast once), designed (the interval, and that a place is freed by walking out).
 - **A ChanneledField's field rows stay where the field was laid** (2026-12-30). The pulses of Energy Auger's damage
   lane (34458) and Annihilation's two (41624) were placed at the caster again each time, so they turned and walked
   with the player while the client draws the rows (targetTypeFlags 0x8) at the field's position. The rule for a

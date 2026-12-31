@@ -22,6 +22,9 @@ defmodule BezgelorWorld.Spell.GroundField do
   @endless 0xFFFF_FFFF
   # Spell4TargetMechanics targetType of a spell cast at a point (7) or at the unit that stands for one (8).
   @at_a_place [7, 8]
+  # ... and of one cast at its own caster (2).
+  @round_its_caster 2
+  @effect_proxy 0x1A
   # TelegraphDamage targetTypeFlags: the row lies at the caster.
   @at_caster 0x1
   # ... or at the unit the spell is cast at.
@@ -86,6 +89,50 @@ defmodule BezgelorWorld.Spell.GroundField do
   end
 
   def lasting_field(_spell4), do: nil
+
+  @doc """
+  Is `spell4` a class's field round its caster that casts spells of its own on each ally in it (Recursive Matrix)? An
+  Aura spell of a class with a duration and telegraphs, for allies round its caster (target mechanic 2), whose rows on its
+  telegraph targets are Proxy rows with a spell to cast (dataBits00) and no tick. What they cast has its own duration, so
+  it is not the field's to take off, and `lasting_field/1` is another thing: rows of the field itself, at a place.
+  """
+  @spec casts_on_entry?(map()) :: boolean()
+  def casts_on_entry?(%{id: id, duration: duration} = spell4)
+      when is_integer(duration) and duration > 0 and duration < @endless do
+    with {:ok, %{castMethod: @cast_method_aura, classIdPlayer: class}}
+         when is_integer(class) and class > 0 <-
+           Store.get_spell4_base(Map.get(spell4, :base_spell_id)),
+         @round_its_caster <- Store.spell4_target_type(spell4),
+         :allies <- AoeTargets.disposition(spell4) do
+      rows =
+        for row <- Store.get_spell4_effects(id),
+            band(Map.get(row, :targetFlags) || 0, @target_telegraph) != 0,
+            do: row
+
+      rows != [] and Enum.all?(rows, &casts_a_spell?/1) and Store.get_spell4_telegraphs(id) != []
+    else
+      _ -> false
+    end
+  end
+
+  def casts_on_entry?(_spell4), do: false
+
+  @doc """
+  The spells such a field casts once on each unit, not again on who comes back: those of its Proxy rows with flag 0x2.
+  Recursive Matrix's absorb has it. Its Deflect Chance and CC Resilience have not, and in the retail logs only those
+  came again.
+  """
+  @spec once_spells(map()) :: [non_neg_integer()]
+  def once_spells(%{id: id}) do
+    for row <- Store.get_spell4_effects(id),
+        Map.get(row, :effectType) == @effect_proxy and band(Map.get(row, :flags) || 0, 0x2) != 0,
+        do: row.dataBits00
+  end
+
+  defp casts_a_spell?(row),
+    do:
+      Map.get(row, :effectType) == @effect_proxy and (Map.get(row, :dataBits00) || 0) > 0 and
+        (Map.get(row, :tickTime) || 0) == 0
 
   defp lasts?(row),
     do:
