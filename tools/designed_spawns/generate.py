@@ -4586,6 +4586,11 @@ def main():
     # spawns them. A standing copy for everyone could be talked to beside them and would never run off.
     scenery.update((51, cid, 5539) for cid in (24119, 24120, 24121, 24122, 24218, 25644))
     out = [e for e in out if not (e['role'] == 'activate' and (e['world_id'], e['creature_id'], e['quest_id']) in scenery)]
+    # An escort's companion comes and goes with the walk (the Lifter 31320 of Fair Trade 6588, GitHub #1283, whose
+    # guessed copy stood by itself 200 m from the start and never moved).
+    companions = {(r['world_id'], c, r['quest_id']) for r in escort_routes
+                  for c in (r.get('companions') or {}).get('creature_ids', [])}
+    out = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) not in companions]
 
     # A point unit that stands in a designed scenery unit of its quest takes that unit's hit radius (`hit_radius`, read
     # by Spell.Unit in place of the model's). The Murgh huts of Storm the Gates (4670, objective 6540): each script

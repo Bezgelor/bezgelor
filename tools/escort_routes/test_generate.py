@@ -116,6 +116,11 @@ class RealData(unittest.TestCase):
         self.assertEqual((r['truffles']['creature_id'], r['truffles']['objective_id']), (20356, 7238))
         self.assertEqual(len(r['truffles']['nodes']), min(r['truffles']['count'], len(gen.TRUFFLE_FRACTIONS)))
 
+    def test_fair_trades_lifter_walks_with_the_arcanist(self):
+        # "Fair Trade" (6588): the hidden "Escort Lifter" (13428) names the Lifter beside the Arcanist who walks.
+        self.assertEqual({o: r['companions']['creature_ids'] for o, r in self.records.items() if r.get('companions')},
+                         {10421: [31320]})
+
     def test_the_whole_list_of_protect_escorts_above_the_band_is_quest_5064(self):
         # The rule was written for "Truffle Sniffer" and is meant to stay a rule, not a one-off: every quest
         # above MAX_LEVEL whose protect-text objective it reads is listed here, one row each. It is the list

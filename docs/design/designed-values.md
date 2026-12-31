@@ -9126,7 +9126,12 @@ first; everything after them is ours and gives way to any recording of the event
   model's walk speed keeps a running player ahead. What would settle it: a
   recording of a retail escort (when it set off, whether it waited, how fast,
   what one player saw of another's), or the client's handling of the node
-  events. Where: `tools/escort_routes/generate.py`, `priv/data/escort_routes.json`,
+  events. **Companions** (6588 "Fair Trade", GitHub #1283): the hidden kill-type
+  row 13428 "Escort Lifter" names the Lifter 31320 beside the walking
+  Stormseeker Arcanist 31223 (derived; the only such row), so a Lifter walks
+  behind him, **4 m** back along his way (`Escorts.companion_gap/0`, a guess),
+  stops where he stops and goes with him; a player cannot hurt it. Its guessed
+  spawn by the quest's giver is gone. Where: `tools/escort_routes/generate.py`, `priv/data/escort_routes.json`,
   `escorts.ex`, `scripts/escorts.ex` (`@tick_ms`, `@wait_ms`), `zone/instance.ex`
   `ride_over/3`, `hide_unit_for/3`. (8) The Spatial Anomaly's
   way (4526) is one of these routes, but its unit is no escort: it is flown as an **anomaly chase**

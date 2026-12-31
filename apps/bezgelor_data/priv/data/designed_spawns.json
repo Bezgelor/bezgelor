@@ -10536,31 +10536,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 31320,
-   "entity_type": 0,
-   "position": [
-    -2883.257,
-    -819.913,
-    -3486.129
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 37148,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 6588,
-   "role": "kill",
-   "basis": "objective 13428 has no marker: around the quest giver 30484: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
    "creature_id": 30248,
    "entity_type": 10,
    "position": [
