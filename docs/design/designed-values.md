@@ -1201,6 +1201,19 @@ Within each area the most gameplay-relevant entries come first.
   cast; another ability does not. Where: `Spell.DesignedLinks` `@channel_end_ticks`, `Spell.DamageCalculator`
   `@armor_pierce_bases`. Status: client (the spell, amounts, area, pierce and cast time), designed (the link, its moment
   and what a cut channel gives), not checked in a client.
+- **Blade Dance's Swiftness ends with its channel.** Text 507897, Tier 4 (kept at Tier 8): "grants a Swiftness while
+  channeling". The row (128617 of Spell4 54365 to 128721 of 54369: movement speed x1.2, 2.5 s) is the channel's own, and
+  each of the five pulses put it on for another 2.5 s, so the speed went on for about 2.5 s after the last pulse, while the icon
+  went with the channel's ServerSpellFinish. Basis: a WildStar Logs report (Slavemaster Drokk) has two casts of 54369. Neither
+  is a whole channel, which has six hits at Tier 8: in one the foe died with the fifth hit and the buff went at that
+  moment, 2,504 ms after it was put on; in the other three hits were logged and it went after 1,999 ms, why is not known.
+  Each time it was put on once, so the pulses do not renew it past the channel. That it ends with the channel is read from
+  the tooltip: 2.5 s is also the row's own duration, so the first cast does not tell the two apart, while the second
+  ended before that time. Ours: it goes at the channel's last pulse, 2.0 s after the first, or when the channel stops, with
+  the icon. That can be 0.5 s before retail's end. The icon cannot stay longer: a channel with a cast bar is the caster's
+  cast on the client until its Finish, which would refuse or queue presses for those 0.5 s ("A cast ends on the client").
+  Where: `Spell.DesignedLinks` `own_channel_buff/1`, `spell/caster.ex` `channel_passives/3`. Status: reference (the
+  pulses do not renew it), derived (it ends with the channel), designed (the last pulse as the end), not checked in a client.
 - **Magnum throws a void casing that its shooter can catch** (2026-12-24, issue 2911). Text 767524: caught, it takes
   half of Magnum's cooldown off, and with Spell Surge it also gives 20% damage for 7.5 s. From the client: the casing is "Magnum - Recharge" (Spell4 88041, surged 88308), a
   2 s cast with a client missile (13455, surged 13504) of 5 m/s; its Spell4Base has angles -150 to 150 and a distance
@@ -1898,7 +1911,7 @@ Within each area the most gameplay-relevant entries come first.
   current cast by its Start) and for a field with a telegraph flagged to stay (telegraphDamageFlags 0x1000000 or
   0x2000000, such as 54394). A Channeled cast (castMethod 1: Blade Dance) does not wait for its auras: with a cast bar it is
   the caster's current cast until its Finish, which holds the animation and has the client refuse or queue presses. Its
-  buff therefore loses its icon at the last pulse. No retail record shows when either kind finished, and the client was
+  buff therefore ends at the last pulse, icon and effect ("Blade Dance's Swiftness ends with its channel"). No retail record shows when either kind finished, and the client was
   read, not observed. A late hit's result
   is sent as it lands (ServerSpellEffectResultAnnounce), and the client drops one for a cast it no longer has
   (0x140561c30). When the cast is interrupted first, the hit lands with a combat log entry instead. When

@@ -2280,11 +2280,13 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # Only a player's own press puts them on (`tier_passives/5`, `launch_passives/4`), or its hits
-  # (`hit_links/4`).
+  # (`hit_links/4`). Blade Dance's channel, which its press proxies, puts its buff on itself.
   defp channel_passives(spell4, request, unit) do
-    if user_initiated?(request) and Map.get(unit, :type) == :player,
-      do: DesignedLinks.while_channeling(spell4),
-      else: []
+    cond do
+      Map.get(unit, :type) != :player -> []
+      user_initiated?(request) -> DesignedLinks.while_channeling(spell4) ++ DesignedLinks.own_channel_buff(spell4)
+      true -> DesignedLinks.own_channel_buff(spell4)
+    end
   end
 
   # A channel ended, at its last pulse or before: the passives that last only while it channels
