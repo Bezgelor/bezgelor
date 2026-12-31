@@ -1724,19 +1724,21 @@ defmodule BezgelorWorld.Zone.Instance do
   leaves its taxi at `position` facing `rotation` and gets its movement
   control back, and the taxi goes after its exit
   (`BezgelorWorld.Zone.TaxiVehicle`). A second call while landing does nothing.
+  `ground`: where the body of a rider who died on the way comes to lie, when `position` is in the air.
   """
   @spec land_taxi(
           {non_neg_integer(), instance_id()},
           non_neg_integer(),
           tuple(),
           tuple() | nil,
-          non_neg_integer()
+          non_neg_integer(),
+          tuple() | nil
         ) :: :ok
-  def land_taxi({zone_id, instance_id}, guid, position, rotation, descent_ms \\ 0),
+  def land_taxi({zone_id, instance_id}, guid, position, rotation, descent_ms \\ 0, ground \\ nil),
     do:
       GenServer.call(
         via_tuple(zone_id, instance_id),
-        {:land_taxi, guid, position, rotation, descent_ms},
+        {:land_taxi, guid, position, rotation, descent_ms, ground || position},
         @call_timeout
       )
 
@@ -2669,10 +2671,11 @@ defmodule BezgelorWorld.Zone.Instance do
     ghost = get_in(state.player_info, [guid, :ghost])
 
     case Map.get(state.entities, guid) do
-      # A dead player's movement moves its ghost; its body stays where it died.
+      # A dead player's movement moves its ghost; its body stays where it died, but in a taxi, whose seat it keeps.
       %Entity{type: :player} when ghost != nil ->
         ghost = %{ghost | position: position, rotation: rotation || ghost.rotation}
-        {:noreply, put_in(state.player_info[guid].ghost, ghost)}
+        state = put_in(state.player_info[guid].ghost, ghost)
+        {:noreply, if(state.player_info[guid].taxi, do: body_carried(state, guid, position, rotation), else: state)}
 
       %Entity{type: :player} = entity ->
         # A SetRotation ends a facing lock on a unit; without one, a locked player
@@ -4259,8 +4262,8 @@ defmodule BezgelorWorld.Zone.Instance do
     {:reply, reply, state}
   end
 
-  def handle_call({:land_taxi, guid, position, rotation, descent_ms}, _from, state),
-    do: {:reply, :ok, land_taxi_vehicle(state, guid, position, rotation, descent_ms)}
+  def handle_call({:land_taxi, guid, position, rotation, descent_ms, ground}, _from, state),
+    do: {:reply, :ok, land_taxi_vehicle(state, guid, position, rotation, descent_ms, ground)}
 
   # The chat commands every player can use (BezgelorWorld.Zone.CommandHooks).
   def handle_call({:stuck_start, guid, req}, _from, state) do
@@ -11275,7 +11278,7 @@ defmodule BezgelorWorld.Zone.Instance do
         end
 
       # The death record every "is it dead?" check reads; its position follows any
-      # movement the client sends while dead (the body stays where it fell).
+      # movement the client sends while dead (which leaves the body where it is; a taxi carries it on: `body_carried/4`).
       ghost = %{guid: ghost_guid, position: entity.position, rotation: entity.rotation}
       state = put_in(state.player_info[guid].ghost, ghost)
 
@@ -17144,7 +17147,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # and the taxi goes after its exit (:taxi_vanish). A quest vehicle: set down
   # at the touchdown, the passenger off a beat later, removed once it has
   # stood parked (TaxiVehicle.landing_waits/2, vanish_ms/1).
-  defp land_taxi_vehicle(state, guid, position, rotation, descent_ms) do
+  defp land_taxi_vehicle(state, guid, position, rotation, descent_ms, ground) do
     case state.player_info[guid] do
       %{taxi: %{} = taxi} ->
         if TaxiVehicle.landing?(taxi) do
@@ -17164,7 +17167,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
           send_mount_outbound(state, guid, outbound)
           Process.send_after(self(), {:taxi_off, guid, taxi.guid}, off_ms)
-          put_in(state.player_info[guid].taxi, taxi)
+          put_in(state.player_info[guid].taxi, put_in(taxi.landing[:ground], ground))
         end
 
       _ ->
@@ -17188,6 +17191,11 @@ defmodule BezgelorWorld.Zone.Instance do
   defp taxi_off(state, guid, taxi_guid) do
     case state.player_info[guid] do
       %{taxi: %{guid: ^taxi_guid} = taxi} ->
+        # (a dead rider's last move can come once it is off, when nothing carries it, and one let off in the air has no
+        # way down of its own: `body_carried/4`)
+        %{rotation: rotation} = landing = Map.get(taxi, :landing, taxi)
+        lies_at = landing[:ground] || landing.position
+        state = if state.player_info[guid].ghost, do: body_carried(state, guid, lies_at, rotation), else: state
         send_mount_outbound(state, guid, TaxiVehicle.land(taxi))
         Process.send_after(self(), {:taxi_vanish, taxi_guid}, TaxiVehicle.vanish_ms(taxi))
         state = put_in(state.player_info[guid].taxi, nil)
@@ -17442,6 +17450,20 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     %{state | zone_creatures: Creatures.update(state.zone_creatures, unit_id, update)}
+  end
+
+  # The body of a player who died in a taxi rides on to its end, where the client lays it down. Only its place: this
+  # sets off nothing else (no quest's area, trap or pad).
+  defp body_carried(state, guid, position, rotation) do
+    %Entity{} = entity = state.entities[guid]
+    body = %{entity | position: position, rotation: rotation || entity.rotation}
+
+    %{
+      state
+      | entities: Map.put(state.entities, guid, body),
+        spatial_grid: SpatialGrid.update(state.spatial_grid, guid, position)
+    }
+    |> move_taxi(guid, position, rotation)
   end
 
   defp move_taxi(state, guid, position, rotation) do

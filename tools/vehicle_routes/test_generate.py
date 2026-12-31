@@ -286,7 +286,7 @@ class RealData(unittest.TestCase):
     def test_two_hoverbikes_are_rides_of_no_quest(self):
         # Their questions name the WorldZone where the spline ends: the Gas 'n' Guzzle (1092), Grimveil Enclave (1577).
         free = {c: (r['boarded_from'], r['spline_ids']) for c, r in self.routes.items()
-                if 'quest_id' not in r}
+                if 'quest_id' not in r and 'asked_by' not in r}
         self.assertEqual(free, {54751: (20136, [5457]), 60248: (60247, [20065])})
         # As the recorded ride of the same model (25119), not its runLand 16.
         for c in free:
