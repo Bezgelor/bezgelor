@@ -171,6 +171,8 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
 
     %{character | rest_bonus_xp: rest}
   rescue
-    _ -> character
+    error ->
+      Logger.error("Character #{character.id} rest experience not saved: #{Exception.message(error)}")
+      character
   end
 end

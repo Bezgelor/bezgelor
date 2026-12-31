@@ -126,7 +126,7 @@ def main():
     ap.add_argument('--pages', default=os.path.join(cache, 'jabbithole', 'npcs'))
     ap.add_argument('--check', action='store_true', help='write nothing; exit 1 when kinds.json differs')
     args = ap.parse_args()
-    text = json.dumps(build(captured.units(), pages(args.pages)), indent=1, sort_keys=True) + '\n'
+    text = json.dumps(build(captured.units(as_captured=True), pages(args.pages)), indent=1, sort_keys=True) + '\n'
     if args.check:
         same = os.path.exists(OUT) and open(OUT).read() == text
         print('kinds.json: ' + ('up to date' if same else 'stale'))

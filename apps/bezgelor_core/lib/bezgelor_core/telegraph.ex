@@ -39,6 +39,14 @@ defmodule BezgelorCore.Telegraph do
   #   its way. Its ability's lane (16374, a rectangle) has the same 1.5 m to each side and 1.5 m of height.
   @ellipsoids [7403, 16_373]
 
+  # Frigid Slam (Spell4 45117, the Girroks' and Crushers' slam; no other spell has these rows): four hidden squares
+  # end to end ahead of the caster, struck one after the other, under the one lane the client draws (4292). Read as
+  # every other square (twice as wide and long, plus half a hit radius) they lie over each other, and one slam struck a
+  # player who stood still two or three times, also beside and behind the lane. So a unit is on one of them when the
+  # point between its feet is on the square as the row gives it, and a seam belongs to the farther square only.
+  # GitHub #2288; the repair of every shape replaces this list.
+  @feet_on_square [4288, 4289, 4290, 4291]
+
   defstruct [:telegraph_damage, :position, :yaw, caster_hit_radius: 0.0, caster_is_player: true]
 
   @type vec3 :: {float(), float(), float()}
@@ -117,7 +125,9 @@ defmodule BezgelorCore.Telegraph do
         hit_inside_angle?(t, position, hit_radius, start, radius, angle)
 
       s when s in [@square, @rectangle] ->
-        inside_box?(t, s, position, hit_radius)
+        if feet_on_square?(td),
+          do: on_square?(t, position),
+          else: inside_box?(t, s, position, hit_radius)
 
       @ring ->
         d = distance(t.position, position)
@@ -216,6 +226,26 @@ defmodule BezgelorCore.Telegraph do
       across = -dx * fz + dz * fx
       :math.pow(along / half_length, 2) + :math.pow(across / half_width, 2) <= 1.0
     end
+  end
+
+  # A square of `@feet_on_square`: param00 wide and param02 long (full sizes) round its middle, its near edge part of it
+  # and its far edge the next one's. The place along the lane is counted from the caster and rounded to a micrometre,
+  # so that all of a lane's squares read the same number for one point. Up and down as every box.
+  defp feet_on_square?(td), do: Map.get(td, :id) in @feet_on_square
+
+  defp on_square?(t, {px, py, pz}) do
+    td = t.telegraph_damage
+    middle = param(td, :zPositionOffset)
+    half_length = param(td, :param02) / 2
+    {cx, cy, cz} = t.position
+    a = t.yaw + @pi / 2
+    {fx, fz} = {:math.cos(a), -:math.sin(a)}
+    {dx, dz} = {px - cx, pz - cz}
+    along = Float.round(middle + dx * fx + dz * fz, 6)
+    across = Float.round(abs(-dx * fz + dz * fx), 6)
+
+    abs(py - cy) < param(td, :param01) and across <= param(td, :param00) / 2 and
+      along >= middle - half_length and along < middle + half_length
   end
 
   defp inside_box?(t, shape, {_px, py, _pz} = position, hit_radius) do

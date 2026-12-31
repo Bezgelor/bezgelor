@@ -1,9 +1,11 @@
 defmodule BezgelorData.CreatureRespawns do
   @moduledoc """
   Creature2 id => respawn delay (ms), from `priv/data/creature_respawns.json`. The delays are
-  a contributor's, from retail captures we have not seen (priv/provenance.json); those of 20305 and
-  20306 are read from a recording, and that of 33721 is chosen. A creature
+  a contributor's, from retail captures we have not seen (priv/provenance.json); those of 20305,
+  20306 and 58829 are read from recordings, and that of 33721 is chosen. A creature
   without an entry has none. Read once.
+
+  The delay of the Freebot Miner 59261 is chosen too, between two looks of a recording.
   """
 
   @file_name "creature_respawns.json"

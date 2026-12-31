@@ -117,6 +117,15 @@
       },
       "provenance": "derived",
       "basis": "Amplified Augmentation's Proxy row has no dataBits00 and names its spell, Augmented Strength (75430), in dataBits02; the server reads a Proxy's spell from dataBits00. See docs/design/designed-values.md, 'Power of the Resonator'."
+    },
+    {
+      "effect_id": 177254,
+      "spell4_id": 57205,
+      "fields": {
+        "dataBits00": 70078
+      },
+      "provenance": "derived",
+      "basis": "The Proxy row of the Ravenok's Gastrolith has no dataBits00 and names its spell, the hit (70078), in dataBits02; the server reads a Proxy's spell from dataBits00. See docs/design/designed-values.md, 'Goldy gives up'."
     }
   ]
 }

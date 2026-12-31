@@ -129,6 +129,25 @@ defmodule BezgelorWorld.Zone.ScanbotScanVisualTest do
     assert script_errors(zone) == []
   end
 
+  # From 6 to 8 m the bot was nearer than 5 m to the place beside the unit, so it stayed with its owner, out of the
+  # beam's reach (scanAOERange, 6 m): the scan ran and nothing was seen.
+  test "the scanbot flies to the unit from 7.5 m too, and hovers 3 m from it" do
+    {x, y, z} = @fuel_place
+    {zone, guid} = scientist_at({x + 7.5, y, z}, 9_101_299)
+    {fuel, bot} = ready_to_scan(zone, guid)
+    assert %{caster: ^bot, target: ^fuel} = spell_start(await_spell_start(@scan_visual, 8_000))
+
+    assert eventually(
+             fn ->
+               zone
+               |> Instance.creatures_in_range(@fuel_place, 4.0, true)
+               |> Enum.any?(&(&1.entity.guid == bot))
+             end,
+             2_000
+           ),
+           "the scanbot does not hover beside the fuel"
+  end
+
   test "a scanbot dismissed during a scan ends its visual without the cast going off" do
     {zone, guid} = scientist_at(@player_place, 9_101_298)
     {_fuel, _bot} = ready_to_scan(zone, guid)

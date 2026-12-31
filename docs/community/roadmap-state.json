@@ -402,7 +402,7 @@
               "title": "Paths",
               "state": "in progress",
               "state_label": "In progress",
-              "note": "Not complete: Which creatures come in each Soldier holdout wave is a guess, and so are some of the other mission targets. Tested by an automated client over the real protocol. Rests on: Each path's mission kinds play over the wire: a Soldier holdout won, an Explorer vista, a Scientist scan, a Settler build. 188 of the 523 mission target records are guesses, among them the wave contents of all 97 holdouts. Missing: Retail evidence for wave contents; path missions in the day-one runs (they try few).",
+              "note": "Not complete: In most Soldier holdouts which creatures come in each wave is a guess, and so are some of the other mission targets. Tested by an automated client over the real protocol. Rests on: Each path's mission kinds play over the wire: a Soldier holdout won, an Explorer vista, a Scientist scan, a Settler build. 183 of the 523 mission target records are guesses, among them the wave contents of 94 of the 97 holdouts. Missing: Retail evidence for wave contents; path missions in the day-one runs (they try few).",
               "link": "/community/docs/fidelity-map",
               "fidelity": "1",
               "capped": true
@@ -1014,7 +1014,7 @@
               "title": "Paths",
               "state": "in progress",
               "link": "/community/docs/fidelity-map",
-              "note": "Not complete: Which creatures come in each Soldier holdout wave is a guess, and so are some of the other mission targets. Tested by an automated client over the real protocol. Rests on: Each path's mission kinds play over the wire: a Soldier holdout won, an Explorer vista, a Scientist scan, a Settler build. 188 of the 523 mission target records are guesses, among them the wave contents of all 97 holdouts. Missing: Retail evidence for wave contents; path missions in the day-one runs (they try few)."
+              "note": "Not complete: In most Soldier holdouts which creatures come in each wave is a guess, and so are some of the other mission targets. Tested by an automated client over the real protocol. Rests on: Each path's mission kinds play over the wire: a Soldier holdout won, an Explorer vista, a Scientist scan, a Settler build. 183 of the 523 mission target records are guesses, among them the wave contents of 94 of the 97 holdouts. Missing: Retail evidence for wave contents; path missions in the day-one runs (they try few)."
             },
             {
               "label": "Combat rules",

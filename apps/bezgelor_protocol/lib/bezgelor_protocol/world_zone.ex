@@ -291,8 +291,8 @@ defmodule BezgelorProtocol.WorldZone do
   count.
 
   Then the player enters the zone the client named in ClientEnteredWorld (`client_entered/2`), when that is
-  another one: a teleport to coordinates names no zone, and a wake at a Holo-Crypt keeps the one the player
-  died in. The client does not report it again, so a player on Farside (world 1421) stayed in zone 0, without
+  another one: a teleport to coordinates names no zone, and a wake at a Holo-Crypt of a world
+  without a zone map keeps the one the player died in. The client does not report it again, so a player on Farside (world 1421) stayed in zone 0, without
   the helmet and the low gravity of the place, until they walked into another zone.
   """
   @spec arrived(map(), non_neg_integer() | nil) :: map()

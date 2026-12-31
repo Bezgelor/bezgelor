@@ -144,6 +144,12 @@
     "spawns"
    ]
   },
+  "holo_crypts.json": {
+   "area": "Open world and spawns: Holo-Crypts",
+   "sections": [
+    "crypts"
+   ]
+  },
   "designed_lifts.json": {
    "area": "Open world and spawns: Quest spawns",
    "sections": [
@@ -320,6 +326,12 @@
     "escort_routes"
    ]
   },
+  "path_tracking.json": {
+   "area": "Quests and paths: Tracking missions",
+   "sections": [
+    "path_tracking"
+   ]
+  },
   "anomaly_chases.json": {
    "area": "Quests: Anomaly chases",
    "sections": [
@@ -442,12 +454,12 @@
   "creature_gestures.json": {
    "area": "Open world and spawns: Creature ambient emotes",
    "provenance": "guess",
-   "basis": "Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave; for two kinds a drink) for 890 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json (tools/ambient_gestures/generate.py). Our choice, not a record of what they did on retail: each has the weights and the gap of the recorded people of its name, else of its role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of its race did. Three kinds whose name was recorded at something else do as the recorded people of their own series, at the same place, do. 25 of the kinds are people we placed ourselves (designed_spawns.json). Who guards or fights has none. The bounds of the gap (8 to 30 s), the 45 s of who has a weapon or a tool in the hand, and the range (80 m) are ours. Ids and numbers only."
+   "basis": "Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave; for two kinds a drink) for 889 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json (tools/ambient_gestures/generate.py). Our choice, not a record of what they did on retail: each has the weights and the gap of the recorded people of its name, else of its role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of its race did. Three kinds whose name was recorded at something else do as the recorded people of their own series, at the same place, do. 23 of the kinds are people we placed ourselves (designed_spawns.json). Who guards or fights has none. The bounds of the gap (8 to 30 s), the 45 s of who has a weapon or a tool in the hand, and the range (80 m) are ours. Ids and numbers only."
   },
   "creature_visual_effects.json": {
    "area": "Open world and spawns: Creature visual effects",
    "provenance": "reference",
-   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay). Ids only."
+   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay) and the Aquaplasm Sample's burst (59003, 34393), which its action set plays as it dies. Ids only."
   },
   "burrowed_harvest_nodes.json": {
    "area": "Open world and spawns: Burrowed harvest nodes",
@@ -467,7 +479,7 @@
   "creature_respawns.json": {
    "area": "Open world and spawns: Respawn delays",
    "provenance": "reference",
-   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters). The Power Core 33721 (10 s) is chosen (docs/design/designed-values.md, Caretaker Showdown)."
+   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters), and so is the Eldan Maintenance Construct Bay 58829 (0.3 s; The bays and support constructs of Star-Comm Basin). The Power Core 33721 (10 s) is chosen (docs/design/designed-values.md, Caretaker Showdown). The Freebot Miner 59261 (30 s) is chosen between two looks of a recording (docs/design/designed-values.md, Quests). The Purewater Sentinel 63526 (60 s) is chosen (docs/design/designed-values.md, Per-creature respawn delays)."
   },
   "jabbithole_positions.json": {
    "area": "Open world and spawns: Quest spawns",
@@ -612,7 +624,7 @@
   "designed_spawn_moves.json": {
    "area": "Open world and spawns: Quest spawns",
    "provenance": "guess",
-   "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; docs/design/designed-values.md."
+   "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks) or in the air: each move names where a reporting player stood, or the terrain or floor under the unit in the client's map; docs/design/designed-values.md."
   },
   "designed_holotable.json": {
    "area": "Server and tooling: Holotable",

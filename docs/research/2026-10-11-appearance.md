@@ -116,7 +116,7 @@ reason). Telemetry: `[:bezgelor, :account, :currency | :entitlement | :unlock |
    terrain following. Watch for a pet clipping through hills and for it jumping when
    you teleport inside a zone.
 4. **Does the Collectables pet list show a learnt pet as known** (we send an ability
-   item at Ability slot 384+ and a book entry, as for mounts) and does the Summon
+   item at Ability slot 384+ and a book entry per action set, as for mounts) and does the Summon
    button then summon it (a 2 s cast), and Dismiss remove it?
 5. **Does the wardrobe show 4 costume slots**, and 6 after `!account entitlement add 3 2`
    with a character? (The slot count comes from `ServerPremiumRewards` property 11.)
