@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Scripts.FlankTanks do
     * When the quest is achieved, given up or handed in, the tank blows up, ridden or not. So does one that its pilot
       takes out of the Highlands ("You cannot take the tank out of the area!").
 
-  The points also count for a player on foot (`BezgelorWorld.Quest.ObjectiveRules`), whom no roots hold.
+  A point is secured by coming up to it in the tank (`BezgelorWorld.Quest.ObjectiveRules.approach_vehicle/1`), not on foot.
   docs/design/designed-values.md, "Flank Tanks (7664, 8054)".
   """
   use BezgelorWorld.Script, map: 1061
@@ -160,7 +160,7 @@ defmodule BezgelorWorld.Scripts.FlankTanks do
     with quest when quest != nil <- riding(ctx, player),
          [_ride, secured | _] when secured < 3 <- Context.quest_objectives(ctx, player, quest),
          true <- on_quest?(ctx, player, quest),
-         # (a point secured before, on foot or in an earlier tank, is out of the player's view)
+         # (a point secured before, in an earlier tank, is out of the player's view)
          false <-
            Context.unseen?(ctx, player, point) or MapSet.member?(s.trapped, {player, point}) do
       panel =
@@ -329,10 +329,10 @@ defmodule BezgelorWorld.Scripts.FlankTanks.Stomp do
   @moduledoc """
   What a Flank Tank runs over (Tank Stomp 42050, 3 m round it: "Use the Flank Tank to run over the small strain
   creatures"): the Deadly Desolate Peeps and Creeping Crawlers of its TargetGroup 6861. The client has the spell as an aura
-  that strikes who comes into it; here each of them that comes within 4 m of the tank's pilot has the
-  pilot cast it again.
+  that strikes who comes into it; here each of them that comes within 3.5 m of the tank's pilot, inside the circle for
+  both by half their hit radius, has the pilot cast it again.
   """
-  use BezgelorWorld.Script, creature: [58_557, 46_330], range: 4.0
+  use BezgelorWorld.Script, creature: [58_557, 46_330], range: 3.5
 
   alias BezgelorWorld.Quest.FlankTanks
   alias BezgelorWorld.Script.Context

@@ -1675,6 +1675,7 @@
     "48865": {"abilities": [4012, 4013], "source": "jabbithole", "provenance": "reference"},
     "48866": {"abilities": [6916, 6917], "source": "jabbithole", "provenance": "reference"},
     "48867": {"abilities": [6146, 6147], "source": "jabbithole", "provenance": "reference"},
+    "48892": {"abilities": [57665, 57672, 57675, 57688], "source": "designed", "provenance": "reference", "basis": "Gates of Fire (7664, 8054). Its archived page lists Blind Rampage, Regurgitate, Gorge and Living Cannonball (https://datacube.nexus/#/creatures/12809); the archive is not keyed by this Creature2 id, so the rule left it with auto-attacks only. The first three are named under its health bar in a retail recording (https://www.youtube.com/watch?v=JKVI6a_HhBw&t=2987), and Gorge in a second (https://www.youtube.com/watch?v=nKEc9a2ni2E). Which Spell4 of each name: the ones retail captures show its kind cast (37969, 62183); Living Cannonball's is derived, the one of the same kit."},
     "48907": {"abilities": [45763, 46234, 46242, 46243, 46244, 46245, 46246, 46247, 46248, 46249, 46250, 46959], "source": "jabbithole", "provenance": "reference"},
     "48916": {"abilities": [47660, 47661, 71678], "source": "jabbithole", "provenance": "reference"},
     "48917": {"abilities": [47660, 47661, 47664, 71467, 71565, 71678], "source": "jabbithole", "provenance": "reference"},

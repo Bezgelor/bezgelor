@@ -29,6 +29,8 @@ defmodule BezgelorWorld.Spell.AoeTargetGroupsTest do
     {84_032, @players, [73_132]},
     # The Medical Grenade (the Malgrave Trail): the people of both sides, through a group of groups.
     {35_834, [170, 171], [19_195, 33_173]},
+    # The second cast of a Strain Mauler's Gorge, for his own spawn.
+    {57_687, [], [53_457]},
     # Plushie Cannon (Creative Marketing): the Ascendancy's factions, as before.
     {31_757, [819, 820, 821, 881], []}
   ]

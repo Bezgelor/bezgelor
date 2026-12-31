@@ -50,8 +50,9 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       landed at its full share, Super-Invulnotron's pillar Explosion (77139, 50%,
       no pierce) at the share less the victim's mitigation (1,487 of 2,365 at
       35.84%). Such a hit does not crit (designed, a tester's decision,
-      2026-12-10: no retail footage shows one), but for a row that always does.
-    * A Damage row with `dataBits06` 10000 is always a critical hit (`always_critical?/1`).
+      2026-12-10), but for one that always does.
+    * A Damage row with `dataBits06` 10000, and every hit of a spell whose Spell4Base names hit result 4, is always a
+      critical hit (`always_critical?/1`).
   """
 
   alias BezgelorData.Store
@@ -395,7 +396,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
           opts[:periodic_origin] != true
 
       # A share of the target's health does not crit (a tester, 2026-12-10: a Flameling's 25% landed as a 975 crit),
-      # unless its row asks for it.
+      # unless its row or its spell's hit result asks for it.
       {damage, result} =
         cond do
           always_critical?(effect) -> crit(attacker, victim, damage, random, true)
@@ -1140,10 +1141,26 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   # critical and above 5 % of the maximum health (GameFormula 487; the client's 0x1405d7f3a). Retail footage of
   # "Get Along Little Dawngrazer" (64892, 300 % of the maximum health) shows the burst in three kills of three. The other
   # values of the field (1 to 28273, 31 rows) are not read: nothing says what they are of.
+  #
+  # So does every hit of a spell whose Spell4Base has spell4HitResultId 4 (171 spells with a damage row, among them the "Forced
+  # Crit" and "Gib" proxies, Rapid Fire's extra shot of tier 8 77245, the Propane Blast 57794 of "Gates of Fire"). In
+  # two recordings of that quest (2017, 2018) Propane Blast hits for 1.27 times its row's share of the target's health, the
+  # tank's critical hit severity (docs/design/designed-values.md). The other hit results are not read.
   @always_critical 10_000
-  defp always_critical?(effect),
-    do:
-      Map.get(effect, :effectType) == @damage and Map.get(effect, :dataBits06) == @always_critical
+  @critical_hit_result 4
+  defp always_critical?(%{effectType: @damage} = effect),
+    do: Map.get(effect, :dataBits06) == @always_critical or critical_spell?(effect)
+
+  defp always_critical?(_effect), do: false
+
+  defp critical_spell?(effect) do
+    with {:ok, base} <- effect_base(effect),
+         {:ok, %{spell4HitResultId: @critical_hit_result}} <- Store.get_spell4_base(base) do
+      true
+    else
+      _ -> false
+    end
+  end
 
   defp crit(attacker, victim, damage, random, forced? \\ false) do
     rate = rating_percent(attacker, @rating_crit_chance_increase) - rating_percent(victim, @rating_crit_chance_decrease)

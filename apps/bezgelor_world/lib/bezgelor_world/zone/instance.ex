@@ -8648,6 +8648,7 @@ defmodule BezgelorWorld.Zone.Instance do
        %{
          position: entity.position,
          hit_radius: 1.0,
+         swarmed?: Mounts.swarmed?(Map.get(info, :mount)),
          faction: player_faction(info),
          alive?: (entity.health || 0) > 0,
          level: entity.level || 1,
@@ -15038,6 +15039,7 @@ defmodule BezgelorWorld.Zone.Instance do
         not MapSet.member?(hidden, unit_id) and
         touch_open?(creature_id) and
         stand_in_open?(state, guid, creature_id) and
+        approach_vehicle?(state, guid, creature_id) and
         crossed_inert_unit?(
           state,
           unit_id,
@@ -16392,6 +16394,14 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp ride_open?(_quests, _route), do: false
+
+  # A unit that counts only for who comes in a certain vehicle (`ObjectiveRules.approach_vehicle/1`).
+  defp approach_vehicle?(state, guid, creature_id) do
+    case ObjectiveRules.approach_vehicle(creature_id) do
+      nil -> true
+      vehicle -> match?(%{mount: %{creature_id: ^vehicle}}, state.player_info[guid])
+    end
+  end
 
   # A unit stood in for one step (`ObjectiveRules.stand_in_step/1`) counts movement only while that step
   # is the player's open one: before it, the same unit's use is another step.

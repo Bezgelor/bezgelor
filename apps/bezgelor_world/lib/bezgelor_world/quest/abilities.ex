@@ -178,7 +178,8 @@ defmodule BezgelorWorld.Quest.Abilities do
   # "Use "Big Mama" to attack creatures in the wilderness" (I Shall Call Her..., Dominion 7668, Exile 8058, Southern
   # Grimvault; GitHub #4060): the blaster the player builds in the steps before is Spell4 41085 / 41925.
   # No table grants it (QuestObjective 14232 names 41085 in `data`, 14583 names nothing). It takes half and a tenth of the maximum
-  # health of the step's creatures (TargetGroup 12709) in a cone of 15 m, a tenth of others', and three tenths of its user's.
+  # health of the step's creatures (TargetGroup 12709) in a cone of 15 m and a tenth of others', each as a critical hit
+  # (its hit result, `Spell.DamageCalculator`). Its row for three tenths of its user's health does not land.
   # The kill does the step, with the blaster or without it. It fires in the quest's own zone (Quest2 worldZoneId 2067) and
   # the areas inside it, where all its map markers are (`fires_in?/2`).
   @blasters %{14_232 => 41_085, 14_583 => 41_925}

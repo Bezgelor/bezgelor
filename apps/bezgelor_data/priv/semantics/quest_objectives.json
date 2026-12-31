@@ -1677,6 +1677,13 @@
      "reason": "The two steps after the ride beside which a recording has Call in Flank Tank (Spell4 61038) on the quest tracker; no client table links the spell to them."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/flank_tanks.ex",
+     "match": "@crushed",
+     "ids": [46330, 58557],
+     "issue": "#4341",
+     "reason": "The two kinds of TargetGroup 6861 that Tank Stomp (Spell4 42050) crushes, which stand before they swing at a Flank Tank; the script binds the same two."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "@defense_consoles",
      "ids": [

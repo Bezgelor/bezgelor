@@ -184,8 +184,8 @@ defmodule BezgelorWorld.Spell.CreatureOnlyRowsTest do
     test "takes a player's health by its own hit, not by the fifty times meant for his Regurgitated Spawn" do
       own = hit_of(137_968, caster(@mauler), player())
       assert hits(cast(@gorge_hit, caster(@mauler), player()), player()) == [own]
-      # The whole attack casts that hit twice on who stands in the circle.
-      assert hits(cast(@gorge, caster(@mauler), player()), player()) == [own, own]
+      # The whole attack casts that hit twice, once for his spawn alone.
+      assert hits(cast(@gorge, caster(@mauler), player()), player()) == [own]
     end
 
     test "the hit meant for players is as strong as it was, and his spawn passes the other's condition" do
@@ -353,7 +353,7 @@ defmodule BezgelorWorld.Spell.CreatureOnlyRowsTest do
     end
 
     assert eventually(fn -> left.() < health end, 6_000), "Gorge did not land"
-    # (time for the second hit of the same attack)
+    # (time for a second hit of the same attack)
     Process.sleep(500)
     assert left.() > div(health, 2), "Gorge took #{health - left.()} of #{health}"
     assert script_errors(zone) == []

@@ -16,7 +16,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       is blocked by interrupt armor (`BezgelorWorld.Spell.InterruptArmor`) and
       takes dataBits03 points of it. Daze (23) does not land on a unit under a spell
       of Spell4Group 338 (`daze_immune?/1`: the AMPs Unyielding and Balanced).
-      (Creature2.ccStateImmunitiesFlags isn't extracted yet: no immunities.)
+      Of the immunities of a Creature2 row (ccStateImmunitiesFlags) only a fighting vehicle's are read, for its
+      pilot (`immune_state?/2`, `Zone.Mounts.as_fighter/2`).
     * Heal (10) and Proxy (26) with a tickTime: a HoT (Mending Probes) and a
       periodic proxy (Volatile Injection's Volatility gain, the Juggernaut
       stance): `periodic` with kind `:heal` / `:proxy`, run by
@@ -534,6 +535,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       # armor: they say whom he fights, they do not control him (a tester, 2026-12-15).
       Map.get(t.unit, :cc_immune?, false) and cc not in @cc_taunts and not self_cc?(t.unit, caster) ->
         if InterruptArmor.interrupt?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
+
+      # Immune to this state (the Dominion's Flank Tank to all but a Root): it does not land; the spell's other rows do.
+      immune_state?(t.unit, cc) and not self_cc?(t.unit, caster) ->
+        acc
 
       # Immune to Daze: the state does not land; the spell's other rows do.
       cc == @cc_daze and daze_immune?(t.unit) ->
@@ -1360,6 +1365,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp moves_targets_itself?(_spell_id), do: false
+
+  # Bit n of the unit's `cc_immune_states` is CCStates row n, as in Creature2.ccStateImmunitiesFlags.
+  defp immune_state?(unit, cc), do: Bitwise.band(Map.get(unit, :cc_immune_states) || 0, Bitwise.bsl(1, cc)) != 0
 
   # The unit is under a spell of Spell4Group 338. The AMPs Unyielding (59215) and Balanced (59346)
   # and the timed buffs of Reorient (57070) and the Steadfast rune (83533) last as a Fluff row, and

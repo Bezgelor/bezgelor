@@ -1,3 +1,12 @@
+defmodule BezgelorWorld.Zone.GatesOfFireFlankPointsTest.Hand do
+  @moduledoc false
+  use BezgelorWorld.Script
+
+  @impl true
+  def on_signal(:do, actions, _ctx), do: actions
+  def on_signal(_name, _data, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.Zone.GatesOfFireFlankPointsTest do
   @moduledoc """
   Issue 963: "Secure the Flank Points" in Gates of Fire (Exile 8054, QuestObjective 14573; Dominion 7664,
@@ -6,11 +15,12 @@ defmodule BezgelorWorld.Zone.GatesOfFireFlankPointsTest do
   gossip, so the client offers nothing on it. Players reached the points (reports 1539 and 2079 were
   filed 3.5 and 4 m from one) and got nothing, and the Monolith Mauler kill after it waited behind it.
 
-  Coming up to a Flank Point now secures it (designed, docs/design/designed-values.md, Quests).
+  Coming up to a Flank Point in that side's Flank Tank secures it, as recordings show; on foot it does not
+  (docs/design/designed-values.md, "Secure the Flank Points" listed).
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{FlankTanks, MemoryStore}
   alias BezgelorWorld.Zone.Instance
 
   # designed_spawns.json, world 1061 (Southern Grimvault).
@@ -51,7 +61,7 @@ defmodule BezgelorWorld.Zone.GatesOfFireFlankPointsTest do
     :ok
   end
 
-  defp start(quest_id, faction, position) do
+  defp start(quest_id, faction, position, opts \\ []) do
     id = 70_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
@@ -60,11 +70,16 @@ defmodule BezgelorWorld.Zone.GatesOfFireFlankPointsTest do
       id: quest_id,
       state: 1,
       flags: 2,
-      objectives: [1, 0, 0],
+      objectives: opts[:objectives] || [1, 0, 0],
       reset: nil
     })
 
-    zone = start_zone(world_id: 1061, instance_id: 800_000 + System.unique_integer([:positive]))
+    zone =
+      start_zone(
+        world_id: 1061,
+        instance_id: 800_000 + System.unique_integer([:positive]),
+        scripts: [{:map, [1061], __MODULE__.Hand, nil}]
+      )
 
     guid =
       enter(zone, connection(),
@@ -74,9 +89,18 @@ defmodule BezgelorWorld.Zone.GatesOfFireFlankPointsTest do
         health: 5_000
       )
 
+    unless opts[:on_foot], do: seat(zone, guid, FlankTanks.tank(quest_id).vehicle)
     collect_packets(200)
     {id, zone, guid}
   end
+
+  defp seat(zone, guid, vehicle) do
+    trigger(zone, "Hand", :on_signal, [:do, [{:mount, guid, vehicle}]])
+    assert eventually(fn -> match?(%{creature_id: ^vehicle}, riding(zone, guid)) end, 2_000)
+  end
+
+  defp riding(zone, guid),
+    do: get_in(:sys.get_state(GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))).player_info, [guid, :mount])
 
   defp objectives(id, quest_id),
     do: id |> MemoryStore.dump() |> get_in([:quests, quest_id, :objectives])
@@ -137,5 +161,35 @@ defmodule BezgelorWorld.Zone.GatesOfFireFlankPointsTest do
     walk(zone, guid, away(first), first)
 
     assert objectives(id, 8054) == [1, 1, 0]
+  end
+
+  # GitHub #4342: walking from point to point did the step without a tank.
+  test "a point does not count on foot or in the other side's tank; getting into the tank beside it is enough" do
+    [first | _] = @dominion_points
+    {id, zone, guid} = start(7664, 166, away(first), on_foot: true)
+
+    walk(zone, guid, away(first), first)
+    assert objectives(id, 7664) == [1, 0, 0]
+
+    seat(zone, guid, FlankTanks.tank(8054).vehicle)
+    walk(zone, guid, first, away(first))
+    walk(zone, guid, away(first), first)
+    assert objectives(id, 7664) == [1, 0, 0]
+    # (Nothing but its end puts the pilot out of a tank.)
+    trigger(zone, "Hand", :on_signal, [:do, [{:hurt, guid, 50_000, nil}]])
+    assert eventually(fn -> riding(zone, guid) == nil end, 2_000)
+
+    seat(zone, guid, FlankTanks.tank(7664).vehicle)
+    {x, y, z} = first
+    walk(zone, guid, first, {x + 1.0, y, z})
+    assert objectives(id, 7664) == [1, 1, 0]
+  end
+
+  test "a player with points from before goes on with the rest in the tank" do
+    [first | _] = @dominion_points
+    {id, zone, guid} = start(7664, 166, away(first), objectives: [1, 2, 0])
+
+    walk(zone, guid, away(first), first)
+    assert objectives(id, 7664) == [1, 3, 0]
   end
 end

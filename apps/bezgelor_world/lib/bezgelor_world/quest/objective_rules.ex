@@ -1774,6 +1774,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         listed_approach_unit?(creature_id)
 
   @doc """
+  The vehicle (Creature2) a player must sit in for coming up to `creature_id` to count, or nil when it counts on foot:
+  a Flank Point of "Gates of Fire" is secured with that side's Flank Tank (`BezgelorWorld.Quest.FlankTanks`).
+  """
+  @spec approach_vehicle(non_neg_integer()) :: pos_integer() | nil
+  def approach_vehicle(creature_id) do
+    quest = BezgelorWorld.Quest.FlankTanks.quest_of(:point, creature_id)
+    if quest, do: BezgelorWorld.Quest.FlankTanks.tank(quest).vehicle
+  end
+
+  @doc """
   Is `creature_id` a unit that coming up to it picks up: one of an `inert_step?/1` that says to gather or
   collect it (the Will o' Whims of Terror in the Sky 9686, 9687)? It goes from that player's view when it
   has counted, as a Whimfiber the player jumps through does (`Zone.Instance`, `passed_unit_spent/5`).
@@ -1795,7 +1805,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # reports 1539, 1728, 2078, 2079): Unknown10, count 3, on TargetGroup 7796 / 7797 = the Flank Point 40419 / 38456
   # alone, a plain unit with no activate spell, prompt or gossip; players reached the points and the step, and the
   # Monolith Mauler kill behind it, never moved. In the Flank Tank (`BezgelorWorld.Scripts.FlankTanks`) recordings show the
-  # point count as the tank comes to it; on foot it is our choice.
+  # point count as the tank comes to it; it counts for a player in that tank alone (`approach_vehicle/1`).
   # Designed (docs/design/designed-values.md, Quests).
   @listed_approach_units %{
     6_159 => [16_595],
