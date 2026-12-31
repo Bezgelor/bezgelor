@@ -180,6 +180,28 @@ Within each area the most gameplay-relevant entries come first.
   a level 3 Warrior (the trail and the sound play with the swing). Where: `spell/caster.ex`
   `start/6`, `early_go?/2`, `go_timing/3`, `target_infos/4`;
   Status: designed.
+- **A target shows the debuff of a player's spell while a delayed hit of it is still to come** (GitHub #4238): a Proxy
+  row that casts at a unit other than the caster 1,000 ms or more after its spell is listed in the ServerSpellGo with
+  that wait as its time. Tier 8 Tremor's foes (49949, Aftershock after 1, 2 and 3 s) show it for 3 s, Concentrated
+  Blade's for 3 s, Ignite's for 8 s in place of 7.25 s. Basis: retail logs, each event counted once. Of 14 players with
+  Aftershock hits 7 leave a Tremor debuff on their foes (64 applications, 26 stacks, 3.0 s as a rule); the other 7 are in
+  reports that hold no debuff of any player, so it is there in 7 of the 7 cases where it could be seen. Players without
+  Aftershock leave none. Concentrated Blade (44641, 52028) shows 3.0 s, Ignite (49146) 8.0 s. That retail listed the row
+  itself is derived. Rows that wait 600 ms or less (Crush, Cripple, Collapse) left no debuff in the logs; the line at
+  1,000 ms is designed. Rows with dataBits02 = 1 are left out (Tier 8 Grapple 49514, Magnetic Lockdown from Tier 4, 60506
+  to 60510): no log shows a debuff for them, and a foe immune to the stun would show a false one. The three spells above
+  have no value there; what the field means is not known, and its use as the divider is ours. Of the class abilities the
+  rule also reaches Epiphany from Tier 4 (88074 to 88078, 88291), Fusion Probe (87959, 88054 to 88061), Polarity Field
+  (38975, 50137 to 50144) and Tier 8 Locus of Power (88379), whose units show the spell for as long or longer already.
+  Spells of items, quests and events that a player casts follow the same rule. An aura of the same cast that ends
+  before that hit takes no icon away: its end is not sent to the client (ServerSpellBuffRemoveSingle), and the cast's
+  ServerSpellFinish takes the icon off after the last hit. Basis (read in the client): it keeps one icon for a cast on a
+  unit, with the longest time of the Go's entries. No timer takes it down, an entry's own ends that entry alone
+  (0x1405d6b30); the single message takes a stack off (0x1403ee349), and a Go gives one. Tremor's 500 ms Fluff (118657,
+  on its primary target) took the icon after 0.5 to 1 s, which a player saw in the client; Ignite's damage (7.25 s) took
+  its own before the last hit at 8 s. A cleanse or the unit's
+  death takes the icon at once while an aura of the cast is still on it; otherwise it goes with the finish. Where:
+  `spell/caster.ex` `show_proxy_wait/7`, `outlasted/3`; `spell/aura_packets.ex` `for_events/3`. Status: designed.
 - **A missile's flight before a proxied hit** (2026-12-24): a player's Proxy row with Spell4Effects flags 0x1, of a
   spell with a first client missile, casts its spell when the missile arrives, by the client's flight time for a hit
   of the thrown spell, with Spell4 missileSpeed as the speed where it is the higher of the two (Unsteady Miasma: 120

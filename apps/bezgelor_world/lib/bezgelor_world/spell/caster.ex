@@ -3189,6 +3189,7 @@ defmodule BezgelorWorld.Spell.Caster do
                aura
                |> of_cast(cast, cast_id)
                |> with_closing_row(target, effect_actions)
+               |> outlasted(target, targets)
                |> Tether.anchored(Map.get(cast, :origin_unit))
                # An unscripted creature's ability, or a player's: the Tether's anchor unit is placed (Zone.TetherAnchors).
                |> Tether.to_place(place_tether_anchor(cast, unit, target))
@@ -8938,7 +8939,7 @@ defmodule BezgelorWorld.Spell.Caster do
         proxies
       end
 
-    {targets, actions, proxies}
+    {show_proxy_wait(targets, index, info, proxies, effect, spell4, caster_unit), actions, proxies}
   end
 
   # ProxyLinearAE: the caster casts dataBits00 at each point of a line from the unit the row hit,
@@ -9263,6 +9264,45 @@ defmodule BezgelorWorld.Spell.Caster do
   # a creature's with the exceptions of `proxy_wait/3` (#303).
   defp proxy_delay(effect, spell4),
     do: max((Map.get(effect, :delayTime) || 0) - effect_delay(spell4), 0)
+
+  # A foe or ally that a player's Proxy row will cast at later has the spell's debuff until then: its row is listed in
+  # the Go with the wait as its time (`target_infos/5`). Retail logs: 3 s of Tremor for Tier 8 alone, whose three
+  # Aftershock hits wait 1, 2 and 3 s, and none for a tier without them; 3 s of Concentrated Blade, 8 s of Ignite.
+  # The rows that wait 600 ms or less (Crush, Cripple, Collapse) left no debuff in the logs, and are not listed. Nor are
+  # those with dataBits02 = 1 (Tier 8 Grapple 49514, Magnetic Lockdown from Tier 4, 60506 to 60510), whose wait is their
+  # stun's: no log shows a debuff for them, and a foe immune to the stun would show one. What the field means is not
+  # known; that it tells the two kinds apart is our reading.
+  @shown_proxy_wait_ms 1_000
+  defp show_proxy_wait(targets, index, info, proxies, effect, spell4, %{type: :player, guid: caster}) do
+    wait = proxy_delay(effect, spell4)
+    target = Enum.at(targets, index)
+    cast? = Enum.any?(proxies, &(&1.proxy_effect_id == info.effect_unique_id and &1[:target_id] == target.unit.guid))
+
+    shown? = wait >= @shown_proxy_wait_ms and Map.get(effect, :dataBits02) != 1
+
+    if shown? and cast? and target.unit.guid != caster do
+      shown = %{entry: effect, effect_unique_id: info.effect_unique_id, time_remaining: wait, awaits_hit: true}
+      List.replace_at(targets, index, %{target | effects: List.delete(target.effects, info) ++ [shown]})
+    else
+      targets
+    end
+  end
+
+  defp show_proxy_wait(targets, _index, _info, _proxies, _effect, _spell4, _caster), do: targets
+
+  # An aura that ends before a hit its cast still shows on the unit (`show_proxy_wait/7`): Tremor's Fluff of 500 ms beside
+  # Aftershock's 3 s, Ignite's damage of 7.25 s beside its last hit at 8 s. The client has one icon for the cast on the
+  # unit, so the message that this aura ran out would take it away (`AuraPackets.for_events/3`).
+  defp outlasted(%{duration: ms} = aura, guid, targets) when is_integer(ms) do
+    longer? =
+      Enum.any?(targets, fn t ->
+        t.unit.guid == guid and Enum.any?(t.effects, &(Map.get(&1, :awaits_hit, false) and &1.time_remaining > ms))
+      end)
+
+    if longer?, do: Map.put(aura, :cast_shown_longer, true), else: aura
+  end
+
+  defp outlasted(aura, _guid, _targets), do: aura
 
   # A ProxyRandomExclusive row's own delayTime is waited for as a Proxy's is: "Recommended Doses" (8062, 7757) takes
   # the gun in hand at once and shoots 500 ms later (41093, 69507; recordings of both).
@@ -10872,7 +10912,8 @@ defmodule BezgelorWorld.Spell.Caster do
   defp late_buff_times(targets, _spell4, _unit), do: targets
 
   # NexusForever SendSpellGo: targets with effects; targets whose every effect
-  # was dropped (deflected) are left out; proxy effects aren't listed. After a
+  # was dropped (deflected) are left out; proxy effects aren't listed, but for a
+  # player's that waits (`show_proxy_wait/7`). After a
   # player's early Go (`go_shift`), a hit or heal the client times carries the
   # shift as its DelayTime, so the client shows the number when the server lands it;
   # so does one whose own delayTime comes later than the spell's earliest (`late/2`). The
