@@ -149,20 +149,25 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     guards = for %{creature_id: id} = g when id in [40_359, 40_360] <- units, do: g
     assert length(guards) == 65
 
+    # (Their sides are known: a row without one would let everybody pass.)
+    side_of = fn id ->
+      with {:ok, creature} <- Store.get_creature_full(id), do: side(creature[:factionId])
+    end
+
+    assert {side_of.(40_359), side_of.(40_360)} == {:dominion, :exile}
+
     # What belongs to no camp: the beacons of the Soldiers' holdouts, and the broken banners a Settler repairs, which the
     # archive has under one name for both sides.
     ours = [26_293, 26_306, 39_316, 39_440, 39_596]
 
     wrong =
       for %{position: [x, y, z]} = unit <- units,
-          {:ok, %{} = creature} = Store.get(:creatures, unit.creature_id),
-          side = side(creature[:factionId]),
+          side = side_of.(unit.creature_id),
           side != nil and unit.creature_id not in ours,
           guard <- guards,
           [x2, y2, z2] = guard.position,
           :math.sqrt(:math.pow(x - x2, 2) + :math.pow(y - y2, 2) + :math.pow(z - z2, 2)) < 60.0,
-          {:ok, own} = Store.get(:creatures, guard.creature_id),
-          side(own[:factionId]) != side,
+          side_of.(guard.creature_id) != side,
           uniq: true,
           do: {unit.creature_id, unit.position}
 
