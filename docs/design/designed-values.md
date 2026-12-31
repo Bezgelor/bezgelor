@@ -4915,7 +4915,17 @@ Within each area the most gameplay-relevant entries come first.
   Status: designed.
 - **An ordinary creature of the open world swings harder: a tenth more for each level from 6, 1.5 times from level 10
   on.** Creature2Difficulty 1 to 5, its auto-attack on a player only: abilities, group creatures and instances stay as
-  the client's formula gives them. Basis: in recordings of level 6 with the character sheet in view, two kinds of
+  the client's formula gives them.
+  A creature whose Creature2 row names no model info has it too, for the swing it fights with (`zone/creature_combat.ex`
+  `swings/2`): that of the model it is drawn with, or the one for its weapon or its empty hands. Of the captured spawns
+  (`creature_spawns.json`) these are 267 kinds, 2,759 units above level 5: 203 and 2,552 hostile or neutral to both sides,
+  62 and 205 friendly to one side (guards, and units some content asks to be killed), 2 and 2 friendly to both. Beside
+  them 1,830 kinds, 19,713 units, with a model info are hostile or neutral to both. Units from the other spawn files,
+  Farside's among them, from scripts and from spells are not counted. One of the 267 is measured, the Monolith Mauler
+  (48892): his swing at a player is 1,189 before armor by the formula at level 45 and 1,784 with the rule; recordings of
+  2015 (https://www.youtube.com/watch?v=JKVI6a_HhBw) and 2018 (https://www.youtube.com/watch?v=nKEc9a2ni2E) show 1,509 to
+  1,908 after armor. The others follow the rule without a measurement.
+  Basis: in recordings of level 6 with the character sheet in view, two kinds of
   creatures hit for 1.50 times what the formula gives before armor, and armor took what ours takes; no client table
   explains the difference. From level 7 on it is an estimate, and up to 5 it is left out so that beginners' fights stay
   as they are. Where: `spell/damage_calculator.ex` `swing_scaled/4`, `swing_factor/1`. Status: designed.

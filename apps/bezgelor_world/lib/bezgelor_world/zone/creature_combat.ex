@@ -2733,29 +2733,31 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # spawned with, else the first of its display group. An object's model gives 0. A creature
   # that can't be fought gets none (nil). nil too without a row or the extracted table.
   defp appearance_attack(c) do
-    with id when is_integer(id) <- c.entity.creature_id,
+    attack = drawn_attack(c.entity.creature_id, Map.get(c.entity, :display_info))
+
+    cond do
+      # A summoned unit drawn as an object (a fetish) still joins its summoner's fight and
+      # casts: it gets no swing, and is not made an object.
+      attack == 0 and Map.has_key?(Map.get(c, :spawn_def) || %{}, :summon) -> nil
+      attack in [0, nil] or fightable?(c) -> attack
+      true -> nil
+    end
+  end
+
+  # The attack of the model a creature with no model info is drawn with: 0 for an object's, nil when there is none to know.
+  defp drawn_attack(id, display_info) do
+    with true <- is_integer(id),
          {:ok, %{model_info_id: 0} = row} <- Store.get(:creatures, id),
-         display = appearance(c.entity, row),
+         display = appearance(display_info, row),
          attack when is_integer(attack) <- Store.get_display_auto_attack(display) do
-      cond do
-        # A summoned unit drawn as an object (a fetish) still joins its summoner's fight and
-        # casts: it gets no swing, and is not made an object.
-        attack == 0 and Map.has_key?(Map.get(c, :spawn_def) || %{}, :summon) -> nil
-        attack == 0 -> 0
-        fightable?(c) -> playable_attack(attack, id, display)
-        true -> nil
-      end
+      if attack == 0, do: 0, else: playable_attack(attack, id, display)
     else
       _ -> nil
     end
   end
 
-  defp appearance(entity, row) do
-    case Map.get(entity, :display_info) do
-      display when is_integer(display) and display > 0 -> display
-      _ -> Store.display_info_for_group(Map.get(row, :display_group_id) || 0)
-    end
-  end
+  defp appearance(display, _row) when is_integer(display) and display > 0, do: display
+  defp appearance(_display, row), do: Store.display_info_for_group(Map.get(row, :display_group_id) || 0)
 
   # The two player factions (Exile, Dominion).
   @player_factions [167, 166]
@@ -2852,6 +2854,17 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         |> model_info_attack(creature_id, display_info)
         |> attacks()
     end
+  end
+
+  @doc """
+  `auto_attacks/2`, and for a creature with no model info those of the model it is drawn with, as it fights with them
+  (`appearance_attack/1`). Whether such a creature fights at all is not asked here.
+  """
+  @spec swings(non_neg_integer(), non_neg_integer() | nil) :: [non_neg_integer()]
+  def swings(creature_id, display_info) do
+    if model_info_id(creature_id),
+      do: auto_attacks(creature_id, display_info),
+      else: creature_id |> drawn_attack(display_info) |> attacks()
   end
 
   # The auto-attack of a creature's model (`Store.get_creature_auto_attack/1`). A model the

@@ -581,7 +581,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   def swing_factor(level), do: 1.0 + 0.1 * (level |> min(10) |> max(5) |> Kernel.-(5))
 
   defp swing?(%{creature_id: id} = attacker, effect) when is_integer(id),
-    do: field(effect, :spellId) in BezgelorWorld.Zone.CreatureCombat.auto_attacks(id, Map.get(attacker, :display_info))
+    do: field(effect, :spellId) in BezgelorWorld.Zone.CreatureCombat.swings(id, Map.get(attacker, :display_info))
 
   defp swing?(_attacker, _effect), do: false
 
