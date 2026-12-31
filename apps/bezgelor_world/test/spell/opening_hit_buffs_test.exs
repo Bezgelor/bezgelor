@@ -26,7 +26,10 @@ defmodule BezgelorWorld.Spell.OpeningHitBuffsTest do
 
   defp fight(id, distance, tiers) do
     {zone, world_id} = start_zone()
-    medic = enter_player(zone, id, class: 4, level: 50, luck: false, health: 1_000_000, position: @at)
+
+    medic =
+      enter_player(zone, id, class: 4, level: 50, luck: false, health: 1_000_000, position: @at)
+
     set = %{slots: %{}, tiers: tiers, amps: [], shortcuts: %{}}
 
     spec = %{
@@ -64,8 +67,18 @@ defmodule BezgelorWorld.Spell.OpeningHitBuffsTest do
       &buff(&1, medic, buff),
       fn _aura, state ->
         before = in_combat?(state, medic)
-        {:noreply, state} = Instance.handle_info({:creature_tick_run, 1, System.monotonic_time(:microsecond)}, state)
-        {%{before: before, after: in_combat?(state, medic), kept?: buff(state, medic, buff) != nil}, state}
+
+        {:noreply, state} =
+          Instance.handle_info(
+            {:creature_tick_run, 1, System.monotonic_time(:microsecond)},
+            state
+          )
+
+        {%{
+           before: before,
+           after: in_combat?(state, medic),
+           kept?: buff(state, medic, buff) != nil
+         }, state}
       end,
       fn -> cast(zone, medic, ability, foe, 1) end,
       "#{buff} never landed"
@@ -75,7 +88,8 @@ defmodule BezgelorWorld.Spell.OpeningHitBuffsTest do
   # The cast ids of the buffs the client was told are gone, and those of `medic`'s combat states, in order.
   defp told(sent, medic) do
     Enum.flat_map(sent, fn
-      {opcode, data} when opcode in [:server_spell_buff_remove, :server_spell_buff_remove_single] ->
+      {opcode, data}
+      when opcode in [:server_spell_buff_remove, :server_spell_buff_remove_single] ->
         {:ok, cast_id, _} = PacketReader.read_uint32(PacketReader.new(data))
         [{:removed, cast_id}]
 
@@ -96,12 +110,19 @@ defmodule BezgelorWorld.Spell.OpeningHitBuffsTest do
     sent = told(collect(1_500, 4_801), medic)
 
     assert {:combat, true} in sent, "Fissure began no fight"
-    refute {:removed, aura.cast_id} in sent, "the client was told the refund is gone: #{inspect(sent)}"
+
+    refute {:removed, aura.cast_id} in sent,
+           "the client was told the refund is gone: #{inspect(sent)}"
 
     assert zone_state(zone).player_info[medic].vitals[@actuators] == 4.0
     cast(zone, medic, @gamma_rays, foe, 2)
     # Gamma Rays costs 2 and one comes back.
-    eventually(fn -> zone_state(zone).player_info[medic].vitals[@actuators] == 3.0 end, 3_000, "no Actuator came back")
+    eventually(
+      fn -> zone_state(zone).player_info[medic].vitals[@actuators] == 3.0 end,
+      3_000,
+      "no Actuator came back"
+    )
+
     refute buff(zone_state(zone), medic, @refund_buff)
   end
 
