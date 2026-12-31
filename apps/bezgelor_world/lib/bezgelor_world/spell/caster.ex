@@ -10014,9 +10014,11 @@ defmodule BezgelorWorld.Spell.Caster do
         do: consumed ++ [{:consume_shield, victim.guid, shielded}],
         else: consumed
 
+    # (A hit in flight keeps its caster without a class, `damage_impact_snapshot/4`, so none is asked for here.
+    # Only Gamma Rays' refund answers such a hit, `Spell.Procs` `event_allowed?/3`; an Esper's sets off nothing.)
     damage_source =
       if dealt == 0 and not periodic? and is_map_key(source, :cast_root) and
-           match?(%{type: :player}, victim) and match?(%{type: :player, class: 4}, caster_unit) and
+           match?(%{type: :player}, victim) and match?(%{type: :player}, caster_unit) and
            absorbed + multi_absorbed + shielded > 0,
          do: Map.put(source, :defense_only?, true),
          else: source
