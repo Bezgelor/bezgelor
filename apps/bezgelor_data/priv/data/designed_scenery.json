@@ -18243,6 +18243,84 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40224,
+   "entity_type": 10,
+   "position": [
+    4322.5,
+    -930.81,
+    -1049.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4293,
+   "display_info": 23813,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 7884,
+   "role": "scenery",
+   "basis": "The first of the three Cyclone Elevators that throw a player up to Stormfury (38863) of 'Primal Overlord' (7884, Farside, Crystalline Waste; GitHub #3953). No capture and no sighting has it. Two recordings of 2014 (https://www.youtube.com/watch?v=3er8uH47YGM&t=34, https://www.youtube.com/watch?v=SbDfMpycMgE&t=56) show it under the big crystal, in front of two grey spikes of the client's map (props 5530922 and 5530923). The place is worked out from three pictures of the first recording (0:31, 0:38, 0:41), whose camera follows from those spikes and the climate beacon (prop 4698310), and right to about 2 m; the height is the ground's. That it is the large one is a guess from its width there, about twice that of the two above it, as 40224 (modelScale 2) is to 40445.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40445,
+   "entity_type": 10,
+   "position": [
+    4403.35,
+    -866.1,
+    -1119.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4293,
+   "display_info": 23813,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 7884,
+   "role": "scenery",
+   "basis": "The second Cyclone Elevator, on the first ledge (GitHub #3953). The place is derived: that of the client map's two wind sounds there (props 2369955 and 2369957, wind_woosh_002), on the ground under them, behind the top of the rock on which two recordings of 2014 (https://www.youtube.com/watch?v=3er8uH47YGM&t=50, https://www.youtube.com/watch?v=SbDfMpycMgE&t=64) show it. That it is the small one is a guess from its width in them. No capture and no sighting has it.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40445,
+   "entity_type": 10,
+   "position": [
+    4419.15,
+    -835.24,
+    -1195.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4293,
+   "display_info": 23813,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 7884,
+   "role": "scenery",
+   "basis": "The third Cyclone Elevator, on the second ledge, under Stormfury's (GitHub #3953). The place is derived: that of the client map's two wind sounds there (props 2369959 and 2369962, wind_woosh_002), on the ground under them, behind the top of the rock on which two recordings of 2014 (https://www.youtube.com/watch?v=3er8uH47YGM&t=57, https://www.youtube.com/watch?v=SbDfMpycMgE&t=71) show it. That it is the small one is a guess from its width in them. No capture and no sighting has it.",
+   "provenance": "derived"
   }
  ]
 }

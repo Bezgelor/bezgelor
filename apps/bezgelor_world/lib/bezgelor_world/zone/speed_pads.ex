@@ -70,6 +70,9 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   at the units in its circle: the rider is the one in it (`Spell.Caster`, "The Primal Air Vortices").
   None of them launches a player who is still on the loading screen (`Zone.Arrival`) or whom a taxi or a
   vehicle carries, whose ride moves them.
+  The Cyclone Elevators of the Crystalline Waste in Farside (40224, 40445), the way up to Stormfury (7884), are
+  trampolines too. Their records say `steps_in`: they throw only who steps in from outside on their own feet, not a
+  rider, nor one who gets off or stays inside, as in a recording of them.
 
   **Mushrooms.** The Airshrooms of Wilderrun (28047, 28417) and the Jumpshrooms (37703, 37681, 51462, 70184) are one
   mushroom (display 26872): a player who lands on the middle of the cap is thrown up by the spell of the mushroom's own
@@ -169,6 +172,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           again_ms: non_neg_integer(),
           kind: String.t() | nil,
           on_foot: boolean(),
+          steps_in: boolean(),
           moving: boolean(),
           despawn: boolean(),
           path: String.t() | nil,
@@ -503,7 +507,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       fired =
         measured
         |> within_radius()
-        |> Enum.filter(&live?(state, &1))
+        |> Enum.filter(&(entered?(&1, from) and live?(state, &1)))
         |> due(info, :speed_pads, now, from)
 
       if fired == [], do: state, else: fire(state, guid, info, fired, cast, despawn, launched)
@@ -538,15 +542,21 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   @doc """
   May `pad` fire for the player of `info`, by where they are: a trampoline launches neither one who is still
-  arriving nor one whom a taxi or a vehicle carries. Every other kind fires as before.
+  arriving nor one whom a taxi or a vehicle carries, nor, when its record says `steps_in`, one who rides a mount.
+  Every other kind fires as before.
   """
   @spec launches?(map(), map()) :: boolean()
-  def launches?(%{kind: "trampoline"}, info) do
+  def launches?(%{kind: "trampoline"} = pad, info) do
     not Arrival.arriving?(info) and Map.get(info, :taxi) == nil and
-      Map.get(info, :vehicle) == nil
+      Map.get(info, :vehicle) == nil and
+      not (Map.get(pad, :steps_in, false) and Map.get(info, :mount) != nil)
   end
 
   def launches?(_pad, _info), do: true
+
+  # A `steps_in` pad fires for a move that begins outside its trigger only.
+  defp entered?(%{steps_in: true} = pad, from), do: distance(from, pad.position) > pad.radius
+  defp entered?(_pad, _from), do: true
 
   # The record's `prerequisite_id`, read from the player's quests and challenges.
   defp meets?(nil, _state, _guid, _info), do: true
@@ -698,6 +708,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         script_opened: Map.get(record, :script_opened) == true,
         kind: Map.get(record, :kind),
         on_foot: Map.get(record, :on_foot) == true,
+        steps_in: Map.get(record, :steps_in) == true,
         moving: Map.get(record, :moving) == true,
         despawn: Map.get(record, :despawn) == true,
         path: Map.get(record, :path),

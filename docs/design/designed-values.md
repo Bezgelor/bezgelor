@@ -30421,6 +30421,44 @@ test/bezgelor_world/script/ravenok_racer_test.exs. Sources: the client's tables 
     carries, whose ride moves them. This holds for every record of kind `trampoline`. Status: designed.
   - **Not checked in a client.** The launch is upward, the player steers.
 
+## The Cyclone Elevators of the Crystalline Waste
+
+- **Three tornadoes throw a player up to Stormfury** (38863; Primal Overlord 7884, Farside; GitHub #3953,
+  2026-12-31). The rock Stormfury stands on is 130 m above the ground of the waste and no path leads up. Two recordings of
+  2014 show the way: a tornado on the ground throws the player to a first ledge, one there to a second, one there to
+  Stormfury's. They are Creature2 40224 "Cyclone Elevator_Large" and 40445 "Cyclone Elevator_Small" ("Cyclone Elevator -
+  Farside Tract 1 Ep 5"); neither has a capture or a sighting. Where: `designed_scenery.json` (three units),
+  `speed_pads.json` (two records, kind `trampoline`); test `cyclone_elevator_test.exs`.
+  - **Where they stand.** The second and the third at (4403.35, -866.1, -1119.0) and (4419.15, -835.24, -1195.1): the
+    client's map has a pair of wind sounds over each (props 2369955 and 2369957, 2369959 and 2369962), behind the rocks
+    where the recordings show the tornadoes; the height is the ground's. Status: derived. The first at (4322.5, -930.81,
+    -1049.5): the map has no sound there, so the place is worked out from three pictures of a recording (0:31, 0:38, 0:41),
+    whose camera follows from two grey spikes behind the tornado (props 5530922 and 5530923) and the climate beacon (prop
+    4698310). Right to about 2 m: the rider who stops in it at 0:31 is 1 m from that spot. Status: derived.
+  - **Which size where.** The large one (modelScale 2) on the ground, the small one (1) on the ledges. In both recordings the
+    first is about twice as wide as the others. Status: a guess.
+  - **Which spell.** Spell4 41916 "CycloneElevator_KnockTO_Target", by its name: no table links it to the units. ForcedMove
+    kind 11 with an arc of 100 m, run speed doubled for 5 s, no damage from a fall for 7 s. A recording has the player rise
+    at 42, 36, 27 and 15 m/s 1.2 to 2.1 s after the launch, the slowing (32 m/s2) of that arc. 41910 "Cyclone Elevator -
+    Knockback" lifts 55 m, less than the 65 m to the first ledge. Status: derived.
+  - **Trigger.** A ball of 7 m round the spawn point: the range of 41909 "Cyclone Elevator - Main Polling Spell". The
+    recordings have the players thrown 6 to 7 m from the middle. Status: derived.
+  - **Whom they throw** (`steps_in`, these two records only). Who comes in from outside on their own feet. In one recording
+    the player rides in and is not thrown, gets off inside and is not thrown in the 4.7 s they stay, some of it jumping;
+    they walk out, run in and are thrown. So one who stays inside is not thrown again, and one who falls back in is, from
+    2.5 s after the last throw as with every pad that throws. The other trampolines still throw a rider. Status: derived
+    from one recording.
+  - **Jumping in.** Both recordings say "don't jump" in their text; neither shows a player who jumps in from outside. Here
+    such a player is thrown. Status: open.
+  - **How dense the first one looks.** Both recordings show it cream-coloured and dense, the two above it grey and
+    see-through. In our client the first is see-through as well, as are two dust devils the capture has (36581 in Malgrave
+    with the same display, 16972 in Galeras with a variant of the model). The client's tables give 40224 one display
+    (23813), the one used here. Why it is denser in the recordings is not known. Status: open.
+  - **When they are seen.** Nothing in the tables ties it to the quest: both have the visibility prerequisite 5353, as those
+    dust devils do, and it names no quest.
+  - **In a client** (2026-12-31): from the ground to each ledge and to Stormfury on foot, after 3.5, 4.5 and 4.3 s in the air
+    (the recordings: 3.5 to 4.0, 4.6 and 4.1 s); a fall of 84 m back to the ground cost no health.
+
 ## Waterspout launches
 
 - **A Celestion waterspout launches a rider who crosses it** (GitHub #951, Surf's Way Up 7028; designed, not checked in a

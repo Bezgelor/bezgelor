@@ -601,6 +601,36 @@
         "provenance": "guess",
         "basis": "The runes of one island stand 10 to 17 m apart and 5 to 8 m from its middle: 2.5 m keeps the middle, where a leap should land, free. Half of the spells' 5 m range."
       }
+    },
+    {
+      "creature_id": 40224,
+      "spell4_id": 41916,
+      "kind": "trampoline",
+      "on_foot": true,
+      "steps_in": true,
+      "provenance": "derived",
+      "basis": "Creature2 40224 'Cyclone Elevator_Large' (Cyclone Elevator - Farside Tract 1 Ep 5) and Spell4 41916 'CycloneElevator_KnockTO_Target': the same words in their internal names; no table links them. Kind 11, arc 100 m at the client's 32 m/s2, run speed doubled for 5 s, no damage from a fall for 7 s. In a recording of 2014 (https://www.youtube.com/watch?v=SbDfMpycMgE&t=57) the player rises at 42, 36, 27 and 15 m/s 1.2 to 2.1 s after the launch and lands 70 m higher after 3.6 to 4 s, which is that arc; 41910 'Cyclone Elevator - Knockback', the other one that throws, has an arc of 55 m, too low for it. `steps_in`: only who steps in from outside on their own feet is thrown. In https://www.youtube.com/watch?v=3er8uH47YGM&t=28 the player rides in and is not thrown (0:28 to 0:33), gets off inside and is not thrown on foot either (0:34 to 0:38), walks out, runs in and is thrown (0:42).",
+      "trigger": {
+        "radius": 7.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "Spell4 41909 'Cyclone Elevator - Main Polling Spell', which looks for players every 500 ms, has a range of 7 m. In the recordings the players are thrown 6 to 7 m from the middle."
+      }
+    },
+    {
+      "creature_id": 40445,
+      "spell4_id": 41916,
+      "kind": "trampoline",
+      "on_foot": true,
+      "steps_in": true,
+      "provenance": "derived",
+      "basis": "Creature2 40445 'Cyclone Elevator_Small' (Cyclone Elevator - Farside Tract 1 Ep 5): as 40224.",
+      "trigger": {
+        "radius": 7.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "As 40224."
+      }
     }
   ]
 }
