@@ -2446,8 +2446,11 @@ defmodule BezgelorWorld.Zone.Creatures do
         {:applies, cs}
 
       c ->
-        case InterruptArmor.hit(base_armor(c), Map.get(c, :auras, %{}), points) do
-          {:blocked, base, auras} ->
+        before = base_armor(c)
+        old_auras = Map.get(c, :auras, %{})
+
+        case InterruptArmor.hit(before, old_auras, points) do
+          {result, base, auras} when result == :blocked or base != before or auras != old_auras ->
             c =
               c
               |> Map.put(:interrupt_armor, base)
@@ -2455,7 +2458,7 @@ defmodule BezgelorWorld.Zone.Creatures do
               |> Map.put(:armor_hit_at, System.monotonic_time(:millisecond))
 
             broadcast_to_viewers(guid, armor_stat(guid, InterruptArmor.with_auras(base, auras)))
-            {:blocked, put(cs, c)}
+            {result, put(cs, c)}
 
           {:applies, _base, _auras} ->
             {:applies, cs}

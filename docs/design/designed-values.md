@@ -2207,22 +2207,60 @@ Within each area the most gameplay-relevant entries come first.
   what ends a probe besides its detonation).
 - **Interrupting crowd control** (Stun, Sleep, Silence, Polymorph, Fear,
   Hold, Knockdown, Disorient, Disable, Blind, Knockback, Pushback, Pull,
-  PositionSwitch, Interrupt, Subdue) uses interrupt armor and is blocked while
-  any is left; the rest never uses armor. Where: `spell/interrupt_armor.ex`
+  PositionSwitch, Interrupt, Subdue) uses interrupt armor; the rest never uses armor. Where: `spell/interrupt_armor.ex`
   `@interrupts`. Status: designed.
-- **A blocked crowd control takes its CCStateSet row's dataBits03 points of
-  interrupt armor**, at most what is left, and stays blocked when it takes
-  the last point. Basis: 154 tooltips print the column as "Destroys
+- **A crowd control takes its CCStateSet row's dataBits03 points of
+  interrupt armor**, at most what is left. It gets through if it destroys more
+  than remains. Taking exactly what remains still leaves it blocked. Basis: 154 tooltips print the column as "Destroys
   $(eff=N.data03rawInt) Interrupt Armor" (Paralytic Surge: 1 to tier 4, 2
-  from tier 5, "Now destroys 2 Interrupt Armor"). 0 (199 Stun rows) and -1
-  (57 rows) are not established and take 1, as every CC did before; a CC
-  that destroys more than is left still being blocked is our choice. A
-  PositionSwitch or Interrupt row with 0 is blocked and takes none: Spatial
-  Shift is a PositionSwitch (77340) and an Interrupt (216100) with 0 and a
-  Disorient (53673) with 1, and its tooltip prints the Disorient's 1 alone.
-  Where: `spell/interrupt_armor.ex` `points/1`, `hit/3`. Status: derived (the
-  count, and 0 for those two states), designed (0 for the others, -1 and the
-  overflow).
+  from tier 5, "Now destroys 2 Interrupt Armor"). A row with 0 is blocked and
+  takes none, whatever its state (2026-12-29, issue 3720: Tremor's Pushback,
+  row 84635, took a point). Basis for the Pushback: the retail combat logs (994
+  pulls), by the unit's own armor in the last reading up to 1.5 s before the
+  hit and the lowest up to 0.6 s after it, with no other crowd control that
+  takes armor within 1.5 s. 1,714 of 1,728 Pushbacks were followed by no loss,
+  4 by a loss and 10 by a rise (Tremor: 1,043 of 1,049, 2 and 4); 155 of 170
+  Pulls that take 1 were followed by the loss of 1. The armor a log entry says
+  it removed is no evidence: entries on units that have no armor give 1 or more
+  too. Basis for the other states: only that the tooltips read the column as a
+  count. Of the 154 references to it one points at a 0, the PositionSwitch of
+  Spatial Shift tier 5. No log shows it: 0 rows left 10 usable readings on
+  players (6 without a loss, 4 with one, which an armor buff that ran out gives
+  too) and 2 on creatures (the Esper set's Blind, no loss), and none for a
+  Stun, Fear, Disorient, Subdue, Pull or Silence. -1 (57 rows) is not
+  established and takes 1, as before. Where: `spell/interrupt_armor.ex` `points/1`,
+  `hit/3`. Status: derived (the count, and 0 for the Pushback), designed (0 for
+  the other states and -1).
+- **A control that destroys more armor than remains gets through** (2026-12-29, issue 4066).
+  In 948 distinct nonempty retail fights, require a creature's armor reading
+  within 500 ms before the hit to agree with the reading at the hit, zero
+  within 500 ms after, and no other armor-taking control within 1.5 s. For
+  two-point rows also reporting two points, all 57 hits on one point had a
+  matching control removal (11 Staggers), 37 also an interrupt. None of 26
+  hits on two points had either. The 18 hits on one point whose row and log
+  disagreed (two versus one) had neither. Example: Grond, NvhPRbY9yjAn8ZcT
+  fight 2, 162249 ms, Stagger 59486. The log entry of a control that lands
+  gives the row's points, not the fewer it found: 2 on one point, 4 on one or
+  two, 5 on a player's one. A second count of the two-point rows, by the points
+  reported: with 2, 59 of 60 hits on one point landed and none of 29 on two;
+  with 1, none of 20 on one point, which fits a blocked control of an older row
+  that destroyed one (that reason is a guess). Larger counts:
+  4 points land on one and on two, not on four. Creatures against players: 5
+  points land on a player with one. Status: derived for these and for the points
+  reported; player against player is an extrapolation, no log shows it.
+  Where: `InterruptArmor.hit/3`, `AuraEffects`, `AuraPackets` and `Zone.Instance`.
+- **A Pushback that lands stops no cast** (2026-12-29). It is blocked by
+  interrupt armor like the states above, but Tremor and Whirlwind do not
+  interrupt. Basis: no row of the client's Spell4CCConditions, which lists the
+  states each spell can't be cast under, names the Pushback; and in the same
+  logs none of 3,110 Pushbacks by players that landed on a creature without
+  armor came with an interrupt of its own, where 258 of 1,419 Knockdowns and 185
+  of 1,174 Pulls did. In 14 of the 3,110 another ability interrupted the
+  creature within 400 ms after the push, so it was still casting. The Blind is
+  not changed here and stops every cast: in the logs it interrupted 4 times,
+  each time Skash's Moldwood Essence Siphon (63491), one of the 4 spells whose
+  row (14) names the Blind. Where: `spell/interrupt_armor.ex` `stops_cast?/1`.
+  Status: derived.
 - **Each cast of a stacking interrupt armor spell adds its points.** Stack
   group 1756 (cap 999) holds the three such spells: 76766, 76767 and 79875. A
   repeated cast adds to what the same caster's earlier casts have left, a
@@ -3884,8 +3922,9 @@ Within each area the most gameplay-relevant entries come first.
   it in these entries was not found). The other results are the enum's: 0 a
   state that landed, 4 infinite interrupt armor, 5 armor that took a point
   (Target_InterruptArmorReduced), 7 a stacking refusal, 9 the Taunt and Pacify
-  cap. The interrupt armor field is the points a hit armor blocked took
-  (CCStateSet `dataBits03`, at most what was left) and 0 otherwise. Where: `spell/aura_packets.ex` `cc_result/1`, `cc_log/5`;
+  cap. The interrupt armor field is the row's points (CCStateSet `dataBits03`)
+  for a control that armor blocked or that landed through armor, and 0
+  otherwise (and for infinite armor). Where: `spell/aura_packets.ex` `cc_result/1`, `cc_log/5`;
   `zone/instance.ex` `:interrupt_armor_hit`. Status: designed (10 and 8),
   client (the rest).
 - **Some quest, path, event and item spells are for the client's units only** (2026-12-25). A player's own press of a

@@ -106,10 +106,10 @@ defmodule BezgelorWorld.Spell.SpatialShiftTest do
     assert Enum.map([swap, interrupt, disorient], &InterruptArmor.points/1) == [0, 0, 1]
   end
 
-  test "only a PositionSwitch or Interrupt row with 0 takes no armor" do
+  test "a row takes the armor it holds, none for 0" do
     assert InterruptArmor.points(%{dataBits00: 19, dataBits03: 1}) == 1
     assert InterruptArmor.points(%{dataBits00: 22, dataBits03: 2}) == 2
-    assert InterruptArmor.points(%{dataBits00: 0, dataBits03: 0}) == 1
+    assert InterruptArmor.points(%{dataBits00: 0, dataBits03: 0}) == 0
     assert InterruptArmor.points(%{dataBits00: 19, dataBits03: 0xFFFF_FFFF}) == 1
   end
 
