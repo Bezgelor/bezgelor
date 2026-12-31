@@ -47,21 +47,30 @@ defmodule BezgelorWorld.Zone.SpellFinish do
   @doc """
   The creature `guid` is due to leave (DespawnUnit): finish its casts whose own effects are over and of which only
   other creatures still hold an aura. Such an aura runs on without the cast, so it need not keep its caster in the
-  world; a player's (its buff ends on the client with the Finish) and one on the unit itself still do.
+  world; a player's (its buff ends on the client with the Finish) and one on the unit itself still do. One on the unit
+  itself that has no end does not: it is over when the unit leaves (a Timber Raven a scan made Friendly To All, GitHub
+  #4435).
   """
   @spec leave(map(), Caster.t(), non_neg_integer()) :: {Caster.t(), [Caster.action()]}
   def leave(state, caster, guid) do
     now = System.monotonic_time(:millisecond)
 
     for {cast_id, %{aura_wait: true, aura_targets: targets}} <- Caster.finishing(caster),
-        held = Enum.filter(targets, &(&1 == guid or is_map_key(state.player_info, &1))),
-        auras_left(state, held, {guid, cast_id}) == :none,
+        players = Enum.filter(targets, &is_map_key(state.player_info, &1)),
+        auras_left(state, players, {guid, cast_id}) == :none,
+        guid not in targets or not timed_left?(state, guid, {guid, cast_id}),
         reduce: {caster, []} do
       {caster, actions} ->
         {caster, finished} = Caster.finish_due(caster, cast_id, fn _targets -> :none end, now)
         {caster, actions ++ finished}
     end
   end
+
+  defp timed_left?(state, guid, cast_key),
+    do:
+      Enum.any?(auras_of(state, guid), fn {_, aura} ->
+        aura[:cast_key] == cast_key and aura[:expires_at] != nil
+      end)
 
   @doc """
   Do any of `guids` (players or creatures of the zone) still hold an aura of the cast

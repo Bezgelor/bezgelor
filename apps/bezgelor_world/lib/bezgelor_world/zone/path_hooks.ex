@@ -1586,27 +1586,22 @@ defmodule BezgelorWorld.Zone.PathHooks do
                 state
 
               spell ->
-                {spell, target} = Scientist.buff_cast(spell, guid, bot.scan.target)
-
-                effect.(
+                cast_scan_spell(
                   state,
-                  {:player_cast, guid,
-                   %{spell4_id: spell, target_id: target, user_initiated: false}}
+                  guid,
+                  Scientist.buff_cast(spell, guid, bot.scan.target),
+                  effect
                 )
             end
           end)
 
-        # A lore target's own scan info buff (PathScientistCreatureInfo.spell4IdBuff00: a raw scan's).
+        # A lore target's own scan info buff (PathScientistCreatureInfo.spell4IdBuff00: a raw scan's). It infuses the
+        # scientist (`Path.LoreScans`), who is the caster of it.
         state =
           case lore && Scientist.info_buff(lore.creature_info) do
             spell when is_integer(spell) ->
-              {spell, target} = Scientist.buff_cast(spell, guid, bot.scan.target)
-
-              effect.(
-                state,
-                {:player_cast, guid,
-                 %{spell4_id: spell, target_id: target, user_initiated: false}}
-              )
+              {_caster, spell, target} = Scientist.buff_cast(spell, guid, bot.scan.target)
+              cast_scan_spell(state, guid, {guid, spell, target}, effect)
 
             _ ->
               state
@@ -1622,6 +1617,25 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       _ ->
         state
+    end
+  end
+
+  # A scan's spell (`Scientist.buff_cast/3`), of the scientist or of the scanned unit. A unit that died or left while it
+  # was scanned casts nothing: what the spell puts on it would be on it in its next life.
+  defp cast_scan_spell(state, guid, {caster, spell, target}, effect) do
+    request = %{spell4_id: spell, target_id: target, user_initiated: false}
+
+    cond do
+      caster == guid -> effect.(state, {:player_cast, guid, request})
+      living?(state, caster) -> effect.(state, {:creature_cast, caster, request})
+      true -> state
+    end
+  end
+
+  defp living?(state, unit) do
+    case state.zone_creatures.creatures[unit] do
+      %{ai: ai} -> not BezgelorCore.AI.dead?(ai)
+      nil -> false
     end
   end
 

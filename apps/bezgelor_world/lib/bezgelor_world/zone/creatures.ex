@@ -1921,7 +1921,8 @@ defmodule BezgelorWorld.Zone.Creatures do
           CreatureViewers.remove(guid, pid)
         end
 
-        put(cs, Map.put(gone, :despawned, true))
+        # Its auras go with it, as a killed one's (`kill/3`): one without an end would be on it in its next life.
+        put(cs, Map.merge(gone, %{despawned: true, auras: %{}}))
       end
     end
   end

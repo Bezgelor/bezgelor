@@ -1874,7 +1874,8 @@ Within each area the most gameplay-relevant entries come first.
   not after the 2.25 s of its throw ("The Volatile Field"). A creature due to leave (DespawnUnit) waits up to 5 s
   for its casts to finish, but not for an aura on another creature: a cast that only such an aura keeps open is
   finished and the creature goes (the mine beside a Rockshell Skitter it stunned, GitHub #3709; `SpellFinish.leave/3`),
-  and the aura runs on. Basis:
+  and the aura runs on. Nor does it wait for one on itself that has no end (the scanned Timber Raven of "Who casts a
+  scan's spell", which goes after its row's 250 ms and not 5 s later), and its auras do not come back with it. Basis:
   the client drops a spell object only on Finish, Interrupted, the last target's
   BuffRemove, a failed CastResult or the caster's removal (no timeout); Finish
   (0x14053e1b0 reason 8) detaches the visuals without stopping them (0x14053ff40)
@@ -15726,9 +15727,9 @@ messages; everything below is ours.
   within the profile's maxSeekDistance (30; 28.9 m measured in the client), taking scanTimeMS (3.2 s), then
   minCooldownTimeMs (5 s) cooldown; each unit once per player per session; Scan missions +20% per scan (five scans),
   checklist kinds at most one bit per scan (whose bit: "Scan markers and bits" below; the scanbot's next tick after a
-  scan or after the summon completes a mission with too few units); the scan buff
-  (PathScientistCreatureInfo.spell4IdBuff00) is cast on the player. While the bot is out, the units a scan would count
-  are marked scannable (the message of the mission's type, "Scan markers and bits" below): those in view at the
+  scan or after the summon completes a mission with too few units); the spell a scan sets off
+  (PathScientistCreatureInfo.spell4IdBuff00): "Who casts a scan's spell" below. While the bot is out, the units a scan
+  would count are marked scannable (the message of the mission's type, "Scan markers and bits" below): those in view at the
   summon, then, at each 1 s tick, any unit the player's client has and was not marked since (it came into view, came
   back, or a mission opened). The client keeps the mark only for a unit it has and loses it with the unit (handler
   0x1403edbae). Units the player has scanned are not marked again. Targeting a unit alone scans nothing, as live
@@ -15822,6 +15823,23 @@ messages; everything below is ours.
   is read from its buff's text (63211, "You are infused with Elemental Power"). Designed, with no recording: every
   scan infuses, before and after the survey, and a throw uses the orb up (the client's "Lose Water Ball" and its
   siblings take the infusion away). Where: `scripts/primal_infusions.ex`, `path/lore_scans.ex`. Status: designed.
+- **Who casts a scan's spell** (2026-12-31, GitHub #4435). 82 of the 245 scan missions name a spell the scan sets off
+  (PathScientistCreatureInfo.spell4IdBuff00). 43 of them aim it at its own caster (Spell4TargetMechanics targetType 0), and
+  39 of those, with 35 spells, have a row for the caster (Spell4Effects targetFlags 1). These the scanned unit casts, at
+  itself: 26 missions with a visual alone, 4 whose visual goes with a row for the target, and 9 whose row does something
+  to the caster or sets off another spell from it. "Domesticate Timber Raven" (43453, mission 2226) makes its caster
+  Friendly To All (Faction2 219) with no end and takes it away after 250 ms; "Hacked Robot" (30955, 1057) gives it
+  another name and side for 45 s.
+  Until then the scientist cast them all, and one who had scanned a Timber Raven saw every enemy as a friend. Basis: a
+  recording of 1057 (https://www.youtube.com/watch?v=oXAt4BlPAxk, uploaded 2016-12-12, 4:07): the scanned Deactivated
+  Battlebot becomes the Hacked Battlebot (text 208375, a row for the caster), and the scientist keeps the own name; and
+  one of "BIOLOGY: Barkblight Eggs" (1517, https://www.youtube.com/watch?v=WGTdfnKmsKQ, uploaded 2017-02-26, 3:00 to
+  3:02): the egg bursts, hurts the scientist beside it and is gone, and the DespawnUnit of its spell (46977) is a row for
+  the caster. No recording of 2226 was found. A unit that died or left while it was scanned casts nothing (ours). Kept as
+  the scientist's cast: the four whose rows are for the target alone, which land on the unit already; the 39 aimed at a
+  target or round an area (46977 is one of these: not changed here, though the live game shows the unit's cast); and a
+  lore target's own spell (497, 755), which infuses the scientist. Where: `path/scientist.ex` (`buff_cast/3`),
+  `zone/path_hooks.ex`. Status: reference (1057), derived (the rest).
 - **A scanned Hoogle Totem protects the scientist, without its shield's flashes** ("ANALYSIS: Hoogle Totems",
   PathMission 1714): the mission's scan buff, "Shield of the Hoogle Guardian" (Spell4 34686), is not cast. The client
   loops its visuals for 30 s on the totem, a comet at scale 40 and a ring pulse at scale 15, and a player beside it sees

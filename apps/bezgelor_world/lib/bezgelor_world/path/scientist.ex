@@ -331,24 +331,6 @@ defmodule BezgelorWorld.Path.Scientist do
     end
   end
 
-  @doc """
-  The unit a scan's buff spell is aimed at, cast by the scientist: the scanned unit when the spell
-  is aimed at its own caster (Spell4TargetMechanics targetType 0), the scientist otherwise.
-
-  Such a spell is the scanned unit's own. Its rows on the target (targetFlags 2) are about that
-  unit: "Dissect Medusa" (76091, gore on the creature),
-  "Soothed" (63671, a FactionSet), "Loftite Fragments" (47044, a DespawnUnit), "Accelerated
-  Plague" (31063, Damage). Aimed at the scientist, they landed on the scientist. A spell aimed
-  at a target (targetType 1, the Vitalium Glow heal 26247) or round an area stays the scientist's.
-  """
-  @spec buff_target(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: non_neg_integer()
-  def buff_target(spell, scientist, scanned) do
-    case BezgelorData.get_spell(spell) do
-      {:ok, spell4} -> if Store.spell4_target_type(spell4) == 0, do: scanned, else: scientist
-      _ -> scientist
-    end
-  end
-
   # "Shield of the Hoogle Guardian" (34686, mission 1714) is a 30 s Fluff on the scanned totem. Its visuals, which
   # the client loops as long as it lasts (VisualEffect flags 4), are a pink comet at scale 40 and a purple ring pulse at
   # scale 15: a scientist beside the totem stands inside them, and the whole screen flashes white and purple. Strong
@@ -358,17 +340,40 @@ defmodule BezgelorWorld.Path.Scientist do
   @instead %{34_686 => 34_687}
 
   @doc """
-  The cast a scan's buff `spell` is, `{spell, unit}`: at the unit of `buff_target/3`, or for a spell whose
-  look is not shown to a player (`@instead`) the one that takes its place, on the scientist.
+  The cast a scan's buff `spell` is, `{caster, spell, target}`.
+
+  A spell aimed at its own caster (Spell4TargetMechanics targetType 0) is the scanned unit's own, at itself: its rows on
+  the caster (targetFlags 1) are about that unit. "Domesticate Timber Raven" (43453) makes its caster Friendly To All and
+  takes it away, "Hacked Robot" (30955) gives it another name and side, "Bot Hack" (42566) disorients it. The live game
+  shows it of 30955 and of an egg that hatches (46977; docs/design/designed-values.md, "Who casts a scan's spell"). Cast
+  by the scientist they landed on the scientist.
+
+  One with rows on its target alone is cast by the scientist, at the unit: "Dissect Medusa" (76091, gore on the
+  creature), "Soothed" (63671, a FactionSet), "Accelerated Plague" (31063, damage, which no unit does to itself). A spell
+  aimed at a target (targetType 1, the Vitalium Glow heal 26247) or round an area is the scientist's, at the scientist.
+  So is the one that takes the place of a spell whose look is not shown to a player (`@instead`).
   """
-  @spec buff_cast(non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
-          {non_neg_integer(), non_neg_integer()}
+  @spec buff_cast(non_neg_integer(), unit, unit) :: {unit, non_neg_integer(), unit}
+        when unit: term()
   def buff_cast(spell, scientist, scanned) do
-    case @instead do
-      %{^spell => other} -> {other, scientist}
-      _ -> {spell, buff_target(spell, scientist, scanned)}
+    cond do
+      other = @instead[spell] -> {scientist, other, scientist}
+      not self_aimed?(spell) -> {scientist, spell, scientist}
+      on_caster?(spell) -> {scanned, spell, scanned}
+      true -> {scientist, spell, scanned}
     end
   end
+
+  defp self_aimed?(spell) do
+    case BezgelorData.get_spell(spell) do
+      {:ok, spell4} -> Store.spell4_target_type(spell4) == 0
+      _ -> false
+    end
+  end
+
+  defp on_caster?(spell),
+    do:
+      Enum.any?(Store.get_spell4_effects(spell), &(((Map.get(&1, :targetFlags) || 0) &&& 1) != 0))
 
   @doc """
   The datacubes a DatacubeDiscovery mission (objectId = PathScientistDatacubeDiscovery)
