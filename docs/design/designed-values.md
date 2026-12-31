@@ -7018,12 +7018,13 @@ first; everything after them is ours and gives way to any recording of the event
 
 ## Quests
 
-- **The Arboretum (8804), Queen Myala's reply.** TalkTo 15808 names Myala (27730) as the last step before
-  reporting to Victor. CommunicatorMessages 4609 says she has asked to see the player. Prerequisite 11405
-  excludes Mordesh, so her thanks for helping the Mordesh in Everstar Grove (LocalizedText 426910) fits this
-  version. The mushroom selection in message 5056 belongs to 7499. Neither sound event on 426910 is set.
-  `Scripts.ArboretumCheckIn` sends the line only to the player who achieves 8804. The choice of line and
-  timing are **derived** because the objective has no direct link to the text.
+- **Queen Myala's replies in The Arboretum (7499 and 8804).** Both quests end with a check-in with Myala (27730)
+  before reporting to Victor Lazarin. For Mordesh (7499, prerequisite 11250, TalkTo 16167), CommunicatorMessages
+  5056 directs the player to have Myala select mushrooms for Victor. LocalizedText 469990 describes her choice. For other
+  races (8804, prerequisite 11405, TalkTo 15808), message 4609 says Myala wants to see the player. LocalizedText
+  426910 thanks them for helping the Mordesh. The matches are **derived** because neither objective names a reply.
+  Neither line has a sound event. By design, `Scripts.ArboretumCheckIn` sends the reply once to the player who
+  finishes the step while Myala is visible and within reach.
 - **Winterfest's daily rotation: the day's three come from the client's sets, turned by the day** (2026-12-18, task W3
   of the 1.2.7 Winterfest work). The client says which holiday dailies are offered together but not which ones a day
   draws. `PeriodicQuestSet` 71 (Exile) and 72 (Dominion) take their quests from `PeriodicQuestGroup` 88 to 91; a set
