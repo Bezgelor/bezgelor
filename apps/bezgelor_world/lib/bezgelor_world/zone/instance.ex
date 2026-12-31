@@ -98,6 +98,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.Discoveries
   alias BezgelorWorld.Zone.ReachLog
   alias BezgelorWorld.Zone.AirCircles
+  alias BezgelorWorld.Zone.RunHooks
   alias BezgelorWorld.Zone.RunOver
   alias BezgelorWorld.Zone.Carried
   alias BezgelorWorld.Zone.SpeedPads
@@ -2038,6 +2039,8 @@ defmodule BezgelorWorld.Zone.Instance do
         "scripts #{loaded_ms - indexes_done_ms})"
     )
 
+    # Whether this zone takes notes for the feed of runs (Zone.RunHooks).
+    RunHooks.zone_loaded(state)
     # Replace :loading with the initial count only after all indexes and scripts are ready.
     {:noreply, publish_player_count(state)}
   end
@@ -3800,6 +3803,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     Enum.each(recharge_actions, &perform_spell_action(state, entity.guid, info, &1))
     state = publish_player_count(state)
+    RunHooks.entered(state, entity.guid)
 
     # Players see each other zone-wide: describe the newcomer to the others and
     # the others to the newcomer, from their current (authoritative) entities. With a view range
@@ -4919,6 +4923,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The first @warm_ticks ticks of a zone add no lateness sample (see @warm_ticks).
     lateness_us = if n < @warm_ticks, do: nil, else: started_us - due_us
+    RunHooks.tick_started(lateness_us)
 
     Observe.zone_tick(state, lateness_us, fn ->
       handle_info({:creature_tick_run, n, started_us}, state)
@@ -5265,6 +5270,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Remove a player and tell the remaining players it's gone.
   defp drop_player(state, guid, reason, transition \\ :leave) do
+    RunHooks.left(state, guid)
     # First, so that no bar taken off on the way out brings the house's back.
     state = update_player_info(state, guid, &BezgelorWorld.Zone.HouseBar.left/1)
     # (the same guid may come back before the next tick, which would put it on the platform the old unit rode)
@@ -6578,6 +6584,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # A heal landed: the healer's procs on a heal (Spell.Procs trigger 20) and the healed unit's on taking
   # one (trigger 21), unless one of the healer's procs cast it.
   defp apply_state_action(state, _guid, {:dealt_heal, healer, target, source}) do
+    {detail, source} = RunHooks.take(source)
+    RunHooks.healed_by(state, healer, target, source, detail)
     state = attacker_procs(state, healer, :dealt_heal, target, source)
 
     if hit_from_proc?(state, healer, source),
@@ -6783,11 +6791,13 @@ defmodule BezgelorWorld.Zone.Instance do
     do: update_caster(state, guid, &Caster.cast_on_hit(&1, cast_id, &2, now()))
 
   defp apply_creature_damage(state, guid, {:damage, target_guid, amount, source}, cast_id) do
+    {detail, source} = RunHooks.take(source)
+
     # (read before the hit: a destroyed anchor is gone after it)
     no_foe? =
       BezgelorWorld.Zone.Harvest.node?(state, target_guid) or TetherAnchors.owner(state, target_guid) != nil
 
-    case damage_creature_in_zone(state, target_guid, guid, amount) do
+    case damage_creature_in_zone(state, target_guid, guid, amount, {source, detail}) do
       {{:error, reason}, state} ->
         Logger.debug("Spell damage to #{target_guid} not applied: #{inspect(reason)}")
         state
@@ -6928,13 +6938,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A creature takes damage; if it dies, its killers get quest credit. A gathering node is
   # damaged only by a player who may gather it, and one broken is gathered (Zone.Harvest).
-  defp damage_creature_in_zone(state, target_guid, attacker_guid, amount) do
+  # `noted`: the hit's source and detail, for the zone's notes (Zone.RunHooks).
+  defp damage_creature_in_zone(state, target_guid, attacker_guid, amount, noted \\ {nil, nil}) do
     case BezgelorWorld.Zone.Harvest.gate(state, target_guid, attacker_guid) do
       :ok ->
         before = get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
         crystal = QuestCrystals.before_hit(state, attacker_guid, target_guid)
 
-        case hurt_creature(state, target_guid, attacker_guid, amount) do
+        case hurt_creature(state, target_guid, attacker_guid, amount, noted) do
           {{:ok, :killed, _} = result, state} ->
             state = QuestCrystals.hit(state, crystal)
             {result, Harvest.destroyed(state, attacker_guid, target_guid, &broken_credit/3)}
@@ -6956,11 +6967,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A pet that dies goes as a dismissed one does; nobody is credited with a class pet's death (Zone.Pets). A quest's
   # companion (no power owner) falls as any creature does, and leaves its body.
-  defp hurt_creature(state, target_guid, attacker_guid, amount) do
+  defp hurt_creature(state, target_guid, attacker_guid, amount, noted) do
     {state, amount} = spare_held_pet(state, target_guid, attacker_guid, amount)
 
     case Pets.power_owner(state, target_guid) do
-      nil -> hurt_other_creature(state, target_guid, attacker_guid, amount)
+      nil -> hurt_other_creature(state, target_guid, attacker_guid, amount, noted)
       owner -> hurt_pet(state, owner, target_guid, attacker_guid, amount)
     end
   end
@@ -6985,7 +6996,7 @@ defmodule BezgelorWorld.Zone.Instance do
       else: stop_dead_creature_casts(state, guid)
   end
 
-  defp hurt_other_creature(state, target_guid, attacker_guid, amount) do
+  defp hurt_other_creature(state, target_guid, attacker_guid, amount, {source, detail}) do
     before =
       get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
 
@@ -7037,6 +7048,17 @@ defmodule BezgelorWorld.Zone.Instance do
           target_guid,
           min(amount, before)
         )
+
+    with {:ok, done, %{remaining_health: left} = info} when not anchor? <- result do
+      # (`left`, not the amount: a creature that gives up keeps some of its health)
+      RunHooks.hit(state, attacker_guid, target_guid, max(before - left, 0), source, detail)
+
+      cond do
+        done == :killed -> RunHooks.fell(state, target_guid, attacker_guid, :killed)
+        Map.get(info, :yielded, false) -> RunHooks.fell(state, target_guid, attacker_guid, :yielded)
+        true -> :ok
+      end
+    end
 
     state =
       if anchor?,
@@ -7996,6 +8018,8 @@ defmodule BezgelorWorld.Zone.Instance do
         do: state |> EmptyZone.looked() |> TickPhases.refresh(),
         else: state
 
+    # The notes of this tick for the feed of runs (before the tick's time is taken, so that theirs counts).
+    RunHooks.tick(state, n)
     state = TickPhases.finish(state, started_us, t0, t1, t2, t3, t4, t5, t6, t7, t8)
     {:noreply, state}
   end
@@ -9657,6 +9681,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # `spell4_id`: the spell of the crowd control that did it, when it was one (`interrupt_links/3`).
   defp interrupt_player_cast(state, guid, by \\ nil, spell4_id \\ nil) do
     seen? = Caster.under_way?(state.player_info[guid][:caster])
+    casting = if seen?, do: Caster.casting_spell4_id(state.player_info[guid][:caster])
     foe? = is_integer(by) and by != guid
 
     {state, stopped} =
@@ -9665,6 +9690,8 @@ defmodule BezgelorWorld.Zone.Instance do
       end)
 
     if seen? and foe? and stopped not in [nil, []] do
+      RunHooks.interrupted(state, by, guid, casting)
+
       state
       |> foe_proc(guid, by, :cast_interrupted, nil)
       |> foe_proc(by, guid, :interrupted_foe, nil)
@@ -9886,6 +9913,8 @@ defmodule BezgelorWorld.Zone.Instance do
             aura_interrupted(state, guid)
 
           {caster, _actions, stopped} ->
+            RunHooks.interrupted(state, by, guid, stopped)
+
             state
             |> creature_cast_interrupted(guid, caster, stopped)
             |> foe_proc(by, guid, :interrupted_foe, nil)
@@ -10215,7 +10244,9 @@ defmodule BezgelorWorld.Zone.Instance do
     |> shield_depleted_procs(target, guid, before)
   end
 
-  defp aura_action(state, _guid, {:heal_shield, target, amount}) do
+  defp aura_action(state, guid, {:heal_shield, target, amount}) do
+    RunHooks.healed(state, guid, target, 0, amount)
+
     %{state | zone_creatures: Creatures.heal_shield(state.zone_creatures, target, amount)}
     |> change_player_resources(target, &PlayerResources.heal_shield(&1, target, amount))
     |> shield_procs(target)
@@ -10254,6 +10285,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # opener still starts the fight; before, the creature ignored it and the
   # player stayed out of combat, its builder resource decaying).
   defp aura_action(state, _guid, {:avoided, victim, attacker, source}) do
+    RunHooks.missed(state, attacker, victim, source)
+
     state =
       with true <- Map.has_key?(state.player_info, attacker),
            %{ai: %{state: ai_state}} when ai_state in [:idle, :patrol, :wandering, :combat] <-
@@ -10742,6 +10775,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # The source :vital_drain ({:vital_share, ...}) is a loss of health that is no hit: it does not
   # dismount, restart the shield's reboot time, wear armor or count as an exchange with a creature.
   defp apply_player_damage(state, guid, amount, attacker, mask \\ 0, source \\ nil) do
+    {detail, source} = RunHooks.take(source)
     hit? = source != :vital_drain
 
     case Map.get(state.entities, guid) do
@@ -10795,6 +10829,8 @@ defmodule BezgelorWorld.Zone.Instance do
               attacker,
               entity.health - health
             )
+
+            if hit?, do: RunHooks.hit(state, attacker, guid, entity.health - health, source, detail)
 
             {state, pvp_hit?} = PvpHooks.damaged(state, guid, attacker, entity.health - health)
 
@@ -11218,6 +11254,7 @@ defmodule BezgelorWorld.Zone.Instance do
       )
 
     BezgelorWorld.Zone.EventHooks.died(state, guid, attacker)
+    RunHooks.died(state, guid, attacker)
     state = duel_hook(state, &DuelHooks.died(&1, guid))
     state = PvpHooks.died(state, guid, attacker, &script_effect/2)
     state = ScriptHooks.player_died(state, guid, killer, &script_effect/2)
@@ -11317,6 +11354,7 @@ defmodule BezgelorWorld.Zone.Instance do
       state = put_in(state.entities[guid], %{entity | health: health})
       Logger.info("Player #{guid} woke up in zone #{state.zone_id} (#{method})")
       BezgelorWorld.Zone.EventHooks.resurrected(state, guid, method)
+      RunHooks.alive(state, guid)
 
       send_packet_to_player(state, guid, %ServerPlayerHealthUpdate{unit_id: guid, health: health})
 
@@ -12139,6 +12177,7 @@ defmodule BezgelorWorld.Zone.Instance do
           min(health + amount, max) - health
         )
 
+        RunHooks.healed(state, healer, guid, min(health + amount, max) - health, 0)
         state = PvpHooks.healed(state, healer, guid, min(health + amount, max) - health)
         health = min(health + amount, max)
         state = put_in(state.entities[guid], %{entity | health: health})

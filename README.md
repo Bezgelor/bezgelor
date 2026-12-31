@@ -156,6 +156,7 @@ make an account an administrator. Deployment scripts are in `deploy/` ([docs/dep
 | `bezgelor_portal` | The website: player pages, the admin console and the community docs (Phoenix LiveView) |
 | `bezgelor_bots` | Player bots: Bot Link, the WebSocket that bot programs play over ([docs](docs/design/bot-link.md)) |
 | `bezgelor_events` | The game event stream that the admin event pages read |
+| `bezgelor_runs` | Runs as they are played, offered as a feed that other sites can read ([docs](docs/design/run-feed.md)) |
 | `bezgelor_dev` | Packet capture for development; not part of the release |
 
 * `tools/`: the extractors that read your own client (`tools/extract`, `tools/tbl_extractor`, `tools/terrain`),

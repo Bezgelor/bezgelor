@@ -48,10 +48,33 @@ defmodule BezgelorApi.Application do
         []
       end
 
-    children = children ++ handoff_children() ++ admin_children()
+    children = children ++ handoff_children() ++ admin_children() ++ runs_children()
 
     opts = [strategy: :one_for_one, name: BezgelorApi.Supervisor]
     Supervisor.start_link(children, opts)
+  end
+
+  @doc """
+  The feed of runs (`BezgelorApi.Runs.Router`, docs/design/run-feed.md): none
+  unless it is set up (`Bezgelor.Runs.configured?/0`).
+  """
+  @spec runs_children() :: [{module(), keyword()}]
+  def runs_children do
+    if Bezgelor.Runs.configured?() do
+      {ip, port} = Application.get_env(:bezgelor_runs, :listen, {{127, 0, 0, 1}, 4005})
+      Logger.info("Starting the feed of runs on #{:inet.ntoa(ip)}:#{port}")
+
+      [
+        {Plug.Cowboy,
+         scheme: :http,
+         plug: BezgelorApi.Runs.Router,
+         ref: BezgelorApi.Runs.Listener,
+         # (an answer may take 25 seconds to begin)
+         options: [ip: ip, port: port, protocol_options: [idle_timeout: 60_000], transport_options: [num_acceptors: 2, max_connections: 32]]}
+      ]
+    else
+      []
+    end
   end
 
   @doc """

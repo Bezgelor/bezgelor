@@ -175,7 +175,7 @@ defmodule BezgelorWorld.Spell.Caster do
   alias BezgelorProtocol.{PacketWriter, Teleport}
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Faction
-  alias BezgelorWorld.Zone.{ClientSideInteractions, Pets, SpeedPads}
+  alias BezgelorWorld.Zone.{ClientSideInteractions, Pets, RunHooks, SpeedPads}
 
   alias BezgelorWorld.Spell.{
     Annihilation,
@@ -10223,6 +10223,8 @@ defmodule BezgelorWorld.Spell.Caster do
       if is_map(damage_source) and d.damage_type in 1..3,
         do: Map.merge(damage_source, %{damage_type: d.damage_type, periodic: periodic?}),
         else: damage_source
+
+    damage_source = RunHooks.detail(damage_source, d, periodic?)
 
     {d, dealt,
      packets ++

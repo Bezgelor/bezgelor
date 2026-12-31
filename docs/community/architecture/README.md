@@ -25,6 +25,7 @@ under `apps/`. They are built and started together.
 | `bezgelor_data` | The game's static data (creatures, spells, items, zones, quests), extracted from the client's files and held in memory | `apps/bezgelor_data/lib/bezgelor_data/store.ex` |
 | `bezgelor_db` | The database: accounts, characters, inventories, guilds, mail and the rest, through [Ecto](../glossary.md#ecto) | `apps/bezgelor_db/lib/bezgelor_db/characters.ex` |
 | `bezgelor_events` | The event system: one record of what happens in the game, for the website, the admin pages and our own analysis | `apps/bezgelor_events/lib/bezgelor/events.ex` |
+| `bezgelor_runs` | Dungeon, expedition, and world boss runs as they are played, offered as a feed that other sites can read ([design](../../design/run-feed.md)). Off unless the server turns it on | `apps/bezgelor_runs/lib/bezgelor/runs.ex` |
 | `bezgelor_portal` | The website: public pages (including this one), the player account pages and the admin pages, in [Phoenix](../glossary.md#phoenix) and [LiveView](../glossary.md#liveview) | `apps/bezgelor_portal/lib/bezgelor_portal_web/router.ex` |
 | `bezgelor_api` | A small status API: server status, zones, players online, health checks | `apps/bezgelor_api/lib/bezgelor_api/router.ex` |
 | `bezgelor_bots` | Player bots: programs sign in over a WebSocket and play characters of their own, under the same rules as everybody. Off unless the server turns it on | `apps/bezgelor_bots/lib/bezgelor_bots/body.ex` |

@@ -24355,6 +24355,57 @@ that are the account's reward properties (RewardPropertyPremiumModifier).
   or listed are `item.removed` with `sink: market`; fees are `market.fee`.
   Status: designed.
 
+## The feed of runs (docs/design/run-feed.md)
+
+Nothing of this existed in the original game, so all of it is ours. "Protocol" is a limit of the feed's protocol, version 1.
+
+- **Who is in a world boss's fight:** the first hit on or from the boss or a creature it brought, or a heal on somebody
+  who is in; out after **60 s** without either. A creature that says nothing new keeps its fight for **5 s**. Basis: a
+  healer who never hits must count, a passer-by must not. Where: `Zone.RunHooks:@out_after_ms, @still_in_ms`. Status:
+  designed, to tune.
+- **Health once a second,** in the tick after next from the one in which all idle creatures act. Where:
+  `Zone.RunHooks:@health_tick`. Status: designed.
+- **Notes in one tick:** 2,000, then only counted, with room for up to 8,000 of the kinds that a fight's result needs.
+  Where: `Runs.Notes:@most, @most_kept`. Status: designed.
+- **The emergency brake:** on after **2** ticks in a row that start **1,000 ms** late or more, off after **20** in a row
+  under **250 ms**. Basis: a wide gap between on and off, so that it does not flicker; a crowded fight below that keeps
+  its detail, because those are the fights people most want to see. Where: `Runs.Notes:@late_us` and the lines after it.
+  Status: designed, to tune with the crowd test.
+- **Notes waiting for one run:** 20,000. Past it a zone's bundle is dropped and counted. Where: config
+  `:bezgelor_runs, :max_waiting`. Status: designed, to tune with the crowd test.
+- **A run ends** 5 minutes after the last player left; a world boss's 1 minute after the boss fell, or 5 minutes after the
+  last hit on it (several tries are one run). Where: `Runs.Run:@empty_ms, @after_boss_ms, @boss_left_ms`. Status: designed.
+- **A run lasts at most 12 hours and has at most 200 players.** Where: `Runs.Story:@longest_ms, @most_players`. Status:
+  protocol.
+- **A boss fight is reset** when its bosses have been out of combat for 3 s; a boss that is never seen in combat, 30 s
+  after the last hit. Where: `Runs.Story:@quiet_ms, @no_hit_ms`. Status: designed, to tune.
+- **Batches:** one a second, at most 900 kB (the protocol allows 1 MB); at most 30 on their way to the feed's database, then
+  hits, heals, misses, and health are left out. The outbox writes every 250 ms and tries a database that does not answer
+  again every 5 s. A run that is over waits up to 5 minutes for it. Where: `Runs.Run`, `Runs.Outbox`. Status: designed.
+- **How long the feed keeps batches:** 3 days, and at most 4 GB before PostgreSQL packs them, the oldest first. The
+  latest name of each player who got another one stays for good, and so does whether a run is public once somebody has
+  said so: a client that was away for months must still learn it. Where: config
+  `:bezgelor_runs, :keep_days, :most_bytes`. Status: designed.
+- **New names** are looked for every 15 s (and at once when a player makes a character anonymous); renamed and deleted
+  characters and closed accounts every 5 minutes. Where: `Runs.Outbox:@names_ms, @sweep_ms`. Status: designed.
+- **An anonymous name** is "Anonymous" and a random number from 100,000 to 999,999, made once for a character. Basis:
+  random, so it tells nothing about when or by whom it was made. Where: `BezgelorDb.RunFeed`. Status: designed.
+- **A copy with made-up players** of one older run every 6 h, the first 15 minutes after the start; from runs that ended
+  24 to 58 h ago. Basis: 58 h and the longest run (12 h) fit into the 3 days a batch is kept. Where:
+  `Runs.Copies:@first_ms, @every_ms`, `Runs.Lines:@copy_after_h, @copy_before_h`. Status: designed.
+- **Catching up:** a client more than 60 s behind gets its answers in turn, one at a time for all clients, with 500 ms after
+  each. Tidying deletes 2,000 lines at a time with 100 ms in between; a copy waits 1 s between batches. Basis: measured
+  34 ms for one full answer, so catching up takes about a tenth of one processor. Where: `Runs.Feed:@behind_ms`,
+  `Runs.Readers:@pause_ms`, `Runs.Lines:@piece, @pause_ms`, `Runs.Copies:@pause_ms`. Status: designed.
+- **Readers:** 4 at once, 25 s of waiting at most, about 1 MB or 1,000 lines for each answer, 10 requests a second for each
+  address, 32 connections. Where: `Runs.Readers:@most`, `Runs.Feed:@most_wait`, `Runs.Lines`, `BezgelorApi.Runs.Router`.
+  Status: designed.
+- **When the feed's processes gave up** they start again after 30 s. Where: `Runs.Keeper:@again_ms`. Status: designed.
+- **Alert `run_feed_unread`:** nobody read for 1 hour while runs are recorded. Where: `Bezgelor.Runs:@unread_s`. Status:
+  designed.
+- **Everybody is in until they say no,** and everyone who can open a run sees names. Only the group's leader can make a
+  run public; anybody who was in it can take that back. Where: `BezgelorDb.RunFeed`. Status: user decision (2026-12-30).
+
 ## Admin portal
 
 - **Loot page permissions:** `loot.view` (tables, simulator, recent drops;

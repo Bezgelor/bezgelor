@@ -1,3 +1,4 @@
 # Health checks query the database; tests tagged :database run when PostgreSQL answers.
 {client_exclude, client_include} = BezgelorData.DataDir.test_tags()
-BezgelorDb.DataCase.start_exunit(exclude: client_exclude, include: client_include)
+# (whole fights in real time run on demand: `--include encounter_sim`)
+BezgelorDb.DataCase.start_exunit(exclude: client_exclude ++ [:encounter_sim], include: client_include)

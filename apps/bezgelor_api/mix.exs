@@ -34,6 +34,7 @@ defmodule BezgelorApi.MixProject do
       {:plug_cowboy, "~> 2.7"},
       {:jason, "~> 1.4"},
       {:bezgelor_world, in_umbrella: true},
+      {:bezgelor_runs, in_umbrella: true},
       {:bezgelor_data, in_umbrella: true},
       # The realm handoff's two-node test logs in through the real login server (its test client)
       {:bezgelor_auth, in_umbrella: true, only: :test}

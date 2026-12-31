@@ -27,6 +27,7 @@ defmodule Bezgelor.MixProject do
           bezgelor_data: :permanent,
           bezgelor_db: :permanent,
           bezgelor_events: :permanent,
+          bezgelor_runs: :permanent,
           bezgelor_protocol: :permanent,
           bezgelor_auth: :permanent,
           bezgelor_realm: :permanent,
