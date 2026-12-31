@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
   alias BezgelorWorld.Ability.{Persistence, Wallet}
   alias BezgelorWorld.Handler.SpecHandler
   alias BezgelorWorld.Spell.{AmpBuffs, PropertyModifiers}
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 300_000
@@ -499,6 +500,49 @@ defmodule BezgelorWorld.Combat.AmpBuffsEndTest do
            "the end time this test is about is gone"
 
     assert_ends(p, 749, 79_284, &respec(&1, 2, 749))
+  end
+
+  # Its aura's end is 50 days away (a spell duration of 0xFFFFFFFF ms), so it did not count as one already on: each
+  # change of health put the buff on again, and the icon went and came back.
+  test "Energy Pulse (749): health that goes on changing below 30% puts the buff on once", ctx do
+    p = enter(ctx, 4, [749])
+    set_health(p, 0.5)
+    flush_sent()
+
+    # from the first change on: the buff lands 2 s after its cast
+    for n <- 1..30 do
+      set_health(p, 0.10 + rem(n, 5) / 100)
+      Process.sleep(200)
+    end
+
+    assert has?(p, 79_284)
+    assert energy_pulse_told(p) == [:start, :go], "the client saw the buff put on or taken off again"
+
+    # Above 30% it goes, and below it comes back.
+    set_health(p, 0.9)
+    eventually(fn -> not has?(p, 79_284) end, 2_000, "Energy Pulse stayed above 30% health")
+    set_health(p, 0.15)
+    eventually(fn -> has?(p, 79_284) end, 5_000, "Energy Pulse did not come back below 30% health")
+  end
+
+  # What the client was told of Energy Pulse's buff, in order.
+  defp energy_pulse_told(p) do
+    {told, _} =
+      Enum.flat_map_reduce(collect(100, p.id), [], fn
+        {:server_spell_start, bin}, casts ->
+          start = SpellPacketDecode.start(bin)
+          if start.spell4_id == 79_284, do: {[:start], [start.server_unique_id | casts]}, else: {[], casts}
+
+        {op, <<cast::little-32, _::binary>>}, casts
+        when op in [:server_spell_go, :server_spell_buff_remove, :server_spell_buff_remove_single, :server_spell_finish] ->
+          names = %{server_spell_go: :go, server_spell_finish: :finish}
+          {if(cast in casts, do: [Map.get(names, op, :removed)], else: []), casts}
+
+        _, casts ->
+          {[], casts}
+      end)
+
+    told
   end
 
   # Shared AMPs whose own spell casts the buff with each tick of a periodic Proxy: 901 to 903 (Support Power, 36,

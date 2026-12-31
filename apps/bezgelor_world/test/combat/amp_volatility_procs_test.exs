@@ -124,4 +124,37 @@ defmodule BezgelorWorld.Combat.AmpVolatilityProcsTest do
       "no Razor's Edge buff (#{@razors_edge_buff}) at 60 Volatility; auras: #{inspect(ids(ctx, engineer))}"
     )
   end
+
+  # Retail (WildStar Logs, the 7 deaths with these on after which the log goes on): each off at the same moment.
+  for {name, amp, buff, id} <- [
+        {"Volatility Rising", 408, 57_404, 1043},
+        {"Razor's Edge", @razors_edge, @razors_edge_buff, 1044},
+        {"Extra Hurtin'", 617, 43_217, 1045},
+        {"Cruisin' for a Bruisin'", @cruisin, @cruisin_buff, 1046}
+      ] do
+    test "#{name}: death takes the buff and its icon, and nothing puts it on the dead", ctx do
+      [id, buff] = [unquote(id), unquote(buff)]
+      engineer = holder(ctx, id, unquote(amp))
+      set_volatility(ctx, engineer, 50)
+      eventually(fn -> has?(ctx, engineer, buff) end, 3_000, "no #{buff} at 50 Volatility")
+      cast_id = Enum.find_value(Map.values(auras(ctx, engineer)), &(&1.spell4_id == buff && &1.cast_id))
+
+      flush_sent()
+      {:ok, :killed} = Instance.death_admin(ctx.zone, engineer, :kill)
+      refute has?(ctx, engineer, buff), "the buff outlived its holder"
+
+      assert Enum.any?(collect(200, id), fn {op, bin} ->
+               op in [:server_spell_buff_remove, :server_spell_buff_remove_single] and
+                 match?(<<^cast_id::little-32, _::binary>>, bin)
+             end),
+             "the client was not told"
+
+      # Volatility still in the range, and changing.
+      for step <- [2, -3, 2] do
+        GenServer.cast(via(ctx.zone), {:change_vital, engineer, @volatility, step})
+        Process.sleep(200)
+        refute has?(ctx, engineer, buff), "put on a dead Engineer"
+      end
+    end
+  end
 end

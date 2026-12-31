@@ -938,6 +938,8 @@ defmodule BezgelorWorld.Spell.Procs do
   the mark owner's GUID. This permits only active Analyze Weakness death rows
   from a living owner other than the dying player.
 
+  `opts[:under_way]` lists the spells the holder is casting now: a health, Focus or Volatility proc does not cast one of them again.
+
   For a Multi-Hit taken, `opts[:owner_group?]` is a predicate on the mark
   owner's GUID: is the attacker the owner or in the owner's group? Without it
   no mark answers.
@@ -948,6 +950,7 @@ defmodule BezgelorWorld.Spell.Procs do
     random = Keyword.get(opts, :random, &:rand.uniform/0)
     source = Keyword.get(opts, :source)
     met? = Keyword.get(opts, :met?, fn _prerequisite, _unit, _other -> true end)
+    under_way = Keyword.get(opts, :under_way, [])
     id = Map.fetch!(triggers(), trigger)
 
     auras
@@ -962,7 +965,7 @@ defmodule BezgelorWorld.Spell.Procs do
     |> Enum.reject(&source_excluded?(&1, source))
     |> Enum.filter(&conditions_met?(&1, holder, other, met?))
     |> Enum.filter(
-      &(not recast_guarded?(trigger, &1) or worth_casting?(&1, auras, holder, other, met?, now))
+      &(not recast_guarded?(trigger, &1) or worth_casting?(&1, auras, holder, other, met?, {now, under_way}))
     )
     |> Enum.filter(&affinity_held?(&1, holder, met?))
     |> newest_affinity_link()
@@ -1213,7 +1216,8 @@ defmodule BezgelorWorld.Spell.Procs do
   # say nothing about how often the server ran these checks). Fury's two buffs (57779, 87506) last until
   # their caster persistence (Focus at least / below 50%) fails, like the health buffs below:
   #
-  #   * not while the holder already has the spell's lasting aura (no end) from the same caster.
+  #   * not while the holder already has the spell's lasting aura (`Auras.endless?/1`) from the same caster, or
+  #     its cast is under way (`opts[:under_way]`: Energy Pulse's lands 2 s after its press).
   #     Superiority (57013), Brutality Mastery (60812), Energy Pulse's pulse (79284) and the Series A4
   #     heal (56944) last until their persistence fails, and their rows do not check that the buff is
   #     already on, so every hit would cast them again (a refresh that changes nothing but resends the
@@ -1223,7 +1227,7 @@ defmodule BezgelorWorld.Spell.Procs do
   #     persistence 30606 (health at least 70%) is what makes it "While above ? health". Without the
   #     check every health change below 70% would put the Defense on and the next persistence sweep
   #     (250 ms) would take it off again.
-  defp worth_casting?(%{proc: %{spell4_id: spell4_id}} = aura, auras, holder, other, met?, now) do
+  defp worth_casting?(%{proc: %{spell4_id: spell4_id}} = aura, auras, holder, other, met?, {now, under_way}) do
     target = proc_target(aura, holder, other)
     row = BezgelorData.Store.get_spell4_aura(spell4_id) || %{}
 
@@ -1231,8 +1235,10 @@ defmodule BezgelorWorld.Spell.Procs do
       target == holder and
         Enum.any?(auras, fn {_id, held} ->
           Map.get(held, :spell4_id) == spell4_id and Map.get(held, :caster_guid) == aura.caster_guid and
-            is_nil(Map.get(held, :expires_at)) and not Auras.expired?(held, now)
+            Auras.endless?(held) and not Auras.expired?(held, now)
         end)
+
+    held? = held? or (target == holder and aura.caster_guid == holder and spell4_id in under_way)
 
     not held? and
       Enum.all?(

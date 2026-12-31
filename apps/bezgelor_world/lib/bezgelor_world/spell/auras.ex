@@ -81,16 +81,22 @@ defmodule BezgelorWorld.Spell.Auras do
   # have it.
   @tick_on_landing [40_935, 69_369, 69_510]
 
+  # The Prerequisite of Volatility Rising, Razor's Edge, Extra Hurtin' and Cruisin' for a Bruisin': Volatility above 29 and
+  # below 71.
+  @volatility_range 38_897
+
   @doc """
   Does a player's death end `aura`? A timed aura does, except a reward bonus (a RewardPropertyModifier,
   `reward_bonus`: the experience or reputation boost of a Flask of Experience, 4 hours, a Settler's
   Experience Station or a store boost). GitHub #1828: a used Flask of Experience was gone after the
   player died. Nor does it end a Provisionary mount licence (`CarriedBuffs.licence?/1`): a death used to take
   its buff off until the next zone entry. Designed (docs/design/designed-values.md, "Auras at death"); a
-  lasting-until-removed aura stays, as before.
+  lasting-until-removed aura stays, as before, but for the Engineer's four "While between ? and ? Volatility" buffs:
+  the retail logs have those off at the moment of the death.
   """
   @spec ends_on_death?(aura()) :: boolean()
-  def ends_on_death?(aura), do: is_integer(aura[:expires_at]) and not outlasts_death?(aura)
+  def ends_on_death?(aura),
+    do: (is_integer(aura[:expires_at]) and not outlasts_death?(aura)) or @volatility_range in (aura[:persistence] || [])
 
   defp outlasts_death?(aura) do
     Map.has_key?(aura, :reward_bonus) or
@@ -785,6 +791,15 @@ defmodule BezgelorWorld.Spell.Auras do
   @doc "Spell4 ids of the auras (for UnderSpell prerequisites), without duplicates."
   @spec spell_ids(t()) :: [non_neg_integer()]
   def spell_ids(auras), do: auras |> Map.values() |> Enum.map(& &1.spell4_id) |> Enum.uniq()
+
+  @endless_ms 0xFFFF_FFFF
+
+  @doc """
+  Does the aura last until something removes it? One without an end does, and one with the time of a spell of endless
+  duration (0xFFFFFFFF ms: Energy Pulse's 79284), whose end is about 50 days away.
+  """
+  @spec endless?(aura()) :: boolean()
+  def endless?(aura), do: is_nil(aura[:expires_at]) or (aura[:duration] || 0) >= @endless_ms
 
   @doc "Is the unit stealthed (a Stealth aura)?"
   @spec stealthed?(t()) :: boolean()

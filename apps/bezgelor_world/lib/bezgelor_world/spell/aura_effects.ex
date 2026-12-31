@@ -544,13 +544,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   # A VitalModifier with a tickTime (the Medic's Energize: +1 Actuator every
-  # 2 s for 8 s): each tick changes the holder's vital. Not listed (instant
-  # VitalModifiers aren't either).
-  defp run(@effect_vital_modifier, effect, effect_id, t, _index, spell4, caster, acc) do
-    {targets, actions, proxies} = acc
-    aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic(:vital, effect, spell4, caster)})
-    {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
-  end
+  # 2 s for 8 s): each tick changes the holder's vital. Listed in ServerSpellGo where it is
+  # what makes the spell's buff (`ticking/8`).
+  defp run(@effect_vital_modifier, effect, effect_id, t, index, spell4, caster, acc),
+    do: ticking(effect, effect_id, t, index, spell4, caster, acc, periodic(:vital, effect, spell4, caster))
 
   # HealShields with a tickTime (the Juggernaut stance's shield regeneration).
   defp run(@effect_heal_shields, effect, effect_id, t, index, spell4, caster, acc) do
@@ -568,7 +565,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       else: acc
   end
 
-  defp run(@effect_proxy, effect, effect_id, t, _index, spell4, caster, acc) do
+  defp run(@effect_proxy, effect, effect_id, t, index, spell4, caster, acc) do
     spell = Map.get(effect, :dataBits01, 0)
     {targets, actions, proxies} = acc
 
@@ -590,9 +587,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         # A pulse on its caster (`Caster.pulse_targets/4`): each tick takes the units round it.
         |> then(&if(Map.get(effect, :pulse), do: Map.put(&1, :pulse, true), else: &1))
 
-      # Not listed in ServerSpellGo (proxies aren't, NexusForever SendSpellGo).
-      aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic})
-      {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
+      # Listed as the periodic vital rows are (a Proxy that is cast once is not, NexusForever SendSpellGo).
+      ticking(effect, effect_id, t, index, spell4, caster, {targets, actions, proxies}, periodic)
     else
       {targets, actions, proxies}
     end
@@ -1113,6 +1109,49 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     aura = aura(effect, effect_id, spell4, caster, extra)
     acc |> listed(t, index, effect, effect_id) |> add_action({:apply_aura, t.unit.guid, aura})
   end
+
+  # Spell4Base spellClass of a buff or debuff the client shows (`Auras.spell_class/1`). Class 40 is the rest: counters,
+  # auras' insides, a class's start spell.
+  @shown_classes [14, 36, 37, 38, 39]
+
+  # A periodic vital or Proxy row: its aura, and its ServerSpellGo entry, from which the client makes the buff, if the
+  # spell is one the retail client showed a buff for (`shown_by_ticks?/1`).
+  defp ticking(effect, effect_id, t, index, spell4, caster, {targets, actions, proxies} = acc, periodic) do
+    if shown_by_ticks?(spell4) do
+      lasting(effect, effect_id, t, index, spell4, caster, acc, %{periodic: periodic})
+    else
+      aura = aura(effect, effect_id, spell4, caster, %{periodic: periodic})
+      {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
+    end
+  end
+
+  # Spell4Aura uiFlags of a spell that never makes a buff: the client's loader keeps the bit (0x140568d03) and the routine
+  # that makes a buff leaves without one when it is set (0x140717b53).
+  @ui_no_buff 0x4
+
+  # A spell of a shown class, not marked as one without a buff, whose ticking rows are all that lasts of it: another
+  # lasting row makes the buff itself, and this one's time could only stretch it. A Proxy that is cast once is over as it
+  # lands, whatever its durationTime says (the 25 ms row of Nano Field from its fifth tier), and an instant
+  # ModifySpellCooldown row (Fixation) is sent without the buff's time (`Caster` `time_remaining/2`). A row that lasts
+  # until removed counts as one with a time does.
+  # (docs/design/designed-values.md, "Buffs of rows that only tick")
+  defp shown_by_ticks?(%{id: id}) do
+    Auras.spell_class(id) in @shown_classes and
+      Bitwise.band(Map.get(BezgelorData.Store.get_spell4_aura(id), :uiFlags) || 0, @ui_no_buff) ==
+        0 and
+      Enum.all?(
+        BezgelorData.Store.get_spell4_effects(id),
+        &(not lasting?(&1) or ticks?(&1) or cast_once?(&1))
+      )
+  end
+
+  defp ticks?(row),
+    do:
+      Map.get(row, :effectType) in [@effect_vital_modifier, @effect_proxy] and
+        (Map.get(row, :tickTime) || 0) > 0
+
+  defp cast_once?(row),
+    do: Map.get(row, :effectType) == @effect_proxy and (Map.get(row, :tickTime) || 0) == 0
 
   @doc """
   The aura for `effect` landing from `caster` (the cast id is filled in by

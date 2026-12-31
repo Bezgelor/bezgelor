@@ -32,6 +32,9 @@ defmodule BezgelorWorld.Spell.AurasAtDeathTest do
     assert Auras.ends_on_death?(%{spell4_id: 1, expires_at: 10})
     refute Auras.ends_on_death?(%{spell4_id: @flask, expires_at: 10, reward_bonus: {1, 0.1}})
     refute Auras.ends_on_death?(%{spell4_id: 2, expires_at: nil})
+    refute Auras.ends_on_death?(%{spell4_id: 2, expires_at: nil, persistence: [903]})
+    # The Engineer's "While between ? and ? Volatility" buffs.
+    assert Auras.ends_on_death?(%{spell4_id: 57_404, expires_at: nil, persistence: [38_897]})
   end
 
   test "the rule: a mount licence outlasts death, whichever of its spells gave it" do
