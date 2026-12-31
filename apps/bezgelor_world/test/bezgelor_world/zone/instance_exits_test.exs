@@ -197,6 +197,41 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert unpositioned == [], "open-world entrances with no position: #{inspect(unpositioned)}"
   end
 
+  # The same for every other kind (Drusera's three instances had entrances without one): where the open world has the
+  # portal standing, the entrance has its position, and no player without a saved place of entry is sent past it.
+  # {instance, creature} => why its entrance has none.
+  @placed_without_a_position %{
+    {3406, 71_103} => "it stands at two places of world 22; the Dominion's way out is the room's other entrance, 71122"
+  }
+
+  test "an entrance whose portal stands in the open world has a position, in every instance" do
+    entrances =
+      for i <- BezgelorData.Instances.all(),
+          %{"kind" => "open_world_portal", "creature_id" => creature, "world_id" => world} = e <- i["entrances"] || [],
+          is_integer(creature),
+          do: {i["world_id"], creature, world, e["position"]}
+
+    placed =
+      for world <- entrances |> Enum.map(&elem(&1, 2)) |> Enum.uniq(), into: %{} do
+        # (a world without any spawn data has no portal standing)
+        case BezgelorWorld.Zone.Creatures.world_spawn_defs(world) do
+          {:ok, defs, _designed} -> {world, MapSet.new(defs, & &1.creature_id)}
+          :error -> {world, MapSet.new()}
+        end
+      end
+
+    missing =
+      for {instance, creature, world, position} <- entrances,
+          not is_list(position),
+          creature in placed[world],
+          do: {instance, creature}
+
+    assert Enum.sort(missing) == @placed_without_a_position |> Map.keys() |> Enum.sort()
+    # (the check looks at something: the portals of Drusera's three instances)
+    assert for({i, c, _, p} <- entrances, i in [2173, 2189, 2352], is_list(p), do: c) |> Enum.sort() ==
+             [50_377, 50_402, 50_431, 50_439, 50_853, 50_854]
+  end
+
   test "every way out leads to the instance's entrance in the open world" do
     astray =
       for i <- instances(),
@@ -226,7 +261,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
           do: i
 
     assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() ==
-             [1232, 1319, 3023, 3094, 3180, 3391, 3406]
+             [1232, 1319, 2173, 2189, 2352, 3023, 3094, 3180, 3391, 3406]
 
     wrong =
       for i <- split,
@@ -250,7 +285,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
   # land on (no `open_world_portal` entrance at all): the player came from a capital, so the way out returns them
   # to the location they entered from (the session's `instance_return`, the database's
   # `character_instance_returns`), never to their faction's starting zone. `Instances.exit_location/1` is that
-  # rule, and it is unchanged.
+  # rule; it skips a saved place that lies inside an instanced world.
   test "an instance with no open-world entrance sends a player out to where they entered, not to their faction's start" do
     queue_only =
       for i <- instances(),

@@ -13,9 +13,11 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
       extra hit's own amounts. The client reads types 3 and 6 with one function (0x14009f280); the
       type-6 event (0x14060cbd0) takes each field from the same place, has no use for the effect
       type, and raises the floating number (FloaterMultiHit) when the player is caster or target.
-    * `{:transference, %{mitigated_damage, damage_type, heals: [%{unit_id, amount, overheal}], cast_data}}` -
-      CombatLogTransference (type 15): the damage and the heals of a Transference hit (the Stalker's
-      Nano Dart); the client logs the damage line and a heal line per heal, each with the spell.
+    * `{:transference, %{mitigated_damage, damage_type, shield, absorption, overkill, glance, target_vulnerable,
+      heals: [%{unit_id, amount, overheal}], cast_data}}` - CombatLogTransference (type 15): the damage and
+      the heals of a Transference hit (the Stalker's Nano Dart); the client logs the damage line and a heal
+      line per heal, each with the spell. Unlike the damage entry it has no raw damage. A heal is one of
+      health unless it has a `vital`, whose name the client's heal line shows.
     * `{:deflect, %{multi_hit: bool, cast_data: ...}}` - CombatLogDeflect (type 17).
     * `{:immune, %{cast_data: ...}}` - CombatLogImmune (type 18): cast data only
       (86 bits, the client's struct 0x14009f4f0); the client shows the target
@@ -68,6 +70,9 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
   @type_durability_loss 29
   @type_falling_damage 8
 
+  # The client's Vital table and its CodeEnumVital: 0 is "Invalid", 1 "Health" (NexusForever's Vital too).
+  @vital_health 1
+
   defstruct [:entry]
 
   @impl true
@@ -81,8 +86,9 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
   # CombatLogTransference (client unpack 0x14009f6b0, event 0x14060e330): a Transference's damage and the
   # heals it gave. The client's Lua logs the damage line from it (nDamageAmount, bTargetVulnerable) and
   # one heal line per entry of `heals` (unitHealed, nHealAmount, eVitalType, nOverheal, nAbsorption).
-  # The four amounts after the damage type are in the order of the Damage entry (raw, shield,
-  # absorption, overkill); the client's Lua reads none of them.
+  # The four amounts after the damage type (struct +0x8, +0xc, +0x10, +0x14) become the event's nShield,
+  # nAbsorption, nOverkill and nGlanceAmount, NexusForever's order; the entry has no raw damage. FloatText.lua
+  # shows the shield damage in the hit's number and the absorption as a number of its own.
   def write(%__MODULE__{entry: {:transference, t}}, writer) do
     heals = Map.get(t, :heals, [])
 
@@ -91,10 +97,10 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
       |> PacketWriter.write_bits(@type_transference, 6)
       |> PacketWriter.write_uint32(Map.get(t, :mitigated_damage, 0))
       |> PacketWriter.write_bits(Map.get(t, :damage_type, 0), 3)
-      |> PacketWriter.write_uint32(Map.get(t, :raw_damage, 0))
       |> PacketWriter.write_uint32(Map.get(t, :shield, 0))
       |> PacketWriter.write_uint32(Map.get(t, :absorption, 0))
       |> PacketWriter.write_uint32(Map.get(t, :overkill, 0))
+      |> PacketWriter.write_uint32(Map.get(t, :glance, 0))
       |> write_bool(Map.get(t, :target_vulnerable, false))
       |> PacketWriter.write_uint32(length(heals))
 
@@ -103,7 +109,7 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLog do
         w
         |> PacketWriter.write_uint32(h.unit_id)
         |> PacketWriter.write_uint32(h.amount)
-        |> PacketWriter.write_bits(Map.get(h, :vital, 0), 5)
+        |> PacketWriter.write_bits(Map.get(h, :vital, @vital_health), 5)
         |> PacketWriter.write_uint32(Map.get(h, :overheal, 0))
         |> PacketWriter.write_uint32(Map.get(h, :absorption, 0))
       end)

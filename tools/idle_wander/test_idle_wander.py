@@ -163,11 +163,41 @@ class Blind(unittest.TestCase):
     def test_a_world_without_a_capture_has_its_sighted_units(self):
         spawn = {'creature_id': 1, 'entity_type': 0, 'position': [1.0, 2.0, 3.0], 'rotation': [0.0, 0.0, 0.0]}
         files = {'texts.json': {}, 'creature_spawns.json': {'zone_spawns': [{'world_id': 1, 'creature_spawns': [spawn], 'object_spawns': []}]},
-                 gen.captured.SIGHTED: {'zone_spawns': [{'world_id': w, 'creature_spawns': [spawn], 'object_spawns': []} for w in (1, 2)]}}
+                 'designed_spawn_moves.json': {'moves': []}, gen.captured.SIGHTED: {'zone_spawns': [{'world_id': w, 'creature_spawns': [spawn], 'object_spawns': []} for w in (1, 2)]}}
         with unittest.mock.patch.object(gen.captured, 'load', lambda name, _columns=None: files[name]), \
                 unittest.mock.patch.object(gen.captured, 'routes', set):
             self.assertEqual([(u['world'], u.get('blind')) for u in gen.captured.units({1: {}}, {1, 2})], [(1, None), (2, True)])
             self.assertEqual([u['world'] for u in gen.captured.units({1: {}})], [1])
+
+
+class Lowered(unittest.TestCase):
+    """Units that hung in the air, or were captured twice (designed_spawn_moves.json, `one_unit`), and those moved for a quest."""
+
+    def units(self, moves, **asked):
+        spawn = {'entity_type': 0, 'rotation': [0.0, 0.0, 0.0]}
+        spawns = [{**spawn, 'creature_id': c, 'position': [x, 9.0, 3.0]} for c, x in ((1, 1.0), (1, 5.0), (2, 1.0))]
+        files = {'texts.json': {}, 'creature_spawns.json': {'zone_spawns': [{'world_id': 1, 'creature_spawns': spawns, 'object_spawns': []}]},
+                 'designed_spawn_moves.json': {'moves': [{'world_id': 1, 'creature_id': 1, 'from': [1.0, 9.0, 3.0], **m} for m in moves]}}
+        with unittest.mock.patch.object(gen.captured, 'load', lambda name, _columns=None: files[name]), \
+                unittest.mock.patch.object(gen.captured, 'routes', set):
+            return [(u['creature'], u['position'][0], u['position'][1]) for u in gen.captured.units({1: {}, 2: {}}, **asked)]
+
+    def test_the_unit_is_where_it_was_put_and_nobody_else_is_moved(self):
+        self.assertEqual(self.units([{'to': [1.0, 7.0, 3.0], 'one_unit': True}]), [(1, 1.0, 7.0), (1, 5.0, 9.0), (2, 1.0, 9.0)])
+        self.assertEqual(self.units([{'retire': True, 'one_unit': True}]), [(1, 5.0, 9.0), (2, 1.0, 9.0)])
+        self.assertEqual(self.units([{'to': [1.0, 7.0, 3.0], 'one_unit': True}], as_captured=True)[0], (1, 1.0, 9.0))
+
+    def test_one_moved_for_a_quest_is_left_where_it_was_captured(self):
+        # All of its creature stand, so it has no walk whose place could be wrong.
+        self.assertEqual(self.units([{'to': [1.0, 7.0, 3.0]}])[0], (1, 1.0, 9.0))
+
+    def test_only_who_was_moved_for_a_quest_makes_all_of_its_creature_stand(self):
+        moves = gen.captured.load('designed_spawn_moves.json')['moves']
+        rules = choose.Rules(gen.captured.creatures(choose.COLUMNS), [])
+        self.assertIn(39962, rules.moved, 'the Ship Controls of a quest, lowered onto the dock')
+        for creature in (46459, 52840, 48145, 27505, 36127):
+            self.assertNotIn(creature, rules.moved, 'one of a plain kind that hung in the air makes all of them stand')
+        self.assertEqual(rules.moved, {m['creature_id'] for m in moves if not m.get('one_unit')})
 
 
 class Mixed(unittest.TestCase):

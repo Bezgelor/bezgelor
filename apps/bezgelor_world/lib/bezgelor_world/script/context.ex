@@ -212,6 +212,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The unit id of the vehicle that flies player `guid` along its route, which is another for each ride, or nil."
+  def riding_guid(%__MODULE__{z: z}, guid) do
+    case z.player_info[guid] do
+      %{taxi: %{guid: vehicle}} -> vehicle
+      _ -> nil
+    end
+  end
+
   @doc "The Creature2 id of the mount player `guid` rides (`{:mount, ...}`, or a mount of its own), or nil."
   def mounted(%__MODULE__{z: z}, guid) do
     case z.player_info[guid] do
@@ -376,6 +384,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc """
+  How many units a player has used in the order QuestObjective `objective_id` asks for (`Zone.PlayerQuests.activated/5`:
+  "in this order: 4, 2, 5, 1, 3"). Read in `on_activate`, 0 says that the unit just used was out of turn.
+  """
+  def used_in_order(%__MODULE__{z: z}, guid, objective_id) do
+    case z.player_info[guid] do
+      %{activation_orders: %{^objective_id => used}} -> used
+      _ -> 0
+    end
+  end
+
   @doc "The players (guids) who have one of `quest_ids` in their log, whatever its state."
   def players_on_quests(%__MODULE__{z: z}, quest_ids) do
     for {guid, %{quests: %{quests: quests}}} <- z.player_info,
@@ -412,6 +431,27 @@ unit the player already used (a taken flag) checks this before acting on the pla
 
   @doc "A player's quest log (`BezgelorWorld.Quest.QuestLog`), or nil."
   def quest_log(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :quests])
+
+  @doc "Is a player of path `path` (PathEnum) in the zone?"
+  @spec on_path?(t(), 0..3) :: boolean()
+  def on_path?(%__MODULE__{z: z}, path),
+    do: Enum.any?(z.player_info, fn {_guid, info} -> active_path(info) == path end)
+
+  defp active_path(%{path: %{active: path}}) when is_integer(path), do: path
+  defp active_path(info), do: Map.get(Map.get(info, :character) || %{}, :active_path)
+
+  @doc "The ids of the path missions of `types` the player has open (`BezgelorWorld.Zone.PlayerPaths.open_missions/2`)."
+  @spec open_path_missions(t(), integer(), [non_neg_integer()]) :: [pos_integer()]
+  def open_path_missions(%__MODULE__{z: z}, guid, types) do
+    case z.player_info[guid] do
+      nil ->
+        []
+
+      info ->
+        for {row, _progress} <- BezgelorWorld.Zone.PlayerPaths.open_missions(info, types),
+            do: row.id
+    end
+  end
 
   @doc """
   Has the player's use of creature unit `unit_guid` counted for path mission `mission_id`, in the unit's present life
@@ -518,6 +558,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
         do: creature_view(put_in(c.entity.position, CreatureCombat.current_position(c, now)))
   end
 
+  @doc "Live creatures of a Creature2 id as `creatures/2` gives them, found by the id without a walk over the zone."
+  def living(%__MODULE__{z: z, now: now}, creature_id) do
+    units = Map.get(Creatures.units_by_creature(z.zone_creatures), creature_id, %{})
+
+    for guid <- units |> Map.keys() |> Enum.sort(),
+        c = z.zone_creatures.creatures[guid],
+        c.ai.state != :dead,
+        not Map.get(c, :despawned, false),
+        do: creature_view(put_in(c.entity.position, CreatureCombat.current_position(c, now)))
+  end
+
   @doc "The bodies of a Creature2 id that still lie in the zone, the last one spawned at the end."
   def bodies(%__MODULE__{z: z}, creature_id) do
     units = Map.get(Creatures.units_by_creature(z.zone_creatures), creature_id, %{})
@@ -538,6 +589,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
         %{spawn_position: {x, _y, z}} <- [z.zone_creatures.creatures[guid]],
         :math.sqrt((x - px) ** 2 + (z - pz) ** 2) <= range,
         do: guid
+  end
+
+  @doc "The player unit `guid` was spawned for (`{:spawn, ..., only_for: player}`), or nil for one that is everybody's."
+  def own_player(%__MODULE__{z: z}, guid) do
+    case z.zone_creatures.creatures[guid] do
+      %{spawn_def: %{only_for: player}} -> player
+      _ -> nil
+    end
   end
 
   @doc "Live creatures within range of a position."
@@ -631,9 +690,13 @@ unit the player already used (a taken flag) checks this before acting on the pla
       alive?: ai.state != :dead and (e.health || 0) > 0,
       in_combat?: ai.state == :combat,
       ai_state: ai.state,
+      # (the spell it was created in is over for everybody: `{:thaw, who}`)
+      thawed?: Map.get(c, :thawed) == true,
       target: Map.get(ai, :target_guid),
       # (the residence's plot whose plug it came with; nil for all others)
       plot: get_in(Map.get(c, :spawn_def) || %{}, [:housing, :plot]),
+      # (its QuestChecklistIdx: the bit a checklist objective counts it by)
+      checklist_idx: Map.get(Map.get(c, :spawn_def) || %{}, :quest_checklist_idx),
       # (that plot's world socket, by which the client knows whose residence the unit is in; nil for all others)
       socket_id: Map.get(Map.get(c, :spawn_def) || %{}, :socket_id),
       # (the player whose pet it is; nil for all others)

@@ -237,6 +237,24 @@
    "basis": "Housing of the Future (Illium, level 14): 'Take the Protostar Tram' is optional, the twin of 17643. In a recording of Thayd's quest, 9160 (Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg, 0:14 to 0:21) the player takes the quest at the exhibit's door and walks in: both optional steps leave the tracker together as the player passes the door (0:16.5 to 0:17), neither done. Illium's exhibit is laid out the same: WorldLocation2 45177 (radius 69), the marker of its displays (17921), has its edge 12 m inside from the Housing Specialist. The recording of Illium's quest (FearedAngel, 2016-06-29, https://www.youtube.com/watch?v=VZJO0GrTV50, 12:15) has a player who took the tram, so it does not show this."
   },
   {
+   "objective_id": 13896,
+   "quest_id": 7376,
+   "world_locations": [32703],
+   "radius": 6.0,
+   "replace": true,
+   "provenance": "reference",
+   "basis": "A Race Against Time (Exile, level 45; GitHub #3865): 'Locate Artemis Zin' (EnterArea, data = TriggerVolume2 4363) has no marker; the first place of its QuestDirection 408, the lab's ramp (WorldLocation2 29590), stood in for one. Two recordings of the live game have it done in the arch at the foot of the ramp of Exo-Lab XC42 (world 1833): the player's x goes from 84.5 to 81.3 as the step is done in one, from 91 to 85 in the other (minimap, https://www.youtube.com/watch?v=nZ_U3bXY6eY&t=544s and https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8281s). WorldLocation2 32703 is that arch (82.7, -8.3, 123.4; its own radius is 3.6 m)."
+  },
+  {
+   "objective_id": 13669,
+   "quest_id": 7377,
+   "world_locations": [32703],
+   "radius": 6.0,
+   "replace": true,
+   "provenance": "guess",
+   "basis": "No Time to Lose (Dominion, level 45; GitHub #2598), the twin of 13896: the same TriggerVolume2 4363 and QuestDirection 408. No recording shows the Dominion's quest; the place is the Exile's."
+  },
+  {
    "objective_id": 13421,
    "quest_id": 5707,
    "world_locations": [27839, 27840],

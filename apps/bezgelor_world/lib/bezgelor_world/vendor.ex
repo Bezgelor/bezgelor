@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Vendor do
   """
 
   alias BezgelorCore.ChallengeBags
-  alias BezgelorData.Store
+  alias BezgelorData.{ScaledItems, Store}
   alias BezgelorDb.Inventory, as: Db
   alias BezgelorDb.Reputations
 
@@ -38,7 +38,9 @@ defmodule BezgelorWorld.Vendor do
     ServerVendorItemsUpdated
   }
 
-  alias BezgelorWorld.{Durability, Inventory, LiveEvents}
+  alias BezgelorWorld.Account.Items
+  alias BezgelorWorld.Crafting.Materials
+  alias BezgelorWorld.{Durability, Inventory, LiveEvents, SupplySatchel}
   alias BezgelorWorld.Marketplace.Rules
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Vendor.PathGoods
@@ -101,11 +103,18 @@ defmodule BezgelorWorld.Vendor do
     end
   end
 
-  @doc "`[{currency_type_id, amount}, ...]` an item sells to a vendor for."
-  @spec sell_price(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
-  def sell_price(item_id) do
+  @doc """
+  `[{currency_type_id, amount}, ...]` an item sells to a vendor for. `saved` is the copy's own level
+  (`BezgelorData.ScaledItems.saved/1`): the client's price goes by the level and quality it worked the
+  copy out at (WildStar64 `0x14040d160`), not by the item's row.
+  """
+  @spec sell_price(non_neg_integer(), ScaledItems.saved() | nil) :: [
+          {non_neg_integer(), non_neg_integer()}
+        ]
+  def sell_price(item_id, saved \\ nil) do
     explicit = explicit_price(item_id, :sell)
     {:ok, item} = Store.get(:items, item_id)
+    item = ScaledItems.row(item, saved)
 
     if Enum.any?(explicit, fn {type, _} -> type != 0 end) do
       explicit
@@ -128,10 +137,10 @@ defmodule BezgelorWorld.Vendor do
   calculated amount (`calculated_amount/1`). What `BezgelorWorld.Durability`
   scales a repair cost with (the client keeps it at ItemInfo +0x88).
   """
-  @spec item_value(non_neg_integer()) :: non_neg_integer()
-  def item_value(item_id) do
+  @spec item_value(non_neg_integer(), ScaledItems.saved() | nil) :: non_neg_integer()
+  def item_value(item_id, saved \\ nil) do
     case Store.get(:items, item_id) do
-      {:ok, item} -> calculated_amount(item)
+      {:ok, item} -> item |> ScaledItems.row(saved) |> calculated_amount()
       :error -> 0
     end
   end
@@ -521,9 +530,16 @@ defmodule BezgelorWorld.Vendor do
   @doc """
   NexusForever `ClientVendorPurchaseHandler`. Returns `{:ok, model, currency_deltas, []}`,
   `{:error, packet}` or `{:ignore, reason}`.
+
+  A price in items is taken from the supply satchel first, then from the bags, as for a craft (`Crafting.Materials`):
+  the client's vendor window counts both (`GetBackpackCount`, WildStar64 `0x1403ac840`). `satchel` gives its content
+  and is asked for such a price only; what it pays is a delta `{{:satchel, material_id}, -count}`.
+
+  A purchase names at least one item. The vendor window never asks for none.
   """
-  def purchase(model, money, vendor_index, qty) do
-    with %{} = vendor <- session().vendor || {:ignore, :no_vendor},
+  def purchase(model, money, vendor_index, qty, satchel \\ fn -> %{} end) do
+    with true <- (is_integer(qty) and qty >= 1) || {:ignore, :no_quantity},
+         %{} = vendor <- session().vendor || {:ignore, :no_vendor},
          %{} = entry <-
            Enum.find(vendor.items, &(&1.index == vendor_index)) || {:ignore, :no_item},
          {:ok, _item} <- Store.get(:items, entry.item_id),
@@ -531,24 +547,19 @@ defmodule BezgelorWorld.Vendor do
          :ok <- check_prerequisite(model.character_id, entry) do
       {currency, items} = purchase_cost(entry, vendor, qty)
 
-      cond do
-        not affordable?(money, currency) ->
-          {:ignore, :cannot_afford}
+      with true <- affordable?(money, currency) || {:ignore, :cannot_afford},
+           {:ok, paid} <- items_plan(model, items, satchel) do
+        model = Enum.reduce(paid.bags, model, fn {id, n}, m -> Inventory.remove_count(m, id, n) end)
 
-        not Enum.all?(items, fn {id, n} -> Inventory.has_item_count?(model, id, n) end) ->
-          {:ignore, :missing_cost_items}
+        case Inventory.create(model, entry.item_id, qty * buy_stack_count(entry.item_id)) do
+          {:ok, model} ->
+            from_satchel = Enum.map(paid.satchel, fn {material, n} -> {{:satchel, material}, -n} end)
+            {:ok, model, Enum.map(currency, fn {type, cost} -> {type, -cost} end) ++ from_satchel, []}
 
-        true ->
-          model = Enum.reduce(items, model, fn {id, n}, m -> Inventory.remove_count(m, id, n) end)
-
-          case Inventory.create(model, entry.item_id, qty * buy_stack_count(entry.item_id)) do
-            {:ok, model} ->
-              {:ok, model, Enum.map(currency, fn {type, cost} -> {type, -cost} end), []}
-
-            {:error, code} ->
-              {:error,
-               %BezgelorProtocol.Packets.World.ServerItemError{item_guid: 0, error_code: code}}
-          end
+          {:error, code} ->
+            {:error,
+             %BezgelorProtocol.Packets.World.ServerItemError{item_guid: 0, error_code: code}}
+        end
       end
     else
       {:error, reason} when reason in [:path_level_too_low, :prerequisite] ->
@@ -631,6 +642,17 @@ defmodule BezgelorWorld.Vendor do
 
   defp check_prerequisite(_character_id, _entry), do: :ok
 
+  # Where the items of a price come from.
+  defp items_plan(_model, [], _satchel), do: {:ok, %{satchel: %{}, bags: %{}}}
+
+  defp items_plan(model, items, satchel) do
+    needs = Materials.needs(items, 1)
+    bags = Map.new(needs, fn {id, _} -> {id, Inventory.item_count(model, id)} end)
+
+    with {:error, _} <- Materials.plan(needs, bags, satchel.(), &SupplySatchel.material_id/1),
+      do: {:ignore, :missing_cost_items}
+  end
+
   # This vendor's own price (`stock/1`), per quantity
   defp purchase_cost(%{costs: costs}, _vendor, qty) do
     {items, currency} = Enum.split_with(costs, &(&1.type == @extra_item))
@@ -690,17 +712,21 @@ defmodule BezgelorWorld.Vendor do
   all of it. The amount follows the client's own price (`sale_currency/3`):
   a damaged item fetches less by its repair cost.
 
+  An item that `account_id`, the seller's account, can claim again from a Multi-Claim account item is refused
+  with the client's "Item cannot be sold" (`refused?/3`) and stays in the bags.
+
   A runecrafting bag is refused with the client's "Item cannot be sold" and stays in the bags ("Runecrafting
   Bags can no longer be sold to vendors", the update of 21 October 2015). The client gives them no sale price.
   """
-  def sell(model, location, quantity) do
+  def sell(model, location, quantity, account_id \\ nil) do
     with %{} = vendor <- session().vendor || {:ignore, :no_vendor},
          %{} = item <-
            Inventory.get_item(model, location.location, location.bag_index) || {:ignore, :no_item},
-         false <- ChallengeBags.runecrafting?(item.item_id) do
-      quantity = if quantity == 0 or quantity > item.quantity, do: item.quantity, else: quantity
-      currency = sale_currency(item, vendor.sell_price_multiplier, quantity)
-
+         false <- ChallengeBags.runecrafting?(item.item_id),
+         quantity =
+           if(quantity == 0 or quantity > item.quantity, do: item.quantity, else: quantity),
+         currency = sale_currency(item, vendor.sell_price_multiplier, quantity),
+         false <- refused?(item.item_id, currency, account_id) do
       model =
         if quantity < item.quantity do
           Inventory.set_stack_count(model, item, item.quantity - quantity, :vendor)
@@ -730,6 +756,7 @@ defmodule BezgelorWorld.Vendor do
             :circuit,
             :runes,
             :imbuement_progress
+            | ScaledItems.fields()
           ]),
         sold_at: System.monotonic_time(:millisecond)
       }
@@ -737,10 +764,21 @@ defmodule BezgelorWorld.Vendor do
       put_session(%{s | buyback: s.buyback ++ [buyback], next_id: s.next_id + 1})
       {:ok, model, currency, [%ServerBuybackItemUpdated{item: buyback}]}
     else
-      true -> {:error, %ServerGenericError{error: ServerGenericError.vendor_i_wont_buy_that()}}
-      {:ignore, _} = ignore -> ignore
+      true ->
+        {:error, %ServerGenericError{error: ServerGenericError.vendor_i_wont_buy_that()}}
+
+      {:ignore, _} = ignore ->
+        ignore
     end
   end
+
+  # A Multi-Claim account item stays in the account inventory when taken, so its item could be sold,
+  # taken again and sold for ever. Our choice (docs/design/designed-values.md): no vendor pays for one
+  # that can be claimed again (`Account.Items.claimable_again?/2`).
+  # Refused rather than bought for 0, because the client shows its own price (`sale_currency/3`)
+  # and the player would lose the item for nothing. An item that sells for nothing anyway still goes.
+  defp refused?(_item_id, [], _account_id), do: false
+  defp refused?(item_id, _currency, account_id), do: Items.claimable_again?(item_id, account_id)
 
   # A sale that pays nothing (a worn-down item at 0%) is bought back as 0 credits, the same shape as
   # a sale that pays a copper. With no currency, BuybackItem.write pads the slots as type 0 and the
@@ -752,14 +790,14 @@ defmodule BezgelorWorld.Vendor do
   @doc """
   The Vendor window's Sell Junk button (ClientSellJunkToVendor, 0x0167): sell every junk item in
   the bags (Item2Category 94, the set the button counts) to the open vendor, each whole stack as
-  `sell/3` sells it: the same credit, the same item deletion (reason Vendor) and one buyback entry
+  `sell/4` sells it: the same credit, the same item deletion (reason Vendor) and one buyback entry
   per stack. A junk item the vendor would pay nothing for (no sell price, or worn down to 0) is
-  kept, so nothing is thrown away. The credits are summed per currency. Nothing to sell is a quiet
+  kept, so nothing is thrown away, and so is one it refuses (`sell/4`). The credits are summed per currency. Nothing to sell is a quiet
   no-op (`{:ok, model}`): the auto-sell option sends this on every vendor open. No open vendor is
   ignored, as for a single sale. NexusForever has no handler for the message; the behaviour is the
   button's, read from the client (designed where the client says nothing).
   """
-  def sell_junk(model) do
+  def sell_junk(model, account_id \\ nil) do
     with %{} = vendor <- session().vendor || {:ignore, :no_vendor} do
       model
       |> Inventory.items()
@@ -770,11 +808,11 @@ defmodule BezgelorWorld.Vendor do
       |> Enum.sort_by(& &1.index)
       |> Enum.take(@max_junk_per_sale)
       |> Enum.reduce({:ok, model, [], []}, fn item, {:ok, model, currency, packets} ->
-        case sell(model, %{location: item.location, bag_index: item.index}, item.quantity) do
+        case sell(model, %{location: item.location, bag_index: item.index}, item.quantity, account_id) do
           {:ok, model, sold, after_packets} ->
             {:ok, model, add_currency(currency, sold), packets ++ after_packets}
 
-          {:ignore, _} ->
+          {kept, _} when kept in [:ignore, :error] ->
             {:ok, model, currency, packets}
         end
       end)
@@ -814,18 +852,19 @@ defmodule BezgelorWorld.Vendor do
   @spec sale_currency(map(), number(), pos_integer()) :: [{non_neg_integer(), non_neg_integer()}]
   def sale_currency(item, multiplier, quantity) do
     percent = Durability.percent(item.stored)
+    saved = item.stored |> Map.put(:item_id, item.item_id) |> ScaledItems.saved()
 
-    for {type, amount} <- sell_price(item.item_id),
+    for {type, amount} <- sell_price(item.item_id, saved),
         type != 0 and amount > 0,
-        unit = unit_sale(item.item_id, type, amount, multiplier, percent),
+        unit = unit_sale(item.item_id, type, amount, multiplier, percent, saved),
         unit > 0,
         do: {type, unit * quantity}
   end
 
-  defp unit_sale(item_id, @credits, amount, multiplier, percent),
-    do: Durability.sell_price(item_id, amount, multiplier, percent)
+  defp unit_sale(item_id, @credits, amount, multiplier, percent, saved),
+    do: Durability.sell_price(item_id, amount, multiplier, percent, saved)
 
-  defp unit_sale(_item_id, _type, amount, _multiplier, _percent), do: amount
+  defp unit_sale(_item_id, _type, amount, _multiplier, _percent, _saved), do: amount
 
   # -- buyback ---------------------------------------------------------------------
 

@@ -336,8 +336,7 @@ defmodule BezgelorWorld.Path.Scientist do
   is aimed at its own caster (Spell4TargetMechanics targetType 0), the scientist otherwise.
 
   Such a spell is the scanned unit's own. Its rows on the target (targetFlags 2) are about that
-  unit: "Shield of the Hoogle Guardian" (34686, a 30 s Fluff whose visuals are a 75 m ring pulse
-  and a comet at scale 40, for the totem), "Dissect Medusa" (76091, gore on the creature),
+  unit: "Dissect Medusa" (76091, gore on the creature),
   "Soothed" (63671, a FactionSet), "Loftite Fragments" (47044, a DespawnUnit), "Accelerated
   Plague" (31063, Damage). Aimed at the scientist, they landed on the scientist. A spell aimed
   at a target (targetType 1, the Vitalium Glow heal 26247) or round an area stays the scientist's.
@@ -347,6 +346,27 @@ defmodule BezgelorWorld.Path.Scientist do
     case BezgelorData.get_spell(spell) do
       {:ok, spell4} -> if Store.spell4_target_type(spell4) == 0, do: scanned, else: scientist
       _ -> scientist
+    end
+  end
+
+  # "Shield of the Hoogle Guardian" (34686, mission 1714) is a 30 s Fluff on the scanned totem. Its visuals, which
+  # the client loops as long as it lasts (VisualEffect flags 4), are a pink comet at scale 40 and a purple ring pulse at
+  # scale 15: a scientist beside the totem stands inside them, and the whole screen flashes white and purple. Strong
+  # flashing can hurt, so it is not cast. What it is for is in its row (dataBits01): "Hoogle Totem Protection Aura"
+  # (34687, 5 % less physical damage for 3 minutes), which the scientist gets instead. No other scan buff has a
+  # lasting visual of that size.
+  @instead %{34_686 => 34_687}
+
+  @doc """
+  The cast a scan's buff `spell` is, `{spell, unit}`: at the unit of `buff_target/3`, or for a spell whose
+  look is not shown to a player (`@instead`) the one that takes its place, on the scientist.
+  """
+  @spec buff_cast(non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
+          {non_neg_integer(), non_neg_integer()}
+  def buff_cast(spell, scientist, scanned) do
+    case @instead do
+      %{^spell => other} -> {other, scientist}
+      _ -> {spell, buff_target(spell, scientist, scanned)}
     end
   end
 

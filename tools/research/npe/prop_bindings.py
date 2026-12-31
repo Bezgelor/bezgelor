@@ -35,14 +35,17 @@ unit there, so `designed_units` puts a 74908 Screen (the Exile bay's wall screen
 of that dressing's eight PRP_DestinationScreen props, bound to it: a designed set (provenance guess).
 
 The same area rule runs around each Veteran start (`ARRIVALS`, within the 200 m the arriving player
-is sent). It binds one unit: Everstar Grove's "GC035 - Aurin Arrival - Aurin Ship" (48242, drawn
-with Cine_EverstarGrove_AurinArrival_CameraShip) on the map prop 3349258,
-Cine_EverstarGrove_AurinArrival_collision, a textured copy of the same ship with the same four
-sequences (its Default_Stand the arrival's last frame: landed). Unbound, the client drew the map's
-landed ship through the arrival cinematic, which hides every world unit (ServerCinematicActorVisibility,
-unit 0) but not a prop, while the cinematic's own 48242 landed in its place. Crimson Isle's "Cinematic
-Active Prop Controller 1" (34156) stands on its arrival prop (Cine_CrimsonIsle_ChuaArrival) the same
-way, bound by the capture; Northern Wilds' drop pod (13649) is bound to its pod prop by the capture.
+is sent). It binds nothing there today. Crimson Isle's "Cinematic Active Prop Controller 1" (34156)
+stands on its arrival prop (Cine_CrimsonIsle_ChuaArrival), and Northern Wilds' drop pod (13649) on its
+pod prop: both are bound by the capture.
+
+A prop that draws nothing is not bound to (`draws_nothing`). The client gives a bound unit its prop's
+model and does not build the unit's own (0x140458a40 calls the model builder 0x1404674c0 only for a
+unit without an ActivePropId, unit +0x1708), so such a unit is invisible. Everstar Grove has one:
+"GC035 - Aurin Arrival - Aurin Ship" (48242, drawn with Cine_EverstarGrove_AurinArrival_CameraShip)
+stands on the map prop 3349258, Cine_EverstarGrove_AurinArrival_collision. That model is the landed
+ship's solid shape: it has textures, but each of its four parts is marked as not drawn. The capture has
+the unit without an ActivePropId; the prop stops the player and the unit is what is seen.
 """
 import argparse, json, math, os, struct, sys
 
@@ -141,11 +144,40 @@ def read_area_props(index_path, prefix=AREA_PREFIX, names=None):
     return props
 
 
-def area_bindings(props, spawns, world=WORLD, strict=True):
+def draws_nothing(m3):
+    """Whether a model file (.m3) has parts and draws none of them. The client's list of a model's drawn
+    parts (built by 0x1402f9f10) leaves out a part whose flags (the byte at +0x38 of its 0x70-byte record)
+    have both 0x02 and 0x08. Offsets in the file count from 0x630, the end of its header."""
+    if m3[:4] != b'LDOM':
+        return False
+    geometry = 0x630 + struct.unpack_from('<Q', m3, 0x258)[0]
+    count, offset = struct.unpack_from('<QQ', m3, geometry + 0x80)
+    parts = (geometry + 0xd0 + 15) // 16 * 16 + offset
+    return count > 0 and all(m3[parts + k * 0x70 + 0x38] & 0x0a == 0x0a for k in range(count))
+
+
+def undrawn_props(index_path):
+    """A function that says of a prop's model file name whether it draws nothing."""
+    index = unpack.Index(index_path)
+    archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
+    models = {}
+    for e in index.entries:
+        if e.path.lower().endswith('.m3'):
+            models.setdefault(e.path.lower().split('/')[-1], []).append(e)
+
+    def undrawn(model):
+        files = models.get(model.lower(), [])
+        return bool(files) and all(draws_nothing(b''.join(unpack.file_data(archive, e))) for e in files)
+
+    return undrawn
+
+
+def area_bindings(props, spawns, undrawn, world=WORLD, strict=True):
     """`strict`: there are captured units bound to map props, and every one stands on its prop; else
     only those whose prop id is a PROp record here must (around a Veteran start, Northern Wilds' NPC
     drop pod 13747 names a prop 324134 that no area file of Map\\Eastern has; Levian Bay's start
-    has no bound unit)."""
+    has no bound unit). `undrawn` (model file name) says which props draw nothing: a unit on one keeps
+    its own model."""
     bound = [s for s in spawns if 0 < (s.get('active_prop_id') or 0) < 2 ** 32
              and (strict or s['active_prop_id'] in props)]
     bad = [s['id'] for s in bound
@@ -158,7 +190,7 @@ def area_bindings(props, spawns, world=WORLD, strict=True):
             continue
         for pid, (pos, model, _dressing) in props.items():
             d = math.dist(pos, s['position'])
-            if d <= NEAR:
+            if d <= NEAR and not undrawn(model):
                 out.append({
                     'world_id': world, 'creature_id': s['creature_id'], 'position': s['position'],
                     'active_prop_id': pid, 'prop': pid, 'prop_model': model, 'provenance': 'derived',
@@ -169,7 +201,7 @@ def area_bindings(props, spawns, world=WORLD, strict=True):
     return sorted(out, key=lambda e: e['prop'])
 
 
-def arrival_bindings(index_path, zones):
+def arrival_bindings(index_path, zones, undrawn):
     """The area rule around each Veteran start (the units its player is sent on arrival)."""
     out = []
     for world, map_name, start in ARRIVALS:
@@ -181,7 +213,7 @@ def arrival_bindings(index_path, zones):
                 names.add('map/%s/%s.%02x%02x.area' % (map_name, map_name, gz, gx))
         props = read_area_props(index_path, 'map/%s/%s.' % (map_name, map_name), names)
         near = [s for s in zones[world] if math.dist(s['position'], start) <= ARRIVAL_RANGE]
-        out += area_bindings(props, near, world, strict=False)
+        out += area_bindings(props, near, undrawn, world, strict=False)
     return out
 
 
@@ -355,8 +387,7 @@ def pad_bindings(index_path):
 # (Cine_EverstarGrove_ElderrootAwakened_EXPORT_elderoot, the only Elderoot prop of its area). Unbound,
 # the client drew a second tree in the air beside the map's (player reports on 8784: "Elderoot is
 # double spawned"), and the map's tree, a prop, could not be talked to. The unit is bound to the prop
-# and moved onto it, as Everstar Grove's landed Aurin ship 48242 is bound to the map's copy of the ship
-# (another model of the same thing).
+# and moved onto it.
 #
 # Subject A43K (26211, "Q5911 - Subject A43K - Owanee Basin - ALT"), the mammodin "Lost Mammodin" (5911) has
 # the player use, is drawn with PRP_Corpse_Meomoth_Exotic_000 (Creature2DisplayInfo 22924). Its designed spawn
@@ -576,6 +607,54 @@ def sighted_bindings(index_path, zones):
     return out
 
 
+# -- the Transmat Terminals of a world without a capture ---------------------------------------------
+#
+# A Transmat Terminal (entity type 19, kept among the objects) is drawn over the Eldan gate of the client's map,
+# another model: every captured one is bound to the gate nearest to it (checked below). Farside's four are
+# sightings; the importer puts them on their gates (WRONG_ROWS), and here they are bound and turned as the gates are.
+TERMINAL = 19
+GATE = 'PRP_RezStone_EldanGate_000.m3'
+
+
+def terminal_bindings(index_path, zones):
+    """zones: {world id: the world's captured spawn block}."""
+    index = unpack.Index(index_path)
+    archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
+    maps = map_of_world(index, archive)
+
+    def gates(world, units):
+        records = area_records(index, archive, tiles(maps[world], [s['position'] for s in units]))
+        return {pid: r for pid, r in records.items() if r[1] == GATE}
+
+    def nearest(props, s):
+        return min((math.dist(r[0], s['position']), pid) for pid, r in props.items())
+
+    captured = 0
+    for world, z in sorted(zones.items()):
+        units = [s for s in z.get('object_spawns') or [] if s['entity_type'] == TERMINAL and world in maps]
+        props = gates(world, units) if units else {}
+        for s in units:
+            if s.get('active_prop_id') in props:
+                captured += 1
+                if nearest(props, s)[1] != s['active_prop_id']:
+                    sys.exit('captured terminal %d in world %d is bound to another gate than the nearest' % (s['creature_id'], world))
+    out = []
+    for z in json.load(open(SIGHTED))['zone_spawns']:
+        units = [s for s in z.get('object_spawns') or [] if s['entity_type'] == TERMINAL and z['world_id'] in maps]
+        props = gates(z['world_id'], units) if units else {}
+        for s in sorted(units, key=lambda s: s['creature_id']):
+            d, pid = nearest(props, s) if props else (math.inf, None)
+            if d > 1.0:
+                continue
+            pos, model, _dressing, y, _q = props[pid]
+            out.append({'world_id': z['world_id'], 'creature_id': s['creature_id'], 'position': s['position'],
+                        'active_prop_id': pid, 'prop': pid, 'prop_model': model,
+                        'move_to': [round(v, 3) for v in pos], 'yaw': y, 'provenance': 'derived',
+                        'basis': 'Transmat Terminal on the Eldan gate %d of the map (%s): bound to it and turned as it '
+                                 'is, as the %d captured terminals on such a gate are' % (pid, model, captured)})
+    return out
+
+
 # Exile Express (5181): four units stood unbound at objective markers and drew extra
 # furniture. The client's Eastern.3b48.area places these props beside the markers,
 # in the delivery locations named by the quest. Two markers have no nearby Pell
@@ -624,10 +703,11 @@ def main():
     zones_all = {z['world_id']: z for z in json.load(open(SPAWNS))['zone_spawns']}
     zones = {w: z['creature_spawns'] for w, z in zones_all.items()}
     spawns = zones[WORLD]
-    area = read_area_props(a.index)
-    found = (bindings(read_layout(a.index, LAYOUT), spawns, placement(area, LAYOUT)) + area_bindings(area, spawns)
-             + pad_bindings(a.index) + arrival_bindings(a.index, zones) + prop_unit_bindings(a.index)
-             + exile_express_bindings(a.index) + sighted_bindings(a.index, zones))
+    area, undrawn = read_area_props(a.index), undrawn_props(a.index)
+    found = (bindings(read_layout(a.index, LAYOUT), spawns, placement(area, LAYOUT)) + area_bindings(area, spawns, undrawn)
+             + pad_bindings(a.index) + arrival_bindings(a.index, zones, undrawn) + prop_unit_bindings(a.index)
+             + exile_express_bindings(a.index) + sighted_bindings(a.index, zones)
+             + terminal_bindings(a.index, zones_all))
     doc = {'generated_by': 'tools/research/npe/prop_bindings.py', 'bindings': found,
            'designed_units': designed_screens(a.index, area) + designed_mailboxes(a.index, zones_all)}
     text = json.dumps(doc, indent=1) + '\n'

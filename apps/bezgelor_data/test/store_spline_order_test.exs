@@ -10,9 +10,9 @@ defmodule BezgelorData.StoreSplineOrderTest do
   alias BezgelorData.Store
 
   # The longest hop between neighbouring nodes of any taxi or quest-vehicle spline in
-  # the client tables is about 750 units (a long straight taxi leg); a wrongly ordered
+  # the client tables is about 860 units (Spline2 17636, the flight home of 20367); a wrongly ordered
   # spline jumps back and forth by far more than the spacing of its own nodes.
-  @max_gap 800.0
+  @max_gap 900.0
 
   defp gap([a, b]) do
     :math.sqrt(

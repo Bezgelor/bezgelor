@@ -335,6 +335,11 @@ defmodule BezgelorWorld.Quest.Info do
   # 8 EnterArea rows whose marker is a zone's exit: the Eastern and Northeastern Embertrees (10589,
   # 10590), Exo-Lab 22 (13526, 13533), the Phage Cannon of the Corrupted Installation (14473, 14534)
   # and Bladesworn Caverns (14697). Designed (docs/design/designed-values.md, Quests, "Area objectives").
+  #
+  # Not for a designed area with a radius of its own (`Quest.DesignedAreas`), which is that place and nothing about it:
+  # the arch of Exo-Lab XC42 (13896, 13669) is the exit of the room the players land in, and the step is done in the arch.
+  defp put_exit_zones(%{area_radius: _} = o), do: o
+
   defp put_exit_zones(%{type: @enter_area, locations: [_ | _] = locations} = o) do
     case Enum.flat_map(locations, &Map.get(exit_zones(), &1, [])) do
       [] -> o
@@ -783,7 +788,8 @@ defmodule BezgelorWorld.Quest.Info do
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
       completed these. Not one whose units are known (`ObjectiveRules.designed_use_units/1`: the forges of "Firebomb
-      the Forges" 7911, 14311; the circuit of "The Sunken Temple" 6794, 11509), which do it;
+      the Forges" 7911, 14311; the circuit of "The Sunken Temple" 6794, 11509; the remains of "Strange Skeech" 7720,
+      14170), which do it;
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual

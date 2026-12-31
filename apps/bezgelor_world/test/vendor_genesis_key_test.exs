@@ -24,9 +24,10 @@ defmodule BezgelorWorld.VendorGenesisKeyTest do
     for record <- stock_records(), item <- record["items"], do: refute(item["item_id"] in @first_keys)
   end
 
-  test "the four Elder Gem vendors lost only the key, and their basis says why" do
+  # (the pattern: `BezgelorWorld.VendorUnopenedBagsTest`)
+  test "the four Elder Gem vendors lost only the key and the Corrupted Primal Pattern, and their basis says why" do
     for record <- stock_records(), listed = @elder_gem_vendors[record["creature_id"]] do
-      assert length(record["items"]) == listed - 1
+      assert length(record["items"]) == listed - 2
       assert record["basis"] =~ "the patch notes of 30 March 2016"
       assert record["provenance"] == "reference"
       record["creature_id"]

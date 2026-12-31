@@ -83,16 +83,28 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       end)
 
     {initial, r} = initial_positions(r)
-    {telegraphs, _r} = telegraph_positions(r)
+    {telegraphs, r} = telegraph_positions(r)
+    {:ok, count, r} = PacketReader.read_bits(r, 8)
+    {missiles, _r} = Enum.map_reduce(List.duplicate(nil, count), r, fn _, reader -> missile_info(reader) end)
 
     %{
       server_unique_id: id,
+      missiles: missiles,
       primary_destination: destination,
       target_ids: Enum.map(targets, & &1.unit_id),
       targets: targets,
       initial_positions: initial,
       telegraphs: telegraphs
     }
+  end
+
+  defp missile_info(r) do
+    {from, r} = position(r)
+    {:ok, travel_ms, r} = PacketReader.read_uint32(r)
+    {:ok, target, r} = PacketReader.read_uint32(r)
+    {to, r} = position(r)
+    {:ok, _hit, r} = PacketReader.read_bits(r, 1)
+    {%{from: from, to: to, target_id: target, travel_ms: travel_ms}, r}
   end
 
   @doc "ServerSpellEffectResultAnnounce with its cast, effect, target and damage results."

@@ -20,6 +20,9 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
   @glade 32_354
   @inside 30_514
   @caretaker 45_020
+  # The Caretaker who takes the quest in, and his marker (WorldLocation2).
+  @caretaker_unit 38_401
+  @caretaker_marker 44_995
   # Every step but the last. The nodes (18014) are a checklist, which the server keeps as a count: four of four.
   @last_step [1, 1, 4, 0]
   @one_node_left [1, 1, 3, 0]
@@ -93,6 +96,14 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
     assert distance(out.position, place(@inside)) < 0.5
     assert distance(out.to.position, place(@glade)) < 0.5
     assert out in Teleporters.for_quest(@quest)
+  end
+
+  # The hall lies south of him (+z), and a yaw of 0 looks north. In a recording of the live quest he has his face to it
+  # before anybody talks to him (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1841, 30:41 to 30:54).
+  test "the Caretaker inside faces the hall the player comes up", %{zone: zone} do
+    assert [him] = creatures_of(zone, @caretaker_unit, place(@caretaker_marker), 3.0)
+    yaw = elem(him.entity.rotation, 0)
+    assert -:math.cos(yaw) > 0.98, "he stands with a yaw of #{yaw}, his back to the hall"
   end
 
   # -- helpers ----------------------------------------------------------------------------

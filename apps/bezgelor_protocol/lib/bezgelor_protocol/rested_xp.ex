@@ -17,8 +17,14 @@ defmodule BezgelorProtocol.RestedXp do
   @cap_levels 1.5
   @max_level 50
 
-  @doc "The character's rested pool after `offline_seconds` offline at `level`."
+  @doc """
+  The character's rested pool after `offline_seconds` offline at `level`. The last level has none,
+  and a pool brought there is dropped: XpPerLevel's row after it is a placeholder (2 147 483 647
+  experience), no level to reach, and nothing at the last level spends the pool.
+  """
   @spec accrue(non_neg_integer(), pos_integer(), non_neg_integer()) :: non_neg_integer()
+  def accrue(_pool, level, _offline_seconds) when level >= @max_level, do: 0
+
   def accrue(pool, level, offline_seconds) when offline_seconds > @grace_seconds do
     span = level_span(level)
     earned = trunc(span * @per_hour * (offline_seconds / 3600))

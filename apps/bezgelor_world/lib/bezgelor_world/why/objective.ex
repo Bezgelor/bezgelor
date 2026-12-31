@@ -339,6 +339,20 @@ defmodule BezgelorWorld.Why.Objective do
      false}
   end
 
+  defp counts_text(%{id: 12_906}, _ids) do
+    {"Place the Veggie Bait on the Bait Rock: Goldy comes for it and attacks you. It counts when she gives up the fight.", false}
+  end
+
+  # Bringing Back the Bounty's walk and hand-over (`BezgelorWorld.Scripts.BringingBackTheBounty`), both factions.
+  defp counts_text(%{id: id}, _ids) when id in [9828, 9999] do
+    {"Follow Vicious Vlogg. Each time he kneels, target him, stand beside him and use Smack on the action bar: he then goes on. " <>
+       "It counts at the seventh Smack. Killing him is not possible. If he is gone, go back to where you took the quest.", false}
+  end
+
+  defp counts_text(%{id: id}, _ids) when id in [9833, 10_001] do
+    {"Target Vicious Vlogg where the Darkspur Destroyerbot fell and use Smack on the action bar. It counts when he gets to Spigo.", false}
+  end
+
   # Darkspur Karaoke's song (`BezgelorWorld.Scripts.DarkspurKaraoke`), whose script owns the step.
   defp counts_text(%{id: 13_273}, _ids) do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
@@ -356,11 +370,23 @@ defmodule BezgelorWorld.Why.Objective do
        "Sylvan Glade starts.", false}
   end
 
+  # The agents among the patrons (`BezgelorWorld.Scripts.BlackHoods`), whose script owns the step.
+  defp counts_text(%{id: 7452}, _ids) do
+    {"Talk to the bar patrons in the Last Man Standing: two of them are the agents. Each agent counts a few seconds after " <>
+       "his answer to the code phrase. The other patrons do not count.", false}
+  end
+
   # The one eaten is in the last beast of a hidden tally (`BezgelorWorld.Scripts.Swallowed`).
   defp counts_text(%{id: id}, _ids) when id in [14_378, 14_544],
     do:
       {"Defeat oozes in the Creeping Abyss: whoever was eaten is in the fifteenth you defeat, and comes out where it falls.",
        false}
+
+  # Sylvan Test of Spirit's two steps on the tracker (`BezgelorWorld.Scripts.SylvanTestOfSpirit`), whose script owns them.
+  defp counts_text(%{id: id}, _ids) when id in [12_879, 12_896] do
+    {"Dig at each of the three holes in Sylvan Glade as a vind: the third dig does it. The vind's Tracking Sense shows the " <>
+       "way to the next hole, and Consort Yaenna gives the form.", false}
+  end
 
   defp counts_text(%{id: 4299}, _ids),
     do:
