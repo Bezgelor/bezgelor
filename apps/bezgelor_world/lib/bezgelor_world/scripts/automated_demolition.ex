@@ -16,16 +16,21 @@ defmodule BezgelorWorld.Scripts.AutomatedDemolition do
   The sequence (designed where the tables are silent; docs/design/designed-values.md, "Quest
   abilities"):
 
-    1. the cast goes off within 10 m of a Loftite Formation the player has not had destroyed
-       here: the bot appears beside it, between it and the player, facing it;
+    1. the cast goes off within 10 m of a Loftite Formation that counts for the player: the bot
+       appears beside it, between it and the player, facing it;
     2. 2 s later the formation counts (`{:use_unit, ...}`: the objective's credit, once per
-       formation, with its checklist bit);
+       formation, with its checklist bit; the quest log's own record says which have counted, so a
+       formation counts again once that runs out, after its respawn time, and when the quest is
+       abandoned and taken again);
     3. 1.5 s after that the bot goes.
 
-  A cast with no formation in reach does nothing (as before). Logs `[Script] Automated Demolition`.
+  A cast with no formation in reach calls no bot, and a chat line tells the player why (GitHub #1724: a use 15 m
+  from the nearest formation did nothing and said nothing): none within 10 m, or only ones their bot has already
+  destroyed. With the three done (the quest Achieved) it says nothing. Logs `[Script] Automated Demolition`.
   """
   use BezgelorWorld.Script, spell: 26_699
 
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.BossKit
 
@@ -43,25 +48,23 @@ defmodule BezgelorWorld.Scripts.AutomatedDemolition do
   def reach, do: @reach
 
   @impl true
-  def on_load(_ctx), do: {[], %{used: MapSet.new()}}
-
-  @impl true
   def on_cast(player, _spell4_id, _targets, ctx) do
-    used = Map.get(Context.state(ctx) || %{}, :used, MapSet.new())
+    quest_state = Context.quest_state(ctx, player, @quest)
 
-    with state when state in [1, 2] <- Context.quest_state(ctx, player, @quest),
+    with state when state in [1, 2] <- quest_state,
          %{position: from} <- Context.player(ctx, player),
-         %{guid: unit, position: at} <- nearest(ctx, from, player, used) do
+         {:ok, %{guid: unit, position: at}} <- nearest(ctx, from, player) do
       tag = {:bot, player, unit}
       spot = toward(at, from, @stand_off)
 
-      {[
-         {:spawn, @bot, spot, tag: tag, yaw: BossKit.yaw_toward(spot, at)},
-         {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true, stationary: true}},
-         {:auto_attack, {:spawned, tag}, false},
-         {:timer, {:demolish, tag}, @work_ms, %{player: player, unit: unit, tag: tag}}
-       ], %{used: MapSet.put(used, {player, unit})}}
+      [
+        {:spawn, @bot, spot, tag: tag, yaw: BossKit.yaw_toward(spot, at)},
+        {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true, stationary: true}},
+        {:auto_attack, {:spawned, tag}, false},
+        {:timer, {:demolish, tag}, @work_ms, %{player: player, unit: unit, tag: tag}}
+      ]
     else
+      {:none, why} when quest_state == 1 -> [{:packet, player, ServerChat.system(told(why))}]
       _ -> :ok
     end
   end
@@ -80,19 +83,32 @@ defmodule BezgelorWorld.Scripts.AutomatedDemolition do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
-  # The nearest Loftite Formation within reach that this player's bot has not destroyed here.
-  defp nearest(ctx, from, player, used) do
-    ctx
-    |> Context.creatures(@formation)
-    |> Enum.reject(&MapSet.member?(used, {player, &1.guid}))
-    |> Enum.map(&{Context.distance(&1.position, from), &1})
-    |> Enum.filter(fn {d, _} -> d <= @reach end)
+  # The nearest Loftite Formation within reach that still counts for this player, or why there is none: no formation
+  # in reach (`:far`), or only ones that have counted (`:destroyed`).
+  defp nearest(ctx, from, player) do
+    near =
+      ctx
+      |> Context.creatures(@formation)
+      |> Enum.map(&{Context.distance(&1.position, from), &1})
+      |> Enum.filter(fn {d, _} -> d <= @reach end)
+
+    near
+    |> Enum.reject(fn {_, f} -> Context.quest_unit_counted?(ctx, player, f.guid) end)
     |> Enum.min_by(fn {d, _} -> d end, fn -> nil end)
     |> case do
-      {_, formation} -> formation
-      nil -> nil
+      {_, formation} -> {:ok, formation}
+      nil when near == [] -> {:none, :far}
+      nil -> {:none, :destroyed}
     end
   end
+
+  defp told(:far),
+    do:
+      "The Demolition Bot needs a Loftite Formation within #{round(@reach)} m. Move closer to one and use it again."
+
+  defp told(:destroyed),
+    do:
+      "The Demolition Bot has already destroyed the Loftite Formation here. Use it near another one."
 
   # The point `distance` from `at` toward `from` (on the ground of `at`).
   defp toward({ax, ay, az}, {fx, _fy, fz}, distance) do
