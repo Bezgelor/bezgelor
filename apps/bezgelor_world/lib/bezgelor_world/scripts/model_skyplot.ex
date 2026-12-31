@@ -76,11 +76,11 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
   @resize 86_866
   # What the server does to the piece, ms after the talk (a retail recording, frame by frame).
   @decor_steps [
-    # (the client drops the effects on a unit whose model changes: the model goes first. With 250 ms between them the
-    # effects were lost in 2 of 7 talks in the client; 500 ms as in "The look of the unit a player used",
-    # docs/design/designed-values.md)
-    {150, :appears},
-    {650, :editor},
+    # (the client drops the effects on a unit whose model changes, and after a wait long enough to keep them the piece
+    # is seen bare before it materialises: the empty demo is taken from view, and comes back as the piece with the
+    # effects on it, its model never changed in view)
+    {150, :dressed},
+    {400, :appears},
     {900, :slides},
     {2_600, :turns},
     {4_400, :turns_back},
@@ -312,10 +312,17 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
     end
   end
 
-  defp decor(:editor, demo, ctx), do: effects(ctx, demo, [@appears, @smoke | @editor])
+  # The empty demo gets the look of the piece with nobody to see it.
+  defp decor(:dressed, %{guid: guid, spell: spell}, _ctx),
+    do: [
+      {:hide_from, :players, guid},
+      {:apply_aura, guid, spell},
+      {:keep_display, guid, @decor[spell]}
+    ]
 
-  defp decor(:appears, %{guid: guid, spell: spell}, _ctx),
-    do: [{:apply_aura, guid, spell}, {:keep_display, guid, @decor[spell]}]
+  # The effects right after the unit itself, as with the lasting effects a creature is created with.
+  defp decor(:appears, %{guid: guid} = demo, ctx),
+    do: [{:show_to, :players, guid} | effects(ctx, demo, [@appears, @smoke | @editor])]
 
   defp decor(:slides, %{at: at, look: look, aside: aside} = demo, _ctx),
     do: [

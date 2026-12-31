@@ -25755,11 +25755,13 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   Manager put 85631 and 85632 (30 s) on the player; a Decorations Expert has the Decor Demo (73690) nearest to them, within
   10 units, show one piece of decor, always the same one: the Statue (85662) and the Fountain (85672) in the ruins, the
   Tiki Bar (85673) and the Lopp Altar (86878) by the tiki bar, the Lopp Plushie (86879) and the Garden Arch (86880) in the
-  tea garden. After the talk: 0.15 s the model of the piece; 0.65 s it materialises (40903) in a puff of smoke (50681, of the
+  tea garden. After the talk: 0.15 s the empty demo is taken from the players' view (ServerEntityDestroy) and gets the
+  model of the piece; 0.4 s it is back as the piece and materialises (40903) in a puff of smoke (50681, of the
   group 25035 each of the six creatures has attached) with the arrows, rings and
-  glow of the housing editor (the VisualEffects of Spell4VisualGroup 25043) on it, after the model since the client drops the
-  effects on a unit whose model changes (seen in the client, 2026-12-31: 0.25 s after the model they were lost in 2 of 7
-  talks, 0.5 s after it in none of 7); 0.9 s it slides 4.5 units sideways in 0.45 s; 2.6 s it
+  glow of the housing editor (the VisualEffects of Spell4VisualGroup 25043) on it, sent right after its create. The client
+  drops the effects on a unit whose model changes in view (seen in the client, 2026-12-31: 0.25 s after the model they were
+  lost in 2 of 7 talks; 0.5 s after it in none of 7, but the piece was seen bare until then; as it is now, in none of 17
+  talks, and never bare); 0.9 s it slides 4.5 units sideways in 0.45 s; 2.6 s it
   turns 135 degrees in 1.6 s; 4.4 s it turns 120 degrees back in 0.9 s; 5.35 s it grows and shrinks (86866); 7.7 s the editor's effects end; 9.6 s it dissolves (40904, 1.5 s);
   11 s the unit is taken from the players' view (ServerEntityDestroy: with its model changed in view instead, the piece was
   seen to grow for 1 to 3 frames, 2026-12-31) and 11.6 s the empty demo is back.
