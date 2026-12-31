@@ -15379,7 +15379,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A unit used to board its twin vehicle (`VehicleRoutes.boarded_from/2`: Lukov's Speeder 32821 of
   # "The Reaper's Harvest" 6901 seats its rider in 33812): while the route's boarding step or a step its
-  # ride ends is open (`quests`: the log before the use), the rider flies the twin's route from the unit,
+  # ride ends is open (`quests`: the log before the use; a ride of no quest is always open, `ride_open?/2`),
+  # the rider flies the twin's route from the unit,
   # as boarding a routed vehicle does (`ride_route/5`); the use itself has counted already. An optional
   # such step is filled without the player (`QuestLog.add/2`: "Ride Far-Trader Jo's kurg", 8437, is the
   # only step of "Convoy to Wigwalli" 5669, which is Achieved as it is taken), so its ride stays open
@@ -15452,7 +15453,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # (one of no quest is for everybody who is asked: Rio's ravenok, `Scripts.RavenokRacer`)
+  # (one of no quest is for everybody who is asked: Rio's ravenok, `Scripts.RavenokRacer`, and the hoverbikes 20136 and
+  # 60247, whose use is the yes)
   defp ride_open?(_quests, route) when not is_map_key(route, :quest_id), do: true
 
   defp ride_open?(%QuestLog{} = quests, %{quest_id: quest_id, objective_id: boarding} = route) do

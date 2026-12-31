@@ -4884,6 +4884,70 @@
   },
   {
    "world_id": 51,
+   "creature_id": 21663,
+   "entity_type": 0,
+   "position": [
+    5405.5,
+    -851.25,
+    -1284.5
+   ],
+   "rotation": [
+    -2.71,
+    0.0,
+    0.0
+   ],
+   "area_id": 1092,
+   "display_info": 24593,
+   "outfit_info": 8562,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 25,
+   "stat_overrides": [
+    {
+     "stat_id": 15,
+     "value": 1.0
+    }
+   ],
+   "respawn_time_ms": 300000,
+   "quest_id": 5130,
+   "role": "scenery",
+   "basis": "Raxen's Hoverbike Rental Agent (Creature2 21663, prerequisiteIdVisibility 7064: only for who has completed 'Rush Order Patch Job', 5130; GitHub #4247), whom no capture has. Players saw her in two places (Datacube creature 13680, whole metres): here 5405, -1284, beside a parked Exile Hoverbike of the Gas 'n' Guzzle. A recording (https://www.youtube.com/watch?v=89-o6neW-_s, 43:20 to 43:28, 48 s after 5130 is handed in) has a person standing there, whose name cannot be read, with a tool on the back; the facing is read from it, and stat 15 (Sheathed) puts the tool of her row (itemIdDisplayItemRight 39) there. The height is the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21663,
+   "entity_type": 0,
+   "position": [
+    4712.5,
+    -938.031,
+    -713.5
+   ],
+   "rotation": [
+    1.5708,
+    0.0,
+    0.0
+   ],
+   "area_id": 240,
+   "display_info": 24593,
+   "outfit_info": 8562,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 25,
+   "stat_overrides": [
+    {
+     "stat_id": 15,
+     "value": 1.0
+    }
+   ],
+   "respawn_time_ms": 300000,
+   "quest_id": 5130,
+   "role": "scenery",
+   "basis": "Raxen's Hoverbike Rental Agent (Creature2 21663, prerequisiteIdVisibility 7064: only for who has completed 'Rush Order Patch Job', 5130; GitHub #4247), whom no capture has. Players saw her in two places (Datacube creature 13680, whole metres): here 4712, -713, beside the Thermock Hoverbikes. The height is the terrain's; that she faces the town, where players come from, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
    "entity_type": 0,
    "creature_id": 22007,
    "position": [

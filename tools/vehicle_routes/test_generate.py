@@ -283,6 +283,15 @@ class RealData(unittest.TestCase):
         # As the recording has it, not the model's runLand 10.
         self.assertEqual((kurg['speed'], kurg['from_start']), (15.0, True))
 
+    def test_two_hoverbikes_are_rides_of_no_quest(self):
+        # Their questions name the WorldZone where the spline ends: the Gas 'n' Guzzle (1092), Grimveil Enclave (1577).
+        free = {c: (r['boarded_from'], r['spline_ids']) for c, r in self.routes.items()
+                if 'quest_id' not in r}
+        self.assertEqual(free, {54751: (20136, [5457]), 60248: (60247, [20065])})
+        # As the recorded ride of the same model (25119), not its runLand 16.
+        for c in free:
+            self.assertEqual((self.routes[c]['speed'], self.routes[c]['from_start']), (30.0, True))
+
     def test_each_housing_tram_takes_its_own_timed_path(self):
         # {the Taxi: (the tram it is boarded from, the Spline2)}
         expected = {56215: (54143, 20339), 56232: (54179, 20338), 56233: (54192, 20340), 56234: (54193, 20337),

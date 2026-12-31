@@ -299,7 +299,8 @@ class Tables(vr.Tables):
 
 
 def vehicle_records():
-    # (the ride back after a path mission and the one from the race of Challenge 511 belong to no quest)
+    # (the ride back after a path mission, the one from the race of Challenge 511 and the two a question starts belong to no
+    # quest and have no objective to end)
     return [r for r in vr.read_json(VEHICLE_ROUTES)['vehicle_routes'] if 'quest_id' in r]
 
 

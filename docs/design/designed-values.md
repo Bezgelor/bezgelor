@@ -8099,7 +8099,7 @@ first; everything after them is ours and gives way to any recording of the event
   `designed_quest_areas.json` adds zone 300 to 16393, on foot too. Chosen: a player who said no can ask again, as the
   step stays open until a yes; a player with 12987 counted and 16393 open has 12987 open again at their next login
   (saves from before, a ride cut short), as the client offers the talk only then; the rider drops from **4 m** (read from the
-  fall). The generator's rule for a ride that a question starts gives this route alone.
+  fall). The generator's rule for a ride that the question of a talk step starts gives this route alone.
   **Five villagers cheer by the road** (57177, 57178 "Q7006 Flavor - Hijunga Villager", gossip set 1597), for a player who
   has done 7002 and 7003: no capture has them; Jabbithole's users saw them in five places along it, and the recording
   shows one at a time (1:05, 1:22), so one stands in each (`designed_scenery.json`). The two on the recording have its
@@ -8109,6 +8109,28 @@ first; everything after them is ours and gives way to any recording of the event
   `Zone.TaxiVehicle`.
   Status: reference (the recording), derived (the other vehicles' level), designed (asking again), guess (the 4 m; the
   other three villagers' looks).
+- **Two hoverbikes: the yes to their question is a ride** (2026-12-30, GitHub #4247, reports 4670 and 830). The three
+  Thermock Hoverbikes at Thermock Hold (20136) ask whether to take one to the Gas 'n' Guzzle (Spell4 61176, text 524555),
+  and a yes did nothing. It now starts the ride of the Thermock Hoverbike Taxi (54751, the same name, model and display;
+  no spawn) along Spline2 5457, which nothing else uses: 7 m from the bikes to the Gas 'n' Guzzle (WorldZone 1092). It is
+  no quest's: the record in `vehicle_routes.json` has no `quest_id`, and every Exile may ride at any time, as the bikes'
+  own Prerequisite 4992 for that spell (level 1 and up) says. To a Dominion player they are a foe's (faction 171), and the
+  client offers no use of them. The parked bikes stay for everybody.
+  The Exile Hoverbike outside Woodhaven (60247; Spell4 70672, text 573453) has the same shape: 60248 along Spline2 20065,
+  806 m to Grimveil Enclave (WorldZone 1577), 16 m from where "A Visit to the Doctor" (6659) is handed in. Its yes
+  teleported the player to that place until now (report 830). The client offers it only to who has taken 6659 or completed
+  6622 (Prerequisite 29911). No recording shows either ride, so they go as
+  the recorded one of the same model and display does (Krag's Hoverbike 25119,
+  https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5): under way at once (`from_start`), at **30 u/s**, gone
+  as it stops, the rider dropping from **2 m** (`seat_height`). The ridden vehicle is in use for the client
+  (ServerUnitInUse), or its own rider is offered it again. Raxen's Hoverbike Rental Agent (21663), whom the server shows
+  only to who has completed "Rush Order Patch Job" (5130, Prerequisite 7064), stands beside the bikes at both ends, where
+  players saw her (Datacube creature 13680); she has no spell and no gossip and offers nothing. Her tool is on her back, as a
+  recording has it (https://www.youtube.com/watch?v=89-o6neW-_s, 43:27; stat 15 in the entry's `stat_overrides`). There is no ride back:
+  Spline2 6019 leads back and texts 185837 and 185838 name taxis, but no unit uses them. Where:
+  `tools/vehicle_routes/generate.py` `free_ride`, `Zone.Instance` `ride_open?/2`, `designed_scenery.json`. Status: derived
+  (the ride, its way, the agent's places), guess (the speed, how it starts and ends and the 2 m, all from another vehicle's
+  recorded ride; the way the agent faces at Thermock Hold), no switch.
 - **An EnterArea that a ride does is still a place** (2026-12-08, reports 1660, 1936, 1977): "Travel to Sylvan
   Glade" (7006, 16393, QuestObjectiveType 22, marker WorldLocation2 49466) is done by the Caravan Kurg's ride, by
   being at the marker, as every EnterArea is, or by entering WorldZone 300. Making it a ride had left it to the ride alone, and a player who walked
@@ -8920,7 +8942,8 @@ first; everything after them is ours and gives way to any recording of the event
   climb to the route's start at `taxi_vertical_speed` (5 u/s), the route at the
   **vehicle's own speed** (the client spline's own node delays kept), then the
   end of the route at its `destination`. The Caravan Kurg starts, runs and ends as its recording shows ("On to
-  Sylvan Glade", above), and so does the Stinger to Skywatch ("Getting Out Alive", below). **The speed** (derived, bez-2m8): the
+  Sylvan Glade", above), and so do the Stinger to Skywatch ("Getting Out Alive", below) and the two hoverbikes of no quest, as that of a
+  vehicle of their model ("Two hoverbikes", above). **The speed** (derived, bez-2m8): the
   vehicle's model's run speed (Creature2ModelInfo), `runLand` for a route on
   the ground, `runAir` for one in the air (the route's `speed` and `ground`,
   `VehicleRoutes.speed/1`). 20221 and 20367 fly at speeds measured on recordings
@@ -8928,7 +8951,7 @@ first; everything after them is ours and gives way to any recording of the event
   stand a median of at most 3 m above the terrain heights (the Greenbough
   Guardian's 9447 0.3 m, the hoverbikes' and the six tours' 0.0 m; the
   Stinger's 5470 69.6 m and the Fire Suppressor's 9066 61.5 m are in the
-  air), which gives the hoverbikes and the tour Grinders and Hot Rods (model
+  air), which gives the Hoverbikes of "Wayfarer's Passage" and the tour Grinders and Hot Rods (model
   1913, Mount_DefianceSpeeder.m3) 16 u/s where they flew at 30, the
   Greenbough Guardian (831, the Witch Giant) 10, and the Stinger (3502) 30, as before (the
   Fire Suppressor's model, 4518, has 30 too; it starts, flies and ends as its recordings show, at

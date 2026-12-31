@@ -27,6 +27,14 @@ client marks for the step) holds it: the Infiltration Chopper 20221 of "High Lev
 7319 says "the infiltration chopper" with no link and no `data`. (47728 is marked so too, for 11579; no recording of
 that ride has been compared, so it gets no route.)
 
+A ride that is no quest's: a Taxi with one twin (next paragraph) that no objective names, but whose activate spell asks
+a yes/no question (castMethod 5, ClientSideInteraction type 4) that names a WorldZone. Its record has no quest: using the
+twin, which is the yes, is the ride for whoever can use it. It goes where the question says: a spline that ends within
+END_RANGE, sideways, of a unit standing in that WorldZone (`area_id` of the captured spawns). 54751 "Thermock Hoverbike
+Taxi" (the three Thermock Hoverbikes 20136 at Thermock Hold ask 61176, to the Gas 'n' Guzzle) and 60248 "Exile
+Hoverbike" (60247 outside Woodhaven asks 70672, to Grimveil Enclave) are the two. They ride as the recording of a
+vehicle with their model shows (AS_KRAGS).
+
 A Taxi with a passenger seat that has no spawn and no activate spell is a vehicle the quest's script
 seats its rider in: it is boarded from its twin, a unit with a spawn and an activate spell that has the
 same name, Creature2ModelInfo, Creature2DisplayGroup and level and that a quest objective names (itself,
@@ -327,9 +335,11 @@ class Tables:
         self.vehicles = {v['ID']: v for v in load(d, 'UnitVehicle.json')}
         self.models = {m['ID']: m for m in load(d, 'Creature2ModelInfo.json')}
         self.spawns = []
+        self.standing = {}       # (world, WorldZone) -> the captured units there
         for z in read_json(os.path.join(PRIV, 'creature_spawns.json'))['zone_spawns']:
             for s in z['creature_spawns']:
                 self.spawns.append((z['world_id'], s['creature_id'], tuple(s['position'])))
+                self.standing.setdefault((z['world_id'], s.get('area_id')), []).append((s['creature_id'], tuple(s['position'])))
         for name in ('designed_spawns.json', 'designed_scenery.json'):
             for s in read_json(os.path.join(PRIV, name))['spawns']:
                 self.spawns.append((s['world_id'], s['creature_id'], tuple(s['position'])))
@@ -341,6 +351,12 @@ class Tables:
         self.effects = load(d, 'Spell4Effects.json')
         self.base_spells = {s['id']: s.get('base_spell_id') for s in load(d, 'spells.json')}
         self.cast_methods = {b['ID']: b.get('castMethod') for b in load(d, 'Spell4Base.json')}
+        windows = {w['ID']: w for w in load(d, 'ClientSideInteraction.json')}
+        self.questions = {b['ID']: windows[b['clientSideInteractionId']]['localizedTextIdContext']
+                          for b in load(d, 'Spell4Base.json')
+                          if b.get('castMethod') == CSI and b.get('clientSideInteractionId') in windows
+                          and windows[b['clientSideInteractionId']].get('interactionType') == YES_NO}
+        self.zone_names = {z['id']: self.texts.get(str(z.get('name_text_id') or 0)) for z in load(d, 'zones.json')}
         self.next_quests = {}
         for q in self.quests.values():
             for k in ('preq_quest0', 'preq_quest01', 'preq_quest02'):
@@ -363,6 +379,15 @@ class Tables:
                      and e.get('dataBits00') == qid and e.get('dataBits01', 0) == index}
         found = [s for s in sorted(advancing) if self.cast_methods.get(self.base_spells.get(s)) == CSI]
         return found[0] if len(found) == 1 else None
+
+    def asked_ride(self, cid, world):
+        """(Spell4, [WorldZone]) of the yes/no question unit `cid`'s activate spell asks and the zones of `world` with
+        captured units that it names, or None."""
+        spell = (self.creatures.get(cid) or {}).get('spell4IdActivate00') or 0
+        text = self.texts.get(str(self.questions.get(self.base_spells.get(spell)) or 0))
+        named = [z for z, name in sorted(self.zone_names.items())
+                 if name and text and re.search(r'\b%s\b' % re.escape(name), text) and (world, z) in self.standing]
+        return (spell, named) if named else None
 
     def quest_objectives(self, qid):
         q = self.quests.get(qid) or {}
@@ -738,6 +763,44 @@ def designed_points(at, dest, height):
     return [(x, y, z) for (x, z), y in zip(line, heights)]
 
 
+YES_NO = 4                   # ClientSideInteraction interactionType: a question with a yes and a no
+KRAGS_MODEL = 1913           # Creature2ModelInfo of Krag's Hoverbike 25119
+# How a ride of no quest goes in a vehicle of that model: as the recorded ride of 25119.
+AS_KRAGS = ({'speed': 30.0, 'from_start': True, 'seat_height': 2.0},
+            ' No recording shows this ride. It is ridden as the recorded one of the vehicle with the same model and display, '
+            'Krag\'s Hoverbike 25119 (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5): under way at once, '
+            '40.8 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is a guess '
+            'from that picture.')
+
+
+def free_ride(t, world, cid, at, twin, question, zones, height):
+    """The route of Taxi `cid`, which a yes to `question` of its `twin` at `at` starts and no quest names: to one of
+    `zones` (see the docstring)."""
+    goals = [('unit %d' % unit, zone, place, 0, 0.0) for zone in zones for unit, place in t.standing[(world, zone)]]
+    found = candidates(t, world, at, goals)
+    if not found:
+        return []
+    c = found[0]
+    measured, seen_so = AS_KRAGS if t.creatures[cid]['creature2ModelInfoId'] == KRAGS_MODEL else ({}, '')
+    speed, speed_basis = route_speed(t, cid, c['points'], height)
+    return [{
+        'creature_id': cid, 'world_id': world,
+        'at': [r(v) for v in at],
+        'boarded_from': twin,
+        'spline_ids': [c['spline_id']],
+        'destination': [r(v) for v in ground_under(t, world, c['last'])],
+        'destination_yaw': r(heading(c['points'][-2], c['points'][-1]), 4),
+        **speed, **measured,
+        'provenance': 'guess' if 'seat_height' in measured else 'derived',
+        'basis': ('No quest\'s: a yes to the question (Spell4 %d, text %d) of %d, its twin (same name, model and display), '
+                  'whose spawn it takes. Spline2 %d, which nothing else uses, starts %.1f m from the twin and ends %.1f m '
+                  'from %s in WorldZone %d, which the question names, %.0f m of travel; the rider gets off at its end (rule '
+                  '`spline`).%s%s'
+                  % (question, t.questions[t.base_spells[question]], twin, c['spline_id'], c['start'], c['end'], c['goal'],
+                     c['goal_wl'], length(c['points']), '' if 'speed' in measured else speed_basis, seen_so)),
+    }]
+
+
 def above_ground(points, height):
     """The median height of `points` above the terrain `height(x, z)`, over the points the terrain
     knows (None when it knows none)."""
@@ -799,6 +862,7 @@ def build(d, terrain_dir, report=False):
     worlds = {w['ID']: w for w in load(d, 'World.json')}
     seen = {}
     boarded_from = {}
+    free = {}
     for world, cid, at in t.spawns:
         if t.is_ridden_taxi(cid) and (cid, world) not in seen:
             seen[(cid, world)] = at
@@ -810,9 +874,15 @@ def build(d, terrain_dir, report=False):
             continue
         for twin in found:
             for world, unit, at in t.spawns:
-                if unit == twin and (cid, world) not in seen and t.objective_naming(twin, grouped=True):
+                if unit != twin or (cid, world) in seen:
+                    continue
+                if t.objective_naming(twin, grouped=True):
                     seen[(cid, world)] = at
                     boarded_from[(cid, world)] = twin
+                elif t.asked_ride(twin, world):
+                    seen[(cid, world)] = at
+                    boarded_from[(cid, world)] = twin
+                    free[(cid, world)] = t.asked_ride(twin, world)
     asked_by = {}
     for cid in sorted(t.creatures):
         if cid in spawned or not t.is_ridden_taxi(cid) or any(c == cid for c, _w in seen):
@@ -827,6 +897,9 @@ def build(d, terrain_dir, report=False):
     routes = mission_rides(t)
     for (cid, world), at in sorted(seen.items()):
         twin = boarded_from.get((cid, world))
+        if (cid, world) in free:
+            routes += free_ride(t, world, cid, at, twin, *free[(cid, world)], terrain_for(world, terrain_dir, worlds))
+            continue
         naming = t.objective_naming(twin or cid, grouped=bool(twin))
         if not naming:
             continue

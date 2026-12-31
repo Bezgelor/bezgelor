@@ -498,6 +498,31 @@
    "basis": "Boarded by using 25221, its twin (same name, model and display), whose spawn it takes. Spline2 7009, which nothing else uses, starts 0.3 m from the vehicle and ends 12.1 m from the receiver of 5669 (WorldLocation2 17774), 969 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 5072 runLand 12 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
   },
   {
+   "creature_id": 54751,
+   "world_id": 51,
+   "at": [
+    4707.472,
+    -938.624,
+    -711.769
+   ],
+   "boarded_from": 20136,
+   "spline_ids": [
+    5457
+   ],
+   "destination": [
+    5396.295,
+    -851.473,
+    -1284.307
+   ],
+   "destination_yaw": -2.9722,
+   "speed": 30.0,
+   "ground": true,
+   "from_start": true,
+   "seat_height": 2.0,
+   "provenance": "guess",
+   "basis": "No quest's: a yes to the question (Spell4 61176, text 524555) of 20136, its twin (same name, model and display), whose spawn it takes. Spline2 5457, which nothing else uses, starts 7.2 m from the twin and ends 8.6 m from unit 20314 in WorldZone 1092, which the question names, 1271 m of travel; the rider gets off at its end (rule `spline`). No recording shows this ride. It is ridden as the recorded one of the vehicle with the same model and display, Krag's Hoverbike 25119 (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5): under way at once, 40.8 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is a guess from that picture."
+  },
+  {
    "creature_id": 56215,
    "world_id": 51,
    "quest_id": 9160,
@@ -697,6 +722,31 @@
    "passenger_spell4_id": 69791,
    "provenance": "derived",
    "basis": "No spawn: its description names quest 7414. Spline2 20031, which nothing else uses, starts 9.9 m from the step's marker (WorldLocation2 28774), 22.6 m under it, and ends 5.2 m from the receiver of 7414 (WorldLocation2 28766), 1239 m of travel in 25.6 s by its nodes' own times. Its rider has Spell4 69791, which has the same tags."
+  },
+  {
+   "creature_id": 60248,
+   "world_id": 51,
+   "at": [
+    1260.073,
+    -947.997,
+    -2344.82
+   ],
+   "boarded_from": 60247,
+   "spline_ids": [
+    20065
+   ],
+   "destination": [
+    1656.393,
+    -908.533,
+    -1845.348
+   ],
+   "destination_yaw": -0.9218,
+   "speed": 30.0,
+   "ground": true,
+   "from_start": true,
+   "seat_height": 2.0,
+   "provenance": "guess",
+   "basis": "No quest's: a yes to the question (Spell4 70672, text 573453) of 60247, its twin (same name, model and display), whose spawn it takes. Spline2 20065, which nothing else uses, starts 5.2 m from the twin and ends 5.3 m from unit 26306 in WorldZone 1577, which the question names, 806 m of travel; the rider gets off at its end (rule `spline`). No recording shows this ride. It is ridden as the recorded one of the vehicle with the same model and display, Krag's Hoverbike 25119 (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5): under way at once, 40.8 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is a guess from that picture."
   },
   {
    "creature_id": 69653,

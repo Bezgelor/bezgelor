@@ -981,24 +981,6 @@
    "derived": "The client's own spell for this trip, Spell4 42795 'To the Alternator's Ship' (the activate spell of 'Enter the Transport Ship', Creature2 42432, which has no capture and no marker), teleports to WorldLocation2 34086 in Lady Lugwrench's Main Corridor (zone 2315). The step is credited by walking into the loading bay (EnterArea 5058 at WorldLocation2 34159, 5.9 m from where the way back lands, 34085). The way back is the designed spawn of 'Enter the Transport Ship' 42433 at WorldLocation2 34087, 7.2 m from this landing, whose own Spell4 42796 teleports to 34085."
   },
   {
-   "creature": 60247,
-   "quest": null,
-   "note": "no quest gate: the hoverbike is usable (prerequisiteIdAnimState 29911, OR) by a player who has taken 6659 or completed Preyfinder's Demise 6622, and the client offers it only then",
-   "label": "A Visit to the Doctor: the Exile Hoverbike from Woodhaven to Grimveil (Celestion; its activation, Spell4 70672, is a ClientSideInteraction whose only effect is Activate)",
-   "to": {
-    "world_id": 51,
-    "zone_id": 1577,
-    "position": [
-     1656.851,
-     -908.621,
-     -1845.818
-    ],
-    "yaw": -44.2
-   },
-   "provenance": "derived",
-   "derived": "the end of Spline2 20065, which nothing else uses (no TaxiRoute, no captured creature, no vehicle route): it starts 5 m from the hoverbike's spawn (6021, 1260.1 -948.0 -2344.8) and ends 13 m from the quest's receiver (WorldLocation2 23404, Grimveil Enclave, zone 1577) after 808 m, the ride of the quest's Taxi hoverbike (Creature2 60248, no spawn); the yaw is the spline's last heading (atan2(-dx, -dz) of its last two nodes). The ride itself is not flown: the player is moved to its end. Production report 830."
-  },
-  {
    "creature": 45102,
    "quest": null,
    "label": "Tremor Ridge, the way back: the 'Ship Controls - Algoroc to Northern Wilds' aboard the ship from Camp Icefury (Algoroc, world 51)",
