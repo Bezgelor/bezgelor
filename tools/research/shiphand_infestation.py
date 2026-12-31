@@ -183,7 +183,7 @@ SEQ = [[1005], [228], [1438], [230], [231, 229, 1500]]
 CREDIT = {
     229: {'kill': [22669, 41722, 69018, 69022]},
     1500: {'kill': [26833, 69019]},
-    4698: {'kill': [53820, 69871, 69023]},
+    4698: {'kill': [53820, 69871]},
     # 231 counts the shiphands healed with Administering Medicine (Spell4 29487): Scripts.InfestationShip advances it.
 }
 PHASE_ON = [{'phase': 7, 'on': 'active:228'}, {'phase': 3, 'on': 'active:231'},

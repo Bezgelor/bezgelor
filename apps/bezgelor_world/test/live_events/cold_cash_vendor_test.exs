@@ -514,6 +514,19 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
       assert Enum.frequencies_by(armor, &elem(&1, 0)) == %{70_002 => 120, 70_004 => 144}
 
+      # The five runecrafting bags at the four Renown vendors (`tradeskills/rune_bag_vendors_test.exs`).
+      {bags, own} = Enum.split_with(own, fn {_creature, item} -> item in 83_755..83_759 end)
+
+      assert Enum.sort(bags) ==
+               for(creature <- [40_534, 51_882, 68_423, 68_424], bag <- 83_755..83_759, do: {creature, bag})
+
+      # The Pure and the Divine one at the two Glory vendors, and the seven fragments at the two Rune Exchangers
+      # (`tradeskills/rune_exchange_test.exs`).
+      {glory, own} = Enum.split_with(own, fn {_creature, item} -> item in 83_761..83_762 end)
+      assert Enum.sort(glory) == for(creature <- [70_005, 70_006], bag <- 83_761..83_762, do: {creature, bag})
+      {traded, own} = Enum.split_with(own, fn {_creature, item} -> item in 78_097..78_103 end)
+      assert Enum.sort(traded) == for(creature <- [72_973, 72_974], item <- 78_097..78_103, do: {creature, item})
+
       assert Enum.sort(own) == Enum.sort(for item <- @own_stock, do: {@vendor, item}),
              "window entries that differ from the shop's stock: #{inspect(own)}"
     end

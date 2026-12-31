@@ -83,12 +83,32 @@ defmodule BezgelorWorld.Portal do
         else: []
 
     case Enum.uniq(in_world ++ connected) do
-      [] -> {:error, :not_online}
-      pids -> Enum.each(pids, &kick(%{connection_pid: &1}, reason, account_id: account_id))
+      [] ->
+        {:error, :not_online}
+
+      pids ->
+        end_login_values(account_id)
+        Enum.each(pids, &kick(%{connection_pid: &1}, reason, account_id: account_id))
     end
   end
 
-  @doc "Disconnect a player by character id."
+  # A kicked account signs in again at the login server: the session key and game token issued
+  # before would let the client straight back into the world (BezgelorDb.Accounts.clear_login_values/1).
+  # Without the database they stay, and the player is disconnected all the same: a ban and a
+  # password reset have ended them already, with the change itself.
+  defp end_login_values(account_id) do
+    BezgelorDb.Accounts.clear_login_values(account_id)
+  catch
+    kind, reason ->
+      Logger.error(
+        "[Portal] Login values of account #{account_id} not ended: #{Exception.format_banner(kind, reason)}"
+      )
+  end
+
+  @doc """
+  Disconnect a player by character id. This one (a GM changing the character's tutorial) is not a
+  sanction: the login values stay.
+  """
   @spec kick_player_by_character(non_neg_integer(), String.t()) :: :ok | {:error, :not_online}
   def kick_player_by_character(character_id, reason \\ "Kicked by administrator") do
     case WorldManager.get_session_by_character(character_id) do
@@ -98,12 +118,6 @@ defmodule BezgelorWorld.Portal do
   end
 
   defp kick(session, reason, who) do
-    # A kicked account signs in again at the login server: the session key and game token issued
-    # before would let the client straight back into the world (BezgelorDb.Accounts.clear_login_values/1).
-    # A kick by character (a GM changing the character's tutorial) is not a sanction and keeps them.
-    with account_id when is_integer(account_id) <- who[:account_id],
-         do: BezgelorDb.Accounts.clear_login_values(account_id)
-
     send(session.connection_pid, {:disconnect, reason})
     Logger.info("[Portal] Kicked #{inspect(who)}: #{reason}")
     :telemetry.execute([:bezgelor, :portal, :kick], %{count: 1}, Map.new(who))
@@ -629,7 +643,7 @@ defmodule BezgelorWorld.Portal do
   offline one's from the database.
   """
   @spec progress_state(non_neg_integer()) ::
-          {:ok, BezgelorWorld.Progress.Engine.t(), boolean()} | {:error, :no_character}
+          {:ok, BezgelorWorld.Progress.Engine.t(), boolean()} | {:error, :no_character | :unavailable}
   def progress_state(character_id) do
     online? = BezgelorWorld.Progress.whereis(character_id) != nil
 

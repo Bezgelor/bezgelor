@@ -24467,6 +24467,10 @@
       "normal": {
        "health": 40000,
        "damage_scale": 1.0
+      },
+      "veteran": {
+       "health": 40000,
+       "damage_scale": 1.0
       }
      },
      "stationary": true,
@@ -26480,10 +26484,16 @@
      {
       "id": 2870,
       "category": "challenge",
-      "kind": "unbuilt",
+      "kind": "health_low",
       "text": "Redemption Value: get all of the tanks to 50% health without destroying any of them",
       "points": 250,
-      "basis": "derived (objective) / guess (not built); client objective 2870: Redemption Value: get all of the tanks to 50% health without destroying any of them. Not built: needs the tanks to share health tracking. It is failed when the room begins, so that no points are given for it (leftover issue)",
+      "basis": "derived (objective) / guess (how it is counted); client objective 2870: Redemption Value: get all of the tanks to 50% health without destroying any of them. All three tanks stand at 50% of their health or less at one moment, looked at every 0.5 s; it is lost when one is destroyed before that",
+      "creatures": [
+       62542,
+       62543,
+       62546
+      ],
+      "pct": 50,
       "timed": false,
       "provenance": "guess"
      }

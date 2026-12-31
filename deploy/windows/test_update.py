@@ -18,6 +18,12 @@ spec.loader.exec_module(worker)
 
 
 class UpgradeTest(unittest.TestCase):
+    def test_packaged_creatures_turn_smoothly(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, CREATURE_TURN="snap"):
+            world = Path(tmp)
+            (world / "keys.json").write_text('{"postgres":"test","secret":"test","cloak":"test"}')
+            self.assertEqual(worker.environment(world).get("CREATURE_TURN"), "sweep")
+
     def test_setup_respects_the_game_password_limit(self):
         statuses = []
         email = "player@example.org"

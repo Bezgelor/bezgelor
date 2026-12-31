@@ -90,6 +90,8 @@ defmodule BezgelorWorld.PublicEvent do
             members: %{},
             participants: %{},
             run_paid: false,
+            # has a member killed anything, or done a part of it? (`touched?/1`)
+            fought: false,
             # who is rewarded, %{character_id => unit id}, when a script names them (`reward_only/2`)
             rewarded: nil,
             units: %{},
@@ -507,6 +509,13 @@ defmodule BezgelorWorld.PublicEvent do
 
   def took_part?(%__MODULE__{} = e, guid), do: member?(e, guid)
 
+  @doc "Did anybody do anything in the event: a kill while they were in it, or a contribution to it?"
+  @spec touched?(t()) :: boolean()
+  def touched?(%__MODULE__{} = e),
+    do:
+      e.fought or
+        Enum.any?(e.participants, fn {_cid, p} -> Map.get(p.stats, :contributions, 0) > 0 end)
+
   defp did_something?(%__MODULE__{definition: %{takes_part: :by_deed}}, p),
     do: Map.get(p, :deed, false) or Map.get(p.stats, :contributions, 0) > 0
 
@@ -709,7 +718,9 @@ defmodule BezgelorWorld.PublicEvent do
   A creature died: event units of unit-kill objectives count (and leave the
   event), TargetGroup kill objectives count the creature's groups. `killer`
   (a member's guid or nil) gets the contribution. `groups`: the creature's
-  TargetGroups.
+  TargetGroups. `called_by`: the creature whose script called this one into its
+  fight; an objective that credits the caller does not count its helpers (Cap'n
+  Barugh's troopers are the creature his crew is, and he himself is wanted).
   """
   @spec unit_killed(
           t(),
@@ -717,12 +728,23 @@ defmodule BezgelorWorld.PublicEvent do
           non_neg_integer(),
           [non_neg_integer()],
           non_neg_integer() | nil,
-          integer()
+          integer(),
+          non_neg_integer() | nil
         ) ::
           {t(), out()}
-  def unit_killed(%__MODULE__{status: :active} = e, unit_guid, creature_id, groups, killer, now) do
+  def unit_killed(e, unit_guid, creature_id, groups, killer, now, called_by \\ nil)
+
+  def unit_killed(
+        %__MODULE__{status: :active} = e,
+        unit_guid,
+        creature_id,
+        groups,
+        killer,
+        now,
+        called_by
+      ) do
     {unit, units} = Map.pop(e.units, unit_guid)
-    e = %{e | units: units}
+    e = %{e | units: units, fought: e.fought or is_map_key(e.members, killer)}
 
     e =
       if unit,
@@ -734,7 +756,8 @@ defmodule BezgelorWorld.PublicEvent do
     matches =
       for {id, o} <- e.objectives,
           o.status == :active,
-          kill_matches?(e, o, unit, creature_id, group_set) do
+          kill_matches?(e, o, unit, creature_id, group_set),
+          called_by not in definition_credit(e, id, :kill) do
         {id, kill_amount(e, id, creature_id)}
       end
 
@@ -761,7 +784,7 @@ defmodule BezgelorWorld.PublicEvent do
     {e, out}
   end
 
-  def unit_killed(e, _unit_guid, _creature_id, _groups, _killer, _now), do: {e, []}
+  def unit_killed(e, _unit_guid, _creature_id, _groups, _killer, _now, _called_by), do: {e, []}
 
   # A kill of an `early_kills` objective's unit while the objective is still closed is kept (`:early` on the
   # objective) and counted when it opens (`apply_early/3`): the unit does not come back (Fragment Zero's prototypes).
@@ -822,6 +845,17 @@ defmodule BezgelorWorld.PublicEvent do
         false
     end
   end
+
+  @doc "The creatures whose kill the event's definition credits to an open objective (`credit`), by objective id."
+  @spec wanted_kills(t()) :: %{non_neg_integer() => [non_neg_integer()]}
+  def wanted_kills(%__MODULE__{status: :active} = e) do
+    for {id, %{status: :active}} <- e.objectives,
+        [_ | _] = ids <- [definition_credit(e, id, :kill)],
+        into: %{},
+        do: {id, ids}
+  end
+
+  def wanted_kills(_e), do: %{}
 
   # Extra credit rules from the definition: `credit: %{objective_id => %{kill: [ids], activate: [ids], interact: [ids]}}`.
   defp definition_credit(e, objective_id, kind) do
@@ -1855,7 +1889,9 @@ defmodule BezgelorWorld.PublicEvent do
                %World.ServerPublicEventObjectiveUpdate{objective: objective_view(e, o, now)}}
               | start
             ] ++
-            spawns ++ stage_line(e, id) ++ [{:transition, {:objective, id, :active, o.count}}],
+            spawns ++
+            stage_line(e, id) ++
+            foes_wanted(e, id) ++ [{:transition, {:objective, id, :active, o.count}}],
           {:active, id}
         )
         |> apply_early(id, now)
@@ -1866,6 +1902,10 @@ defmodule BezgelorWorld.PublicEvent do
         {e, out}
     end
   end
+
+  # The zone turns the units whose kill the objective credits and nobody can fight (`BezgelorWorld.Zone.EventFoes`).
+  defp foes_wanted(e, id),
+    do: if(definition_credit(e, id, :kill) == [], do: [], else: [{:foes_wanted, id}])
 
   # A Main Event stage that opens is announced with the line the client's data gives it
   # (`run.main_event_data`, `BezgelorData.LiveEventStages.line/2`), and so is the showroom gather the

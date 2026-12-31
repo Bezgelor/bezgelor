@@ -1,7 +1,7 @@
 name: Windows native proof
 on:
   push:
-    branches: [packaging/dred-1.2.12]
+    branches: [packaging/dred-1.2.13]
 
 permissions:
   contents: read
@@ -112,7 +112,7 @@ jobs:
     env:
       MIX_ENV: prod
       ERL_FLAGS: "+S 4:4"
-      BEZGELOR_SERVER_VERSION: '1.2.12'
+      BEZGELOR_SERVER_VERSION: '1.2.13'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

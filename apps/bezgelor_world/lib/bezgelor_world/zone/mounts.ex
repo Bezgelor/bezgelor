@@ -80,6 +80,11 @@ defmodule BezgelorWorld.Zone.Mounts do
   @pet_type_ground 1
   @pet_type_board 2
 
+  # Spell4Base.spellClass and spell4SpellTypesIdSpellType of the spells that summon a player's mount. Three other
+  # rides' spells have the class too, with types of their own (72 and 93: the Cargo Racers 88620 and 88621, 84405).
+  @mount_class 36
+  @mount_types [30, 7]
+
   # SummonMount also casts the riding skill and mount sprint (NexusForever
   # "FIXME: also cast"): UnitPropertyModifier effects on MountSpeedMultiplier.
   @riding_spells [52539, 80530]
@@ -102,6 +107,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   # Set 249 holds one button, Spell4 31757 "Q5835 - Plushie Cannon", the `data` of "Use the Protostar
   # B.L.I.M.P. ... to airdrop promotional plushies" (QuestObjective 8930): the blimp 26359's, whose rider
   # is a passenger on its tour (`info.taxi`; "Creative Marketing: the blimp's plushie cannon").
+  # Set 259 holds one button, Spell4 32565 "Rocket Missile - Q6181", that of the starship 27757 on its flight ("Light the
+  # Sky", 6181 and 6518; `BezgelorWorld.Scripts.LightTheSky`). Recordings show the bar.
   # Sets 265 and 271 are the bars of the two projectionbots (`BezgelorWorld.Quest.RemoteProbes`): set 265 holds the
   # spells tagged Q6346 (Clone 32888, Detonate 32900) and set 271 the one tagged Q6440 (33665), each with "Sever
   # Connection" (77161), whose tooltip names the probe; the vehicles 28230 and 29059 carry the same quest tags, and a
@@ -113,13 +120,23 @@ defmodule BezgelorWorld.Zone.Mounts do
   # recording of 9121 shows it.
   # Set 217 is the bar of the two Corpse Rider hoverbikes (`BezgelorWorld.Zone.RunOver`): Turbocharge 30761, tagged Q5535, and a
   # GameCommand, the exit. Recordings of 5535 and 5722 show both buttons.
+  # Set 294 is the bar of the Fire Suppressor (`BezgelorWorld.Scripts.Firefighting`), a taxi as the blimp is: its two spells
+  # are tagged Q6673, and recordings of 6673 show both.
+  # Set 335 is Runt's, the ravenok of "Ravenok Racer" (`BezgelorWorld.Scripts.RavenokRacer`): its one button is Spell4 36826
+  # "Dismount - Ch511". A recording shows it.
   @vehicle_slot 0
   # Rage Logic's three speeders (world 1627, objective 781): sets 311, 398 and 399 are alike but for the
   # third button, Spell4 43281 "w1627 - Rocket Barrage", 43766 "W1627 - Speeder - Electromagnetic Pulse" and
   # 43699 "W1627 - Speeder - Rail Gun", which are the weapons the Creature2 rows are named for.
   # Hycrest's Securitybot ("Clearance", public event 429) 48438: sets 440 and 1572 are alike, and the only ones with
   # Spell4 46792 "Security Clearance - PE429 Merciful 4", the scan (which of the two: guess).
-  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 54_444 => 469, 52_717 => 469, 32_249 => 311, 43_809 => 398, 43_810 => 399, 24_340 => 217, 46_129 => 217}
+  @vehicle_bars %{22_404 => 320, 26_359 => 249, 30_875 => 294, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 33_486 => 335, 54_444 => 469, 52_717 => 469, 32_249 => 311, 43_809 => 398, 43_810 => 399, 24_340 => 217, 46_129 => 217, 27_757 => 259}
+
+  # The look a quest puts its player in for a step (`BezgelorWorld.Quest.StepForms`): the Spirit Vind of Sylvan Test of
+  # Spirit (7023). The client's tables have it as a Vehicle (Creature2 33217: CreationTypeEnum 3, UnitVehicle 417, one
+  # pilot), and a recording shows it as one: bar 333, which the form's spell 36424 names, stands in the class bar's place
+  # with "Dismount" as its fourth button, and "You're dismounted" is in the chat as the form ends.
+  @forms %{33_217 => 333}
 
   # Vehicles whose pilot idle creatures leave alone until the ride ends. The Securitybot's own spell does it:
   # "Piloting Security Bot" 49814, an AggroImmune (77) row until removed. The projectionbots have no such spell: a
@@ -147,12 +164,20 @@ defmodule BezgelorWorld.Zone.Mounts do
   # flag for the caster (0x1). The server does not load that table, so the spells are listed.
   @moved_to_vehicle [40_918, 47_598, 41_118, 55_368, 55_659, 55_703, 57_291]
 
+  # Vehicle => the spells its script holds it with, while its rider is seen on it: Runt's "Ch511 - Disable" (36772), the
+  # countdown of Ravenok Racer. On the rider alone it does not stop the ravenok, which the client moves.
+  @held_vehicles %{33_486 => [36_772]}
+
   # Vehicles that fly, and the spell their pilot is under for the ride: "Rocket Surgery" (9121 and 9062), whose rows name it
   # "Drone Glide" 55659. Its ForcedMove (kind 11, an arc of 10 m) is a jump the client makes with the unit its player
   # controls, up at 25 m/s, and its GravityMultiplier 0 lets nothing but the air slow it: some 100 m up the drone stays, at
   # the height a recording shows (docs/design/designed-values.md, "Psi-pository drones (9062, 9121)"). The client counts the
   # pilot's own GravityMultiplier as well as the vehicle's (WildStar64 0x1403a4658).
   @flying_vehicles %{54_444 => 55_659, 52_717 => 55_659}
+
+  # Taxis with a bar whose rider is not seen: the starship of "Light the Sky". The client looks for the points a rocket
+  # leaves from (Spell4ClientMissile) on the unit the packets name.
+  @closed_taxis [27_757]
 
   @type mount :: %{
           guid: non_neg_integer(),
@@ -191,14 +216,14 @@ defmodule BezgelorWorld.Zone.Mounts do
   Does `mount`'s sprint follow the movement mode (#1560)? A ground mount's does, as the foot sprint
   does (`Zone.Mobility`); its Mount Sprint - Tier 2 (80530) is then cast by the mode and the sprint
   key, not with the mount. A hoverboard keeps it with its riding spells (its tests pin that). A vehicle that fights
-  or flies has no Mount Sprint (`fights?/1`, `flies?/1`).
+  or flies and a quest's form have no Mount Sprint (`vehicle?/1`).
   """
   def sprint_follows_mode?(%{} = mount), do: not trail?(mount) and not vehicle?(mount)
 
   def sprint_follows_mode?(_mount), do: false
 
   @doc """
-  The riding spells cast with the mount: none for a vehicle that fights or flies (`flight_spell/1`), else those of `riding_spells/1`,
+  The riding spells cast with the mount: none for a vehicle that is its pilot's body (`vehicle?/1`), else those of `riding_spells/1`,
   less the mode's own sprint when it follows the mode.
   """
   def summon_spells(mount, learned \\ []) do
@@ -222,6 +247,27 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   def trail?(_mount), do: false
 
+  @doc """
+  Is `mount` the player's own, one of those a player collects or rents, hoverboards among them? The client's
+  spells that summon them share a class and two types (`Spell4Base`: spellClass 36, spell type 30 or 7). A ride whose
+  spell is of another type (the Cargo Racers 88620 and 88621), one a script gives (no spell) and a vehicle with a
+  bar or that fights or flies are not.
+  """
+  @spec own?(map() | nil) :: boolean()
+  def own?(%{spell4_id: spell4_id} = mount) when is_integer(spell4_id) and spell4_id > 0 do
+    with false <- vehicle?(mount),
+         nil <- vehicle_bar(mount),
+         {:ok, %{base_spell_id: base_id}} <- Store.get(:spells, spell4_id),
+         {:ok, %{spellClass: @mount_class, spell4SpellTypesIdSpellType: type}} <-
+           Store.get_spell4_base(base_id) do
+      type in @mount_types
+    else
+      _ -> false
+    end
+  end
+
+  def own?(_mount), do: false
+
   @doc "Is `spell4_id` a spell whose UnitPropertyModifier changes the MountSpeedMultiplier (191)?"
   def mount_speed_spell?(spell4_id) do
     Enum.any?(
@@ -231,11 +277,11 @@ defmodule BezgelorWorld.Zone.Mounts do
   end
 
   @doc """
-  The ActionBarShortcutSet the pilot of `mount` sees in the vehicle bar slot, or nil: the rocket
-  bike's (`@vehicle_bars`). Nil for no mount and for any other ride.
+  The ActionBarShortcutSet the pilot of `mount` sees in the vehicle bar slot, or nil: that of a
+  vehicle in `@vehicle_bars` or of a quest's form in `@forms`. Nil for no mount and for any other ride.
   """
   @spec vehicle_bar(map() | nil) :: non_neg_integer() | nil
-  def vehicle_bar(%{creature_id: creature_id}), do: Map.get(@vehicle_bars, creature_id)
+  def vehicle_bar(%{creature_id: creature_id}), do: Map.get(@vehicle_bars, creature_id) || Map.get(@forms, creature_id)
   def vehicle_bar(_mount), do: nil
 
   @doc """
@@ -282,12 +328,17 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec flight_spell?(non_neg_integer() | nil) :: boolean()
   def flight_spell?(spell4_id), do: spell4_id in Map.values(@flying_vehicles)
 
+  @doc "Is `mount` the look a quest puts its player in (`@forms`)? It moves at its pilot's own pace, sprint included."
+  @spec form?(map() | nil) :: boolean()
+  def form?(%{creature_id: creature_id}), do: is_map_key(@forms, creature_id)
+  def form?(_mount), do: false
+
   @doc """
-  Is `mount` its pilot's body for the time: one that fights or flies? The client is told of it as a Vehicle, and as one that
+  Is `mount` its pilot's body for the time: one that fights or flies, or a quest's form? The client is told of it as a Vehicle, and as one that
   is in use, and names it as the target of the spells its pilot casts on themselves.
   """
   @spec vehicle?(map() | nil) :: boolean()
-  def vehicle?(mount), do: fights?(mount) or flies?(mount)
+  def vehicle?(mount), do: fights?(mount) or flies?(mount) or form?(mount)
 
   @doc """
   Can the client leave this ride by disembarking or toggling the mount key?
@@ -301,6 +352,11 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec wreck?(map() | nil) :: boolean()
   def wreck?(mount), do: fights?(mount) and not rented?(mount)
 
+  @doc "Is `mount` one its script holds for a while (`@held_vehicles`)? It starts from where the parked one stands, turned as that is."
+  @spec held?(map() | nil) :: boolean()
+  def held?(%{creature_id: creature_id}), do: is_map_key(@held_vehicles, creature_id)
+  def held?(_mount), do: false
+
   @doc "Is `mount` one that stands parked for the next player: it leaves from there, and its place is empty until it is back?"
   @spec rented?(map() | nil) :: boolean()
   def rented?(%{creature_id: creature_id}), do: creature_id in @rented_vehicles
@@ -308,22 +364,35 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   @doc """
   The spells of `mount` the client is to play on it and not on its pilot, who sits inside and is not drawn
-  (`Spell.Caster` `as_shown/3`): those of its bar and those its script puts on it. nil for a ride whose pilot is seen.
+  (`Spell.Caster` `as_shown/3`): those of its bar and those its script puts on it. nil for a ride whose pilot is seen, but
+  for the hold of one its script stops (`@held_vehicles`).
   """
   @spec shown_spells(map() | nil) :: [non_neg_integer()] | nil
   def shown_spells(mount), do: with(spells when is_list(spells) <- vehicle_spells(mount), do: spells -- @moved_to_vehicle)
 
-  # The spells of a vehicle whose pilot is not seen, or nil.
+  @doc """
+  What the client is to play on the ride of a player (its `info`) and not on them: `{the vehicle's guid, spells}`, or nil.
+  A taxi has it too when its rider sits unseen in it (`@closed_taxis`): the rockets of a starship leave from its wings.
+  """
+  @spec shown_as(map() | nil) :: {non_neg_integer(), [non_neg_integer()]} | nil
+  def shown_as(%{taxi: %{guid: guid, creature_id: creature_id} = taxi}) when creature_id in @closed_taxis, do: {guid, bar_spells(taxi)}
+
+  def shown_as(info),
+    do: with(spells when is_list(spells) <- shown_spells(info[:mount]), do: {info.mount.guid, spells})
+
+  # The spells of a vehicle whose pilot is not seen, the hold of one its script stops (`@held_vehicles`), or nil.
   defp vehicle_spells(%{creature_id: creature_id} = mount) when is_map_key(@fighting_vehicles, creature_id),
     do: bar_spells(mount) ++ @fighting_vehicles[creature_id]
 
   defp vehicle_spells(%{creature_id: creature_id} = mount) when is_map_key(@flying_vehicles, creature_id),
     do: [@flying_vehicles[creature_id] | bar_spells(mount)]
 
+  defp vehicle_spells(%{creature_id: creature_id}) when is_map_key(@held_vehicles, creature_id), do: @held_vehicles[creature_id]
   defp vehicle_spells(%{return_to: {_, _}} = mount), do: bar_spells(mount)
+  defp vehicle_spells(%{creature_id: creature_id} = mount) when is_map_key(@forms, creature_id), do: bar_spells(mount)
   defp vehicle_spells(_mount), do: nil
 
-  @doc "The spells that end with the ride: those of the bar, what a script put on a fighting vehicle, and the flight's."
+  @doc "The spells that end with the ride: of a held vehicle (`@held_vehicles`) the hold, else those of the bar, what a script put on a fighting vehicle, and the flight's."
   @spec ending_spells(map() | nil) :: [non_neg_integer()]
   def ending_spells(mount), do: vehicle_spells(mount) || bar_spells(mount)
 
@@ -370,7 +439,7 @@ defmodule BezgelorWorld.Zone.Mounts do
 
   @doc "Is `spell4_id` on the bar of some vehicle (`vehicle_bar/1`)?"
   @spec vehicle_bar_spell?(non_neg_integer()) :: boolean()
-  def vehicle_bar_spell?(spell4_id), do: Enum.any?(Map.values(@vehicle_bars), &(spell4_id in set_spells(&1)))
+  def vehicle_bar_spell?(spell4_id), do: Enum.any?(Map.values(@vehicle_bars) ++ Map.values(@forms), &(spell4_id in set_spells(&1)))
 
   defp set_spells(nil), do: []
 
@@ -538,7 +607,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   @doc """
   The packets that take the pilot off `mount` and remove it (NexusForever
   VehicleEntity.PassengerRemove: the last passenger leaving removes the
-  vehicle). With `dismounted_by_damage: true`, a CombatLogMount (dismounted)
+  vehicle). With `dismounted_by_damage: true`, and for a quest's form however it ends (a recording has
+  "You're dismounted" in the chat then), a CombatLogMount (dismounted)
   entry tells everyone.
 
   With `wreck: true` the vehicle is not removed: it dies where it stands (ServerEntityDeathState), and its model's
@@ -567,7 +637,7 @@ defmodule BezgelorWorld.Zone.Mounts do
     player = mount.owner
 
     log =
-      if Keyword.get(opts, :dismounted_by_damage, false),
+      if Keyword.get(opts, :dismounted_by_damage, false) or form?(mount),
         do: [{:all, combat_log(mount, true)}],
         else: []
 
@@ -626,7 +696,7 @@ defmodule BezgelorWorld.Zone.Mounts do
   # The client takes a Flank Tank for something to get into while the quest is on its steps (Creature2
   # `prerequisiteIdAnimState` 28413), with somebody in it too: it pulsed with the light of a usable object round its own
   # pilot, and its wreck offered "Activate". One that is in use offers nothing.
-  defp in_use(mount), do: if(vehicle?(mount), do: [%ServerUnitInUse{unit_id: mount.guid, in_use: true}], else: [])
+  defp in_use(mount), do: if(vehicle?(mount) or held?(mount), do: [%ServerUnitInUse{unit_id: mount.guid, in_use: true}], else: [])
 
   @doc "The mount moved with its pilot."
   @spec moved(mount(), tuple(), tuple() | nil) :: mount()

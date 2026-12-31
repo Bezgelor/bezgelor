@@ -53,6 +53,28 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShowTest do
     assert PacketWriter.to_binary(w) == PacketWriter.to_binary(expected)
   end
 
+  test "a unit's actor for a named token (NexusForever's CreatureUnitActor, StoryTextSourceType 4)" do
+    actor = ServerStoryPanelCustomShow.unit_actor(%{guid: 0x1234, creature_id: 32_746}, "rvl_me")
+    packet = ServerStoryPanelCustomShow.new(:default, 302_850, actors: [actor])
+
+    expected =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(302_850, 32)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.write_bits(1, 8)
+      |> PacketWriter.write_bits(4, 3)
+      |> PacketWriter.write_bits(0x1234, 32)
+      |> PacketWriter.write_bits(32_746, 18)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.write_string("rvl_me")
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.write_bits(1, 32)
+      |> PacketWriter.write_bits(5_000, 32)
+      |> PacketWriter.write_bits(0, 32)
+
+    assert bits(packet) == PacketWriter.to_binary(expected)
+  end
+
   test "a struct with the panel type by name writes its number" do
     packet = %ServerStoryPanelCustomShow{text_id: 634_999, panel_type: :urgent}
     <<_::binary-size(13), type::little-32, duration::little-32, _::binary>> = bits(packet)

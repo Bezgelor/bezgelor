@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Spell.HitTimingTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.{Caster, HitTiming, Missile, PlayerProperties}
+  alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
 
   @pos {100.0, 0.0, 100.0}
   @yaw 1.5
@@ -247,6 +248,62 @@ defmodule BezgelorWorld.Spell.HitTimingTest do
       assert Store.spell_sequence(63695, 10) == 6711
       assert Store.spell_sequence(@yeti_attack, 2) == 1515
       assert Store.spell_sequence(-1) == nil
+    end
+  end
+
+  # GitHub #3901. The rocket of "Light the Sky" (Spell4 32565): its client missiles have no speed, the spell has 90 m/s.
+  describe "a missile whose flight the server tells the client" do
+    @rocket 32_565
+
+    test "is read from the tables: 90 m/s for the rocket, none for a missile with a speed of its own or no missile" do
+      assert Missile.served_speed(@rocket) == 90
+      for spell <- [41_496, @kick, @yeti_attack, 0], do: assert(Missile.served_speed(spell) == nil)
+    end
+
+    test "from the bar of the vehicle its pilot sits in: the Go has the flight, the hit waits for it, no ground stops it" do
+      target = creature(1, ahead(180.0), %{})
+      pilot = player(1, %{shown_as: {0x4000_0009, [@rocket]}})
+      {0, actions} = go(%{spell4_id: @rocket, target_id: target.guid}, pilot, [target])
+
+      assert [%{missiles: [flight]}] = gos(actions)
+      assert %{target_id: target_id, travel_ms: ms} = flight
+      assert target_id == target.guid
+      assert_in_delta ms, 2_000, 2
+      assert [{:impact, at, ^target_id, _landed, nil}] = for({:impact, _, _, _, _} = i <- actions, do: i)
+      assert_in_delta at, ms, 2
+      check_packets(actions)
+    end
+
+    test "nobody else's Go has a flight, and every other missile still needs its line of sight as it lands" do
+      target = creature(1, ahead(20.0), %{})
+
+      for shown_as <- [nil, {0x4000_0009, [@kick]}] do
+        {0, actions} = go(%{spell4_id: @rocket, target_id: target.guid}, player(1, %{shown_as: shown_as}), [target])
+        assert [%{missiles: []}] = gos(actions)
+        assert impacts(actions) == []
+      end
+
+      # (a bolt at one target, Spell4 23081, also from a vehicle's bar: its missile has a speed of its own)
+      for shown_as <- [nil, {0x4000_0009, [23_081]}] do
+        {_at, actions} = go(%{spell4_id: 23_081, target_id: target.guid, user_initiated: false}, player(4, %{shown_as: shown_as}), [target])
+        assert Enum.all?(gos(actions), &(&1.missiles == []))
+        assert [_ | _] = blocked = for({:impact, _, _, _, blocked} <- actions, do: blocked)
+        assert Enum.all?(blocked, &is_list/1)
+      end
+    end
+
+    defp gos(actions), do: for({_, :server_spell_go, data} <- actions, do: Decode.go(data))
+
+    test "is timed only for the vehicle its pilot sits in" do
+      {:ok, rocket} = Store.get(:spells, @rocket)
+      row = Enum.find(Store.get_spell4_effects(@rocket), &(&1.effectType == 8))
+      pilot = %{type: :player, guid: 1, shown_as: {2, [@rocket]}}
+      far = {0.0, 0.0, 180.0}
+
+      assert HitTiming.impact_ms(HitTiming.timing(row, rocket, pilot), {0.0, 0.0, 0.0}, far) == 2_000
+
+      for unit <- [%{pilot | shown_as: nil}, %{pilot | shown_as: {2, [@kick]}}, Map.delete(pilot, :shown_as)],
+          do: assert(HitTiming.impact_ms(HitTiming.timing(row, rocket, unit), {0.0, 0.0, 0.0}, far) == 0)
     end
   end
 end

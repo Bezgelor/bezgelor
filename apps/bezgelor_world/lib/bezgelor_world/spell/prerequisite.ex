@@ -482,6 +482,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 22151 (any unit but 42682, the Repairbot): the Defense rows 133445 and 133446 of the Repairbot's Shield Boost
   #     (55919), for the allies round the bot and not the bot. Unchecked, the rows landed on no one (#2911). Else only
   #     the shield rows of its channel (35658, 55872, 55873, 55876 to 55881) and of 77251 name it.
+  #   * 30332 (38851, the Augmented Gronyx): one more damage row of the Eldan Test Lab's Blink Strike 45831, Wave of Light
+  #     45857 and Dash Damage 45872, by the user's level and power, beside the shares of health for the holoturrets.
+  #     Unchecked, every target took it as well. No other row names it.
   #   * Five creatures' attacks that carry one more damage row for one to three kinds of creature (#2595). Unchecked, a
   #     player took that row on top of the one meant for players:
   #       23680 (53457, the Strain Mauler's Regurgitated Spawn): Gorge 57676, 50 times the target's health.
@@ -495,6 +498,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #       twin 38371 has the same row; nothing casts it yet.
   #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
   #     server spares them, as before.
+  # A player's damage row that takes a share of its target's maximum health is held to its creatures without an entry here
+  # (`names_creatures?/1`, `met_by_creature?/3`; `Spell.Caster`).
   @type_is_creature 38
   # (22204 and 38919: on Blitz's damage and Taunt rows)
   @checked_is_creature [
@@ -522,7 +527,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     38_311,
     14_046,
     17_795,
-    17_796
+    17_796,
+    30_332
   ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
@@ -801,6 +807,35 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  @doc """
+  Does prerequisite `id` have a rule for every condition once IsCreature (38) is read in all of it, also outside
+  `@checked_is_creature`? Its answer is `met_by_creature?/3`.
+  """
+  @spec names_creatures?(non_neg_integer() | nil) :: boolean()
+  def names_creatures?(id), do: names_creatures?(id, 0)
+
+  @doc "`met?/3` with every IsCreature (38) condition of `id` read, for a prerequisite `names_creatures?/1` is true for."
+  @spec met_by_creature?(non_neg_integer() | nil, map(), map() | nil) :: boolean()
+  def met_by_creature?(id, unit, other), do: met?(id, Map.put(unit, :reads_creatures?, true), other)
+
+  defp names_creatures?(id, depth) when is_integer(id) and id > 0 and depth < 8 do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.all?(0..2, fn i ->
+          case Map.get(entry, :"prerequisiteTypeId#{i}", 0) do
+            type when type in [0, @type_is_creature] -> true
+            @type_other_prerequisite -> names_creatures?(Map.get(entry, :"objectId#{i}", 0), depth + 1)
+            type -> type in @handled_types
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp names_creatures?(_id, _depth), do: false
+
   # Nesting is shallow in the data; the depth guard only stops a cycle.
   defp handled?(id, depth) when is_integer(id) and id > 0 and depth < 8 do
     case Store.get_prerequisite(id) do
@@ -1042,6 +1077,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :difficulty,
         :instance_difficulty,
         :creature_id,
+        :reads_creatures?,
         :faction,
         :base_faction,
         :health,
@@ -2047,7 +2083,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
     case comparison do
       @equal -> complete?
-      @not_equal -> not complete?
+      @not_equal -> not complete? and BezgelorWorld.Quest.QuestLog.loaded?(log, quest_id)
       _ -> false
     end
   end
@@ -2145,11 +2181,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # player doesn't have is state 0, and Botched, Mentioned, Abandoned and
   # Ignored (4-7) count as 0 too, so "Equal 0" means "not taken" (103 quests use
   # it, e.g. the pair 4830/4834 that exclude each other). NexusForever compares
-  # the raw state, where a missing quest never equals 0.
+  # the raw state, where a missing quest never equals 0. The state of a saved quest that could not be read is not
+  # known: neither is met.
   defp condition_met?({@type_quest_state, comparison, quest_id, value}, %{quests: log})
        when comparison in [@equal, @not_equal] do
     state = client_quest_state(BezgelorWorld.Quest.QuestLog.quest_state(log, quest_id))
-    if comparison == @equal, do: state == value, else: state != value
+    met? = if comparison == @equal, do: state == value, else: state != value
+    met? and BezgelorWorld.Quest.QuestLog.loaded?(log, quest_id)
   end
 
   # IsObjectiveActive (NexusForever names the type, no check): the quest (`object`) is
@@ -2160,7 +2198,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_objective_active, comparison, quest_id, value}, %{quests: log})
        when comparison in [@equal, @not_equal] do
     active? = BezgelorWorld.Quest.QuestLog.objective_active?(log, quest_id, value)
-    if comparison == @equal, do: active?, else: not active?
+    if comparison == @equal, do: active?, else: not active? and BezgelorWorld.Quest.QuestLog.loaded?(log, quest_id)
   end
 
   # QuestChecklistBit (94, see the moduledoc): the unit's bit in objective `index` of the quest.
@@ -2251,6 +2289,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # IsCreature (38) in a prerequisite of `@checked_is_creature`: the unit's Creature2 id against `value`. A player
   # has none: Equal fails, NotEqual holds.
   defp condition_met?({:is_creature, comparison, _object_id, creature_id}, unit)
+       when comparison in [@equal, @not_equal],
+       do: compare_value(comparison, Map.get(unit, :creature_id), creature_id)
+
+  # The same in any other prerequisite, for the one caller that asks (`met_by_creature?/3`).
+  defp condition_met?({@type_is_creature, comparison, _object_id, creature_id}, %{reads_creatures?: true} = unit)
        when comparison in [@equal, @not_equal],
        do: compare_value(comparison, Map.get(unit, :creature_id), creature_id)
 

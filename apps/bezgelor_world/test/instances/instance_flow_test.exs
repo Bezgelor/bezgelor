@@ -82,7 +82,8 @@ defmodule BezgelorWorld.Instances.FlowTest do
 
   defp tick(ms_from_now), do: Manager.call({:tick, System.monotonic_time(:millisecond) + ms_from_now})
 
-  # Refuse the real zone child once, then let the next entry start its world normally.
+  # Refuse the real zone child once, then let the next entry start its world normally. The client asks for its world once
+  # and waits, so the connection is told to end.
   defp fail_open_start(state) do
     wait_until(fn -> WorldSupervisor.whereis(@open) == nil end)
     name = {:via, Registry, {BezgelorWorld.WorldRegistry, @open}}
@@ -91,24 +92,29 @@ defmodule BezgelorWorld.Instances.FlowTest do
       id: :full_world
     )
 
-    {:reply_multi_world_encrypted, packets, retry} = WorldEntryHandler.handle(<<>>, state)
+    assert {:ok, ended} = WorldEntryHandler.handle(<<>>, state)
+    assert_received {:disconnect, :zone_not_loaded}
     stop_supervised!(:full_world)
     wait_until(fn -> WorldSupervisor.whereis(@open) == nil end)
     assert InstanceSupervisor.list_instances_for_zone(@open) == []
-    refute List.keymember?(packets, :server_player_entered_world, 0)
-    assert retry == state
-    retry
+    assert ended == put_in(state.session_data[:entered_map_entry_ref], state.session_data[:map_entry_ref])
+    ended
   end
 
-  test "an open world that cannot start leaves the selection available for the same entry",
+  test "an open world that cannot start ends the connection, and a new login enters it",
        %{character: character, state: state} do
     {:reply_multi_world_encrypted, _, selected} =
       CharacterSelectHandler.handle(<<character.id::little-64>>, state)
 
-    retry = fail_open_start(selected)
-    assert BezgelorWorld.WorldManager.owns_entry?(:selection, retry.session_data)
+    ended = fail_open_start(selected)
+    assert BezgelorWorld.WorldManager.owns_entry?(:selection, ended.session_data)
     refute BezgelorWorld.WorldManager.get_session(state.session_data.account_id)
-    current = enter_world(retry)
+    # A second request that is already waiting enters no more.
+    assert {:reply_multi_world_encrypted, [], ^ended} = WorldEntryHandler.handle(<<>>, ended)
+    assert InstanceSupervisor.list_instances_for_zone(@open) == []
+    # What the end of the connection does; then the player logs in again.
+    Connection.leave_world(ended)
+    {_, current} = log_in(state, character)
     assert Instance.player_count({@open, 1}) == 1
     refute current.session_data[:ability_entry]
     assert {:reply_multi_world_encrypted, [], ^current} = WorldEntryHandler.handle(<<>>, current)
@@ -116,22 +122,22 @@ defmodule BezgelorWorld.Instances.FlowTest do
     refute BezgelorDb.WriteBehind.session?(character.id)
   end
 
-  test "abandoning a failed start at character select closes the inventory cache",
+  test "the end of a failed start closes the inventory cache and the selection",
        %{character: character, state: state} do
     {:reply_multi_world_encrypted, _, selected} =
       CharacterSelectHandler.handle(<<character.id::little-64>>, state)
 
-    retry = fail_open_start(selected)
+    ended = fail_open_start(selected)
     assert BezgelorDb.WriteBehind.session?(character.id)
-    select = Connection.leave_world(retry)
+    select = Connection.leave_world(ended)
     refute BezgelorDb.WriteBehind.session?(character.id)
-    refute BezgelorWorld.WorldManager.owns_entry?(:selection, retry.session_data)
+    refute BezgelorWorld.WorldManager.owns_entry?(:selection, ended.session_data)
     {_, current} = log_in(select, character)
     assert Instance.player_count({@open, 1}) == 1
     Connection.leave_world(current)
   end
 
-  test "returning from an expedition can retry an open world startup failure",
+  test "returning from an expedition to an open world that cannot start: the next login is back in it",
        %{character: character, state: state} do
     {_, first} = log_in(state, character)
     {_, loading} = Commands.run(["enter", "#{@efte}"], first)
@@ -139,9 +145,14 @@ defmodule BezgelorWorld.Instances.FlowTest do
     :ok = InstanceSupervisor.stop_instance(@open, 1)
     {_, returning} = Commands.run(["leave"], inside)
     assert returning.session_data[:pending_teleport]
-    retry = fail_open_start(returning)
-    assert Connection.owns_world_session?(retry.session_data)
-    current = enter_world(retry)
+    ended = fail_open_start(returning)
+    assert Connection.owns_world_session?(ended.session_data)
+    Connection.leave_world(ended)
+    {_, current} = log_in(state, character)
+    assert current.session_data.zone_key == {@open, 1}
+    # Where the player left the open world.
+    {:ok, back} = Instance.get_entity({@open, 1}, EntityId.player(character.id))
+    assert back.position == {10.0, 20.0, 30.0}
     refute current.session_data[:pending_teleport]
     assert Instance.player_count({@open, 1}) == 1
     assert Instance.player_count(inside.session_data.zone_key) == 0

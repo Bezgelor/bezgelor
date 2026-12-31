@@ -24,8 +24,8 @@ WINDOWS = os.name == "nt"
 TARGET = ("windows" if WINDOWS else "linux") + "-x86_64"
 BINARY = "bezgelor-local" + (".exe" if WINDOWS else "")
 BASE = {
-    "windows-x86_64": "e853265bc22e26ff0c10e9ccec4b5edf05bd3e4641367ab508750726f905dfac",
-    "linux-x86_64": "6c1c5248ffc0b79375b05903ad1d38ded32e56b69c5038fcf04b4ac192c0b516",
+    "windows-x86_64": "8268e2d2fc970531dc86c10a03d6014975df37dd83879cad7ff8a3e3e9a7fd09",
+    "linux-x86_64": "9ca028f412e83fc7175b7885d4dedf7effb7b5373700f3a440a9193a9ec2a7af",
 }[TARGET]
 PASSWORD = secrets.token_hex(8)
 EMAIL = "smoke@example.org"
@@ -59,10 +59,15 @@ CHECK = """
     player = Accounts.get_by_email("smoke@example.org")
     [%{name: "TestHero", id: id}] = BezgelorDb.Characters.list_characters(player.id)
     %{item_id: 12345, quantity: 7, slot: 3} = BezgelorDb.Inventory.get_item_at(id, :bag, 0, 3)
-    %{rows: [[MIGRATED]]} = Repo.query!("SELECT count(*) FROM schema_migrations WHERE version=20261227180000")
+    %{rows: [[MIGRATED]]} = Repo.query!("SELECT count(*) FROM schema_migrations WHERE version IN
+      (20261228034700, 20261228100000, 20261228190000, 20261228213000,
+       20261229071100, 20261229100000, 20261229100100)")
 """
 LISTS = """
-    true = Enum.any?(BezgelorData.DecorSources.vendors(), &(&1.creature_id == 56122))
+    Repo.query!("SELECT account_id FROM multi_claim_give_backs LIMIT 0")
+    Repo.query!("SELECT writer_id FROM write_receipts LIMIT 0")
+    true = BezgelorWorld.Zone.CreatureTurn.blend?()
+    [%{spawns: [{31475, 2}, {31473, 1}]} | _] = BezgelorData.Paths.holdout(1743).waves
     [53027] = BezgelorData.Paths.scan_targets(3156)
 """
 
@@ -154,14 +159,14 @@ def boot(exe, current, label):
     original = entry.read_bytes()
     marker = b'    File.write!("beam.ready"'
     assert original.count(marker) == 1
-    checks = CHECK.replace("MIGRATED", "1" if current else "0") + (LISTS if current else "")
+    checks = CHECK.replace("MIGRATED", "7" if current else "0") + (LISTS if current else "")
     try:
         entry.write_bytes(original.replace(marker, checks.encode() + marker))
         run_worker(runtime, [python(runtime), "-IB", "package/local.py", "start"], "start")
     finally:
         entry.write_bytes(original)
     print("PASS", label, "TestHero entered world, 7 items in slot 3,",
-          "migration 20261227180000, vendor 56122, mission 3156" if current else "original schema")
+          "7 migrations, both tables, sweep, holdout 1743, mission 3156" if current else "original schema")
 
 
 def prepare(exe, previous, success):
@@ -184,29 +189,29 @@ def main(root, candidate):
     subprocess.run([curl, "--proto", "=https", "-fsS", "--retry", "3", "-o", source,
                     f"https://dred.bezgelor.com/runtimes/bezgelor/{TARGET}/{BASE}"], check=True)
     assert hashlib.sha256(source.read_bytes()).hexdigest() == BASE
-    old = install(previous, source, "1.2.11")
+    old = install(previous, source, "1.2.12")
     fresh(old)
-    boot(old, False, "1.2.11")
+    boot(old, False, "1.2.12")
     print(TARGET, "candidate SHA-256", hashlib.sha256(candidate.read_bytes()).hexdigest())
     # A second world with an incompatible database fails AFTER the first migration.
     incompatible = previous / "disposable/db"
     incompatible.mkdir(parents=True)
     (incompatible / "PG_VERSION").write_text("15")
-    prepare(install(root / "failed", candidate, "1.2.12"), previous, False)
-    boot(old, False, "1.2.11 after rejected upgrade")
+    prepare(install(root / "failed", candidate, "1.2.13"), previous, False)
+    boot(old, False, "1.2.12 after rejected upgrade")
     shutil.rmtree(previous / "disposable")
     stale = previous / "personal/data/.cache/obsolete.etf"
     stale.parent.mkdir(exist_ok=True)
     stale.write_bytes(b"old data")
     os.utime(stale, (2000000000, 2000000000))
-    upgraded = install(root / "upgraded", candidate, "1.2.12")
+    upgraded = install(root / "upgraded", candidate, "1.2.13")
     prepare(upgraded, previous, True)
     assert stale.read_bytes() == b"old data"
     assert not (root / "upgraded/personal/data/.cache/obsolete.etf").exists()
-    boot(upgraded, True, "upgraded 1.2.12")
-    clean = install(root / "fresh", candidate, "1.2.12")
+    boot(upgraded, True, "upgraded 1.2.13")
+    clean = install(root / "fresh", candidate, "1.2.13")
     fresh(clean)
-    boot(clean, True, "fresh 1.2.12")
+    boot(clean, True, "fresh 1.2.13")
 
 
 if __name__ == "__main__":

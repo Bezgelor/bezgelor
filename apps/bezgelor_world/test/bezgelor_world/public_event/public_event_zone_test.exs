@@ -88,6 +88,62 @@ defmodule BezgelorWorld.PublicEventZoneTest do
     assert cd > 500_000
   end
 
+  describe "the rest of an event with a shorter one for a run in which nothing was done" do
+    @rests %{"cooldown_ms" => 1_800_000, "untouched_cooldown_ms" => 300_000, "idle_reset_ms" => 1_500}
+
+    # A player comes into the event's area, does what `fun` does, and goes; then the event ends for want of players.
+    defp rest_after(rests, fun) do
+      zone = zone(public_events: defs([ultrabot_def(rests)]))
+      [_bot] = spawn_units(zone, @ultrabot, {5.0, 0.0, 5.0})
+      [other] = spawn_units(zone, @contractor, {8.0, 0.0, 8.0})
+      player = enter(zone, connection(), position: {3.0, 0.0, 3.0})
+      await_packet(:server_public_event_start, 3_000)
+      fun.(zone, player, other)
+      Instance.player_moved(zone, player, {300.0, 0.0, 300.0}, {0.0, 0.0, 0.0})
+
+      assert eventually(fn -> match?(%{154 => %{status: :failure}}, public_events(zone)) end, 10_000)
+      %{defined: [%{id: 154, active: false, cooldown_until_ms: rest}]} = activity(zone, :public_events)
+      rest
+    end
+
+    test "is the short one when a player only passed through" do
+      assert rest_after(@rests, fn _zone, _player, _other -> :ok end) in 200_000..300_000
+    end
+
+    test "is the long one when a player there killed anything, one of the event's own or not" do
+      rest =
+        rest_after(@rests, fn zone, player, other ->
+          damage(zone, other, player, 10_000_000)
+          assert eventually(fn -> alive(zone, other) == false end, 5_000)
+        end)
+
+      assert rest in 1_700_000..1_800_000
+    end
+
+    test "control: an event without the shorter one always has its one rest" do
+      rests = Map.delete(@rests, "untouched_cooldown_ms")
+      assert rest_after(rests, fn _zone, _player, _other -> :ok end) in 1_700_000..1_800_000
+    end
+
+    test "the six wards of the Lightspire rest half an hour after a run, five minutes after one nobody took up" do
+      for id <- 699..704 do
+        d = Definitions.get(id)
+        assert {id, d.cooldown_ms, d.untouched_cooldown_ms} == {id, 1_800_000, 300_000}
+      end
+
+      # No other event of the open world has changed its rest.
+      others = for {id, d} <- Definitions.all(), id not in 699..704, Map.get(d, :untouched_cooldown_ms) != nil, do: id
+      assert others == []
+    end
+
+    defp alive(zone, guid) do
+      case Instance.get_entity(zone, guid) do
+        {:ok, %{health: health}} -> health > 0
+        _ -> false
+      end
+    end
+  end
+
   test "a successful event credits the CompleteEvent objective of the player's quest (#95)" do
     # "Here They Come" (5655), objective 8449 = CompleteEvent 163, The Iron Sentry.
     alias BezgelorProtocol.PacketReader

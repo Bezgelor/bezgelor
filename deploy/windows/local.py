@@ -74,7 +74,7 @@ def environment(world):
         env = dict(PATH="/usr/bin:/bin", LANG="C.UTF-8", HOME=str(world))
     env.update(PGUSER="dred", PGPORT="55436",
                PGHOST=HOST, PGDATABASE="postgres", PHX_SERVER="true", LOG_LEVEL="error",
-               RELEASE_DISTRIBUTION="none", RESEND_API_KEY="offline",
+               RELEASE_DISTRIBUTION="none", CREATURE_TURN="sweep", RESEND_API_KEY="offline",
                BEZGELOR_DATA_DIR=str(world / "data"), BEZGELOR_TERRAIN_DIR=str(world / "terrain"))
     for key in ("WORLD_PUBLIC_ADDRESS", "AUTH_HOST", "REALM_HOST", "WORLD_HOST",
                 "PHX_HOST", "PHX_IP", "API_IP"):

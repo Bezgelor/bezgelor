@@ -113,7 +113,7 @@ defmodule BezgelorProtocol.CreatureView do
 
   def shown_to?(_creature_state, _player_guid), do: true
 
-  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path and the casts it holds on."
+  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path (a patrol's, a script's, a chase's) and the casts it holds on."
   @spec packets_for(map()) :: [{atom(), binary()}]
   def packets_for(creature_state) do
     create = ServerEntityCreate.from_creature(creature_state)
@@ -166,7 +166,7 @@ defmodule BezgelorProtocol.CreatureView do
         # (a unit a script holds where it put it, `:still`: a viewer who comes later is told so too, or the client
         # would stand the unit on the ground under it)
         Map.get(creature_state, :still) == true -> [held(creature_state.entity)]
-        true -> []
+        true -> move_packets(creature_state)
       end
 
     effects = lasting_effects_packets(creature_state)
@@ -514,7 +514,7 @@ defmodule BezgelorProtocol.CreatureView do
   defp spline_movement(%{ai: ai, entity: entity} = creature_state) do
     case BezgelorCore.AI.spline_progress(ai, now()) do
       {_elapsed, t} ->
-        mode = ServerEntityCreate.movement_mode(creature_state)
+        mode = ServerEntityCreate.route_mode(creature_state)
         commands = CreatureMovement.spline_commands(ai.patrol_spline, t, mode)
         {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
 
@@ -635,11 +635,12 @@ defmodule BezgelorProtocol.CreatureView do
 
       # Only send if we have a valid path
       if length(adjusted_path) >= 2 do
-        # Same commands as CreatureManager.broadcast_creature_movement
+        # Same commands as CreatureManager.broadcast_creature_movement, and the mode the others were told as it set out: that
+        # of the way's first point, not of where it is by now.
         mode =
           if ai.state == :wandering,
-            do: ServerEntityCreate.walk_mode(creature_state),
-            else: ServerEntityCreate.movement_mode(creature_state)
+            do: ServerEntityCreate.idle_mode(creature_state, hd(path)),
+            else: ServerEntityCreate.route_mode(creature_state)
 
         data =
           CreatureMovement.encode(
@@ -653,6 +654,33 @@ defmodule BezgelorProtocol.CreatureView do
       end
     end
   end
+
+  # The rest of a way its script, a chase or an evade sent it on (`:move`, `Zone.CreatureCombat`), from where it is now
+  # at its pace and in the mode it was sent in. The way was sent once, to those who had the creature then: without this it stood still for who came
+  # into view later, and jumped as its next move began. Not a scene's motion (`posed`: its rotation goes with it).
+  defp move_packets(%{ai: %{state: :dead}}), do: []
+
+  defp move_packets(%{
+         entity: %{guid: guid},
+         move: %{started_at: started, arrives_at: arrives, mode: mode} = move
+       })
+       when not is_map_key(move, :posed) do
+    now = System.monotonic_time(:millisecond)
+    path = Map.get(move, :points) || [move.from, move.to]
+    length = BezgelorCore.Movement.path_length(path)
+
+    with true <- now < arrives and arrives > started and length > 0,
+         [_, _ | _] = ahead <-
+           BezgelorCore.Movement.remaining_path(path, (now - started) / (arrives - started)) do
+      speed = length * 1000 / (arrives - started)
+      commands = CreatureMovement.path_commands(ahead, speed, mode)
+      [{:server_entity_command, CreatureMovement.encode(guid, commands)}]
+    else
+      _ -> []
+    end
+  end
+
+  defp move_packets(_creature_state), do: []
 
   @doc """
   A creature's lasting visual effects (BezgelorData.CreatureVisualEffects) as a ServerSpellVisualListAdd, `[]` when it has none:

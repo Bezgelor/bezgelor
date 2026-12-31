@@ -7,7 +7,8 @@ defmodule BezgelorProtocol.Packets.World.ServerAbilityBook do
   spells : [Spell4BaseId(18), TierIndexAchieved(4), SpecIndex(3)] * count
   ```
 
-  Class abilities (spell type 5) get one entry per action set spec; others one entry.
+  Class abilities (spell type 5), taught teleports, mounts and vanity pets get one entry per action
+  set spec; others one entry (`BezgelorProtocol.AbilityPackets.ability_book/4`).
   """
   @behaviour BezgelorProtocol.Packet.Writable
 

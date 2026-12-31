@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Quest.IncongruousImplicationsTest do
   @moduledoc """
   "Incongruous Implications" (9276), the imbuement of the Shiny Loppstuff (40288): four objects of the West Glen. Three
-  have an activate spell (1817). The "Incongruous Plushie" (53556) has none: the client writes "Activate" beside it but
-  sends nothing for the key, so it is taken by running into it.
+  have an activate spell (1817). The "Incongruous Plushie" (53556) has none: the client writes "Activate" beside it and
+  sends ClientLootItem for the key (seen in the client, 2026-12-27).
   """
   use BezgelorDb.DataCase
   import BezgelorWorld.ScriptCase
@@ -31,14 +31,23 @@ defmodule BezgelorWorld.Quest.IncongruousImplicationsTest do
     beside = {x, y, z + 10.0}
     guid = enter(zone, connection(), id: id, position: beside, character: [level: 41], health: 9_000)
     collect_packets(200)
-    {:ok, id: id, zone: zone, guid: guid, at: plushie.entity.position, beside: beside}
+    {:ok, id: id, zone: zone, guid: guid, at: plushie.entity.position, beside: beside, plushie: plushie.entity.guid}
   end
 
-  test "running into a plushie collects it, once", %{id: id, zone: zone, guid: guid, at: at, beside: beside} do
-    for {position, collected} <- [{beside, 0}, {at, 1}, {beside, 1}, {at, 1}] do
+  # (from `beside`, 10 m off: no touch can give it)
+  test "the client's Collect takes a plushie, once", %{id: id, zone: zone, guid: guid, plushie: plushie} do
+    for _ <- 1..2 do
+      Instance.loot(zone, guid, {:loot_item, plushie})
+      _ = Instance.info(zone)
+      assert hd(MemoryStore.dump(id).quests[@quest].objectives) == 1, "the client's Collect did not count"
+    end
+  end
+
+  test "running into a plushie collects nothing", %{id: id, zone: zone, guid: guid, at: at, beside: beside} do
+    for position <- [beside, at, beside, at] do
       Instance.player_moved(zone, guid, position, nil)
       _ = Instance.info(zone)
-      assert hd(MemoryStore.dump(id).quests[@quest].objectives) == collected
+      assert hd(MemoryStore.dump(id).quests[@quest].objectives) == 0
     end
   end
 end

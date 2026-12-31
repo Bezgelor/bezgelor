@@ -165,6 +165,180 @@
    "faction2": 219
   },
   {
+   "id": "p0-6",
+   "creature_id": 49125,
+   "name": "Shiphand Hull Door",
+   "position": [
+    1009.69,
+    4.86,
+    -866.41
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Galactic Observer right side up, the airlock to the Starlab): Map/ShiphandDeepSpaceDisappearance's prop 3371749, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: shut, and opens by itself for who comes near (diqMhhqKxmM 1:16.75, 2UgIv7TrNeM 0:50). Creature2 49125 \"Shiphand Hull Door - Shiphand: Deep-Space Disappearance\" (CreationTypeEnum 4, display 24764, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 3371749
+  },
+  {
+   "id": "p0-7",
+   "creature_id": 49125,
+   "name": "Shiphand Hull Door",
+   "position": [
+    1128.14,
+    14.97,
+    -863.23
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Galactic Observer right side up, the corridor to the Starhelm Command Deck): Map/ShiphandDeepSpaceDisappearance's prop 3371755, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: shut, and opens by itself for who comes near (diqMhhqKxmM 1:40.66, 2UgIv7TrNeM 1:10). Creature2 49125 \"Shiphand Hull Door - Shiphand: Deep-Space Disappearance\" (CreationTypeEnum 4, display 24764, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 3371755
+  },
+  {
+   "id": "p0-8",
+   "creature_id": 50037,
+   "name": "Ikthian Barrier - Door",
+   "position": [
+    -441.55,
+    -88.12,
+    -608.63
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Steel Serpent, the central hall to Captain Rotfin's Command Quarters): Map/ShiphandDeepSpaceDisappearance's prop 3717601, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: shut, and opens for who comes near while the step is to infiltrate the quarters (diqMhhqKxmM 11:21.5, 2UgIv7TrNeM 12:16, jivxnj7UcLQ 18:21, p81teNkaTyc 14:10); nobody stood before it earlier, so that it would open before that step is a guess. Creature2 50037 \"Ikthian Barrier - Door - PE447 - W2188\" (CreationTypeEnum 4, display 30114, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 30114,
+   "active_prop_id": 3717601
+  },
+  {
+   "id": "p0-9",
+   "creature_id": 49125,
+   "name": "Shiphand Hull Door",
+   "position": [
+    1094.89,
+    -65.05,
+    1176.1
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Galactic Observer on end, the Starhelm Command Deck to the corridor): Map/ShiphandDeepSpaceDisappearance's prop 3371756, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: open when first seen, by the maintenance drone (diqMhhqKxmM 13:50, 2UgIv7TrNeM 15:16, jivxnj7UcLQ 24:52). Creature2 49125 \"Shiphand Hull Door - Shiphand: Deep-Space Disappearance\" (CreationTypeEnum 4, display 24764, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 3371756,
+   "open": true
+  },
+  {
+   "id": "p0-10",
+   "creature_id": 49125,
+   "name": "Shiphand Hull Door",
+   "position": [
+    1026.97,
+    32.51,
+    1075.12
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Galactic Observer on end, the Starlab to the Cryo-Cabin): Map/ShiphandDeepSpaceDisappearance's prop 3371759, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: open when first seen, by the maintenance drone (diqMhhqKxmM 15:23, 2UgIv7TrNeM 16:40, jivxnj7UcLQ 26:07). Creature2 49125 \"Shiphand Hull Door - Shiphand: Deep-Space Disappearance\" (CreationTypeEnum 4, display 24764, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 3371759,
+   "open": true
+  },
+  {
+   "id": "p0-11",
+   "creature_id": 49125,
+   "name": "Shiphand Hull Door",
+   "position": [
+    -1032.96,
+    -5.32,
+    863.49
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Galactic Observer upside down, the airlock to the Starlab): Map/ShiphandDeepSpaceDisappearance's prop 3371763, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: shut, and opens by itself for who comes near (diqMhhqKxmM 16:11.25, 2UgIv7TrNeM 17:25.33). Creature2 49125 \"Shiphand Hull Door - Shiphand: Deep-Space Disappearance\" (CreationTypeEnum 4, display 24764, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 3371763
+  },
+  {
+   "id": "p0-12",
+   "creature_id": 49125,
+   "name": "Shiphand Hull Door",
+   "position": [
+    -1069.81,
+    -0.35,
+    1124.71
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Galactic Observer upside down, the corridor to the Engine Room): prop 11230 of the ship's layout STR_Ship_ShipHand_Custom_003 (.3.dgn, placed by Map/ShiphandDeepSpaceDisappearance as prop 3032788), position and rotation derived, bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: open when first seen (diqMhhqKxmM 17:29, 2UgIv7TrNeM 19:05). Creature2 49125 \"Shiphand Hull Door - Shiphand: Deep-Space Disappearance\" (CreationTypeEnum 4, display 24764, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 48232485766868,
+   "open": true
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 49125,
+   "name": "Shiphand Hull Door",
+   "position": [
+    1009.67,
+    4.83,
+    -1004.13
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Galactic Observer righted, the Datacenter to the Cryo-Cabin): Map/ShiphandDeepSpaceDisappearance's prop 3368941, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: shut, and opens by itself for who comes near (diqMhhqKxmM 18:56.3, 2UgIv7TrNeM 20:46). Creature2 49125 \"Shiphand Hull Door - Shiphand: Deep-Space Disappearance\" (CreationTypeEnum 4, display 24764, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 3368941
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 49125,
+   "name": "Shiphand Hull Door",
+   "position": [
+    1009.67,
+    4.83,
+    -963.87
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Galactic Observer righted, the Cryo-Cabin to the Starlab): Map/ShiphandDeepSpaceDisappearance's prop 3368943, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3748). Recordings of retail: shut, and opens by itself for who comes near (diqMhhqKxmM 18:58.6, 2UgIv7TrNeM 20:49). Creature2 49125 \"Shiphand Hull Door - Shiphand: Deep-Space Disappearance\" (CreationTypeEnum 4, display 24764, the prop's model) is the mission's own row (derived)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 3368943
+  },
+  {
    "id": "p1-1",
    "creature_id": 48994,
    "name": "Life Support System",
@@ -297,16 +471,17 @@
    "creature_id": 49043,
    "name": "Airlock Hatch",
    "position": [
-    1027.11,
-    31.94,
-    1174.18
+    1026.97,
+    32.51,
+    1173.02
    ],
-   "yaw": 0.0,
+   "yaw": -180.0,
    "phase": 1,
    "provenance": "derived",
-   "basis": "Objective 2000 (TargetGroup 7039 = Creature2 49043) at WorldLocation2 39649 (derived)",
+   "basis": "Objective 2000 (TargetGroup 7039 = Creature2 49043) at WorldLocation2 39649 (derived). The hatch is the ship door between the Starlab and the airlock, Map/ShiphandDeepSpaceDisappearance's prop 3371758, 1.2 m from the anchor (position and rotation: derived): Creature2 49043 wears that door's model (display 24764), and in a recording of retail the shut door itself is what the player opens (diqMhhqKxmM 15:43 to 15:47; reference). Bound by ActivePropId (a map prop's own id), since the client draws the unbound prop as a second, shut door before it (issue 3748)",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "active_prop_id": 3371758
   },
   {
    "id": "p1-10",
@@ -2353,7 +2528,7 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/deep_space_exploration.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 3,
+   "0": 14,
    "1": 14,
    "2": 18,
    "3": 8,
@@ -2851,6 +3026,44 @@
    "8": 39178,
    "11": 39512
   },
+  "doors": [
+   {
+    "prop": 3371749,
+    "range": 10.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, the Galactic Observer right side up, the airlock to the Starlab: shut, and opens by itself for who comes near (diqMhhqKxmM 1:16.75, 2UgIv7TrNeM 0:50). The distance is designed: 10 m, as in Space Madness"
+   },
+   {
+    "prop": 3371755,
+    "range": 10.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, the Galactic Observer right side up, the corridor to the Starhelm Command Deck: shut, and opens by itself for who comes near (diqMhhqKxmM 1:40.66, 2UgIv7TrNeM 1:10). The distance is designed: 10 m, as in Space Madness"
+   },
+   {
+    "prop": 3717601,
+    "range": 12.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, the Steel Serpent, the central hall to Captain Rotfin's Command Quarters: shut, and opens for who comes near while the step is to infiltrate the quarters (diqMhhqKxmM 11:21.5, 2UgIv7TrNeM 12:16, jivxnj7UcLQ 18:21, p81teNkaTyc 14:10); nobody stood before it earlier, so that it would open before that step is a guess. The distance is the radius of the client's own anchor on the door, WorldLocation2 39522 (12 m; derived)"
+   },
+   {
+    "prop": 3371763,
+    "range": 13.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, the Galactic Observer upside down, the airlock to the Starlab: shut, and opens by itself for who comes near (diqMhhqKxmM 16:11.25, 2UgIv7TrNeM 17:25.33). The distance is designed: 13 m from the prop, whose origin hangs 8 m above the floor of the upside-down ship, so 10 m along the floor, as in Space Madness"
+   },
+   {
+    "prop": 3368941,
+    "range": 10.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, the Galactic Observer righted, the Datacenter to the Cryo-Cabin: shut, and opens by itself for who comes near (diqMhhqKxmM 18:56.3, 2UgIv7TrNeM 20:46). The distance is designed: 10 m, as in Space Madness"
+   },
+   {
+    "prop": 3368943,
+    "range": 10.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, the Galactic Observer righted, the Cryo-Cabin to the Starlab: shut, and opens by itself for who comes near (diqMhhqKxmM 18:58.6, 2UgIv7TrNeM 20:49). The distance is designed: 10 m, as in Space Madness"
+   }
+  ],
   "provenance": "guess",
   "basis": "The map holds the Galactic Observer three times and the Steel Serpent (derived: WorldLocation2 zones 2635-2639 right side up, 2645-2649 on end, 2650-2656 upside down, 2703-2710 the Steel Serpent) and the retail transitions are spells (Spell4 48079 \"Knocked Down - Upside down Ship Transition\", 48289, 48688, 48488); the group is taken to the first anchor of the next place when its step begins: the Starlab of the ship on end (39183, phase 1), the top of the Specimen Observation Chamber (39172, phase 2), the upside-down ship's airlock (39178, phase 8) and the Starlab right side up (39512, phase 11)"
  }

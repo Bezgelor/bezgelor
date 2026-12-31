@@ -481,6 +481,37 @@ defmodule BezgelorWorld.Trade.ServerTest do
       [%{a: %{items: []}}] = Server.list() |> Enum.filter(&(&1.a.character_id == ctx.a.id))
     end
 
+    test "ordinary goods a quest collects are traded like any other", ctx do
+      # Iron Chunk, a Medishot and Steel Weave gear: collected by tradeskill quests
+      # (QuestObjective type 4), not of Item2Family 24 and not bound when picked up.
+      goods =
+        for {id, slot} <- Enum.with_index([12_542, 14_838, 14_075]), do: give(ctx.a, slot, id)
+
+      pid = open_trade(ctx)
+      for item <- goods, do: Server.request(ctx.a.id, {:add_item, item.id})
+      Server.request(ctx.a.id, :commit)
+      Server.request(ctx.b.id, :commit)
+      assert gone?(pid)
+      assert_receive {:event, :trade_completed, _}
+      for item <- goods, do: assert(owner(item) == ctx.b.id)
+    end
+
+    test "a quest's own items stay refused, bound or not" do
+      collected =
+        for %{type: 4, data: id} <- Store.list(:quest_objectives),
+            {:ok, %{family_id: 24}} <- [Store.get(:items, id)],
+            do: id
+
+      pushed =
+        for quest <- Store.list(:quests),
+            id = quest.pushed_itemId0,
+            match?({:ok, _}, Store.get(:items, id)),
+            do: id
+
+      assert collected != [] and pushed != []
+      for id <- collected ++ pushed, do: assert({:error, _} = Rules.tradable(%{item_id: id}))
+    end
+
     test "another player's item, an equipped or banked item and nonsense are refused", ctx do
       [id1 | _] = tradable_item_ids()
       theirs = give(ctx.b, 0, id1)

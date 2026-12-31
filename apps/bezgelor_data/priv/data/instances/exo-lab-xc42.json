@@ -1,0 +1,421 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written for the quests 7375 and 8551 'A Great Discovery', 7376 'A Race Against Time', 7377 'No Time to Lose' and 7384 'Defenders of the Cube' (Malgrave), from the client tables (World 1833 Map/Malgrave2ElderCubeMicro, WorldZone 1978 and 4237 to 4240, WorldLocation2, Creature2, InstancePortal 34 and 35), the map's collision meshes and three recordings of Exile visits: nZ_U3bXY6eY (first), J6nSoJ-Dwog (second), 6KmzJS9uvn4 (third)",
+ "slug": "exo-lab-xc42",
+ "name": "Exo-Lab XC42",
+ "kind": "micro",
+ "level": {
+  "normal_creature_level": 45
+ },
+ "world_id": 1833,
+ "world_asset": "Map/Malgrave2ElderCubeMicro",
+ "zone_ids": [
+  1978,
+  4237,
+  4238,
+  4239,
+  4240
+ ],
+ "group_size": {
+  "max": 5,
+  "basis": "a micro instance's default (Instances.Rules); the quests are individual and may be shared",
+  "provenance": "guess"
+ },
+ "lockout": {
+  "period": "none",
+  "basis": "a quest map: no lockout",
+  "provenance": "guess"
+ },
+ "entrances": [
+  {
+   "kind": "open_world_portal",
+   "label": "Exo-Lab XC42, under the Unstable Ground, Flamedancer Enclave, Malgrave",
+   "world_id": 1061,
+   "world_location_id": 28512,
+   "creature_id": 37367,
+   "instance_portal_id": 34,
+   "position": [
+    2230.115,
+    -868.104,
+    3768.476
+   ],
+   "basis": "WorldLocation2 28512, the marker of QuestObjective 13656 and 15226, where the Unstable Ground (36236) lies. Creature2 37367 'Malgrave - 2 - Teleport to 1833 Instance Portal' (InstancePortal 34) is not placed: the use of the floor takes the player in (Scripts.UnstableGround), as the recordings show, https://www.youtube.com/watch?v=nZ_U3bXY6eY&t=350s",
+   "provenance": "reference"
+  },
+  {
+   "kind": "start",
+   "label": "Exo-Lab XC42, teleporter pad of the east room",
+   "world_id": 1833,
+   "world_location_id": 29456,
+   "position": [
+    116.169,
+    -3.476,
+    217.078
+   ],
+   "yaw": 0.0,
+   "basis": "WorldLocation2 29456 (world 1833, zone 4237), the middle of the map's teleporter pad. The players arrive on it and look north, https://www.youtube.com/watch?v=nZ_U3bXY6eY&t=394s and https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8213s",
+   "provenance": "reference"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "The way out on the landing",
+   "world_id": 1833,
+   "world_location_id": 29456,
+   "creature_id": 37523,
+   "instance_portal_id": 35,
+   "position": [
+    116.169,
+    -3.476,
+    217.078
+   ],
+   "trigger_radius": 4.0,
+   "dialog": false,
+   "basis": "Creature2 37523 'Malgrave - 2 - Teleport from 1833 Insance Portal', InstancePortal 35, of type 2: walked into. The first recording leaves by the pad of the landing, https://www.youtube.com/watch?v=nZ_U3bXY6eY&t=876s, and comes out on The Flamedancer Mesa, WorldLocation2 29485 (Scripts.ExoLabXc42). The trigger is a guess, 4 m as for the Eldan Teleporters (Teleporters.radius/0): the model is an invisible box",
+   "provenance": "reference"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "The way out in the west room",
+   "world_id": 1833,
+   "world_location_id": 29589,
+   "creature_id": 37523,
+   "instance_portal_id": 35,
+   "position": [
+    -181.141,
+    15.763,
+    161.107
+   ],
+   "trigger_radius": 4.0,
+   "dialog": false,
+   "basis": "The same portal on the teleporter pad of the west room, WorldLocation2 29589: the second and third recordings leave by it, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8522s and https://www.youtube.com/watch?v=6KmzJS9uvn4&t=4507s, and come out at the same place. The trigger is a guess, 4 m as for the Eldan Teleporters (Teleporters.radius/0): the model is an invisible box",
+   "provenance": "reference"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "round-protector",
+   "label": "Elder Cube Protector",
+   "creature_id": 35925,
+   "position": [
+    116.0,
+    -9.43,
+    125.0
+   ],
+   "yaw": 180.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the round room north of the landing, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8244s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "round-repair",
+   "label": "Elder Repair Module",
+   "creature_id": 35926,
+   "position": [
+    110.0,
+    -9.43,
+    120.0
+   ],
+   "yaw": 180.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the round room, west of the Protector, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8252s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "ramp-neutralizer-1",
+   "label": "Elder Neutralization Module",
+   "creature_id": 35927,
+   "position": [
+    41.0,
+    -2.08,
+    115.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the ramp up to the hall, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8280s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "ramp-neutralizer-2",
+   "label": "Elder Neutralization Module",
+   "creature_id": 35927,
+   "position": [
+    49.0,
+    -4.42,
+    123.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the ramp up to the hall, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8280s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "crossing-guardian",
+   "label": "Elder Cube Guardian",
+   "creature_id": 35924,
+   "position": [
+    13.0,
+    -0.85,
+    135.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "level": 46,
+   "comes_back_ms": 240000,
+   "basis": "In the crossing of the hall, https://www.youtube.com/watch?v=nZ_U3bXY6eY&t=556s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-hall-protector",
+   "label": "Elder Cube Protector",
+   "creature_id": 35925,
+   "position": [
+    -26.0,
+    -0.85,
+    118.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the hall west of the crossing, https://www.youtube.com/watch?v=nZ_U3bXY6eY&t=569s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-hall-repair",
+   "label": "Elder Repair Module",
+   "creature_id": 35926,
+   "position": [
+    -26.0,
+    -0.85,
+    113.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the hall west of the crossing, https://www.youtube.com/watch?v=nZ_U3bXY6eY&t=569s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "north-arm-neutralizer-1",
+   "label": "Elder Neutralization Module",
+   "creature_id": 35927,
+   "position": [
+    10.0,
+    -0.85,
+    86.0
+   ],
+   "yaw": 180.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the way north to the cube room, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8296s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "north-arm-neutralizer-2",
+   "label": "Elder Neutralization Module",
+   "creature_id": 35927,
+   "position": [
+    20.0,
+    -0.85,
+    81.0
+   ],
+   "yaw": 180.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the way north to the cube room, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8296s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-room-protector-1",
+   "label": "Elder Cube Protector",
+   "creature_id": 35925,
+   "position": [
+    -203.5,
+    8.13,
+    113.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "level": 46,
+   "comes_back_ms": 240000,
+   "basis": "In the west room, far end, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8531s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-room-neutralizer-1",
+   "label": "Elder Neutralization Module",
+   "creature_id": 35927,
+   "position": [
+    -197.0,
+    8.17,
+    109.5
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the west room, far end, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8531s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor; the facing is ours. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-room-augmentor",
+   "label": "Elder Cube Augmentation Construct",
+   "creature_id": 35928,
+   "position": [
+    -173.5,
+    7.76,
+    120.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "level": 46,
+   "comes_back_ms": 240000,
+   "basis": "In the west room, before the dais, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8531s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-room-neutralizer-2",
+   "label": "Elder Neutralization Module",
+   "creature_id": 35927,
+   "position": [
+    -168.0,
+    7.76,
+    113.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the west room, before the dais, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8531s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-room-neutralizer-3",
+   "label": "Elder Neutralization Module",
+   "creature_id": 35927,
+   "position": [
+    -161.0,
+    7.76,
+    123.0
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the west room, before the dais, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8531s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-room-guardian",
+   "label": "Elder Cube Guardian",
+   "creature_id": 35924,
+   "position": [
+    -154.0,
+    8.12,
+    97.0
+   ],
+   "yaw": -45.0,
+   "role": "trash",
+   "level": 46,
+   "comes_back_ms": 240000,
+   "basis": "In the west room, right of the way in, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8531s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-room-protector-2",
+   "label": "Elder Cube Protector",
+   "creature_id": 35925,
+   "position": [
+    -141.0,
+    8.13,
+    137.5
+   ],
+   "yaw": -135.0,
+   "role": "trash",
+   "level": 45,
+   "comes_back_ms": 240000,
+   "basis": "In the west room, left of the way in, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8531s. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "west-room-neutralizer-4",
+   "label": "Elder Neutralization Module",
+   "creature_id": 35927,
+   "position": [
+    -131.0,
+    8.13,
+    141.5
+   ],
+   "yaw": -90.0,
+   "role": "trash",
+   "comes_back_ms": 240000,
+   "basis": "In the west room, by the south console, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8531s. A Repair Module 35926 in the third recording (https://www.youtube.com/watch?v=6KmzJS9uvn4&t=4485s): the small ones differ from visit to visit. Kind from the name plates of the second recording, place read off its minimap or the first one's, to about 2 m; height from the map's floor. It comes back 240 s after its death (derived from one recording)",
+   "provenance": "reference"
+  },
+  {
+   "id": "augmented-human",
+   "label": "Augmented Human",
+   "creature_id": 36606,
+   "position": [
+    115.906,
+    -6.39,
+    203.077
+   ],
+   "yaw": 0.0,
+   "role": "npc",
+   "level": 40,
+   "basis": "Creature2 36606 'Augmented Human - Human Male - Malgrave - 2 - RR', the giver of 7384 'Defenders of the Cube'. The players take the quest beside the landing, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8236s, by WorldLocation2 44841 (world 1833, zone 4237), which no table names; the facing is ours",
+   "provenance": "derived"
+  },
+  {
+   "id": "elder-cube",
+   "label": "Elder Cube Holder",
+   "creature_id": 36278,
+   "entity_type": 10,
+   "position": [
+    17.2,
+    8.0,
+    -56.0
+   ],
+   "yaw": 0.0,
+   "role": "prop",
+   "level": 1,
+   "keep_height": true,
+   "basis": "Creature2 36278 'Elder Cube Holder - Malgrave - 2 - Q7377 - RR', the ring on the stage of the cube room, https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=8320s. No table names its place: set by eye in the client against that picture, on the platform, its height by how much of the lower claws shows over the platform",
+   "provenance": "derived"
+  },
+  {
+   "id": "exit-portal-landing",
+   "label": "The Flamedancer Mesa portal",
+   "creature_id": 37523,
+   "entity_type": 14,
+   "position": [
+    116.169,
+    -3.476,
+    217.078
+   ],
+   "yaw": 0.0,
+   "role": "portal",
+   "level": 1,
+   "basis": "the exit portal entrance above (Creature2 37523)",
+   "provenance": "reference"
+  },
+  {
+   "id": "exit-portal-west",
+   "label": "The Flamedancer Mesa portal",
+   "creature_id": 37523,
+   "entity_type": 14,
+   "position": [
+    -181.141,
+    15.763,
+    161.107
+   ],
+   "yaw": 0.0,
+   "role": "portal",
+   "level": 1,
+   "basis": "the exit portal entrance above (Creature2 37523)",
+   "provenance": "reference"
+  }
+ ],
+ "encounters": []
+}

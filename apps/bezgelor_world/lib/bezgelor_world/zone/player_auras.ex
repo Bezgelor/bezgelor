@@ -280,7 +280,11 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
         _ -> []
       end
 
-    {info, packets ++ stealth ++ armor ++ plane_change(before, after_auras), changes}
+    # Whatever the events: `expire/3` comes here every tick, and an absorb's deadline can pass while its aura lasts
+    # (a weaker recast keeps the earlier one).
+    {info, absorb} = PlayerResources.show_absorb(info, guid, now)
+
+    {info, packets ++ stealth ++ armor ++ absorb ++ plane_change(before, after_auras), changes}
   end
 
   # The holder's client draws the Void's sky while it is told that it sees plane 4
