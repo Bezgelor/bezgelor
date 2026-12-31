@@ -15,6 +15,10 @@ defmodule BezgelorWorld.Quest.EdgeOfTwilightTest do
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Spell.Unit
+
+  # Hungry Cinderskin Slitherer, one at each site.
+  @chaser 48_398
 
   # Relentless Strikes, the Warrior's builder (Spell4Base).
   @strike 18_309
@@ -33,6 +37,7 @@ defmodule BezgelorWorld.Quest.EdgeOfTwilightTest do
     race: 1,
     wreck: 49_047,
     trooper: 49_053,
+    chased: 49_055,
     stand: 5,
     at: {820.0, -956.0, 720.0},
     lines: [444_353, 444_354, 448_188, 448_189, 448_190]
@@ -43,6 +48,7 @@ defmodule BezgelorWorld.Quest.EdgeOfTwilightTest do
     race: 3,
     wreck: 48_362,
     trooper: 48_360,
+    chased: 48_384,
     stand: 8,
     at: {2690.0, -889.0, 920.0},
     lines: [440_734, 440_735, 498_743, 498_744, 498_745]
@@ -240,6 +246,41 @@ defmodule BezgelorWorld.Quest.EdgeOfTwilightTest do
       assert eventually(fn -> quest(last).state == 2 end, 5_000)
       assert objective(last) == 18
     end
+  end
+
+  test "the kill of the slitherer that hunts Zynell or Fraric counts one", %{zone: zone} do
+    for side <- @sides do
+      c = join(zone, side, 0)
+      [chaser] = creatures_of(zone, @chaser, side.at, 400.0)
+      assert {:ok, :killed, _} = damage(zone, chaser.entity.guid, c.guid, 10_000_000)
+      assert eventually(fn -> objective(c) == 1 end, 5_000), "#{side.quest}: #{objective(c)}"
+    end
+  end
+
+  test "Zynell and Fraric cannot be hurt, and no hit takes them off their way", %{zone: zone} do
+    for side <- @sides do
+      c = join(zone, side, 0)
+      [%{entity: %{guid: guid, health: health}}] = creatures_of(zone, side.chased, side.at, 400.0)
+
+      assert {:error, :invulnerable} = damage(zone, guid, c.guid, 10_000_000)
+      Instance.creature_enter_combat(zone, guid, c.guid)
+      _ = Instance.info(zone)
+
+      chased = Instance.get_creature(zone, guid)
+      assert chased.entity.health == health
+      refute chased.ai.state in [:combat, :dead]
+      # A telegraph of the player's laid over them does not take them.
+      refute Unit.attackable?(Unit.from_creature(chased))
+      assert objective(c) == 0
+
+      # They go on along the way of the capture.
+      Instance.player_moved(zone, c.guid, chased.entity.position, {0.0, 0.0, 0.0})
+
+      assert eventually(fn -> away(zone, guid, chased) > 10.0 end, 15_000),
+             "#{side.quest}: #{away(zone, guid, chased)} m"
+    end
+
+    assert script_errors(zone) == []
   end
 
   defp join(zone, side, done) do
