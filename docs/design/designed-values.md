@@ -491,6 +491,22 @@ Within each area the most gameplay-relevant entries come first.
   variance step before rounding. The client helper does not establish timing
   or rounding. Where: `spell/damage_calculator.ex`. Status: client (rating),
   reference (linear scale), designed (pipeline placement).
+- **Tenacity scales rolled damage by `1 + missing health share x tenacity`.** The character sheet's text (767919):
+  "Your damage is increased up to this percent, based on your target's current missing health". Properties 168
+  (rating) and 147 (base); GameFormula 2378 has the curve and cap of Vigor's 1244 without its neutral 100%. Read at
+  the roll, beside Vigor, and multiplied with it. Players get it from the Engineer's Quick Burst from Tier 4 on
+  (Spell4 88522, +25%); its other source, the Primal Matrix (three PrimalMatrixReward rows, rating 30), is not built.
+  Where: `spell/damage_calculator.ex` `tenacity_factor/2`. Status: client (rule, curve, properties),
+  designed (linear, the place in the pipeline).
+- **A spell's own rule on critical hits and deflects** (Spell4Base `spell4HitResultId`, the flags of
+  Spell4HitResults): 0x20 a plain hit (no critical, no deflect), 0x10 always a critical, 0x02 no deflect, 0x04 no
+  critical. The client does not name the flags; Carbine's patch notes name spells that carry them. "Gravity Swell is
+  now a forced hit and can no longer crit" (2014-07-01), row 12; Collapse and Stagger "Can no longer critically hit"
+  (2015-02-03), row 3; Dual Fire, Dual Shock, Shield Surge and Pyrokinetic Flame "Cannot be Deflected (unless
+  Blinded)" (2015-10-21), row 10. Coup de Grace's tooltip "always results in a critical" and the 26 `dataBits06`
+  10000 rows are row 4. Heals follow it for the critical. Where: `spell/damage_calculator.ex` `hit_rules/1`. Status:
+  reference (0x20, 0x02), client (0x10), derived (0x04), designed (a forced critical is not deflected; the rule wins
+  over a "next cast crits" buff; a certain deflect, Sentinel's Guard, still deflects such a spell, as before).
 - **Deflect critical hit (1236) takes from the attacker's crit chance;
   critical mitigation (1242, as the client maps it) shrinks the crit bonus
   as `bonus x (1 - mitigation)`.** The multiplicative reading is ours (the
@@ -1504,9 +1520,12 @@ Within each area the most gameplay-relevant entries come first.
   60 and 112); trigger 251 fires on one. Ours: the extra hit is a share of the hit before the critical roll, after
   armor, damage-taken and Vulnerability; it lands after the main hit on what the absorb and health have left; it does
   not glance, and only a creature's shield takes its part of it (retail combat logs,
-  docs/research/2026-12-22-creature-shields.md), a player's does not; PvP scaling applies to it; damage-over-time ticks do not Multi-Hit. Besides the hit's additional result in
-  ServerSpellGo it has its own combat log entry (the client's CombatLogMultiHit, type 6, laid out as the damage
-  entry), with combat result Hit; when it is the killing blow, its entry and not the main hit's says so. Where:
+  docs/research/2026-12-22-creature-shields.md), a player's does not; PvP scaling applies to it; damage-over-time ticks do not Multi-Hit. It rolls its own
+  critical hit (reference: the Steam guide "Wildstar Stats: An Overview", "each Multi-Hit also has a chance to crit",
+  and the 2017 player damage model), which sets off no proc on a critical and is not rolled for a spell whose hit is
+  forced or never crits. The additional result in ServerSpellGo has values of its own, 2 a hit and 3 a critical
+  (client 0x140563dc0). Besides it the extra hit has its own combat log entry (the client's CombatLogMultiHit, type 6,
+  laid out as the damage entry), with its own result; when it is the killing blow, its entry and not the main hit's says so. Where:
   `Spell.DamageCalculator`, `Spell.Caster`, `ServerCombatLog`. Status: designed (the rules, and that the entry is
   sent for every Multi-Hit), client (the formulas and the entry's layout).
 

@@ -7,9 +7,10 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
 
   # Kick's damage effect (Spell4Effects 140383): multiplier 1.0 (dataBits00 =
   # 1.0f), AssaultPower x 0.0656 + SupportPower x 0.0656 + PerLevel x 4.16.
+  # No spell (0): Kick itself (58591) is a forced hit (`hit_rules/1`), and these tests roll crits and deflects.
   @kick_damage %{
     id: 140_383,
-    spellId: 58591,
+    spellId: 0,
     targetFlags: 4,
     effectType: 8,
     damageType: 1,
@@ -84,6 +85,115 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
 
     assert {:hit, %{adjusted_damage: 1_000}} =
              DamageCalculator.calculate(%{attacker | max_health: 0}, @mob, effect, opts)
+  end
+
+  test "Tenacity adds rating and base, then scales damage by the target's missing health" do
+    effect = %{@kick_damage | parameterValue02: 20.0}
+    # At level 50, GameFormula 2378 gives 17.5 points for this rating, plus 7.5 from BaseTenacity.
+    attacker = %{@player | level: 50, properties: %{168 => 6_250, 147 => 0.075}}
+    mob = %{@mob | health: 200, max_health: 200}
+
+    for {health, expected} <- [{200, 1_000}, {100, 1_125}, {0, 1_250}] do
+      assert {:hit, %{raw_damage: 1_000, adjusted_damage: ^expected}} =
+               DamageCalculator.calculate(attacker, %{mob | health: health}, effect, random: fixed())
+    end
+
+    assert hit_damage(%{attacker | properties: %{}}, %{mob | health: 1}, effect) == 1_000
+    assert hit_damage(attacker, %{mob | health: 0, max_health: 0}, effect) == 1_000
+  end
+
+  describe "the spell's rule on crits and deflects (Spell4HitResults)" do
+    # Every roll that has a chance succeeds.
+    @sure [random: &__MODULE__.sure/2]
+    @crits %{102 => 1.0, 127 => 1.5}
+    @deflects %{101 => 1.0}
+
+    def sure(95, 103), do: 100
+    def sure(1, 10_000), do: 1
+
+    defp of(spell4_id), do: %{@kick_damage | spellId: spell4_id}
+
+    test "a spell without a rule rolls both" do
+      # Quick Draw 49040 (row 1).
+      assert DamageCalculator.hit_rules(of(49_040)) == %{deflect: true, crit: :rolled}
+      attacker = %{@player | properties: @crits}
+      assert {:hit, %{combat_result: 1}} = DamageCalculator.calculate(attacker, @mob, of(49_040), @sure)
+      victim = %{@mob | properties: @deflects}
+      assert DamageCalculator.calculate(attacker, victim, of(49_040), @sure) == :deflect
+    end
+
+    test "a forced hit neither crits nor is deflected, not even with a certain crit" do
+      attacker = %{@player | properties: @crits}
+      victim = %{@mob | properties: @deflects}
+
+      # Gravity Swell (row 12), Collapse and Stagger (row 3), Tornado Alley, Phase Punch.
+      for id <- [62_736, 39_373, 38_781, 39_982, 45_371] do
+        assert {:hit, %{combat_result: 2}} = DamageCalculator.calculate(attacker, victim, of(id), @sure)
+
+        assert {:hit, %{combat_result: 2}} =
+                 DamageCalculator.calculate(attacker, victim, of(id), [forced_crit: true] ++ @sure)
+
+        blind = Map.put(attacker, :deflected_chance, 1.0)
+        assert {:hit, _} = DamageCalculator.calculate(blind, victim, of(id), @sure)
+      end
+    end
+
+    test "Dual Fire, Dual Shock, Shield Surge and Pyrokinetic Flame are deflected only when blinded" do
+      attacker = %{@player | properties: @crits}
+      victim = %{@mob | properties: @deflects}
+
+      for id <- [49_568, 47_805, 60_314, 43_973] do
+        assert {:hit, %{combat_result: 1}} = DamageCalculator.calculate(attacker, victim, of(id), @sure)
+        blind = Map.put(attacker, :deflected_chance, 1.0)
+        assert DamageCalculator.calculate(blind, victim, of(id), @sure) == :deflect
+      end
+    end
+
+    test "a spell that never crits can still be deflected" do
+      # Thunderfoot's Pulverize (row 11).
+      attacker = %{@player | properties: @crits}
+      assert {:hit, %{combat_result: 2}} = DamageCalculator.calculate(attacker, @mob, of(36_283), @sure)
+
+      assert DamageCalculator.calculate(attacker, %{@mob | properties: @deflects}, of(36_283), @sure) ==
+               :deflect
+    end
+
+    test "a spell that always crits does so without a crit chance" do
+      # "Savage Strikes - Damage - Force Crit" (row 4).
+      victim = %{@mob | properties: @deflects}
+      assert {:hit, %{combat_result: 1}} = DamageCalculator.calculate(@player, victim, of(55_202), random: fixed())
+    end
+
+    test "a heal follows its rule too" do
+      heal = &%{of(&1) | effectType: 10, damageType: 4}
+      healer = %{@player | properties: @crits}
+      assert %{combat_result: 1} = DamageCalculator.heal(healer, @mob, heal.(49_040), @sure)
+      assert %{combat_result: 2} = DamageCalculator.heal(healer, @mob, heal.(38_781), @sure)
+    end
+  end
+
+  test "the extra hit rolls its own critical hit" do
+    effect = %{@kick_damage | parameterValue02: 20.0}
+    properties = %{154 => 1.0, 112 => 0.5, 102 => 0.5, 127 => 2.0}
+    attacker = %{@player | level: 50, properties: properties}
+
+    # The order of the rolls: deflect, multi-hit, the extra hit's crit, the hit's crit, glance.
+    rolls = fn list ->
+      {:ok, agent} = Agent.start_link(fn -> list end)
+
+      fn
+        95, 103 -> 100
+        1, 10_000 -> Agent.get_and_update(agent, fn [h | t] -> {h, t} end)
+      end
+    end
+
+    calc = &DamageCalculator.calculate(attacker, @mob, &1, random: rolls.(&2))
+
+    assert {:hit, %{combat_result: 2, adjusted_damage: 1_000, multi_hit: multi}} = calc.(effect, [9_999, 1, 1, 9_999])
+    assert %{combat_result: 1, raw_damage: 500, raw_scaled_damage: 1_000} = multi
+
+    assert {:hit, %{combat_result: 1, adjusted_damage: 2_000, multi_hit: multi}} = calc.(effect, [9_999, 1, 9_999, 1])
+    assert %{combat_result: 2, raw_scaled_damage: 500} = multi
   end
 
   test "Vigor scales the extra hit and periodic damage without scaling heals or exact damage" do
@@ -244,9 +354,9 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
     # (the critical hit's severity, 150 % by default)
     assert amount == 18_000
 
-    # Another value of the field says nothing of a critical hit.
+    # Another value of the field says nothing of a critical hit (the spell's own rule does: row 4, `hit_rules/1`).
     assert {:hit, %{combat_result: 2, adjusted_damage: 12_000}} =
-             DamageCalculator.calculate(@player, victim, %{gib | dataBits06: 3}, random: fixed())
+             DamageCalculator.calculate(@player, victim, %{gib | dataBits06: 3, spellId: 0}, random: fixed())
   end
 
   test "both Breaching Strikes hits bypass 20% of known armor" do

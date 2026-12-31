@@ -93,8 +93,10 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
   end
 
   # A Multi-Hit rides on the hit as its one additional result (AdditionalEffectResult): the
-  # client's seven amounts and a 3-bit result (2, a plain Multi-Hit). The extra hit does not
-  # heal or glance, and uses the shield of a creature only (`DamageCalculator`): those stay 0 unless the map has them.
+  # client's seven amounts and a 3-bit result. The result has values of its own: 2 a plain hit, 3 a critical one,
+  # anything else a deflect (the client's 0x140563dc0, which turns them into the combat log's 2, 1 and a deflect). The
+  # extra hit does not heal or glance, and uses the shield of a creature only (`DamageCalculator`): those stay 0 unless
+  # the map has them.
   defp write_additional(writer, %{multi_hit: %{} = multi}) do
     writer
     |> PacketWriter.write_bits(1, 8)
@@ -105,7 +107,7 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
     |> PacketWriter.write_uint32(Map.get(multi, :shield_absorb_amount, 0))
     |> PacketWriter.write_uint32(Map.get(multi, :glance_amount, 0))
     |> PacketWriter.write_uint32(Map.get(multi, :overkill_amount, 0))
-    |> PacketWriter.write_bits(2, 3)
+    |> PacketWriter.write_bits(if(Map.get(multi, :combat_result) == 1, do: 3, else: 2), 3)
   end
 
   defp write_additional(writer, _d), do: PacketWriter.write_bits(writer, 0, 8)

@@ -205,11 +205,12 @@ defmodule BezgelorWorld.Script.WilderrunTrapTest do
     assert DamageCalculator.base_damage(attacker, target, damage_row) == base
 
     # (the calculator's own rolls for this effect at the trap's level, a low and a high answer; the second probe
-    # must ask for the same endpoints as the first)
-    {low_hit, [{1, 10_000}, {roll_low, roll_high}]} =
+    # must ask for the same endpoints as the first; no deflect roll, the trap is a forced hit:
+    # DamageCalculator.hit_rules/1)
+    {low_hit, [{roll_low, roll_high}]} =
       probe(attacker, target, damage_row, fn low, _high -> low end)
 
-    {high_hit, [{1, 10_000}, {^roll_low, ^roll_high}]} =
+    {high_hit, [{^roll_low, ^roll_high}]} =
       probe(attacker, target, damage_row, fn _low, high -> high - 1 end)
 
     assert roll_high > roll_low

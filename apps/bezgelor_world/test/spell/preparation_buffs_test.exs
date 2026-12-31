@@ -262,7 +262,7 @@ defmodule BezgelorWorld.Spell.PreparationBuffsTest do
   describe "the rolls" do
     @hit_row %{
       id: 140_383,
-      spellId: 58_591,
+      spellId: 0,
       targetFlags: 4,
       effectType: 8,
       damageType: 1,
