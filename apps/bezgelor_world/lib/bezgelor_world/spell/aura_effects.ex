@@ -539,7 +539,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_unit_property_modifier, effect, effect_id, t, index, spell4, caster, acc) do
-    modifier = PropertyModifiers.from_effect(effect, caster)
+    modifier = effect |> PropertyModifiers.from_effect(caster) |> PropertyModifiers.ending_hold(effect, t.unit)
     lasting(effect, effect_id, t, index, spell4, caster, acc, %{modifier: modifier})
   end
 

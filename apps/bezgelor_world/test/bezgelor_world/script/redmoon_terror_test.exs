@@ -763,6 +763,52 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       assert eventually(fn -> sstate(zone, Starmap, sun).phase == 2 end, 2_000)
       drain_packets()
     end
+
+    # The beam's 87546 has a speed row of 0 without an end; the client's TargetGroup 11101 names the planets alone.
+    for ending <- [:sun_dies, :fight_resets, :player_dies] do
+      @ending ending
+      test "a player who stands in the sun's beam is not held by it, also not once #{ending}" do
+        zone = raid_zone()
+        tank = join(zone, {-60.0, -95.0, 340.0})
+        fire(zone, Raid, nil, :on_activate, [%{guid: tank, name: "Scripted"}, %{creature_id: 73_622}, :interact])
+        sun = unit(zone, @sun, @starmap_at, 10.0)
+        planet = unit(zone, 66_166, @starmap_at, 100.0)
+        {sx, sy, sz} = position_of_creature(zone, sun)
+        {px, _, pz} = position_of_creature(zone, planet)
+        between = {sx + (px - sx) / 3, sy, sz + (pz - sz) / 3}
+        :ok = Instance.update_entity(zone, tank, &%{&1 | position: between})
+        pull(zone, Starmap, sun, tank)
+
+        health_pct(zone, sun, tank, 74)
+        assert eventually(fn -> 87_547 in casts(zone) end, 2_000)
+        # 4 s of cast, then the detector's first ticks
+        Process.sleep(6_500)
+        refute beamed?(zone, tank), "the beam holds the player"
+
+        case @ending do
+          :sun_dies -> {:ok, :killed, _} = damage(zone, sun, tank, Instance.get_creature(zone, sun).entity.health + 1)
+          :fight_resets -> fire(zone, Starmap, sun, :on_evade, [])
+          # Deep Impact, 30 m round the sun
+          :player_dies ->
+            :ok = Instance.update_entity(zone, tank, &%{&1 | health: 1})
+            request = %{spell4_id: 75_728, target_id: sun, target_position: position_of_creature(zone, sun), user_initiated: false}
+            {world_id, instance} = zone
+            send(GenServer.whereis(Instance.via_tuple(world_id, instance)), {:creature_delayed_cast, sun, request})
+            assert eventually(fn -> not alive?(zone, tank) end, 10_000), "Deep Impact kills the player"
+        end
+
+        Process.sleep(2_500)
+        refute beamed?(zone, tank), "the beam holds the player afterwards"
+      end
+    end
+  end
+
+  defp position_of_creature(zone, guid), do: Instance.get_creature(zone, guid).entity.position
+
+  defp beamed?(zone, player) do
+    {world_id, instance} = zone
+    info = GenServer.call(Instance.via_tuple(world_id, instance), :get_state, 10_000).player_info[player] || %{}
+    Enum.any?(info[:auras] || %{}, fn {_, a} -> a.spell4_id == 87_546 end)
   end
 
   describe "Laveka the Dark-Hearted" do

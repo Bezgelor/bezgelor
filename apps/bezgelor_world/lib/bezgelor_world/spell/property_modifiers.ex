@@ -131,15 +131,40 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       per_level: float(Map.get(effect, :dataBits04, 0)),
       budget: budget_scale(effect, property)
     }
-    |> then(&if(weightless?(effect), do: Map.put(&1, :zero, true), else: &1))
+    |> then(&if(to_zero?(effect), do: Map.put(&1, :zero, true), else: &1))
   end
 
-  # A row that multiplies GravityMultiplier by nothing: Drone Glide 55659 (row 132815), whose drone hangs in the air in a
-  # recording. In the rows of other properties a multiplier of 0 is read as none.
-  defp weightless?(%{dataBits00: 130, dataBits01: 1} = effect),
+  # A row with no value at all multiplies its property by 0, on the properties where that is known:
+  #   * MoveSpeedMultiplier (100) and MountSpeedMultiplier (191): the unit stands still. 199054 is the only row of
+  #     "Generic Quest - Speed to Zero - Stop Movement" (76732), and 189464 stands beside the Root of the Datascape's
+  #     "Root (Single Target)" (73179). Extricate holds its Medic so for 200 ms, 600 ms from Tier 1. The client
+  #     multiplies its unit's speed by the value it is sent, with no least value (WildStar64 0x1405b4758).
+  #   * GravityMultiplier (130), priority 1: Drone Glide 55659 (row 132815), whose drone hangs in the air in a recording.
+  # `Zone.FallDamage` (FallingDamageMultiplier) and `Zone.Mobility.regen_blocked/1` read such rows of theirs themselves;
+  # on every other property a multiplier of 0 is read as none.
+  @speed_multipliers [100, 191]
+
+  defp to_zero?(%{dataBits00: property} = effect) when property in @speed_multipliers,
+    do: valueless?(effect)
+
+  defp to_zero?(%{dataBits00: 130, dataBits01: 1} = effect), do: valueless?(effect)
+  defp to_zero?(_effect), do: false
+
+  defp valueless?(effect),
     do: Enum.all?([:dataBits02, :dataBits03, :dataBits04], &(Map.get(effect, &1, 0) in [0, nil]))
 
-  defp weightless?(_effect), do: false
+  @doc """
+  `modifier` as it lands on `unit`: a speed row of 0 (`to_zero?/1`) without a duration holds no player, who would never
+  walk again. Designed: such a row is read as no change on a player, on any other unit as it stands. "Root (Single
+  Target)" 73179 roots its player by its other row, and the speed must not stay at 0 when the root is broken.
+  """
+  @spec ending_hold(map(), map(), map()) :: map()
+  def ending_hold(%{zero: true, property: property} = modifier, effect, %{type: :player})
+      when property in @speed_multipliers do
+    if (Map.get(effect, :durationTime) || 0) > 0, do: modifier, else: Map.delete(modifier, :zero)
+  end
+
+  def ending_hold(modifier, _effect, _unit), do: modifier
 
   @doc "A supported type 145 rating conversion, or nil for an unverified row."
   @spec conversion_from_effect(map()) :: map() | nil
@@ -235,8 +260,10 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       |> Enum.map(&stacked/1)
       |> Enum.split_with(&Map.has_key?(&1, :conversion))
 
+    # A zero (`to_zero?/1`) comes last, whatever its priority: what stands still gains no speed from a flat bonus
+    # (Urgency 41551, the potion 35225).
     ordinary
-    |> Enum.sort_by(& &1.priority, :desc)
+    |> Enum.sort_by(&{Map.get(&1, :zero, false), -&1.priority})
     |> Enum.reduce(properties, fn m, props ->
       value = Map.get_lazy(props, m.property, fn -> default.(m.property) end) / 1
       flat = m.flat + budget_amount(Map.get(m, :budget, 0.0), level)

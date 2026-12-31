@@ -3872,10 +3872,17 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
-          "match": "defp weightless?(%{dataBits00: 130",
+          "match": "defp to_zero?(%{dataBits00: 130",
           "ids": [130],
           "issue": "#1256",
-          "reason": "A GravityMultiplier row of 0 takes the gravity away: Drone Glide 55659, whose drone hangs in the air in a recording. A multiplier of 0 in the rows of other properties is read as none, as before."
+          "reason": "A GravityMultiplier row of 0 takes the gravity away: Drone Glide 55659, whose drone hangs in the air in a recording. A multiplier of 0 is read as none on every other property but the two speeds."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
+          "match": "@speed_multipliers",
+          "ids": [100, 191],
+          "issue": "#2911",
+          "reason": "A MoveSpeedMultiplier or MountSpeedMultiplier row of 0 holds the unit still: 199054 is the only row of \"Generic Quest - Speed to Zero - Stop Movement\" (76732). Extricate (42241) holds its Medic so. The ids are properties, not spells."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",

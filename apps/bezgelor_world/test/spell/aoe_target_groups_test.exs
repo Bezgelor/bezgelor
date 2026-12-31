@@ -28,10 +28,12 @@ defmodule BezgelorWorld.Spell.AoeTargetGroupsTest do
     # Snow Ball Barrage (Snow Man's Land).
     {84_032, @players, [73_132]},
     # Plushie Cannon (Creative Marketing): the Ascendancy's factions, as before.
-    {31_757, [819, 820, 821, 881], []}
+    {31_757, [819, 820, 821, 881], []},
+    # The Starmap's Planet Detector (Redmoon Terror): the three planets.
+    {87_545, [], [66_155, 66_165, 66_166]}
   ]
 
-  test "each of the mall's listed spells is for the members of its group" do
+  test "each listed spell is for the members of its group" do
     for {id, factions, creatures} <- @spells do
       assert {:group, f, c} = AoeTargets.disposition(%{id: id})
       assert Enum.sort(f) == factions, "Spell4 #{id}: factions #{inspect(f)}"
