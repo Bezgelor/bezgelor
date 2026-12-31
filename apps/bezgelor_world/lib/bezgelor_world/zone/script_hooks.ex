@@ -2213,6 +2213,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  defp apply_action(state, key, {:keep_display, who, creature_id}, _e) do
+    with {:ok, %{display_group_id: group}} <- BezgelorData.Store.get(:creatures, creature_id),
+         display when display > 0 <- BezgelorData.Store.display_info_for_group(group) do
+      Enum.reduce(units(state, key, who), state, fn guid, state ->
+        %{state | zone_creatures: Creatures.show_node_stage(state.zone_creatures, guid, display)}
+      end)
+    else
+      _ -> state
+    end
+  end
+
   defp apply_action(state, key, {:door, who, open_or_close}, _e) do
     open? = open_or_close == :open
     guids = units(state, key, who)

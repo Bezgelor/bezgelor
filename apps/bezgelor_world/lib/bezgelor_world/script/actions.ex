@@ -218,6 +218,9 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:keep_scale, who, scale}` - a creature is created in this size from now on for who comes into view later,
       whose client has none of the spells that gave it (a ball of snow the player's casts have made larger,
       `BezgelorWorld.Scripts.FrostyRequest`); nothing is sent to those who see it now
+    * `{:keep_display, who, creature_id}` - a creature looks like that Creature2 from now on, for those who see it and
+      for who comes into view later (a Disguise spell on a creature sends no model by itself:
+      `BezgelorWorld.Scripts.ModelSkyplot`)
 
   ## Players and quests
 
@@ -429,7 +432,7 @@ defmodule BezgelorWorld.Script.Actions do
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item take_item give_credits mail stand_state
-            keep_stand_state keep_scale
+            keep_stand_state keep_scale keep_display
             bring_in award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
   @doc "Every action verb."

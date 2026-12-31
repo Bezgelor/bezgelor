@@ -24302,6 +24302,14 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   unit sphere about the spawn point each 250 ms tick, which a client on the
   walkway 4.7 to 5.1 m above it never entered (player report 60). Where:
   `Zone.PassThrough`, `Tutorial.objective_changed/6`. Status: designed.
+- **What the clones of the Model Skyplot say and show (10525/10526).** A talk to a Landscape Architect (73422),
+  Decorations Expert (73662), Sky Specialist (73663) or Music Manager (73664) has them say one of their five or six lines
+  (LocalizedText 749805-749855), at random; a clone that has answered stays quiet for 3 s. The Sky Specialist and the Music
+  Manager put 85631 and 85632 (30 s) on the player; a Decorations Expert has the Decor Demo (73690) nearest to them, within
+  10 units, wear another of six decors (85662, 85672, 85673, 86878, 86879, 86880), at random, until the next talk. Where:
+  `scripts/model_skyplot.ex`. Status: derived (the texts, the spells and what they are for: their names in the client's
+  tables; which clone has which line: their subject and order, 749816 being the least sure), designed (random choice, the
+  3 s, the 10 units). Not done: the Landscape Architects' "Summon Housing Plot", for which the tables name no spell.
 - **The Virtual Eldan Defense Construct spawns when the player reaches its
   platform (objective 21295/21308)** and again on a later visit while the kill
   is not done. Where: `Tutorial.objective_changed/6`, `arrival/4`. Status:
