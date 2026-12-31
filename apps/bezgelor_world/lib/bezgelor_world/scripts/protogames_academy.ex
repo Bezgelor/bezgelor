@@ -1461,8 +1461,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   # (the field's box, TelegraphDamage 14068: half across, half along, its middle ahead of the unit (behind it: zPositionOffset), up and down; and a
   # player's reach into it)
   # (param00 10 and param02 2 are the band's whole width and depth, as the client draws it: a player between two
-  # waves of the rows beside one another, 15.4 m apart, stands outside both (a tester, 2026-12-07). The server's
-  # box test reads them as half-sizes, 20 m by 4 m, so the wave, not the cast, decides who is inside.)
+  # waves of the rows beside one another, 15.4 m apart, stands outside both (a tester, 2026-12-07). The wave, not the
+  # cast, decides who is inside: it reaches farther up and down and past the edge than the server's box test.)
   @half_across 5.0
   @half_along 1.0
   @ahead -1.5

@@ -160,6 +160,17 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       {lx, _} = hexes[List.last(line)]
       assert lx > ax + 60.0
     end
+
+    # Its row 47271 is 12 m wide. Down a column of platforms, whose neighbours' middles lie 16.5 m to either side, it
+    # touches the column alone; 24 m wide it took the platforms on both sides too.
+    test "Shattering Shockwave's line is 12 m wide: the platforms beside it stand" do
+      hexes = ExperimentX89.hexes(@x89_at)
+      {ax, ay, az} = @x89_at
+
+      assert ExperimentX89.shockwave_line(hexes, @x89_at, {ax, ay, az + 10.0}) == [{0, 0}, {0, 1}, {0, 2}, {0, 3}, {0, 4}]
+
+      assert Enum.any?(BezgelorData.Store.get_spell4_telegraphs(47_271), &match?(%{damageShapeEnum: 7, param00: 12.0, param02: 85.0}, &1))
+    end
   end
 
   # -- the raid instance -------------------------------------------------------------------------
