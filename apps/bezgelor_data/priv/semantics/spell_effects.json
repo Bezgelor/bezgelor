@@ -2769,7 +2769,7 @@
             }
           ],
           "consumers": [
-            "BezgelorWorld.Spell.Caster (transfer_heal)"
+            "BezgelorWorld.Spell.Caster (drains)"
           ],
           "tests": [
             "apps/bezgelor_world/test/spell/class_mechanics_test.exs"
