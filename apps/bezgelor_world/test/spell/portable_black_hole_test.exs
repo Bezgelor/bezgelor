@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
   import BezgelorWorld.CombatCase, except: [cast: 3, creature: 2, player: 2]
 
   alias BezgelorWorld.CombatCase
-  alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Spell.{Auras, Caster, PlayerProperties}
   alias BezgelorWorld.Zone.Instance
 
   @pos {1_000.0, 10.0, 1_000.0}
@@ -123,7 +123,8 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
     assert_in_delta flat(position(zone, out), hole), 18.0, 0.01
   end
 
-  # The hole's damage row (230481 at tier 0) ticks every second for its 6 s on the foes in its 6 m circle.
+  # The hole's damage row (230481 at tier 0) ticks on the foes in its 6 m circle as it takes them and
+  # every second from then on, for its 6 s (`Spell.TickTimes`).
   describe "the damage" do
     test "takes the foes the pull brings into the hole, at every tier" do
       center = foe(1, @hole)
@@ -136,11 +137,11 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
         timed = run(press, [center, near, pulled, behind, out])
 
         for foe <- [center, near],
-            do: assert(ticks(timed, foe) == Enum.to_list(1_000..6_000//1_000))
+            do: assert(ticks(timed, foe) == Enum.to_list(0..6_000//1_000))
 
         for foe <- [pulled, behind] do
           # The pull lands after the hole's first look (250 ms), so the second one finds them.
-          assert ticks(timed, foe) == Enum.to_list(1_500..5_500//1_000),
+          assert ticks(timed, foe) == Enum.to_list(500..5_500//1_000),
                  "Spell4 #{press}: a foe pulled into the hole took ticks at #{inspect(ticks(timed, foe))}"
         end
 
@@ -156,8 +157,8 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
       end
 
       timed = run_from_opening(leaves)
-      assert ticks(timed, center) == Enum.to_list(1_000..6_000//1_000)
-      assert ticks(timed, foe(2, 0.0)) == [1_000, 2_000, 5_250]
+      assert ticks(timed, center) == Enum.to_list(0..6_000//1_000)
+      assert ticks(timed, foe(2, 0.0)) == [0, 1_000, 2_000, 4_250, 5_250]
     end
 
     test "stays where the hole opened when the foe it opened on walks off" do
@@ -170,9 +171,9 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
       end
 
       timed = run_from_opening(walks)
-      assert ticks(timed, foe(1, 0.0)) == [1_000]
+      assert ticks(timed, foe(1, 0.0)) == [0, 1_000]
       assert ticks(timed, foe(2, 0.0)) == [], "the hole followed the foe it opened on"
-      assert ticks(timed, foe(3, 0.0)) == Enum.to_list(1_000..6_000//1_000)
+      assert ticks(timed, foe(3, 0.0)) == Enum.to_list(0..6_000//1_000)
     end
 
     # Spell4AoeTargetConstraints 665: 4 units, the closest.
@@ -190,12 +191,12 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
       timed = run_from_opening(foes)
 
       for n <- [1, 2, 4],
-          do: assert(ticks(timed, foe(n, 0.0)) == Enum.to_list(1_000..6_000//1_000))
+          do: assert(ticks(timed, foe(n, 0.0)) == Enum.to_list(0..6_000//1_000))
 
-      assert ticks(timed, foe(3, 0.0)) == [1_000, 2_000]
+      assert ticks(timed, foe(3, 0.0)) == [0, 1_000, 2_000]
 
       assert [ticks(timed, foe(5, 0.0)), ticks(timed, foe(6, 0.0))] |> Enum.sort() ==
-               [[], [3_250, 4_250, 5_250]]
+               [[], [2_250, 3_250, 4_250, 5_250]]
     end
 
     test "is not dealt to a friendly unit who walks in, nor to a foe who comes when the hole is gone" do
@@ -267,8 +268,8 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
       for n <- 0..2,
           do: [full | Enum.map(seen, &Enum.at(&1, n))] |> Enum.dedup() |> length() |> Kernel.-(1)
 
-    assert center == 6
-    assert pulled == 5, "the foe pulled into the hole took #{pulled} ticks"
+    assert center == 7
+    assert pulled == 6, "the foe pulled into the hole took #{pulled} ticks"
     assert out == 0
 
     eventually(fn -> zone_state(zone).player_info[player].caster.finishing == %{} end)
@@ -296,9 +297,15 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
     for {t, {:apply_aura, ^guid, aura} = action} <- timed,
         damage_aura?(action),
         gone = for({at, {:remove_auras, ^guid, _, _, _}} <- timed, at > t, do: at),
-        at <- (t + aura.periodic.tick_ms)..(t + aura.duration)//aura.periodic.tick_ms,
+        at <- first_tick(aura, t)..(t + aura.duration)//aura.periodic.tick_ms,
         Enum.all?(gone, &(at < &1)),
         do: at - opened
+  end
+
+  defp first_tick(aura, t) do
+    {auras, _} = Auras.add(Auras.new(), aura, t)
+    [%{next_tick_at: at}] = Map.values(auras)
+    at
   end
 
   defp moves(timed, guid), do: for({_t, {:forced_move, ^guid, to}} <- timed, do: to)

@@ -69,25 +69,16 @@ defmodule BezgelorWorld.Spell.Unit do
       (properties || PlayerProperties.base(Map.get(character, :class), level))
       |> Map.merge(Map.get(entity, :properties) || %{})
 
-    %{
-      guid: entity.guid,
-      type: :player,
-      entity_type: @entity_type_player,
-      position: entity.position,
-      rotation: entity.rotation,
-      hit_radius: @default_hit_radius,
+    entity
+    |> standing_player(character)
+    |> Map.merge(%{
       # With the race, the model that times the player's swings (Spell.HitTiming).
       sex: Map.get(character, :sex),
-      faction: Map.get(character, :faction_id) || 166,
-      # Faction2 id -> reputation amount (the client asks it before the faction rows).
-      reputation: BezgelorWorld.Progress.ReputationCache.get(Map.get(character, :id)),
       level: level,
-      health: entity.health || 0,
       max_health: entity.max_health || entity.health || 0,
       shield: 0,
       max_shield: 0,
       properties: properties,
-      alive?: (entity.health || 0) > 0,
       abilities: Map.get(spells, :abilities, []),
       action_set: Map.get(spells, :action_set, []),
       # The augment spells of the AMPs taken (Prerequisite "Unknown50" AMP gates)
@@ -108,7 +99,7 @@ defmodule BezgelorWorld.Spell.Unit do
       public_events: [],
       public_event_objectives: %{},
       public_event_teams: %{}
-    }
+    })
     # Every player field Prerequisite's clauses read (race, path, quest log,
     # achievements, titles, tradeskills, world, ...). The entity's level and the
     # default faction win over the character record's.
@@ -208,6 +199,34 @@ defmodule BezgelorWorld.Spell.Unit do
       hurtable_pet?: BezgelorWorld.Zone.Pets.hurtable?(spawn_def[:pet]),
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       owner_guid: owner_guid(spawn_def)
+    }
+  end
+
+  @doc """
+  Where a creature stands and whether a player may hurt or heal it (`target_fields/1`, and the hit test's fields of
+  `light_from_creature/2`), equal to those of the whole unit: for a field that asks after everyone inside at each look.
+  """
+  @spec standing_fields(map()) :: map()
+  def standing_fields(%{entity: entity} = creature_state),
+    do: Map.merge(target_fields(creature_state), light_from_creature(creature_state, hit_radius(entity.creature_id)))
+
+  @doc "The same of a player (`from_player/6` starts from it), without its auras, its duel and its match, which the zone adds."
+  @spec standing_player(map(), map() | nil) :: map()
+  def standing_player(entity, character) do
+    character = character || %{}
+
+    %{
+      guid: entity.guid,
+      type: :player,
+      entity_type: @entity_type_player,
+      position: entity.position,
+      rotation: entity.rotation,
+      hit_radius: @default_hit_radius,
+      faction: Map.get(character, :faction_id) || 166,
+      # Faction2 id -> reputation amount (the client asks it before the faction rows).
+      reputation: BezgelorWorld.Progress.ReputationCache.get(Map.get(character, :id)),
+      health: entity.health || 0,
+      alive?: (entity.health || 0) > 0
     }
   end
 

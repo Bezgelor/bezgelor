@@ -133,14 +133,69 @@ Within each area the most gameplay-relevant entries come first.
   ServerSpellGo ("Level Up and Leave", 35262: 5 s), on which the client plays the
   Go-stage visuals. A cast that waited for it as well would count the delay
   twice. Where: `spell/caster.ex` `effect_delay/1`. Status: NF deviation.
-- **Attrition's counter starts as combat does** (2026-12-24). The Medic AMP's counter 60755 has one row
-  (147079: a periodic Proxy, delayTime and tickTime both 60 s, while in combat). Held back for the
-  delayTime it landed after a minute and first ticked after two. It now lands with its cast, so its first
-  tick comes after 60 s and the next every 60 s. Basis: the tooltip (532846, "While remaining in combat for
-  60 s you restore 20 focus every 1 s for 10 s. This will continue to apply every 60 s you remain in
-  combat") and the AMP's row 141648, which starts the counter only while it is not on (Prerequisite 31395).
-  Other spells whose delayTime equals their tickTime still wait for it. Where: `spell/caster.ex`
-  `@delay_is_first_tick`. Status: derived (client data).
+- **Periodic effects of players tick by their row** (2026-12-30). A row of a player's spell that ticks (Spell4Effects
+  tickTime) ticks first at its own `delayTime` after the spell lands, and every tickTime from then on: damage, heals,
+  shields, resources and periodic proxies alike. With a delayTime of 0 the first tick comes as the effect lands and one
+  more as it ends, so a row of N = durationTime / tickTime ticks N + 1 times: Eviscerator 5 times in 2 s, Murder 9 times in
+  8 s, Laceration 5, Shrapnel Rounds 4, Bolster 9, Astral Infusion 6. It was N, from one tickTime on.
+  * *A delayed row waits its delay once.* When a row that ticks is the earliest of its spell and has a delay, the cast is
+    not held for it, so its buff is on the unit at once. Before, the cast was held for the delay and the row then waited a
+    tickTime as well: Venom, Chemical Burn, Healing Aura and Transfusion began at 2 s, not 1, Mending Probes (up to tier 7)
+    at 4 s, not 2. A later row of the spell keeps its own time from the cast: the healing potion 35001 heals from 1 to 5 s
+    and blooms at 6. Where a row that does not tick is as early or earlier, the cast is held for that one, as before
+    (Assassin 82511, 15 ms). The Medic AMP Attrition's counter (60755, delay and tick 60 s) had an exception of its own,
+    which the rule makes needless.
+  * *How delayed rows end.* Some last their delay and their duration, with N + 1 ticks: Venom, Healing Aura, Vitality
+    Burst's tier 8 heal, Transfusion, Attrition's Focus (220 in all, not 200), Hemorrhage, Recharge, Personal Defense Unit,
+    Code Red, Stay Afloat and the healing potion 87524. Others last their duration, with N: Chemical Burn, Mending
+    Probes, Protection Probes, Nano Virus, Haunt's, Charged Shot's and Mortar Strike's tier 8 damage, Assassin, Speed of
+    the Void. No column of Spell4, Spell4Base, Spell4Aura, Spell4Casting or Spell4Effects tells them apart, so the
+    first kind is listed by id (`@ticks_at_its_end`). A delayed row nobody measured has N (designed: no gain without a
+    source).
+  * *Renewals.* A refresh starts the schedule anew: a row without a delay ticks at once (Murder, 794 of 794 refreshes),
+    a delayed one waits again (Mending Probes 33 of 34, Healing Aura 106 of 130). **Assassin's Suit Power (82511) differs in
+    the logs**: it kept its waiting tick in 236 clear refreshes and started anew in 92. It starts anew here too, because the
+    totals agree better: 616 ticks by this rule for the 602 of the logs, 846 if every refresh kept the waiting tick.
+    What decides it there is not known.
+  * *Renewals by a pulse.* When a periodic effect casts the renewal (a field's pulse) within 300 ms of when the old tick
+    was due, that tick and the renewal's are one, and the old schedule goes on (designed; the zone sweeps every 250 ms):
+    Nullifier's field renews its Affliction each second, just as it ticks, and the logs show 9 ticks for a foe in the
+    whole field. The drain of Augmented Blade's Kinetic Rage (79757, every 250 ms) so keeps its cadence as stacks are added.
+  * *A delayed row without an end* (Resource Probes' Focus 82564) keeps the waiting tick (designed: no renewal of one was
+    measured, and waiting anew it might never tick).
+  * *Transfusion again and again.* Its three ticks are those of a single grant (1,936 of 2,006 in the logs). Granted
+    again every 2 s, the logs lose the tick due at the refresh in 218 of 263 cases, which leaves about one tick each 2 s,
+    of the heal and of its health cost alike. The rule gives that; before, a sustained grant had about two.
+  * *Mental Boon* casts 12 times in its 6 s, none as it ends: its Proxy rows (every 500 ms for 6 s) say 12 in dataBits04,
+    and at tier 8 (55929) the logs show 12 in 15 of 23 series. That the number is how often such a row casts is derived:
+    129 of the 1,588 periodic Proxy rows hold one, 57 of them their duration over their tick, 45 of those Mental Boon's. It
+    is read only where it takes the tick at the end off, which it does for two toys too (Strain Steps 79520, Winterfest
+    Cider 83524): neither is in a log.
+  * *Thin evidence*: Savior's heal (56696) ticks at 0, 2 and 4 s in two clean series (0/2023/4064 and 0/2007/4057 ms).
+  * *Costs* that the rule moves to the landing are derived, no log shows them: the first drain of Kinetic Rage (79757)
+    and the Kinetic Energy of Plasma Wall's Prototype (87434, 11 times for 10). The nearest evidence is a gain,
+    Keelhaul's Kinetic Energy (N + 1 in 22 of 22).
+  * *The fields of items and runes* (a base of no class) with a delay of 0 have no tick as they end: Soothing Light (81995)
+    5 in 5 s, Guardian Angel (82184) 12 in 12 s. Restorative Measures (87592) has the same rows as Soothing Light (derived).
+  * *Whose.* A player's, and those of what a player owns (pets, companions, bots, clones); traps, mines and fields are cast by the
+    player. **A creature's effects keep the older rule**: one tickTime after the landing, N ticks, though the logs show the
+    same rule for them (Drokk's Tracking Beacon 16 ticks in 15 s). That raises what bosses deal and needs a look at their
+    tuning first. Four spells had a rule of their own for any caster, which is gone: Fatal Wounds' 40935 and the fires of
+    "Recommended Doses", 69369 and 69510, ticked as they landed, and Attrition's counter 60755 was not held for its delay.
+    A creature that cast one would now tick later (40935 from 1 s, the fires from 0.5 s, 60755 from 120 s, not 60). None
+    does: the tables reach them from two player AMPs (798 and 765) and the two quest guns (41093, 69507) alone, and no
+    script, creature kit, item or housing row names them. In the logs Fatal Wounds also stands under one creature,
+    Darksister Ulfrid, on players, beside abilities of every class: taken for the players' own, not for a cast of hers.
+
+  Basis: the client's rows, and 941 different fights of WildStar Logs, 140 of them with the times of the buffs: 1,006 of
+  1,006 first ticks of players' damage without a delay within 60 ms of the landing, 1,442 of 1,468 delayed ones at their
+  delay. Heals: 447 of 881 within 60 ms, 431 later, up to 450 ms, on the same schedule; Bolster's first
+  comes about 340 ms after the landing in 305 of 312. The cause is not known, and that ours come at once is designed.
+  Laceration, Bolster and Astral Infusion had N ticks in logs before late 2016 and N + 1 after; ours are the later. The
+  server's sweep adds up to 250 ms to every tick. Where: `spell/tick_times.ex` (`by_row?/1` alone says whose, `held/1`, `of/1`),
+  `spell/auras.ex` `first_tick/2`, `renewed_tick/3`, `spell/caster.ex` `effect_delay/1`, `late_buff_times/3`. Status:
+  retail logs (the spells named); derived (every other row without a delay, periodic proxies but for Fatal Wounds);
+  designed (as marked), not checked in a client.
 - **A row with a later `delayTime` than its spell's first lands at its own time**: an instant hit or heal waits the
   difference on top of its missile or swing, and ServerSpellGo's EffectInfo DelayTime says so, so the client shows the
   number then (Extricate's heal 500 ms after the cast, Purify's and Antidote's 300 ms, Grapple's hit 234 ms after its
@@ -154,9 +209,9 @@ Within each area the most gameplay-relevant entries come first.
   Arachnapocalypse 39998 (3.5 s): a creature that walks out of the circle would be hit all the same, though the client
   draws the circle until the hit. Rows less than 50 ms after the first land with it (`@same_moment_ms`, ours: the 10 ms
   of Triage and Calm order the rows). A row that closes a periodic one keeps its own rule (`closing_row_delay/2`), and a
-  creature's Transference row lands with the first (`transference_delay/3`). A creature's ticking row starts its first
-  period that much later and its buff lasts as much longer (Squirg Toss 72194: ten rows of one tick,
-  2 to 11 s in). Adds (Detonate) 76781 hurts all others at once; its row on its own caster goes out in the same
+  creature's Transference row lands with the first (`transference_delay/3`). A creature's ticking row (a player's
+  has the rule above) starts its first period that much later and its buff lasts as much longer (Squirg Toss 72194: ten
+  rows of one tick, 2 to 11 s in). Adds (Detonate) 76781 hurts all others at once; its row on its own caster goes out in the same
   ServerSpellGo with a DelayTime of 500 ms (the server deals no creature its own damage). Basis: Spell4Effects
   delayTime. Where: `spell/caster.ex` `late/2`, `late_row/3`, `target_infos/5`, `spell/auras.ex` `first_tick/2`.
   Status: derived (timing), designed (who is hit, the 50 ms, the six spells by name).
@@ -174,8 +229,8 @@ Within each area the most gameplay-relevant entries come first.
   cooldown starts then, and a player's telegraph targets are taken then. Only a player's own
   press goes early: a spell set off for the player (a proxy, a periodic proxy, a proc, a
   designed link: `user_initiated: false`) has no swing of its own, and its delay is when it is
-  due (Core Decay 3 s, the Series C heals 5 s, Insight's suit power removal 5 s, Remove
-  Offense Stance 300 ms); in 1.1.1 every row of such a spell but its hits, heals and proxies
+  due (Insight's suit power removal 5 s, Remove Offense Stance 300 ms; a row that ticks waits
+  by itself, not with its spell, as Core Decay's 3 s and the Series C heals' 5 s); in 1.1.1 every row of such a spell but its hits, heals and proxies
   landed the whole delay early, so it waits for its delay as before. Basis: checked in game on
   a level 3 Warrior (the trail and the sound play with the swing). Where: `spell/caster.ex`
   `start/6`, `early_go?/2`, `go_timing/3`, `target_infos/4`;
@@ -1138,14 +1193,15 @@ Within each area the most gameplay-relevant entries come first.
   comes after that, so the foes it brought in took nothing, and a foe who left was damaged to the end. Text 767162 says
   that foes "caught within the event horizon" take the damage every second. Now the hole looks who is in it every
   250 ms, as Defense Grid's field does. A foe who comes in takes its rows for the time the hole has left, with the first
-  tick a second later, so a pulled foe takes five ticks and one who was there at the start six. A foe who leaves loses
+  tick at once and one every second from then on ("Periodic effects of players tick by their row", derived), so a pulled
+  foe takes six ticks and one who was there at the start seven, the last as the hole ends. A foe who leaves loses
   them at the next look, and gets them again on coming back. The four units of Spell4AoeTargetConstraints 665 count the
   foes inside at one time: who is inside keeps their place, and the place of one who dies or leaves goes to another. The
   hole stays where it opened when the foe it opened on walks off. The mark from tier 4 (Proc rows 231493 to 231497)
   follows the same rules and ends with the hole. An Engineer who dies ends the looks, as with Defense Grid. Where:
   `Spell.Caster` `@fields_at_target`, `stand_field/10`, `check_field/6`. Status: derived (the damage, its second, the 6 s,
   the 6 m and the four from the tables; that foes in the hole take it from the text); designed (the 250 ms, the first
-  tick after a second in the hole, the loss on leaving, the places kept and the hole that stays), not checked in a client.
+  tick as the hole takes a foe, the loss on leaving, the places kept and the hole that stays), not checked in a client.
 - **Tier 8 Whirlwind opens with a hit and a pull** (2026-12-22, issue 2911). Text 516891 links damage row 127215 and
   the pull to Spell4 53597. No client row casts it. Spell4Telegraph 42182 uses the 7 m circle
   in TelegraphDamage 174, the same shape as the pulses. The server adds half the target's hit radius at
@@ -1481,12 +1537,13 @@ Within each area the most gameplay-relevant entries come first.
   (as for Meditate and Quantum Cascade) and `channel_over?/3`. Status: client (spells, amount, "while channeling"),
   designed (the link, and that late hits give nothing), not checked in a client.
 
-- **A renewed damage or heal over time keeps the tick that is waiting** (2026-12-08). When the same caster renews
-  the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
-  tick from now; duration and stacks follow the renewal as before. Basis: Nullifier's tooltip (text 574032) has its
-  field apply the Affliction every second and the Affliction damage every second (effects 141450 and 200387), which
-  a tick that starts over at each renewal cannot do. Retail's rule for renewals is not on record. Where:
-  `BezgelorWorld.Spell.Auras`. Status: designed.
+- **A creature's renewed damage or heal over time keeps the tick that is waiting** (2026-12-08; for players until
+  2026-12-30). When the same caster renews the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
+  tick from now; duration and stacks follow the renewal as before. It was made for Nullifier, whose field applies the
+  Affliction every second, as often as it ticks. That needs no such rule: the Affliction's row has no delay, so each
+  renewal ticks, and the retail logs show one player's effect alone that often keeps a waiting tick, Assassin's Suit Power ("Periodic effects of players
+  tick by their row"). The rows of a class's field on who stands in it, and a player's delayed rows without an end, keep
+  it too. Where: `BezgelorWorld.Spell.Auras` `take_waiting_tick/2`. Status: designed.
 
 - **Illusion stacks leave one at a time after 8 s without a cast** (2026-12-08). The tooltip (text 735664) says so,
   and the client data runs it as a chain of delayed proxies (83557, 83558, 83556). The rows do not say how an
@@ -1682,10 +1739,11 @@ Within each area the most gameplay-relevant entries come first.
   casters. Retail keeps one copy per Stalker: in a WildStar Logs raid report (Bonedoctor Muburu kill, four
   Stalkers) three or four Stalkers' Fatal Wounds tick on the boss in 35 of 39 seconds. A Stalker's own
   re-application still replaces their copy (cap 1). Its first tick lands with it, then one a second: in a
-  solo WildStar Logs report all 74 applications deal a tick within 40 ms. The row's delayTime is 0; the other
+  solo WildStar Logs report all 74 applications deal a tick within 40 ms. The row's delayTime is 0, so this is the
+  rule for every periodic effect of a player ("Periodic effects of players tick by their row"); the other
   spell in group 707 (77959, an adventure copy) has delayTime 1000. Where: `spell/auras.ex`
-  `@per_caster_groups`, `@tick_on_landing`. Status: retail logs (only group 707 and spell 40935; the other
-  type-1 groups and periodic auras are unchanged).
+  `@per_caster_groups`. Status: retail logs (only group 707 and spell 40935; the other type-1 groups are
+  unchanged).
 - **Expired stack candidates can still have a final tick due.** Exclude
   them from stacking and slot competition. If the next tick was scheduled
   at or before the deadline, keep that row for the zone's
@@ -1822,9 +1880,59 @@ Within each area the most gameplay-relevant entries come first.
   without a durationTime they were taken for an instant hit and struck once.
   A unit that walks into the field later is not hit (the field does not pick
   its targets again each tick), but for the fields of a creature's own
-  abilities ("Stepping out of a creature's field", Combat: creatures). A spell of endless duration (0xFFFFFFFF,
+  abilities ("Stepping out of a creature's field", Combat: creatures) and those
+  of the classes (next entry). A spell of endless duration (0xFFFFFFFF,
   158 such rows) keeps its single hit. Where: `spell/caster.ex`
   `bound_periodic_damage/2`. Status: designed.
+- **Class fields tick on who stands in them** (2026-12-29, issue 2304). Eleven Spell4Bases, every tier: Telekinetic Storm
+  (19038, 19041 to 19044, one for each number of Psi Points), Pyrokinetic Flame (28129), Polarity Field (23339), Radiate
+  (39169), Unsteady Miasma (25687), Nullifier (38237) and Rejuvenator (24878). Their ticks were given once, to who stood
+  in the field as it landed: they went on wherever that unit ran, who walked in later took nothing, and a field that took
+  nobody was over at once, also on the client. The rule reads the rows, not a list: an Aura spell of a class with a
+  duration and telegraphs, a row of which ticks damage, a heal or a spell on the units in them until removed. Such a
+  field looks who is in it every 250 ms and once more 20 ms before its end, as a creature's does: who has left loses its
+  rows, who comes in takes them for the time left (the first tick: next entry), with the power its caster has then, not the power it had as the field landed; the places under the Spell4AoeTargetConstraints count stay with who
+  is inside. A row with a time of its own is what a hit leaves behind and
+  runs that out, also outside (Pyrokinetic Flame's tier 8 Weaken, rows 160298 and 160299, 4 s), and so does what a tick
+  casts (Nullifier's Affliction, 2 s). A field cast at a unit whose telegraph has no flag that fixes it (0x1000, 0x4000)
+  goes with that unit, as the client draws it: Telekinetic Storm, Pyrokinetic Flame and Polarity Field; Radiate goes with
+  its Warrior. Shot at an empty point they stay there, and so do Miasma, Nullifier and Rejuvenator. When the foe a
+  field goes with dies, the field stays where it was. While its caster is dead a field takes in nobody new; it ends when
+  its caster leaves the zone. Restrictor's field, Field Probes' two and Portable Black Hole keep their own entries.
+  Basis: tooltips 314225, 426545, 363235, 574032, 348687 and 526987 ("foes inside the field", "within the hazard"); 948
+  different fights of WildStar Logs. Radiate, whose start its Warrior's own row shows: of 580 runs of ticks on a target 473
+  begin with it, and the other 107 begin spread evenly over its 6 s, so who comes in late is hit, on a clock of their
+  own. That three fields go with their foe rests first on their telegraph rows, which lie at the target and have no flag
+  that fixes them. The logs agree: once the first foe had moved, foes hit for the first time stood near its new place, not
+  the old one, 69 to 2 for Polarity Field and 45 to 9 for Pyrokinetic Flame (67 to 30 for Telekinetic Storm, the weakest
+  case); and four seconds after its first hit a foe that had moved more than 22 m was still hit by Telekinetic Storm in 31
+  of 33 cases, by Pyrokinetic Flame in 56 of 58, by Polarity Field in 17 of 18 (areas of 8 to 10 m). Text 426545 says "at
+  the location". Where: `Spell.GroundField` `class_field?/1`, `goes_with_target?/2`; `spell/caster.ex` `stand_field/10`,
+  `check_field/6`, `end_class_fields/1`. Status: derived (the fields, that they take who is inside, what they go with);
+  designed (the 250 ms, a dead foe's or a dead caster's field, the end on leaving), not checked in a client.
+- **Fields tick as they land** (2026-12-29, issue 2304). A row of a class's field that ticks until the field is over ticks
+  first after its own delayTime, counted from when it took the unit, and then every tickTime; it came one tickTime after
+  that, whatever the row said. Most rows have no delay, so they tick at once: Pyrokinetic Flame hits 7 times in 6 s (6
+  before), Radiate 4 times (3), Nullifier and Rejuvenator cast their Affliction and heal 7 and 17 times (6 and 16).
+  Telekinetic Storm and Polarity Field have a delayTime of one tick and are as before, but for the row of tier 8
+  Telekinetic Storm that weakens every 900 ms (176308), which has none. Who comes in later, or comes back, is hit at once
+  too. A tick due as the field ends still comes, but not a hit of a field that lies at a positional unit
+  (Spell4TargetMechanics targetType 8): Unsteady Miasma keeps its 3 ticks, now at 0, 1 and 2 s. Who gets this field's
+  ticks back from another field of the same spell is not hit for it at once. Basis: 948 different fights of WildStar Logs, the
+  first hit against the aura's own applydebuff (the log writes the hit of the same moment just before it): Unsteady Miasma
+  69 of 69 at 0, Pyrokinetic Flame at 0 in all 175 fields whose foe had none before, Polarity Field 13 of 13 at 1 s. The
+  Miasma ended with 3 ticks in 46 of 48 full fields, the Flame with 7 in 145 of 146. Runs of Nullifier's damage are most often
+  8 s long (129 of 623), of Rejuvenator's heal 11 s (110 of 657): a first cast at 0 and a last one at the end, each with
+  its own 2 and 3 s. Who comes in late is hit at once: 63 of 63 by Pyrokinetic Flame, 21 of 21 by Unsteady Miasma, 29 of
+  29 by creatures' fields of the same kind of row (82260, 88285, 63506); Radiate's 107 late first hits are spread evenly
+  over its time. Who comes back is hit at once too: within single casts of Radiate 34 gaps between two hits on a foe are
+  shorter than its tick of 2 s. Over all its casts 582 such short gaps are followed by a full tick, as after coming back,
+  and 20 fit two overlapping casts instead (some of the 582 may be new casts). The 37 of 37 who were hit at once on coming
+  back stood in creatures' fields only. Where: `Spell.GroundField` `ticks/2`, `spell/caster.ex` `field_ticks/3`,
+  `spell/auras.ex` `first_tick/2`. Status: retail logs (the first tick, the last one, who comes in late or back);
+  derived (that Nullifier and Rejuvenator follow the same rule); guess (that targetType 8 is what spares the last hit:
+  Unsteady Miasma and a creature's Toxic Web, 43846, are all there is); designed (ticks given back). Ordinary
+  damage and heals over time, whose rows have a durationTime, do the same: "Periodic effects of players tick by their row".
 - **A player's Proxy waits out its delayTime** (beyond the earliest effect
   delay its spell already waited): the proxied spell is cast that much later,
   from wherever the player then stands; a player who died, left the zone or
@@ -7853,9 +7961,9 @@ first; everything after them is ours and gives way to any recording of the event
   * *Every shot at one creature counts.* Four shots at one Corrupted Pouncer give 12, 25, 37 and 50 % (7757).
     Where: `designed_counts_again.json`. Status: reference (7757), derived (8062, the same step).
   * *The fire hurts as it lands, then every 500 ms.* The target's health falls 0.13 s after the missile is first seen
-    and again 0.4 to 0.5 s later (8062). Its last tick falls on the end of its 7 s, so it can tick 15 times. No column of
-    the row tells it from a burn that waits, so 69369 and 69510 are listed by id. Where: `spell/auras.ex`
-    `@tick_on_landing`. Status: reference (69369), derived (69510, the same row; the count of ticks).
+    and again 0.4 to 0.5 s later (8062). Its last tick falls on the end of its 7 s, so it can tick 15 times. Its row's
+    delayTime is 0, as that of 69510: every periodic effect of a player ticks so ("Periodic effects of players tick by
+    their row"). Where: `spell/tick_times.ex`. Status: reference (69369), derived (69510, the same row; the count of ticks).
 - **A unit advances an objective once per player, for every objective type**
   (bez-n4e, widened): an activation or interaction that moves an objective
   records the unit against that objective in the quest (`quest.used_units`,

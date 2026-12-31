@@ -186,14 +186,15 @@ defmodule BezgelorWorld.Combat.AmpCombatProcsTest do
       assert [%{next_tick_at: next}] = rows(ctx, player, @attrition_counter)
       assert next - due == 60_000
 
-      # 20 a second for 10 s and nothing else (its regeneration is off): 200 in all.
+      # 20 a second and nothing else (its regeneration is off), from 1 s to 11 s after the buff lands: 11 times (14 of 14
+      # in the logs), 220 in all.
       eventually(
         fn -> not has?(ctx, player, @attrition_buff) end,
-        13_000,
-        "the buff did not end after 10 s"
+        14_000,
+        "the buff did not end after 11 s"
       )
 
-      assert_in_delta focus(ctx, player), 200, 0.01
+      assert_in_delta focus(ctx, player), 220, 0.01
     end
 
     test "more hits in the same fight keep the one counter and its due time", ctx do
@@ -241,14 +242,15 @@ defmodule BezgelorWorld.Combat.AmpCombatProcsTest do
       refute has?(ctx, player, @attrition_counter)
     end
 
-    test "another AMP's delayed spell still waits for its delay", ctx do
+    # (its aura is on at once; before, the whole spell was held for the delay and then waited a tick as well)
+    test "another AMP's delayed row waits for its delay, once", ctx do
       player = holder(ctx, 1009, @regenerator, @medic)
       land_hit(ctx, attacker(ctx), player)
       eventually(fn -> in_combat?(ctx, player) end, 3_000, "the player never entered combat")
-      Process.sleep(600)
+      eventually(fn -> has?(ctx, player, @regenerator_hot) end, 2_000, "no heal over time on entering combat")
 
-      refute has?(ctx, player, @regenerator_hot),
-             "Regenerator's heal over time did not wait for its 3 s delayTime"
+      assert [%{applied_at: landed, next_tick_at: first}] = rows(ctx, player, @regenerator_hot)
+      assert first - landed == 3_000
     end
   end
 

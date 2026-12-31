@@ -33,18 +33,22 @@ defmodule BezgelorWorld.Combat.SigilOfRecoveryTest do
     {:ok, zone: zone, world_id: world_id, owner: owner, ally: ally, foe: foe}
   end
 
-  test "an ally that hits the marked foe is healed three times by the mark's owner", ctx do
+  # The heal's row has no delay: it ticks at 0, 1, 2 and 3 s (`Spell.TickTimes`), the first time perhaps before the test
+  # has looked.
+  defp assert_ticks(rises), do: assert(length(rises) in 3..4, "health rose by #{inspect(rises)}")
+
+  test "an ally that hits the marked foe is healed as it lands and three times more by the mark's owner", ctx do
     mark(ctx, @base)
     attack(ctx, ctx.ally, ctx.foe)
 
-    # The first tick is a second away; health regenerated before the fight is not counted.
+    # Health regenerated before the fight is not counted.
     heal = eventually(fn -> aura(ctx, ctx.ally, 88_022) end, 5_000, "the ally got no heal")
     before = player(ctx.zone, ctx.ally).health
     assert heal.caster_guid == ctx.owner
     assert heal.duration == 3_000
 
     rises = heals(ctx, ctx.ally, before, 3_600)
-    assert length(rises) == 3, "health rose by #{inspect(rises)}"
+    assert_ticks(rises)
     refute aura(ctx, ctx.ally, 88_022)
 
     # Only the attacker is healed, not the owner who marked the foe, nor the foe itself.
@@ -87,7 +91,7 @@ defmodule BezgelorWorld.Combat.SigilOfRecoveryTest do
     before = player(ctx.zone, ctx.ally).health
     rises = heals(ctx, ctx.ally, before, 3_600)
     # The base rank's ticks heal about 100; 9.75 and 0.3315 against 1.95 and 0.0367 heal far more.
-    assert length(rises) == 3, "health rose by #{inspect(rises)}"
+    assert_ticks(rises)
     assert Enum.min(rises) > 300, "health rose by #{inspect(rises)}"
     assert zone_state(ctx.zone).player_info[ctx.owner].caster.cooldowns[88_126] == ready_at
   end
