@@ -2849,14 +2849,19 @@ Within each area the most gameplay-relevant entries come first.
   trigger 16: its holder took damage) casts 80479 at whoever hit it, a stranger too. Text 523922 says "Party members
   who deal damage to the foe", and 80479's Spell4Base 56009 names the group (`spell4ValidTargetId` 3), as that of
   Critical Priority's 79900 does. So a proc on damage taken whose spell is for the group, cast at the attacker, asks
-  whether the attacker is the aura's caster or in their party. The Esper counts: in the retail logs the caster holds the
-  Empower too. A pet's hit gives it to the pet's owner here, because a pet's damage is its owner's on this server. In
-  the logs the pets hold it themselves: the ability's buff ends on the pets of party members 330 times under 61146 and
-  405 under 78231, and 11 times on the Esper's own under 78231 (they name the Empower by the spell that led to it). That
-  difference was there before and is open. The logs hold no player
-  outside the group, so that a stranger gets none is read from the text and the client's data. Where: `spell/procs.ex`
-  `filter_owner_group/3`, `spell/aoe_targets.ex` `group_only?/1`, `zone/instance.ex` `damage_procs/4`. Status:
-  derived (the party), retail logs (the caster), open (the pets), not checked in a client.
+  whether the attacker is the aura's caster or in their party. That a raid counts as the
+  party is our choice, as for Critical Priority. The Esper counts: in the retail logs the caster holds the Empower too.
+  A pet's hit gives it to the pet's owner here, because a pet's damage is its owner's on this server. In the logs the
+  pets hold it themselves: the ability's buff ends several hundred times on the pets of party members, and a few times
+  on the Esper's own (they name the Empower by the spell that led to it). That difference was there before and is open.
+  The logs hold no player outside the group, so that a stranger gets none is read from the text and the client's data.
+  The proc's prerequisite 39936 names effect 221102, the Empower's 1 s Fluff, and is read as that effect alone, as
+  Critical Priority's 39937 is, so a hit renews the 4 s Empower once 1 s is over. In the logs 1,756 of 2,197 repeats on
+  a player came while the Empower was on, most of them 1 to 1.5 s after the one before. Read as the whole Spell4, the
+  Empower could be renewed only when it had run out. Only these two prerequisites are read so: the other conditions of
+  type 102 keep "under the effect's Spell4". Where: `spell/procs.ex` `filter_owner_group/3`, `spell/aoe_targets.ex`
+  `group_only?/1`, `zone/instance.ex` `damage_procs/4`, `@empower_markers`. Status: derived (the party), designed (a
+  raid), retail logs (the caster, the renewal), open (the pets), not checked in a client.
 - **In a battleground or an arena a player's party is their team** (designed). A match puts its
   teams in no group, so a check of the group alone left Empowering Probes on the Medic only. Two
   members of a match are party members when their team is the same, and only then, whatever group

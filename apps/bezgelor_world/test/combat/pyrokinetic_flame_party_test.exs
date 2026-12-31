@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Combat.PyrokineticFlamePartyTest do
   alias BezgelorData.Store
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Spell.{AoeTargets, Procs}
+  alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 120_000
@@ -21,6 +22,10 @@ defmodule BezgelorWorld.Combat.PyrokineticFlamePartyTest do
   @proc_row 213_190
   @empower 80_479
   @bruiserbot 27_082
+  # The Empower's 1 s marker: prerequisite 39936 of the proc asks for its absence.
+  @marker_row 221_102
+  @empower_ms 4_000
+  @buff_gone [:server_spell_buff_remove, :server_spell_buff_remove_single]
 
   @esper_id 47_541
   @mate_id 47_542
@@ -119,6 +124,100 @@ defmodule BezgelorWorld.Combat.PyrokineticFlamePartyTest do
     assert eventually(fn -> empowered?(ctx, ctx.mate) end)
   end
 
+  test "the proc's condition names the Empower's 1 s marker" do
+    assert %{dataBits06: 39_936} =
+             Enum.find(Store.get_spell4_effects(@proc_spell), &(&1.id == @proc_row))
+
+    assert {:ok,
+            %{prerequisiteTypeId0: 102, prerequisiteComparisonId0: 2, objectId0: @marker_row}} =
+             Store.get_prerequisite(39_936)
+
+    assert %{durationTime: 1_000} =
+             Enum.find(Store.get_spell4_effects(@empower), &(&1.id == @marker_row))
+  end
+
+  test "hits renew the Empower once its marker is over; it does not stack and lasts its full time after them",
+       ctx do
+    group([@esper_id, @mate_id])
+    flame(ctx, ctx.esper)
+    flush_sent()
+
+    # 3 s of hits, one every 200 ms, the stranger's among them. {when it was put on, its cast, its end}
+    seen =
+      for _ <- 1..15 do
+        hit(ctx, ctx.stranger)
+        hit(ctx, ctx.mate)
+        Process.sleep(200)
+        refute empowered?(ctx, ctx.stranger)
+        rows = empower_rows(ctx, ctx.mate)
+        # One application: its two rows, one cast, one stack.
+        assert Enum.sort(Enum.map(rows, & &1.effect_id)) == [213_175, 213_176]
+
+        assert [{at, cast, 1, ends}] =
+                 Enum.uniq(for(a <- rows, do: {a.applied_at, a.cast_id, a.stacks, a.expires_at}))
+
+        assert ends - at == @empower_ms
+        {at, cast, ends}
+      end
+
+    puts = Enum.uniq(seen)
+
+    gaps =
+      puts
+      |> Enum.map(&elem(&1, 0))
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.map(fn [a, b] -> b - a end)
+
+    assert length(puts) >= 3,
+           "put on #{length(puts)} time(s) in 3 s of hits, gaps #{inspect(gaps)}"
+
+    assert Enum.all?(gaps, &(&1 >= 1_000)), "renewed under its marker: #{inspect(gaps)}"
+    assert hd(gaps) < 2_000
+
+    # No more hits: it stays for the rest of its 4 s, then goes.
+    {_, last_cast, ends} = List.last(puts)
+    Process.sleep(max(ends - 400 - System.monotonic_time(:millisecond), 0))
+    assert empowered?(ctx, ctx.mate), "it ended before its time"
+    eventually(fn -> not empowered?(ctx, ctx.mate) end, 2_000)
+
+    # What the mate's client is told: each cast's start and its effects with their 4 s, and each earlier cast's buff
+    # taken off as the next comes; the last one goes when its time is out.
+    packets = collect(300, @mate_id)
+    casts = for {_, cast, _} <- puts, do: cast
+    assert List.last(casts) == last_cast
+
+    starts =
+      for {:server_spell_start, data} <- packets,
+          %{spell4_id: @empower} = s <- [Decode.start(data)],
+          do: s
+
+    assert Enum.map(starts, & &1.server_unique_id) == casts
+    assert Enum.all?(starts, &(&1.primary_target_id == ctx.mate))
+
+    for cast <- casts do
+      assert [go] =
+               for(
+                 {:server_spell_go, d} <- packets,
+                 %{server_unique_id: ^cast} = g <- [Decode.go(d)],
+                 do: g
+               )
+
+      assert go.target_ids == [ctx.mate]
+    end
+
+    told =
+      for {op, <<id::little-32, _::binary>>} <- packets,
+          id in casts,
+          op in @buff_gone,
+          do: {op, id}
+
+    {replaced, [last]} = Enum.split(casts, -1)
+
+    assert told ==
+             for(id <- replaced, do: {:server_spell_buff_remove, id}) ++
+               [{:server_spell_buff_remove_single, last}]
+  end
+
   test "the Flames of two Espers who are strangers each answer their own", ctx do
     flame(ctx, ctx.esper)
     flame(ctx, ctx.other_esper)
@@ -200,6 +299,14 @@ defmodule BezgelorWorld.Combat.PyrokineticFlamePartyTest do
     |> Map.get(:auras, %{})
     |> Map.values()
     |> Enum.find(&(&1.effect_id == @proc_row and &1.caster_guid == esper))
+  end
+
+  # The Empower's rows on a player, without its marker.
+  defp empower_rows(ctx, player) do
+    for {_, %{spell4_id: @empower, effect_id: id} = aura} <-
+          zone_state(ctx.zone).player_info[player].auras,
+        id != @marker_row,
+        do: aura
   end
 
   defp fired(ctx, esper), do: proc_of(ctx, esper).proc.fired

@@ -9191,6 +9191,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The prerequisites of the procs that give an Empower, and the effect each asks to be gone: its 1 s marker.
+  @empower_markers %{39_937 => 221_103, 39_936 => 221_102}
+
   # The procs' conditions (Spell.Procs `:met?`): a Prerequisite row tested on a unit of the zone,
   # with the event's other unit as the other side. A unit no longer here meets none.
   # The caster of a hit that broke its stealth is tested as the press found it (`as_opener/2`).
@@ -9216,13 +9219,16 @@ defmodule BezgelorWorld.Zone.Instance do
             _ -> false
           end
 
-        # Critical Priority: not under effect 221103, the Empower's 1 s Fluff. `Spell.Prerequisite` reads
-        # type 102 as "under the effect's Spell4", which the 8 s Empower of the same Spell4 would also meet.
-        39_937, guid, _other ->
+        # Critical Priority and Pyrokinetic Flame: not under the Empower's 1 s Fluff (effect 221103, 221102).
+        # `Spell.Prerequisite` reads type 102 as "under the effect's Spell4", which the longer Empower of the
+        # same Spell4 would also meet: it could not be renewed until it had run out.
+        prerequisite, guid, _other when is_map_key(@empower_markers, prerequisite) ->
+          marker = Map.fetch!(@empower_markers, prerequisite)
+
           case state.player_info[guid] do
             %{} = info ->
               not Enum.any?(Map.get(info, :auras) || %{}, fn {_id, aura} ->
-                aura.effect_id == 221_103 and not Auras.expired?(aura, now)
+                aura.effect_id == marker and not Auras.expired?(aura, now)
               end)
 
             nil ->
