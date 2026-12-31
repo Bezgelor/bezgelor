@@ -54,7 +54,7 @@ defmodule BezgelorData.Store do
 
   require Logger
 
-  alias BezgelorData.{AddedCreations, Compiler, DataDir}
+  alias BezgelorData.{AddedCreations, Compiler, DataDir, JsonCache}
 
   @tables [
     :creatures,
@@ -4308,63 +4308,7 @@ defmodule BezgelorData.Store do
     end
   end
 
-  # Load JSON with ETF caching for faster subsequent loads
-  defp load_json_raw(path) do
-    etf_path = etf_cache_path(path)
-
-    # Try loading from ETF cache first
-    case load_etf_cache(path, etf_path) do
-      {:ok, data} ->
-        {:ok, data}
-
-      :stale ->
-        # Parse JSON and cache to ETF
-        with {:ok, content} <- File.read(path),
-             {:ok, data} <- Jason.decode(content, keys: :atoms) do
-          cache_to_etf(etf_path, data)
-          {:ok, data}
-        end
-    end
-  end
-
-  # Get the compiled/cached ETF directory path
-  defp compiled_directory do
-    DataDir.cache_dir()
-  end
-
-  # Generate ETF cache path for a JSON file
-  defp etf_cache_path(json_path) do
-    compiled_dir = compiled_directory()
-    basename = Path.basename(json_path, ".json") <> ".etf"
-    Path.join(compiled_dir, basename)
-  end
-
-  # Load from ETF cache if fresh, returns :stale if cache is missing or outdated
-  defp load_etf_cache(json_path, etf_path) do
-    with {:ok, json_stat} <- File.stat(json_path),
-         {:ok, etf_stat} <- File.stat(etf_path),
-         true <- etf_stat.mtime >= json_stat.mtime,
-         {:ok, content} <- File.read(etf_path) do
-      try do
-        {:ok, :erlang.binary_to_term(content)}
-      rescue
-        _ -> :stale
-      end
-    else
-      _ -> :stale
-    end
-  end
-
-  # Cache parsed data to ETF file
-  defp cache_to_etf(etf_path, data) do
-    compiled_dir = Path.dirname(etf_path)
-    File.mkdir_p!(compiled_dir)
-    etf_content = :erlang.term_to_binary(data, [:deterministic, :compressed])
-    File.write(etf_path, etf_content)
-  rescue
-    # Silently ignore cache write failures
-    _ -> :ok
-  end
+  defp load_json_raw(path), do: JsonCache.load(path)
 
   defp load_warplot_plugs do
     table_name = table_name(:warplot_plugs)
@@ -4794,135 +4738,6 @@ defmodule BezgelorData.Store do
     # Clear existing data
     :ets.delete_all_objects(table_name)
 
-    # Try loading from pre-enriched ETF cache first
-    enriched_etf_path = Path.join(compiled_directory(), "creature_spawns_enriched.etf")
-
-    Logger.info(
-      "Creature spawns: checking ETF at #{enriched_etf_path}, exists? #{File.exists?(enriched_etf_path)}"
-    )
-
-    is_fresh = enriched_etf_cache_fresh?(enriched_etf_path)
-    Logger.info("Creature spawns: enriched ETF fresh? #{is_fresh}")
-
-    if is_fresh do
-      result = load_creature_spawns_from_etf(enriched_etf_path, table_name)
-      Logger.info("Loaded creature spawns from enriched ETF cache: #{result}")
-      result
-    else
-      Logger.info("Enriched ETF not fresh, loading from JSON and will re-enrich")
-      load_creature_spawns_from_json(table_name)
-    end
-  end
-
-  # Check if enriched ETF cache is newer than all source files
-  # Must check ALL files that contribute to enriched data:
-  # - creature_spawns.json and creature_spawns_jabbithole.json (spawn positions)
-  # - entity_splines.json (creature->spline mappings)
-  # - Spline2.json (spline definitions)
-  # - Spline2Node_part1..4.json (spline waypoints)
-  defp enriched_etf_cache_fresh?(etf_path) do
-    Logger.debug("Checking enriched ETF cache freshness")
-    Logger.debug("  ETF path: #{etf_path}")
-
-    json_path = DataDir.resolve("creature_spawns.json")
-    jabbithole_path = DataDir.resolve("creature_spawns_jabbithole.json")
-    entity_splines_path = DataDir.resolve("entity_splines.json")
-    spline2_path = DataDir.resolve("Spline2.json")
-
-    spline2_nodes_paths =
-      for part <- 1..4, do: DataDir.resolve("Spline2Node_part#{part}.json")
-
-    result =
-      with {:ok, etf_stat} <- File.stat(etf_path),
-           {:ok, json_stat} <- File.stat(json_path),
-           true <- etf_stat.mtime >= json_stat.mtime,
-           # Check all optional source files
-           true <- file_not_newer?(jabbithole_path, etf_stat.mtime),
-           true <- file_not_newer?(entity_splines_path, etf_stat.mtime),
-           true <- file_not_newer?(spline2_path, etf_stat.mtime),
-           true <- Enum.all?(spline2_nodes_paths, &file_not_newer?(&1, etf_stat.mtime)) do
-        true
-      else
-        {:error, :enoent} ->
-          Logger.debug("Enriched ETF cache check: file not found (#{etf_path})")
-          false
-
-        {:error, reason} ->
-          Logger.debug("Enriched ETF cache check failed: #{inspect(reason)}")
-          false
-
-        false ->
-          Logger.debug("Enriched ETF cache check: source file newer than ETF")
-          false
-
-        other ->
-          Logger.debug("Enriched ETF cache check failed: #{inspect(other)}")
-          false
-      end
-
-    Logger.debug("Enriched ETF cache fresh? #{result}")
-    result
-  end
-
-  # Returns true if file doesn't exist or is not newer than reference mtime
-  defp file_not_newer?(path, reference_mtime) do
-    case File.stat(path) do
-      {:ok, stat} -> stat.mtime <= reference_mtime
-      {:error, :enoent} -> true
-      _ -> false
-    end
-  end
-
-  # Load pre-enriched creature spawns directly from ETF cache
-  defp load_creature_spawns_from_etf(etf_path, table_name) do
-    case File.read(etf_path) do
-      {:ok, content} ->
-        try do
-          zone_data_list = :erlang.binary_to_term(content)
-
-          for {world_id, zone_data} <- zone_data_list do
-            :ets.insert(table_name, {world_id, zone_data})
-          end
-
-          total_creatures =
-            Enum.reduce(zone_data_list, 0, fn {_wid, z}, acc ->
-              acc + length(z.creature_spawns)
-            end)
-
-          total_resources =
-            Enum.reduce(zone_data_list, 0, fn {_wid, z}, acc ->
-              acc + length(z.resource_spawns)
-            end)
-
-          total_objects =
-            Enum.reduce(zone_data_list, 0, fn {_wid, z}, acc -> acc + length(z.object_spawns) end)
-
-          # Count enriched spawns for debugging
-          total_enriched =
-            Enum.reduce(zone_data_list, 0, fn {_wid, z}, acc ->
-              acc + Enum.count(z.creature_spawns, &Map.has_key?(&1, :patrol_waypoints))
-            end)
-
-          Logger.info(
-            "Loaded #{length(zone_data_list)} zones from enriched cache " <>
-              "(#{total_creatures} creatures, #{total_enriched} enriched with patrol, #{total_resources} resources, #{total_objects} objects)"
-          )
-
-          :from_cache
-        rescue
-          e ->
-            Logger.warning("Failed to parse enriched ETF cache: #{inspect(e)}, loading from JSON")
-            load_creature_spawns_from_json(table_name)
-        end
-
-      {:error, reason} ->
-        Logger.warning("Failed to read enriched ETF cache: #{inspect(reason)}, loading from JSON")
-        load_creature_spawns_from_json(table_name)
-    end
-  end
-
-  # Load creature spawns from JSON (non-enriched)
-  defp load_creature_spawns_from_json(table_name) do
     json_path = DataDir.resolve("creature_spawns.json")
 
     case load_json_raw(json_path) do
@@ -4970,25 +4785,9 @@ defmodule BezgelorData.Store do
   end
 
   # Enrich creature spawns with pre-computed spline data from entity_splines
-  # This runs once at data load time, not per-creature at spawn time
-  # Results are cached to ETF for fast subsequent loads
+  # This runs once at data load time, not per-creature at spawn time. The result is not kept on disk: it depends on
+  # several files and on this code, and working it out takes a fraction of a second.
   defp enrich_creature_spawns_with_splines do
-    enriched_etf_path = Path.join(compiled_directory(), "creature_spawns_enriched.etf")
-
-    # Skip if ETF cache is fresh (data was already loaded enriched)
-    is_fresh = enriched_etf_cache_fresh?(enriched_etf_path)
-    Logger.info("Spawn enrichment: ETF fresh? #{is_fresh}")
-
-    if is_fresh do
-      Logger.info("Spawn enrichment: skipping (using cached data)")
-      :skipped
-    else
-      Logger.info("Spawn enrichment: running enrichment process")
-      do_enrich_creature_spawns_with_splines(enriched_etf_path)
-    end
-  end
-
-  defp do_enrich_creature_spawns_with_splines(etf_path) do
     creature_table = table_name(:creature_spawns)
     spline_table = table_name(:entity_splines)
 
@@ -5053,32 +4852,7 @@ defmodule BezgelorData.Store do
         acc + count
       end)
 
-    # Save enriched data to ETF cache for fast subsequent loads
-    save_enriched_spawns_to_etf(etf_path, enriched_zones)
-
-    Logger.info("Enriched #{total_enriched} creature spawns with patrol paths (cached)")
-  end
-
-  # Save enriched creature spawn data to ETF cache
-  defp save_enriched_spawns_to_etf(etf_path, enriched_zones) do
-    # Convert to list of {world_id, zone_data} tuples (without count)
-    zone_data_list =
-      Enum.map(enriched_zones, fn {world_id, zone_data, _count} ->
-        {world_id, zone_data}
-      end)
-
-    # A release has no writable compiled directory: the enrichment is then recomputed at each start
-    compiled_dir = Path.dirname(etf_path)
-
-    if Compiler.writable?(compiled_dir) do
-      etf_content = :erlang.term_to_binary(zone_data_list, [:deterministic, :compressed])
-      File.write!(etf_path, etf_content)
-    else
-      Logger.debug("Not caching enriched creature spawns: #{compiled_dir} is not writable")
-    end
-  rescue
-    error ->
-      Logger.warning("Failed to save enriched spawn cache: #{inspect(error)}")
+    Logger.info("Enriched #{total_enriched} creature spawns with patrol paths")
   end
 
   # Build a lookup structure for efficient spline matching
