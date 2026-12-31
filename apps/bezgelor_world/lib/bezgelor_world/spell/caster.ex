@@ -4906,20 +4906,43 @@ defmodule BezgelorWorld.Spell.Caster do
 
   @doc """
   The caster leaves the zone: as `interrupt/4`, and a cast that has run its last execution and waits for hits on their
-  way gets its ServerSpellFinish now, whatever its cast method, and so does one that waits only for its auras. Those
+  way gets its ServerSpellFinish now, whatever its cast method, and so does one that waits only for its auras. Its fields
+  that stand end (`end_fields/1`). Those
   hits land only if the player is back under the same unit id by then, and as combat log entries (`landing_results/2`), so nothing would send it later, and the client
   keeps a cast, and its animation, until it is told of its end.
   """
   @spec leave(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
   def leave(%__MODULE__{} = caster, cast_result, unit, now) do
     {caster, actions} = interrupt(caster, cast_result, unit, now)
+    {caster, fields} = end_fields(caster)
     {caster, over} = finish_over(caster)
     waiting = for {id, %{impact_results: n}} when n > 0 <- caster.finishing, do: id
 
-    Enum.reduce(waiting, {caster, actions ++ over}, fn id, {caster, actions} ->
+    Enum.reduce(waiting, {caster, actions ++ fields ++ over}, fn id, {caster, actions} ->
       {caster, finish} = finish_without_hits(caster, id)
       {caster, actions ++ finish}
     end)
+  end
+
+  @doc """
+  The caster is gone from the zone, by whatever way: every field of theirs that stands ends now (`stand_field/10`,
+  `send_field/9`), since nobody looks after it any more. Its unit goes, the units inside lose what it put on them, and it gets
+  its ServerSpellFinish. A field that travels keeps nobody inside: what it did to the units it passed stays.
+  """
+  @spec end_fields(t()) :: {t(), [action()]}
+  def end_fields(%__MODULE__{finishing: finishing} = caster) do
+    for {id, %{standing: field}} <- finishing, reduce: {caster, []} do
+      {caster, actions} ->
+        inside = if is_map_key(field, :path), do: [], else: field.inside
+        off = for guid <- inside, do: {:remove_auras, guid, {:cast_id, id}, :removed, []}
+
+        {caster, finish} =
+          caster
+          |> put_in([Access.key(:finishing), id, :field_circle_ms], 0)
+          |> finish_without_hits(id)
+
+        {caster, actions ++ off ++ finish}
+    end
   end
 
   # (a cast that waits for this one finishes with it, `release_child/2`, but not while it waits for hits of its own)

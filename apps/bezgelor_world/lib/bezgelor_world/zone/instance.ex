@@ -5265,6 +5265,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Remove a player and tell the remaining players it's gone.
   defp drop_player(state, guid, reason, transition \\ :leave) do
+    # While its player is still here: the auras and units of its fields are taken away in their name.
+    state = end_fields_on_drop(state, guid)
     # First, so that no bar taken off on the way out brings the house's back.
     state = update_player_info(state, guid, &BezgelorWorld.Zone.HouseBar.left/1)
     # (the same guid may come back before the next tick, which would put it on the platform the old unit rode)
@@ -9800,6 +9802,25 @@ defmodule BezgelorWorld.Zone.Instance do
     {caster, actions} = Caster.leave(caster, @cast_result_caster_movement, unit, now)
     state = put_in(state.player_info[entity.guid].caster, caster)
     perform_ended_cast_actions(state, entity.guid, info, actions)
+  end
+
+  # The fields a player leaves behind end with their stay, however it ends: a logout and a lost connection come here alone (a
+  # teleport and a new entry have ended them already, `Caster.leave/4`).
+  defp end_fields_on_drop(state, guid) do
+    case state.player_info[guid] do
+      %{caster: %{} = caster} = info ->
+        case Caster.end_fields(caster) do
+          {_caster, []} ->
+            state
+
+          {caster, actions} ->
+            state = put_in(state.player_info[guid].caster, caster)
+            perform_ended_cast_actions(state, guid, info, actions)
+        end
+
+      _ ->
+        state
+    end
   end
 
   # A player who enters again in place of its old unit: nobody is told that the old one went (`drop_player/4` with
