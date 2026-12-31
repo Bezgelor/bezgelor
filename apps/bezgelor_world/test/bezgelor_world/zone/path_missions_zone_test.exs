@@ -425,6 +425,23 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
              inspect(hit)
     end
 
+    # The Beryl Forest's own animals of this holdout stood round its beacon for good, as the archive had seen them
+    # (creature_spawns_jabbithole.json); none stands there now, so the holdout has to bring every one.
+    test "Grimtail Ambush (2223, the Beryl Forest) brings all of its own: four kinds of Treetoppers, then the Guardian" do
+      place = {1977.53, -921.34, -1662.61}
+      own = [39_219, 39_221, 39_229, 39_230, 43_517]
+      {:ok, farside} = BezgelorData.Store.get_creature_spawns(1421)
+      assert Enum.filter(farside.creature_spawns, &(&1.creature_id in own)) == []
+
+      {zone, guid} = start(0, 9_102_223, 2034, position: place, faction_id: 167, level: 50)
+      Instance.path_mission(zone, guid, {:start_holdout, 2223})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      {ending, hit} = fight(zone, guid, place, System.monotonic_time(:millisecond) + 120_000)
+      assert ending_reason(ending) == {420, 9}
+      assert hit |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.sort() == own
+    end
+
     test "attackers no participant can attack are not spawned: a holdout of the faction's own people is won" do
       # A unit the participants cannot attack could never be killed, and the holdout ended FailTimeOut (the
       # day-one Exile Soldier, round 20261105T010550, 30 futile fights). Mission 662's attackers are Dominion
