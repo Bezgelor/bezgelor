@@ -366,6 +366,58 @@ defmodule BezgelorWorld.PublicEventTest do
       assert {:vote_finished, 3, 1} in out
     end
 
+    test "one who chose, left and came back with another guid has no second vote, and the first one counts" do
+      {e, _} = PublicEvent.vote(open_vote(), @player.guid, 3, 0, 100)
+      {e, out} = PublicEvent.leave(e, @player.guid, :logout)
+      assert %{vote: %{id: 3}} = e
+      refute Enum.any?(out, &match?({:vote_finished, _, _}, &1))
+
+      back = %{@player | guid: 0x2000_0009}
+      {e, _} = PublicEvent.join(e, back, 200)
+      assert %{can_vote: false, tallies: [{0, 1}]} = PublicEvent.vote_packet(e, back.guid, 250)
+      assert {^e, []} = PublicEvent.vote(e, back.guid, 3, 1, 300)
+
+      # The other has not chosen yet, so the vote goes on until they do.
+      assert %{can_vote: true} = PublicEvent.vote_packet(e, @other.guid, 300)
+      {e, out} = PublicEvent.vote(e, @other.guid, 3, 0, 400)
+      assert {:vote_finished, 3, 0} in out
+      assert e.vote == nil
+    end
+
+    test "a choice of one who left does not stand for one who is there and has not chosen" do
+      third = %{@other | guid: 0x2000_0003, character_id: 3}
+      {e, _} = PublicEvent.join(open_vote(), third, 0)
+      {e, _} = PublicEvent.vote(e, @player.guid, 3, 0, 100)
+      {e, _} = PublicEvent.leave(e, @player.guid, :left_area)
+
+      {e, out} = PublicEvent.vote(e, @other.guid, 3, 1, 200)
+      refute Enum.any?(out, &match?({:vote_finished, _, _}, &1))
+      {_e, out} = PublicEvent.vote(e, third.guid, 3, 1, 300)
+      assert {:vote_finished, 3, 1} in out
+    end
+
+    test "the last one the vote waited for leaves: it ends for the others, after the leaver's own packets" do
+      {e, _} = PublicEvent.vote(open_vote(), @other.guid, 3, 0, 100)
+      {e, out} = PublicEvent.leave(e, @player.guid, :left_area)
+
+      assert e.vote == nil
+      left = Enum.find_index(out, &match?({:send, _, %World.ServerPublicEventLeave{}}, &1))
+
+      assert [
+               {:members, %World.ServerPublicEventVoteEnd{vote_id: 3, winner: 0}},
+               {:vote_finished, 3, 0}
+             ] =
+               Enum.drop(out, left + 1)
+    end
+
+    test "everybody leaves: the vote stays open until its time is up" do
+      {e, _} = PublicEvent.leave(open_vote(), @player.guid, :left_area)
+      {e, out} = PublicEvent.leave(e, @other.guid, :left_area)
+      refute Enum.any?(out, &match?({:vote_finished, _, _}, &1))
+      {_e, out} = PublicEvent.vote_tick(e, 30_000)
+      assert {:vote_finished, 3, 1} in out
+    end
+
     test "nothing is closed for a member who leaves when no vote is open" do
       {e, _} = PublicEvent.new(Data.template(154), definition(154), 0)
       {e, _} = PublicEvent.join(e, @player, 0)

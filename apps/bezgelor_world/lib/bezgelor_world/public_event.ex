@@ -474,7 +474,7 @@ defmodule BezgelorWorld.PublicEvent do
   @doc """
   A member leaves (NF `LeaveEvent`): the abilities it has on the tracker go (`abilities`) and the event's music
   (`music`), an open vote closes for it (`close_vote/2`), then ServerPublicEventLeave with the reason (`:left_area`,
-  `:logout`).
+  `:logout`). What it chose stays counted, and when it was the last one the vote waited for, the vote ends.
   """
   @spec leave(t(), non_neg_integer(), atom()) :: {t(), out()}
   def leave(%__MODULE__{} = e, guid, reason) do
@@ -485,11 +485,14 @@ defmodule BezgelorWorld.PublicEvent do
       {_character_id, members} ->
         code = if reason == :logout, do: @reason_logout, else: @reason_left_area
 
-        {%{e | members: members},
-         ability_shortcuts(e, guid, false) ++
-           music(e, guid, false) ++
-           close_vote(e, {:send, guid}) ++
-           [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
+        left =
+          ability_shortcuts(e, guid, false) ++
+            music(e, guid, false) ++
+            close_vote(e, {:send, guid}) ++
+            [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]
+
+        {e, ended} = end_vote_when_all_chose(%{e | members: members})
+        {e, left ++ ended}
     end
   end
 
@@ -2405,15 +2408,19 @@ defmodule BezgelorWorld.PublicEvent do
 
   def start_vote(e, _vote, _default, _now), do: {e, []}
 
-  @doc "A member votes (ClientPublicEventVote): one ServerPublicEventVoteTally per vote; all voted ends it."
-  def vote(%__MODULE__{vote: %{} = v} = e, guid, vote_id, choice, now) do
+  @doc """
+  A member votes (ClientPublicEventVote): one ServerPublicEventVoteTally per vote; all voted ends it. The choices are
+  kept by character, as in NexusForever's `PublicEventVote`: one who leaves and comes back has another guid and still
+  has one vote.
+  """
+  def vote(%__MODULE__{vote: %{} = v} = e, guid, vote_id, choice, _now) do
     cond do
       vote_id != v.id or not member?(e, guid) or choice not in v.options or
-          Map.has_key?(v.choices, guid) ->
+          chose?(e, guid) ->
         {e, []}
 
       true ->
-        v = %{v | choices: Map.put(v.choices, guid, choice)}
+        v = %{v | choices: Map.put(v.choices, e.members[guid], choice)}
         e = %{e | vote: v}
 
         out = [
@@ -2421,25 +2428,33 @@ defmodule BezgelorWorld.PublicEvent do
            %World.ServerPublicEventVoteTally{event_id: e.id, vote_id: v.id, choice: choice}}
         ]
 
-        if map_size(v.choices) >= map_size(e.members) do
-          {e, more} = end_vote(e, now)
-          {e, out ++ more}
-        else
-          {e, out}
-        end
+        {e, more} = end_vote_when_all_chose(e)
+        {e, out ++ more}
     end
   end
 
   def vote(e, _guid, _vote_id, _choice, _now), do: {e, []}
 
+  # The vote waits for the members who are there: one who left without a choice holds nobody up. With no member left it
+  # runs out its time.
+  defp end_vote_when_all_chose(%__MODULE__{vote: %{}, members: members} = e)
+       when map_size(members) > 0 do
+    if Enum.all?(Map.keys(members), &chose?(e, &1)), do: end_vote(e), else: {e, []}
+  end
+
+  defp end_vote_when_all_chose(e), do: {e, []}
+
+  defp chose?(%__MODULE__{vote: %{choices: choices}, members: members}, guid),
+    do: Map.has_key?(choices, members[guid])
+
   @doc "Expire the vote when its time is up."
   def vote_tick(%__MODULE__{vote: %{} = v} = e, now) do
-    if now - v.started_at >= v.duration_ms, do: end_vote(e, now), else: {e, []}
+    if now - v.started_at >= v.duration_ms, do: end_vote(e), else: {e, []}
   end
 
   def vote_tick(e, _now), do: {e, []}
 
-  defp end_vote(%__MODULE__{vote: v} = e, _now) do
+  defp end_vote(%__MODULE__{vote: v} = e) do
     tally = v.choices |> Map.values() |> Enum.frequencies()
 
     winner =
@@ -2483,7 +2498,7 @@ defmodule BezgelorWorld.PublicEvent do
       vote_id: v.id,
       team: hd(e.template.teams),
       tallies: tallies,
-      can_vote: not Map.has_key?(v.choices, guid),
+      can_vote: not chose?(e, guid),
       elapsed_ms: max(now - v.started_at, 0)
     }
   end
