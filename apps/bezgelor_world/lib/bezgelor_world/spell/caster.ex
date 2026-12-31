@@ -7308,7 +7308,7 @@ defmodule BezgelorWorld.Spell.Caster do
         |> bound_periodic_damage(spell4)
         |> cap_duration(Map.get(params, :aura_duration_ms))
         |> pulse_row(spell4, caster_unit)
-        |> ally_listener_row(caster_unit))
+        |> ally_listener_row(spell4, caster_unit))
     )
     |> then(fn rows ->
       Enum.reduce(
@@ -7521,10 +7521,79 @@ defmodule BezgelorWorld.Spell.Caster do
   # the other lasting Proc rows aimed at telegraph targets are not AMPs'.
   @ally_listener_rows [147_326]
 
-  defp ally_listener_row(%{id: id} = row, %{type: :player}) when id in @ally_listener_rows,
+  defp ally_listener_row(%{id: id} = row, _spell4, %{type: :player}) when id in @ally_listener_rows,
     do: Map.merge(row, %{targetFlags: @target_caster, ally_listener: true})
 
-  defp ally_listener_row(row, _caster_unit), do: row
+  # Neither does the mark of an area an ability keeps round its caster (`ally_mark?/2`, Power Link) stay with who stood
+  # there at the press.
+  defp ally_listener_row(row, spell4, %{type: :player}) do
+    if ally_mark?(row, spell4),
+      do: Map.merge(row, %{targetFlags: @target_caster, ally_listener: true}),
+      else: row
+  end
+
+  defp ally_listener_row(row, _spell4, _caster_unit), do: row
+
+  @doc """
+  Does the row only mark the allies in an area its caster keeps round them: a Fluff row on the telegraph targets that lasts
+  until removed, of a class's Aura spell of endless duration for allies round its caster? Power Link's two (210628 of 79790,
+  210643 of 79824) are the only ones: its buff (79787, 79798) lasts on whoever is under the mark (prerequisite 37409).
+  """
+  @spec ally_mark?(map(), map()) :: boolean()
+  # (0x11: Fluff)
+  def ally_mark?(%{effectType: 0x11} = row, %{duration: @endless_duration} = spell4) do
+    with true <- Bitwise.band(Map.get(row, :targetFlags) || 0, @target_telegraph) != 0,
+         true <- Bitwise.band(Map.get(row, :flags) || 0, 0x2) != 0,
+         {:ok, %{castMethod: 10, classIdPlayer: class}} when is_integer(class) and class > 0 <-
+           Store.get_spell4_base(Map.get(spell4, :base_spell_id)) do
+      Store.spell4_target_type(spell4) == @target_type_self and AoeTargets.disposition(spell4) == :allies and
+        Store.get_spell4_telegraphs(spell4.id) != []
+    else
+      _ -> false
+    end
+  end
+
+  def ally_mark?(_row, _spell4), do: false
+
+  @doc """
+  The units an ally mark (`ally_mark?/2`) belongs on now: whom `spell4`'s telegraphs, where its caster is, take as a cast
+  of it would. (A caster who dies loses their own mark, and with it the allies'.)
+  """
+  @spec ally_mark_targets(map(), map(), world()) :: [map()]
+  def ally_mark_targets(spell4, caster, world) do
+    {targets, _missed} =
+      select_targets(%{spell4: spell4, target_id: 0}, caster, telegraphs(spell4, caster), world, -1)
+
+    for t <- targets, in_field?(t), do: t.unit
+  end
+
+  @doc """
+  `holder`, an ally mark's aura on its caster, as it goes on `ally`: `{aura, go}`, the aura and the ServerSpellGo of the
+  same cast that lists the ally, so their client has the cast whose end takes it off (`enter_field/7` does so for a field).
+  """
+  @spec ally_mark(map(), map(), map(), world()) :: {map(), binary()} | nil
+  def ally_mark(%{ally_listener: %{spell4: spell4}} = holder, ally, caster, world) do
+    row = Enum.find(Store.get_spell4_effects(spell4.id), &(&1.id == holder.effect_id))
+    chosen = [target(@target_telegraph, ally)]
+
+    case run_effect(row, spell4, caster, {chosen, [], []}, world, %{phase: -1}) do
+      {targets, [{:apply_aura, _guid, aura} | _], _proxies} ->
+        go =
+          encode(%ServerSpellGo{
+            server_unique_id: holder.cast_id,
+            primary_destination: caster.position,
+            target_infos: target_infos(targets, spell4, caster.guid, 0, true),
+            initial_positions: [initial_position(caster)],
+            telegraph_positions: [],
+            phase: -1
+          })
+
+        {Map.merge(aura, %{cast_id: holder.cast_id, single_cast: true, placed: true}), go}
+
+      _immune ->
+        nil
+    end
+  end
 
   @doc """
   The units an ally listener's proc belongs on now: the ones `spell4`'s AoE target constraints take

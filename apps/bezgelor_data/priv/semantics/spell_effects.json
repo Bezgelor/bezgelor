@@ -13126,6 +13126,20 @@
           "ids": [207532],
           "issue": "#2911",
           "reason": "Affinity's removal (79085) takes one stack, not all of them (its tooltip, text 316675: \"Remove a stack from yourself and the ally with each heal\")."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "id: 210_452",
+          "ids": [210452],
+          "issue": "#2911",
+          "reason": "Power Link's switching off (79789) takes its own Warrior's press only: another Warrior's Power Link keeps a mark of the same Spell4Base on them."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "id: 210_457",
+          "ids": [210457],
+          "issue": "#2911",
+          "reason": "Power Link's switching off (79789) takes its own Warrior's mark only: another Warrior's Power Link keeps a mark of the same Spell4Base on them."
         }
       ],
       "next_experiment": "Read the 3 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",

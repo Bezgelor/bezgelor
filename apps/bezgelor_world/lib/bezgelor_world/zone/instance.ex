@@ -7961,8 +7961,9 @@ defmodule BezgelorWorld.Zone.Instance do
       state
       # Before the persistence check, which takes a stopped rider's trail.
       |> settle_board_riders()
-      |> expire_player_auras(now)
+      # (Power Link's mark too: who has left loses the buff, which lasts under the mark, in the same tick)
       |> BezgelorWorld.Zone.AllyListeners.tick(now, ally_listener_ops(now))
+      |> expire_player_auras(now)
       |> update_players_in_combat()
       |> regenerate_players()
       |> regenerate_shields(now)
@@ -9155,6 +9156,10 @@ defmodule BezgelorWorld.Zone.Instance do
     %{
       unit: &unit_of(&1, &2, now),
       world: &spell_world/1,
+      show: fn state, guid, opcode, data ->
+        deliver(state, guid, [{:to_all, opcode, data}])
+        state
+      end,
       add: fn state, guid, aura ->
         apply_state_action(state, aura.caster_guid, {:apply_aura, guid, aura})
       end,

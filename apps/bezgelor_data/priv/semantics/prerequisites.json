@@ -9981,16 +9981,28 @@
    "special_cases": [
     {
      "ids": [
+      37409,
       40089
      ],
      "issue": "#2911",
      "match": "@checked_under_spell_by_other",
-     "reason": "Annihilation's Tier 8 damage counts only the Medic's own mark: tooltip 514800 says foes affected by your Annihilation, and type 130 reads aura+0x154 as the caster. Its foe must be under 77045 cast by the other unit. Other rows using type 50 still ignore the caster.",
+     "reason": "Annihilation's Tier 8 damage counts only the Medic's own mark: tooltip 514800 says foes affected by your Annihilation, and type 130 reads aura+0x154 as the caster. Its foe must be under 77045 cast by the other unit. Power Link's buff (37409) lasts under the mark of its own Warrior in the same way. Other rows using type 50 still ignore the caster.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      37397,
+      37398
+     ],
+     "issue": "#2911",
+     "match": "@checked_under_own_spell",
+     "reason": "Power Link's press turns on while its Warrior is not under their own mark (79790, 79824) and off while they are: a condition on the caster about itself. Another Warrior's mark, which stands on every ally in range, is not theirs.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",
    "tests": [
+    "apps/bezgelor_world/test/combat/power_link_range_test.exs",
     "apps/bezgelor_world/test/spell/annihilation_t8_zone_test.exs",
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
    ]

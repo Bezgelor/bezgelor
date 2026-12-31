@@ -801,7 +801,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
               @effect_item_visual_swap,
               @effect_facility_modification
             ],
-       do: lasting(effect, effect_id, t, index, spell4, caster, acc, weapon_bar(spell4.id))
+       do: lasting(effect, effect_id, t, index, spell4, caster, acc, fluff_extra(effect, spell4))
 
   # Disguise (31): the holder looks like Creature2 dataBits02 while the row lasts (NexusForever's
   # Disguise sets the target's display to that creature's). The client's effect factory
@@ -1099,6 +1099,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # ally with each heal" (text 316675). The Spellslinger casts both removals. Another Spellslinger's
   # stacks on the same ally are a separate application (stack groups 1463 and 1865, both type 0).
   defp force_remove_opts(%{id: 207_532}, caster), do: [stacks: 1, caster_guid: caster.guid]
+
+  # Power Link's switching off (79789) takes the Warrior's own press and mark, not the mark another Warrior's Power Link
+  # keeps on them (`Zone.AllyListeners`).
+  defp force_remove_opts(%{id: 210_452}, caster), do: [caster_guid: caster.guid]
+  defp force_remove_opts(%{id: 210_457}, caster), do: [caster_guid: caster.guid]
 
   defp force_remove_opts(effect, caster) do
     case force_remove_prerequisite(effect) do
@@ -1640,6 +1645,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # take something off, the one that may be pressed under the disguise's Ability Restriction. Designed
   # (docs/design/designed-values.md, "Bot Workshop").
   @weapon_bars %{47_730 => 448, 72_268 => 1532, 41_433 => 416}
+  # (Power Link's mark, which the zone keeps on the allies round its Warrior: `Caster.ally_mark?/2`, `Zone.AllyListeners`)
+  defp fluff_extra(%{ally_listener: true}, spell4), do: %{ally_listener: %{spell4: spell4}}
+  defp fluff_extra(_effect, spell4), do: weapon_bar(spell4.id)
+
   defp weapon_bar(spell4_id) do
     case Map.get(@weapon_bars, spell4_id) do
       nil -> %{}
