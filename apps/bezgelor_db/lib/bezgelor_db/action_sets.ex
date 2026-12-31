@@ -144,8 +144,7 @@ defmodule BezgelorDb.ActionSets do
   def reset_sets(character_id) do
     case Repo.transaction(fn ->
            # Serialize with the normal writer, which locks this character first.
-           from(c in Character, where: c.id == ^character_id, select: c.id, lock: "FOR UPDATE")
-           |> Repo.one()
+           Characters.lock_for_write(character_id)
 
            from(a in ActionSet, where: a.character_id == ^character_id)
            |> Repo.delete_all()

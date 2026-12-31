@@ -165,6 +165,7 @@ defmodule BezgelorWorld.BugReport.ChatTest do
 
     {help, _} = Chat.run("help", session)
     assert Enum.join(help, " ") =~ "/c bug cancel"
+    assert Enum.join(help, " ") =~ "/c bug withdraw"
   end
 
   describe "the client's Report a Bug window" do

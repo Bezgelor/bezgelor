@@ -25,6 +25,8 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
   @renowned_amp_completion 5997
   @merchant_gigax 55_030
   @wait 10_000
+  # What the player is told of a change that others overtook: ServerItemError, ItemUnknownItem (0x1C), of no item.
+  @refused [{:server_item_error, <<0::64, 0x1C, 0, 0, 0>>}]
 
   setup tags do
     :ok = Sandbox.checkout(Repo, sandbox: false)
@@ -90,7 +92,7 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
 
     send(progression.pid, :commit)
     assert {:ok, :ok} = Task.await(progression, @wait)
-    assert {:ok, ^session} = Task.await(split, @wait)
+    assert {:reply_multi_world_encrypted, @refused, ^session} = Task.await(split, @wait)
 
     assert [%{id: source, quantity: 1}] = upgrade_stacks(id, @renowned_amp_power_upgrade)
     assert source == item.id
@@ -230,7 +232,7 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
     send(merge.pid, :commit)
 
     assert {:ok, :ok} = Task.await(merge, @wait)
-    assert {:ok, ^session} = Task.await(purchase, @wait)
+    assert {:reply_multi_world_encrypted, @refused, ^session} = Task.await(purchase, @wait)
 
     destination_id = destination.id
     assert [%{id: ^destination_id, quantity: 3}] = upgrade_stacks(id)
@@ -357,7 +359,7 @@ defmodule BezgelorWorld.Spell.ProgressionItemConcurrencyTest do
     send(progression.pid, :commit)
 
     assert {:ok, :ok} = Task.await(progression, @wait)
-    assert {:ok, ^session} = Task.await(merge, @wait)
+    assert {:reply_multi_world_encrypted, @refused, ^session} = Task.await(merge, @wait)
 
     assert Enum.map(upgrade_stacks(id), &{&1.id, &1.quantity}) == [
              {destination.id, 1},

@@ -41,6 +41,15 @@ defmodule BezgelorPortalWeb.SelfHostingDocsTest do
            ]
   end
 
+  test "the compose file keeps the database on the machine, as the guide says" do
+    guide = File.read!(Path.join(@repo, "docs/community/self-hosting/README.md"))
+    assert guide =~ "| 5433 | PostgreSQL | Nobody: keep it on the machine |"
+
+    compose = File.read!(Path.join(@repo, "docker-compose.yml"))
+    ports = Regex.scan(~r/^\s+- "(\S+:5432)"$/m, compose, capture: :all_but_first)
+    assert ports == [["${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5433}:5432"]]
+  end
+
   test "the other series keep their subtitles right", %{conn: conn} do
     assert conn |> get("/community/docs/architecture-the-wire") |> html_response(200) =~
              "Architecture walkthrough, part 2 of 5"

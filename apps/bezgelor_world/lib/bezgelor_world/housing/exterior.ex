@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Housing.Exterior do
   """
 
   alias BezgelorData.Housing, as: Data
+  alias BezgelorData.Store
 
   # The house plot (HousingPropertyPlotIndex 0).
   @house_plot 0
@@ -48,6 +49,43 @@ defmodule BezgelorWorld.Housing.Exterior do
   @doc "The HousingResidenceInfo id of the residence's house plug, or 0."
   @spec residence_info_id(map()) :: non_neg_integer()
   def residence_info_id(r), do: Data.plug_residence_info(house_plug(r)) || 0
+
+  # WorldZone "Indoors", the parent of every room of a house (412, 434 to 442).
+  @indoors 1799
+  # The room of the houses with one, and the first of those with more.
+  @first_room 412
+
+  @doc "Is WorldZone `zone_id` a room of a house: one the client can show an interior option in?"
+  @spec room?(non_neg_integer()) :: boolean()
+  def room?(zone_id), do: match?({:ok, %{parent_zone_id: @indoors}}, Store.get(:zones, zone_id))
+
+  @doc """
+  The room (WorldZone id) behind the front door of residence `r`'s house: that of the door's place in the
+  house's HousingResidenceInfo row (some rows have it under Outside), 412 for a house without one.
+  """
+  @spec entrance_room(map()) :: pos_integer()
+  def entrance_room(r) do
+    row = Data.residence_info(residence_info_id(r)) || %{}
+
+    Enum.find_value(
+      [
+        :worldLocation2IdInside00,
+        :worldLocation2IdInside02,
+        :worldLocation2IdOutside00,
+        :worldLocation2IdOutside02
+      ],
+      @first_room,
+      fn column ->
+        with id when is_integer(id) and id > 0 <- Map.get(row, column),
+             {:ok, %{worldZoneId: zone_id}} <- Store.get_world_location(id),
+             true <- room?(zone_id) do
+          zone_id
+        else
+          _ -> nil
+        end
+      end
+    )
+  end
 
   @doc """
   What ServerHousingResidences sends for the house: `%{residence_info_id,
