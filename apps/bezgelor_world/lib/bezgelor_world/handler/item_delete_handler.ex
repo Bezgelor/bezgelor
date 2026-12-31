@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Handler.ItemDeleteHandler do
   @moduledoc """
   ClientItemDelete (0x0149), NexusForever `ClientItemDeleteHandler` ->
   `Inventory.ItemDelete(From)`: ServerItemDelete with reason Loot
-  (NexusForever's default). A missing item is ignored.
+  (NexusForever's default). A missing item is ignored; an equipped bag whose
+  items fit nowhere else is refused with ItemBagMustBeEmpty.
   """
   @behaviour BezgelorProtocol.Handler
 
@@ -26,6 +27,10 @@ defmodule BezgelorWorld.Handler.ItemDeleteHandler do
           else
             {:error, :item_not_valid_for_slot} ->
               {:error, %ServerItemError{item_guid: 0, error_code: :item_not_valid_for_slot}}
+
+            {:error, :item_bag_must_be_empty} ->
+              bag = Inventory.get_item(model, from.location, from.bag_index)
+              {:error, %ServerItemError{item_guid: bag.id, error_code: :item_bag_must_be_empty}}
 
             {:error, reason} ->
               {:ignore, reason}

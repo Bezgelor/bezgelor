@@ -22981,6 +22981,9 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   none.** The client reads the cooldown (seconds) and shows days; no table
   holds its length. Basis: retail accounts (one swap a day; the first switch
   free). Where: `Tradeskills.Rules:@relearn_cooldown_s`. Status: designed; to tune.
+  At the end of it the server sends ServerTradeskillRelearnCooldown with 0
+  (`Tradeskills.RelearnTimer`): the client does not notice the end by itself and
+  would show about 50 days (`0x140593edd`). Status: derived.
 - **Dropping a primary tradeskill keeps its XP**; relearning brings it back
   (at its tier's TradeskillTier.relearnCost in a swap). Basis: the relearn
   cost being per tier implies retained progress; retail accounts. Where:

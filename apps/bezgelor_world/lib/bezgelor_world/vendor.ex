@@ -35,6 +35,7 @@ defmodule BezgelorWorld.Vendor do
     ServerBuybackItemUpdated,
     ServerCombatReward,
     ServerGenericError,
+    ServerItemError,
     ServerVendorItemsUpdated
   }
 
@@ -557,8 +558,7 @@ defmodule BezgelorWorld.Vendor do
             {:ok, model, Enum.map(currency, fn {type, cost} -> {type, -cost} end) ++ from_satchel, []}
 
           {:error, code} ->
-            {:error,
-             %BezgelorProtocol.Packets.World.ServerItemError{item_guid: 0, error_code: code}}
+            {:error, %ServerItemError{item_guid: 0, error_code: code}}
         end
       end
     else
@@ -726,15 +726,8 @@ defmodule BezgelorWorld.Vendor do
          quantity =
            if(quantity == 0 or quantity > item.quantity, do: item.quantity, else: quantity),
          currency = sale_currency(item, vendor.sell_price_multiplier, quantity),
-         false <- refused?(item.item_id, currency, account_id) do
-      model =
-        if quantity < item.quantity do
-          Inventory.set_stack_count(model, item, item.quantity - quantity, :vendor)
-        else
-          {:ok, model} = Inventory.delete(model, {item.location, item.index}, :vendor)
-          model
-        end
-
+         false <- refused?(item.item_id, currency, account_id),
+         {:ok, model} <- take_sold(model, item, quantity) do
       s = session()
 
       buyback = %{
@@ -769,7 +762,19 @@ defmodule BezgelorWorld.Vendor do
 
       {:ignore, _} = ignore ->
         ignore
+
+      {:error, %ServerItemError{}} = refusal ->
+        refusal
     end
+  end
+
+  defp take_sold(model, item, quantity) when quantity < item.quantity,
+    do: {:ok, Inventory.set_stack_count(model, item, item.quantity - quantity, :vendor)}
+
+  defp take_sold(model, item, _quantity) do
+    # An equipped bag whose items fit nowhere else is not sold.
+    with {:error, reason} <- Inventory.delete(model, {item.location, item.index}, :vendor),
+         do: {:error, %ServerItemError{item_guid: item.id, error_code: reason}}
   end
 
   # A Multi-Claim account item stays in the account inventory when taken, so its item could be sold,

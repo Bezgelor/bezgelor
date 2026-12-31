@@ -490,6 +490,41 @@ defmodule BezgelorWorld.InventoryTest do
       assert Inventory.equipment_changed?(model)
       assert {:error, :no_item} = Inventory.delete(tester(), {1, 0})
     end
+
+    test "an equipped bag goes only when the items of its slots fit in the others" do
+      bag = stored(20, @bag4, :equipped, 17)
+      items = for i <- 0..14, do: stored(100 + i, @other_chest, :bag, i)
+
+      # 16 items in 20 slots, one of them in the bag's own: slot 15 is free for it.
+      assert {:ok, model} =
+               Inventory.delete(
+                 tester([bag, stored(30, @other_chest, :bag, 18) | items]),
+                 {0, 17}
+               )
+
+      assert model.bags[1].slots == 16
+      assert %{id: 30} = Inventory.get_item(model, 1, 15)
+
+      assert [{:delete, %{id: 20}}] =
+               Enum.filter(Inventory.changes(model), &match?({:delete, _}, &1))
+
+      full = [stored(31, @other_chest, :bag, 19), stored(30, @other_chest, :bag, 18) | items]
+      assert {:error, :item_bag_must_be_empty} = Inventory.delete(tester([bag | full]), {0, 17})
+
+      # A bag that lies in the inventory has no slots of its own there.
+      assert {:ok, model} =
+               Inventory.delete(tester([stored(20, @bag4, :bag, 15) | items]), {1, 15})
+
+      assert model.bags[1].slots == 16
+    end
+
+    test "nor a bank bag whose items the rest of the bank cannot hold" do
+      bag = stored(20, @bag4, :equipped, 21)
+      items = for i <- 0..32, do: stored(100 + i, @other_chest, :bank, i)
+      assert {:error, :item_bag_must_be_empty} = Inventory.delete(tester([bag | items]), {0, 21})
+      assert {:ok, model} = Inventory.delete(tester([bag | tl(items)]), {0, 21})
+      assert %{id: 132} = Inventory.get_item(model, 2, 0)
+    end
   end
 
   test "ServerItemAdd packets for split stacks get their database guid on commit" do

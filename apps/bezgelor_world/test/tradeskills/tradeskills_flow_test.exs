@@ -77,6 +77,37 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert cd > 86_000
     end
 
+    # The client shows end minus now, unsigned: past the end about 50 days, until it is sent a 0.
+    test "the client is told when the cooldown ends", %{cid: cid} do
+      soon = DateTime.add(DateTime.utc_now(), 3, :second)
+      Db.put_relearn_cooldown(cid, soon, 2)
+
+      assert [%P.ServerProfessionsLoad{relearn_cooldown: left}, _] =
+               Tradeskills.enter_world(cid, 50)
+
+      assert left in 1..3
+      # A zone change on the way: one message all the same.
+      Tradeskills.enter_world(cid, 50)
+
+      # The work for the connection process (BezgelorProtocol.Connection's `:run`)
+      assert_receive {:run, _from, _ref, fun}, 5_000
+      state = %{session_data: %{character_id: cid, entity_guid: 1}}
+      assert {:ok, [{:server_tradeskill_relearn_cooldown, <<0::32>>}], ^state} = fun.(state)
+      refute_receive {:run, _, _, _}, 1_000
+
+      # The player has gone on with another character.
+      other = %{session_data: %{character_id: cid + 1, entity_guid: 1}}
+      assert {:ok, [], ^other} = fun.(other)
+
+      # Back at character select, where the session still names the character: nothing is sent.
+      select = %{session_data: %{character_id: cid}}
+      assert {:ok, [], ^select} = fun.(select)
+
+      # A new swap meanwhile: its own end counts.
+      Db.put_relearn_cooldown(cid, DateTime.add(DateTime.utc_now(), 3600, :second), 3)
+      assert {:ok, [], ^state} = fun.(state)
+    end
+
     test "XP raises the tier", %{character: c, cid: cid} do
       {:ok, _} = Tradeskills.learn(c, @mining, 0)
       assert {1200, [%P.ServerProfessionUpdate{profession: %{xp: 1200}}]} = Tradeskills.award_xp(cid, @mining, 1200, :harvest)

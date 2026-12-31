@@ -938,15 +938,27 @@ defmodule BezgelorWorld.Inventory do
 
   @doc """
   Delete the item at `location`/`index` (ClientItemDelete; reason Loot, as
-  NexusForever's default). `{:ok, model}` or `{:error, :no_item}`.
+  NexusForever's default). `{:ok, model}`, `{:error, :no_item}`, or
+  `{:error, :item_bag_must_be_empty}` for a bag in a bag slot when the items of
+  the slots that go with it have no other place (the client's own refusal, as
+  when the bag is taken off).
   """
-  @spec delete(%__MODULE__{}, {non_neg_integer(), non_neg_integer()}) ::
-          {:ok, %__MODULE__{}} | {:error, atom()}
+  @spec delete(%__MODULE__{}, {non_neg_integer(), non_neg_integer()}, atom()) ::
+          {:ok, %__MODULE__{}} | {:error, :no_item | :item_bag_must_be_empty}
   def delete(model, {location, index}, reason \\ :loot) do
-    case get_item(model, location, index) do
-      nil -> {:error, :no_item}
-      item -> {:ok, model |> remove_item(item) |> delete_item(item, reason)}
+    item = get_item(model, location, index)
+
+    cond do
+      item == nil -> {:error, :no_item}
+      holds_items?(model, item) -> {:error, :item_bag_must_be_empty}
+      true -> {:ok, model |> remove_item(item) |> delete_item(item, reason)}
     end
+  end
+
+  # Would the items of a bag's own slots have nowhere to go without it?
+  defp holds_items?(model, item) do
+    item.info.bag? and holder(item) != nil and
+      slots_remaining(model, holder(item)) < item.info.max_stack
   end
 
   # -- NexusForever Inventory.ItemUse -----------------------------------------------

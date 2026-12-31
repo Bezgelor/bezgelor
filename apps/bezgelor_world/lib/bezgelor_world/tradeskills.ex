@@ -21,14 +21,15 @@ defmodule BezgelorWorld.Tradeskills do
       floaters, fires `TradeSkills_Learned` and learns the auto-learn
       schematics of a new tier itself);
     * ServerSchematicAddLearned when a schematic is taught or discovered;
-    * ServerTradeskillRelearnCooldown when a swap starts the cooldown.
+    * ServerTradeskillRelearnCooldown when a swap starts the cooldown, and with 0 when it ends
+      while the character is in the world (`BezgelorWorld.Tradeskills.RelearnTimer`).
   """
 
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.ServerCombatReward
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
-  alias BezgelorWorld.Tradeskills.{Modifiers, Rules}
+  alias BezgelorWorld.Tradeskills.{Modifiers, RelearnTimer, Rules}
   alias Bezgelor.Events
 
   require Logger
@@ -85,8 +86,10 @@ defmodule BezgelorWorld.Tradeskills do
   @spec enter_world(integer(), pos_integer()) :: [struct()]
   def enter_world(character_id, level) do
     give_granted(character_id, level)
+    professions = professions_load(character_id)
+    RelearnTimer.start(character_id, professions.relearn_cooldown)
 
-    [professions_load(character_id), modifiers_packet(character_id)]
+    [professions, modifiers_packet(character_id)]
   rescue
     error ->
       Logger.error("[Tradeskill] ProfessionsLoad for character #{character_id} failed: #{Exception.message(error)}")
@@ -208,6 +211,7 @@ defmodule BezgelorWorld.Tradeskills do
           until = if result.cooldown_s > 0, do: DateTime.add(DateTime.utc_now(), result.cooldown_s, :second)
           Db.put_relearn_cooldown(cid, until, state.relearn_count + 1)
           Events.emit(:tradeskill_dropped, %{character_id: cid, tradeskill_id: drop_id})
+          RelearnTimer.start(cid, result.cooldown_s)
           [%P.ServerTradeskillRelearnCooldown{cooldown: result.cooldown_s}]
         else
           []
