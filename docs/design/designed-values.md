@@ -833,7 +833,7 @@ Within each area the most gameplay-relevant entries come first.
   none of the 1,660 has a hit at Tier 0, as a click at the first tier beside a key would leave. About a fifth of
   the fights are at Tier 0 only (414 of 2,015 in a second count, which joins the fights differently), and if retail cast Tier 0 for clicks, players who
   only clicked would be among them: the logs do not say key or click, so they rule out no more than a mix. The client
-  addresses show what the bar holds, not what retail's server cast. A hit by click at Tier 8 did 51 to 74 % of the key's (assault or
+  addresses show what the bar holds, not what retail's server cast. A hit by click at Tier 8 did 40 % (Menacing Strike, whose second hit has a stronger row of its own at Tier 8) to 74 % of the key's (assault or
   support power 1600, level 50), Relentless Strikes 56 %, and 42 % in the same time.
   Under Spell Surge a click casts the surged Quick Draw, and pays its 25 Spell Power, as the key does (designed: the client shows
   the swap for the key only). Where: `spell/caster.ex` `at_casters_tier/2`, `mechanic_alternate/3`; tests
