@@ -15,7 +15,12 @@ defmodule BezgelorWorld.Zone.AllyListeners do
     * One proc of a spell on a unit, whoever keeps it there (the spell's stack group has a cap of 1 across
       casters): the holder who came first keeps it, and another takes over once it is gone.
 
-  Designed (docs/design/designed-values.md, "Emergency listens on the allies round the Medic").
+  Power Link's mark is kept so too (Spell4 79790 and 79824, `Spell.Caster.ally_mark?/2`): an endless row with no proc, on
+  the allies in the spell's circle round the Warrior. Its buff lasts while its holder has the mark, so it ends with it: when
+  the ally or the Warrior walks away, and when the Warrior's own mark goes (switched off, out of energy, dead, gone).
+
+  Designed (docs/design/designed-values.md, "Emergency listens on the allies round the Medic", "Power Link is for who is
+  in range").
   """
 
   import Bitwise
@@ -52,7 +57,7 @@ defmodule BezgelorWorld.Zone.AllyListeners do
       for guid <- state.ally_listeners,
           aura <- placed_on(state, guid),
           not MapSet.member?(wanted, {key(aura), guid}),
-          Auras.proc_ready?(aura, now),
+          not is_map_key(aura, :proc) or Auras.proc_ready?(aura, now),
           reduce: state do
         state -> ops.remove.(state, guid, aura)
       end
@@ -62,7 +67,7 @@ defmodule BezgelorWorld.Zone.AllyListeners do
         state ->
           if Enum.any?(placed_on(state, guid), &(&1.effect_id == aura.effect_id)),
             do: state,
-            else: ops.add.(state, guid, placed(aura))
+            else: put_on(state, guid, aura, ops)
       end
 
     candidates =
@@ -73,15 +78,29 @@ defmodule BezgelorWorld.Zone.AllyListeners do
 
   defp key(aura), do: {aura.caster_guid, aura.effect_id}
 
-  defp targets(state, holder, aura, ops) do
-    case ops.unit.(state, holder) do
-      nil ->
-        []
+  defp targets(state, holder, %{ally_listener: listener}, ops) do
+    in_range =
+      if is_map_key(listener, :proc),
+        do: &Caster.ally_listener_targets/3,
+        else: &Caster.ally_mark_targets/3
 
-      unit ->
-        for target <-
-              Caster.ally_listener_targets(aura.ally_listener.spell4, unit, ops.world.(state)),
-            do: target.guid
+    case ops.unit.(state, holder) do
+      nil -> []
+      unit -> for target <- in_range.(listener.spell4, unit, ops.world.(state)), do: target.guid
+    end
+  end
+
+  defp put_on(state, guid, %{ally_listener: %{proc: _}} = aura, ops),
+    do: ops.add.(state, guid, placed(aura))
+
+  # A mark is listed for the clients as well (`Caster.ally_mark/4`).
+  defp put_on(state, guid, aura, ops) do
+    with %{} = ally <- ops.unit.(state, guid),
+         %{} = holder <- ops.unit.(state, aura.caster_guid),
+         {mark, go} <- Caster.ally_mark(aura, ally, holder, ops.world.(state)) do
+      state |> ops.show.(aura.caster_guid, :server_spell_go, go) |> ops.add.(guid, mark)
+    else
+      _ -> state
     end
   end
 

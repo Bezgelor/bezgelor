@@ -1275,6 +1275,23 @@ Within each area the most gameplay-relevant entries come first.
   `BezgelorWorld.Zone.AllyListeners`, `Spell.Caster` (`ally_listener_row/2`, `ally_listener_targets/3`), `Spell.Auras`
   (`scope/3`). Status: client (spells, range, count, threshold, window), designed (the sweep and its period, the kept
   window, one proc a unit). The client is sent no buff for it on the ally; not checked in a client.
+- **Power Link is for who is in range** (2026-12-31). The press casts an endless Aura round the Warrior (Spell4 79790, 25 m;
+  79824 at tier 8, 40 m) whose Fluff row marks the allies in the circle, and every 250 ms the toggle casts the buff
+  (79787, 79794, 79798) on the same circle; its rows last while the holder is under 79790 or 79824 (prerequisite 37409).
+  The mark went to who stood there at the press, for good: an ally who left kept the damage, also after the Warrior had
+  switched off, and one who came had the buff put on and taken off again up to four times a second. Ours: the mark is kept on
+  the allies the spell's telegraphs take now, by the sweep Emergency's proc uses (the entry above, every 250 ms). It
+  goes when the ally or the Warrior walks away and when the Warrior's own mark goes: switched off, Kinetic Energy
+  below 250, dead or out of the zone; the buff goes with it in the same tick. The rule reads the rows (`Caster.ally_mark?/2`):
+  a Fluff row on the telegraph targets that lasts until removed, of a class's Aura spell of endless duration for
+  allies round its caster. Only 79790 and 79824 have one. The clients are sent the mark in a ServerSpellGo of the
+  Warrior's cast that lists the ally, as for who enters a field. Whom the circle takes is the area's own rule: any ally
+  until areas with the client's group bit are held to the party, and then who leaves the group loses it as well.
+  By the press's own rows (prerequisites 37397 and 37398) a Warrior under another's mark cannot switch theirs on.
+  Not covered: the Engineer rune set Technician's aura (82696) has rows of the same kind that change properties, and still
+  goes to who is there at its cast. Where: `Zone.AllyListeners`, `Spell.Caster` (`ally_mark?/2`, `ally_mark_targets/3`,
+  `ally_mark/4`); tests `test/combat/power_link_range_test.exs`. Status: derived (the rows, prerequisite 37409 and the text
+  "you and nearby party members"; the retail logs hold no Power Link event), designed (the interval); not checked in a client.
 - **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
   sends a player's press of such a spell (Mind Over Body, Phantasmal Armor) to the player when a foe is targeted, and
   that stays. A cast the server makes at another unit (a Proxy row's spell cast at each unit it hit, a periodic
