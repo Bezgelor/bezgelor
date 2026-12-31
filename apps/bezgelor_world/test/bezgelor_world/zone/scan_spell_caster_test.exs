@@ -291,6 +291,22 @@ defmodule BezgelorWorld.Zone.ScanSpellCasterTest do
     refute 28_779 in spells_on_player(zone, guid)
   end
 
+  test "a lore target's own spell is the scientist's: the Eldan Statue infuses who scans it (Northern Wilds)" do
+    at = {4579.226, -669.0076, -5776.649}
+    zone = zone_of(426)
+    guid = scientist(zone, at, 9_144_376, level: 8, zone_id: 597)
+    statue = unit_near(zone, guid, 37_219, at, 5.0)
+    call_scanbot(zone, guid)
+    Instance.set_target(zone, guid, statue)
+    presser = hold_scan(zone, guid)
+
+    # "Eldan Infusion", aimed at its own caster and with a row for it, as the raven's (`Path.LoreScans`). (The statue can
+    # be scanned again: the zone does not keep it as scanned.)
+    start = await_spell_start(49_501, 40_000)
+    release_scan(presser)
+    assert casters([{:server_spell_start, start}], 49_501) == [guid]
+  end
+
   # The scan spells the scanned unit casts, as Spell4Effects and Spell4TargetMechanics give them: aimed at
   # themselves (target type 0), with a row for the caster.
   @units_own [
