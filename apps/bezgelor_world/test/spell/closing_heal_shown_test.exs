@@ -46,13 +46,12 @@ defmodule BezgelorWorld.Spell.ClosingHealShownTest do
   end
 
   defp timed_loop(from, deadline, id, acc) do
-    now = System.monotonic_time(:millisecond)
-
     receive do
       {:sent, ^id, opcode, data} ->
-        timed_loop(from, deadline, id, [{now - from, opcode, data} | acc])
+        at = System.monotonic_time(:millisecond) - from
+        timed_loop(from, deadline, id, [{at, opcode, data} | acc])
     after
-      max(deadline - now, 0) -> Enum.reverse(acc)
+      max(deadline - System.monotonic_time(:millisecond), 0) -> Enum.reverse(acc)
     end
   end
 
