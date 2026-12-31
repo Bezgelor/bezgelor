@@ -202,9 +202,11 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
 
   # The Star-Comm Station surface pad into The Elder Vault (its captured unit, Creature2 47103): the client lights it
   # once "Rerouting Power" (5867) is completed (Prerequisite 38856, of its idle animation) and shows it dark before
-  # (GitHub #1486). A player with a quest that leads through the pad ("Enter the Station" 5868, which itself asks for
-  # no quest before it, or a later one) is let in however their log came about; the way out is never shut.
+  # (GitHub #1486). A player with a quest that leads through the pad is let in however their log came about; the way out
+  # is never shut. "Enter the Station" (5868) asks for no quest before it and comes from the same giver, so holding it
+  # says nothing yet: its own first step, on the surface (9205, unit 26135), is to be done.
   @rerouting_power 5867
+  @enter_the_station 5868
   # QuestState: completed; and accepted, achieved or completed.
   @completed 3
   @under_way [1, 2, 3]
@@ -212,7 +214,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     case zone.player_info[guid] do
       %{quests: %{quests: log}} ->
         match?(%{state: @completed}, log[@rerouting_power]) or
-          Enum.any?(quests, &match?(%{state: state} when state in @under_way, log[&1]))
+          Enum.any?(quests, &leads_through_the_pad?(&1, log[&1]))
 
       _ ->
         true
@@ -220,6 +222,12 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   end
 
   defp available?(_state, _guid, _pad), do: true
+
+  defp leads_through_the_pad?(@enter_the_station, %{state: 1, objectives: [first | _]}),
+    do: first > 0
+
+  defp leads_through_the_pad?(_quest, %{state: state}) when state in @under_way, do: true
+  defp leads_through_the_pad?(_quest, _none), do: false
 
   # A player who waited at the shut door, or logged in at it (`prior` nil), goes through with a move once it is open, without
   # backing off first: the way out lands outside that portal.

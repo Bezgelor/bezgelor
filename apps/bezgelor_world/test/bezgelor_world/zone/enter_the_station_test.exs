@@ -83,6 +83,20 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
       end
     end
 
+    # (one quest giver offers both, so a player can hold them together)
+    test "the pad carries nobody who only holds Enter the Station as well", %{zone: zone} do
+      id = newcomer([{1, [0, 0, 0]}])
+      MemoryStore.save_quest(id, quest(5868, 1, [0, 0, 0]))
+      step_onto_pad(zone, id)
+      refute_receive {:teleport_to, _}, BezgelorWorld.Teleporters.carry_delay_ms() + 1_000
+    end
+
+    test "and it carries one who has done the first step of that quest", %{zone: zone} do
+      id = newcomer([{1, [0, 0, 0]}])
+      MemoryStore.save_quest(id, quest(5868, 1, [1, 0, 0]))
+      assert_pad_carries(zone, id)
+    end
+
     test "and it works as soon as the quest is completed", %{zone: zone} do
       assert_pad_carries(zone, newcomer([{3, [1, 1, 1]}]))
     end

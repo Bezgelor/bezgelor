@@ -16533,7 +16533,8 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   2026-12-22 (GitHub #1486): the pad carried a player who had not rerouted the station's power, while the client shows it
   dark until "Rerouting Power" (5867) is completed (Prerequisite 38856 on Creature2 47103's idle animation). It now
   carries a player who has completed 5867 (derived) or has a quest that leads through it (`quests` of the record: 5868
-  and later) in the log or completed (designed: 5868 itself asks for no quest before it, so nobody is left outside).
+  and later) in the log or completed (designed: nobody is left outside). 5868 asks for no quest before it and its giver
+  offers it with 5867, so it counts only from its own first step on (9205, unit 26135 on the surface).
   The way out is not touched. Where: `zone/teleporter_hooks.ex` `available?/3`.
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
   Status: derived (the door, the arrival) / designed (one way).
