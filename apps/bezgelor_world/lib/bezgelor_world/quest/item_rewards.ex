@@ -38,7 +38,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
           | :supply_item
           | :return_item
 
-  @doc "`attrs` are the stored fields of a copy with a level of its own (`BezgelorData.ScaledItems`), of an `:item` only."
+  @doc "`attrs` are the stored fields of a copy with a level of its own (`BezgelorData.ScaledItems`), of an `:item` or `:event_item` only."
   @spec handle(kind(), integer() | nil, non_neg_integer(), non_neg_integer(), map()) :: [struct()]
   def handle(kind, character_id, item_id, count, attrs \\ %{})
   def handle(_kind, nil, _item_id, _count, _attrs), do: []
@@ -86,9 +86,15 @@ defmodule BezgelorWorld.Quest.ItemRewards do
 
     result =
       case kind do
-        :take_item -> {:ok, Inventory.remove_count(model, item_id, count, :quest)}
-        :quest_drop -> Inventory.create(model, item_id, count, :loot)
-        _ -> Inventory.create(model, item_id, count, :quest, attrs: attrs)
+        :take_item ->
+          {:ok, Inventory.remove_count(model, item_id, count, :quest)}
+
+        # (the client's loot chat has a line for these)
+        kind when kind in [:quest_drop, :event_item] ->
+          Inventory.create(model, item_id, count, :loot, attrs: attrs)
+
+        _ ->
+          Inventory.create(model, item_id, count, :quest, attrs: attrs)
       end
 
     # What a turn-in takes and the bags do not hold comes from the supply satchel, where
@@ -105,7 +111,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
       {:error, :item_inventory_full} when kind == :item and turn_in? ->
         raise "reward item #{item_id} x#{count} does not fit the bags"
 
-      {:error, :item_inventory_full} when kind == :item ->
+      {:error, :item_inventory_full} when kind in [:item, :event_item] ->
         Logger.info("[Quest] reward item #{item_id} x#{count}: inventory full, mailing it")
         mail_reward(character_id, item_id, count, attrs)
 

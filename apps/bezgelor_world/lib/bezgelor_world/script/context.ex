@@ -390,6 +390,12 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The players (unit ids) who take part in the zone's running public event `event_id`."
+  @spec public_event_members(t(), non_neg_integer()) :: [non_neg_integer()]
+  def public_event_members(%__MODULE__{z: z}, event_id) do
+    with %{events: %{^event_id => %{members: members}}} <- Map.get(z, :public_events), do: Map.keys(members), else: (_ -> [])
+  end
+
   @doc "What the zone's residence keeps under `key` (`{:residence_keeps, key, value}`), or nil."
   @spec kept(t(), String.t()) :: term()
   def kept(%__MODULE__{z: z}, key), do: Map.get(get_in(z, [:housing, :residence, Access.key(:garden)]) || %{}, key)

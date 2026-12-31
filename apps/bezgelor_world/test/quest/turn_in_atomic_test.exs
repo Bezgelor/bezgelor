@@ -142,8 +142,10 @@ defmodule BezgelorWorld.Quest.TurnInAtomicTest do
     {done, _} = PlayerQuests.complete(relogged, 5284, 0, false, pike)
     assert Quests.completion_count(c.id, 5284) == 2
 
-    assert {_, [{:player, :server_chat, _}]} = PlayerQuests.complete(done, 5284, 0, false, pike)
-    assert Quests.completion_count(c.id, 5284) == 2
+    # Each further click on "Loftite" Pike completes it again (`Quest.Info.one_click?/1`), and is written down.
+    {again, _} = PlayerQuests.complete(done, 5284, 0, false, pike)
+    assert QuestLog.quest_state(again.quests, 5284) == 3
+    assert Quests.completion_count(c.id, 5284) == 3
   end
 
   for point <- [:save_experience, :add_currency, :complete_quest] do

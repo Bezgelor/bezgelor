@@ -58,6 +58,16 @@ defmodule BezgelorWorld.Quest.ItemRewardsTest do
     assert {att.item_id, att.quantity} == {@stackable, 2}
   end
 
+  test "a public event's item has a line in the loot chat (reason Loot), and is mailed when the bags are full", %{
+    character: character
+  } do
+    assert [%ServerItemAdd{reason: :loot}] = ItemRewards.handle(:event_item, character.id, @stackable, 2)
+    for _ <- 1..15, do: {:ok, _} = Inventory.add_item(character.id, 1, 1, %{max_stack: 1})
+
+    assert [] = ItemRewards.handle(:event_item, character.id, 83_755, 1)
+    assert [%{attachments: [%{item_id: 83_755, quantity: 1}]}] = BezgelorDb.Mail.list_inbox(character.id)
+  end
+
   test "other items (kill drops) that don't fit still just error", %{character: character} do
     for _ <- 1..16, do: {:ok, _} = Inventory.add_item(character.id, 1, 1, %{max_stack: 1})
 

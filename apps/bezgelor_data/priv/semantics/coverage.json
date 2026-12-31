@@ -3662,8 +3662,8 @@
       "handled": 239,
       "no_event": 0,
       "rows": 393,
-      "scripted": 73,
-      "unhandled": 81
+      "scripted": 74,
+      "unhandled": 80
     }
   },
   "public_event_objectives": {
@@ -4346,8 +4346,8 @@
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 198,
-      "unhandled_count": 831,
+      "scripted": 199,
+      "unhandled_count": 830,
       "unhandled_sample": [
         35,
         36,
@@ -4365,7 +4365,6 @@
         191,
         193,
         203,
-        214,
         245,
         247,
         256,
@@ -4373,7 +4372,8 @@
         278,
         315,
         318,
-        325
+        325,
+        373
       ]
     },
     "6": {

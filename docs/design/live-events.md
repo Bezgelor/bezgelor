@@ -289,7 +289,7 @@ Two things belong to a plug's row and hold only while the plug is there:
   after a wake it crashed the client (`BezgelorWorld.Zone.DeathHooks`), and this move can follow a wake or a loading screen.
 
 **When a plug goes**, its ground and its props go from under whoever stands on them, and a client can leave its player hanging in the
-air there (seen on the snow of 2293 on a test server, 2026-12-22; not looked at on a prop, and taken to be the same). So the server takes everybody who is on such a place to the city's
+air there (seen on the snow of 2293 on a test server, 2026-12-22, and on a drill platform of Pikefall's camp, 2026-12-26). So the server takes everybody who is on such a place to the city's
 floor by the same full world change. `designed_live_event_after_spots.json` lists the places, by socket and in cells of 0.5 m, each with
 the nearest place on the city's floor: half of them lead 2.9 m to the side or less, a fifth 1.4 m or less, nine in ten 7.8 m or less, the farthest 28 m.
 
@@ -378,6 +378,15 @@ when the plug's ground is taken as well: without it the hill covers them. So the
 
 The client looks both rows up. A socket or plug it does not know is logged and the entity is not made; a second plug for a
 socket that has one is ignored. ServerChangeWorld drops every unit, and so every plug.
+
+A script can lay a plug of its own in an open world, for as long as it says (`{:plug, row}` and `{:unplug, socket_id}`,
+`BezgelorWorld.Zone.LiveEventPlugs.put/2`): the camp of Pikefall Expedition in Algoroc is World 1262 on WorldSocket 1167 while
+its supplies are gathered and World 1259 after that. Such a row is in no file of live events and has no
+safe spots. It can name the rectangle of its own floors (`floors`): whoever still stands there 0.9 s after it went, more than 0.5 m above the ground of the terrain file, is set
+down on that ground by the full world change; who jumped or walked off falls by itself, and so does who comes in up there later.
+The client keeps no collision of a plug that went: a walk over the place of a lifter and of the stairs is level again after the change of looks
+and after the end (heights read on 2026-12-26). Who stands still on a prop as one look takes the other's place stays at that height until the
+next stride, and is not moved: a prop of the new look can stand below.
 
 ## Virtual item objectives (types 22, 28 and 2)
 

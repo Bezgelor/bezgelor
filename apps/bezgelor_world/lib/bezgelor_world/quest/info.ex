@@ -551,6 +551,21 @@ defmodule BezgelorWorld.Quest.Info do
     do: for(k <- @exclusion_keys, id = field(info, k), is_integer(id) and id > 0, do: id)
 
   @doc """
+  A quest that is nothing but the click on its giver: completed without an accept (flag 0x1), to be taken again (0x20)
+  with no period, and with no objective, no reward and no `preq_item`. The client sends each further click as a turn-in of
+  the Completed quest. Retail completed 5284 again each time ("Quest Completed: Mining Opportunity", three times in a row
+  on film: https://www.youtube.com/watch?v=UzpSSVJPDt8&t=1170), which is what starts Pikefall Expedition anew; the other
+  quests of this shape are read the same way.
+  """
+  @spec one_click?(t()) :: boolean()
+  def one_click?(info) do
+    auto_complete?(info) and retakeable?(info) and repeat_period(info) == 0 and field(info, :preq_item) == 0 and
+      info.objectives == [] and
+      info.rewards == %{} and reward_experience(info) == 0 and reward_money(info) == 0 and
+      reward_reputations(info) == []
+  end
+
+  @doc """
   A Completed quest can be taken again: flag 0x20 or a repeat period. The client's availability
   check (FUN_140552490, mask bit 0, reason 2) refuses a quest it holds in any state, except a
   Completed one with flag 0x20 or a repeat period (Quest2 +0x1b4); such a quest is offered again,

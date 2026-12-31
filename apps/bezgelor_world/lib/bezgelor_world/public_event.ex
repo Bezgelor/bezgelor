@@ -165,7 +165,7 @@ defmodule BezgelorWorld.PublicEvent do
 
     initial =
       initial ++
-        List.first(Map.get(event.definition, :sequence, []), []) ++
+        (List.first(Map.get(event.definition, :sequence, []), []) -- held) ++
         Map.get(event.definition, :bonus, [])
 
     event_spawns = for spec <- Map.get(event.definition, :spawns, []), do: {:spawn, nil, spec}
@@ -1119,7 +1119,7 @@ defmodule BezgelorWorld.PublicEvent do
   @doc """
   The virtual items a unit of `creature_id` yields to the event when it is killed or used: the items
   of the active objectives whose units it is (`relied_units/1`), or one of whose TargetGroups it is a
-  member of (`groups`, `BezgelorWorld.Quest.Relations`). The pick-up is the progress; the item itself
+  member of (`groups`, `BezgelorWorld.Quest.Relations`), or for which the definition names it (`yields`). The pick-up is the progress; the item itself
   is only a name and an icon (`BezgelorData.PublicEvents.virtual_item/1`).
   """
   @spec virtual_yields(t(), non_neg_integer(), [non_neg_integer()]) :: [non_neg_integer()]
@@ -1129,7 +1129,7 @@ defmodule BezgelorWorld.PublicEvent do
     for {_id, o} <- Enum.sort(e.objectives),
         o.status == :active,
         o.def.type in [:virtual_collect, :virtual_item_deposit],
-        yields?(o.def, creature_id, group_set),
+        yields?(o.def, creature_id, group_set) or named_source?(e, o.def, creature_id),
         item <- yield_items(o.def),
         item > 0,
         uniq: true,
@@ -1150,6 +1150,10 @@ defmodule BezgelorWorld.PublicEvent do
     creature_id in reliant_units(d) or
       (d.target_group not in [0, nil] and MapSet.member?(groups, d.target_group))
   end
+
+  # A source the definition names for an objective that names none itself (`yields`).
+  defp named_source?(e, d, creature_id),
+    do: creature_id in (e.definition |> Map.get(:yields, %{}) |> Map.get(d.id, []))
 
   defp yield_from_group?(d, groups),
     do: d.target_group not in [0, nil] and MapSet.member?(groups, d.target_group)

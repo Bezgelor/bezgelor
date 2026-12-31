@@ -43,8 +43,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `level` - the event's own level, for its pay (`PublicEvent.Rewards.pay_level/2`): of an open-world event, from
       `priv/data/public_event_levels.json`. An event without one pays by the player's level alone.
     * `omit` - objective ids of the client table that this server cannot run and never builds: the event has no such
-      objective, so the client is never told of it (Pikefall's "VirtualItemDeposit" supply depots, objective type 28,
-      which the client's own objective enum lacks and nothing here could advance).
+      objective, so the client is never told of it.
     * `sequence` - `[[objective ids], ...]`: each step activates when the
       previous one has succeeded (the first with the initial objectives).
     * `alongside` - `%{objective_id => [ids]}`: objectives that become active
@@ -81,6 +80,13 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       player: a few units that are to be used many times (Battle For Sterling Lake: three pieces of artillery, armed
       with ten cores). A press the unit's own prerequisites refuse (the player carries no core) is refused by the
       zone too, as nothing else would limit it.
+    * `yields` - `%{objective_id => [creature ids]}`: units whose use or kill yields the virtual items of a VirtualCollect
+      or VirtualItemDeposit objective that names no source of its own (no TargetGroup, no creature in its text:
+      Pikefall's Expedition Supplies).
+    * `end_reward` - what the event pays in place of the general reward's credits and item, by medal, as data:
+      `%{medals: %{tier => [reward]}, objectives: %{objective_id => [reward]}}`; a member who earned the medal gets its rewards, and
+      those of each named objective that succeeded (a bonus). A reward is `{:gear, quality}` (an item for the class, in
+      place of the general reward's drawn one), `{:item, item_id, count}` or `{:currency, id, amount}`.
     * `may_fail` - Main objectives whose failure doesn't fail the event.
     * `retry` - objectives with a failure time that do not fail when it runs out: they stay active, with nothing counted and
       the clock started again. A script hears it as the status `:retry` when something had been counted. For a
@@ -380,6 +386,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
           }
         end),
       each_use: e["each_use"] || [],
+      yields: int_map(e["yields"], & &1),
+      end_reward: end_reward(e["end_reward"]),
       may_fail: e["may_fail"] || [],
       retry: e["retry"] || [],
       same_clock: int_map(e["same_clock"], & &1),
@@ -533,6 +541,22 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       reward: reward(run["reward"])
     }
   end
+
+  @medals %{"bronze" => 1, "silver" => 2, "gold" => 3}
+
+  # `%{medals: %{tier => [reward]}, objectives: %{objective_id => [reward]}}`.
+  defp end_reward(nil), do: nil
+
+  defp end_reward(e) do
+    %{
+      medals: Map.new(e["medals"] || %{}, fn {medal, list} -> {Map.fetch!(@medals, medal), Enum.map(list, &one_reward/1)} end),
+      objectives: int_map(e["objectives"], fn list -> Enum.map(list, &one_reward/1) end)
+    }
+  end
+
+  defp one_reward(%{"gear" => quality}), do: {:gear, quality}
+  defp one_reward(%{"item" => id} = r), do: {:item, id, r["count"] || 1}
+  defp one_reward(%{"currency" => id, "amount" => amount}), do: {:currency, id, amount}
 
   # The amounts a run pays when it is completed, by its medal, as data (`ColdCash` is CurrencyType 9):
   # `bronze`, `silver` and `gold` (`Run.payout/2`).

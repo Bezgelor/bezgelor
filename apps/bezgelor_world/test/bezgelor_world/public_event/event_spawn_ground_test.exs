@@ -1,8 +1,9 @@
 defmodule BezgelorWorld.EventSpawnGroundTest do
   @moduledoc """
   The units an event spawns in a ring round its anchor stand on the terrain under each point.
-  Pikefall Expedition (49) spawned its 25 units at the anchor's height on a 30 to 35 m ring, where the
-  ground falls up to 3.4 m: a unit hung in the air until it moved and the chase put it down.
+  Pikefall Expedition (49) once spawned 25 units at the anchor's height on a 30 to 35 m ring, where the
+  ground falls up to 3.4 m: a unit hung in the air until it moved and the chase put it down. The event spawns no
+  ring of its own any more; the test gives it that one again.
   """
 
   use BezgelorWorld.ScriptCase, async: false
@@ -14,9 +15,15 @@ defmodule BezgelorWorld.EventSpawnGroundTest do
   @world 51
   @units [22_287, 21_809]
 
+  # The rings the event had.
+  @rings [
+    %{creature_id: 22_287, count: 15, radius: 35.0, offset: {2.5, 1.3, 9.3}, aggro: false, if_missing: false},
+    %{creature_id: 21_809, count: 10, radius: 30.0, offset: {2.5, 1.3, -0.7}, aggro: false, if_missing: false}
+  ]
+
   @tag :terrain
-  test "Pikefall Expedition (49): its units stand on the terrain, not at the anchor's height" do
-    d = Definitions.get(@pikefall)
+  test "a ring in Demonclaw Pass (49): its units stand on the terrain, not at the anchor's height" do
+    d = @pikefall |> Definitions.get() |> Map.put(:spawns, @rings)
     {ax, ay, az} = d.anchor
 
     if Terrain.height_at(@world, ax, az) do

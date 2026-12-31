@@ -10,13 +10,18 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     player who comes near on foot, on a mount or by taxi gets them.
 
   A zone's script can lay a plug of its own (`put/2`, a script's `{:plug, row}`), and take it away (`take/2`,
-  `{:unplug, socket_id}`), in an instance too: the buildings of `BezgelorWorld.Scripts.ModelSkyplot`. A plug put on a
+  `{:unplug, socket_id}`), in an instance too: the camp of a public event, built while the event runs (Pikefall
+  Expedition), the buildings of `BezgelorWorld.Scripts.ModelSkyplot`. A plug put on a
   socket that has one takes its place, and a player who comes near later gets the one that lies there then.
 
   Who stands on a place the plug fills or walls in as it comes is taken to the nearest free place first
   (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there. Who stands on a listed
   place of a plug's own ground or props when it goes is taken to the city's floor the same way: a client can leave its
   player hanging in the air where the ground was. A fall meanwhile costs no health. Nobody else is moved.
+
+  A script's plug has no such list. Its row can name the rectangle of its own floors, with nothing but bare ground
+  below them (`floors`): who still stands there a second after it went, above that ground, is set down on it (`hanging/2`). Seen on a prop of Pikefall's camp: the
+  client leaves the player in the air there. One who comes in up there later falls by itself.
   """
 
   require Logger
@@ -28,6 +33,10 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
 
   # A move that was refused (another teleport was on its way) is asked for again after this.
   @again_ms 3_000
+
+  # Who hangs where a script's plug went is set down after this, from more than a step above the ground (metres).
+  @hang_ms 900
+  @step 0.5
 
   @doc "Player `guid` came into the zone."
   @spec entered(map(), non_neg_integer()) :: map()
@@ -112,9 +121,23 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
          %{^guid => %{position: position}} <- state.entities do
       case Enum.find(going, &SafeSpots.after_plugs([&1], position)) do
         nil ->
-          if Enum.any?(going, &own_ground?(&1, position)),
-            do: FallDamage.exempt(state, guid),
-            else: state
+          script = Enum.find(going, &(Map.has_key?(&1, :script) and hanging(&1, position) != nil))
+
+          cond do
+            # Looked at again a second from now: who jumped, or walks off, comes down without help.
+            script ->
+              row = Map.put(script, :left_at, position)
+
+              state
+              |> FallDamage.exempt(guid)
+              |> due(guid, :off_the_ground, {row, now() - @again_ms + @hang_ms})
+
+            Enum.any?(going, &own_ground?(&1, position)) ->
+              FallDamage.exempt(state, guid)
+
+            true ->
+              state
+          end
 
         row ->
           state |> FallDamage.exempt(guid) |> due(guid, :off_the_ground, {row, nil})
@@ -125,6 +148,20 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   end
 
   defp own_ground?(row, position), do: rem(row.flags, 2) == 1 and Plugs.on?(row, position)
+
+  # The ground of the world under a place on the floors of the script's plug `row` that is well above it, or nil (none known, none so far
+  # down). A plug's lowest props are a step high.
+  defp hanging(%{world_id: world, floors: floors}, {x, y, z} = position) do
+    with true <- Plugs.on?(%{area: floors}, position),
+         ground when is_number(ground) and y - ground > @step <-
+           BezgelorData.Terrain.height_at(world, x, z) do
+      {x, ground, z}
+    else
+      _ -> nil
+    end
+  end
+
+  defp hanging(_row, _position), do: nil
 
   # That move, for as long as the player is on such a place: not once the plug is back, nor when it is elsewhere by
   # itself. The dead wait, as in `make_way/3`.
@@ -153,7 +190,11 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   defp floor_under(state, guid, row, rows) do
     with %{^guid => %{position: position}} <- state.entities,
          false <- Enum.any?(rows, &(&1.socket_id == row.socket_id)) do
-      SafeSpots.after_plugs([row], position)
+      case row do
+        %{left_at: ^position} -> hanging(row, position)
+        %{left_at: _} -> nil
+        _ -> SafeSpots.after_plugs([row], position)
+      end
     else
       _ -> nil
     end
