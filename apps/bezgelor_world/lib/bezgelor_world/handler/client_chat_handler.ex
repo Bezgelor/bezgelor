@@ -699,7 +699,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
             "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title> | /c tp next [id or title] | /c tp challenge <id or title> | " <>
             "/c quest add|prep|complete|finish|reset|info <id or title> | /c quest step <id or title> <step> | /c quest list | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next] | " <>
             "/c character xp <amount> | /c character level <level> | " <>
-            "/c character resource <vital> <amount> | /c item add <id> [quantity] | /c item fill [free] | /c item clear-filler | " <>
+            "/c character resource <vital> <amount> | /c item add <id> [quantity] [level] [quality] | /c item fill [free] | /c item clear-filler | " <>
             "/c currency character add credits|coldcash <amount> | /c path [xp <n> | mission complete|reset <id> | holdout <id> | scanbot | " <>
             "activate <path> | unlock <path>] | /c mount unlock|summon <spell4Id> | /c mount dismount | " <>
             "/c achievement grant|revoke|progress|info|list | /c title add|revoke|set|clear|all|none|list | " <>
@@ -826,21 +826,47 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   defp effective_level_text(n),
     do: "Scaled to level #{n} until you leave this zone, if below your own (0 ends it)."
 
+  # The highest level of an item that `item add` gives a level (the best items of the table have it).
+  @highest_level 140
+  # The permission to give an item a level or a quality, beside that of the command.
+  @level_key "economy.grant_items"
+
   defp item(["add", id | rest], state) do
-    with {item_id, ""} <- Integer.parse(id),
+    with [] <- Enum.drop(rest, 3),
+         {item_id, ""} <- Integer.parse(id),
          {count, ""} <- Integer.parse(List.first(rest) || "1"),
          true <- count > 0,
+         {:ok, attrs} <- own_level(item_id, Enum.at(rest, 1), Enum.at(rest, 2), state),
          character_id when is_integer(character_id) <- state.session_data[:character_id],
          model = BezgelorWorld.Inventory.load(character_id),
-         {:ok, model} <- BezgelorWorld.Inventory.create(model, item_id, count, :player_requested),
+         {:ok, model} <-
+           BezgelorWorld.Inventory.create(model, item_id, count, :player_requested, attrs: attrs),
          {:ok, packets} <- BezgelorWorld.Inventory.commit(model, reason: :gm) do
       zone_cast(state, &Instance.items_changed(&1, &2, [item_id]))
 
       {Enum.map(packets, &{&1.__struct__.opcode(), encode(&1)}) ++
-         system("Added item #{item_id} x#{count}."), state}
+         system("Added item #{item_id} x#{count}#{level_text(attrs)}."), state}
     else
-      {:error, :item_inventory_full} -> reply(state, "Your inventory is full.")
-      _ -> reply(state, "Usage: /c item add <itemId> [quantity]")
+      {:error, :item_inventory_full} ->
+        reply(state, "Your inventory is full.")
+
+      {:error, :not_scalable} ->
+        reply(state, "Item #{id} has a fixed level: leave the level out.")
+
+      {:error, :level_not_allowed} ->
+        reply(state, "Choosing an item's level or quality needs the permission #{@level_key}.")
+
+      {:error, :invalid_level} ->
+        reply(state, "The level must be a number from 1 to #{@highest_level}.")
+
+      {:error, :invalid_quality} ->
+        reply(
+          state,
+          "The quality must be a number from the item's own to 6 (4 blue, 5 purple, 6 orange)."
+        )
+
+      _ ->
+        reply(state, "Usage: /c item add <itemId> [quantity] [level] [quality]")
     end
   rescue
     _ -> reply(state, "Unknown item.")
@@ -855,7 +881,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   @filler_name "Failed Craft"
   # InventoryLocation Inventory (the bags).
   @inventory_location 1
-  @item_usage "Usage: /c item add <itemId> [quantity] | /c item fill [free] | /c item clear-filler"
+  @item_usage "Usage: /c item add <itemId> [quantity] [level] [quality] | /c item fill [free] | /c item clear-filler"
 
   defp item(["fill" | rest], state) do
     with [] <- Enum.drop(rest, 1),
@@ -872,14 +898,12 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
         {:ok, model} =
           BezgelorWorld.Inventory.create(model, @filler_item, count, :player_requested)
 
-        {:ok, packets} = BezgelorWorld.Inventory.commit(model, reason: :gm)
-        zone_cast(state, &Instance.items_changed(&1, &2, [@filler_item]))
-
-        {Enum.map(packets, &{&1.__struct__.opcode(), encode(&1)}) ++
-           system(
-             "Filled #{count} bag slots with #{@filler_name} (item #{@filler_item}). " <>
-               "Free bag slots: #{free}. /c item clear-filler takes them out again."
-           ), state}
+        write_filler(
+          model,
+          "Filled #{count} bag slots with #{@filler_name} (item #{@filler_item}). " <>
+            "Free bag slots: #{free}. /c item clear-filler takes them out again.",
+          state
+        )
       end
     else
       _ ->
@@ -902,14 +926,12 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
           model =
             BezgelorWorld.Inventory.remove_count(model, @filler_item, count, :player_requested)
 
-          {:ok, packets} = BezgelorWorld.Inventory.commit(model, reason: :gm)
-          zone_cast(state, &Instance.items_changed(&1, &2, [@filler_item]))
-
-          {Enum.map(packets, &{&1.__struct__.opcode(), encode(&1)}) ++
-             system(
-               "Removed #{count} #{@filler_name} (item #{@filler_item}). " <>
-                 "Free bag slots: #{BezgelorWorld.Inventory.free_slots(model, @inventory_location)}."
-             ), state}
+          write_filler(
+            model,
+            "Removed #{count} #{@filler_name} (item #{@filler_item}). " <>
+              "Free bag slots: #{BezgelorWorld.Inventory.free_slots(model, @inventory_location)}.",
+            state
+          )
         end
 
       _ ->
@@ -918,6 +940,42 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   end
 
   defp item(_args, state), do: reply(state, @item_usage)
+
+  # A level, and a quality above the item's, for the copy itself, for the items that have no level of their own
+  # (`BezgelorData.ScaledItems`). At most the level of the best items of the table (Item2 powerLevel).
+  defp own_level(_item_id, nil, nil, _state), do: {:ok, %{}}
+
+  defp own_level(item_id, level, quality, state) do
+    with {:allowed, true} <- {:allowed, gm_switch?() or has_permission?(state.session_data[:account_id], @level_key)},
+         {:level, {level, ""}} <- {:level, Integer.parse(level)},
+         {:quality, {quality, ""}} <-
+           {:quality, if(quality, do: Integer.parse(quality), else: {nil, ""})} do
+      if level <= @highest_level,
+        do: BezgelorData.ScaledItems.at_level(item_id, level, quality),
+        else: {:error, :invalid_level}
+    else
+      {:allowed, _} -> {:error, :level_not_allowed}
+      {:level, _} -> {:error, :invalid_level}
+      {:quality, _} -> {:error, :invalid_quality}
+    end
+  end
+
+  defp level_text(%{item_level: level, item_quality: quality}),
+    do: " at level #{level}, quality #{quality}"
+
+  defp level_text(_attrs), do: ""
+
+  defp write_filler(model, text, state) do
+    case BezgelorWorld.Inventory.commit(model, reason: :gm) do
+      {:ok, packets} ->
+        zone_cast(state, &Instance.items_changed(&1, &2, [@filler_item]))
+        {Enum.map(packets, &{&1.__struct__.opcode(), encode(&1)}) ++ system(text), state}
+
+      {:error, reason} ->
+        Logger.warning("[Chat] filler items not written: #{inspect(reason, limit: 8)}")
+        reply(state, "Your bags changed in the meantime. Nothing was done. Please try again.")
+    end
+  end
 
   defp quest(args, state) do
     {:say, lines, session} = QuestShortcuts.run(args, state.session_data)

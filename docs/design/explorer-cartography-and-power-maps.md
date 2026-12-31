@@ -1,9 +1,9 @@
-# Explorer cartography and power maps: the mission is its zone map, orbs nothing models (design note)
+# Explorer cartography and power maps: the mission is its zone map, or a unit to follow (design note)
 
 Status: **cartography changed**: a Cartography (ExploreZone 16) mission completes when its zone map is fully
-revealed. **Power maps not changed**: the day-one bot reports every power map (18) as `path_mission_unsupported`
-with "server gap" in the detail. Evidence for the power maps: the first path-interleave run of the Exile Medic
-Explorer lane, levels 15 to 22 (episodes 49 and 120): power maps 1097, 1124 and 1317, all unsupported.
+revealed. **Power maps (18), the TRACKING missions, can be played** where `path_tracking.json` has a
+row. The day-one bot does not follow a traveler yet and reports every power map as
+`path_mission_unsupported`.
 
 ## Cartography (16): the mission is the zone map its objectId names
 
@@ -42,16 +42,86 @@ The day-one bot walks, for each group not revealed yet, to a spawn of the world 
 to the group's hex nearest a spawn (`DayOne.ExplorerPlan.cartography_plan/3`), until the map is complete. In the
 end-to-end test it completes mission 1674 (MapZone 27, 39 groups) in about nine minutes.
 
-## Power maps (18): the orbs are not modelled
+## Power maps (18): a unit to follow
 
-`PathHooks.power_map_progress/4` adds one to the mission for every ClientPathExplorerPowerMapProgress of an open power map, with
-no check of any orb ("no server check of the orb", designed-values.md). Nothing in the server or the data says where an orb is:
+### What the client does (build 16042)
 
-* `PathExplorerPowerMap` has `collectQuantity` (0 in 6 of 27 rows, among them row 15 of mission 1317), `distanceThreshold`, a text, an
-  inactive effect and `worldLocation2IdVisual` (a place, 0 in 12 of 27 rows and in the three of this run). No orb creatures, no orb places.
-* The client's power map UI runs on ServerPathExplorerPowerMapStarted / Waiting / Exited / Failed (the Lua `PathExplorerContent`
-  events); the server sends none of them, so a client has no power map to play.
-* A bot that sent N progress messages would finish the mission with nothing in the world behind it, so it sends none.
+The mission's object holds the unit to follow, a counter and two flags, "waiting" and "ready". All seven messages name
+the PathExplorerPowerMap row, the mission's `objectId` (1173: 9): the client looks for a mission of type 18 with it
+(`0x1404804a0`) and ignores a message that names the mission instead.
 
-What a real implementation needs: where the orbs spawn (the row's visual place and threshold are the only candidates) and the
-Started / Waiting messages that make the client show and race them. Both need the client data to say; neither is invented here.
+| Message | Handler | What it does |
+|---|---|---|
+| Entered (0x00F6) | `0x1405725f0` | ready: the window shows `localizedTextIdInfo` and a Start button |
+| Exited (0x00F7) | `0x140572670` | not ready: the window closes |
+| Progress (0x00F9, from the client) | `0x14056fedf` | sent by the Start button and by the path action key while ready: the player asks to start. It is no report of a cloud |
+| Started (0x00F5) | `0x140572360` | names the unit; the window shows its distance on a bar of `distanceThreshold` (`0x14056b7b0`) |
+| PathMissionAdvanced (0x00F4) | `0x140572430` | adds one to the counter, which is shown where `collectQuantity` is over 0 |
+| Waiting (0x00FA) | `0x1405724b0` | the window counts down `victoryPauseMS`, or GameFormula 496 where that is 0 |
+| Failed (0x00F8) | `0x140572550` | clears the unit, the counter and "waiting", and says that the mission failed |
+
+All of them are ignored when the mission is not one of the current episode's. So a run that ends because the player gets
+another episode or path is told as Failed before that change is (`Zone.PlayerPaths`); a change of the world closes the
+window by itself.
+
+No message marks a victory: the window closes when the mission is complete. The effect at `worldLocation2IdVisual` is
+the client's own (`0x14056b870`): it stands there while no run is on and the player is within 100 m (GameFormula 532).
+
+### Where the way is
+
+Each of the 25 missions has a Spline2 of its world that begins at `worldLocation2Id00`. The nodes can carry an
+event (`eventId`), and `delay` says where the traveler pauses. `clouds` in `path_tracking.json` says at which events a
+cloud is left (1173: event 1, nodes 11 and 24, before the two long leaps); 1856's event 2 leaves none. For most
+missions Creature2 and Spell4 have rows named after the mission for the clouds and for the spells that touching one
+gives; no row has the number of 3265, which begins at the same place as 3255. No table has the speed.
+
+| Mission | Spline2 | Mission | Spline2 | Mission | Spline2 |
+|---|---|---|---|---|---|
+| 1097 | 6899 | 1600 | 15184 | 2284 | 15589 |
+| 1124 | 6906 | 1613 | 8083 | 2301 | 11913 |
+| 1168 | 6923 | 1678 | 8426 | 2307 | 11916 |
+| 1173 | 9754 | 1690 | 9033 | 2315 | 13584 or 11924 |
+| 1317 | 7400 | 1856 | 13868 | 3145 | 16774 |
+| 1332 | 11925 | 1963 | 10669 | 3163 | 18949 |
+| 1363 | 9882 | 1977 | 11003 | 3255, 3265 | 19300 |
+| 1508 | 7877 | 2099 | 11111 | | |
+| | | 2269 | 13402 | | |
+
+The nodes' `frameTime` counts the metres of the way (and the delays, in seconds), but for 6906 of 1124: 8.7 for
+414 m. That way is timed by its length.
+
+### The units at the start and the end
+
+Creature2 has units for the time before, during and after a run. Their visibility prerequisites read the state of the
+mission (PathMissionState, 155: 2 open, 3 running, 4 done, `0x14056b410`), some also the path or the faction, and
+`Zone.VisibilityGates` applies them.
+
+| Mission | At the start, until the run | At the end |
+|---|---|---|
+| 1097, 1124 | 60217, 60207 (always but during a run) | |
+| 1508, 1613 | 41065, 49420 | |
+| 1690 | 46973, circling on Spline2 14196 | 47010, and two 47023 on 14197 and 14198; during a run and once done |
+| 1963, 2099 | 35383, 36955 | 42900, 43605, once done |
+| 3145 | 52537 | 52605, once done |
+| 3163 | 56290 | 56306 or 56375 by faction, on 18987 and 18988, once done |
+| 3255 (no row) | 56754 | |
+
+Not placed, because no table says where they stand: the scientists, the tables, the consoles and
+the other equipment at the end of 3163 (56305, 56374, 56396 to 56400, 56412, 56414, 56416, 56420, 56424, 56426, 56427,
+63394). A construct for the start of 1856 (45865) is not placed either: the
+recording shows the start without one.
+
+### What recordings show
+
+Nine recordings show 1097, 1317, 1332, 1690, 1856, 1977 and 3145 (their addresses are in `path_tracking.json`). The traveler stands for some 2.7 s after Start, that of 3145 for 3.9 s. Clouds
+count beyond what is needed (9 of 5). At the end of its way the traveler waits, and the mission is done when the player
+comes near with the clouds it needs: 1856 was done at 15 m
+in the window, right under the traveler, 1317 at 15 m as its player fell under it, 1977 at some 9 m, while 1097 showed the
+wait at 13 and at 8 m, and 1690 was done just after its
+label showed 8 m. The window counts the height; a distance of some 7 m on the map fits all of them. No recording shows a failed run, two Explorers
+at once, or mission 1173.
+
+The designed values are in [designed-values.md](designed-values.md), "Tracking missions". The other nine missions have no
+row: they offer no Start. What is missing: for 1363, the platforms of its hidden path (26747), without which a
+player reaches two of the five clouds it needs; for 2315, which of its two ways is the one (both begin and
+end within 2 m of each other, carry the same kinds of events and keep to the client's ground); for 1678, 2269, 2284, 2301, 2307 and 3255, the cast or the clouds (3265 is a test).

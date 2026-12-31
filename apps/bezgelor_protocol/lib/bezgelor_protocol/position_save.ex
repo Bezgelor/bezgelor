@@ -13,9 +13,10 @@ defmodule BezgelorProtocol.PositionSave do
     place, and logout asks `Zone.FallDamage.place/3` which one to store.
   * The switch: `config :bezgelor_protocol, :periodic_position_save, false` turns it off.
 
-  Ordering with the other writers of the place: a teleport, logout and the instance paths flush
-  the character's write-behind queue before they write their own place, so a queued periodic
-  write (older) lands first and their write (newer) is the last one.
+  Ordering with the other writers of the place: a teleport and the instance paths flush the
+  character's write-behind queue before they write their own place, and logout queues its place
+  behind what is waiting, so a queued periodic write (older) lands first and their write (newer)
+  is the last one.
   """
 
   alias BezgelorDb.{Characters, WriteBehind}
@@ -64,8 +65,8 @@ defmodule BezgelorProtocol.PositionSave do
       (not is_nil(session[:control_guid]) and session[:control_guid] != session[:entity_guid])
   end
 
-  # A rider let off in the air (`BezgelorProtocol.TaxiFlight`, `let_off`) is down well within this: a fall of
-  # 27 m takes 2 to 3 s.
+  # A rider let off in the air (`BezgelorProtocol.TaxiFlight`, `let_off`) counts as falling this long: a fall of
+  # 27 m takes 2 to 3 s. The jump of "High Level Infiltration" (5108), with a rocket pack, takes 12 s and outlasts it.
   @fall_ms 5_000
 
   @doc """

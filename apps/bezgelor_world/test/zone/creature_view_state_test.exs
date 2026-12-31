@@ -44,6 +44,14 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
     %{creature | ai: ai}
   end
 
+  # As a script's `{:move_path, ...}` leaves it (`Zone.CreatureCombat.script_path/4`).
+  defp on_its_way do
+    now = System.monotonic_time(:millisecond)
+    points = [{10.0, 0.0, 10.0}, {310.0, 0.0, 10.0}, {310.0, 0.0, 310.0}]
+    ends = %{from: hd(points), to: List.last(points), aim: List.last(points)}
+    Map.merge(ends, %{points: points, mode: 0, started_at: now - 1_000, arrives_at: now + 59_000})
+  end
+
   defp put_spawn(creature, key, value), do: put_in(creature, [:spawn_def, key], value)
 
   # {name, the creature without the key, the creature with it}
@@ -72,6 +80,10 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       # One that walks on a prop (`Zone.CreatureWander`).
       {"spawn_def raised", plain,
        put_spawn(plain, :raised, [{10.0, 0.0, 10.0}, {14.0, 0.0, 10.0}])},
+      {"spawn_def swims", plain, put_spawn(plain, :swims, true)},
+      # A fish swims at its home, however little water the map has there.
+      {"spawn_position", put_spawn(plain, :swims, -500.0),
+       plain |> put_spawn(:swims, -500.0) |> Map.put(:spawn_position, plain.entity.position)},
       # What an aura has it wear (a DisguiseOutfit): the squirg helm's outfit, a rifle in the hand (34374), and a unit made so.
       {"an aura's outfit", plain, Map.put(plain, :auras, %{1 => %{outfit_info: 9_486, weapon_display: 0, applied_at: 0}})},
       {"an aura's weapon", plain, Map.put(plain, :auras, %{1 => %{outfit_info: 0, weapon_display: 149, applied_at: 0}})},
@@ -80,6 +92,7 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
       {"spawn_def scale", plain, put_spawn(plain, :scale, 1.5625)},
       {"spawn_def interrupt_armor_max", plain, put_spawn(plain, :interrupt_armor_max, 3)},
       {"a patrol spline", plain, spline_patrol(plain)},
+      {"move", plain, Map.put(plain, :move, on_its_way())},
       # (A corpse is sent without its rest pose: the case shows that the AI's state goes along.)
       {"a corpse", Map.put(plain, :pose, {8, 0}),
        %{Map.put(plain, :pose, {8, 0}) | ai: %{plain.ai | state: :dead}}}

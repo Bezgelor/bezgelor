@@ -163,11 +163,41 @@ class Blind(unittest.TestCase):
     def test_a_world_without_a_capture_has_its_sighted_units(self):
         spawn = {'creature_id': 1, 'entity_type': 0, 'position': [1.0, 2.0, 3.0], 'rotation': [0.0, 0.0, 0.0]}
         files = {'texts.json': {}, 'creature_spawns.json': {'zone_spawns': [{'world_id': 1, 'creature_spawns': [spawn], 'object_spawns': []}]},
-                 gen.captured.SIGHTED: {'zone_spawns': [{'world_id': w, 'creature_spawns': [spawn], 'object_spawns': []} for w in (1, 2)]}}
+                 'designed_spawn_moves.json': {'moves': []}, gen.captured.SIGHTED: {'zone_spawns': [{'world_id': w, 'creature_spawns': [spawn], 'object_spawns': []} for w in (1, 2)]}}
         with unittest.mock.patch.object(gen.captured, 'load', lambda name, _columns=None: files[name]), \
                 unittest.mock.patch.object(gen.captured, 'routes', set):
             self.assertEqual([(u['world'], u.get('blind')) for u in gen.captured.units({1: {}}, {1, 2})], [(1, None), (2, True)])
             self.assertEqual([u['world'] for u in gen.captured.units({1: {}})], [1])
+
+
+class Lowered(unittest.TestCase):
+    """Units that hung in the air, or were captured twice (designed_spawn_moves.json, `one_unit`), and those moved for a quest."""
+
+    def units(self, moves, **asked):
+        spawn = {'entity_type': 0, 'rotation': [0.0, 0.0, 0.0]}
+        spawns = [{**spawn, 'creature_id': c, 'position': [x, 9.0, 3.0]} for c, x in ((1, 1.0), (1, 5.0), (2, 1.0))]
+        files = {'texts.json': {}, 'creature_spawns.json': {'zone_spawns': [{'world_id': 1, 'creature_spawns': spawns, 'object_spawns': []}]},
+                 'designed_spawn_moves.json': {'moves': [{'world_id': 1, 'creature_id': 1, 'from': [1.0, 9.0, 3.0], **m} for m in moves]}}
+        with unittest.mock.patch.object(gen.captured, 'load', lambda name, _columns=None: files[name]), \
+                unittest.mock.patch.object(gen.captured, 'routes', set):
+            return [(u['creature'], u['position'][0], u['position'][1]) for u in gen.captured.units({1: {}, 2: {}}, **asked)]
+
+    def test_the_unit_is_where_it_was_put_and_nobody_else_is_moved(self):
+        self.assertEqual(self.units([{'to': [1.0, 7.0, 3.0], 'one_unit': True}]), [(1, 1.0, 7.0), (1, 5.0, 9.0), (2, 1.0, 9.0)])
+        self.assertEqual(self.units([{'retire': True, 'one_unit': True}]), [(1, 5.0, 9.0), (2, 1.0, 9.0)])
+        self.assertEqual(self.units([{'to': [1.0, 7.0, 3.0], 'one_unit': True}], as_captured=True)[0], (1, 1.0, 9.0))
+
+    def test_one_moved_for_a_quest_is_left_where_it_was_captured(self):
+        # All of its creature stand, so it has no walk whose place could be wrong.
+        self.assertEqual(self.units([{'to': [1.0, 7.0, 3.0]}])[0], (1, 1.0, 9.0))
+
+    def test_only_who_was_moved_for_a_quest_makes_all_of_its_creature_stand(self):
+        moves = gen.captured.load('designed_spawn_moves.json')['moves']
+        rules = choose.Rules(gen.captured.creatures(choose.COLUMNS), [])
+        self.assertIn(39962, rules.moved, 'the Ship Controls of a quest, lowered onto the dock')
+        for creature in (46459, 52840, 48145, 27505, 36127):
+            self.assertNotIn(creature, rules.moved, 'one of a plain kind that hung in the air makes all of them stand')
+        self.assertEqual(rules.moved, {m['creature_id'] for m in moves if not m.get('one_unit')})
 
 
 class Mixed(unittest.TestCase):
@@ -1143,7 +1173,7 @@ class Hovering(unittest.TestCase):
             self.assertEqual({bool(way) for at, _, way in legs if at > 0}, bent)
 
     def test_a_walk_on_a_prop_is_marked_in_the_file(self):
-        got, _why = gen.written((0.0, 0.0, 0.0), [(3.0, 0.0, 0.0)], [(0, 1, [])], raised=True)
+        got, _why = gen.written((0.0, 0.0, 0.0), [(3.0, 0.0, 0.0)], [(0, 1, [])], mark=1)
         self.assertEqual(got, ([300, 0, 0], [[0, 1, []]], 1))
         row = [1, 0.0, 0.0, 0.0, choose.OURS, 'ours', 8, *got]
         others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
@@ -1282,7 +1312,7 @@ class Hovering(unittest.TestCase):
         self.assertTrue(places and all(abs(x) <= 300 for x in places[::3]))
         self.assertTrue(set(places[1::3]) <= set(range(-20, -9)), places[1::3])
 
-    def swim(self, y, top, faces=(), floor=FLOOR, radius=8.0):
+    def swim(self, y, top, faces=(), floor=FLOOR, radius=8.0, under=gen.UNDER):
         sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'traversal'))
         from walk import Scene
 
@@ -1292,7 +1322,7 @@ class Hovering(unittest.TestCase):
         faces = [*floor, *faces]
         scene = Scene(faces, [0] * len(faces), (-30, -30, -30), (30, 30, 30))
         others = Round.around(Round(), unit(1, 0, 0), walkers=[unit(1, 0, 0)])
-        return gen.Swim(scene, Lake(), (0.0, y, 0.0), radius, 0.4, 1.8, 0.0, unit(1, 0, 0), others, True)
+        return gen.Swim(scene, Lake(), (0.0, y, 0.0), radius, 0.4, 1.8, 0.0, unit(1, 0, 0), others, True, under)
 
     def test_who_swims_stays_in_the_water(self):
         # Level at 5 m over the bed, 2 m under the surface, and not where the water is too low.
@@ -1313,6 +1343,33 @@ class Hovering(unittest.TestCase):
         ways = self.swim(6.9, lambda x: 7.0)
         self.assertEqual(ways.leg(ways.home, (5.0, 6.9, 0.0))[-1][1], 6.9)
 
+    def test_a_sea_creature_stays_two_metres_under(self):
+        # Near the bed it follows it, but not up to where less than 2 m of water is left; another swimmer does.
+        bump = [((-7, 0.8, -9), (-7, 0.8, 9), (-3, 0.8, 9)), ((-7, 0.8, -9), (-3, 0.8, 9), (-3, 0.8, -9))]
+        for under, goes in ((gen.UNDER, True), (gen.UNDER_SEA, False)):
+            ways = self.swim(0.2, lambda x: 2.5, bump, under=under)
+            self.assertEqual(ways.leg(ways.home, (-5.0, 0.2, 0.0)) is not None, goes)
+            self.assertIsNotNone(ways.leg(ways.home, (5.0, 0.2, 0.0)))
+        for fish, under in ((False, 0.5), (True, 2.0)):
+            with unittest.mock.patch.object(gen, 'Swim', wraps=gen.Swim) as swim:
+                self.in_a_pond(5.0, y=3.0, swims=True, fish=fish)
+            self.assertEqual(swim.call_args.args[-1], under)
+
+    def test_the_sea_is_where_its_cells_are(self):
+        # Two cells side by side in one area, only the first in the sea; the second has a pond.
+        def parse(_data, _zones, water, sea):
+            sea.add(0)
+            water[1] = ([(32.0, -990.0, 0.0), (64.0, -990.0, 0.0), (32.0, -990.0, 32.0), (64.0, -990.0, 32.0)], [0, 1, 2, 1, 3, 2])
+        sys.path.insert(0, os.path.join(gen.ROOT, 'tools', 'terrain'))
+        import extract_terrain
+        geo = unittest.mock.MagicMock()
+        geo.maps.tiles.return_value = {(64, 64): 'an area'}
+        with unittest.mock.patch.object(extract_terrain, 'parse_area', parse):
+            sea, water = gen.Sea(geo, 22), gen.Water(geo, 22)
+            self.assertEqual([sea.depth(x, -1010.0, 9.0) for x in (5.0, 40.0, 70.0)], [10.0, 20.0, 0.0])
+            self.assertEqual([water.depth(x, -1010.0, 9.0) for x in (5.0, 40.0, 70.0)], [0.0, 20.0, 0.0])
+            self.assertEqual(sea.depth(5.0, -999.0, 9.0), 0.0)
+
     def test_one_that_stands_in_the_water_wades_no_deeper(self):
         class Shelf:
             def depth(self, x, y, z):
@@ -1332,7 +1389,7 @@ class Hovering(unittest.TestCase):
         this = unit(1, 0, 0, y=y)
         found, why = gen.unit_walks(self.scene(floor), {}, Pond(), this, 8.0, body, 1.8, Round.around(Round(), this, walkers=[this]),
                                     False, **how)
-        return why or ('raised' if len(found) == 3 else True)
+        return why or ({1: 'raised', 2: 'swims'}[found[2]] if len(found) == 3 else True)
 
     def test_one_that_stands_deeper_than_its_body_is_wide_stays(self):
         for deep, body, does in ((0.6, 0.8, True), (0.6, 0.5, 'in the water'), (0.25, 0.2, True), (1.3, 1.5, 'in the water')):
@@ -1341,18 +1398,32 @@ class Hovering(unittest.TestCase):
 
     def test_a_swimmer_walks_on_the_bed_of_shallow_water_or_swims_or_stands(self):
         over, dry = 'over the bed of shallow water', 'its water is not on the map'
-        for deep, y, does in ((0.0, 0.0, True), (1.0, 0.1, 'raised'), (1.0, 0.6, over), (1.4, 0.6, over), (3.0, 0.6, 'raised'),
-                              (5.0, 3.0, 'raised')):
+        for deep, y, does in ((0.0, 0.0, True), (1.0, 0.1, 'raised'), (1.0, 0.6, over), (1.4, 0.6, over), (3.0, 0.6, 'swims'),
+                              (5.0, 3.0, 'swims')):
             self.assertEqual(self.in_a_pond(deep, y=y, swims=True), does, (deep, y))
-        for deep, y, does in ((0.0, 0.0, dry), (1.4, 0.6, 'raised'), (5.0, 3.0, 'raised')):
+        for deep, y, does in ((0.0, 0.0, dry), (1.4, 0.6, 'raised'), (5.0, 3.0, 'swims')):
             self.assertEqual(self.in_a_pond(deep, y=y, swims=True, fish=True), does, (deep, y))
+        # In a rock, however high over its floor, it is in the rock; and over no floor at all it stands.
+        seen = {'floor': 0.0, 'floor_source': 0, 'inside': [('a rock', 9.0)]}
+        import geometry
+        with unittest.mock.patch.object(geometry, 'look', lambda *_: seen):
+            self.assertEqual(self.in_a_pond(9.0, y=5.0, swims=True, fish=True), 'inside a prop')
+            seen = {'floor': None, 'floor_source': None, 'inside': []}
+            self.assertEqual(self.in_a_pond(9.0, y=5.0, swims=True, fish=True), 'no floor')
+
+    def test_only_ways_that_are_deep_all_along_are_swum(self):
+        class Slope:
+            def depth(self, x, y, z):
+                return max(x - y, 0)
+        self.assertTrue(gen.deep(Slope(), [(3.0, 0.0, 0.0), (1.0, 0.0, 0.0)]))
+        self.assertFalse(gen.deep(Slope(), [(3.0, 0.0, 0.0), (0.9, 0.0, 0.0)]))
 
     def test_the_sea_creatures_are_told_to_the_search(self):
-        self.assertEqual(choose.FISH, {9608, 9609, 19249, 19879, 22610, 26045, 34811, 34964, 50812})
+        self.assertEqual(choose.FISH, {9608, 9609, 19249, 19879, 19885, 22610, 22611, 26045, 34811, 34964, 50812})
         asked, one = {}, lambda _u: 1.0  # noqa: E731
 
-        def walks(_scene, _names, _water, this, *_args):
-            asked[this['creature']] = _args[-2:]
+        def walks(_scene, _names, water, this, *_args):
+            asked[this['creature']] = (*_args[-2:], type(water))
             return None, 'told'
         rules = types.SimpleNamespace(table={}, body=one, width=one, radius=one, serves=lambda _u: False, hostile=lambda _u: False,
                                       kind=lambda _u: ('kind', 0), hovers=lambda _u: False, swims=lambda u: u['creature'] != 1)
@@ -1360,8 +1431,11 @@ class Hovering(unittest.TestCase):
         geo.__enter__.return_value.scene.return_value = (object(), {}, ())
         with unittest.mock.patch.multiple(gen, geometry=lambda _index: geo, unit_walks=walks, settle=lambda out, new, *_: (out, new)), \
                 unittest.mock.patch.object(gen.captured, 'units', lambda *_: []):
-            gen.look_at(types.SimpleNamespace(index=''), {1}, [{**u, 'race': 31} for u in (unit(1, 0, 0), unit(2, 9, 0), unit(50812, 20, 0))], rules=rules)
-        self.assertEqual(asked, {1: (False, False), 2: (True, False), 50812: (True, True)})
+            gen.look_at(types.SimpleNamespace(index=''), {1}, [{**u, 'race': 31} for u in (unit(50812, 20, 0), unit(1, 0, 0), unit(2, 9, 0))], rules=rules)
+        self.assertEqual(asked, {1: (False, False, gen.Water), 2: (True, False, gen.Water), 50812: (True, True, gen.Sea)})
+        # After all others, and with the bed far below it.
+        self.assertEqual(list(asked), [1, 2, 50812])
+        self.assertEqual([call.args[1][1] for call in geo.__enter__.return_value.scene.call_args_list], [-25, -60])
 
     def test_a_search_leaves_who_walks_its_place_and_asks_for_room_over_the_look(self):
         asked = {}
@@ -1495,7 +1569,7 @@ class Written(unittest.TestCase):
                 self.assertEqual(len(places) % 3, 0)
                 self.assertEqual({b for a, b, _ in legs if a == 0}, set(range(1, len(places) // 3 + 1)), creature)
                 self.assertLessEqual(radius, choose.RADII[1])
-                self.assertIn(raised, ([], [1]))
+                self.assertIn(raised, ([], [1], [2]))
 
     def test_nobody_read_by_hand_to_stand_walks_whichever_pass_chose_it(self):
         self.assertEqual([(w, r[:4]) for rows in (self.data['worlds'], self.stands) for w, rs in rows.items() for r in rs
@@ -1557,6 +1631,22 @@ class Fuller(unittest.TestCase):
         # Of the small animals picked by hand all go.
         small = self.folk('Everstar Flitterfly', n=5, race=31, creature=next(c for c, k in choose.CRITTERS.items() if k == choose.CRITTER))
         self.assertEqual(len(self.fuller(small)[1]), 5)
+
+    def test_sea_creatures_that_live_alone_go_by_three_quarters_too(self):
+        # Eight 100 m apart: each is a camp of one, of which three quarters are nobody. Of all eight of the name six go.
+        lone = self.folk('Unseen Shellark', n=8, race=31, creature=22611, apart=100.0)
+        rules, got = self.fuller(lone)
+        self.assertEqual(got, [])
+        self.assertEqual(len(choose.shoals(rules, lone, [], set())), 6)
+        # Who swims already counts, one that has no way to go doesn't, and nobody who is no sea creature is asked.
+        for stuck, count in ((set(), 3), ({choose.around.key(lone[0])}, 4)):
+            rules = self.fuller(lone)[0]
+            for u in lone[:3]:
+                rules.chose[id(u)] = choose.OTHERS
+            more = choose.shoals(rules, lone, lone[:3], stuck)
+            self.assertEqual((len(more), [u for u in more if any(u is v for v in lone[:3])]), (count, []))
+        boars = self.folk('Unseen Boar', n=8, race=31, apart=100.0)
+        self.assertEqual(choose.shoals(self.fuller(boars)[0], boars, [], set()), [])
 
     def test_nobody_walks_in_the_place_of_who_was_read_by_hand(self):
         units = self.folk('Unseen Boar', n=20, race=31)

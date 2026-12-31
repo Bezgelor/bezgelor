@@ -25,6 +25,10 @@ defmodule BezgelorProtocol.ConnectionLimits do
       # screens).
       auth_deadline_ms: 15_000,
       idle_timeout_ms: 180_000,
+      # How long a player in the world may do nothing before they are told, and before they are
+      # logged out (BezgelorProtocol.Inactivity).
+      inactivity_warning_ms: 25 * 60_000,
+      inactivity_logout_ms: 30 * 60_000,
       # The longest one send may wait for room in the socket, which fills when the client stops
       # reading. The listener reads it when it starts (BezgelorProtocol.TcpListener). 30 s is
       # what Ranch gives a listener that sets none, so the limit the listeners had before.

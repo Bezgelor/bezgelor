@@ -587,12 +587,12 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     # A Pure Runecrafting Bag (Item2Type 212) was salvaged into crafting materials and the Runecrafting Bag
-    # (85262) refused. With every roll at 0: the Pure bag's fewest Pure Rune Fragments (8) and signs (10), and
-    # the Runecrafting Bag at level 30 the Refined bag's (4 and 5).
+    # (85262) refused. With every roll at 0: the Pure bag's fewest Pure Rune Fragments (10) and signs (8) with a
+    # Minor Set Focus, and the Runecrafting Bag at level 30 the Refined bag's (4 and 5).
     test "a Pure Runecrafting Bag and a Runecrafting Bag give rune fragments and signs",
          %{c: c, cid: cid} do
       for {bag, level, yield} <- [
-            {83_761, 50, [{78_102, 8}, {78_089, 10}]},
+            {83_761, 50, [{78_102, 10}, {78_089, 8}, {78_108, 1}]},
             {85_262, 30, [{78_099, 4}, {78_089, 5}]}
           ] do
         give(cid, bag)
@@ -1088,6 +1088,46 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
           assert id in 81_821..81_865, "#{id} is a crafting material"
           assert total(cid, id) > 0
         end
+      end
+    end
+
+    # The Fruit Basket (47155, "Guardians of the Grove") was refused: no contents. It gives what the Expert Crafter's
+    # Bag gives (84762: three to five materials of the top step) and a Superb Runecrafting Bag, which opens in turn.
+    test "a Fruit Basket gives three to five materials of the top step and a Superb Runecrafting Bag",
+         %{c: c, cid: cid} do
+      for {roll, materials} <- [{0.0, [{81_857, 3}]}, {0.999, [{81_865, 5}]}] do
+        give(cid, 47_155)
+        before = for {id, _} <- materials, do: total(cid, id)
+
+        assert {:ok, _packets, yield} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, 47_155), rand: seq([roll]))
+
+        assert yield == materials ++ [{83_760, 1}]
+        assert count(cid, 47_155) == 0
+        assert count(cid, 83_760) == 1
+        for {{id, n}, had} <- Enum.zip(materials, before), do: assert(total(cid, id) == had + n)
+
+        assert {:ok, _packets, [{78_101, _} | _]} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, 83_760), rand: seq([roll]))
+      end
+    end
+
+    # The Prestigious Bags of Signs and of Fragments (73833, 73834; sold for Prestige) were refused: no contents.
+    test "the Prestigious Bags give 24 to 30 signs and 10 to 12 Pure Rune Fragments", %{c: c, cid: cid} do
+      for {bag, roll, yield} <- [
+            {73_833, 0.0, [{78_089, 24}]},
+            {73_833, 0.999, [{78_095, 30}]},
+            {73_834, 0.0, [{78_102, 10}]},
+            {73_834, 0.999, [{78_102, 12}]}
+          ] do
+        give(cid, bag)
+        before = for {id, _} <- yield, do: total(cid, id)
+
+        assert {:ok, _packets, ^yield} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, bag), rand: seq([roll]))
+
+        assert count(cid, bag) == 0
+        for {{id, n}, had} <- Enum.zip(yield, before), do: assert(total(cid, id) == had + n)
       end
     end
 

@@ -382,7 +382,8 @@
       "start": {"kind": "proximity"},
       "anchor": [2638.8, -900.2, -3565.6],
       "radius": 100,
-      "cooldown_ms": 300000,
+      "cooldown_ms": 1800000,
+      "untouched_cooldown_ms": 300000,
       "objective_spawns": {
         "4533": [{"creature_id": 68282, "count": 12, "radius": 14.0, "aggro": false, "offset": [0.0, 0.0, 0.0]}]
       },
@@ -397,7 +398,8 @@
       "start": {"kind": "proximity"},
       "anchor": [1917.0, -900.8, -3213.1],
       "radius": 100,
-      "cooldown_ms": 300000,
+      "cooldown_ms": 1800000,
+      "untouched_cooldown_ms": 300000,
       "omit": [4536, 4538],
       "objective_spawns": {
         "4565": [{"creature_id": 68395, "count": 3, "radius": 14.0, "aggro": true, "offset": [0.0, 0.0, 0.0]}],
@@ -439,6 +441,21 @@
         "689": {"kill": [30394, 30433]},
         "708": {"kill": [30347, 30558, 30549, 61989]}
       }
+    },
+    {
+      "id": 448,
+      "name": "The Strain (Straining to be Heard, world 2189)",
+      "provenance": "guess",
+      "basis": "the event of quests 8872 and 8873 in Exo-Lab X39; its steps are the client's PublicEventObjective rows and their order is the tracker's in a recording of the whole run (https://www.youtube.com/watch?v=FD5bjh9uK10, 2016): 1913 joins with 2105, has the sterilizer on its button and stays beside every later step. The map script Scripts.TheStrain starts it and leads it. Designed: that the whole instance shares one run (docs/design/designed-values.md, Straining to be Heard)",
+      "start": {"kind": "script"},
+      "scope": "instance",
+      "no_reward": true,
+      "sequence": [[1898], [2485], [2110], [2111], [1899], [2105], [1961], [1901], [1902], [1904], [1958], [1903], [2081], [2114], [2080], [1905], [1906], [1959], [1907], [2102], [1908], [1909], [1910], [1911], [1912]],
+      "alongside": {"2105": [1913]},
+      "not_required": [1913],
+      "abilities": {"1913": {"spell4_id": 47275}},
+      "credit": {"1898": {"interact": [49290]}, "2080": {"interact": [49290]}},
+      "counts": {"1898": 1}
     },
     {
       "id": 379,

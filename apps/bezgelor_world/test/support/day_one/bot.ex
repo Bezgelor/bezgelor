@@ -74,7 +74,9 @@ defmodule BezgelorWorld.DayOne.Bot do
   # as the client does (the zone of an instanced map from its WorldLocation2 markers,
   # Knowledge.area_at/2): the click on the Blue Sparrow transport (5346) took it into world 1232 and the
   # EnterZone objective never moved.
-  @revision 15
+  # 16: "Sylvan Test of Spirit" (7023) is played with the vind's own bar (`dig_for_the_totem/2`): Dig is not on the quest
+  # tracker any more, and its two visible steps are done by the third dig alone.
+  @revision 16
 
   @doc "The bot's revision (see the comment above `@revision`)."
   def revision, do: @revision
@@ -2543,6 +2545,10 @@ defmodule BezgelorWorld.DayOne.Bot do
     if progress_of(s, quest.id, index) >= max or now_ms() > until do
       s
     else
+      # (an ambush of its scene holds the unit up until it is beaten)
+      foe = nearest_live(s, BezgelorWorld.Escorts.ambushers(route), 40.0)
+      s = if foe, do: fight(s, foe), else: s
+
       copy =
         s
         |> creatures_near(s.position, 150.0)
@@ -2554,6 +2560,9 @@ defmodule BezgelorWorld.DayOne.Bot do
       escort_follow(s, quest, index, route, max, until)
     end
   end
+
+  # Sylvan Test of Spirit: both steps on the tracker are done by the last of three hidden digs.
+  defp do_objective(s, %{id: 7023} = quest, _objective, _index, _plan), do: dig_for_the_totem(s, quest)
 
   defp do_objective(s, quest, objective, index, {:kill, ids}),
     do: kill_for(s, quest, objective, index, ids)
@@ -2613,8 +2622,11 @@ defmodule BezgelorWorld.DayOne.Bot do
   defp do_objective(s, quest, objective, index, {:escort, route}) do
     start = if route.kind == :watch, do: List.last(route.points), else: hd(route.points)
     s = travel(s, route.world_id, start)
+    s = if route.starts_on_use, do: start_holdout(s, %{world: route.world_id, position: start}, route.creature_id), else: s
     lengths = route.points |> Enum.chunk_every(2, 1, :discard) |> Enum.map(fn [a, b] -> Knowledge.distance(a, b) end)
     budget = round(Enum.sum(lengths) / BezgelorWorld.Escorts.speed(route) * 1000) + 60_000
+    # (30 s for each kind of attacker of its ambushes)
+    budget = budget + 30_000 * length(BezgelorWorld.Escorts.ambushers(route))
     max = BezgelorWorld.Quest.Info.max_progress(objective)
     escort_follow(s, quest, index, route, max, now_ms() + budget)
   end
@@ -2824,6 +2836,32 @@ defmodule BezgelorWorld.DayOne.Bot do
   end
 
   defp do_objective(s, _quest, _objective, _index, {:unsupported, _}), do: s
+
+  # The quest's form, the vind, has Dig as the second button of its bar (BezgelorWorld.Scripts.SylvanTestOfSpirit.Bar). A bot
+  # that lost the form asks Yaenna (33221) for it again, as the quest's first step says.
+  @dig_button 1
+  @dig_ms 5_600
+  defp dig_for_the_totem(s, %{id: id} = quest) do
+    [asked | _] = quest_log(s).quests[id].objectives
+
+    s =
+      if asked == 0,
+        do: use_for(s, quest, hd(Knowledge.info(id).objectives), 0, [33_221], :talk),
+        else: s
+
+    Enum.reduce(BezgelorWorld.Scripts.SylvanTestOfSpirit.Bar.digs(), s, fn dig, s ->
+      with %{state: 1, objectives: progress} <- quest_log(s).quests[id],
+           0 <- Enum.at(progress, dig.index),
+           {:ok, spot} <- BezgelorData.Store.get_world_location(dig.location) do
+        s = travel(s, spot.worldId, {spot.position0, spot.position1, spot.position2})
+        s = send_msg(s, :client_game_command, Wire.bar_button(s.seq, 0, @dig_button, 0))
+        {s, _} = pump(%{s | seq: s.seq + 1}, @dig_ms)
+        s
+      else
+        _ -> s
+      end
+    end)
+  end
 
   # Cast the objective's spell at live targets of `ids` not cast at before (`used_units`), nearest
   # first, until the objective is full, its budget is spent or no unused target is left. `spell` is
@@ -6619,7 +6657,7 @@ defmodule BezgelorWorld.DayOne.Bot do
         16 ->
           s |> give_up({:path, m.id}) |> path_cartography(m)
 
-        # Explorer power map: the orbs are not modelled; reported as that gap.
+        # Explorer power map: the bot does not play it: a bot gap where the mission has a row, else a server gap.
         18 ->
           {:error, reason} = ExplorerPlan.power_map_plan(m)
           s |> give_up({:path, m.id}) |> path_gap(m, ExplorerPlan.describe_gap(m.id, reason))
@@ -7466,13 +7504,29 @@ defmodule BezgelorWorld.DayOne.Bot do
           {:ok, s, c} ->
             s = s |> approach(c) |> use_unit(c, :activate)
             used = Map.put(used, c.entity.guid, {now_ms(), c.entity.creature_id, 0})
-            path_activate_loop(s, m, ids, deadline, used, seen)
+            s |> behind_door(m) |> path_activate_loop(m, ids, deadline, used, seen)
         end
     end
   end
 
+  # Behind an Explorer door whose mission is done only some steps from the arrival (`Explorer.door_walk/1`): walk them,
+  # once the press's loading screen has come (it ends a walk).
+  defp behind_door(s, m) do
+    walk = BezgelorWorld.Path.Explorer.door_walk(m.id)
+
+    if walk > 0 and not path_completed?(s, m.id) do
+      {s, _} = pump(s, 1_000)
+      {x, y, z} = adopt_server_position(s).position
+      s = s |> move_to({x + 0.5, y, z}) |> move_to({x + walk + 3.0, y, z})
+      elem(pump(s, 500), 0)
+    else
+      s
+    end
+  end
+
   # Explorer door (12): the server completes it when one of the door's creatures is activated or killed
-  # (`PathHooks.activated/5`, `killed/5`). The plan (`ExplorerPlan.door_plan/2`) names the ones with a spawn
+  # (`PathHooks.activated/5`, `killed/5`), or, for some doors without targets, in the inside zone
+  # (`Explorer.door_inside?/2`). The plan (`ExplorerPlan.door_plan/2`) names the ones with a spawn
   # in the world: entrances and activate targets are used, kill targets fought. A door row that names no
   # creature is a gap in the data, reported as one.
   defp path_door(s, m) do
@@ -7995,6 +8049,10 @@ defmodule BezgelorWorld.DayOne.Bot do
   @doc false
   # The day-one turn-in (room for the rewards, then ClientQuestComplete), for the bag tests.
   def sweep_turn_in(s, quest_id), do: turn_in(%{s | level: current_level(s)}, %{id: quest_id})
+
+  @doc false
+  # The day-one accept: the walk to the giver at `position` and its offer.
+  def sweep_accept(s, quest_id, giver, position), do: accept(s, {quest_id, giver, position, 1})
 
   @doc false
   def sweep_manage_bags(s), do: s |> equip_upgrades() |> manage_bags()

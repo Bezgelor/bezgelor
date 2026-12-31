@@ -102,14 +102,22 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
     end
 
     test "an activate clue that names no creature is a gap: the server solves a clue only by a creature" do
-      # 787 clue 0 and 815 clue 2: ActivateCreature clues with creature 0 and target group 0 (a place and a radius).
-      assert {:error, {:clue_no_creature, 0, :activate}} = ExplorerPlan.hunt_plan(mission(787), 0, 51, spawned_in_51())
-      assert {:error, {:clue_no_creature, 2, :activate}} = ExplorerPlan.hunt_plan(mission(815), 0, 51, spawned_in_51())
+      # 796 clue 0: an ActivateCreature clue with creature 0 and target group 0 (a place and a radius), whose chest
+      # stands nowhere.
+      assert {:error, {:clue_no_creature, 0, :activate}} = ExplorerPlan.hunt_plan(mission(796), 0, 51, spawned_in_51())
 
-      text = ExplorerPlan.describe_gap(787, {:clue_no_creature, 0, :activate})
-      assert text =~ "path mission 787"
+      text = ExplorerPlan.describe_gap(796, {:clue_no_creature, 0, :activate})
+      assert text =~ "path mission 796"
       assert text =~ "server gap"
       assert text =~ "no creature"
+    end
+
+    test "a clue whose row leaves its unit out is used at the unit made for it" do
+      assert {:ok, %{clues: [%{index: 0, kind: :activate, creatures: [21180]} | _]}} =
+               ExplorerPlan.hunt_plan(mission(787), 0, 51, spawned_in_51())
+
+      assert {:ok, %{clues: [_, _, %{index: 2, kind: :activate, creatures: [21530]}]}} =
+               ExplorerPlan.hunt_plan(mission(815), 0, 51, spawned_in_51())
     end
 
     test "a kill clue whose creatures are placed as objects is a gap: no attack reaches them" do
@@ -157,7 +165,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
         end
 
       # docs/design/explorer-hunts-doors-and-checklists.md counts them.
-      assert Enum.count(results, &match?({:ok, _}, &1)) >= 30
+      assert Enum.count(results, &match?({:ok, _}, &1)) == 43
       refute Enum.any?(results, &match?({:error, {:clue_object, _, _}}, &1))
 
       for {:error, reason} <- results do
@@ -249,9 +257,9 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
     test "a power map is a gap, worded with the numbers of its row" do
       assert {:error, :power_map} = ExplorerPlan.power_map_plan(mission(1097))
       text = ExplorerPlan.describe_gap(1097, :power_map)
-      assert text =~ "server gap"
+      assert text =~ "bot gap"
       assert text =~ "collect 5"
-      assert text =~ "ServerPathExplorerPowerMapStarted"
+      assert ExplorerPlan.describe_gap(2269, :power_map) =~ "server gap"
     end
   end
 
