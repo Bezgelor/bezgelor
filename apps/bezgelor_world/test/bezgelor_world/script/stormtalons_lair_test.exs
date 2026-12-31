@@ -624,8 +624,9 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     trigger(zone, "StormtalonsLair", :on_creature_spell, [caster, 39_596, [player]])
     trigger(zone, "StormtalonsLair", :on_creature_spell, [caster, 39_648, [player]])
     assert eventually(fn -> objective(zone, 2382) == :failed and objective(zone, 844) == :failed end, 2_000)
-    # A spell that hit nobody changes nothing.
+    # A spell that hit nobody changes nothing. (Swift Sweeper, 2381, is still closed: it opens with Aethros's
+    # objective, `alongside` of event 145.)
     trigger(zone, "StormtalonsLair", :on_creature_spell, [caster, 39_596, []])
-    assert objective(zone, 2381) == :active
+    assert objective(zone, 2381) == :inactive
   end
 end

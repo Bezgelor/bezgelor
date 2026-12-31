@@ -54,7 +54,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
-      An objective the client flags initial that is listed here does not open with the event either.
+      An objective the client flags initial that is listed here does not open with the event either. Under
+      `reveal`, a `bonus` objective listed here is one a script opens at its moment (a timed challenge whose limit
+      must not run before its mechanic: Phage Maw's flight, 2615); it is gated like the others.
     * `script_counts` - objectives only a script counts (`{:public_event, :advance, ...}`): what a member does with
       the units of their target group adds nothing by itself. For a unit whose use only opens a choice, and the
       choice is what counts (Guardians of the Grove's Seeds of Hope, 2582: a seed is planted when its form is chosen).
@@ -91,6 +93,20 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       script plays the event as a chain of steps and ends it itself: the Crimelords of Whitevale sub-events);
     * `bonus` - objectives active from the start whatever the sequence (medal
       objectives: the timer, the crew logs);
+    * `reveal` - `"area"`: a `bonus` objective opens only when the group reaches it, not with the event
+      (an instance's room and boss challenges, which the tracker would otherwise list all at once on entry).
+      Such an objective is *gated*: it stays Inactive (in ServerPublicEventStart too) until it opens by the
+      first of: the zone sees a member reach its area (`PublicEvent.gated/1`, `PublicEvent.reveal/3`, carried
+      out by `BezgelorWorld.Zone.PublicEvents`), an objective that names it in `alongside` opens, a script
+      activates or advances it, or a kill or use that would count for it (which opens it, then counts; not a use
+      under `script_only`). A script that deactivates one still closed withholds it: only a script opens it then. One
+      that an `alongside` entry names does not open by its area: the link is its opener. A
+      `bonus` objective the client flags initial (0x01), one in the first `sequence` step and one in
+      `at_start` is not gated. A gated objective the group never reached stays closed and earns nothing at
+      the end (designed: docs/design/designed-values.md, "Public events"). Absent: every `bonus` objective
+      opens with the event, as before.
+    * `at_start` - `[objective ids]`: objectives that open with the event whatever else the definition says (a
+      dungeon-wide challenge with no place and no boss of its own, under `reveal`).
     * `medal` - `"bonus"`: the medal is earned from the bonus objectives;
       `"points"`: from the medal points of every objective the group passed,
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
@@ -286,6 +302,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       scope: Map.get(%{"instance" => :instance, "zone" => :zone, "script" => :script}, e["scope"], :area),
       medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
+      reveal: Map.get(%{"area" => :area}, e["reveal"]),
+      at_start: e["at_start"] || [],
       hold_unless_failed: e["hold_unless_failed"] || [],
       hidden_challenges: e["hidden_challenges"] || [],
       enter: e["enter"] || [],

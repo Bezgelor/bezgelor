@@ -1260,6 +1260,15 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex",
+     "match": "@convergence 416",
+     "ids": [
+      416
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objective 416 (type 9) of event 159 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex",
      "match": "=> {410",
      "ids": [
       410,
@@ -1291,6 +1300,24 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objectives 411 (type 0, Main), 2499 (type 5, Challenge), 2615 (type 5, Challenge), 2574 (type 5, Challenge) of event 159 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives/phage_maw.ex",
+     "match": "@clear_the_air_flight 2615",
+     "ids": [
+      2615
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objective 2615 (type 5, Challenge) of event 159 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives/phage_maw.ex",
+     "match": "%{objective: 2499",
+     "ids": [
+      2499
+     ],
+     "issue": "#242",
+     "reason": "A dungeon or expedition script names objective 2499 (type 5, Challenge) of event 159 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/genetic_archives.ex",

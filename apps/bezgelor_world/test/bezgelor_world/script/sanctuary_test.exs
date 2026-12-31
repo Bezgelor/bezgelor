@@ -788,7 +788,9 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       zone = dungeon_zone()
       assert eventually(fn -> status_of(zone, 479) == :active end, 2_000)
       assert status_of(zone, 480) == :inactive and status_of(zone, 492) == :inactive
-      assert status_of(zone, 3204) == :active and status_of(zone, 1506) == :active and status_of(zone, 495) == :active
+      assert status_of(zone, 3204) == :active and status_of(zone, 1506) == :active and status_of(zone, 505) == :active
+      # (the Approach's optional, 495, opens when the group reaches its zone, 1553: event 166's `reveal`)
+      assert status_of(zone, 495) == :inactive
     end
 
     test "a boss that falls leaves its relic (Shallaos Blood, Ondu Body, Skash Spirit, Rayna Mind) and the wing bosses a teleporter pad" do

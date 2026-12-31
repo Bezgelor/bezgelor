@@ -27,7 +27,9 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
       (56945, r8.6); Crater (60442, 7.5 s) kills everyone outside it. He lands
       and the ground phase starts again. "Clear The Air" (2499, airborne 30 s)
       fails: the harpoon terminals that shorten the flight (57255) are not
-      built.
+      built. Its timed objective 2615 opens with each take-off and closes
+      with each landing (the event's 30 s limit is a flight's); the opening
+      phase behind the augmented shield is not counted as a flight.
 
   Script state for the simulator: `stage` (`:shielded`, `:ground`, `:air`,
   `:crater`), `carrying` (`%{player => true}`), `charges` (per generator),
@@ -44,6 +46,12 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
   @bomb 54_289
   @per_generator 6
   @batteries 18
+
+  @event 159
+  # "Clear The Air" with the objective's own 30 s limit (PublicEventObjective 2615, failureTimeMs 30000): open while he
+  # flies, so the limit is each flight's ("for more than 30 seconds at a time", text 561103; derived), closed when he
+  # lands or the fight resets. The fight-wide 2499 stays the map script's.
+  @clear_the_air_flight 2615
 
   @bombardment_land 56_517
   @detonation_bombs 60_612
@@ -225,7 +233,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
            {:cast, :self, @aerial, :self},
            {:timer, :rocket, @rocket_every},
            {:timer, :crater, @air_ms},
-           {:timer, :clear_the_air, 30_000}
+           {:timer, :clear_the_air, 30_000},
+           {:public_event, :activate, @event, @clear_the_air_flight}
          ], %{s | stage: :air, airborne_at: now(ctx)}}
     else
       :ok
@@ -287,7 +296,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
            {:set_flags, :self, %{invulnerable: false, stationary: false}},
            {:auto_attack, :self, true},
            {:cast, :self, @bombardment_land, :self},
-           {:signal, :self, :phase, "ground"}
+           {:signal, :self, :phase, "ground"},
+           {:public_event, :deactivate, @event, @clear_the_air_flight}
          ] ++ elem(ground(ctx), 0), %{s | stage: :ground, wave: 0, bombs_per_wave: 5, shield_carrier: nil, airborne_at: nil}}
     else
       :ok
@@ -313,7 +323,9 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
     Encounter.chain(super(ctx), ctx, fn ctx ->
       s = state(ctx)
       {spawns, _} = arena(s.anchor)
-      gone = [{:despawn, {:spawned, :bombs}}, {:despawn, {:spawned, :battery}}] ++ for(k <- 0..2, do: {:despawn, {:spawned, {:generator, k}}})
+      gone =
+        [{:despawn, {:spawned, :bombs}}, {:despawn, {:spawned, :battery}}, {:public_event, :deactivate, @event, @clear_the_air_flight}] ++
+          for(k <- 0..2, do: {:despawn, {:spawned, {:generator, k}}})
 
       {gone ++ spawns ++ shielded(),
        %{s | stage: :shielded, carrying: %{}, charges: %{}, deposited: 0, delivered: MapSet.new(), wave: 0, bombs_per_wave: 4, shield_carrier: nil, airborne_at: nil}}

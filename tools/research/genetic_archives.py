@@ -629,6 +629,12 @@ def main():
         'bonus': bonus,
         'counts': counts,
         'credit': credit,
+        # the Malfunctioning four are opened by the map script when the Convergence succeeds; 2615 by Phage Maw per flight
+        'script_activates': [2388, 2389, 2390, 2391, 2615],
+        # the tracker shows objectives as the group reaches them (docs/design/designed-values.md, "Revealing per instance")
+        'reveal': 'area',
+        'alongside': {'410': [2702, 2572], '412': [2498, 2573], '411': [2499, 2574], '413': [2500, 2602, 2603, 2604, 2605, 2575], '416': [2501, 2576], '415': [2502, 2577]},
+        'early_kills': [2388, 2389, 2390, 2391],
     })
     json.dump(canonicalise(ev), open(EVENTS_PATH, 'w'), indent=2, ensure_ascii=False)
     open(EVENTS_PATH, 'a').write('\n')

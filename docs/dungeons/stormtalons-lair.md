@@ -638,6 +638,15 @@ rest.
 
 ## Rewards and medals
 
+- The tracker (as built, `reveal` of event 145): on entry the rush (539), the
+  timer bonus, Kill Enemies, Deathless and the Pell kills (557, 843: the 900 s
+  wave timer starts with the run, as no intro cinematic plays); the prisoner cages
+  (464) and launch pads (559) within 80 m of their places; each boss's challenge
+  with its boss's objective (Stormchaser with Blade-Wind, Tornado Chasing and Swift
+  Sweeper with Aethros, Lightning Reflexes with Stormtalon). The walkthrough says
+  optionals were revealed at certain points and challenges assigned at certain
+  stages (reference, [SL]); the links are guesses. See
+  `docs/design/designed-values.md`, "Revealing per instance".
 - Medals at launch: bronze = all optional objectives; silver = bronze in under
   30 minutes; gold = silver plus all challenges and no deaths (reference, [SL],
   [DU], [GS]). Silver was needed for raid attunement, lowered to bronze on

@@ -708,6 +708,7 @@ choices: `docs/design/designed-values.md`, "Sanctuary of the Swordmaiden").
 |---|---|
 | Entry and exit | portal 52411 (Wilderrun) and `!instance enter 1271 [veteran]`; exit portal 41148 beside Selene's spot; no lockout (reference) |
 | Event 166 | `public_event_dungeons.json`: sequence 479 -> the wings (480, 483, 486, relics 481) -> 482 -> 655 (the ritual) -> 492; optionals credited by kills and activations; medals by points (thresholds 9400 / 11600 / 14300, guess: bronze bosses + optionals + Kill Enemies, silver + the 60-minute timer bonus, gold + the nine challenges with points) |
+| The tracker | objectives show as the group reaches them (`reveal`): on entry Shallaos, the timer bonus, Deathless and Free the Spirits (505); the wing optionals by zone, two by distance; the wing prompts (613-615) with the relic objective; each boss's challenge with its boss, 2211 with placing the relics, 2212 with the ritual (guess, `docs/design/designed-values.md`, "Revealing per instance") |
 | Shallaos | 75/50/25% shrine phases (immune, Sonic Barrier, Reverberation cones, an Echo that detonates the chimes unless interrupted), roaming chimes with Resonance (challenge 2383), cleave; interrupt armor 3 |
 | Ondu | Plague Smash, Plague Splatter clover (challenge 2385), root phases at 66% / 33% with one Radiating player and walking Blight Bombs; veteran totems of Life, Fury and Resilience |
 | Skash | Tentacle Wrath, 16 s Heartseeker (challenge 2386), Swarm, Siphon eggs that hatch Gazes with Death Gaze; veteran Revolver below 30%; the prisoner and challenge 1504 |

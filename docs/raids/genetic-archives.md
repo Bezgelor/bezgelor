@@ -94,6 +94,23 @@ Bits 0x1 and 0x2 likely mean "act 1 / act 2 boss".
 60001 ms failure) and "Genetic Collection" (1970) are type-21 meters.
 **Guess:** they belong to the event rooms.
 
+**What the tracker shows, and when (guess, `reveal` of event 159).** On entry the
+raid sees the first floor only: X-89 (410), Kuralak (412), the Act 1 minibosses,
+the Fetid Miscreation (2433) and the first two bosses' challenges. The second
+floor opens room by room, as a raider's client reports the room's sub-zone: the
+Guardians on reaching the Techno-Phaged Laboratories (2769), Phage Maw (411) in
+4275, the Prototypes (413) in 4274, the Convergence (416) in 4276, the event rooms
+in 4269-4273. Each boss's challenges open with its kill objective. The
+Malfunctioning four (2388-2391) open when the Convergence's objective succeeds;
+a kill of one made earlier counts when they open. Clear The Air's 30 s objective
+(2615) runs only while Phage Maw is in the air: it opens at each take-off and
+closes when he lands. The Ohmna seal is not tied to the tracker: it still
+breaks on the four Malfunctioning minibosses' deaths alone, and Ohmna's death
+completes the event. A raid that skips the Convergence can therefore finish
+without the four (2388-2391) or Ohmna's objective (415) ever having shown as
+open. Values and sources: `docs/design/designed-values.md`, "Revealing per
+instance".
+
 ## Encounters
 
 HP estimates are `CreatureLevel[50].BaseHealth (39,706) × Difficulty × Tier ×
@@ -251,7 +268,7 @@ and are 0.5-1.8x our estimates. Use the wiki values when tuning.
 | Moment of Opportunity | 57116 (Vulnerability 15s), recovery 69590 | - | after landing | - | derived |
 | Obliterate | 58702 (with 58668 fluff, cast 3s) | - | - | Tank hit plus threat modification | derived |
 
-- **Phases:** ground (Laser Blast, Plasma Flower, Detonation Bombs) alternates with air (Aerial Bombardment, then Crater). Challenge "Clear The Air": never airborne for more than 30s (objectives 2499/2615, 30000ms). **derived + reference**
+- **Phases:** ground (Laser Blast, Plasma Flower, Detonation Bombs) alternates with air (Aerial Bombardment, then Crater). Challenge "Clear The Air": never airborne for more than 30s (objectives 2499/2615, 30000ms). 2615's timer runs per flight: it opens at take-off and closes on landing. **derived + reference**
 - **Enrage:** none stated. **Guess:** Crater wipes if the shield isn't up, which acts as a soft enrage.
 - **Implementation notes:**
   - Needs a temporary action-bar override (`ActionBarSet` effect 23, spells 56780/56985), which the client supports.

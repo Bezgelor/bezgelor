@@ -915,12 +915,15 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
     test "gold can be had on normal: Bury the Bosun (943) does not open there and gold is its 300 points less; veteran as before" do
       veteran = public_events(dungeon_zone(1))[148]
       assert veteran.thresholds == [6300, 8800, 10_600]
-      assert Enum.find(veteran.objective_states, &(&1.id == 943)).status == :active
+      # (closed until Octog's objective opens, `reveal`)
+      assert Enum.find(veteran.objective_states, &(&1.id == 943)).status == :inactive
 
       zone = dungeon_zone(0)
       assert eventually(fn -> public_events(zone)[148].thresholds == [6300, 8800, 10_300] end, 3_000)
       assert status_of(zone, 943) == :inactive
-      for id <- [840, 941, 942, 944], do: assert(status_of(zone, id) == :active, "challenge #{id} is open")
+      # (840, and the challenges of the two bosses open on entry; 944 comes with Mordechai)
+      for id <- [840, 941, 942], do: assert(status_of(zone, id) == :active, "challenge #{id} is open")
+      assert status_of(zone, 944) == :inactive
 
       # Every point there is without 943, on either path, is gold; one challenge less is silver, as on veteran.
       thresholds = public_events(zone)[148].thresholds
@@ -930,6 +933,18 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
         run = fn challenges -> %{event(done(rest ++ challenges)) | thresholds: thresholds} end
         assert PublicEvent.medal_tier(run.([841, 941, 942, 944]), 0) == 3
         assert PublicEvent.medal_tier(run.([841, 941, 942]), 0) == 2
+      end
+    end
+
+    test "Bury the Bosun (943) opens with Octog's objective on veteran, and stays closed on normal" do
+      for {difficulty, expected} <- [{1, :active}, {0, :inactive}] do
+        zone = dungeon_zone(difficulty)
+        _player = join(zone, position: {0.0, 0.0, 0.0})
+        assert status_of(zone, 943) == :inactive
+        Instance.scripts(zone, {:signal_maps, "branch_chasm", nil})
+        boss_down(zone, "thunderfoot")
+        assert eventually(fn -> status_of(zone, 323) == :active end, 3_000), "Octog's objective opens"
+        assert status_of(zone, 943) == expected, "difficulty #{difficulty}: 943 is #{status_of(zone, 943)}"
       end
     end
 

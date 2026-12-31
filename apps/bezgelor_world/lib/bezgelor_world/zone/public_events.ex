@@ -587,6 +587,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   defp tick_event(state, id, now, effect) do
+    state = reveal_reached(state, id, now, effect)
+
     case get(state).events[id] do
       nil ->
         state
@@ -598,6 +600,77 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         state = state |> put_event(id, event) |> apply_out(id, out ++ vote_out, effect)
         idle_check(state, id, now, effect)
     end
+  end
+
+  # An event that reveals its objectives by area (`reveal: "area"`) keeps them closed until the group reaches them
+  # (`PublicEvent.gated/1`). Each tick a gated objective opens when a member is in its place:
+  #
+  #   * by zone (derived from the client data): the member's client last reported (ClientZoneChange) the objective's
+  #     WorldLocation2 `worldZoneId`, or a sub-zone of it, and that zone is a strict sub-zone of the event's own
+  #     WorldZone (an objective placed in the event's root zone would otherwise open on entry), or
+  #   * by distance (designed, docs/design/designed-values.md, "Public events: reveal radius"): the member stands
+  #     within the objective's `radii` entry, else the larger of its WorldLocation2 radius and @reveal_radius, of
+  #     the location (or its `centers` entry).
+  #
+  # The ids reached in one tick open together through `PublicEvent.reveal/3`.
+  @reveal_radius 50.0
+
+  defp reveal_reached(state, id, now, effect) do
+    with %PublicEvent{status: :active, members: members} = event when map_size(members) > 0 <-
+           get(state).events[id],
+         [_ | _] = gated <- PublicEvent.gated(event),
+         [_ | _] = ids <- reached(state, event, gated) do
+      Logger.info(
+        "[PublicEvent] #{name(id)} (#{id}) revealed objectives #{inspect(ids)}: the group reached them",
+        zone_id: state.zone_id,
+        public_event_id: id
+      )
+
+      {event, out} = PublicEvent.reveal(event, ids, now)
+      state |> put_event(id, event) |> apply_out(id, out, effect)
+    else
+      _ -> state
+    end
+  end
+
+  defp reached(state, event, gated) do
+    root = Map.get(event.template, :world_zone_id, 0)
+    radii = Map.get(event.definition, :radii, %{})
+    centers = Map.get(event.definition, :centers, %{})
+    zones = get(state).zones
+    guids = Map.keys(event.members)
+    member_zones = guids |> Enum.map(&zone_and_parents(zones[&1])) |> Enum.reject(&(&1 == []))
+
+    positions =
+      for guid <- guids, %Entity{position: {_, _, _} = p} <- [state.entities[guid]], do: p
+
+    for %{id: oid, location: loc} <- gated,
+        reached_zone?(loc, root, member_zones) or
+          reached_near?(loc, centers[oid], radii[oid], positions),
+        do: oid
+  end
+
+  defp reached_zone?(_loc, _root, []), do: false
+
+  defp reached_zone?(loc, root, member_zones) when is_integer(root) and root > 0 do
+    case BezgelorData.get_world_location(loc) do
+      {:ok, %{worldZoneId: zone}} when is_integer(zone) and zone > 0 and zone != root ->
+        root in zone_and_parents(zone) and Enum.any?(member_zones, &(zone in &1))
+
+      _ ->
+        false
+    end
+  end
+
+  defp reached_zone?(_loc, _root, _member_zones), do: false
+
+  defp reached_near?(_loc, _center, _radius, []), do: false
+
+  defp reached_near?(loc, center, radius, positions) do
+    Enum.any?(area_of(loc, center), fn {c, wl_radius} ->
+      r = radius || max(wl_radius || 0.0, @reveal_radius)
+      Enum.any?(positions, &(distance(&1, c) <= r))
+    end)
   end
 
   # Whom the script names (`scope: :script`) is where the event's gather objectives want them.

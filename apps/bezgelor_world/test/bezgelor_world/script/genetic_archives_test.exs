@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
   @commander 54_032
   @phage_maw 52_974
   @god 53_608
+  @malfunctioning [2388, 2389, 2390, 2391]
   @ohmna 49_395
 
   @x89_at {-1147.05, -111.38, -520.53}
@@ -122,6 +123,8 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       d = Definitions.get(159)
       assert d.scope == :instance
       assert d.sequence == [[2433], [2388, 2389, 2390, 2391], [415]]
+      # (the second step is opened by the map script when the Convergence succeeds, not by the Fetid's death)
+      assert d.reveal == :area and Enum.all?([2388, 2389, 2390, 2391, 2615], &(&1 in d.script_activates))
       assert 410 in d.bonus and 2702 in d.bonus and 2577 in d.bonus
       assert %{kill: [49_395]} = d.credit[415]
     end
@@ -546,8 +549,12 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert eventually(fn -> length(creatures_of(zone, 54_289, @phage_maw_at, 60.0)) == 4 end, 3_000), "four bombs"
 
       for b <- creatures_of(zone, 54_289, @phage_maw_at, 60.0), do: damage(zone, b.entity.guid, player, b.entity.health + 1)
+      # Clear The Air's 30 s objective (2615) runs only while he flies: closed on the ground, open with each take-off,
+      # closed again when he lands.
+      assert status_of(zone, 2615) == :inactive, "2615 open before his flight"
       fire(zone, PhageMaw, maw, :on_timer, [:take_off, nil])
       assert sstate(zone, PhageMaw, maw).stage == :air
+      assert eventually(fn -> status_of(zone, 2615) == :active end, 3_000), "2615 opens as he takes off"
       fire(zone, PhageMaw, maw, :on_timer, [:crater, nil])
       carrier = sstate(zone, PhageMaw, maw).shield_carrier
       assert carrier in [player, helper]
@@ -556,6 +563,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       :ok = Instance.update_entity(zone, other, &%{&1 | position: cp})
       fire(zone, PhageMaw, maw, :on_timer, [:crater_hit, nil])
       assert sstate(zone, PhageMaw, maw).stage == :ground
+      assert eventually(fn -> status_of(zone, 2615) == :inactive end, 3_000), "2615 closes as he lands"
       assert alive?(zone, player) and alive?(zone, helper)
       drain_packets()
     end
@@ -697,8 +705,12 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert eventually(fn -> sstate(zone, PhagebornConvergence, god).end_step > 0 end, 3_000), "two down: Impending Demise"
       assert PhagebornConvergence.safe_radius(1) == 110.0
 
+      assert for(id <- @malfunctioning, do: status_of(zone, id)) == [:inactive, :inactive, :inactive, :inactive]
       for g <- rest, do: damage(zone, g, player, Instance.get_creature(zone, g).entity.health + 1)
       assert eventually(fn -> Instance.get_creature(zone, god).ai.state == :dead end, 3_000), "the god unit dies"
+      # (the god unit dies with nobody credited: the map script completes 416 itself, and the four open with it)
+      assert eventually(fn -> status_of(zone, 416) == :succeeded end, 3_000), "the Convergence's objective"
+      assert eventually(fn -> Enum.all?(@malfunctioning, &(status_of(zone, &1) == :active)) end, 3_000), "the Malfunctioning four open"
       drain_packets()
     end
 
@@ -775,6 +787,11 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert eventually(fn -> status_of(zone, 410) == :succeeded end, 3_000)
       assert eventually(fn -> status_of(zone, 2572) == :succeeded end, 3_000), "Immortal held (nobody died)"
       assert status_of(zone, 2702) == :failed
+    end
+
+    test "a saved instance with the Phageborn Convergence defeated has the Malfunctioning four open from the start" do
+      zone = raid_zone(defeated: ["fetid_miscreation", "phageborn_convergence"])
+      assert eventually(fn -> Enum.all?(@malfunctioning, &(status_of(zone, &1) == :active)) end, 3_000)
     end
 
     test "a saved instance with the Fetid Miscreation defeated has the teleporter from the start" do

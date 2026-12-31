@@ -11,7 +11,12 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
       player of the instance: Act 1 (the Fetid Miscreation unlocks Act 2), the
       four Malfunctioning minibosses (the "Ohmna seal"), then Dreadphage Ohmna;
       the other bosses, minibosses, event rooms and challenges are bonus
-      objectives.
+      objectives. The event reveals them as the raid gets there (`reveal`):
+      the first floor's on entry, the second floor's room by room. The
+      Malfunctioning four open when the Phageborn Convergence (416) succeeds,
+      not with the Fetid's death (guess, `public_event_dungeons.json`; a kill
+      of one made before that counts when they open), or on load when the
+      lockout already has the Convergence.
     * **Act 1 -> Act 2** (reference: "Fetid Miscreation unlocks the second
       floor"): the Fetid Miscreation's death brings the Genetic Archives
       Teleporter Unit (59792, derived; its place, the Fetid's anchor, a guess);
@@ -55,6 +60,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
   @instance_portal 14
 
   @ohmna 49_395
+  @convergence 416
   @seal %{56_174 => 2388, 56_106 => 2389, 54_935 => 2390, 55_066 => 2391}
 
   # encounter id => {kill objective, challenges, immortal}
@@ -82,8 +88,9 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
     Logger.info("[Raid] Genetic Archives #{inspect(Context.zone(ctx))}: #{MapSet.size(defeated)} encounters already defeated", zone_id: @world)
 
     teleporter = if "fetid_miscreation" in defeated, do: teleporter_spawn(), else: []
+    seal_objectives = if "phageborn_convergence" in defeated, do: open_seal(), else: []
 
-    {[{:public_event, :start, @event}, {:timer, :seal, 500}] ++ teleporter,
+    {[{:public_event, :start, @event}, {:timer, :seal, 500}] ++ teleporter ++ seal_objectives,
      %{
        started_at: now(ctx),
        engaged: MapSet.new(),
@@ -93,6 +100,9 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
        complete: false
      }}
   end
+
+  # The Malfunctioning four (the event's second step, which a script opens: `script_activates`).
+  defp open_seal, do: for({_creature, objective} <- Enum.sort(@seal), do: {:public_event, :activate, @event, objective})
 
   defp teleporter_spawn, do: [{:spawn, @teleporter, @fetid_anchor, %{tag: :teleporter}}, {:timer, :teleporter_flags, 300}]
 
@@ -185,10 +195,12 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
     BezgelorData.Instances.encounter_creatures(BezgelorData.Instances.for_world(@world))[creature_id]
   end
 
-  # A boss down: its challenges that weren't failed succeed.
+  # A boss down: its kill objective succeeds and its challenges that weren't failed do. (The kill objective is
+  # advanced here as well as by the event's kill credit: the Phageborn Convergence's god unit dies by its script with
+  # no player credited, which the kill credit never sees, so 416 stayed open; an objective already done ignores it.)
   defp boss_down(ctx, boss) do
     s = state(ctx)
-    {_kill, challenges, immortal} = @bosses[boss]
+    {kill, challenges, immortal} = @bosses[boss]
     held = for o <- challenges ++ [immortal], not MapSet.member?(s.failed, o), do: o
     Logger.info("[Raid] #{boss} defeated; challenges held: #{inspect(held)}", zone_id: @world)
 
@@ -197,7 +209,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
         do: [{:public_event, :advance, @event, @merely, 1}],
         else: []
 
-    {Enum.map(held, &{:public_event, :advance, @event, &1, 1}) ++ merely, %{s | engaged: MapSet.delete(s.engaged, boss)}}
+    {Enum.map(held, &{:public_event, :advance, @event, &1, 1}) ++ merely ++ [{:public_event, :advance, @event, kill, 1}],
+     %{s | engaged: MapSet.delete(s.engaged, boss)}}
   end
 
   # -- challenges from creature spells ----------------------------------------------------
@@ -265,6 +278,15 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
   end
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
+
+  # The Phageborn Convergence's objective succeeded: the Malfunctioning four open.
+  @impl true
+  def on_public_event_objective(@event, @convergence, :succeeded, _count, _ctx) do
+    Logger.info("[Raid] the Phageborn Convergence is defeated: the Malfunctioning minibosses open", zone_id: @world)
+    open_seal()
+  end
+
+  def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok
 end
 
 defmodule BezgelorWorld.Scripts.GeneticArchives.Teleporter do

@@ -37,8 +37,9 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       Target (4439); Magma Rock or Magma Shard, Shard Shirker (4487); a Bomb-O-Tron exploding, Defuse the
       Situation (4517); the Frost Machine, Just Right (4518); a Botherbot, Botherbot Bustle (4519); more than
       six Melee Mechs at once, Scrapyard Cleanup (4934). Veteran: five Botherbots destroyed (4935) and fifteen
-      Flamelings within ten seconds (4936) are counted, and a Bomb-O-Tron that stands for 18 s fails Bomb-O-Tron
-      Blitz (4933, `...BombOTron`); the three whose mechanics are not built (4930-4932) are
+      Flamelings within ten seconds (4936, which opens only when Wrathbone's Flamelings appear: his script's
+      signal `flamelings`, so that its ten seconds do not run out before them) are counted, and a Bomb-O-Tron that
+      stands for 18 s fails Bomb-O-Tron Blitz (4933, `...BombOTron`); the three whose mechanics are not built (4930-4932) are
       failed at the start, and on normal all seven veteran-only challenges are, so that no medal points are
       given for them;
     * **Wrathbone's death** completes his objective, earns the timer bonus 4960 within 23 minutes and completes
@@ -676,6 +677,15 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   end
 
   defp signal("shield_failed", _data, state, ctx), do: fail(state, @cant_hold, "a Shield and Destroy completed", ctx)
+
+  # Wrathbone's Flamelings appear: Flameling Finisher (4936) opens now, not with his objective, so its own 10 s limit
+  # runs from the swarm (`script_activates` of event 667; on normal it was failed at the start and stays so).
+  defp signal("flamelings", _data, state, _ctx) do
+    if state.difficulty == 1 and not MapSet.member?(state.lost, @flameling_finisher),
+      do: {[{:public_event, :activate, @event, @flameling_finisher}], state},
+      else: {[], state}
+  end
+
   defp signal(_name, _data, state, _ctx), do: {[], state}
 
   # -- the gauntlet: the group goes on, the next boss appears -------------------------------------

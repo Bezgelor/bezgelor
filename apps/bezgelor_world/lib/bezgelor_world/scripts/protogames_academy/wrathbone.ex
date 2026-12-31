@@ -452,9 +452,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Wrathbone do
     turn = :rand.uniform() * 2 * :math.pi()
     opts = [tag: "flamelings", count: 1, faction: sw["faction"], aggro: true] ++ level(ctx, sw["level"])
 
+    # (the map script opens Flameling Finisher, 4936, as they appear)
     for(i <- 0..(n - 1)//1, a = turn + 2 * :math.pi() * i / n, do: {:spawn, sw["creature"], {cx + r * :math.cos(a), cy, cz + r * :math.sin(a)}, opts}) ++
       for(i <- 1..st["count"]//1, do: {:timer, {:instability, i}, st["first_ms"] + (i - 1) * st["every_ms"]}) ++
-      [{:timer, :swarm_warning, max(k["cast_ms"] - sw["warn_before_ms"], 1)}]
+      [{:timer, :swarm_warning, max(k["cast_ms"] - sw["warn_before_ms"], 1)}, {:signal, :map, :flamelings, nil}]
   end
 
   # A stack of Instability on every living Flameling (Spell4 76777: each makes it 10% bigger), as a proxy of his swarm

@@ -512,6 +512,7 @@ and `e2e/protogames_session_test.exs`.
 | Trash | n/a | none: the Academy is a boss gauntlet | |
 | Entry, exit, gauntlet | 2 | portal 67845 in, the Exit Panel (67330) in the saucer and an exit portal when Wrathbone falls (`/c leave` anywhere), one boss at a time, the Launcher (67539) in the middle of the room throws who steps into it to Gromka and back for Iruki (3 s, two turns), the group is carried to the Seminar and the Review Zone with the loading screen | the client's own Launch (the server flies the player along an arc instead), the teleporter of objectives 4500 / 4501 and the gather objectives (#225) |
 | Medals, challenges | 2 | bronze / silver / gold by points, timer bonus (23 min), Immortal, nine challenges tracked, 4933-4936 on veteran | 4930-4932 (#224) |
+| The tracker | 2 | objectives show as the group reaches them (`reveal`): on entry Initiate, Immortal, Deathless and the timer bonus; each boss's normal and veteran challenge with its boss's objective (pairs from the challenge texts and veteran Creature2 tags, derived); Flameling Finisher (4936, 10 s) when Wrathbone's Flamelings first appear, its window run once (guess: whether retail re-armed it per swarm is not recorded) (`docs/design/designed-values.md`, "Revealing per instance") | |
 
 **Chosen values** (labels as in the rest of this doc; all in `docs/design/designed-values.md`):
 

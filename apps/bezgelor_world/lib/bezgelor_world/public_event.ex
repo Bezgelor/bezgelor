@@ -33,7 +33,11 @@ defmodule BezgelorWorld.PublicEvent do
       a Main objective fails the event; TimedWin (13) succeeds when its timer
       runs out; the definition's `sequence` activates the next objectives
       (designed: docs/design/designed-values.md, "Public events");
-    * contribution (medal points) and a reward tier per member at the end.
+    * contribution (medal points) and a reward tier per member at the end;
+    * under the definition's `reveal: :area` an instance's bonus objectives are gated: Inactive until the
+      group reaches them (`gated/1` lists those with an area and no `alongside` link, the zone opens them with
+      `reveal/3`), until an objective that names them in `alongside` opens, or until a kill or use counts for
+      them; one never reached stays closed and earns nothing (designed: docs/design/designed-values.md, "Public events").
 
   Statuses: `:inactive | :active | :succeeded | :failed` (PublicEventStatus).
   """
@@ -101,6 +105,8 @@ defmodule BezgelorWorld.PublicEvent do
             thresholds: @default_thresholds,
             reward_type: @reward_type_individual,
             dirty: MapSet.new(),
+            gated: MapSet.new(),
+            withheld: MapSet.new(),
             log: []
 
   @type t :: %__MODULE__{}
@@ -155,10 +161,32 @@ defmodule BezgelorWorld.PublicEvent do
     initial =
       for o <- template.objectives, o.initial?, o.id not in held, do: o.id
 
+    first_step = List.first(Map.get(event.definition, :sequence, []), [])
+    at_start = Map.get(event.definition, :at_start, [])
+
+    # Under `reveal: :area` a bonus objective the group has not reached yet stays closed (gated) until it does
+    # (`reveal/3`), unless the client opens it with the event, the sequence starts with it or `at_start` lists it.
+    gated =
+      if Map.get(event.definition, :reveal) == :area,
+        do:
+          for(
+            id <- Map.get(event.definition, :bonus, []),
+            Map.has_key?(objectives, id),
+            id not in initial,
+            id not in first_step,
+            id not in at_start,
+            into: MapSet.new(),
+            do: id
+          ),
+        else: MapSet.new()
+
+    event = %{event | gated: gated}
+
     initial =
       initial ++
-        List.first(Map.get(event.definition, :sequence, []), []) ++
-        Map.get(event.definition, :bonus, [])
+        first_step ++
+        Enum.reject(Map.get(event.definition, :bonus, []), &MapSet.member?(gated, &1)) ++
+        at_start
 
     event_spawns = for spec <- Map.get(event.definition, :spawns, []), do: {:spawn, nil, spec}
 
@@ -753,6 +781,15 @@ defmodule BezgelorWorld.PublicEvent do
 
     group_set = MapSet.new(groups)
 
+    # A kill that counts for a gated objective the group has not been shown yet opens it first, so it is not lost
+    # (the group fought its way in faster than the zone saw them arrive).
+    {e, revealed} =
+      Enum.reduce(closed_gated(e), {e, []}, fn {id, o}, acc ->
+        if kill_matches?(e, o, unit, creature_id, group_set),
+          do: then_activate(acc, id, now),
+          else: acc
+      end)
+
     matches =
       for {id, o} <- e.objectives,
           o.status == :active,
@@ -771,7 +808,9 @@ defmodule BezgelorWorld.PublicEvent do
     e = keep_early_kills(e, unit, creature_id, group_set)
 
     {e, out} =
-      Enum.reduce(matches, {e, []}, fn {id, n}, acc -> then_progress(acc, id, n, killer, now) end)
+      Enum.reduce(matches, {e, revealed}, fn {id, n}, acc ->
+        then_progress(acc, id, n, killer, now)
+      end)
 
     # A defend objective loses a unit.
     {e, out} =
@@ -921,6 +960,18 @@ defmodule BezgelorWorld.PublicEvent do
     {e, what, held_out} = hold(e, guid, what)
     deposits = deposit_amounts(e, what, guid)
 
+    # A use that counts for a gated objective the group has not been shown yet opens it first (as a kill does,
+    # `unit_killed/6`).
+    {e, revealed} =
+      Enum.reduce(closed_gated(e), {e, []}, fn {id, o}, acc ->
+        if id not in except and not script_counts?(e, id) and not script_only?(e, id, what) and
+             not entry_done?(o, entry) and credit_amount_for(e, o.def, what, guid) > 0,
+           do: then_activate(acc, id, now),
+           else: acc
+      end)
+
+    held_out = held_out ++ revealed
+
     matches =
       for {id, o} <- e.objectives,
           o.status == :active,
@@ -970,13 +1021,16 @@ defmodule BezgelorWorld.PublicEvent do
 
   defp entry_done?(_o, _entry), do: false
 
-  @doc "The ids of the active objectives that `what` (as for `credit/5`) would advance."
+  @doc """
+  The ids of the active objectives that `what` (as for `credit/5`) would advance, and of the closed gated ones it
+  would open and advance (`credit/6`).
+  """
   @spec crediting(t(), tuple()) :: [non_neg_integer()]
   def crediting(%__MODULE__{status: :active} = e, what),
     do:
       for(
         {id, o} <- e.objectives,
-        o.status == :active,
+        o.status == :active or gated_closed?(e, id),
         not script_counts?(e, id),
         not script_only?(e, id, what),
         credit_amount(e, o.def, what) > 0,
@@ -1323,10 +1377,79 @@ defmodule BezgelorWorld.PublicEvent do
 
   def activate(e, _objective_id, _now, _max), do: {e, []}
 
+  # -- reveal (gated objectives) --------------------------------------------------------
+
+  @doc """
+  The gated objectives (definition `reveal: :area`) that are still closed and have an area: `[%{id, location}]`,
+  `location` the objective's WorldLocation2 id (the table's, or the definition's `locations`), by id. The zone
+  opens one with `reveal/3` when a member reaches that area. A gated objective without a location is left out: it
+  opens with the objective that names it in `alongside`, or with a kill or use that counts for it. So is one that an
+  `alongside` entry names, whatever its location: the link is its opener (the Sanctuary's ritual challenge 2212 has
+  the Inner Sanctum's location, but its mechanic exists only once the ritual, 655, opens).
+  """
+  @spec gated(t()) :: [%{id: non_neg_integer(), location: pos_integer()}]
+  def gated(%__MODULE__{status: :active} = e) do
+    linked = alongside_targets(e.definition)
+
+    for id <- Enum.sort(e.gated),
+        not MapSet.member?(linked, id),
+        %{status: :inactive, def: %{location: location}} <- [e.objectives[id]],
+        is_integer(location) and location > 0,
+        do: %{id: id, location: location}
+  end
+
+  def gated(_e), do: []
+
+  # Every objective an `alongside` entry names.
+  defp alongside_targets(definition) do
+    definition
+    |> Map.get(:alongside, %{})
+    |> Map.values()
+    |> List.flatten()
+    |> MapSet.new()
+  end
+
+  @doc """
+  The group reached gated objectives (`gated/1`): each opens as any activation does (ServerPublicEventObjectiveUpdate,
+  ServerPublicEventObjectiveStart when it has a start text, its spawns, phases and `alongside`), returned as
+  `{event, out}` like every other function here. An id that is not gated, or has already opened or finished, is
+  ignored, so a second call for the same id sends nothing.
+  """
+  @spec reveal(t(), [non_neg_integer()], integer()) :: {t(), out()}
+  def reveal(%__MODULE__{status: :active} = e, objective_ids, now) do
+    objective_ids
+    |> List.wrap()
+    |> Enum.uniq()
+    |> Enum.reduce({e, []}, fn id, acc -> open_gated(acc, id, now) end)
+  end
+
+  def reveal(e, _objective_ids, _now), do: {e, []}
+
+  defp open_gated({e, out}, id, now) do
+    case e.objectives[id] do
+      %{status: :inactive} ->
+        if MapSet.member?(e.gated, id), do: then_activate({e, out}, id, now), else: {e, out}
+
+      _ ->
+        {e, out}
+    end
+  end
+
+  defp gated_closed?(e, id),
+    do: MapSet.member?(e.gated, id) and match?(%{status: :inactive}, e.objectives[id])
+
+  # The gated objectives still closed, with their state (for the safety net of `unit_killed/6` and `credit/6`).
+  defp closed_gated(e),
+    do: for(id <- Enum.sort(e.gated), o = e.objectives[id], o.status == :inactive, do: {id, o})
+
   @doc """
   A script takes an active objective off the tracker again (back to inactive, its count kept): Infestation's "Find the
   Medical Bay" (1438) while the hull breaches hold the group in the Cargo Bay. `activate/4` brings it back. The
   sequence moves on only from successes, so an inactive objective of an earlier step waits for that.
+
+  A gated objective that is still closed (`reveal`) is withheld: neither its place, nor the objective that names it in
+  `alongside`, nor a kill or use opens it any more, only the script itself (Skullcano's 943 on normal, whose mechanic
+  only the veteran fight has). Nothing is sent, as nothing changes on the tracker.
   """
   @spec deactivate(t(), non_neg_integer(), integer()) :: {t(), out()}
   def deactivate(%__MODULE__{status: :active} = e, objective_id, _now) do
@@ -1351,7 +1474,14 @@ defmodule BezgelorWorld.PublicEvent do
          ] ++ [{:transition, {:objective, objective_id, :inactive, o.count}}]}
 
       _ ->
-        {e, []}
+        if gated_closed?(e, objective_id),
+          do:
+            {%{
+               e
+               | gated: MapSet.delete(e.gated, objective_id),
+                 withheld: MapSet.put(e.withheld, objective_id)
+             }, []},
+          else: {e, []}
     end
   end
 
@@ -1361,13 +1491,14 @@ defmodule BezgelorWorld.PublicEvent do
   An objective succeeds whatever it counts (a tester starting an instance at a later boss,
   `BezgelorWorld.Instances.BossStart`): from active or inactive, without being activated first, so
   the units an objective brings when it opens do not appear. What follows a success follows: the
-  event's phases, the next step of the sequence, the event's end.
+  event's phases, the next step of the sequence, the event's end. A gated objective that succeeds is no
+  longer gated (as one that fails, `fail/3`).
   """
   @spec succeed(t(), non_neg_integer(), integer()) :: {t(), out()}
   def succeed(%__MODULE__{status: :active} = e, objective_id, now) do
     case e.objectives[objective_id] do
       %{status: status} when status in [:active, :inactive] ->
-        then_status({e, []}, objective_id, :succeeded, now)
+        then_status({%{e | gated: MapSet.delete(e.gated, objective_id)}, []}, objective_id, :succeeded, now)
 
       _ ->
         {e, []}
@@ -1376,11 +1507,21 @@ defmodule BezgelorWorld.PublicEvent do
 
   def succeed(e, _objective_id, _now), do: {e, []}
 
-  @doc "A script fails an objective (\"don't get hit\": an optional medal lost)."
+  @doc """
+  A script fails an objective (\"don't get hit\": an optional medal lost). A gated objective the group has not been
+  shown yet (`reveal`) fails quietly: it is failed, its transition is reported and it never opens, but no status
+  update is sent for an objective the members' trackers never listed (a member who joins later sees it failed in
+  ServerPublicEventStart, and the end lists it, as for any failed objective).
+  """
   @spec fail(t(), non_neg_integer(), integer()) :: {t(), out()}
   def fail(%__MODULE__{status: :active} = e, objective_id, now) do
     case e.objectives[objective_id] do
-      %{status: status} when status in [:active, :inactive] ->
+      %{status: :inactive} = o ->
+        if MapSet.member?(e.gated, objective_id),
+          do: fail_unrevealed(e, o, now),
+          else: then_status({e, []}, objective_id, :failed, now)
+
+      %{status: :active} ->
         then_status({e, []}, objective_id, :failed, now)
 
       _ ->
@@ -1389,6 +1530,19 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def fail(e, _objective_id, _now), do: {e, []}
+
+  defp fail_unrevealed(e, o, now) do
+    o = %{o | status: :failed, finished_at: now}
+
+    e = %{
+      e
+      | objectives: Map.put(e.objectives, o.id, o),
+        gated: MapSet.delete(e.gated, o.id),
+        dirty: MapSet.delete(e.dirty, o.id)
+    }
+
+    after_status({e, [{:transition, {:objective, o.id, :failed, o.count}}]}, o, :failed, now)
+  end
 
   @doc "Set the event's phase (NF `SetPhase`): the definition's phase spawns."
   def set_phase(%__MODULE__{} = e, phase) do
@@ -1865,7 +2019,8 @@ defmodule BezgelorWorld.PublicEvent do
             do: %{o | count: required(o), ratio: 1.0, health: {required(o), required(o)}},
             else: o
 
-        e = %{e | objectives: Map.put(e.objectives, id, o)}
+        # (an objective that opens, by any path, is no longer gated)
+        e = %{e | objectives: Map.put(e.objectives, id, o), gated: MapSet.delete(e.gated, id)}
 
         # A spec with `if_missing` spawns only when no unit of the objective is standing (the final boss a player
         # already killed while the earlier steps ran, which would leave the step unwinnable).
@@ -1945,8 +2100,14 @@ defmodule BezgelorWorld.PublicEvent do
     |> Map.get(id, [])
     |> Enum.reduce({e, out}, fn other, {e, out} ->
       case e.objectives[other] do
-        %{status: :inactive} -> then_activate({e, out}, other, now)
-        _ -> {e, out}
+        %{status: :inactive} ->
+          # (not one a script withheld while it was gated, `deactivate/3`)
+          if MapSet.member?(e.withheld, other),
+            do: {e, out},
+            else: then_activate({e, out}, other, now)
+
+        _ ->
+          {e, out}
       end
     end)
   end

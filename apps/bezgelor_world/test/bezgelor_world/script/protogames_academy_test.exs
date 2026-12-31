@@ -382,9 +382,11 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert Enum.sort(d.hold_unless_failed) == Enum.sort([4436, 4437, 4438, 4439, 4487, 4517, 4518, 4519, 4930, 4931, 4933, 4934, 5156])
       # (a gather objective before every boss: the map script opens each, `script_activates`)
       assert d.sequence == [[4341], [4490], [4342], [4493], [4496], [4492], [4495], [4491], [4497], [4494], [4498], [4343], [4499], [4345], [4346]]
-      assert d.script_activates == Enum.map(BezgelorWorld.Scripts.ProtogamesAcademy.gathers(), &elem(&1, 0))
+      # (and Flameling Finisher, 4936, which the map script opens when Wrathbone's Flamelings appear)
+      gathers = Enum.map(BezgelorWorld.Scripts.ProtogamesAcademy.gathers(), &elem(&1, 0))
+      assert d.script_activates == gathers ++ [4936]
       # (counted within the ring on the ground, not the 15 m of the objectives' locations)
-      assert d.radii == Map.new(d.script_activates, &{&1, 8.5})
+      assert d.radii == Map.new(gathers, &{&1, 8.5})
       assert Definitions.get(148).medal == :points and Definitions.get(161).medal == :points
     end
   end
@@ -3691,11 +3693,13 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp boss_down(zone, boss), do: Instance.scripts(zone, {:signal_maps, "boss_down", %{"boss" => boss}})
 
   describe "the map script" do
-    test "starts the event: the initiation waits for the Start Button, the challenges and the timer bonus are active" do
+    test "starts the event: the initiation waits for the Start Button, Immortal, Deathless and the timer bonus are active" do
       zone = dungeon_zone()
       assert status_of(zone, 4341) == :active
       refute status_of(zone, 4342) == :active
-      for id <- [4436, 4437, 4438, 4439, 4487, 4517, 4518, 4519, 4960, 5156], do: assert(status_of(zone, id) == :active, "objective #{id}")
+      for id <- [4436, 4960, 5156], do: assert(status_of(zone, id) == :active, "objective #{id}")
+      # (each boss's challenge opens with its boss's objective: event 667's `reveal`)
+      for id <- [4437, 4438, 4439, 4487, 4517, 4518, 4519], do: assert(status_of(zone, id) == :inactive, "objective #{id}")
       # The Holo-Crypts of the two platforms of the first room are there from the start.
       for at <- [{-24_398.37, -974.83, -29_015.54}, {-24_541.98, -974.71, -28_849.04}, {-19_834.91, -945.61, -29_498.26}, {-15_751.26, -905.08, -29_625.81}], do: assert([_] = creatures_of(zone, 36_495, at, 1.0))
     end

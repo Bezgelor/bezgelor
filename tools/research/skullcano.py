@@ -777,6 +777,10 @@ EVENT_148 = {
         '338': {'kill': [24680, 24921]},
     },
     'phase_on': [{'phase': 1, 'on': 'succeeded:339'}, {'phase': 2, 'on': 'succeeded:340'}],
+    # the tracker shows objectives as the group reaches them (docs/design/designed-values.md, "Revealing per instance")
+    'reveal': 'area',
+    'at_start': [335],
+    'alongside': {'321': [941], '322': [942], '323': [943], '324': [944]},
 }
 
 

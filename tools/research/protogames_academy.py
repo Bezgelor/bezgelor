@@ -816,7 +816,8 @@ EVENT_667 = {
               'On normal the veteran-only challenges are failed at the start, and on veteran the ones that need a mechanic we have not built (4930, 4931, 4932, 4933) are, so that no medal points are given for them. A gather objective stands before every boss (every member inside its 15 m volume: 4490 before Invulnotron, 4493 Gromka, 4492 Iruki, 4491, 4494 and 4343 the three bosses of the Seminar, 4345 Wrathbone), and the boss\'s own objective opens when it is done (a player\'s recollection of the live dungeon: the group readies in a blue circle before each fight; guess: which of the Seminar\'s three gather objectives is whose). None of them activates by itself: the map script activates each when the group is where it is (`script_activates`), the first when the group has been carried to the first room. The gather volumes are counted within 8.5 m, not the 15 m of their WorldLocation2 (`radii`): the ring that marks them (Creature2 70003, model scale 0.5) is smaller than 15 m as the client draws it, and a player beside the ring was counted as inside (a tester on the client). 8.5 m is the radius of the location under the same model at the same scale in Evil from the Ether (Creature2 71003 "Gather Ring (.5 scale)" at WL50278, radius 8.557: NexusForever world capture); guess, to check against the ring on the client.'),
     'start': {'kind': 'script'},
     'scope': 'instance',
-    'script_activates': [4490, 4493, 4492, 4491, 4494, 4343, 4345],
+    # (4936, Flameling Finisher, is opened by the map script when Wrathbone's Flamelings appear)
+    'script_activates': [4490, 4493, 4492, 4491, 4494, 4343, 4345, 4936],
     'radii': {str(o): 8.5 for o in (4490, 4493, 4492, 4491, 4494, 4343, 4345)},
     'medal': 'points',
     'thresholds': [4000, 6500, 10000],
@@ -824,6 +825,10 @@ EVENT_667 = {
     'bonus': [4436, 4437, 4438, 4439, 4487, 4517, 4518, 4519, 4930, 4931, 4932, 4933, 4934, 4935, 4936, 4960, 5156],
     'hold_unless_failed': [4436, 4437, 4438, 4439, 4487, 4517, 4518, 4519, 4930, 4931, 4933, 4934, 5156],
     'counts': {'4960': 1, '4341': 1, '4342': 1, '4496': 1, '4495': 1, '4497': 1, '4498': 1, '4499': 1},
+    # the tracker shows objectives as the group reaches them (docs/design/designed-values.md, "Revealing per instance")
+    'reveal': 'area',
+    'at_start': [4436, 4960, 5156],
+    'alongside': {'4342': [4437, 4930], '4496': [4438, 4931], '4495': [4439, 4932], '4497': [4517, 4933], '4498': [4518, 4934], '4499': [4519, 4935], '4346': [4487]},
 }
 
 

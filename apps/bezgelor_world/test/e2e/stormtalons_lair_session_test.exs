@@ -33,6 +33,15 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
   @classes [1, 4, 3, 5, 7]
   @arena {54.27, -11.57, 257.23}
 
+  # Event 145's objectives as the group reaches them (`reveal`): open on entry (the client's initial ones, and the Pell
+  # kill objectives of `at_start`), the boss challenges (opened with their boss's objective) and the placed optionals.
+  @on_entry [539, 3201, 5343, 842, 557, 843]
+  @stormchaser 2380
+  @aethros_challenges [844, 2381]
+  @lightning_reflexes 2382
+  @challenges [@stormchaser, @lightning_reflexes | @aethros_challenges]
+  @placed [464, 559]
+
   setup_all do
     {:ok, _} =
       TcpListener.start_link(
@@ -214,6 +223,11 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     end
   end
 
+  defp assert_statuses(zone, ids, status, why) do
+    wrong = for id <- ids, (s = event_objective(zone, id)) != status, do: {id, s}
+    assert wrong == [], "#{why}: expected #{status}, got #{inspect(wrong)}"
+  end
+
   # The five go in, however they got there: in the group's instance of world 382 with the event
   # running, health raised so the group survives the bosses' swings (the fights are driven by GM damage).
   defp instance_zone(ctx) do
@@ -233,6 +247,12 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
   # and paid (ServerExperienceGained, ExpReason PublicEvent).
   defp clear(zone, players, leader, members) do
     map = BezgelorWorld.Scripts.StormtalonsLair
+
+    # The tracker as the group gets there (event 145 reveals its objectives): on entry the Pell kill objectives and
+    # the client's initial ones, but no boss challenge, no prisoner cages and no launch pads.
+    {leader, _} = TestClient.collect(leader, 2_500)
+    assert_statuses(zone, @on_entry, :active, "objectives open on entry")
+    assert_statuses(zone, @challenges ++ @placed, :inactive, "objectives closed on entry")
 
     # -- Blade-Wind: 59%, the barrier; a strike on each Channeler, then them, then him.
     [bw] = wait_alive(zone, [17_160])
@@ -256,6 +276,10 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     until(fn -> state_of(zone, bw, blade_wind).phase == 3 end, "Blade-Wind's last phase")
     leader = damage(leader, bw, 100)
     until(fn -> event_objective(zone, 312) == :succeeded end, "objective 312")
+    # Blade-Wind's challenge opened with him (and held); Aethros's two open with his objective, Stormtalon's not yet.
+    assert event_objective(zone, @stormchaser) in [:active, :succeeded], "Stormchaser did not open with Blade-Wind"
+    until(fn -> Enum.all?(@aethros_challenges, &(event_objective(zone, &1) == :active)) end, "Aethros's challenges with his objective")
+    assert event_objective(zone, @lightning_reflexes) == :inactive, "Lightning Reflexes opened before Stormtalon"
 
     # -- the miniboss of this run.
     [mini] = wait_alive(zone, [24_474, 33_361])
@@ -289,6 +313,7 @@ defmodule BezgelorWorld.E2E.StormtalonsLairSessionTest do
     leader = move(leader, {x + 5.0, y, z})
     [st] = wait_alive(zone, [17_163])
     st = st.entity.guid
+    until(fn -> event_objective(zone, @lightning_reflexes) == :active end, "Lightning Reflexes with Stormtalon")
     stormtalon = BezgelorWorld.Scripts.StormtalonsLair.Stormtalon
 
     leader =

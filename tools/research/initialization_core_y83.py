@@ -419,6 +419,9 @@ def write_event():
         'credit': {'4633': {'kill': [FREEBOT]}},
         # the Operants' objective carries the completes-the-event flag; the map script ends the event itself, after the challenges
         'no_complete': [2683],
+        # the tracker shows objectives as the group reaches them (docs/design/designed-values.md, "Revealing per instance")
+        'reveal': 'area',
+        'alongside': {'2683': [2684, 4636, 4637]},
     })
     json.dump(canonicalise(ev), open(EVENTS_PATH, 'w'), indent=2, ensure_ascii=False)
     open(EVENTS_PATH, 'a').write('\n')

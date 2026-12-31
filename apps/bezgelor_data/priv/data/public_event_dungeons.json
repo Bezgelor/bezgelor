@@ -2333,6 +2333,23 @@
         2381,
         2382
       ],
+      "reveal": "area",
+      "at_start": [
+        557,
+        843
+      ],
+      "alongside": {
+        "312": [
+          2380
+        ],
+        "313": [
+          844,
+          2381
+        ],
+        "314": [
+          2382
+        ]
+      },
       "hold_unless_failed": [
         842,
         844,
@@ -2363,7 +2380,7 @@
         }
       },
       "provenance": "guess",
-      "basis": "designed. Objectives, counts, failure timers (843: 900 s, 2487: 15 s) and medal points are PublicEventObjective rows (derived). The boss order is the dungeon's linear layout (reference, wildstaronline-archive Stormtalon's Lair walkthrough). Active from the start: the timer bonus 3201, the base-population kills 5343, the Pell kill objectives 557/843, the prisoner cages 464, the launch pads 559 and the five challenges (guess: the walkthrough says optionals were revealed progressively; the order is not recorded). Challenges hold unless the map script fails them. Medal thresholds (guess): bronze 1500 = every boss; silver 6000 = bosses + timer bonus (40 min) + base kills; gold 7600 = silver + 1600 points of optionals and challenges (the 2014 rule was bronze = optionals, silver = under 30 min, gold = all challenges and no deaths; the later points rule's thresholds are not in the client)."
+      "basis": "designed. Objectives, counts, failure timers (843: 900 s, 2487: 15 s) and medal points are PublicEventObjective rows (derived). The boss order is the dungeon's linear layout (reference, wildstaronline-archive Stormtalon's Lair walkthrough). The tracker shows objectives as the group reaches them (`reveal`, designed; the walkthrough https://wildstaronline-archive.fandom.com/wiki/Stormtalon%27s_Lair says optionals \"may not be revealed until certain points in the dungeon\" and gold challenges were \"assigned at certain stages\"): open from the start are the client-initial timer bonus 3201, base kills 5343 and Deathless 842, and (`at_start`) the Pell kill objectives 557 and 843. 843's 900 s starts \"after the cinematic triggers\" and counts the opening wave (https://wildstar.fandom.com/wiki/Patch_07/31/2014, reference); the server plays no intro cinematic and the rush (539) is open from entry, so entry is that moment here (derived). The prisoner cages 464 and the launch pads 559 open within 80 m of their WorldLocation2 (the location's radius; every anchor of the lair lies in the root zone 271). Each boss's challenges open with the boss's objective (`alongside`, guess: no client column links them): Stormchaser 2380 with Blade-Wind (312), Tornado Chasing 844 and Swift Sweeper 2381 with Aethros (313), Lightning Reflexes 2382 with Stormtalon (314); Swift Sweeper's 15 s wave objective 2487 is opened by the map script when the Gusts spawn. Challenges hold unless the map script fails them; one never opened earns nothing. Medal thresholds (guess): bronze 1500 = every boss; silver 6000 = bosses + timer bonus (40 min) + base kills; gold 7600 = silver + 1600 points of optionals and challenges (the 2014 rule was bronze = optionals, silver = under 30 min, gold = all challenges and no deaths; the later points rule's thresholds are not in the client)."
     },
     {
       "id": 146,
@@ -2446,6 +2463,24 @@
         943,
         944
       ],
+      "reveal": "area",
+      "at_start": [
+        335
+      ],
+      "alongside": {
+        "321": [
+          941
+        ],
+        "322": [
+          942
+        ],
+        "323": [
+          943
+        ],
+        "324": [
+          944
+        ]
+      },
       "hold_unless_failed": [
         838,
         839,
@@ -2523,7 +2558,7 @@
         }
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived); the order (Thunderfoot, a branch, Octog, Mordechai) follows https://wildstaronline-archive.fandom.com/wiki/Skullcano and the anchors. Medals by points like the other dungeons: bosses 3 x 500 = 1500; optionals 321 Tugga 500, 440 Gruh'ar 500, six of 300 (333, 334, 335, 336, 365 and the path's own 337 or 338) and Kill Enemies 5345 2000 = 4800; the timer bonus 3203 2500; challenges 300 each: 841, 941-944 and the path's 838 or 839 = 1800 (840 has no points in the table). The two paths are worth the same, so the thresholds do not depend on the branch (guess: bronze = every boss and optional, the launch rule of https://wildstaronline-archive.fandom.com/wiki/Skullcano): bronze 6300; silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. On normal 943 does not open, because only the veteran fight has the Monkey Mines it wants, and gold is its 300 points less: 10300 (designed; Scripts.Skullcano). The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the research does not know how retail chose; guess) and its objectives, the other path's challenge failing, follow."
+      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived); the order (Thunderfoot, a branch, Octog, Mordechai) follows https://wildstaronline-archive.fandom.com/wiki/Skullcano and the anchors. Medals by points like the other dungeons: bosses 3 x 500 = 1500; optionals 321 Tugga 500, 440 Gruh'ar 500, six of 300 (333, 334, 335, 336, 365 and the path's own 337 or 338) and Kill Enemies 5345 2000 = 4800; the timer bonus 3203 2500; challenges 300 each: 841, 941-944 and the path's 838 or 839 = 1800 (840 has no points in the table). The two paths are worth the same, so the thresholds do not depend on the branch (guess: bronze = every boss and optional, the launch rule of https://wildstaronline-archive.fandom.com/wiki/Skullcano): bronze 6300; silver 8800 = bronze + the 45-minute bonus; gold 10600 = silver + the challenges. On normal 943 does not open, because only the veteran fight has the Monkey Mines it wants, and gold is its 300 points less: 10300 (designed; Scripts.Skullcano). The branch (339 Chasm / 340 Cavern) is chosen at random when Thunderfoot dies (the research does not know how retail chose; guess) and its objectives, the other path's challenge failing, follow. The tracker shows objectives as the group reaches them (`reveal`, designed): open from the start are the client-initial Tugga 321, timer bonus 3203, base kills 5345 and Deathless 840, Thunderfoot 322 (the first step) and (`at_start`) Free captured Lopp 335, which has no place in the table (guess: the Grim-Grim opening area). The others open on entering their WorldZone (derived from their WorldLocation2): the Redmoon Prisoners 336 in Redmoon Central Shipping (1271), the Marauders 334, the missile consoles 365 and Gruh'ar's stash 440 in the Entrenchment (1272), and the Shiny Objects 333 in the Golden Cavern Storehouse (1692): \"Shinies objective now turns on when you enter the cave (instead of turning on as soon as Bosun Octog died)\" (https://wildstar.fandom.com/wiki/Patch_09/29/2015, reference). A kill or use that counts for one opens it first. Each boss's challenge opens with the boss's objective (`alongside`, guess: no client column links them): 941 with Tugga, 942 with Thunderfoot, 943 with Octog (veteran only: on normal the map script withholds it), 944 with Mordechai."
     },
     {
       "id": 151,
@@ -2862,6 +2897,50 @@
         2615,
         2702
       ],
+      "reveal": "area",
+      "alongside": {
+        "410": [
+          2702,
+          2572
+        ],
+        "412": [
+          2498,
+          2573
+        ],
+        "411": [
+          2499,
+          2574
+        ],
+        "413": [
+          2500,
+          2602,
+          2603,
+          2604,
+          2605,
+          2575
+        ],
+        "416": [
+          2501,
+          2576
+        ],
+        "415": [
+          2502,
+          2577
+        ]
+      },
+      "script_activates": [
+        2388,
+        2389,
+        2390,
+        2391,
+        2615
+      ],
+      "early_kills": [
+        2388,
+        2389,
+        2390,
+        2391
+      ],
       "counts": {
         "2498": 1,
         "2499": 1,
@@ -2999,7 +3078,7 @@
         }
       },
       "provenance": "guess",
-      "basis": "designed. Objectives, texts, counts and anchors are the client tables (derived, PublicEvent 159 / PublicEventObjective 410-4651). The order follows the guides (reference, https://wildstar.fandom.com/wiki/Genetic_Archives): Act 1 ends with the Fetid Miscreation (2433), the four Malfunctioning minibosses (2388-2391) are the Ohmna seal, then Dreadphage Ohmna (415); the other bosses, minibosses, event rooms and challenges are bonus objectives (any order). Challenges are held by the map script (GeneticArchives) and advanced when their boss dies unless failed. Counts of count-less objectives: one kill, or the units the room spawns (designed). The four power-core meters (2157-2160) are set by Ohmna's script. No medal: raids had none."
+      "basis": "designed. Objectives, texts, counts and anchors are the client tables (derived, PublicEvent 159 / PublicEventObjective 410-4651). The order follows the guides (reference, https://wildstar.fandom.com/wiki/Genetic_Archives): Act 1 ends with the Fetid Miscreation (2433), which opens the second floor; the four Malfunctioning minibosses (2388-2391) are the Ohmna seal, then Dreadphage Ohmna (415); the other bosses, minibosses, event rooms and challenges are bonus objectives (any order). The tracker shows objectives as the raid reaches them (`reveal`, designed): on entry only the first floor's (the client-initial X-89 410, Kuralak 412 and minibosses 2395-2397, the Fetid Miscreation 2433 as the first step, and the challenges that open with X-89 and Kuralak). The second floor opens room by room on entering its WorldZone (derived from the objectives' WorldLocation2): the Guardians 2393/2394 on reaching the Techno-Phaged Laboratories (2769, the hub, or any of its rooms), Phage Maw 411 in 4275, the Prototypes 413 in 4274, the Convergence 416 in 4276 and the event rooms 2450, 2453, 2452, 2454, 2455 in 4269, 4270, 4271, 4272, 4273 (guess: when retail drew them is not recorded; a 2014 guide lists the floor's bosses after the Fetid, https://forums.craftingworlds.com/threads/wildstar-raid-boss-videos-compilation.4642/post-65149). Each boss's challenges open with its objective (`alongside`, guess). The Malfunctioning four are the second step but no longer open with the Fetid's death: the map script opens them when the Phageborn Convergence (416) succeeds (`script_activates`; guess: the guide places them after the floor's three bosses and https://wildstar.fandom.com/wiki/Phage_Maw requires Maw, Prototypes and Convergence before Ohmna; a player's recollection names the Convergence), and a kill of one made before that is kept and counted when they open (`early_kills`). Clear The Air's 30 s objective 2615 (\"for more than 30 seconds at a time\", client text 561103) is opened by Phage Maw's script each time he takes off and closed again when he lands (derived). Challenges are held by the map script (GeneticArchives) and advanced when their boss dies unless failed. Counts of count-less objectives: one kill, or the units the room spawns (designed). The four power-core meters (2157-2160) are set by Ohmna's script. No medal: raids had none."
     },
     {
       "id": 161,
@@ -3182,7 +3261,7 @@
       "id": 166,
       "name": "The Sanctuary Defiled (Sanctuary of the Swordmaiden, world 1271)",
       "provenance": "guess",
-      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived). The flow: the Approach and Shallaos, then the three wings in any order (Ondu, Skash, Rayna: objectives 480, 483, 486; the three relics 481 are collected from their bosses, a fourth is spare), the relics are placed (482), the Spiritual Revival ritual (event 202, hidden objective 655) and Selene (492) follow the wings (https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden, reference; https://wildstar.fandom.com/wiki/Patch_09/29/2015 left one wing out: not built, GitHub issue). Medals by points like the other dungeons (medal \"points\"): the bosses are 5 x 400 = 2000, the 18 optional objectives we build 18 x 300 = 5400, the timer bonus 2200, the ten challenges we build, nine of which carry 300 points (1506 Deathless in the Dungeon has none in the table): 9 x 300 = 2700 (1503, Rayna without being burned by a Totem of Flame, fails when the totems' Righteous Fire 43610 hits a player before Rayna is down; 628 and 5180 have no points), and Kill Enemies (5346, 2000 points: 20 kills of trash-pack creatures, designed as in Stormtalon's Lair and Skullcano). Thresholds (guess, from the launch rule of https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden: bronze = optionals, silver = in time, gold = challenges): bronze 9400 = every boss, every optional and Kill Enemies; silver 11600 = bronze + the timer bonus (60 min); gold 14300 = silver + the nine challenges with points (and no deaths). Challenges hold unless a script fails them; 1504 is started by Skash's engagement (its 1200 s limit is the objective's own). Kill credit of the cluster objectives names its creatures (the cluster target groups, types 9 and 11, have no creature list we can read).",
+      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived). The flow: the Approach and Shallaos, then the three wings in any order (Ondu, Skash, Rayna: objectives 480, 483, 486; the three relics 481 are collected from their bosses, a fourth is spare), the relics are placed (482), the Spiritual Revival ritual (event 202, hidden objective 655) and Selene (492) follow the wings (https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden, reference; https://wildstar.fandom.com/wiki/Patch_09/29/2015 left one wing out: not built, GitHub issue). Medals by points like the other dungeons (medal \"points\"): the bosses are 5 x 400 = 2000, the 18 optional objectives we build 18 x 300 = 5400, the timer bonus 2200, the ten challenges we build, nine of which carry 300 points (1506 Deathless in the Dungeon has none in the table): 9 x 300 = 2700 (1503, Rayna without being burned by a Totem of Flame, fails when the totems' Righteous Fire 43610 hits a player before Rayna is down; 628 and 5180 have no points), and Kill Enemies (5346, 2000 points: 20 kills of trash-pack creatures, designed as in Stormtalon's Lair and Skullcano). Thresholds (guess, from the launch rule of https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden: bronze = optionals, silver = in time, gold = challenges): bronze 9400 = every boss, every optional and Kill Enemies; silver 11600 = bronze + the timer bonus (60 min); gold 14300 = silver + the nine challenges with points (and no deaths). Challenges hold unless a script fails them; 1504 is started by Skash's engagement (its 1200 s limit is the objective's own). Kill credit of the cluster objectives names its creatures (the cluster target groups, types 9 and 11, have no creature list we can read). The tracker shows objectives as the group reaches them (`reveal`, designed): open from the start are the client-initial Shallaos 479, timer bonus 3204 and Deathless 1506, and (`at_start`) Free the Spirits 505, which has no place and counts kills across the dungeon. The optionals open on entering their WorldZone (derived from their WorldLocation2): 495 in the Approach (1553), 496, 501, 629, 630 on Lifeweaver Terrace (1554), 497, 502, 639, 641 in the Moldwood (1555), 499, 503, 504 and the totem challenge 1503 in the Temple (1556), 494 in 2895, 500 in 2896, 627 in the Inner Sanctum (2260); Torian 493 and Moldjaw 1366, whose locations lie in the root zone 1348, within 50 m of them. A kill or use that counts for one opens it first. The three wing prompts 613-615 open with the relic objective 481 when the wings open (guess: they direct the group to a wing, so they show before it gets there). Each boss's challenge opens with its objective (`alongside`, guess): 2383 Shallaos, 2385 Ondu, 2386 Skash, 2384 Rayna, 2387 Selene; Place Spirit-Relics but don't fall 2211 with placing the relics (482), the ritual challenge 2212 with the ritual (655).",
       "start": {
         "kind": "script"
       },
@@ -3246,6 +3325,38 @@
         2387,
         1503
       ],
+      "reveal": "area",
+      "at_start": [
+        505
+      ],
+      "alongside": {
+        "479": [
+          2383
+        ],
+        "481": [
+          613,
+          614,
+          615
+        ],
+        "480": [
+          2385
+        ],
+        "483": [
+          2386
+        ],
+        "486": [
+          2384
+        ],
+        "482": [
+          2211
+        ],
+        "655": [
+          2212
+        ],
+        "492": [
+          2387
+        ]
+      },
       "hold_unless_failed": [
         1506,
         2211,
@@ -6045,7 +6156,8 @@
         4491,
         4494,
         4343,
-        4345
+        4345,
+        4936
       ],
       "radii": {
         "4490": 8.5,
@@ -6128,6 +6240,41 @@
         4960,
         5156
       ],
+      "reveal": "area",
+      "at_start": [
+        4436,
+        4960,
+        5156
+      ],
+      "alongside": {
+        "4342": [
+          4437,
+          4930
+        ],
+        "4496": [
+          4438,
+          4931
+        ],
+        "4495": [
+          4439,
+          4932
+        ],
+        "4497": [
+          4517,
+          4933
+        ],
+        "4498": [
+          4518,
+          4934
+        ],
+        "4499": [
+          4519,
+          4935
+        ],
+        "4346": [
+          4487
+        ]
+      },
       "hold_unless_failed": [
         4436,
         4437,
@@ -6154,7 +6301,7 @@
         "4499": 1
       },
       "provenance": "guess",
-      "basis": "designed. Objectives, texts, counts, medal points and target groups are the client tables (derived); the order (Invulnotron, Gromka, Iruki, then Seek-N-Slaughter, Icebox Mk. 2 and Super-Invulnotron in the Seminar, Wrathbone) is the order of the objectives and anchors (https://wildstar.fandom.com/wiki/Protogames_Academy, https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Medal points: bosses 500 + 500 + 750 + 500 + 500 + 750 + 500 = 4000; Immortal (4436) 3500; the timer bonus 4960 2500 (23 minutes); the seven veteran-only challenges 4930-4936 500 each. Thresholds (guess: no source gives them; the launch rule of Skullcano: bronze = all objectives, silver = within the time limit, gold = silver plus the challenges): bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus), gold 10000 (+ no deaths). On normal the veteran-only challenges are failed at the start, and on veteran the ones that need a mechanic we have not built (4930, 4931, 4932, 4933) are, so that no medal points are given for them. A gather objective stands before every boss (every member inside its 15 m volume: 4490 before Invulnotron, 4493 Gromka, 4492 Iruki, 4491, 4494 and 4343 the three bosses of the Seminar, 4345 Wrathbone), and the boss's own objective opens when it is done (a player's recollection of the live dungeon: the group readies in a blue circle before each fight; guess: which of the Seminar's three gather objectives is whose). None of them activates by itself: the map script activates each when the group is where it is (`script_activates`), the first when the group has been carried to the first room. The gather volumes are counted within 8.5 m, not the 15 m of their WorldLocation2 (`radii`): the ring that marks them (Creature2 70003, model scale 0.5) is smaller than 15 m as the client draws it, and a player beside the ring was counted as inside (a tester on the client). 8.5 m is the radius of the location under the same model at the same scale in Evil from the Ether (Creature2 71003 \"Gather Ring (.5 scale)\" at WL50278, radius 8.557: NexusForever world capture); guess, to check against the ring on the client."
+      "basis": "designed. Objectives, texts, counts, medal points and target groups are the client tables (derived); the order (Invulnotron, Gromka, Iruki, then Seek-N-Slaughter, Icebox Mk. 2 and Super-Invulnotron in the Seminar, Wrathbone) is the order of the objectives and anchors (https://wildstar.fandom.com/wiki/Protogames_Academy, https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/). Medal points: bosses 500 + 500 + 750 + 500 + 500 + 750 + 500 = 4000; Immortal (4436) 3500; the timer bonus 4960 2500 (23 minutes); the seven veteran-only challenges 4930-4936 500 each. Thresholds (guess: no source gives them; the launch rule of Skullcano: bronze = all objectives, silver = within the time limit, gold = silver plus the challenges): bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus), gold 10000 (+ no deaths). On normal the veteran-only challenges are failed at the start, and on veteran the ones that need a mechanic we have not built (4930, 4931, 4932, 4933) are, so that no medal points are given for them. A gather objective stands before every boss (every member inside its 15 m volume: 4490 before Invulnotron, 4493 Gromka, 4492 Iruki, 4491, 4494 and 4343 the three bosses of the Seminar, 4345 Wrathbone), and the boss's own objective opens when it is done (a player's recollection of the live dungeon: the group readies in a blue circle before each fight; guess: which of the Seminar's three gather objectives is whose). None of them activates by itself: the map script activates each when the group is where it is (`script_activates`), the first when the group has been carried to the first room. The gather volumes are counted within 8.5 m, not the 15 m of their WorldLocation2 (`radii`): the ring that marks them (Creature2 70003, model scale 0.5) is smaller than 15 m as the client draws it, and a player beside the ring was counted as inside (a tester on the client). 8.5 m is the radius of the location under the same model at the same scale in Evil from the Ether (Creature2 71003 \"Gather Ring (.5 scale)\" at WL50278, radius 8.557: NexusForever world capture); guess, to check against the ring on the client. The tracker shows objectives as the group reaches them (`reveal`, designed): open from the start are Initiate 4341 and (`at_start`) Immortal 4436, Deathless 5156 and the timer bonus 4960 (guess: the timer has no initial flag; the Start Button may have opened it). Each boss's challenges open with the boss's objective (`alongside`): the normal and veteran pairs are read from the challenge texts and the veteran Creature2 descriptions, whose eNNNN tags name the boss objective (derived). Flameling Finisher 4936 (15 Flamelings within 10 s, the objective's own 10 s limit) is opened by Wrathbone's script when his Flamelings appear, not with his objective (derived: the limit would run out before the first swarm); it opens on the first swarm and its 10 s run once, as a failed objective never reopens (guess: whether retail re-armed it per swarm is not recorded)."
     },
     {
       "id": 672,
@@ -6634,6 +6781,14 @@
         4636,
         4637
       ],
+      "reveal": "area",
+      "alongside": {
+        "2683": [
+          2684,
+          4636,
+          4637
+        ]
+      },
       "counts": {
         "2684": 1,
         "4636": 1,
@@ -6650,7 +6805,7 @@
         2683
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives, texts, counts and anchors are the client tables (derived, PublicEvent 595 / PublicEventObjective 2681-2684, 4633, 4636, 4637). The order is the public record's (reference, https://wildstar.fandom.com/wiki/Initialization_Core_Y-83 and the 2015-05-05 patch notes: \"this new single-boss 20-player raid\"): kill the Freebots (4633) and activate six Control Panels (2681) to unlock the Quarantine Door, open it (2682), then the Prime Evolutionary Operants (2683). Immortal (2684) and Evolutionary Revolutions (4636, the Organic Incinerator active) are bonus objectives held by the map script (InitializationCoreY83); \"Challenge 2\" (4637) has no text or mechanic in the tables and is never advanced. The three Operants are three units of Creature2 50472: the map script advances 2683 when the third dies (a creditless objective: the event's kill credit counts each unit). No medal: raids had none."
+      "basis": "designed. Objectives, texts, counts and anchors are the client tables (derived, PublicEvent 595 / PublicEventObjective 2681-2684, 4633, 4636, 4637). The order is the public record's (reference, https://wildstar.fandom.com/wiki/Initialization_Core_Y-83 and the 2015-05-05 patch notes: \"this new single-boss 20-player raid\"): kill the Freebots (4633) and activate six Control Panels (2681) to unlock the Quarantine Door, open it (2682), then the Prime Evolutionary Operants (2683). Immortal (2684) and Evolutionary Revolutions (4636, the Organic Incinerator active) are bonus objectives held by the map script (InitializationCoreY83); \"Challenge 2\" (4637) has no text or mechanic in the tables and is never advanced. The three Operants are three units of Creature2 50472: the map script advances 2683 when the third dies (a creditless objective: the event's kill credit counts each unit). No medal: raids had none. The tracker shows the challenges when the Operants' objective (2683) opens, after the Quarantine Door (`reveal`, `alongside`, guess: no client column links them)."
     }
   ]
 }

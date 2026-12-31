@@ -179,6 +179,7 @@ the encounter modules `InitializationCoreY83.Operants / Controller` and the `scr
 | Part | Level | Built | Not built |
 |---|---|---|---|
 | Entry, lockout, event | 1 | the Defile's teleporter 70314, start in the External Access Chamber (WL 45914), event 595 (Freebots, six Control Panels, the Quarantine Door, the Operants), weekly lockout, exit panels, Immortal and the hard mode's challenge | loot tables, the prologue quests, achievements |
+| The tracker | 1 | Immortal (2684), Evolutionary Revolutions (4636) and "Challenge 2" (4637) show with the Operants' objective, after the Quarantine Door (`reveal`, guess, `docs/design/designed-values.md`, "Revealing per instance") | |
 | Trash | 1 | Freebots, Drillbots and Infested Corpses with their kits on timers, four packs, tuning | places from a capture, Pop Corpse, Wind Up |
 | Prime Evolutionary Operants | 3 | three units, the compromised one, the 60 / 20 % switches, Transmission with the Fallout maze and Expulsion, Radiation Bath, Strain Injection and Incubation with Sternum Busters, Digitize and the links, Nanostrain Infusion, the System Reboot at a corrupted Purifier and at the enrage, the hard mode's coating | the Disguise, the damage-taken stat, a drawn turning maze, the hard mode's beam, Ruptured Organs, Volatile Contagion |
 

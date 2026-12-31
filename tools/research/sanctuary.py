@@ -806,6 +806,10 @@ EVENT_166 = {
         '641': {'kill': [30208, 30209, 72992, 73001]},
         '1366': {'kill': [41219, 41220]},
     },
+    # the tracker shows objectives as the group reaches them (docs/design/designed-values.md, "Revealing per instance")
+    'reveal': 'area',
+    'at_start': [505],
+    'alongside': {'479': [2383], '481': [613, 614, 615], '480': [2385], '483': [2386], '486': [2384], '482': [2211], '655': [2212], '492': [2387]},
 }
 EVENT_202 = {
     'id': 202,
