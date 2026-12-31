@@ -51964,7 +51964,7 @@
     -3312.32
    ],
    "rotation": [
-    0.0,
+    -3.037655,
     0.0,
     0.0
    ],
@@ -51976,7 +51976,7 @@
    "respawn_time_ms": 0,
    "quest_id": 7539,
    "role": "giver",
-   "basis": "quest 7539 giver at the receiver location of the quest it follows, 8784 (WorldLocation2 22270); corrected by hand: on the platform Queen Myala stands on, 1 m from the marker, which is past its edge and 2.7 m over the ground (#2274)",
+   "basis": "quest 7539 giver at the receiver location of the quest it follows, 8784 (WorldLocation2 22270); corrected by hand: on the platform Queen Myala stands on, 1 m from the marker, which is past its edge and 2.7 m over the ground (#2274); it faces as the captured Queen Myala Everstar 27730 beside it does, for the marker gives no facing (#1383)",
    "provenance": "derived"
   },
   {
@@ -74510,7 +74510,7 @@
    "entity_type": 10,
    "position": [
     -1957.041,
-    -1062.605,
+    -1061.474,
     -5918.462
    ],
    "rotation": [
@@ -74526,7 +74526,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5860,
    "role": "activate",
-   "basis": "objective 16124 marker WorldLocation2 19406 (activate of 1)",
+   "basis": "objective 16124 marker WorldLocation2 19406 (activate of 1); corrected by hand: on the floor of its room in the client's collision mesh, 1.13 m over the marker, as the other three panels of the quest stand on theirs; turned as the marker is",
    "provenance": "derived"
   },
   {

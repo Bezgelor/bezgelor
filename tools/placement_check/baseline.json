@@ -1471,7 +1471,6 @@
   {"creature": 26756, "position": [-1761.48, -1054.53, -5944.32], "source": "designed_spawns", "verdict": "sunk", "world": 1387},
   {"creature": 46850, "position": [-1766.45, -1046.1, -5813.63], "source": "designed_spawns", "verdict": "inside a prop", "world": 1387},
   {"creature": 50968, "position": [-1952.38, -1062.61, -5985.01], "source": "designed_spawns", "verdict": "floating", "world": 1387},
-  {"creature": 51052, "position": [-1957.04, -1062.61, -5918.46], "source": "designed_spawns", "verdict": "sunk", "world": 1387},
   {"creature": 25957, "position": [5003.01, -709.15, -5780.02], "source": "instances/war-of-the-wilds.json", "verdict": "no surface", "world": 1393},
   {"creature": 25960, "position": [4113.09, -701.77, -5857.58], "source": "instances/war-of-the-wilds.json", "verdict": "inside a prop", "world": 1393},
   {"creature": 25961, "position": [4116.16, -701.77, -5845.23], "source": "instances/war-of-the-wilds.json", "verdict": "sunk", "world": 1393},

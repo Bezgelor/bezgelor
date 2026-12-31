@@ -92,6 +92,28 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   # captured unit between two such rows (23620) stands on the unset one too and faces 0.
   @faces_0_on_purpose [{22, 26_070}]
 
+  test "the second Eldan Control Panel of Automated Repairs stands on the floor of its room (GitHub #1334)" do
+    # Its marker (WorldLocation2 19406) lies 1.13 m under the floor; the fourth panel, in the next room, on it.
+    [second, fourth] =
+      for creature <- [51_052, 51_053] do
+        [unit] = Enum.filter(DesignedSpawns.for_world(1387), &(&1.creature_id == creature))
+        unit
+      end
+
+    assert_in_delta Enum.at(second.position, 1), Enum.at(fourth.position, 1), 0.05
+    {:ok, marker} = Store.get_world_location(19_406)
+    yaw = 2 * :math.atan2(marker.facing1, marker.facing3)
+    assert_in_delta :math.sin(hd(second.rotation)), :math.sin(yaw), 0.001
+    assert_in_delta :math.cos(hd(second.rotation)), :math.cos(yaw), 0.001
+  end
+
+  test "the Vengeful Mender faces as Queen Myala Everstar beside it does (GitHub #1383)" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(990)
+    [%{rotation: [mender | _]}] = Enum.filter(defs, &(&1.creature_id == 36_240))
+    [%{rotation: [queen | _]}] = Enum.filter(defs, &(&1.creature_id == 27_730))
+    assert_in_delta mender, queen, 0.001
+  end
+
   test "a designed unit on a WorldLocation2 row faces as the row does, unless it has a facing of its own" do
     turned =
       for row <- Store.list(:world_locations),

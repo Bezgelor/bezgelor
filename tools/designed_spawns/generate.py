@@ -400,7 +400,13 @@ CORRECTED_PLACES = {
                         'over the ground'),
     (990, 36240, 7539): ((-514.22, -905.34, -3312.32),
                          'on the platform Queen Myala stands on, 1 m from the marker, which is past its edge and 2.7 m '
-                         'over the ground (#2274)'),
+                         'over the ground (#2274); it faces as the captured Queen Myala Everstar 27730 beside it does, for the '
+                         'marker gives no facing (#1383)', -3.037655),
+    # "Eldan Control Panels are offset and partly underground" (Automated Repairs 5860, Levian Bay; GitHub #1334): the second
+    # panel's marker (WorldLocation2 19406) lies 1.13 m under the floor of its room; those of the other three lie on it.
+    (1387, 51052, 5860): ((-1957.041, -1061.474, -5918.462),
+                          "on the floor of its room in the client's collision mesh, 1.13 m over the marker, as the other three "
+                          'panels of the quest stand on theirs; turned as the marker is', -1.204277),
     (1061, 52555, 9052): ((2371.14, -1081.162, -5052.447),
                           'on the floor under the marker, which is 2 m over it; turned as the marker is', 0.538339),
     # "An Ooze Ate My Brother!" and "An Ooze Ate My Lover!" (7964, 8044; GitHub #3158): the camp in Ghostwind Hollow after
