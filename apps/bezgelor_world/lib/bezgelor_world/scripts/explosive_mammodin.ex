@@ -74,12 +74,12 @@ defmodule BezgelorWorld.Scripts.ExplosiveMammodin do
   @impl true
   def on_signal(:mammodin_trigger, player, ctx) do
     with @mammodin <- Context.mounted(ctx, player),
-         %{position: at} <- Context.player(ctx, player) do
+         %{position: at, rotation: rotation} <- Context.player(ctx, player) do
       tag = {:mammodin, player}
 
       [
         {:dismount, player},
-        {:spawn, @standing_mammodin, at, tag: tag},
+        {:spawn, @standing_mammodin, at, tag: tag, yaw: elem(rotation, 0)},
         {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
         {:cast, {:spawned, tag}, @blast, :self, visual_only: true},
         {:timer, {:blast, player}, @blast_ms, at}
