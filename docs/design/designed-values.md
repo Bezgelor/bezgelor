@@ -8745,6 +8745,27 @@ first; everything after them is ours and gives way to any recording of the event
   - The Lootback's abilities are those its archived page lists (https://datacube.nexus/#/creatures/9351).
   Where: `Scripts.BuriedShinies`, `Zone.Hazards`, `Quest.ObjectiveRules` (`passed_over?/2`), `Spell.SupportEffects`
   (`lifts_player?/5`), `Spell.Caster.finish_hold/1`, `creature_abilities.json`.
+- **Explosive Mammodin (5444): the mammodin** (2026-12-22, GitHub #1215, report 1440). Talking to Engineer Biba 10749
+  counted "take control of a mammodin" (8008) and gave none. From the client tables: the mammodin 25121 (UnitVehicle
+  352, one pilot seat); ActionBarShortcutSet 201 with one button, "Trigger Explosives" 30450, whose cast group
+  (TargetGroup 2410) is 25121 and 23212; "Gib Explosion" 31490: 2 s, a circle of 20 m, twice the target's maximum
+  health, TargetGroup 11056 (the poachers 8010 counts), and a Disembark row for the pilot. Status of those: derived.
+  Designed here:
+  - A talk with Biba while "Kill Poachers" is open seats the player on 25121 where they stand, by the path of any
+    mount, with set 201 in the vehicle slot. No table names what seats them; the step's text does. The client offers
+    the talk only while 8008 is open (Prerequisite 35925), so a player has one mammodin from it.
+  - The mammodin goes with its pilot's death, logout or restart, and Biba gives no other to a player who has spoken to
+    her: the rest of the poachers is killed by hand, or the quest is dropped and taken again.
+  - The button puts the pilot down at once and stands 23212 in the mammodin's place, which casts the blast; it goes
+    0.5 s after it (`@gone_ms`). In the client's rows the pilot gets off 3.3 s after the blast's cast.
+  - The poachers within 20 m of that place when the 2 s are over are killed by the player and count as any kill.
+  - Creatures leave the pilot alone until the ride ends (`Zone.Mounts` `@aggro_immune_vehicles`): the AggroImmune row of
+    "Piloting Mammodin - Player Aggro & Damage Immune" 77134 (derived).
+  Not built: that spell's other row, an immunity to damage until removed. Nothing in it ends with the ride, so it must be
+  taken off at every way down (the button, the mount key, death, logout, a teleport), or a player keeps it. Not built, for
+  want of a source: "Love Sick - Movement Slowed" (34641) and the optional "Avoid other Stonetusk mammodin" (8586) belong to
+  coming near other mammodin, at a distance no table gives.
+  Where: `BezgelorWorld.Scripts.ExplosiveMammodin`, `zone/mounts.ex` `@vehicle_bars`. Status: designed.
 - **Flank Tanks (7664 "Gates of Fire" Dominion, 8054 Exile; GitHub #963).** Evidence: three recordings of the whole quest,
   two of the Dominion's (2017, https://www.youtube.com/watch?v=KAH4XsSM9j0&t=520; 2018,
   https://www.youtube.com/watch?v=nKEc9a2ni2E&t=775) and one of the Exiles' (2015,
