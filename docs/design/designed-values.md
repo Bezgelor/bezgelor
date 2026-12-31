@@ -6091,7 +6091,8 @@ docs/research/2026-10-14-death-and-flavour.md.
     8:12: the voice of Uber with "x9").
   - *The pace* is the client's: it shows one call at a time and drops what has waited more than 5 s
     (0x4cfa80, 0x4cf990, PlayerNotificationType 3, GameFormula 1169), so the server sends each step at
-    once.
+    once. Calls of one frame can overtake each other there (0x4cf730): eight creatures killed at once
+    show Double Kill, Triple Kill and "Kill Chain x8", without the Super Kill.
   - *From the client* also come the message (0x0919, stat 25 KillChain, read at 0x3c7ac0; the client
     makes the combat log's line from it, 0x3c8493), that creatures count which "grant experience"
     (objectives 18968, 18969), and that the kill is the player's or a pet's (the event's

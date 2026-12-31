@@ -16,7 +16,9 @@ defmodule BezgelorWorld.Zone.KillChains do
   spaces them. It puts them in a queue of its own (0x4cfa80), shows one, waits until that one is over
   and half a second more (GameFormula 1169), and drops what has waited longer than five seconds
   (0x4cf990; PlayerNotificationType 3). A player sees a call every 2.2 s, and misses some of the steps
-  when many creatures die in a few seconds; they count all the same.
+  when many creatures die in a few seconds; they count all the same. Of calls that reach the queue in
+  one frame the last can overtake the others (they are ordered by priority and time alone, 0x4cf730):
+  eight creatures killed at once are shown as Double Kill, Triple Kill and Kill Chain x8.
 
   Each step counts for the objectives of type 44 (CombatMomentum, by CombatReward row) and the
   achievements of type 61, the guild's as well. A Godly Kill told again counts for neither. Nothing is
