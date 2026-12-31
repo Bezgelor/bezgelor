@@ -23,7 +23,8 @@ defmodule BezgelorPortal.RuntimeConfigTest do
                START_AUTH START_REALM CHAT_LOG_RETENTION_DAYS REALM_HANDOFF_SECRET HANDOFF_REALMS
                HANDOFF_LISTEN HANDOFF_URL GRAFANA_PATH SESSION_COOKIE_SECURE
                BOTS BOTS_PORT BOTS_EXTERNAL BOTS_MAX BOTS_PER_PERSON BOTS_TOKEN_DAYS
-               DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET)
+               DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET
+               RUN_FEED_KEY RUN_FEED_DATABASE_URL RUN_FEED_LISTEN RUN_FEED_START RUN_FEED_WORLD_BOSSES RUN_FEED_VIEWER)
 
   setup do
     names = Map.keys(@base) ++ @optional
@@ -184,6 +185,35 @@ defmodule BezgelorPortal.RuntimeConfigTest do
 
     assert_raise RuntimeError, ~r/HANDOFF_REALMS holds realm ids/, fn ->
       read(Map.merge(@base, %{"REALM_HANDOFF_SECRET" => secret, "HANDOFF_LISTEN" => nil, "HANDOFF_REALMS" => "two"}))
+    end
+  end
+
+  test "the feed of runs is off unless its key and its database are set, together" do
+    refute Keyword.has_key?(read(@base)[:bezgelor_runs] || [], :key)
+    on = %{"RUN_FEED_KEY" => "feed_" <> String.duplicate("k", 32), "RUN_FEED_DATABASE_URL" => "ecto://u:p@127.0.0.1:5432/runs"}
+    runs = read(Map.merge(@base, on))[:bezgelor_runs]
+    assert runs[:key] == on["RUN_FEED_KEY"]
+    assert runs[Bezgelor.Runs.Repo][:url] == on["RUN_FEED_DATABASE_URL"]
+    assert {runs[:listen], runs[:start_at], runs[:world_bosses]} == {{{127, 0, 0, 1}, 4005}, nil, true}
+    assert runs[:viewer] == nil
+
+    more = %{"RUN_FEED_LISTEN" => "[::1]:4100", "RUN_FEED_START" => "2027-01-20T18:00:00Z", "RUN_FEED_WORLD_BOSSES" => "0",
+             "RUN_FEED_VIEWER" => "https://viewer.example/{kind}/{id}"}
+    runs = @base |> Map.merge(on) |> Map.merge(more) |> read() |> Keyword.fetch!(:bezgelor_runs)
+    assert {runs[:listen], runs[:start_at], runs[:world_bosses]} == {{{0, 0, 0, 0, 0, 0, 0, 1}, 4100}, ~U[2027-01-20 18:00:00Z], false}
+    assert runs[:viewer] == more["RUN_FEED_VIEWER"]
+
+    none = Map.new(Map.merge(on, more), fn {name, _} -> {name, nil} end)
+
+    for {wrong, message} <- [
+          {%{"RUN_FEED_DATABASE_URL" => nil}, ~r/together or not at all/},
+          {%{"RUN_FEED_KEY" => nil}, ~r/together or not at all/},
+          {%{"RUN_FEED_KEY" => "short"}, ~r/at least 24/},
+          {%{"RUN_FEED_DATABASE_URL" => @base["DATABASE_URL"]}, ~r/must not be the main database/},
+          {%{"RUN_FEED_LISTEN" => "4005"}, ~r/ADDRESS:PORT/},
+          {%{"RUN_FEED_START" => "tomorrow"}, ~r/a moment like/}
+        ] do
+      assert_raise RuntimeError, message, fn -> @base |> Map.merge(none) |> Map.merge(on) |> Map.merge(wrong) |> read() end
     end
   end
 

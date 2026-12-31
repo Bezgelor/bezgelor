@@ -12,12 +12,18 @@ defmodule BezgelorPortalWeb.Admin.MetricsLive do
   retries and dropped writes). The full metric list is in LiveDashboard
   (`/admin/dashboard`).
 
+  With the feed of runs (docs/design/run-feed.md): the runs going on, the feed's size and readers, and the
+  switches that stop recording everything or world bosses until the next restart. They need
+  `server.restart_zones` and are in the audit log (`run_feed.switch`).
+
   Needs `server.view_metrics`.
   """
   use BezgelorPortalWeb, :live_view
 
   on_mount {BezgelorPortalWeb.Live.Hooks, {:require_permission, "server.view_metrics"}}
 
+  alias Bezgelor.Runs
+  alias BezgelorDb.Authorization
   alias BezgelorDb.WriteBehind.Stats, as: WriteStats
   alias BezgelorPortalWeb.Admin.MetricsData
   alias BezgelorWorld.Telemetry.{Alerts, Store}
@@ -51,11 +57,30 @@ defmodule BezgelorPortalWeb.Admin.MetricsLive do
 
     if Store.latest() == nil, do: Store.sample_now()
 
-    {:ok, refresh(assign(socket, page_title: "Metrics")), layout: {BezgelorPortalWeb.Layouts, :admin}}
+    can_switch = Authorization.has_permission?(socket.assigns.current_account, "server.restart_zones")
+
+    {:ok, refresh(assign(socket, page_title: "Metrics", can_switch: can_switch)), layout: {BezgelorPortalWeb.Layouts, :admin}}
   end
 
   @impl true
   def handle_info(:refresh, socket), do: {:noreply, refresh(socket)}
+
+  @impl true
+  def handle_event("run_feed_switch", %{"part" => part, "on" => on}, socket)
+      when part in ["all", "world_bosses"] and on in ["true", "false"] do
+    if socket.assigns.can_switch do
+      :ok = Runs.switch(String.to_existing_atom(part), on == "true")
+
+      Authorization.log_action(socket.assigns.current_account, "run_feed.switch", "system", nil, %{
+        part: part,
+        on: on == "true"
+      })
+
+      {:noreply, refresh(socket)}
+    else
+      {:noreply, put_flash(socket, :error, "You don't have the server.restart_zones permission.")}
+    end
+  end
 
   defp refresh(socket) do
     history = Store.history(@window)
@@ -70,6 +95,7 @@ defmodule BezgelorPortalWeb.Admin.MetricsLive do
       settings: settings,
       counters: counter_rows(history, latest),
       writes: WriteStats.snapshot(top: 5),
+      run_feed: Runs.configured?() && Map.merge(Runs.stats(), Runs.switches()),
       charts: charts(history, settings)
     )
   end
@@ -267,6 +293,8 @@ defmodule BezgelorPortalWeb.Admin.MetricsLive do
 
       <.write_behind writes={@writes} lag_limit={@settings[:write_behind_lag_ms]} />
 
+      <.run_feed :if={@run_feed} feed={@run_feed} can_switch={@can_switch} />
+
       <div class="card bg-base-100 shadow">
         <div class="card-body">
           <h2 class="card-title">Counters</h2>
@@ -288,6 +316,65 @@ defmodule BezgelorPortalWeb.Admin.MetricsLive do
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  attr :feed, :map, required: true
+  attr :can_switch, :boolean, required: true
+
+  defp run_feed(assigns) do
+    ~H"""
+    <div class="card bg-base-100 shadow" id="run-feed">
+      <div class="card-body">
+        <h2 class="card-title">The feed of runs</h2>
+        <div class="stats stats-vertical lg:stats-horizontal">
+          <div class="stat">
+            <div class="stat-title">Runs going on</div>
+            <div class="stat-value" id="run-feed-runs">{@feed.runs}</div>
+            <div class="stat-desc">{@feed.waiting} notes waiting</div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">Feed</div>
+            <div class="stat-value" id="run-feed-size">
+              {if @feed.size, do: Float.round(@feed.size.bytes / 1_000_000, 1), else: "-"}<span class="text-base"> MB</span>
+            </div>
+            <div class="stat-desc">
+              {if @feed.size, do: "#{@feed.size.lines} batches, before packing", else: "not counted yet"}
+            </div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">Last read</div>
+            <div class="stat-value text-lg" id="run-feed-last-read">
+              {if @feed.last_read, do: Calendar.strftime(@feed.last_read, "%m-%d %H:%M:%S UTC"), else: "never"}
+            </div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">Database</div>
+            <div class={["stat-value text-lg", not match?({:up, _}, @feed.state) && "text-error"]} id="run-feed-state">
+              {if match?({:up, _}, @feed.state), do: "answers", else: "does not answer"}
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-4 items-center" id="run-feed-switches">
+          <span :for={{part, label, on} <- [{"all", "Recording", @feed.all}, {"world_bosses", "World bosses", @feed.world_bosses}]}>
+            {label}: <strong>{if on, do: "on", else: "off"}</strong>
+            <button
+              :if={@can_switch}
+              type="button"
+              class="btn btn-xs btn-outline ml-1"
+              id={"run-feed-switch-#{part}"}
+              phx-click="run_feed_switch"
+              phx-value-part={part}
+              phx-value-on={to_string(not on)}
+              data-confirm={if on, do: "Stop? Runs that are going on end here.", else: "Start?"}
+            >
+              Turn {if on, do: "off", else: "on"}
+            </button>
+          </span>
+          <span class="text-sm text-base-content/60">A restart goes back to the server's settings.</span>
         </div>
       </div>
     </div>

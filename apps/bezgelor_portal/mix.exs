@@ -82,6 +82,7 @@ defmodule BezgelorPortal.MixProject do
       {:bezgelor_world, in_umbrella: true},
       {:bezgelor_bots, in_umbrella: true},
       {:bezgelor_data, in_umbrella: true},
+      {:bezgelor_runs, in_umbrella: true},
 
       # Authentication & Security
       {:nimble_totp, "~> 1.0"},
