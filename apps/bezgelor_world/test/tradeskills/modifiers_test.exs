@@ -45,6 +45,13 @@ defmodule BezgelorWorld.Tradeskills.ModifiersTest do
       assert Modifiers.bonus_ids(ts, [999_999_999]) == [162, 151]
     end
 
+    test "a talent picked in two tiers counts twice, a granted bonus once" do
+      # Weaponsmith 304 (failure chance -10%) is a talent of the 12, 21 and 30 point tiers
+      ts = [%{tradeskill_id: @weaponsmith, active: true, talents: [0, 0, 0, 304, 0, 0, 304]}]
+      assert Modifiers.bonus_ids(ts, [1470, 1470]) == [304, 304, 283]
+      assert ts |> Modifiers.for_tradeskills() |> Modifiers.sum(8, @weaponsmith) == 20.0
+    end
+
     test "the wire form keeps type, objects and values" do
       assert [%{type: 5, tradeskill_id: 14, item_type_id: 0, item_material_id: 0, coefficient: c, fixed_value: 0}] = Modifiers.wire(entries([217]) |> Enum.filter(&(&1.type == 5)))
       assert_in_delta c, 1.05, 1.0e-6

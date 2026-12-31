@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.KillExperienceTest do
   use ExUnit.Case, async: true
 
-  alias BezgelorWorld.KillExperience
+  alias BezgelorWorld.{CreatureProperties, KillExperience}
+  alias BezgelorWorld.Quest.KillCredit
 
   # Famished Boreal Snowstalker: a Challenger (Creature2Difficulty 4, XpMultiplier 1.0).
   @snowstalker 11441
@@ -64,6 +65,32 @@ defmodule BezgelorWorld.KillExperienceTest do
 
     # A creature without one is worth the same in both.
     assert KillExperience.for_kill(@snowstalker, 15, 15, 1149) == KillExperience.for_kill(@snowstalker, 15, 15)
+  end
+
+  test "the Dreadwatcher, who returns every hour, pays a tenth of what a world boss pays, to a guild at the cap too" do
+    # Metal Maw, a world boss: the client's weight for both is 100 (Creature2Difficulty 18).
+    {dreadwatcher, metal_maw} = {55_019, 24_740}
+
+    for id <- [dreadwatcher, metal_maw],
+        do: assert_in_delta(CreatureProperties.property(id, 50, 131), 100.0, 0.001)
+
+    for level <- 46..49 do
+      paid = KillExperience.for_kill(dreadwatcher, 50, level, 1061)
+      assert paid > 0
+      assert_in_delta KillExperience.for_kill(metal_maw, 50, level, 1061) / paid, 10, 0.001
+    end
+
+    assert KillExperience.for_kill(dreadwatcher, 50, 50, 1061) == 0
+
+    assert_in_delta KillExperience.for_guild(metal_maw, 50, 50) /
+                      KillExperience.for_guild(dreadwatcher, 50, 50),
+                    10,
+                    0.001
+
+    # A kill of his still gives something: the group's Renown and the kill chain ask for no more.
+    assert KillExperience.gives?(dreadwatcher, 50, 50, 1061)
+    # What the quests and the challenges read of him has not changed.
+    assert_in_delta KillCredit.weight(dreadwatcher), 100.0, 0.001
   end
 
   test "there is no kill XP at the level cap (the bar is Elder Points)" do

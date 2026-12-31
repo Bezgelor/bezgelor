@@ -166,8 +166,8 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
                 spell4_effect_id: 140_383,
                 effect_unique_id: 2,
                 delay_time: 166,
-                # An instant hit carries its target's longest time, the Knockdown's (an entry of 0
-                # would end at once and take the buff with it).
+                # An instant hit carries its target's longest time, the Knockdown's
+                # (Spell.Caster `time_remaining/2`).
                 time_remaining: 3000,
                 damage: damage
               }
@@ -186,14 +186,21 @@ defmodule BezgelorWorld.Spell.SpellDamageTest do
     # entry for it too made a second, spell-less CombatLogDamage (seen in the client, 2026-12-07).
     assert payload(actions, :server_combat_log) == []
 
-    # Knockdown aura, then the damage (health, threat) held for Kick's 166 ms delay, then
-    # SpellGo, then the cast's quest SpellSuccess report. When the Go waited for the delay, the
-    # combat log and damage came before it (NexusForever order).
-    assert Enum.map(actions, &elem(&1, 0)) == [
+    # Each thing once and in this order: SpellGo, then the Knockdown aura it lists, then the damage (health, threat)
+    # held for Kick's 166 ms delay, then the cast's quest SpellSuccess report. The zone sends a player's packets before
+    # it applies what the cast did, so the client has always had the Go before the Knockdown; the zone takes a
+    # creature's actions in the order of this list (`go_before_auras/2`).
+    order =
+      Enum.map(actions, fn
+        {:to_all, opcode, _} -> {:to_all, opcode}
+        action -> elem(action, 0)
+      end)
+
+    assert order == [
              :to_caster,
+             {:to_all, :server_spell_go},
              :apply_aura,
              :impact,
-             :to_all,
              :spell_success,
              # once a cast, for the procs that count casts
              :cast_executed,

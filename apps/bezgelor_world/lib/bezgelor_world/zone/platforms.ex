@@ -47,12 +47,13 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   ## A platform a script sends off
 
-  A script's spawn with `rail: spline_id` starts one more (`start/4`): it runs its spline once, from the start and at the
+  A script's spawn with `rail: spline_id` starts one more (`start/5`): it runs its spline once, from the start and at the
   time of the spline's nodes, turned as the nodes face, and stands at the end or where `{:halt_platform, who}` stops it
   (`halt/3`). What a script spawns `aboard` it (`board/5`) rides along: the client is told the unit stands on the
   platform (SetPlatform, then a position relative to it), and the zone's record of it goes where the platform goes. A
-  player on it who does not move sends nothing, so the zone carries their position along too (`:rail_riders`). Hycrest
-  Insurrection's Population Enforcement Carrier, with its guards, is the one user so far.
+  player on it who does not move sends nothing, so the zone carries their position along too (`:rail_riders`). With
+  `rail: {spline_id, :back_and_forth}` it goes to the spline's end and back until its script takes it away. Users: Hycrest
+  Insurrection's Population Enforcement Carrier, with its guards, and the two lifts of `Scripts.DarkMysteries`.
 
   ## Parked platforms
 
@@ -610,10 +611,13 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   ## A platform a script sends off
 
-  @doc "Send the unit `guid` off along the client's spline `spline_id`, once, at the time of its nodes: `{:ok, state}`, or `:error`."
-  @spec start(map(), non_neg_integer(), non_neg_integer(), integer()) :: {:ok, map()} | :error
-  def start(state, guid, spline_id, now) do
-    with {:ok, spline} <- track(spline_id, 0, -1.0),
+  @doc """
+  Send the unit `guid` off along the client's spline `spline_id` at the time of its nodes, from its start: once or, with
+  `:back_and_forth`, to its end and back for as long as it is there. `{:ok, state}`, or `:error`.
+  """
+  @spec start(map(), non_neg_integer(), non_neg_integer(), integer(), :once | :back_and_forth) :: {:ok, map()} | :error
+  def start(state, guid, spline_id, now, how \\ :once) do
+    with {:ok, spline} <- track(spline_id, if(how == :back_and_forth, do: @back_and_forth, else: 0), -1.0),
          {:ok, row} <- Store.get_spline(spline_id) do
       yaws = row.nodes |> Enum.slice(1..-2//1) |> Enum.map(&(2 * :math.atan2(&1.facing1, &1.facing3))) |> unwound()
       platform = %{spline: spline, started: now, yaw: hd(yaws), yaws: yaws, aboard: [], halted: nil}

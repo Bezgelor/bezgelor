@@ -101,10 +101,11 @@ Error codes: `bad_request` (not JSON, a field missing or of the wrong type), `to
 | `client.error` | `message`, `where`?, `stack`?, `step`?, `version`?, `count`?, `debug`?, `restored`?, `trimmed`? (ignored by the server) | `report_id` | (none) | anyone |
 | `bug.context` | `area`? | `challenges` for `area: "challenge"`, otherwise `quests`, `abilities`, `target` | `/c bug` | anyone |
 | `bug.submit` | `area`, `issue`?, `quest_id`?, `challenge_id`?, `unit_id`?, `ability_id`?, `objective`?, `origin`?, `description` | `report_id`, `status`, `status_text` | `/c bug` | anyone |
-| `bug.status` | | `reports` (each with `id`, `summary`, `quest_id`, `status`, `status_text`, `retest`, `filed_at`, and the facts below) | `/c bug status` | anyone |
+| `bug.status` | | `reports` (each with `id`, `summary`, `quest_id`, `status`, `status_text`, `retest`, `withdrawable`, `filed_at`, and the facts below; none the player withdrew) | `/c bug status` | anyone |
 | `bug.retest` | | `entries` (`kind` report or bead, `report_id`, `bead_id`, `quest_id`, `about`, `state`, `status_text`, `note`, `setup`, `setup_plan`; a report also has the facts below), `tester`, `teleport` | `/c bug retest` | anyone; beads and setups: quests.modify |
 | `bug.confirm` | `report_id` | `report_id`, `retest` | `/c bug confirm <n>` | anyone, own reports |
 | `bug.reopen` | `report_id`, `note` | `report_id`, `retest` | `/c bug reopen <n> <words>` | anyone, own reports |
+| `bug.withdraw` | `report_id` | `report_id`, `status` | `/c bug withdraw <n>` | anyone, own open reports |
 | `news` | `/c news` | `data`: `fixes` (`report_id`, `about`, `quest_id`, `state` `check` or `works`, `status_text`, `note`, and the facts below), `notes` (`id`, `title`, `body`, `date`) | `/c news` (the same lines) | anyone |
 | `why` | `about` | | `/c why <about>` | anyone |
 | `why.target` | | `target`, `details` (testers) | `/c why` with a target | anyone |
@@ -363,6 +364,16 @@ for the player's words, then `bug.reopen`); for testers also the retest beads wi
 (the server's `setup_plan`, sent as `quest.setup`) and, when allowed, *Teleport there*
 (`tp.quest`). See docs/design/bug-reports.md ("The retest queue") for when a report counts as
 fixed.
+
+### Deleting a report
+
+From 1.1.15 an open report in *My reports* has a red *Delete* button. The first press asks: the row grows by a
+line, *This removes it from your list. The team keeps a copy.*, and the buttons become *Yes, delete* and *Keep it*.
+The second press sends `bug.withdraw`, and the row goes. The button is there when the server says the
+report can be withdrawn (`withdrawable`) and `hello` offers `bug.withdraw` in `ops`: on an older server there is no
+button, and an older add-on ignores the field. A refusal (staff closed the report meanwhile) is shown and the row
+stays. The undo is `/c bug restore <n>` or the website's My bug reports, not in the add-on, which does not list
+withdrawn reports. See docs/design/bug-reports.md ("Withdrawn by the player").
 
 ### News
 
@@ -784,3 +795,20 @@ shows the notices as text.
    when it is long, and hovering it shows the whole text.
 5. **Words that wrap.** Resize nothing; if a long item's line is cut or a card leaves a band under its words, report
    the card (its item count and length): the client's own text sizing is in question (`FK.SetRowAML`).
+
+## In-game checklist: 1.1.15 (deleting a report)
+
+Not yet run in the client. Install 1.1.15 (the zip replaces the folder; `/reloadui` after unpacking). File two
+reports first, so there is something to delete.
+
+1. **The button.** Open *Report a bug*, *My reports*: each open report (*With the developers*, *Confirmed*) has a red
+   *Delete* under its words. A fixed one has *Works now* and *Still broken* and no *Delete*.
+2. **It asks.** Press *Delete*: an orange line *This removes it from your list. The team keeps a copy.* appears above
+   the buttons *Yes, delete* and *Keep it*. No text is cut and no window overlaps another. The rows below move down by
+   that line, and nothing else moves.
+3. **Keep it.** Press *Keep it*: the row is as it was, and the report is still there.
+4. **Delete.** Press *Delete*, then *Yes, delete*: the report leaves the list. `/c bug list` does not show it either.
+5. **Undo.** Type `/c bug restore <n>` with its number and open *My reports* again: the report is back with its old
+   status.
+6. **The website.** *My bug reports* on the website shows a deleted report gray, *withdrawn by you on <date>*, with
+   *Undo*.

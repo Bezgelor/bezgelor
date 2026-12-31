@@ -147,7 +147,12 @@ defmodule BezgelorWorld.Spell.FieldUnitTest do
 
     {caster, actions} = Caster.cast(Caster.new(), press.(1), player(), 1_000)
     assert placed?.(actions)
-    {caster, actions} = Caster.cast(caster, press.(2), player(), 8_600)
+    # The cooldown starts as the cast goes off; a second press before that is refused.
+    [{:schedule, ms, first} | _] = for {:schedule, _, _} = step <- actions, do: step
+    {_, actions} = Caster.cast(caster, press.(2), player(), 1_000)
+    refute placed?.(actions)
+    {caster, _} = Caster.execute(caster, first, player(), 1_000 + ms)
+    {caster, actions} = Caster.cast(caster, press.(3), player(), 1_000 + ms + 7_600)
     assert placed?.(actions)
     assert Enum.count(caster.pending, fn {_, cast} -> cast.spell4.id == 45_459 end) == 2
   end

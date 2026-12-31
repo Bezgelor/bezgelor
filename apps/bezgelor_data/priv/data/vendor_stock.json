@@ -78256,14 +78256,8 @@
       "vendor_type": "dred_surplus",
       "name": "Tordin Vex",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"tordin-vex-78\" (Illium, snapshot 2025-08-17, Jabbithole last seen in: Drop 5): the 21 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20250817134400/http://www.jabbithole.com/npcs/tordin-vex-78",
+      "basis": "Archived Jabbithole vendor page \"tordin-vex-78\" (Illium, snapshot 2025-08-17, Jabbithole last seen in: Drop 5): the 21 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20250817134400/http://www.jabbithole.com/npcs/tordin-vex-78 Bag of Infinite Frustration 42006 is not sold for now: what it holds is not known, so it cannot be opened yet. Our choice until it has contents; the archived page lists it.",
       "items": [
-        {
-          "item_id": 42006,
-          "quantity": -1,
-          "price_multiplier": 1.0,
-          "retail_price_copper": 5000000
-        },
         {
           "item_id": 44430,
           "quantity": -1,
@@ -126092,7 +126086,7 @@
       "vendor_type": "elder_gems",
       "name": "Merchant Gigax",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"merchant-gigax-78\" (Illium, snapshot 2025-08-15, Jabbithole last seen in: Drop 5): the 168 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20250815201909/http://www.jabbithole.com/npcs/merchant-gigax-78 Genesis Key 42222 is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). The page is older than that change; no vendor page from after it was found.",
+      "basis": "Archived Jabbithole vendor page \"merchant-gigax-78\" (Illium, snapshot 2025-08-15, Jabbithole last seen in: Drop 5): the 168 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20250815201909/http://www.jabbithole.com/npcs/merchant-gigax-78 Genesis Key 42222 is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). The page is older than that change; no vendor page from after it was found. Corrupted Primal Pattern 47806 is not sold for now: what it holds is not known, so it cannot be opened yet. Our choice until it has contents; the archived page lists it.",
       "items": [
         {
           "item_id": 44481,
@@ -126816,11 +126810,6 @@
         },
         {
           "item_id": 44868,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 47806,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -126949,7 +126938,7 @@
       "vendor_type": "elder_gems",
       "name": "Merchant Viktosak",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"merchant-viktosak-14\" (Thayd, snapshot 2025-08-16, Jabbithole last seen in: Drop 5): the 168 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20250816034722/http://www.jabbithole.com/npcs/merchant-viktosak-14 Genesis Key 42223 is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). The page is older than that change; no vendor page from after it was found.",
+      "basis": "Archived Jabbithole vendor page \"merchant-viktosak-14\" (Thayd, snapshot 2025-08-16, Jabbithole last seen in: Drop 5): the 168 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20250816034722/http://www.jabbithole.com/npcs/merchant-viktosak-14 Genesis Key 42223 is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). The page is older than that change; no vendor page from after it was found. Corrupted Primal Pattern 47806 is not sold for now: what it holds is not known, so it cannot be opened yet. Our choice until it has contents; the archived page lists it.",
       "items": [
         {
           "item_id": 44481,
@@ -127673,11 +127662,6 @@
         },
         {
           "item_id": 44868,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
-          "item_id": 47806,
           "quantity": -1,
           "price_multiplier": 1.0
         },
@@ -142575,19 +142559,13 @@
       "vendor_type": "shady_dealer",
       "name": "Merchant Mountebank",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"merchant-mountebank-14\" (Thayd, snapshot 2025-08-16, Jabbithole last seen in: Drop 5): the 17 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20250816053154/http://www.jabbithole.com/npcs/merchant-mountebank-14",
+      "basis": "Archived Jabbithole vendor page \"merchant-mountebank-14\" (Thayd, snapshot 2025-08-16, Jabbithole last seen in: Drop 5): the 17 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20250816053154/http://www.jabbithole.com/npcs/merchant-mountebank-14 Bag of Infinite Frustration 42006 is not sold for now: what it holds is not known, so it cannot be opened yet. Our choice until it has contents; the archived page lists it.",
       "items": [
         {
           "item_id": 44425,
           "quantity": -1,
           "price_multiplier": 1.0,
           "retail_price_copper": 20000
-        },
-        {
-          "item_id": 42006,
-          "quantity": -1,
-          "price_multiplier": 1.0,
-          "retail_price_copper": 5000000
         },
         {
           "item_id": 44427,
@@ -165270,7 +165248,7 @@
       "vendor_type": "elder_gems",
       "name": "Supplier Bohdana",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"supplier-bohdana-14\" (Thayd, snapshot 2021-07-29, Jabbithole last seen in: Drop 5): the 38 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20210729100902/http://www.jabbithole.com/npcs/supplier-bohdana-14 Genesis Key 42223 is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). The page is older than that change; no vendor page from after it was found.",
+      "basis": "Archived Jabbithole vendor page \"supplier-bohdana-14\" (Thayd, snapshot 2021-07-29, Jabbithole last seen in: Drop 5): the 38 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20210729100902/http://www.jabbithole.com/npcs/supplier-bohdana-14 Genesis Key 42223 is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). The page is older than that change; no vendor page from after it was found. Corrupted Primal Pattern 47806 is not sold for now: what it holds is not known, so it cannot be opened yet. Our choice until it has contents; the archived page lists it.",
       "items": [
         {
           "item_id": 37108,
@@ -165389,11 +165367,6 @@
           "price_multiplier": 1.0
         },
         {
-          "item_id": 47806,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
-        {
           "item_id": 41466,
           "quantity": -1,
           "price_multiplier": 1.0
@@ -165477,13 +165450,8 @@
       "vendor_type": "elder_gems",
       "name": "Supplier Prophex",
       "provenance": "reference",
-      "basis": "Archived Jabbithole vendor page \"supplier-prophex-78\" (Illium, snapshot 2021-11-28, Jabbithole last seen in: Drop 5): the 38 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20211128234647/http://www.jabbithole.com/npcs/supplier-prophex-78 Genesis Key 42222 is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). The page is older than that change; no vendor page from after it was found.",
+      "basis": "Archived Jabbithole vendor page \"supplier-prophex-78\" (Illium, snapshot 2021-11-28, Jabbithole last seen in: Drop 5): the 38 items it lists, in its order, with the prices it showed. https://web.archive.org/web/20211128234647/http://www.jabbithole.com/npcs/supplier-prophex-78 Genesis Key 42222 is not sold: the patch notes of 30 March 2016 took it off the Elder Gem vendors, and quests give the key since then (83765, 83766). The client marks this item as deprecated (Item2 flag 0x4000). The page is older than that change; no vendor page from after it was found. Corrupted Primal Pattern 47806 is not sold for now: what it holds is not known, so it cannot be opened yet. Our choice until it has contents; the archived page lists it.",
       "items": [
-        {
-          "item_id": 47806,
-          "quantity": -1,
-          "price_multiplier": 1.0
-        },
         {
           "item_id": 37097,
           "quantity": -1,

@@ -237,7 +237,11 @@ defmodule BezgelorWorld.Why.Target do
   # tracker while the objective is open: Quest.Abilities.wanted/1) would use when cast at it.
   defp quest_ability_findings(%{dead?: false, creature_id: creature_id} = target, snap)
        when is_integer(creature_id) and creature_id > 0 do
-    open = for {_spell4_id, objective_id} <- Abilities.wanted(snap.log), into: MapSet.new(), do: objective_id
+    open =
+      for {_spell4_id, objective_id} <- MapSet.union(Abilities.wanted(snap.log), Abilities.on_the_forms_bar(snap.log)),
+          into: MapSet.new(),
+          do: objective_id
+
     groups = Relations.target_groups(creature_id)
 
     for quest <- QuestLog.active(snap.log),
@@ -267,11 +271,18 @@ defmodule BezgelorWorld.Why.Target do
           quest_ids: [quest.id],
           text:
             "#{ability} works on it: " <>
-              if(ZoneAbilities.anywhere?(spell4_id),
-                do: "stand within #{format_m(ZoneAbilities.radius(spell4_id))} m of it and press its button on the quest tracker.",
-                else:
+              cond do
+                # (Sylvan Test of Spirit's vind, the one such form)
+                Abilities.on_the_forms_bar?(spell4_id) ->
+                  "as a vind, stand within #{format_m(ZoneAbilities.radius(spell4_id))} m of it and press Dig on your action bar. " <>
+                    "Without the vind form, ask Consort Yaenna for it."
+
+                ZoneAbilities.anywhere?(spell4_id) ->
+                  "stand within #{format_m(ZoneAbilities.radius(spell4_id))} m of it and press its button on the quest tracker."
+
+                true ->
                   "with it targeted, within #{format_m(ZoneAbilities.radius(spell4_id))} m, press the button beside that step on the quest tracker."
-              )
+              end
         }
       end
     end

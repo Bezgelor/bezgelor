@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Quest.KillDrops do
   which hold four or five of the supplies a Skeech drops one or two of. The use itself then counts nothing.
 
   Or units whose use counts several pieces by itself, a draw as well, with nothing left on the ground (`collected`,
-  `collected_pieces/2`): the piles of "Moodoo Voodoo" (6667), which hold one to three bones.
+  `collected_pieces/2`): the piles of "Moodoo Voodoo" (6667), which hold one to three bones, and the crates of "Guarding
+  the Front" (7463, 7467), which hold two to four munitions.
 
   The Osun Ore Deposits of "Exanite Examination" (6733) leave nothing when they break: a piece of their ore falls for each
   852 health they lose, the last ones with the blow that breaks them (`mined?/1`, `mined_bags/3`), as recordings of the

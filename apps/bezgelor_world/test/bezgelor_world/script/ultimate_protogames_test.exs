@@ -802,15 +802,16 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
 
   # `bound`: Creature2 ids whose shipped encounter script (and so its tuning) runs in the zone, as in the
   # game. The big crate needs it: retail gives creature 62549 a BaseHealth override of 10 billion, and the
-  # script's tuning is what makes it breakable.
-  defp dungeon_zone(rooms, bound \\ []) do
+  # script's tuning is what makes it breakable. `difficulty`: 0 normal, 1 veteran (what Prime, the only way the
+  # group finder offers this dungeon, runs as).
+  defp dungeon_zone(rooms, bound \\ [], difficulty \\ 0) do
     Application.put_env(:bezgelor_world, :protogames_event_rooms, rooms)
     on_exit(fn -> Application.delete_env(:bezgelor_world, :protogames_event_rooms) end)
 
     zone =
       start_zone(
-        scripts: [{:map, :all, Spawner, nil}, {:map, :all, Dungeon, nil}] ++ for(id <- bound, do: {:creature, [id], Encounter, spec_for(id)}),
-        instance: %{kind: :dungeon, owner: nil, difficulty: 0, defeated: []}
+        scripts: [{:map, :all, Spawner, nil}, {:map, :all, Dungeon, nil}] ++ for(id <- bound, do: {:creature, [id], module_of(id), spec_for(id)}),
+        instance: %{kind: :dungeon, owner: nil, difficulty: difficulty, defeated: []}
       )
 
     assert eventually(fn -> public_events(zone)[594] end, 3_000),
@@ -1058,6 +1059,43 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       signal(zone, "boss_down", %{"boss" => "mondos_monstrosity"})
       assert eventually(fn -> status_of(zone, 2673) == :succeeded end, 3_000)
       assert status_of(zone, 2926) == :succeeded and status_of(zone, 2941) == :succeeded and status_of(zone, 2921) == :succeeded
+    end
+
+    test "Lost and Found as players get it (Prime, a veteran instance): the big crate can be broken and the room played to its end" do
+      # Every creature of the room with its shipped script. The test starts the waves and does the damage; what the
+      # deaths set off (the Monstrosity, the end of the room) comes from the scripts.
+      zone = dungeon_zone(["lost_and_found", "petting_zoo", "hms_phineas"], [62_548, 62_549, 62_576, @mondo], 1)
+      player = join(zone, position: {0.0, 0.0, 0.0})
+      room(zone, 0)
+      centre = {-16_538.12, -907.6, -10_971.83}
+      kill_all = fn ids -> for id <- ids, c <- live_of(zone, id, centre, 80.0), do: damage(zone, c.entity.guid, player, c.entity.max_health) end
+
+      for wave <- 0..3 do
+        timer(zone, {:wave, 0, wave})
+        # the third wave has the big crate in place of one of its twenty
+        crates = if wave == 2, do: 19, else: 20
+        assert eventually(fn -> length(live_of(zone, 62_548, centre, 80.0)) == crates end, 3_000), "#{crates} crates of wave #{wave + 1}"
+
+        if wave == 2 do
+          assert eventually(fn -> live_of(zone, 62_549, centre, 80.0) != [] end, 3_000), "the big crate"
+          [crate] = live_of(zone, 62_549, centre, 80.0)
+          # the health we give it; its own of 10 billion would outlast this
+          damage(zone, crate.entity.guid, player, 40_000)
+          assert eventually(fn -> live_of(zone, @mondo, centre, 80.0) != [] end, 3_000), "Mondo's Monstrosity comes out of the big crate"
+        end
+
+        kill_all.([62_548, 62_576])
+        done = 20 * (wave + 1)
+        assert eventually(fn -> count_of(zone, 2673) == done or status_of(zone, 2673) == :succeeded end, 3_000), "#{done} crates"
+      end
+
+      assert run_state(zone).room.done == false, "the Monstrosity is still up"
+      kill_all.([@mondo])
+
+      assert eventually(fn -> run_state(zone).room.done end, 3_000), "the Monstrosity's death ends the room"
+      assert [{"lost_and_found", true, _}] = run_state(zone).results
+      assert status_of(zone, 2673) == :succeeded
+      assert script_errors(zone) == []
     end
 
     test "the Destruct-O-Derby: three tanks and the Incinerator; the tanks down end the room; the timer fails it" do
