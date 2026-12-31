@@ -199,7 +199,8 @@ Within each area the most gameplay-relevant entries come first.
   unit, with the longest time of the Go's entries. No timer takes it down, an entry's own ends that entry alone
   (0x1405d6b30); the single message takes a stack off (0x1403ee349), and a Go gives one. Tremor's 500 ms Fluff (118657,
   on its primary target) took the icon after 0.5 to 1 s, which a player saw in the client; Ignite's damage (7.25 s) took
-  its own before the last hit at 8 s. An aura taken away otherwise (a cleanse, death) still takes the icon. Where:
+  its own before the last hit at 8 s. A cleanse or the unit's
+  death takes the icon at once while an aura of the cast is still on it; otherwise it goes with the finish. Where:
   `spell/caster.ex` `show_proxy_wait/7`, `outlasted/3`; `spell/aura_packets.ex` `for_events/3`. Status: designed.
 - **A missile's flight before a proxied hit** (2026-12-24): a player's Proxy row with Spell4Effects flags 0x1, of a
   spell with a first client missile, casts its spell when the missile arrives, by the client's flight time for a hit
