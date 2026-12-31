@@ -654,7 +654,7 @@
   "settler_resource_places.json": {
    "area": "Quests and paths: Path missions",
    "provenance": "derived",
-   "basis": "Where the resources of Settler hubs and projects stand round their depots, where the client names no place: a ring round the depot is our design; each place is the nearest one to its point of the ring that a player can walk to and stand on, by the geometry of the client's maps (tools/settler_nodes/generate.py)."
+   "basis": "Where the resources of Settler hubs and projects stand round their depots, where the client names no place: a ring round the depot is our design; each place is the nearest one to its point of the ring that a player can walk to and stand on, by the geometry of the client's maps (tools/settler_nodes/generate.py). In the wide areas the client does name for seven hubs the area is the client's; that twelve of each resource stand in it, and where, is our design."
   },
   "street_walks.json": {
    "area": "Open world and spawns: Creature movement",

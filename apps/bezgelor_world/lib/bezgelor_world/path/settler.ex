@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Path.Settler do
 
     * resources: Settler resource nodes ("<item> - Common Settler Resource"
       creatures, which have no spawns in the data) are placed at each hub's
-      resource map places, or #{6} around each depot when it has none, some
+      resource map places, up to twelve all over each wide one, or #{6} around each depot when it has none, some
       #{35} units away where a player can walk to (`node_places/4`);
       activating one gives one resource item, with a #{20}% chance of a
       second (any path, as the items are ordinary items;
@@ -119,10 +119,11 @@ defmodule BezgelorWorld.Path.Settler do
   end
 
   @doc """
-  Where a hub's resource nodes go: its resource map places (WorldLocation2
-  `{id, position}`), else the places round each of its depots that a player can walk to
-  (`BezgelorData.SettlerPlaces`; `depots` maps a depot creature id to its positions), else, for a depot that
-  file does not have, a ring round it (`height_fun.(x, z)` is the terrain height the ring's nodes stand on).
+  Where a hub's resource nodes go: its resource map places (WorldLocation2), each an exact place or an
+  area of 61 to 156 m with places all over it (`BezgelorData.SettlerPlaces.area/2`), else the places round
+  each of its depots that a player can walk to (`depots` maps a depot creature id to its positions), else, for a
+  depot that file does not have, a ring round it (`height_fun.(x, z)` is the terrain height the ring's nodes
+  stand on).
   """
   @spec node_places(map(), %{non_neg_integer() => [tuple()]}, (number(), number() -> number() | nil)) ::
           [{float(), float(), float()}]
@@ -138,8 +139,11 @@ defmodule BezgelorWorld.Path.Settler do
           id = Map.get(hub, :"worldLocation2IdMapResource0#{index}Loc0#{l}", 0),
           id > 0,
           {:ok, wl} <- [BezgelorData.Store.get(:world_locations, id)],
+          place <-
+            BezgelorData.SettlerPlaces.area(id, index) ||
+              [{wl.position0, wl.position1, wl.position2}],
           uniq: true,
-          do: {wl.position0, wl.position1, wl.position2}
+          do: place
 
     if places != [] do
       places
