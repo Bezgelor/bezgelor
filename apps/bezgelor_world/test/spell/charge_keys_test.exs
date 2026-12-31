@@ -221,6 +221,53 @@ defmodule BezgelorWorld.Spell.ChargeKeysTest do
     end
   end
 
+  # Earlier than the client's queue window (player.abilityQueueMax, 500 ms) nothing waits.
+  describe "a client's press too early in the global cooldown to be queued" do
+    defp sent(c, key, id, now) do
+      request = %{spell4_base_id: @charged_shot, client_cast_id: id, confirm_cast: true, charge_key: key}
+      Caster.cast(c, Map.put(request, :queue_window, true), unit(), now)
+    end
+
+    test "continuous: it is refused and its release does nothing" do
+      {c, until} = on_global_cooldown()
+      request = %{spell4_base_id: @charged_shot, client_cast_id: 0, queue_window: true}
+      {c, actions} = Caster.cast(c, request, unit(), until - 501)
+      check(actions)
+      assert results(actions) == [{0, 0x0E}]
+      assert c.queued == %{}
+      assert {^c, []} = Caster.release(c, @charged_shot, unit(), until - 440)
+    end
+
+    test "hold: it is refused, its release casts nothing, and the next press charges" do
+      {c, until} = on_global_cooldown()
+      {c, actions} = sent(c, :hold, 5, until - 900)
+      check(actions)
+      # The Clear has the client send the release (0x1403be120).
+      assert clears(actions) == [{@root, false}]
+      assert results(actions) == [{5, 0x0E}]
+      {c, actions} = sent(c, :hold, 6, until - 300)
+      assert results(actions) == [{6, 0}]
+      assert c.queued == %{}
+
+      {c, _} = sent(c, :hold, 7, until - 200)
+      {c, _} = Caster.cast_queued(c, 0, unit(), until)
+      assert %{kind: :charge} = c.thresholds[@root]
+    end
+
+    test "hold: a queued tap refused as it wakes (the cooldown went on) leaves no release to wait for" do
+      {c, until} = on_global_cooldown()
+      {c, _} = sent(c, :hold, 5, until - 400)
+      {c, _} = sent(c, :hold, 6, until - 340)
+      c = %{c | global_cooldowns: %{0 => until + 900}}
+      {c, actions} = Caster.cast_queued(c, 0, unit(), until)
+      assert Enum.sort(results(actions)) == [{5, 0x0E}, {6, 0}]
+      assert c.queued == %{}
+
+      {c, _} = sent(c, :hold, 7, until + 900)
+      assert %{kind: :charge} = c.thresholds[@root]
+    end
+  end
+
   describe "a cancelled charge" do
     for {how, stop} <- [
           {"stopped by the client", quote(do: &Caster.stop(&1, &2, &3, &4))},

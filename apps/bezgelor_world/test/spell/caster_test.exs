@@ -653,6 +653,45 @@ defmodule BezgelorWorld.Spell.CasterTest do
     end
   end
 
+  # The client's queue window: cvar player.abilityQueueMax, 500 ms, inclusive (0x1403b14c0).
+  describe "a client's ability press is queued only in the last 500 ms of the global cooldown" do
+    setup do
+      {caster, _} = Caster.cast(Caster.new(), %{spell4_base_id: @relentless_strikes}, @unit, 0)
+      press = %{spell4_base_id: @relentless_strikes, queue_window: true}
+      {:ok, caster: %{caster | global_cooldowns: %{0 => 1_000}}, press: press}
+    end
+
+    test "pressed earlier it is refused with SpellGlobalCooldown and is not cast later", %{caster: caster, press: press} do
+      for now <- [1, 499] do
+        {after_press, actions} = Caster.cast(caster, Map.put(press, :client_cast_id, 7), @unit, now)
+        assert [{:to_caster, :server_spell_cast_result, payload}] = actions
+        assert payload == encode_result(7, 32_078, 0x0E)
+        assert after_press == caster
+        assert {^caster, []} = Caster.cast_queued(after_press, 0, @unit, 1_000)
+      end
+    end
+
+    test "pressed 500 ms before the end it is queued", %{caster: caster, press: press} do
+      {caster, actions} = Caster.cast(caster, press, @unit, 500)
+      assert [{:schedule_queued, 500, 0}] = actions
+      assert map_size(caster.queued) == 1
+    end
+
+    test "a held key's early press and repeats are refused without a word", %{caster: caster, press: press} do
+      for flag <- [:key_repeats, :held_resend] do
+        request = Map.put(press, flag, true)
+        assert {^caster, []} = Caster.cast(caster, request, @unit, 100)
+        assert {_, [{:schedule_queued, 400, 0}]} = Caster.cast(caster, request, @unit, 600)
+      end
+    end
+
+    test "a cast the server makes for the player waits, however early", %{caster: caster} do
+      {caster, actions} = Caster.cast(caster, %{spell4_id: 32_078}, @unit, 1)
+      assert [{:schedule_queued, 999, 0}] = actions
+      assert map_size(caster.queued) == 1
+    end
+  end
+
   test "a queued cast still blocked when woken is queued again" do
     {caster, _} = Caster.cast(Caster.new(), %{spell4_base_id: @relentless_strikes}, @unit, 0)
 

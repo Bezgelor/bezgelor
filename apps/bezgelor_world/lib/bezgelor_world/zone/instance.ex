@@ -2301,13 +2301,9 @@ defmodule BezgelorWorld.Zone.Instance do
         :ok ->
           state =
             update_caster(state, guid, fn caster, unit, info ->
-              traced_cast(
-                state,
-                caster,
-                SpecHooks.with_tier(unstuck_spell(request, caster, now), info),
-                unit,
-                now
-              )
+              press = SpecHooks.with_tier(unstuck_spell(request, caster, now), info)
+              press = if hold? and repeats?(press), do: Map.put(press, :key_repeats, true), else: press
+              traced_cast(state, caster, press, unit, now)
             end)
 
           {:noreply, if(hold?, do: hold_cast(state, guid, request), else: state)}
@@ -5661,7 +5657,7 @@ defmodule BezgelorWorld.Zone.Instance do
       %{caster: caster} = info ->
         press = SpecHooks.with_tier(request, info)
 
-        if Caster.toggle?(press) or Caster.charge_ability?(press) do
+        if not repeats?(press) do
           state
         else
           token = make_ref()
@@ -5676,6 +5672,9 @@ defmodule BezgelorWorld.Zone.Instance do
         state
     end
   end
+
+  # Does holding this ability's key press it again (`hold_cast/3`)?
+  defp repeats?(press), do: not (Caster.toggle?(press) or Caster.charge_ability?(press))
 
   # The key of `base_id` came up: it is not repeated any more, and a repeat of it still
   # waiting for the global cooldown is not cast. A key held before it goes on.
@@ -12327,7 +12326,7 @@ defmodule BezgelorWorld.Zone.Instance do
     outcome =
       case for({:to_caster, :server_spell_cast_result, bin} <- actions, do: bin) do
         [] when queued? -> "queued"
-        [] when actions == [] -> "ignored (already casting or charging it)"
+        [] when actions == [] -> "ignored (already casting or charging it, or a held key too early to queue)"
         [] -> "started"
         [bin | _] -> "rejected (ServerSpellCastResult #{Base.encode16(bin)})"
       end

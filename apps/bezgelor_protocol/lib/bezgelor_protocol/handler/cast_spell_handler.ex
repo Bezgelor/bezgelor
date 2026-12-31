@@ -175,7 +175,9 @@ defmodule BezgelorProtocol.Handler.CastSpellHandler do
         tier: 1,
         target_id: cast.target_id,
         client_cast_id: cast.client_cast_id,
-        confirm_cast: confirm_cast?(cast)
+        confirm_cast: confirm_cast?(cast),
+        # Queued only near the end of the global cooldown (`BezgelorWorld.Spell.Caster`).
+        queue_window: true
       }
 
       # Which of a charge's two ClientCastSpells this is, the zone tells by how its key works.
