@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
   @moduletag timeout: 180_000
 
   @delay_death 121
+  @damage_entry 3
   @heal_entry 12
   @multi_heal_entry 13
   @delay_death_entry 10
@@ -140,6 +141,50 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
      }}
   end
 
+  # The health updates of `guid` and the damage entries on it that have no caster, in order.
+  defp drain_told(packets, guid) do
+    Enum.flat_map(packets, fn
+      {:server_player_health_update, bin} ->
+        {[_unit, health], _} = bin |> PacketReader.new() |> uint32s(2)
+        [{:health, health}]
+
+      {:server_combat_log, bin} ->
+        with @damage_entry <- entry_type(bin),
+             %{target: ^guid, caster: 0} = d <- damage(bin),
+             do: [{:drain, Map.delete(d, :target)}],
+             else: (_ -> [])
+
+      _ ->
+        []
+    end)
+  end
+
+  defp damage(bin) do
+    {:ok, @damage_entry, r} = bin |> PacketReader.new() |> PacketReader.read_bits(6)
+    {[lost, raw, _shield, _absorption, overkill, _glance], r} = uint32s(r, 6)
+    {:ok, _vulnerable, r} = PacketReader.read_bits(r, 1)
+    {:ok, killed, r} = PacketReader.read_bits(r, 1)
+    {:ok, periodic, r} = PacketReader.read_bits(r, 1)
+    {:ok, type, r} = PacketReader.read_bits(r, 3)
+    {:ok, _effect_type, r} = PacketReader.read_bits(r, 8)
+    {[caster, target], r} = uint32s(r, 2)
+    {:ok, spell4_id, r} = PacketReader.read_bits(r, 18)
+    {:ok, result, _} = PacketReader.read_bits(r, 4)
+
+    %{
+      lost: lost,
+      raw: raw,
+      overkill: overkill,
+      killed: killed == 1,
+      periodic: periodic == 1,
+      type: type,
+      caster: caster,
+      target: target,
+      spell4_id: spell4_id,
+      result: result
+    }
+  end
+
   defp multi_heal(bin) do
     {:ok, @multi_heal_entry, r} = bin |> PacketReader.new() |> PacketReader.read_bits(6)
     {:ok, amount, _} = PacketReader.read_uint32(r)
@@ -230,6 +275,74 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
     assert entries(told(collect(200, 4))) == [entry], "the player near was not told the heal once"
   end
 
+  # Retail (WildStar Logs, seven rescues): after the heal of 41133 a damage event of 41133 each second, marked as a tick,
+  # with no source.
+  test "To the Pain: each tick of its drain is told as damage of 41133 by no unit, for the health it took",
+       ctx do
+    enter_player(ctx.zone, 6, class: 1, level: 50, health: @max)
+    {guid, _cast} = holder(ctx.zone, 7, 1, 59_176, %{})
+    flush_sent()
+    Instance.death_admin(ctx.zone, guid, :kill)
+    packets = collect(12_500, 7)
+    told = drain_told(packets, guid)
+
+    drains = for {:drain, d} <- told, do: d
+
+    entry = %{
+      lost: 250,
+      raw: 250,
+      overkill: 0,
+      killed: false,
+      periodic: true,
+      type: 1,
+      caster: 0,
+      spell4_id: 41_133,
+      result: 2
+    }
+
+    assert drains == List.duplicate(entry, 10)
+
+    # Each comes with the health without those 250.
+    healths = for {:health, h} <- told, do: h
+
+    after_each =
+      for [{:health, h}, {:drain, d}] <- Enum.chunk_every(told, 2, 1, :discard), do: {d.lost, h}
+
+    assert length(after_each) == 10
+    assert Enum.all?(after_each, fn {lost, h} -> (h + lost) in healths end)
+
+    # Another player near is told the same.
+    assert for({:drain, d} <- drain_told(collect(200, 6), guid), do: d) == drains
+  end
+
+  for {what, id, saved?} <- [{"kills", 8, false}, {"a second death save stops", 9, true}] do
+    test "a drain that #{what} is told with the health that went and the rest as overkill", ctx do
+      {guid, _cast} = holder(ctx.zone, unquote(id), 1, 59_176, %{})
+      Instance.death_admin(ctx.zone, guid, :kill)
+      auras = fn -> zone_state(ctx.zone).player_info[guid].auras end
+      eventually(fn -> Enum.any?(Map.values(auras.()), &(&1.spell4_id == 41_137)) end)
+
+      # (this test's death save has no cooldown)
+      {world_id, instance} = ctx.zone
+
+      if not unquote(saved?) do
+        :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+          update_in(state.player_info[guid].auras, &Map.reject(&1, fn {_, a} -> is_map(a[:delay_death]) end))
+        end)
+      end
+
+      # (regeneration adds 50 now and then before the next tick)
+      set_player_health(ctx.zone, guid, 21)
+      flush_sent()
+      told = drain_told(collect(1_600, unquote(id)), guid)
+      left = if unquote(saved?), do: 1, else: 0
+      {before, [{:drain, drain} | _]} = Enum.split_while(told, &match?({:health, _}, &1))
+      assert {^left, before} = List.pop_at(for({:health, h} <- before, do: h), -1)
+      assert drain.lost == List.last([21 | before]) - left
+      assert {drain.raw, drain.lost + drain.overkill, drain.killed} == {250, 250, not unquote(saved?)}
+    end
+  end
+
   # Mode 2 is an on-death effect: its holder dies after the hold, so what its spell gives is no rescue. (No on-death
   # row of the client's casts 41133: the mode is changed here.)
   test "the same spell cast by an on-death effect (mode 2) sends no heal entry", ctx do
@@ -244,7 +357,9 @@ defmodule BezgelorWorld.Spell.DeathSaveHealTest do
   test "Flame of Faith: 30% of the maximum health, told as a heal of 42084", ctx do
     {guid, 42_084, told} = rescued(ctx.zone, 2, 1, 46_212, &(entries(&1) != []))
     before = Enum.take_while(told, &(not match?({:heal, _}, &1)))
-    assert List.last(healths(before)) <= 1 + @regeneration, "healed before the 30%: #{inspect(told)}"
+
+    assert List.last(healths(before)) <= 1 + @regeneration,
+           "healed before the 30%: #{inspect(told)}"
 
     assert [%{target: ^guid, spell4_id: 42_084, amount: 3_000, overheal: 0}] = entries(told)
 

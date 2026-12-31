@@ -3556,6 +3556,16 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `rescue_heal/3`, `zone/instance.ex` `{:rescue_heal, ...}`. Status: reference (a heal entry with an
   amount), derived (the message type, the missing floating number), unconfirmed (To the Pain's 50 %), designed (the same
   for the Flame of Faith).
+- **A health drain is told.** A tick of a VitalModifier row that takes a share of a player's maximum health (To the Pain's
+  41137, row 92093: 2.5 % a second for 10 s; also the creatures' 87548 and 87694) sends a CombatLogDamage entry (type 3) for
+  the health it took: periodic, of the row's damage type, with what was over the health left as overkill, the spell the drain
+  came from (41133, the root of its cast) and no caster. Before, the health fell and no message said by what. It is still no
+  hit: no damage procs, no shield reboot time, no worn armor, no dismount. Basis: WildStar Logs, seven rescues
+  with a drain: after the heal of 41133 a damage event of 41133 about each second, marked as a tick, with no source, up to 11 of
+  them. In two of them one more came with the heal. Not settled: the logged amounts are not 2.5 % of a maximum that the
+  heal suggests (310 to 3,804), they change within one drain, and some were absorbed; ours takes the row's share and no absorb.
+  Where: `zone/instance.ex` `tell_drain/5`, `spell/caster.ex` `of_root/2`. Status: reference (an entry for each tick, its
+  spell, no source), designed (the same for the creatures' drains), unconfirmed (the amount).
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
