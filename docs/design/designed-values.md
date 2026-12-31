@@ -2765,14 +2765,48 @@ Within each area the most gameplay-relevant entries come first.
   count of the spell's Spell4AoeTargetConstraints row (391: 10 units) holds for
   the units inside at one time, and who is inside keeps their place. The field
   looks every 250 ms, and the Defense goes at the first look after a unit left:
-  both are our choice. Only this field (`@fields_at_caster`) and Portable
-  Black Hole's, for foes (`@fields_at_target`), work so. A
-  both are our choice. Only this field (`@fields_at_caster`) and the Esper's
-  Locus of Power (`@proxied_fields_at_caster`, below) work so. A
+  both are our choice. Portable Black Hole's field, for foes
+  (`@fields_at_target`), the Esper's Locus of Power
+  (`@proxied_fields_at_caster`, below) and the class fields whose rows only last
+  (the next entry) work so too. A
   Warrior who dies ends the looks: who is inside then keeps the Defense to its
   end. Where: `spell/caster.ex` `stand_field/10`, `check_field/6`,
   `@field_check_ms`. Status: derived (the tooltips and rows); the interval, the
   loss on leaving and the second restore are designed.
+- **A class's field whose rows only last is for who stands in it** (2026-12-30, GitHub #2404). Energy Auger's speed
+  (Spell4 82830, 3 s) went to the allies in the lane at the press and stayed on them for the 3 s wherever they walked;
+  who came in later got nothing. The tooltip says "Allies in the field gain" it (text 263097). Now such a field stands
+  as Defense Grid's does: who leaves loses its rows at the next look (`@field_check_ms`, 250 ms), who comes in takes
+  them for the time left, and the area stays where it was laid. The rule reads the rows
+  (`GroundField.lasting_field/1`): an Aura spell of a class with a duration and telegraphs, cast at a place (target
+  mechanic 7 or 8), a row of which stays on its telegraph targets until removed, none of which ticks, and whose
+  mechanic names allies or foes. It adds Energy Auger, the Medic's Nerve Induction (88169, 88220 to 88227, "foes
+  inside the field", text 767285) and the two fields of the Esper's tier 8 Mind Over Body (54912 at the ally, 71011 at
+  the Esper). Two such fields of one spell over one unit share its aura: who leaves the later one is without the row
+  until they come into a field again.
+  Basis: retail logs, 12 fights with 55 casts of Energy Auger. Of 100 times an ally had the speed it was gone within
+  2.75 s 78 times; 44 of the 100 began 250 ms or more after the cast. The Engineer had it at the press in 48 casts and
+  lost it on stepping back about half a metre. They stand 1 m before the lane, so for this lane the whole hit radius
+  (1 m) counts at the near end for allies too; a body within 1 cm of a lane touches it, or the rounding would decide
+  by the Engineer's facing. At its sides the whole radius is the rule for foes ("A Rectangle takes a unit whose body
+  touches it", below) applied to allies: 130 times an ally came or went fit it best, but only slightly better than half of it.
+  Not read so: Soldier's March, Plasma Wall's ally buff, the Repairbot's Shield Boost and the Diminisherbot's Strobe,
+  whose area is on a unit that moves, and Mental Prowess (82388), whose mechanic names neither side.
+  An Engineer who dies ends the looks: who is inside then keeps the speed to its end. Where: `spell/ground_field.ex`,
+  `spell/caster.ex` `stand_field/10`; tests `test/spell/lasting_field_test.exs`. Status: reference (that who leaves
+  loses it and who comes in gets it: the logs, for Energy Auger), derived (the other two, from their rows and texts);
+  the interval is designed.
+- **A ChanneledField's field rows stay where the field was laid** (2026-12-30). The pulses of Energy Auger's damage
+  lane (34458) and Annihilation's two (41624) were placed at the caster again each time, so they turned and walked
+  with the player while the client draws the rows (targetTypeFlags 0x8) at the field's position. The rule for a
+  Multiphase cast's rows ("A player's Multiphase cast keeps its field rows where it began") holds for them now. Where:
+  `spell/caster.ex` `field_rows_at_origin/5`. Status: derived (the client's placement).
+- **A player's spell does not hit with a telegraph row whose caster prerequisite they do not meet** (2026-12-30).
+  TelegraphDamage `prerequisiteIdCaster`: the client leaves such a row out when it draws (0x140542d90). Energy Auger's
+  damage lane has a row of 4.25 m for who is not under Spell4 35425 (prerequisite 11659) and one of 5.25 m for who is
+  (11658, a milestone's boost that no row casts), and hit with both, 0.5 m too far on either side. A prerequisite the
+  server cannot decide keeps its row, and so does a spell none of whose rows is met. Creatures' casts are not read so.
+  Where: `spell/caster.ex` `rows_for/2`. Status: derived.
 - **The Esper's Locus of Power is a place to stand in, for the Esper alone**
   (2026-12-25, GitHub #2911). The spell its press casts (Spell4Base 63010) ran
   at the Esper with no point of its own, and its one place went to the closest
@@ -29363,8 +29397,8 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   affects"). Each stack, up to its stack group's cap of 10, adds 50 percentage points; adding instead of compounding
   is designed, a reading of the text's `pctAdd` as for Kinetic Rage. The damage dealt to the Medic (x0.8) does not
   stack: the text gives that to the bonus alone. Where: `spell/aura_effects.ex` `@nerve_induction_bonus`,
-  `spell/auras.ex` `personal_mods/1`. Nerve Induction's field membership, other unverified spell selectors, and the test
-  codes 9 and 13 still need separate rules. Status: derived from the tooltips. The placement in the damage order
+  `spell/auras.ex` `personal_mods/1`. Who is in Nerve Induction's field: "A class's field whose rows only last". Other
+  unverified spell selectors and the test codes 9 and 13 still need separate rules. Status: derived from the tooltips. The placement in the damage order
   is designed.
 - **Elderoot Refuge aftermath** (2026-12-05). Once "Everything You Ever Wanted to Know" (8784) is achieved, the client
   shows the units whose visibility prerequisite is 8784 achieved or completed (18402, 10009): Elderoot's burning crown

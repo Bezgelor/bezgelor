@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Spell.GroundField do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.TelegraphRows
+  alias BezgelorWorld.Spell.{AoeTargets, TelegraphRows}
 
   # Spell4Base castMethod Aura.
   @cast_method_aura 10
@@ -20,6 +20,8 @@ defmodule BezgelorWorld.Spell.GroundField do
   @target_telegraph 0x4
   @until_removed 0x2
   @endless 0xFFFF_FFFF
+  # Spell4TargetMechanics targetType of a spell cast at a point (7) or at the unit that stands for one (8).
+  @at_a_place [7, 8]
   # TelegraphDamage targetTypeFlags: the row lies at the caster.
   @at_caster 0x1
   # telegraphDamageFlags of a row that stays where the cast put it; without one the client draws it on its unit, moving
@@ -46,6 +48,44 @@ defmodule BezgelorWorld.Spell.GroundField do
   end
 
   def field?(_spell4), do: false
+
+  @doc """
+  Whom `spell4` is for, `:allies` or `:foes`, when it is a field of a class whose rows only last: Energy Auger's speed ("Allies
+  in the field gain ..."), Nerve Induction ("foes inside the field"), Mind Over Body. nil for any other spell. An Aura spell
+  of a class (classIdPlayer) with a duration and telegraphs, cast at a place (target mechanic 7 or 8), a row of which
+  stays on the units in them until removed. Not one that also ticks on them (Unsteady Miasma), nor one whose mechanic
+  names neither side (Locus of Power and Mental Prowess, for their Esper alone).
+  """
+  @spec lasting_field(map()) :: :allies | :foes | nil
+  def lasting_field(%{id: id, duration: duration} = spell4)
+      when is_integer(duration) and duration > 0 and duration < @endless do
+    with {:ok, %{castMethod: @cast_method_aura, classIdPlayer: class}}
+         when is_integer(class) and class > 0 <-
+           Store.get_spell4_base(Map.get(spell4, :base_spell_id)),
+         true <- Store.spell4_target_type(spell4) in @at_a_place,
+         rows =
+           for(
+             row <- Store.get_spell4_effects(id),
+             band(Map.get(row, :targetFlags) || 0, @target_telegraph) != 0,
+             do: row
+           ),
+         true <-
+           Enum.any?(rows, &lasts?/1) and
+             not Enum.any?(rows, &((Map.get(&1, :tickTime) || 0) > 0)),
+         false <- Store.get_spell4_telegraphs(id) == [],
+         side when side in [:allies, :foes] <- AoeTargets.disposition(spell4) do
+      side
+    else
+      _ -> nil
+    end
+  end
+
+  def lasting_field(_spell4), do: nil
+
+  defp lasts?(row),
+    do:
+      band(Map.get(row, :flags) || 0, @until_removed) != 0 and
+        (Map.get(row, :durationTime) || 0) == 0
 
   defp harm_row?(row) do
     Map.get(row, :effectType) in @harm_effects and (Map.get(row, :tickTime) || 0) > 0 and

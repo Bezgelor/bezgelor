@@ -46,6 +46,10 @@ defmodule BezgelorCore.Telegraph do
   #   its way. Its ability's lane (16374, a rectangle) has the same 1.5 m to each side and 1.5 m of height.
   @ellipsoids [7403, 16_373]
 
+  # A body this near (m) to a lane touches it. Many lanes begin 1 m ahead of their caster, whose hit radius is 1 m: without
+  # this the rounding of the numbers decided, by the way they faced, whether Energy Auger's lane took its Engineer.
+  @touch 0.01
+
   defstruct [:telegraph_damage, :position, :yaw, caster_hit_radius: 0.0, caster_is_player: true]
 
   @type vec3 :: {float(), float(), float()}
@@ -134,7 +138,7 @@ defmodule BezgelorCore.Telegraph do
         inside_box?(t, @square, position, hit_radius)
 
       @rectangle ->
-        inside_box?(t, @rectangle, position, whole_radius)
+        inside_box?(t, @rectangle, position, whole_radius + @touch)
 
       @ring ->
         d = distance(t.position, position)

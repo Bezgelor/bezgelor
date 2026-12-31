@@ -1903,6 +1903,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # The hole Portable Black Hole opens at a foe (`@fields_at_target`) stands so too, for the foes in it.
   # So does a field that a creature's own ability lays to hurt who stands in it (`own_ability`, `Spell.GroundField`, GitHub
   # #2304): who leaves is rid of its ticks, and who comes in while the client draws it takes them for the time left.
+  # And so do the fields of the classes whose rows only last (`lasting_field`, `GroundField.lasting_field/1`: Energy Auger's
+  # speed, Nerve Induction, Mind Over Body).
   @field_check_ms 250
 
   defp stand_field(caster, next, cast_id, cast, targets, telegraphs, params, unit, world, now) do
@@ -1942,7 +1944,10 @@ defmodule BezgelorWorld.Spell.Caster do
   defp stands?(%{spell4: spell4} = cast),
     do:
       field_at_target?(spell4) or (Map.get(cast, :owns_field_unit) == true and field_at_caster?(spell4)) or
-        ground_harm?(cast)
+        ground_harm?(cast) or lasting_field(cast) != nil
+
+  # Whom a class's field whose rows only last is for, `:allies` or `:foes`; nil for any other cast.
+  defp lasting_field(cast), do: Map.get(cast, :lasting_field)
 
   defp ground_harm?(%{own_ability: true, spell4: spell4}), do: GroundField.field?(spell4)
   defp ground_harm?(_cast), do: false
@@ -2002,7 +2007,8 @@ defmodule BezgelorWorld.Spell.Caster do
       still_in_field?(guid, field, unit, world)
   end
 
-  defp takes_in?(_field, _guid, _unit, _world), do: true
+  defp takes_in?(%{cast: cast} = field, guid, unit, world),
+    do: lasting_field(cast) == nil or still_in_field?(guid, field, unit, world)
 
   # Two fields of one spell share one aura on a unit: the later one's takes the earlier one's off (`Auras`), so nobody takes
   # both. Who still stands in this field once the other's is gone is taken in again, however it went; who lost this field's
@@ -2142,7 +2148,10 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # Whether a unit inside is still one the field is for: a foe for the black hole and a creature's field, an ally
-  # for Defense Grid.
+  # for Defense Grid. A class's field whose rows only last says itself (`lasting_field/1`).
+  defp field_for?(%{lasting_field: :allies}, held, unit), do: SupportEffects.healable?(held, unit)
+  defp field_for?(%{lasting_field: :foes}, held, unit), do: can_damage?(held, unit)
+
   defp field_for?(%{spell4: spell4} = cast, held, unit) do
     if field_at_target?(spell4) or Map.get(cast, :own_ability) == true,
       do: can_damage?(held, unit),
@@ -5820,6 +5829,13 @@ defmodule BezgelorWorld.Spell.Caster do
       field: laid? or Map.get(request, :field, false) == true,
       # A field a player's ability left behind (`laid_field?/3`) or Field Probes laid (`probe_field?/3`).
       laid_field: laid?,
+      # A class's field whose rows only last, and whom it is for (`stand_field/10`).
+      lasting_field:
+        if(
+          Map.get(unit, :type) == :player and not laid? and not carried? and
+            Map.get(request, :visual_only, false) != true,
+          do: GroundField.lasting_field(spell4)
+        ),
       # (the Medic's Fusion Probe, which flies off from there: Spell.FusionProbe)
       flying_field: laid? and FusionProbe.launch?(spell4),
       # The stacks its lasting effects land with, when the Proxy row that cast it says (`proxied_spell/1`).
@@ -6035,8 +6051,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A field a player lays at their own feet, which stays there when they move: the Warrior's
   # Defense Grid (Spell4Base 35526, an Aura spell whose positional unit is 16623; its tooltip,
-  # "Create a field at your location"). Other Aura spells with a positional unit (Nerve Induction)
-  # are not shown to be placed fields, so they stay as they were.
+  # "Create a field at your location"). Other Aura spells with a positional unit (Nerve Induction, Energy Auger's speed)
+  # get no unit; their area stays where the execution placed it (`lasting_field`).
   @fields_at_caster [35_526]
 
   defp ground_position(%{base_spell_id: base}, request, %{position: {_, _, _} = position})
@@ -11299,6 +11315,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     spell4.id
     |> Store.get_spell4_telegraphs()
+    |> rows_for(unit)
     |> Enum.reject(&(Map.get(unit, :bot?, false) and Map.get(&1, :targetTypeFlags) == @telegraph_on_targets))
     |> Enum.map(fn td ->
       flags = Map.get(td, :targetTypeFlags) || 0
@@ -11312,6 +11329,21 @@ defmodule BezgelorWorld.Spell.Caster do
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
     end)
   end
+
+  # Not the rows whose prerequisite on the caster (TelegraphDamage prerequisiteIdCaster) a player does not meet: the client
+  # leaves them out as well (0x140542d90). Energy Auger's damage field has a lane 5.25 m wide for who is under a
+  # milestone's 35425 (prerequisite 11658), which nothing casts, beside its own of 4.25 m (11659), and hit with both.
+  defp rows_for(rows, %{type: :player} = unit) do
+    case Enum.reject(
+           rows,
+           &(Prerequisite.decide(Map.get(&1, :prerequisiteIdCaster) || 0, unit) == false)
+         ) do
+      [] -> rows
+      met -> met
+    end
+  end
+
+  defp rows_for(rows, _unit), do: rows
 
   # A spell for a point (`@target_type_field`) with a row the client draws at its field position.
   defp field_at_point?(spell4) do
@@ -11464,7 +11496,24 @@ defmodule BezgelorWorld.Spell.Caster do
   # its 20 m rush with four 5 m segments, one per phase, 0 to 15 m ahead of the start, and moves the
   # caster in the first of them: placed at the caster again, the other three lay past the landing point.
   # Rows on the caster (0x1) or on a target (0x2) are placed at each execution, as before.
-  defp field_rows_at_origin(telegraphs, spell4, %{kind: :multiphase, field_origin: %{} = origin}, unit, placement) do
+  # A ChanneledField's pulses keep them there too (Energy Auger's lane, Annihilation's two): it is a field that lies on the
+  # ground, and the lane turned with the Engineer while the drawn one stayed.
+  defp field_rows_at_origin(
+         telegraphs,
+         spell4,
+         %{kind: kind, field_origin: %{} = origin},
+         unit,
+         placement
+       )
+       when kind in [:multiphase, :channel] do
+    if kind == :multiphase or CastMethod.of(spell4) == CastMethod.channeled_field(),
+      do: at_origin(telegraphs, spell4, origin, unit, placement),
+      else: telegraphs
+  end
+
+  defp field_rows_at_origin(telegraphs, _spell4, _cast, _unit, _placement), do: telegraphs
+
+  defp at_origin(telegraphs, spell4, origin, unit, placement) do
     began = placed_at(unit, origin)
 
     telegraphs
@@ -11475,8 +11524,6 @@ defmodule BezgelorWorld.Spell.Caster do
         else: now
     end)
   end
-
-  defp field_rows_at_origin(telegraphs, _spell4, _cast, _unit, _placement), do: telegraphs
 
   defp placed_at(unit, origin), do: Map.merge(unit, %{position: origin.position, rotation: {origin.yaw, 0.0, 0.0}})
 

@@ -320,4 +320,14 @@ defmodule BezgelorCore.TelegraphTest do
       end
     end
   end
+
+  test "an ordinary lane that begins at a unit's hit radius touches it whichever way it points" do
+    td = %{id: 1, damageShapeEnum: 7, param00: 4.25, param01: 20.0, param02: 29.0, zPositionOffset: 1.0}
+
+    for n <- 0..359, at = {1000.3, 10.0, -2000.7} do
+      lane = BezgelorCore.Telegraph.new(td, at, n * :math.pi() / 180 - 3.14)
+      assert BezgelorCore.Telegraph.inside?(lane, at, 1.0), "#{n} degrees"
+      refute BezgelorCore.Telegraph.inside?(lane, at, 0.95), "#{n} degrees"
+    end
+  end
 end
