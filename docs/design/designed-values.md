@@ -949,7 +949,8 @@ Within each area the most gameplay-relevant entries come first.
   HarvestUnit has no movement in the client data (Creature2 CreationTypeEnum 5, no movement or path); whether retail's
   server refused the cast on it or only ignored the move is not in the data. The same holds for a wreck that is there to be
   destroyed (entity type 2, since 2026-12-31, #3883): it is hit and stays where it lies. Basis: the Broken Fuselages 49047 and
-  48362 are immune to every crowd control in the client's tables (Creature2 `ccStateImmunitiesFlags` 268435455). Where:
+  48362 are immune to every crowd control in the client's tables (Creature2 `ccStateImmunitiesFlags` 268435455). Only what
+  would move them is held back: another effect, a stun for one, still lands and changes nothing on a unit that never acts. Where:
   `BezgelorWorld.Spell.SupportEffects`, `BezgelorWorld.Spell.AuraEffects` (Spatial Shift). Status: designed.
 - **Disguise: a disguised player shows the creature's model and none of its own item visuals** (2026-12-21). A
   Disguise row (Spell4Effects type 31) names a Creature2 in `dataBits02` ("Q6665 - Veggie Disguise", Spell4 34861:
@@ -9737,7 +9738,8 @@ first; everything after them is ours and gives way to any recording of the event
     fades out within a second. The soldier (49053, 48360) is on his feet at once and says a line, starts to run 1.4 to 2.25 s
     after the wreck's end, covers about 10 m at about 8 m/s, stops and is gone 3.7 to 4 s after the wreck. All of it is
     the world's: another player sees it, too.
-  - From the client's tables: the wreck's health of 20,099 (level 46) and its faction 988, neutral to both sides; the soldiers'
+  - From the client's tables: the wreck's health of 20,099 (level 46; the capture has the same for five of the thirteen
+    and less for the others) and its faction 988, neutral to both sides; the soldiers'
     lines, five a side (LocalizedText 444353, 444354 and 448188 to 448190; 440734, 440735 and 498743 to 498745), of which the
     recordings have four and three.
   - From the captured visual effects: what keeps the soldier down is the effect he is created with (VisualEffect 9475, whose

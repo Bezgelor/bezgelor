@@ -713,7 +713,7 @@
       48398
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): a use of the totem 33624 counts for the demonstration 12905 of A Meeting in Darkness 5925 (reports 1476, 1804, 1833), beside the approach rule that already counts coming up to Laveka. Switch laveka_totem_stand_in. Read from a recording of the retail quest (same page, The wrecks of Edge of Twilight): a kill of the Hungry Cinderskin Slitherer 48398 counts for 14554 and 14006 (Edge of Twilight 8051, 7661; GitHub #3883)."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): a use of the totem 33624 counts for the demonstration 12905 of A Meeting in Darkness 5925 (reports 1476, 1804, 1833), beside the approach rule that already counts coming up to Laveka. Switch laveka_totem_stand_in. Read from a recording of the retail quest (same page, The wrecks of Edge of Twilight): a kill of the Hungry Cinderskin Slitherer 48398 counts for 14554 (Edge of Twilight 8051, the Exiles; GitHub #3883); derived for 14006, the same step of the Dominion (7661), which no recording shows."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",

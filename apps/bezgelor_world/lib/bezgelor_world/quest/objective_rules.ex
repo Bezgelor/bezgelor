@@ -1408,7 +1408,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     14_624 => Enum.map([50_608, 50_609, 50_610, 50_695, 50_696, 50_697], &{[:activate], &1}),
     # "Attempt to rescue injured troopers from the crash site" (Edge of Twilight 8051 Exile, 7661 Dominion; GitHub #3883):
     # the step's group names Zynell and Fraric, whom a Hungry Cinderskin Slitherer 48398 hunts. On a recording of the retail
-    # quest its kill counts one (docs/design/designed-values.md, "The wrecks of Edge of Twilight").
+    # quest its kill counts one for the Exiles; for the Dominion that is derived (docs/design/designed-values.md, "The wrecks
+    # of Edge of Twilight").
     14_554 => [{[:kill], 48_398}],
     14_006 => [{[:kill], 48_398}]
   }
