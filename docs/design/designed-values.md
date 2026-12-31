@@ -27032,8 +27032,8 @@ spawn carries its own label and basis.
   eats the nearest piece when its 2 s cast completes, not if an interrupt got through
   (the heal is the spell's own; a piece a player used first is not his). Both casts act on
   the pipeline's completion (`on_cast_completed`, #293), not on fixed timers 0.1 s longer. A player who uses a piece gets Feeling... full? (80371).
-  Four pieces per Meat Wave, two totems (three in the frenzy), 25,000 health each
-  (reference).** Basis: derived spells and texts, reference mechanics, guess the
+  Four pieces per Meat Wave, two totems (three in the frenzy, every 29 s), 25,000 health each
+  (reference); Molten Rain every 15 s (a timed retail run, https://www.youtube.com/watch?v=TeImta1Dn2s).** Basis: derived spells and texts, reference mechanics, guess the
   numbers and cadence. Where: `Skullcano.Tugga`, `Skullcano.Meat`.
 - **Thunderfoot: a Thunder Pound (16 m in front of him) or a Pulverize (15 m round its
   player) that reaches a Colossal Mushroom destroys it and gives him the Moment
@@ -27041,7 +27041,7 @@ spawn carries its own label and basis.
   the pull, one more every 40 s on normal, none on veteran; a mushroom left alone
   ruptures after 32 s (Antigen Rupture 36386). A player counts as in the air for a
   Seismic Tremor when their height is 0.8 m above where they stood when the
-  attack began; the spell still hits everyone. Enraging Fury every 44 s (28 s below
+  attack began; the spell still hits everyone. Enraging Fury from 14 s (a timed retail run, https://www.youtube.com/watch?v=TeImta1Dn2s), then every 44 s (28 s below
   50%), the spores in the second half, three Moodies on veteran.** Basis: derived
   spells, reference mechanics, guess the geometry, heights and numbers (the jump is
   a question for the client). Where: `Skullcano.Thunderfoot`.
@@ -27052,7 +27052,8 @@ spawn carries its own label and basis.
   started: designed); Radio Dispatch's pod falls on a
   player (a hazard unit) and Razooki lands there 4 s later; on veteran, three Monkey
   Mines every 30 s, every 22 s below 70% (normal has none); a mine he stands in
-  stacks Broken Armor (63273). The Ink Shield (every 95 s below 70%) makes him
+  stacks Broken Armor (63273). The Ink Shield (every 76 s below 70%: a timed retail
+  run, https://www.youtube.com/watch?v=TeImta1Dn2s) makes him
   untouchable until its three Squirgs (four on veteran) are dead or 45 s have passed;
   breaking it gives the Moment of Opportunity (83306).** Basis: derived spells,
   reference mechanics (that the mines are veteran only: `docs/dungeons/skullcano.md`,
@@ -27070,7 +27071,8 @@ spawn carries its own label and basis.
   6.3 s of it impossible to interrupt). A 5 s safety net forgets a shot whose cast
   never started (designed). Basis: reference, client, derived spell, guess cadence.
   Where: `Skullcano.Gruhar`.
-- **Mordechai: three laser phases (at the pull, 75%, 45%) of 30, 24 and 20 s, each
+- **Mordechai: three laser phases (at the pull, 60%, 25%: where a veteran run's
+  boss stops taking damage) of 30, 24 and 20 s (a veteran run shows about 30 s each), each
   followed by a boss phase; a Molten Torrent cross (39391, veteran 63328) from an
   invisible unit on the Terraformer every 2.0, 1.6 and 1.2 s, each turned 22.5 degrees
   from the last (the direction alternates) and gone after 5.5 s; the lava pit (6 m)

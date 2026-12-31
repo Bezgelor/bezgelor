@@ -7227,14 +7227,14 @@
         "veteran": 63344
        },
        "first_ms": 9000,
-       "every_ms": 26000,
+       "every_ms": 15000,
        "jitter_ms": 2000,
        "target": "self",
        "phases": [
         1,
         2
        ],
-       "basis": "derived (spell: thirteen 3 m circles around him, 2 s cast + 2.5 s channel; veteran 63344: 4.5 m) / guess (cadence); Spell4 41016 and 63344 \"e321 - Tugga - Molten Rain - Base\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano",
+       "basis": "derived (spell: thirteen 3 m circles around him, 2 s cast + 2.5 s channel; veteran 63344: 4.5 m) / guess (cadence); Spell4 41016 and 63344 \"e321 - Tugga - Molten Rain - Base\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano. Casts start 1:18, 1:41, 1:56, 2:10 and 2:25 with the pull at 1:08 and the frenzy at 1:30: about 15 s apart once he is in the frenzy (read from the cast bar, frame by frame, in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s)).",
        "provenance": "guess"
       },
       {
@@ -7275,8 +7275,8 @@
         "normal": 40989,
         "veteran": 63295
        },
-       "first_ms": 14000,
-       "every_ms": 38000,
+       "first_ms": 19000,
+       "every_ms": 29000,
        "jitter_ms": 2000,
        "target": "self",
        "phases": [
@@ -7298,7 +7298,7 @@
          }
         }
        ],
-       "basis": "derived (spell: summon c32664) / guess (three totems in the frenzy, cadence); Spell4 40989 and 63295",
+       "basis": "derived (spell: summon c32664) / guess (three totems in the frenzy, cadence); Spell4 40989 and 63295. First cast 19 s into the frenzy on normal (the same run, https://www.youtube.com/watch?v=TeImta1Dn2s: totems at 1:49); the cadence stays a guess. Casts start 1:49 and 2:18, 29 s apart (read from the cast bar, frame by frame, in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s)).",
        "provenance": "guess"
       },
       {
@@ -7357,14 +7357,14 @@
       {
        "name": "Devour Flesh",
        "spell4_id": 41010,
-       "first_ms": 13000,
+       "first_ms": 3000,
        "every_ms": 18000,
        "jitter_ms": 1500,
        "target": "self",
        "phases": [
         2
        ],
-       "basis": "derived (spell: heals, +10% damage dealt per piece) / reference (he eats meat unless the players do) / guess (cadence); Spell4 41010 \"e321 - Tugga - Devour Flesh - Base\"; the module casts it only when a piece of meat is on the floor, removes the piece and tells the map script (challenge 941)",
+       "basis": "derived (spell: heals, +10% damage dealt per piece) / reference (he eats meat unless the players do) / guess (cadence); Spell4 41010 \"e321 - Tugga - Devour Flesh - Base\"; the module casts it only when a piece of meat is on the floor, removes the piece and tells the map script (challenge 941). First cast 8 s into the frenzy on normal (a 2015 run, https://www.youtube.com/watch?v=TeImta1Dn2s: the frenzy and the meat at 1:30, Devour Flesh 1:38, timed by a player); the cadence stays a guess. The cast bar shows the first one starting at 1:33, 3 s into the frenzy, then 1:38, 2:32, 2:35 and 2:40: he eats when meat is down, so the cadence stays a guess (read from the cast bar, frame by frame, in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s)).",
        "provenance": "guess"
       }
      ]
@@ -8115,29 +8115,53 @@
       {
        "name": "Thunder Pound",
        "spell4_id": 36341,
-       "first_ms": 8000,
-       "every_ms": 17000,
+       "first_ms": 18000,
+       "every_ms": {
+        "normal": 32500,
+        "veteran": 41500
+       },
        "jitter_ms": 1500,
        "target": "target",
        "phases": [
         1,
         2
        ],
-       "basis": "derived (spell: two 8 m circles in front, 1.5 s cast, phys 3 / 4, then Seismic Tremor 36437) / reference (dodge it, then jump) / guess (cadence); Spell4 36341 \"Primary Grow Shroom\"; the module reads a destroyed mushroom when it lands",
+       "basis": "derived (spell: two 8 m circles in front, 1.5 s cast, phys 3 / 4, then Seismic Tremor 36437) / reference (dodge it, then jump) / guess (cadence); Spell4 36341 \"Primary Grow Shroom\"; the module reads a destroyed mushroom when it lands. First cast 18 s after the pull on normal (a 2015 run, https://www.youtube.com/watch?v=TeImta1Dn2s: pull 3:42, Thunder Pound 4:00, timed by a player); every 32.5 s on normal, 41.5 s on veteran. He runs one rotation: Enraging Fury, Thunder Pound 4 s later, Pulverize 7.3 s after that; normal: Enraging Fury 3:55.6, 4:28.0, 5:06.1, Thunder Pound 3:59.6, 4:32.0, Pulverize 4:06.9, 4:39.3 (and 4:44.4), read from the cast bar every 0.5 s in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s; pull 3:42); veteran (https://www.youtube.com/watch?v=4uknMIj9cjM): Enraging Fury 0:26.0, 1:07.5, Thunder Pound 0:29.7, 1:11.5, Pulverize 1:18.8 (41.5 s apart).",
        "provenance": "guess"
       },
       {
        "name": "Pulverize",
        "spell4_id": 36283,
-       "first_ms": 17000,
-       "every_ms": 30000,
+       "first_ms": 25000,
+       "every_ms": {
+        "normal": 32500,
+        "veteran": 30000
+       },
        "jitter_ms": 2000,
        "target": "random_player",
        "phases": [
-        1,
+        1
+       ],
+       "basis": "derived (spell: 15 m circle he leaps into, 1.5 s cast, then Seismic Tremor 36437) / reference (get out and jump) / guess (cadence); Spell4 36283 \"e322 - Thunderfoot - Pulverize - Base N\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano. First cast 25 s after the pull on normal, then every 32.5 s; veteran keeps the guess. He runs one rotation: Enraging Fury, Thunder Pound 4 s later, Pulverize 7.3 s after that; normal: Enraging Fury 3:55.6, 4:28.0, 5:06.1, Thunder Pound 3:59.6, 4:32.0, Pulverize 4:06.9, 4:39.3 (and 4:44.4), read from the cast bar every 0.5 s in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s; pull 3:42); veteran (https://www.youtube.com/watch?v=4uknMIj9cjM): Enraging Fury 0:26.0, 1:07.5, Thunder Pound 0:29.7, 1:11.5, Pulverize 1:18.8 (41.5 s apart).",
+       "provenance": "guess"
+      },
+      {
+       "name": "Pulverize",
+       "spell4_id": 36283,
+       "first_ms": {
+        "normal": 25000,
+        "veteran": 4000
+       },
+       "every_ms": {
+        "normal": 32500,
+        "veteran": 30000
+       },
+       "jitter_ms": 2000,
+       "target": "random_player",
+       "phases": [
         2
        ],
-       "basis": "derived (spell: 15 m circle he leaps into, 1.5 s cast, then Seismic Tremor 36437) / reference (get out and jump) / guess (cadence); Spell4 36283 \"e322 - Thunderfoot - Pulverize - Base N\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano",
+       "basis": "derived (spell: 15 m circle he leaps into, 1.5 s cast, then Seismic Tremor 36437) / reference (get out and jump) / guess (cadence); Spell4 36283 \"e322 - Thunderfoot - Pulverize - Base N\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano. First cast 25 s after the pull on normal, then every 32.5 s; veteran keeps the guess. He runs one rotation: Enraging Fury, Thunder Pound 4 s later, Pulverize 7.3 s after that; normal: Enraging Fury 3:55.6, 4:28.0, 5:06.1, Thunder Pound 3:59.6, 4:32.0, Pulverize 4:06.9, 4:39.3 (and 4:44.4), read from the cast bar every 0.5 s in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s; pull 3:42); veteran (https://www.youtube.com/watch?v=4uknMIj9cjM): Enraging Fury 0:26.0, 1:07.5, Thunder Pound 0:29.7, 1:11.5, Pulverize 1:18.8 (41.5 s apart). Second half: a 2015 veteran run (https://www.youtube.com/watch?v=Q9fNxG9IK1Q) has Pulverize end at 3:21.6, 5.4 s after he crosses 50% at 3:16.2 (a 1.5 s cast, so about 4 s into the phase), right after the Enraging Fury that opens it; normal keeps the phase-1 timing (guess).",
        "provenance": "guess"
       },
       {
@@ -8146,8 +8170,11 @@
         "normal": 36324,
         "veteran": 70631
        },
-       "first_ms": 30000,
-       "every_ms": 44000,
+       "first_ms": 14000,
+       "every_ms": {
+        "normal": 32500,
+        "veteran": 44000
+       },
        "jitter_ms": 2000,
        "target": "self",
        "phases": [
@@ -8158,7 +8185,7 @@
          "yell": 363719
         }
        ],
-       "basis": "derived (spell: +20% damage dealt per cast, veteran 70631: +35%) / reference (stacking soft enrage) / guess (cadence); Spell4 36324 and 70631 \"e322 - Thunderfoot - Enraging Fury (N/V)\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano",
+       "basis": "derived (spell: +20% damage dealt per cast, veteran 70631: +35%) / reference (stacking soft enrage) / guess (cadence); Spell4 36324 and 70631 \"e322 - Thunderfoot - Enraging Fury (N/V)\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano. The first cast starts at 3:56, 14 s after the pull at 3:42; the next at 5:06 (read from the cast bar, frame by frame, in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s)). Normal every 32.5 s; veteran 41.5 s seen, 44 s kept. He runs one rotation: Enraging Fury, Thunder Pound 4 s later, Pulverize 7.3 s after that; normal: Enraging Fury 3:55.6, 4:28.0, 5:06.1, Thunder Pound 3:59.6, 4:32.0, Pulverize 4:06.9, 4:39.3 (and 4:44.4), read from the cast bar every 0.5 s in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s; pull 3:42); veteran (https://www.youtube.com/watch?v=4uknMIj9cjM): Enraging Fury 0:26.0, 1:07.5, Thunder Pound 0:29.7, 1:11.5, Pulverize 1:18.8 (41.5 s apart).",
        "provenance": "guess"
       },
       {
@@ -8167,14 +8194,17 @@
         "normal": 36324,
         "veteran": 70631
        },
-       "first_ms": 18000,
+       "first_ms": {
+        "normal": 18000,
+        "veteran": 500
+       },
        "every_ms": 28000,
        "jitter_ms": 1500,
        "target": "self",
        "phases": [
         2
        ],
-       "basis": "derived (spell) / guess (the second half is twice as fast); as above",
+       "basis": "derived (spell) / guess (the second half is twice as fast); as above. A 2015 veteran run (https://www.youtube.com/watch?v=Q9fNxG9IK1Q), from the cast bar and his health (1.6m): he crosses 50% (800k) at 3:16.2 and his Enraging Fury ends at 3:18.0 (a 2 s cast): the second half opens with it at once on veteran; Pulverize follows, ending 3:21.6. Normal keeps 18 s (guess)",
        "provenance": "guess"
       },
       {
@@ -9360,15 +9390,18 @@
       {
        "name": "Hookshot",
        "spell4_id": 31283,
-       "first_ms": 12000,
-       "every_ms": 32000,
+       "first_ms": 52000,
+       "every_ms": {
+        "normal": 16500,
+        "veteran": 51500
+       },
        "jitter_ms": 2000,
        "target": "random_player",
        "phases": [
         1,
         2
        ],
-       "basis": "derived (spell: a 60 m line, pulls the target, stun 2 s via 63298) / reference (always followed by Shred) / guess (cadence); Spell4 31283 \"e323 - Bosun Octog - Harpoon - Skullcano - Base\"; the module casts Shred 41850 at the player it pulled",
+       "basis": "derived (spell: a 60 m line, pulls the target, stun 2 s via 63298) / reference (always followed by Shred) / guess (cadence); Spell4 31283 \"e323 - Bosun Octog - Harpoon - Skullcano - Base\"; the module casts Shred 41850 at the player it pulled. First cast 52 s after the pull on normal (the same run, https://www.youtube.com/watch?v=TeImta1Dn2s: pull 5:42, Hookshot 6:34); the cadence stays a guess. Casts start 6:35, 6:52, 7:58, 8:15 and 9:14: 16.6 s apart, with none while he channels Ink Shield (read from the cast bar, frame by frame, in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s)). Veteran: a 2015 run (https://www.youtube.com/watch?v=Q9fNxG9IK1Q) where the group holds him at 63k health for a minute (the Broken Armor challenge): his only casts from 10:48 to 12:08 are Hookshot, ending 11:10.1 and 12:01.6 (51.5 s apart), each followed by Shred (11:13.6), read every 0.75 s from the cast bar; one interval, so veteran every 51.5 s is a reading, not a rule.",
        "provenance": "guess"
       },
       {
@@ -9482,7 +9515,7 @@
        "name": "Ink Shield",
        "spell4_id": 41872,
        "first_ms": 3000,
-       "every_ms": 95000,
+       "every_ms": 76000,
        "jitter_ms": 0,
        "target": "self",
        "phases": [
@@ -9507,7 +9540,7 @@
          }
         }
        ],
-       "basis": "derived (spell: \"Ink Shield - Dance 2\", chan 45 s) / reference (below 70%; the Squirgs grow and explode) / guess (that he is untouchable until the Squirgs are dead, 45 s at most; 95 s apart); Spell4 41872, 41503 \"e323 - Bosun Octog - Ink Shield - Damage Reduction Proxy\" (an aura a script cannot take off a creature, so the module makes him invulnerable instead), 83307 \"Ink Shield End\"; the Squirgs (Creature2 38426 / 56952, three, four on veteran) come with the cast and the shield breaks when the last is dead (Scripts.Skullcano.Octog)",
+       "basis": "derived (spell: \"Ink Shield - Dance 2\", chan 45 s) / reference (below 70%; the Squirgs grow and explode) / guess (that he is untouchable until the Squirgs are dead, 45 s at most; 95 s apart); Spell4 41872, 41503 \"e323 - Bosun Octog - Ink Shield - Damage Reduction Proxy\" (an aura a script cannot take off a creature, so the module makes him invulnerable instead), 83307 \"Ink Shield End\"; the Squirgs (Creature2 38426 / 56952, three, four on veteran) come with the cast and the shield breaks when the last is dead (Scripts.Skullcano.Octog). The cast bar shows a 45 s channel starting at 7:04 and again at 8:20, 76 s apart (read from the cast bar, frame by frame, in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s)). Veteran (a 2015 run, https://www.youtube.com/watch?v=Q9fNxG9IK1Q): the same 45 s channel, starting 9:13.7 and 10:10.0 (56 s apart; the second at about 85k health) and broken when the Squirgs die, 38.8 s and 38.4 s in (9:52.5, 10:48.4); none follows in the 80 s after the second while he stays at 63k, so a 76 s cadence is not seen there.",
        "provenance": "guess"
       },
       {
@@ -10828,7 +10861,7 @@
       {
        "id": "L1",
        "health_below": 100,
-       "basis": "Laser phase 1: he leaves, the Terraformer fires Molten Torrent crosses 30 s, one every 2.0 s; Molten Gold swells; the centre kills (https://wildstaronline-archive.fandom.com/wiki/Skullcano)",
+       "basis": "Laser phase 1: he leaves, the Terraformer fires Molten Torrent crosses 30 s, one every 2.0 s; Molten Gold swells; the centre kills (https://wildstaronline-archive.fandom.com/wiki/Skullcano). A 2015 normal run agrees (https://www.youtube.com/watch?v=TeImta1Dn2s): the pull at 9:59, and his line for the end of a laser phase (\"Don't know how ye got away from that...\", text 562340) at 10:31, about 30 s later.",
        "on_enter": [
         {
          "flags": {
@@ -10859,8 +10892,8 @@
       },
       {
        "id": "L2",
-       "health_below": 75,
-       "basis": "reference (about 3 laser phases) / guess (75% and 45%); Laser phase 2: he leaves, the Terraformer fires Molten Torrent crosses 24 s, one every 1.6 s; Molten Gold swells; the centre kills (https://wildstaronline-archive.fandom.com/wiki/Skullcano)",
+       "health_below": 60,
+       "basis": "reference (about 3 laser phases) / reference (60% and 25%, a veteran run); Laser phase 2: he leaves, the Terraformer fires Molten Torrent crosses 24 s, one every 1.6 s; Molten Gold swells; the centre kills (https://wildstaronline-archive.fandom.com/wiki/Skullcano). The same run (https://www.youtube.com/watch?v=TeImta1Dn2s), timed by a player: the second laser phase 11:14-11:38, 24 s; his end-of-lasers line at 11:40. A 2015 veteran run (https://www.youtube.com/watch?v=Q9fNxG9IK1Q) read from the target frame: he has about 1.1m health (\"1m\" on the nameplate, \"1.1m\" on the frame) and stops taking damage at 635k (20:46, about 58%) and at 282k (21:29.5, about 26%), then leaves for the lasers; 60% and 25% are the round numbers that fit both (a little damage lands after the threshold). Laser phases two and three last about 30 s there (20:46 to 21:17.5, 21:29.5 to 22:00), so the shorter 24 s and 20 s are normal only (one duration for both difficulties here).",
        "on_enter": [
         {
          "flags": {
@@ -10887,12 +10920,12 @@
          "phase": "B2"
         }
        ],
-       "provenance": "guess"
+       "provenance": "reference"
       },
       {
        "id": "L3",
-       "health_below": 45,
-       "basis": "reference (about 3 laser phases) / guess (75% and 45%); Laser phase 3: he leaves, the Terraformer fires Molten Torrent crosses 20 s, one every 1.2 s; Molten Gold swells; the centre kills (https://wildstaronline-archive.fandom.com/wiki/Skullcano)",
+       "health_below": 25,
+       "basis": "reference (about 3 laser phases) / reference (60% and 25%, a veteran run); Laser phase 3: he leaves, the Terraformer fires Molten Torrent crosses 20 s, one every 1.2 s; Molten Gold swells; the centre kills (https://wildstaronline-archive.fandom.com/wiki/Skullcano). The same run (https://www.youtube.com/watch?v=TeImta1Dn2s): his end-of-lasers line at 12:33 for the third. The veteran run (https://www.youtube.com/watch?v=Q9fNxG9IK1Q): see the second phase.",
        "on_enter": [
         {
          "flags": {
@@ -10919,7 +10952,7 @@
          "phase": "B3"
         }
        ],
-       "provenance": "guess"
+       "provenance": "reference"
       },
       {
        "id": "B1",
@@ -11033,7 +11066,10 @@
       {
        "name": "Turret Grenade",
        "spell4_id": 39492,
-       "first_ms": 6000,
+       "first_ms": {
+        "normal": 6000,
+        "veteran": 2000
+       },
        "every_ms": 11000,
        "jitter_ms": 1500,
        "target": "random_player",
@@ -11052,13 +11088,13 @@
         "faction": 691,
         "damage_scale": 1.0
        },
-       "basis": "derived (spell: a 3 m circle, 1 s cast + 1.5 s channel) / reference (Turret Grenade) / guess (cadence); Spell4 39492 \"e324 - Mordechai - Turret Grenade - Auto Attack - Base\"; hazard units on players",
+       "basis": "derived (spell: a 3 m circle, 1 s cast + 1.5 s channel) / reference (Turret Grenade) / guess (cadence); Spell4 39492 \"e324 - Mordechai - Turret Grenade - Auto Attack - Base\"; hazard units on players. A 2015 veteran run (https://www.youtube.com/watch?v=Q9fNxG9IK1Q), from the cast bar: back from the first laser phase at 20:29.5, his Turret Grenade ends at 20:31.1; back from the third at 22:00, Cross Shot ends at 22:01.6 and Turret Grenade at 22:03.6: the first comes about 2 s after the lasers (the 1 s cast included); normal keeps 6 s (guess)",
        "provenance": "guess"
       },
       {
        "name": "Big Bang",
        "spell4_id": 39481,
-       "first_ms": 16000,
+       "first_ms": 26000,
        "every_ms": 30000,
        "jitter_ms": 2000,
        "target": "random_player",
@@ -11067,28 +11103,28 @@
         "B2",
         "B3"
        ],
-       "basis": "derived (spell: Pin, he jumps on the player and stuns 4 s (6 s on veteran); Big Bang 39491 is a 6 m x 65 m line, 3 s cast) / reference (interrupt) / guess (cadence); Spell4 39481 / 39491 \"e324 - Mordechai - Pin / Big Bang\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano",
+       "basis": "derived (spell: Pin, he jumps on the player and stuns 4 s (6 s on veteran); Big Bang 39491 is a 6 m x 65 m line, 3 s cast) / reference (interrupt) / guess (cadence); Spell4 39481 / 39491 \"e324 - Mordechai - Pin / Big Bang\"; https://wildstaronline-archive.fandom.com/wiki/Skullcano The same run shows one Big Bang only, 12:59.0, 26 s into the third boss phase and not interrupted (3 s), none in the first two (43 s and 35 s long). Each boss phase restarts it, so the first now comes 26 s after he is back from the lasers (was 16 s), as in that run; every 30 s stays a guess.",
        "provenance": "guess"
       },
       {
        "name": "Vicious Barrage",
        "spell4_id": 38465,
-       "first_ms": 22000,
-       "every_ms": 38000,
+       "first_ms": 10500,
+       "every_ms": 26500,
        "jitter_ms": 2000,
        "target": "self",
        "phases": [
         "B2",
         "B3"
        ],
-       "basis": "derived (spell: a rotating X of 40 m cones, 7 s channel) / reference (after the second laser phase; interrupt) / guess (cadence); Spell4 38465 / 38461 \"e324 - Mordechai - Vicious Barrage\"",
+       "basis": "derived (spell: a rotating X of 40 m cones, 7 s channel) / reference (after the second laser phase; interrupt) / guess (cadence); Spell4 38465 / 38461 \"e324 - Mordechai - Vicious Barrage\". Casts start 11:49, 12:43, 13:10 and 13:36 (an 8 s channel), with the lasers ending at 11:38 and 12:33: about 11 s into a boss phase, then 26-27 s apart (read from the cast bar, frame by frame, in a 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s)).",
        "provenance": "guess"
       },
       {
        "name": "Overcharge",
        "spell4_id": null,
-       "first_ms": 20000,
-       "every_ms": 42000,
+       "first_ms": 8000,
+       "every_ms": 22000,
        "jitter_ms": 0,
        "target": "self",
        "phases": [
@@ -11096,7 +11132,7 @@
         "B2",
         "B3"
        ],
-       "basis": "derived (Spell4 39501 Combustion, 63397 Seared Eyes; texts 323047 and 323151) / reference (look away; he is stunned into a Moment of Opportunity if he faces it) / guess (6 s warning, facing within 80 degrees, cadence); The module reads who faces the Terraformer when it goes off (Scripts.Skullcano.Mordechai)",
+       "basis": "derived (Spell4 39501 Combustion, 63397 Seared Eyes; texts 323047 and 323151) / reference (look away; he is stunned into a Moment of Opportunity if he faces it) / guess (6 s warning, facing within 80 degrees, cadence); The module reads who faces the Terraformer when it goes off (Scripts.Skullcano.Mordechai). A 2015 normal run (https://www.youtube.com/watch?v=TeImta1Dn2s), read from the cast bar every second: his 5 s blind (a purple 5.0 bar, the Moment of Opportunity) starts 10:45.0 and 11:07.2 in the first boss phase (from 10:31: 14 s in, then 22.2 s), 12:00.5 in the second (from 11:38) and 13:26.9 in the third (from 12:33); the bar shows only when he faced it, so there may be more. Blast 14 s into the phase (the text 6 s before), then every 22 s.",
        "provenance": "guess"
       }
      ]
