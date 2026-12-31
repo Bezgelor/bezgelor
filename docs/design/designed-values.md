@@ -330,16 +330,16 @@ Within each area the most gameplay-relevant entries come first.
 - **Frigid Slam strikes a unit on one of its four squares, the one its feet are on** (2026-12-30, GitHub #2288).
   Spell4 45117 (the Girroks' and Crushers' slam; no other spell has these rows) draws one lane (TelegraphDamage 4292,
   3.5 m wide, 1 to 17 m ahead) and hits with four hidden squares (4288 to 4291, flag 0x40), 4 m wide and long, end to
-  end from the caster's feet to 16 m, 200 ms apart. Every other square is read twice as wide and long, plus half the unit's
-  hit radius; read so, the squares lay over each other and one slam struck a player who stood still two or three times,
-  also beside the lane and behind the caster. For these four rows param00 and param02 are full sizes, a unit is on a
+  end from the caster's feet to 16 m, 200 ms apart. Every other square counts half the unit's hit radius outside its edge;
+  read so, a player who stood still near a seam was struck twice (and two or three times, also beside the lane and behind
+  the caster, while squares were read twice as wide and long). For these four rows a unit is on a
   square when the point between its feet is, and a seam belongs to the farther square. Basis: the client's boxes are
   full sizes (derived), and it draws a telegraph wider by the player's own hit radius, so no point of a square lies
   outside what is drawn (derived; the first metre lies in the circle 4293 the slam also draws). One square at a time on
   a seam is our choice: no source says what retail did there. The height is every box's as before. Where:
   `bezgelor_core/telegraph.ex` `@feet_on_square`; tests `telegraph_test.exs`, `test/spell/frigid_slam_test.exs`,
-  `test/combat/phased_hit_announce_test.exs`. Status: designed; the general repair of the shapes (GitHub #2288)
-  replaces it.
+  `test/combat/phased_hit_announce_test.exs`. Status: designed. The whole sizes of all squares
+  ("Telegraphs: squares and rectangles") do not replace it: with half a hit radius the seams would still strike twice.
 - **A player's Multiphase cast keeps its field rows where it began.**
   TelegraphDamage rows with targetTypeFlags 0x8 are placed, in every phase,
   where the caster stood and faced when the cast started; rows on the caster
@@ -2176,13 +2176,35 @@ Within each area the most gameplay-relevant entries come first.
   them at the cast, so one who walked in later got nothing and one who left was
   given it to the field's end. Now a unit that walks in gets it at the next tick,
   and one that walks out keeps the last one for the rest of its 4 s. The fields
-  stay where they were cast. As with Restrictor's, crowd control on the Medic
+  lie where the press draws its telegraph, 14 x 14 m and 8 m ahead of the Medic, and
+  stay there: Field Probes' target mechanic is "self", so its primary target is the
+  Medic, not the unit selected (they were laid 8 m beyond that unit, which squares of
+  twice the size hid, #2288). Retail logs with positions agree: on the first tick of
+  69 fields of tier 8, 104 hits on foes and 102 heals on other players all lay within
+  18 m of the Medic. The Medic was healed by the first tick of 64 of them, though the
+  field begins 1 m ahead, so the Medic counts with their whole hit radius and 0.1 m
+  for rounding, as the field begins exactly that far from them (`own_hit_radius/2`; that they are taken: reference; how: designed). As with Restrictor's, crowd control on the Medic
   leaves them standing, and death or leaving the zone ends them. Where:
   `spell/caster.ex` `@probe_fields`, `field_step/2`. Status: derived (the Aura cast
   method, positional unit, duration and tick, the same as Restrictor's field, the
   area from their telegraphs, and tooltip 361255, whose duration is the spell's);
   designed (the first tick at once, that Beacon and Wound run out rather than go at
   once on leaving, and what ends the fields).
+- **A press of a "self" ability names its caster as the primary target** (GitHub #2288).
+  The client sends the selected unit with every press. An ability whose target mechanic is
+  Spell4TargetMechanics targetType 0 and which has a row for the primary target alone
+  (targetFlags 0x2 without 0x1, the visual rows 17 aside) gives that row to the player who
+  presses it. The Proxy rows of Field Probes (Spell4Base 25595) and Nullifier (47675) cast
+  their fields so: with a foe selected beyond 14 or 15 m and the margins of
+  `Sight.reaches/4`, or no unit, they had no target and laid no field, and with an ally
+  selected the aura of Nullifier's field was put on the ally. Of all abilities a slot can
+  hold (classes with innates and AMPs, paths, mounts, pets, teleports) the rule changes only
+  these two and three summons, whose board or pet is the presser's: 44974, 77256 and the toy
+  kite 87413. The other "self" abilities give their primary target nothing. A quest's ability
+  key, an item and a unit's activate spell keep the unit they name; whether the client's rule
+  is the same for them is not known. Where: `spell/caster.ex` `self_press?/1`. Tests:
+  `spell/self_press_test.exs`. Status: derived (the tables, and the press telegraph of both,
+  drawn ahead of the Medic).
 - **The Medic's Fusion Probe flies, and detonates once (Spell4Base 63021, every
   rank)** (2026-12-25, GitHub #2911): the launch sets the probe (creature 75688)
   where the Medic stands; it flies 30 m forward in 4 s and heals up to its
@@ -2835,14 +2857,96 @@ Within each area the most gameplay-relevant entries come first.
   count of the spell's Spell4AoeTargetConstraints row (391: 10 units) holds for
   the units inside at one time, and who is inside keeps their place. The field
   looks every 250 ms, and the Defense goes at the first look after a unit left:
-  both are our choice. Only this field (`@fields_at_caster`) and Portable
-  Black Hole's, for foes (`@fields_at_target`), work so. A
-  both are our choice. Only this field (`@fields_at_caster`) and the Esper's
-  Locus of Power (`@proxied_fields_at_caster`, below) work so. A
+  both are our choice. Portable Black Hole's field, for foes
+  (`@fields_at_target`), the Esper's Locus of Power
+  (`@proxied_fields_at_caster`, below) and the class fields whose rows only last
+  (the next entry) work so too. A
   Warrior who dies ends the looks: who is inside then keeps the Defense to its
   end. Where: `spell/caster.ex` `stand_field/10`, `check_field/6`,
   `@field_check_ms`. Status: derived (the tooltips and rows); the interval, the
   loss on leaving and the second restore are designed.
+- **A class's field whose rows only last is for who stands in it** (2026-12-30, GitHub #2404). Energy Auger's speed
+  (Spell4 82830, 3 s) went to the allies in the lane at the press and stayed on them for the 3 s wherever they walked;
+  who came in later got nothing. The tooltip says "Allies in the field gain" it (text 263097). Now such a field stands
+  as Defense Grid's does: who leaves loses its rows at the next look (`@field_check_ms`, 250 ms), who comes in takes
+  them for the time left, and the area stays where it was laid. The rule reads the rows
+  (`GroundField.lasting_field/1`): an Aura spell of a class with a duration and telegraphs, cast at a place (target
+  mechanic 7 or 8), a row of which stays on its telegraph targets until removed, none of which ticks, and whose
+  mechanic names allies or foes. It adds Energy Auger and the Medic's Nerve Induction (88169, 88220 to 88227, "foes
+  inside the field", text 767285). The Warrior's Defense Grid (54475 and its 8 tiers) is a field of the same kind and
+  already worked this way, by its own rule.
+  Not the two fields of the Esper's tier 8 Mind Over Body (54912 at the ally, 71011 at the Esper): their one telegraph
+  row (1392) lies at the unit the spell is cast at and has no flag that keeps it in place, so the client draws the circle
+  on that unit and it walks with them. A field that stayed on the ground would take the buff from who is in the circle
+  they see. The rule leaves such a row out (`moves_with_unit?/1`), and the two go to who is there at the cast, as before,
+  until their unit (33854, Spectral Lantern) is placed.
+  Two Engineers' lanes are separate auras: who leaves one keeps the speed of the other. Two Medics' Nerve Induction is
+  not (stack group 2465, one for all casters; at tier 8 group 2480, up to 10 in one aura): the later field takes the
+  mark over, and a foe who leaves it while still in the first is without the mark until they come into a field again.
+  A known gap, at every tier.
+  Basis: retail logs, 12 fights with 55 casts of Energy Auger. Of 100 times an ally had the speed it was gone within
+  2.75 s 78 times; 44 of the 100 began 250 ms or more after the cast. The Engineer had it at the press in 48 casts and
+  lost it on stepping back about half a metre. They stand 1 m before the lane, so for this lane the whole hit radius
+  (1 m) counts at the near end for allies too; a body within 1 cm of a lane touches it, or the rounding would decide
+  by the Engineer's facing. At its sides the whole radius is the rule for foes ("A Rectangle takes a unit whose body
+  touches it", below) applied to allies: 130 times an ally came or went fit it best, but only slightly better than half of it.
+  Not read so: Soldier's March, Plasma Wall's ally buff, the Repairbot's Shield Boost and the Diminisherbot's Strobe,
+  whose area is on a unit that moves, and Mental Prowess (82388), whose mechanic names neither side.
+  An Engineer who dies ends the looks: who is inside then keeps the speed to its end. Where: `spell/ground_field.ex`,
+  `spell/caster.ex` `stand_field/10`; tests `test/spell/lasting_field_test.exs`. Status: reference (that who leaves
+  loses it and who comes in gets it: the logs, for Energy Auger), derived (Nerve Induction, from its rows and text);
+  the interval is designed.
+- **Recursive Matrix casts its spells on who walks in** (2026-12-31). The Engineer's field (Spell4 42572, 55096 to 55103:
+  an Aura of 10 s, 20 m round the Engineer, 4 allies) casts a spell of 10 s on each ally in it (41841, 55110 to 55117:
+  Deflect Chance and CC Resilience) and from tier 4 the absorb 70484. It did so at the press alone. Now it looks every
+  250 ms (`@field_check_ms`) for its 10 s, round where the Engineer is then. Who comes in is given the spells, for their
+  own full time, and who leaves keeps them. Who comes back has the buff renewed and gets no second absorb; who was
+  inside without one, because the Engineer's Volatility was not 30 to 70 then, still gets a first on coming in again. The
+  buff's rows are for its caster too (targetFlags 3), so each ally's renews the Engineer's own. At most 4 allies hold a
+  place at one time (Spell4AoeTargetConstraints 572), and who walks out frees theirs, so more than 4 can have an absorb of one
+  cast over its 10 s. Pets take no place and have it besides (`AoeTargets.take_places/3`). The rule reads the rows
+  (`GroundField.casts_on_entry?/1`): a class's Aura spell with a duration and telegraphs, for allies round its caster,
+  whose rows on the telegraph targets are Proxy rows that cast a spell and do not tick. Only Recursive Matrix has them.
+  Its Proxy rows with flag 0x2 are cast once on each unit (`GroundField.once_spells/1`): the absorb's have it, the buff's
+  have not. That this is what the flag means is our reading of the logs.
+  Basis: retail logs, 40 fights with 124 casts that gave the absorb.
+  * 52 players had their first absorb of a cast more than 300 ms after the press. Of the 49 whose place is known, 43 were
+    18 to 24 m from the Engineer at that moment (the logged places are late); their distances to where the Engineer had
+    cast it are spread from 4 to 66 m. So it is given on walking in, and the circle goes with the Engineer.
+  * 28 of 37 absorbs that ended on someone more than 22 m away had run their full time.
+  * Of 44 players who came in from beyond 22.5 m for the first time 38 got the absorb; of 48 who came back when their
+    first was gone 5 did. We cannot explain those 5.
+  * The buff (55113) is logged in three fights. Who came back had it renewed five times, in three casts of two of
+    them: a Spellslinger twice in one cast, a Medic twice, a Warrior once. The Engineer's own was renewed at all 10
+    moments an ally was given it late, and each ran 10 s from then.
+  * Pets: 124 casts gave the absorb. In 63 the 4 others of the group had it at the press, and in 47 of those 1 to 8 pets
+    had it as well (Phantoms, Figments, bots), most in the same moment. No other spell is changed. Row 572 has a
+    count, a range and an order, nothing about pets, and Sustain uses it too. Of the other counted heals some go over their
+    count in the logs (Vitality Burst, Mending Probes' detonation) and some never do with pets there (Emission: 8,295
+    casts with pets, none with 4 allies and a pet; Warden).
+  * The absorb's amount goes by the Engineer's power when the ally comes in, not at the press: where the power had
+    changed between them, most amounts changed by the same factor (2915 to 3090 support power, 4088 to 4333).
+  Not settled:
+  * Volatility on walking in. We ask for 30 to 70 then as at the press. Three allies got the absorb at 80 after a press
+    at 50 to 55, and three who came in at 75 to 85 got none. Prerequisite 38897 also passes under an Exosuit bonus
+    (spell group 503), which may be why.
+  * Whether the count of 4 holds in a raid: every fight here is of a group of 5.
+  * It ran 5 s where the table says 10 s, so those fights had other numbers; ours are the table's.
+  Where: `spell/ground_field.ex`, `spell/aoe_targets.ex`, `spell/caster.ex` `stand_field/10`, `note_given/3`; tests
+  `test/spell/recursive_matrix_field_test.exs`. Status: reference (late, kept, the moving circle, the renewed buff, pets
+  besides), derived (which row is cast once, 4 at a time), designed (the interval, and that a place is freed by walking
+  out).
+- **A ChanneledField's field rows stay where the field was laid** (2026-12-30). The pulses of Energy Auger's damage
+  lane (34458) and Annihilation's two (41624) were placed at the caster again each time, so they turned and walked
+  with the player while the client draws the rows (targetTypeFlags 0x8) at the field's position. The rule for a
+  Multiphase cast's rows ("A player's Multiphase cast keeps its field rows where it began") holds for them now. Where:
+  `spell/caster.ex` `field_rows_at_origin/5`. Status: derived (the client's placement).
+- **A player's spell does not hit with a telegraph row whose caster prerequisite they do not meet** (2026-12-30).
+  TelegraphDamage `prerequisiteIdCaster`: the client leaves such a row out when it draws (0x140542d90). Energy Auger's
+  damage lane has a row of 4.25 m for who is not under Spell4 35425 (prerequisite 11659) and one of 5.25 m for who is
+  (11658, a milestone's boost that no row casts), and hit with both, 0.5 m too far on either side. A prerequisite the
+  server cannot decide keeps its row, and so does a spell none of whose rows is met. Creatures' casts are not read so.
+  Where: `spell/caster.ex` `rows_for/2`. Status: derived.
 - **The Esper's Locus of Power is a place to stand in, for the Esper alone**
   (2026-12-25, GitHub #2911). The spell its press casts (Spell4Base 63010) ran
   at the Esper with no point of its own, and its one place went to the closest
@@ -3896,6 +4000,119 @@ Within each area the most gameplay-relevant entries come first.
   `spell/cast_groups.ex`, `caster.ex` `check_cast_group/4`. Status: derived.
 - **Health one player takes from another lands only between two who may fight** (2026-12-25), as Damage does (SapVital
   with vital 1, Spell4EffectType 30). Where: `caster.ex` `may_take_health?/2`. Status: designed.
+
+## Telegraphs: squares and rectangles
+
+- **A Square's param00 and param02 are its whole width and length; a Rectangle's param00 is its whole width, its
+  length runs from the caster** (GitHub #2288, #170). NexusForever's `Telegraph` reads each as the distance to either
+  side of the middle, so a 10 x 10 square covered 20 x 20, and a lane was twice as wide as its drawing. Status:
+  derived, from the client. Basis:
+  * The client builds the shapes it draws in the function at 0x14054D170 (WildStar64.exe, build 16042; the switch on
+    damageShapeEnum is at 0x14054D243, its table at 0x14054D9E0), into one field of half sizes (+0x230). Square
+    (0x14054D387), Cross (0x14054D4F8) and Rectangle (0x14054D433) multiply param00, param01 and param02 by 0.5 (the
+    constant at 0x140B7AC50); Circle (0x14054D25F) and Ellipsoid (0x14054D30A) store them as they are, which are
+    their radii. A Rectangle is then moved ahead by half its length (0x14054D4DF), so it starts at the caster. The
+    code that joins neighbouring telegraphs reads the field the same way, as the distance from the middle to the edge
+    (0x140548AB4), and halves a Rectangle's param00 itself (0x140548A83).
+  * The far corner of a square then lies at the ability's range: Mending Probes 15.0 of 15 m, Empowering Probes 25.0 of
+    25, Flash 17.5 of 17.5, Crisis Wave 17.6 of 17.5, Atomize 15.0 of 15, Calm 10.6 of 10.5.
+  * Collider's two crossed squares (34750), 1.7 m to either side, meet in one point 16.0 m ahead only at whole sizes.
+  * Superheated Vapor Dispersion (47469), a 19.052 x 11 square and two 120 degree cones of 11 m, is a hexagon with
+    sides of 11 m only at whole sizes.
+  * Retail logs with positions: of 1,790 heals by Flash on other players, 1,777 landed within its 17.5 m corner and 4
+    more than 1 m beyond it, where 1,336 of 7,078 heals by six circles of 25 m in the same logs landed beyond
+    17.5 m, so allies did stand there. Creatures' small squares
+    and creatures' small circles are both exceeded by moving players, by about as much (the logged places are late).
+    The logs hold no facing, so they say little of a lane's width; that rests on the client.
+- **A Square's and a Rectangle's height stays param01 up and param01 down.** The client draws half of it each way (the
+  same 0.5), but it paints the ground, which does not say whether a unit in the air above the paint, or on a step, was
+  hit: a square of 20 m placed 7.5 m under its caster (Mending Probes) would end 2.5 m above their feet. Status:
+  guess (NexusForever's reading, kept). A retail recording of a unit hit, or missed, between a half and the whole of
+  param01 above a square settles it.
+- **A Rectangle takes a unit whose body touches it: the whole hit radius counts at its sides and both ends** (a lane in
+  segments: the next entry). Every
+  other shape counts half of it, as NexusForever does for all. Status: derived, from retail logs with positions
+  (1,120 fights; the facing is not logged, so a cast is explained when some facing fits every foe
+  it hit, and every foe beside them that it did not). Basis:
+  * Gamma Rays' side lanes begin 0.75 m from the foe the Medic faces. A lone foe took all three beams in 92.5 % of 3,501
+    casts, and Icey Hordlings (hit radius 1.4 m) in 44 % of 104 cases, which half of 1.4 m cannot reach. Of 325 casts on
+    several foes the client's width explains 75 % with the whole radius and 32 % with half (twice the width and half
+    the radius, the old rule: 63 %).
+  * Eight other lanes (Charged Shot, Electrocute, Telekinetic Strike, Energy Auger, Arcane Shock, True Shot, Target
+    Acquisition, Flame Burst): of 1,383 casts that hit several foes, half the radius explains 1,307, the whole radius
+    1,368 and a radius and a quarter 1,374, so little is gained past the whole. With the foes that were not hit, the
+    whole radius fits better in 71 casts and half in 10. No lane speaks against it; Electrocute (44 to 0) is the
+    strongest, and Arcane Shock, True Shot and Target Acquisition have too few casts to say anything alone.
+  * Against the old rule (twice the width, half the radius) the same casts say less: the new one fits better in 33 and
+    worse in 11 (Electrocute 19 to 0, Charged Shot 9 to 10). So the logs show that half the radius is too little at the
+    client's width; that the lane has that width, and not twice as much, rests on the client's code.
+  * The far end: of 66 hits by Electrocute past its 25 m, 27 lay within half the foe's radius and 64 within the whole; of
+    28 by Telekinetic Strike past its 30 m, 12 and 23. (The spell's range ends there too, so this is not the lane alone.)
+    Charged Shot's far end says nothing: 38 of its 50 hits past 35 m lie more than one and a half radii out, on bosses whose
+    logged places are off. The near end: of 524 casts with a foe at the caster, half explains 513 and the whole 521.
+  * The client draws a lane larger by the hit radius of the viewing player's own unit (`0x14054DA10`), unless the row has
+    telegraphDamageFlags 0x200: by a whole radius at each side (twice the radius on the width) and at the far end (once on
+    the length, factor 1.0, 0x14054D43B). The lane still starts at its row's place, so its near end is not drawn wider.
+    For most enemy lanes a player is therefore hit at the sides and the far end when their middle is on the paint.
+  **What it means for enemies' lanes:** they reach a player (hit radius 1 m) 0.5 m further on every side than with half the
+  radius. A lane is still narrower than before this change when it is wider than 1 m: Charging (16212, 3 m wide) takes a player up to 2.5 m
+  from its middle, before 3.5 m. Its ends reach 0.5 m further than before.
+  A player's lane against a foe whose hit radius is larger than the lane is wide reaches further than before.
+  **Known limits:**
+  * Behind the start of an ordinary lane a player (hit radius 1 m) is hit up to 1 m off the paint; before this change it
+    was 0.5 m. The logs speak for the whole radius there only weakly (521 casts to 513, above).
+  * 12 lanes in the creature ability list are narrower than 1 m and reach a player further to the side than before: those
+    of Feet of Fury (54299 and 66354, 0.1 m wide) 1.05 m from their middle, before 0.6 m.
+  * 22 lanes in that list have flag 0x200 and are drawn without the added radius, so a player is hit up to 1 m outside
+    the paint. All are 1 m wide or more, so at the sides that is no further out than before.
+- **A lane in segments counts half the hit radius at the ends of each segment, and the whole at its sides.** Some
+  Multiphase spells lay a lane as several Rectangles that go off one after another. With the whole radius at their ends
+  a unit near a joint took two of them: Furious Charge (53506) of Lightkeeper took 55 % of a player's health instead of
+  28 %, for each of the ten creatures compared twice as much as before. Retail: Stinger Charge (54655, three segments end
+  to end) hit its target once in all 287 casts in the logs.
+  * The rule, from the rows alone (`Spell.TelegraphRows.mark_segments/1`): a Rectangle of a Multiphase spell is a segment
+    when another one of the same spell begins where it ends, or ends where it begins, on the same line (0.1 m) and with
+    the same facing, and neither goes off in the first phase of the other. A gap or an overlap of up to half the shorter
+    one counts as end to end. Both are hidden rows (telegraphDamageFlags 0x40) or neither is.
+  * What it catches: 141 spells with 474 segments. *Class abilities:* the Snare of tier 8 Bum Rush (58512), the
+    heal along Projected Spirit's dash (36696 and its tiers) and the waves of Annihilation (41625, 41627 and their tiers).
+    *Creatures:* 30 spells in the creature ability lists, among them Furious Charge, Keen Talons (57765, 66393), Gnashing
+    Jaws (43611), Acrobatic Dash (39430), Trample (55152), Water Rush (52536), Wild Debris (46933), Branching Growth
+    (56078, its two straight pieces), and in Stormtalon's Lair Tornado Alley (39982) and Rampage (40006). *Bosses:*
+    Spiritmother Selene's Whirlwind (42478), Scorchwing's Flame Paths (69980), Slimy Feast's Accelerite Dash (71226), the Storm Raptor's Keen
+    Talons (72992), the Volatility Lattice's Buzzsaw Blitz (46873) and the Phageborn's Stomp (61255). The other spells are
+    old versions, or no list names them.
+  * Known limit, as before this change: a unit within half its hit radius of a joint is still hit by both segments where
+    they touch (a player on the joint itself, 0.5 m to either side). Hitting once per cast would match Stinger Charge, but
+    Selene's Whirlwind hit repeatedly in the logs, so it cannot be the rule for all.
+  * Known limit: joints the rule does not see keep the whole radius at both ends, so more of the ground near them is hit
+    twice. Corrupted Call (72012) has two arms of four pieces, 3.5 m long, that lie 0.38, 0.80 and 0.04 m beside one
+    another; only the last joint of each arm is within the 0.1 m. In Branching Growth (56078) the branches turn at their
+    joints, and only its two straight pieces are caught. Computed for a player who stands still, the ground hit twice or
+    more grows from 38.7 to 39.5 m2 for Corrupted Call and from 42 to 59 m2 for Branching Growth.
+  Status: the rule is designed; that a joint should not hit twice is derived for Stinger Charge only.
+- **Squares keep half the radius.** The same logs do not ask for more: Collider's 184 casts on several foes fit half in 85 % and
+  the whole in 85 % (better in 8 and in 3), Quantum Cascade's 236 fit both in 95 %. Twice the size, the old rule,
+  explains 78 % of Quantum Cascade's casts, and is worse than the client's size for 28 of Collider's and better for none.
+  Of 99 Quantum Cascade hits past its far corner 88 lay within half the foe's radius and 98 within the whole. The casts
+  of Mending Probes and Rejuvenator cannot be tested so: the log does not say where their fields lay. Status: open.
+- **The other shapes keep half the radius** too (NexusForever); the client draws them wider by a whole one, so a drawn edge can lie up to
+  half a radius outside ours. Status: open; not examined.
+- **LongCone (8), Cone (4) and Pie (5) are not changed.** Their param00 and param01 are radii in the client too. A
+  LongCone's param03, param04 and param05 are the whole width, height and length of a box its drawing is cut to
+  (0x14054D7D6 on), which our hit test does not read: 73 of its 79 rows have one. Status: open.
+- **A square's reach** (`Telegraph.reach/1`, what a stationary creature gives its target up by) is its corner plus its
+  offsets, as squares are also used as lanes laid ahead (Laser Blast 60437: 12 x 130, 65 ahead); its search radius, and
+  a rectangle's, is its farthest corner instead of its height. Status: derived.
+
+Where: `BezgelorCore.Telegraph` (`inside_box?/4`, `box_reach/1`); `tools/ground_truth/creature_damage.py` (`inside`,
+`reach`) has the same test for the tables of creature abilities. With half the
+hit radius at a lane's edge `creature_ability_kits.json` came out the same (not run again with the whole), and the rule gives creature 61737 its Ravenok Rush (34454), held back before because its squares, which meet edge to
+edge, seemed to overlap (one hit 38 % of the health, not 51 %). The pages `creature_abilities.py` reads are not
+distributed, so only its rule for group bosses was run again. Tests: `bezgelor_core/test/telegraph_test.exs`,
+"whole sizes", and `bezgelor_world/test/spell/square_telegraph_size_test.exs` (the client's rows and ranges, and the edge
+of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Rush), and
+`bezgelor_world/test/spell/telegraph_rows_test.exs`, "mark_segments/1".
 
 ## Combat: creatures
 
@@ -20671,7 +20888,7 @@ The scripting layer's own choices (`BezgelorWorld.Script`, `Zone.Scripts`,
 - `An encounter's passives (passives: [spell4 ids]) are cast on itself when it spawns and again when it is back home after a reset` — an evade strips a creature's auras, and the tutorial turrets' Turret Immune (85474) must come back with it — `Script.Encounter.on_load/1`, `on_reset/1` — designed
 - `The Sim-Turrets (73494 Exile lane, 74862 Dominion lane): aggro range 30 m (their Charging telegraph's length), a charge 1 s after aggro and every 10 s (8 s cast, 2 s pause), interrupt armor 0` — no capture of the turrets' cadence or armor; one interrupt per turret matches "Interrupt the Sim-Turret ... then destroy it" — `new-player-experience.json` (`turret_exile_lane`, `turret_dominion_lane`), `tools/research/npe/gen_npe.py` — guess
 - `The NPE swordsmen (Virtual Legionnaire 73492 in the Exile lane, Virtual Elite Exile 73473 in the Dominion lane): Rapid Slash (85438) 3 s into the fight and every 12 s, Sonic Blade (85439) 9 s in and every 16 s, no interrupt armor (the zone's generic Moment of Opportunity when an interrupt lands), swinging between casts` — Creature2 lists no spells, armor or Moment of Opportunity for them; the objective "Kill ... using what you learned about your abilities and interrupts" (21317) wants the long casts interruptible; one cast ends before the next begins — `new-player-experience.json` (`legionnaire`, `elite_exile`), `tools/research/npe/gen_npe.py` — guess
-- `A stationary creature (one that never moves: a script's stationary flag or an AI turret) disengages beyond its max cast range: the most its abilities reach (each Spell4 max range or telegraph length, the greater, 30 m for the Sim-Turrets' Charging line) or its aggro range, whichever is more, plus hit radii; with no target in range it drops its threat, stops its casts (the cast bar is ended, nothing lands) and leaves combat where it stands, keeping its passives. A player who has hit it within the threat timeout (10 s) is kept at any range` — retail's leash for fixed turrets and bosses is not in the data; without it a turret that engaged once kept firing at a player 100 m away; without the hit rule a stationary unit shot from beyond its reach evaded and healed to full on the next tick (Super-Invulnotron's Energized Generator, production 2026-12-07: 87 resets, never destroyed) — `Zone.CreatureCombat.in_cast_range/6`, `Zone.CreatureCombat.hit/3`, `Script.EncounterSpec.cast_range/1`, `Telegraph.reach/1` — designed
+- `A stationary creature (one that never moves: a script's stationary flag or an AI turret) disengages beyond its max cast range: the most its abilities reach (each Spell4 max range or telegraph length, the greater, 30 m for the Sim-Turrets' Charging line) or its aggro range, whichever is more, plus hit radii; with no target in range it drops its threat, stops its casts (the cast bar is ended, nothing lands) and leaves combat where it stands, keeping its passives. A player who has hit it within the threat timeout (10 s) is kept at any range` — retail's leash for fixed turrets and bosses is not in the data; without it a turret that engaged once kept firing at a player 100 m away; without the hit rule a stationary unit shot from beyond its reach evaded and healed to full on the next tick (Super-Invulnotron's Energized Generator, production 2026-12-07: 87 resets, never destroyed) — `Zone.CreatureCombat.in_cast_range/6`, `Zone.CreatureCombat.hit/3`, `Script.EncounterSpec.cast_range/1`, `Telegraph.reach/1` — designed. Of the 67 encounters that stand still, squares at their whole size change this range for veteran Invulnotron alone: his Disintegrate (80556) is 80 m wide and 4 m long, so its reach is 40 m to either side where its length, 4 m, was read, and he gives a player up beyond 40 m, not beyond his aggro range of 15 m. A player who stands 15 to 40 m from him and does nothing thus stays in the fight, in reach of that cast; he never walks, his swings keep their reach of 8 m, and he swings as often as before
 - `Super-Invulnotron's shield safety net: while shielded he checks every 2 s (shield_watch_ms) whether his Energized Generator pillar still stands; once none does and the shield has been up 10 s (shield_safety_ms), the shield breaks as if the pillar had gone off on him (Moment of Opportunity; he is then unshielded until the next health step). While a pillar stands the shield never ends by time` — how retail ended the Super ProtoShield is in no source we have beyond the pillar's Pillar Explosion on him (the data's); with only that way out, a pillar that leaves otherwise (a DespawnUnit, as on vm1 r32c, or a spawn that never came) would leave him shielded until a wipe. Not a timer the group can wait out: it only acts when no pillar is left — `Scripts.ProtogamesAcademy.SuperInvulnotron` (`on_timer(:shield_watch)`) — designed
 - `Encounter targets random_player, nearest and farthest search live players within 40 units of the boss` — a typical boss room radius; falls back to its target — `Script.EncounterSpec:@random_player_range` — designed, to tune per encounter
 - `Encounter default leash range 60 units (when the spec gives none)` — larger than the 40 of ordinary creatures, about a world boss's anchor radius (Kraggar 44.2) — `Script.EncounterSpec:@default_leash` — designed
@@ -29335,7 +29552,7 @@ one); the Jabbithole kit lists (Drop 5, before the final tables) and the Gaiscio
 - `Gargantua's bubble: a Containment Vein 30 m from him toward a player, a 23 m circle round it for 30 s, 1.0 x support power (magic) every 2 s and Lethargic on whoever stands in it` — the spells give the 30 s cast, the 23 m circle, the 2 s tick and the 30 m distance (posAoe 30); toward a player is ours — `Scripts.Gargantua` — derived values, designed place
 - `The Vein casts Euthanize (27 s); if it lives when the cast ends everyone within 23 m is killed` — the table's Euthanize has a signal and a despawn and no damage; "kill the centre of his bubble" (Gaiscioch) needs a cost for not doing it — `Scripts.Gargantua` — guess
 - `Lethargic (no duration in the tables, removed in retail by a dash) wears off 10 s after a player last stood in the bubble` — the server has no dash — `Scripts.Gargantua:@lethargic_ms` — guess
-- `Languid Spores: the 10 x 45 m line burns for 30 s from the end of its 3 s cast, 1.0 x support power every second` — the spell's duration, shape and Damage tick — `Scripts.Gargantua` — derived values, designed delivery
+- `Languid Spores: the 5 x 45 m line burns for 30 s from the end of its 3 s cast, 1.0 x support power every second` — the spell's duration, shape and Damage tick — `Scripts.Gargantua` — derived values, designed delivery
 - `Isolation: the Isolation Barrier unit stands where the victim was 3 s after the cast went off, for 7.1 s` — the row's 1 s, the tracking circle's 2 s and the aura's 7.1 s — `Scripts.Gargantua` — derived
 - `Grendelus: Infuse Ground pools last the spell's 180 s, tick 1.0 x assault power a second, at most six at a time (the seventh takes the oldest down)` — the cap is ours — `Scripts.Grendelus:@max_pools` — derived values, designed cap
 - `Augmentation Bomb: set down where the player stood after the 1.55 s cast; unstopped, it explodes after the 15 s cast, 4.0 x assault power physical within 30 m; killing it stops it` — the explosion row has no telegraph; "interrupt his bomb immediately" (Gaiscioch) read as stopping it — `Scripts.Grendelus` — guess
@@ -29406,7 +29623,7 @@ ours**, labelled in the JSON.
 - `Dreadphage Ohmna 11,025,000 stays untuned: the 20-bot raid did not kill her at 7,000,000, 5,000,000 or 3,000,000` — it left her at 32, 27 (or 14) and 22 % with 8 to 19 deaths: the raid dies of her Body Slams, Torrents and the Maws before the health matters, so the lever is the bots' play of the cores and leeches, not her health (#212) — `genetic-archives.json` tuning — to tune
 - `X-89's floor: 61 hexagonal platforms (circumradius 11, 19.05 m apart, four rings) around the encounter anchor` — one platform is Superheated Vapor Dispersion's footprint (47469: 19.05 x 11 square + two 120-degree r11 cones = a hexagon, derived); four rings fill the radius-80 arena (guess) — `GeneticArchives.ExperimentX89.hexes/1` — guess (client check: the real platforms are map props)
 - `A player on no standing platform at two floor checks 1 s apart falls (killed); a Strain Bomb carrier doesn't` — the check reads no floor geometry, one stride over a gap is allowed — `ExperimentX89` — designed
-- `Shattering Shockwave destroys the farthest platform its 85 m x 24 m line touches; Corruption Globule (5 s) the platform under its target; Strain Bomb (10 s, every 4th on the tank) every platform within 30 m of its carrier, 40 % health to players within 50 m, the carrier put back on the nearest platform` — reference mechanics; 30 m is our reading of "about 10 hexes"; 47286 has no telegraph to deliver its damage — `ExperimentX89` — guess / designed
+- `Shattering Shockwave destroys the farthest platform its 85 m x 12 m line touches; Corruption Globule (5 s) the platform under its target; Strain Bomb (10 s, every 4th on the tank) every platform within 30 m of its carrier, 40 % health to players within 50 m, the carrier put back on the nearest platform` — reference mechanics; 30 m is our reading of "about 10 hexes"; 47286 has no telegraph to deliver its damage — `ExperimentX89` — guess / designed
 - `X-89 cadences: Shout 30 s, Spew 25 s, Shockwave 12 s, Globule 15 s, Strain Bomb 40 s, Vapor 20 s; Mighty Leap when the tank is more than 30 m away` — no published timers — `genetic-archives.json`, `ExperimentX89` — guess
 - `Kuralak: six outer pillars on a 45 m ring; inner pillars cast Tainted Ventilation every 20 s in phase 1; phase 2 at 70 %; interrupt armor 1 while she hides, 0 for DNA Siphon's channel, infinite otherwise` — RaidCore warns at 74 %; outer pillar positions unknown — `GeneticArchives.Kuralak` — guess
 - `Kuralak's eggs: Cultivate incubates 1, 2, 4, 8 players (not her two highest threats: an incubated tank left her nobody to fight and she reset in the simulator); each cocoon (100,000 health) casts Putrid Discharge 10 s after it appears, timed 6 s by the script; interrupted or killed: the player is free; completed: the player dies and everyone loses 15 % health; the fifth Cultivate (16) kills the raid` — reference (doubling, 16 = wipe); the cocoon's cast and the delay are ours — `Kuralak`, `PulsatingCocoon` — designed
@@ -30902,8 +31119,8 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   affects"). Each stack, up to its stack group's cap of 10, adds 50 percentage points; adding instead of compounding
   is designed, a reading of the text's `pctAdd` as for Kinetic Rage. The damage dealt to the Medic (x0.8) does not
   stack: the text gives that to the bonus alone. Where: `spell/aura_effects.ex` `@nerve_induction_bonus`,
-  `spell/auras.ex` `personal_mods/1`. Nerve Induction's field membership, other unverified spell selectors, and the test
-  codes 9 and 13 still need separate rules. Status: derived from the tooltips. The placement in the damage order
+  `spell/auras.ex` `personal_mods/1`. Who is in Nerve Induction's field: "A class's field whose rows only last". Other
+  unverified spell selectors and the test codes 9 and 13 still need separate rules. Status: derived from the tooltips. The placement in the damage order
   is designed.
 - **Elderoot Refuge aftermath** (2026-12-05). Once "Everything You Ever Wanted to Know" (8784) is achieved, the client
   shows the units whose visibility prerequisite is 8784 achieved or completed (18402, 10009): Elderoot's burning crown

@@ -53,7 +53,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       for Magnum's void casing): Super-Invulnotron's Pillar - Damage 77139 takes players only;
     * the preferred units first, then by `targetSelection` (`order/3`); a tie goes to the nearer
       unit, then the lower guid; distances are from the cast's point, else the caster;
-    * at most `targetCount` different units; a unit in two hit areas keeps both entries;
+    * at most `targetCount` different units, pets besides for Recursive Matrix (`take_places/3`); a unit in two hit
+      areas keeps both entries;
     * per execution: a channel's pulse or a multiphase step chooses again, while a heal or damage
       over time stays on the units its cast chose (an aura on each). Projected Spirit's line counts its
       allies over the whole cast (`:reached`, `Spell.Caster`).
@@ -292,8 +293,33 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       |> Enum.split_with(&(preferred != nil and Prerequisite.met?(preferred, &1, caster)))
 
     (order(first, selection, origin) ++ order(rest, selection, origin))
-    |> then(&if(count > 0, do: Enum.take(&1, count), else: &1))
+    |> then(&if(count > 0, do: take_places(&1, cast, count), else: &1))
   end
+
+  @doc """
+  The first `count` of `units`, in their order. A player's pet takes no place of a field that casts its spells on who
+  comes in (`giving`, Recursive Matrix): it is taken besides. In the retail logs all 4 others of a group had its absorb at
+  the press together with up to 8 pets. The constraints row does not say so, and Emission and Warden, with counts of
+  their own, count pets in, so every other spell does.
+  """
+  @spec take_places([map()], map(), non_neg_integer()) :: [map()]
+  def take_places(units, cast, count) do
+    {taken, _left} =
+      Enum.flat_map_reduce(units, count, fn unit, left ->
+        cond do
+          not takes_place?(cast, unit) -> {[unit], left}
+          left > 0 -> {[unit], left - 1}
+          true -> {[], left}
+        end
+      end)
+
+    taken
+  end
+
+  @doc "Does `unit` count among the spell's AoE target count (`take_places/3`)?"
+  @spec takes_place?(map(), map()) :: boolean()
+  def takes_place?(%{giving: true}, unit), do: Map.get(unit, :owner_guid) in [nil, 0]
+  def takes_place?(_cast, _unit), do: true
 
   # The spell's AoE target prerequisite (Spell4 `prerequisiteIdAoeTarget`): only units that meet it are
   # taken. Checked only when every condition has a rule here (`Prerequisite.handled?/1`), so a prerequisite

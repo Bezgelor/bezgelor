@@ -299,6 +299,31 @@ class Place(unittest.TestCase):
         self.assertTrue(damage.inside(cone, 5.6, 5, 0))   # 0.42 m from the edge
         self.assertFalse(damage.inside(cone, 5.8, 5, 0))  # 0.57 m
 
+    def test_a_square_and_a_rectangle_are_as_wide_as_the_client_draws_them(self):
+        square, lane = dict(damageShapeEnum=2, param00=10, param02=6), dict(damageShapeEnum=7, param00=5, param02=20)
+        self.assertEqual([damage.inside(square, x, z, 0) for x, z in ((5.4, 0), (5.6, 0), (0, -3.4), (0, 3.6))],
+                         [True, False, True, False])
+        self.assertEqual([damage.inside(lane, x, z, 0) for x, z in ((3.4, 10), (3.6, 10), (0, 20.9), (0, -1.1))],
+                         [True, False, True, False])
+        self.assertAlmostEqual(damage.reach(square, 0), 5.831 + 0.5, 3)
+        self.assertAlmostEqual(damage.reach(lane, 0), 20.156 + 1.0, 3)  # the whole hit radius at a lane's edge
+
+    def test_a_lane_that_goes_off_piece_after_piece(self):
+        """Furious Charge (53506): 5 m pieces, 1 m apart. Half the hit radius at their ends, the whole at their sides."""
+        def piece(n, z, phase, **more):
+            return dict(ID=n, damageShapeEnum=7, param00=3, param02=5, zPositionOffset=z, phaseFlags=phase,
+                        telegraphDamageFlags=0x4040, **more)
+        a, b = piece(1, 0, 4), piece(2, 6, 8)
+        self.assertTrue(damage.follows(a, b))
+        self.assertFalse(damage.follows(b, a))
+        for other in (piece(2, 6, 4), piece(2, 8, 8), piece(2, 6, 8, xPositionOffset=1), piece(2, 6, 8, rotationDegrees=9),
+                      {**b, 'telegraphDamageFlags': 0x4020}, {**b, 'damageShapeEnum': 2}):
+            self.assertFalse(damage.follows(a, other), other)
+        rows = [{**t, 'segment': True} for t in (a, b)]
+        self.assertEqual([sum(damage.inside(t, 0, z, 0) for t in rows) for z in (-0.6, -0.4, 5.4, 5.6, 11.4, 11.6)],
+                         [0, 1, 1, 1, 1, 0])
+        self.assertEqual([damage.inside(rows[0], x, 3, 0) for x in (2.4, 2.6)], [True, False])
+
     def test_the_hit_radius_comes_from_the_model_or_the_display(self):
         spells = spell([], [])
         spells.models, spells.displays = {7: {'hitRadius': 2.0}}, {8: {'hitRadius': 1.5, 'scale': 2.0}}

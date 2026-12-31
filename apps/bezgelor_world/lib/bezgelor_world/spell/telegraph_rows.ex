@@ -76,6 +76,61 @@ defmodule BezgelorWorld.Spell.TelegraphRows do
 
   defp every_phase?(td), do: Map.get(td, :phaseFlags) == @all_phases
 
+  @rectangle 7
+  # Pieces on one line lie at most this far (m) beside each other.
+  @in_line 0.1
+
+  @doc """
+  Marks the pieces of a lane that goes off piece after piece (`segment?` in their rows): of the placed telegraphs of one
+  spell, each Rectangle that has another at one of its ends, on the same line and with the same facing, which goes off in
+  another phase. "At its end" allows a gap or an overlap of half the shorter piece: of the 404 pieces in the client's tables that
+  have one ahead or behind on their line 339 meet it exactly, and most others leave 0.5 to 2.5 m free (Furious Charge
+  53506: 5 m pieces, 1 m apart). A hidden row and a drawn one are no pieces of one lane.
+
+  Such a piece counts half a unit's hit radius at its ends (`BezgelorCore.Telegraph.inside?/3`), so that no more units
+  near a joint are hit twice than with half the radius everywhere (docs/design/designed-values.md, "Telegraphs: squares
+  and rectangles").
+  """
+  @spec mark_segments([Telegraph.t()]) :: [Telegraph.t()]
+  def mark_segments(telegraphs) do
+    case Enum.filter(telegraphs, &(Map.get(&1.telegraph_damage, :damageShapeEnum) == @rectangle)) do
+      [_, _ | _] = lanes ->
+        for t <- telegraphs, do: if(t in lanes and piece?(t, lanes), do: mark(t), else: t)
+
+      _ ->
+        telegraphs
+    end
+  end
+
+  defp mark(t), do: %{t | telegraph_damage: Map.put(t.telegraph_damage, :segment?, true)}
+
+  @doc "Is it a piece of a lane that goes off piece after piece (`mark_segments/1`)?"
+  @spec segment?(Telegraph.t()) :: boolean()
+  def segment?(%Telegraph{telegraph_damage: td}), do: Map.get(td, :segment?, false)
+
+  defp piece?(t, lanes),
+    do: Enum.any?(lanes, &(apart_in_time?(t, &1) and (follows?(t, &1) or follows?(&1, t))))
+
+  # Neither goes off in the phase the other begins with.
+  defp apart_in_time?(%{telegraph_damage: a}, %{telegraph_damage: b}) do
+    {a, b} = {Map.get(a, :phaseFlags) || 0, Map.get(b, :phaseFlags) || 0}
+    a != 0 and b != 0 and band(b, first_phase(a)) == 0 and band(a, first_phase(b)) == 0
+  end
+
+  # The lowest bit that is set.
+  defp first_phase(flags), do: band(flags, -flags)
+
+  # Does `next` begin where `t` ends?
+  defp follows?(t, next) do
+    {along, across} = Telegraph.in_frame(t, next.position)
+    {length, next_length} = {row_length(t), row_length(next)}
+
+    abs(t.yaw - next.yaw) < 0.001 and hidden?(t.telegraph_damage) == hidden?(next.telegraph_damage) and
+      abs(across) <= @in_line and abs(along - length) <= min(length, next_length) / 2
+  end
+
+  defp row_length(t), do: (Map.get(t.telegraph_damage, :param02) || 0) / 1
+
   @doc """
   The telegraphs of one execution without the lanes its Proxy spells hit themselves.
 

@@ -71,6 +71,10 @@ defmodule BezgelorWorld.Spell.CastMethod do
 
   def normal, do: @normal
   def channeled, do: @channeled
+
+  @doc "The ChanneledField method: a field on the ground that pulses at who stands in it."
+  @spec channeled_field() :: non_neg_integer()
+  def channeled_field, do: @channeled_field
   def press_hold, do: @press_hold
   def rapid_tap, do: @rapid_tap
   def charge_release, do: @charge_release
