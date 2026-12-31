@@ -24,7 +24,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SeekNSlaughter do
     * **Bomb-O-Tron** (`protogames-academy.json`, trash kit): appears attacking, so its fuse (the 20 s Explosion cast)
       runs from the moment it appears, whoever is near; it explodes unless it is killed first (a 200 m circle,
       knockdown); challenge 4517 is lost when one does (the map script). Only its cast bar shows: its circle is not
-      drawn (`draw_telegraphs: false`), since the group has to go to it, not away. A wipe and his death take the bombs
+      drawn (`draw_telegraphs: false`), since the group has to go to it, not away. On veteran it has a Short Fuse
+      instead (`Scripts.ProtogamesAcademy.BombOTron`). A wipe and his death take the bombs
       and the missile's unit away (`on_reset`, `on_death`).
 
   He appears out of combat, the first time and after a wipe, and waits for an ordinary pull (the map script's

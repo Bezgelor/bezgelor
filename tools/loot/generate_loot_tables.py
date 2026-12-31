@@ -394,6 +394,12 @@ def build_gear(db, texts, items):
 
 # --- path resources (Settler hubs) ------------------------------------------------
 
+# Creatures without a page in the archive's cache, from Jabbithole's database: the Datacube creature, all its recorded drops, and the
+# resource items among them, [item, times seen]. The Squirg Burrow of the Soldier holdouts 1570 and 1572; the other twelve of its
+# 34 drops are Halon Gleam (16566), which some fifty kinds of Farside's creatures drop and a Settler's work brings, no drop of its own.
+DATACUBE_DROPS = {30053: (13520, 34, [[14419, 18], [14418, 3], [14406, 1]])}
+
+
 def load_path_resources():
     """The hub resource items: item id -> its hub table column and the hubs that name it.
 
@@ -434,50 +440,52 @@ def build_path_drops(db, texts, items):
     creatures = defaultdict(list)
     placed = set()
 
+    def add(cid, item_id, count, total, page):
+        if item_id not in resources or total <= 0 or count <= 0:
+            return
+        item = by_id.get(item_id, {})
+        creatures[int(cid)].append({
+            'item_id': item_id,
+            'count': count,
+            'of': total,
+            'chance': round(count / total, 6),
+            'category': item.get('item2CategoryId'),
+            'family': item.get('item2FamilyId'),
+            'quality': item.get('itemQualityId'),
+            'provenance': 'guess',
+            'basis': (
+                '%s lists item %d with %d of %s '
+                'recorded drops; that share of recorded drops (not a per-kill rate) is '
+                'used as the chance per kill' % (page, item_id, count, total)),
+        })
+        entry = items_out.setdefault(item_id, {
+            'item_id': item_id,
+            'column': resources[item_id]['column'],
+            'hubs': resources[item_id]['hubs'],
+            'category': item.get('item2CategoryId'),
+            'family': item.get('item2FamilyId'),
+            'quality': item.get('itemQualityId'),
+            'provenance': 'reference',
+            'basis': (
+                '%s names item %d as a hub resource item (Item2Category %s, Item2Family %s); '
+                'the archived Jabbithole pages list it as a drop. Item2 has no field that '
+                'requires a player path, so the drop is unrestricted.' % (
+                    resources[item_id]['column'], item_id,
+                    item.get('item2CategoryId'), item.get('item2FamilyId'))),
+        })
+        entry.setdefault('sources', []).append(int(cid))
+        placed.add(item_id)
+
     for cid, rec in sorted(facts.items(), key=lambda kv: int(kv[0])):
         page = rec['drops']
-        rows = page['value']['items']
-        total = page['value'].get('of') or 0
         slug = page['source'].rstrip('/').rsplit('/', 1)[-1]
+        where = 'Jabbithole NPC page %s (snapshot %s, %s)' % (slug, page.get('snapshot', ''), page.get('game_version', ''))
+        for item_id, count in page['value']['items']:
+            add(cid, item_id, count, page['value'].get('of') or 0, where)
+
+    for cid, (datacube, total, rows) in sorted(DATACUBE_DROPS.items()):
         for item_id, count in rows:
-            if item_id not in resources or total <= 0 or count <= 0:
-                continue
-            item = by_id.get(item_id, {})
-            rate = round(count / total, 6)
-            row = {
-                'item_id': item_id,
-                'count': count,
-                'of': total,
-                'chance': rate,
-                'category': item.get('item2CategoryId'),
-                'family': item.get('item2FamilyId'),
-                'quality': item.get('itemQualityId'),
-                'provenance': 'guess',
-                'basis': (
-                    'Jabbithole NPC page %s (snapshot %s, %s) lists item %d with %d of %s '
-                    'recorded drops; that share of recorded drops (not a per-kill rate) is '
-                    'used as the chance per kill' % (
-                        slug, page.get('snapshot', ''), page.get('game_version', ''),
-                        item_id, count, total)),
-            }
-            creatures[int(cid)].append(row)
-            entry = items_out.setdefault(item_id, {
-                'item_id': item_id,
-                'column': resources[item_id]['column'],
-                'hubs': resources[item_id]['hubs'],
-                'category': item.get('item2CategoryId'),
-                'family': item.get('item2FamilyId'),
-                'quality': item.get('itemQualityId'),
-                'provenance': 'reference',
-                'basis': (
-                    '%s names item %d as a hub resource item (Item2Category %s, Item2Family %s); '
-                    'the archived Jabbithole pages list it as a drop. Item2 has no field that '
-                    'requires a player path, so the drop is unrestricted.' % (
-                        resources[item_id]['column'], item_id,
-                        item.get('item2CategoryId'), item.get('item2FamilyId'))),
-            })
-            entry.setdefault('sources', []).append(int(cid))
-            placed.add(item_id)
+            add(cid, item_id, count, total, "Jabbithole's database (Datacube creature %d)" % datacube)
 
     for entry in items_out.values():
         entry['sources'] = sorted(set(entry['sources']))

@@ -12,6 +12,20 @@ defmodule BezgelorProtocol.RestedXpTest do
     assert RestedXp.accrue(0, 3, 1000 * 3600) == 1725
   end
 
+  # XpPerLevel's row for level 51 is a placeholder (2 147 483 647 experience), not a level to reach.
+  test "the last level has no rest experience, however long the character was offline" do
+    day = 24 * 3600
+    assert RestedXp.accrue(0, 50, day) == 0
+    assert RestedXp.accrue(0, 50, 365 * day) == 0
+    # what earlier logins added is dropped, also on a quick relog
+    assert RestedXp.accrue(1_788_000_000, 50, day) == 0
+    assert RestedXp.accrue(1_788_000_000, 50, 60) == 0
+
+    # level 49 -> 50 spans 2 498 080
+    assert RestedXp.accrue(0, 49, 3600) == 124_904
+    assert RestedXp.accrue(0, 49, 1000 * 3600) == 3_747_120
+  end
+
   test "kills and quests take their 50% bonus from the pool, no more than it holds" do
     assert %{rest_used: 12, packet: %{total_xp_gained: 36}} = Experience.grant(3, 1710, 24, 2, 100)
     assert %{rest_used: 5, packet: %{total_xp_gained: 29}} = Experience.grant(3, 1710, 24, 2, 5)

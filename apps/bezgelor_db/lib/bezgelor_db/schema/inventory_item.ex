@@ -59,6 +59,11 @@ defmodule BezgelorDb.Schema.InventoryItem do
     # How many of the item's imbuements are done (BezgelorWorld.Imbuements)
     field :imbuement_progress, :integer, default: 0
 
+    # The copy's own level, quality and Prime tier (BezgelorData.ScaledItems); nil: its Item2 row's
+    field :item_level, :integer
+    field :item_quality, :integer
+    field :prime_tier, :integer
+
     timestamps(type: :utc_datetime)
   end
 
@@ -67,11 +72,15 @@ defmodule BezgelorDb.Schema.InventoryItem do
     |> cast(attrs, [
       :character_id, :item_id, :container_type, :bag_index, :slot,
       :quantity, :max_stack, :durability, :max_durability, :bound,
-      :random_seed, :enchant_id, :gem_ids, :charges, :circuit, :runes, :imbuement_progress
+      :random_seed, :enchant_id, :gem_ids, :charges, :circuit, :runes, :imbuement_progress,
+      :item_level, :item_quality, :prime_tier
     ])
     |> validate_required([:character_id, :item_id, :slot])
     |> validate_number(:quantity, greater_than: 0)
     |> validate_number(:slot, greater_than_or_equal_to: 0)
+    |> validate_number(:item_level, greater_than: 0, less_than: 65_536)
+    |> validate_number(:item_quality, greater_than: 0, less_than: 256)
+    |> validate_number(:prime_tier, greater_than_or_equal_to: 0, less_than: 256)
     |> validate_inclusion(:container_type, @container_types)
     |> foreign_key_constraint(:character_id)
     |> unique_constraint([:character_id, :container_type, :bag_index, :slot],

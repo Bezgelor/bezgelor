@@ -10,9 +10,12 @@ defmodule BezgelorWorld.PropBindings do
   PRP_DestinationScreen props: unbound, their picture showed for a moment and the prop's dark
   screen covered it. The nine Circuit units of the Solitude of Secrets (73737, 73738, 73739,
   75128) stand on its circuit floor props: unbound, each drew a loose walkway piece the player
-  walked through. Everstar Grove's landed Aurin ship (48242) stands on the map's own copy of it
-  (prop 3349258): unbound, the arrival cinematic hid the unit with every other world unit but
-  not the prop, so the cinematic's ship landed on a ship already there.
+  walked through.
+
+  A bound unit has its prop's model, not its own, so a unit on a prop that draws nothing is not
+  bound: Everstar Grove's landed Aurin ship (48242) stands on the ship's solid shape (prop 3349258,
+  Cine_EverstarGrove_AurinArrival_collision, whose parts are all marked as not drawn), and bound to
+  it the ship was invisible.
 
   `apply/2` sets `active_prop_id` on the spawn definitions of a world that a binding names
   (same creature, within 0.05 m) and that have none. A binding can move the unit onto

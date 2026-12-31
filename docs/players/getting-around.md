@@ -64,7 +64,7 @@ standing when you left.
 ## Stuck in the scenery?
 
 Type **`/c stuck`** in chat. After ten seconds of standing still it moves you to a safe place — the
-nearest Holo-Crypt (out in the world, at the camps' Transmat Terminals), your bind point, or the start of the instance. It is the answer when
+nearest Holo-Crypt, your bind point, or the start of the instance. It is the answer when
 the world itself has trapped you. See [getting unstuck](getting-unstuck.md) for how it works and
 when it does not.
 

@@ -14,6 +14,7 @@ defmodule BezgelorWorld.Mail.Rules do
 
   alias BezgelorData.Store
   alias BezgelorDb.Schema.{Character, Mail}
+  alias BezgelorProtocol.Packets.World.NetworkItem
 
   # NexusForever MailFlag
   @flag_read 0x02
@@ -383,8 +384,10 @@ defmodule BezgelorWorld.Mail.Rules do
   defp wire_flags(%Mail{expires_at: nil, flags: flags}), do: flags ||| @flag_no_expiry
   defp wire_flags(%Mail{flags: flags}), do: flags
 
-  defp attachment_wire(a),
-    do: %{item_id: a.item_id, stack_count: a.quantity, charges: a.charges || 0}
+  defp attachment_wire(a) do
+    %{item_id: a.item_id, stack_count: a.quantity, charges: a.charges || 0}
+    |> Map.merge(NetworkItem.state_fields(a))
+  end
 
   @doc "Days until a mail expires (negative once expired; 0 when it never does)."
   @spec expiry_days_left(Mail.t(), DateTime.t()) :: float()

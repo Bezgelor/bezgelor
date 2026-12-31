@@ -31,6 +31,8 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
   @spell 26_663
   @shack_objective 6553
   @shacks [17_397, 17_398, 17_399]
+  # The fire of each (`Quest.BurnedUnits`, GitHub #1595).
+  @fires %{17_397 => 17_672, 17_398 => 17_673, 17_399 => 17_674}
   # Where report 1417 was filed.
   @reported {4436.0, -919.9, -3351.3}
 
@@ -47,7 +49,8 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
     :ok
   end
 
-  setup do
+  # `@tag progress: {objectives, checklist}`: the state the quest is in as the player enters.
+  setup context do
     {:ok, account} =
       Accounts.create_account(
         "fiery#{System.unique_integer([:positive])}@test.com",
@@ -95,7 +98,8 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
       id: @quest,
       state: 1,
       flags: 0,
-      objectives: [0, 0, 0, 0],
+      objectives: elem(context[:progress] || {[0, 0, 0, 0], %{}}, 0),
+      checklist: elem(context[:progress] || {[0, 0, 0, 0], %{}}, 1),
       reset: nil
     })
 
@@ -164,6 +168,22 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
     zone
     |> Instance.creatures_in_range(@reported, 200.0, true)
     |> Enum.filter(&(&1.entity.creature_id in @shacks))
+  end
+
+  defp fires(zone) do
+    for c <- Instance.creatures_in_range(zone, @reported, 200.0, true),
+        c.entity.creature_id in Map.values(@fires),
+        into: %{},
+        do: {c.entity.creature_id, c.entity.guid}
+  end
+
+  # The guids of the units the player's client was sent so far.
+  defp created(guids \\ []) do
+    receive do
+      {:sent, :server_entity_create, <<guid::little-32, _::binary>>} -> created([guid | guids])
+    after
+      0 -> guids
+    end
   end
 
   # ClientItemUse: CastingId, Location (bags), TargetUnitId, no target location, position.
@@ -242,10 +262,39 @@ defmodule BezgelorWorld.Quest.FieryVengeanceWorldTest do
              2
            ]
 
+    fires = fires(zone)
+
     for {shack, n} <- Enum.with_index(found, 1) do
+      _ = created()
       burn(ctx, shack, fn q -> q && hd(q.objectives) >= n end)
+      # Its own fire comes into view, and the shack does not go.
+      fire = fires[@fires[shack.entity.creature_id]]
+      wait_until(fn -> fire in created() end)
+      refute_received {:sent, :server_entity_destroy, _}
     end
 
     assert %{state: 2, objectives: [3 | _]} = quest(character.id)
+  end
+
+  # The record of the use ends after some minutes; the shack still burns.
+  @tag progress: {[1, 1, 0, 0], %{0 => 0b001}}
+  test "a grenade at a shack that burns already does not count again", ctx do
+    Instance.zone_entered(ctx.zone, ctx.guid, @area)
+    wait_until(fn -> item_count(ctx.character.id, @item) == 1 end)
+    [burned, other | _] = Enum.sort_by(shacks(ctx.zone), & &1.spawn_def.quest_checklist_idx)
+
+    {x, y, z} = burned.entity.position
+    Instance.player_moved(ctx.zone, ctx.guid, {x + 4.0, y, z}, {0.0, 0.0, 0.0})
+    %{slot: slot} = Enum.find(bag_items(ctx.character.id), &(&1.item_id == @item))
+    use_item(ctx.state, slot, burned.entity.guid, {x + 4.0, y, z})
+    assert_receive {:sent, :server_spell_go, _}, 5_000
+
+    refute poll(
+             fn -> hd(quest(ctx.character.id).objectives) > 1 end,
+             System.monotonic_time(:millisecond) + 1_500
+           )
+
+    burn(ctx, other, fn q -> hd(q.objectives) == 2 end)
+    assert %{objectives: [2, 1, 1, 0]} = quest(ctx.character.id)
   end
 end
