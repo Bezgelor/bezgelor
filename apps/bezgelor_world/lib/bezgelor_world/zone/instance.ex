@@ -9282,12 +9282,18 @@ defmodule BezgelorWorld.Zone.Instance do
   # Damage landed (`attacker` hit `victim` with the spell `source`): their procs (dealt / took
   # damage). A hit from one of the attacker's own procs sets off none (Spell.Procs).
   defp damage_procs(state, attacker, victim, source) do
+    # (a pet's damage comes here as its owner's)
+    owner_group? = fn owner -> owner == attacker or same_group?(state, owner, attacker) end
+
     if hit_from_proc?(state, attacker, source),
       do: state,
       else:
         state
         |> fire_unit_procs(attacker, :dealt_damage, victim, source: source)
-        |> fire_unit_procs(victim, :took_damage, attacker, source: source)
+        |> fire_unit_procs(victim, :took_damage, attacker,
+          source: source,
+          owner_group?: owner_group?
+        )
         |> fire_unit_procs(victim, :hit_taken, attacker, source: source)
         |> damage_type_procs(attacker, victim, source)
         |> esper_hit_procs(attacker, :dealt_damage, victim, source)

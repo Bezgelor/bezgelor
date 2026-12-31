@@ -2845,11 +2845,23 @@ Within each area the most gameplay-relevant entries come first.
   Shadow Gorge set, the potion Medispray (35008) and the gadgets Guiding Light, Beneficence, Brace for Impact
   and Safeguard.
   Where: `spell/aoe_targets.ex` `for_party?/1`, `spell/caster.ex`.
+- **Pyrokinetic Flame's Tier 4 Empower goes to the caster's party alone.** The proc 80480 on the foe (row 213190,
+  trigger 16: its holder took damage) casts 80479 at whoever hit it, a stranger too. Text 523922 says "Party members
+  who deal damage to the foe", and 80479's Spell4Base 56009 names the group (`spell4ValidTargetId` 3), as that of
+  Critical Priority's 79900 does. So a proc on damage taken whose spell is for the group, cast at the attacker, asks
+  whether the attacker is the aura's caster or in their party. The Esper counts: in the retail logs the caster holds the
+  Empower too. A pet's hit gives it to the pet's owner here, because a pet's damage is its owner's on this server. In
+  the logs the pets hold it themselves: the ability's buff ends on the pets of party members 330 times under 61146 and
+  405 under 78231, and 11 times on the Esper's own under 78231 (they name the Empower by the spell that led to it). That
+  difference was there before and is open. The logs hold no player
+  outside the group, so that a stranger gets none is read from the text and the client's data. Where: `spell/procs.ex`
+  `filter_owner_group/3`, `spell/aoe_targets.ex` `group_only?/1`, `zone/instance.ex` `damage_procs/4`. Status:
+  derived (the party), retail logs (the caster), open (the pets), not checked in a client.
 - **In a battleground or an arena a player's party is their team** (designed). A match puts its
   teams in no group, so a check of the group alone left Empowering Probes on the Medic only. Two
   members of a match are party members when their team is the same, and only then, whatever group
   they are in; everywhere else the group decides. The rule is the one Extricate's pull has, and
-  applies to the areas of the entry above and to Critical Priority. Where: `zone/instance.ex`
+  applies to the areas above, Pyrokinetic Flame's Empower and Critical Priority. Where: `zone/instance.ex`
   `same_group?/3`.
 - **Transfusion's one place goes to a hurt party member round the Medic, and
   its cost is a loss of health, not a hit** (2026-12-24, GitHub #2911). The

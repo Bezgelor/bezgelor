@@ -437,6 +437,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     * areas whose text says "party member" or "your group" without the bit (Mental Boon 36562, Cellular Regeneration
       60940, Medispray 35008): they take any ally, as those of Mending Probes ("allies") do;
     * spells cast at one unit (Critical Priority's 79900, Pyrokinetic Flame's 80479): no area chooses their target.
+      The proc that casts them holds them to the party (`group_only?/1`, `Spell.Procs`).
 
   The caster's telegraph targets are held to it (`Spell.Caster`). Of the spells with the bit and no telegraph only
   Transfusion's is cast (`Spell.Transfusion.eligible/4`).
@@ -453,6 +454,17 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   end
 
   def for_party?(_spell4), do: false
+
+  @doc "Does the Spell4Base of this Spell4 id name the caster's group as its targets (`@group_targets`), area or not?"
+  @spec group_only?(non_neg_integer()) :: boolean()
+  def group_only?(spell4_id) do
+    with {:ok, %{base_spell_id: base}} <- Store.get(:spells, spell4_id),
+         {:ok, %{spell4ValidTargetId: id}} <- Store.get_spell4_base(base) do
+      id in @group_targets
+    else
+      _ -> false
+    end
+  end
 
   @doc """
   Is the spell's area one round its caster? It has no Spell4Telegraph row, its target mechanic is the caster itself

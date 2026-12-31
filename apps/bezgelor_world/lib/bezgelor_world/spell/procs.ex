@@ -46,7 +46,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 0 | the holder died | Analyze Weakness' debuff resets its cooldown "if the target dies" (60738 -> 60139) |
   | 4 | the holder finished casting a spell, once a cast whatever its pulses (read for row 210374 only, `@cast_any_rows`) | its 37 rows name the spell groups they count (dataBits07 2): the Esper's Premonition adds a Focus point on casting its builders and finishers (groups 235-238), and the Medic's On Start casts "Annihilation - T4 CDR/T8 Proc" on casting the spells of group 509, the tooltip's "casting other abilities" (GitHub #2588) |
   | 12 | the holder dealt damage | Psychic Frenzy's "Focus Add" (36163 -> +1 Psi per hit), Eradication ExoSuit's damage proc |
-  | 16 | the holder took damage | "On Get Damaged Any ..." rows; Stealth On cancels stealth (38784 -> 72838); Healing Salve heals |
+  | 16 | the holder took damage | "On Get Damaged Any ..." rows; Stealth On cancels stealth (38784 -> 72838); Healing Salve heals; Pyrokinetic Flame's 80480 on the foe casts its Empower at the attacker (target 12), the Esper or a party member (`fire/6`, `:owner_group?`) |
   | 20 | the holder landed a heal (on itself or another unit; a tick of a heal over time too) | the item specials named "On Heal Other ..." (8798-8845, their spells cast at the healed unit, target 4); the AMPs' tooltips: "When healing, you have a chance to summon a Companion" (Companion), "Landing a direct heal grants Savior to the target" (Savior, target 12), "Landing a heal grants ..." (Scalpel! Forceps!), "Your heals have a chance to grant a Defense" (Hard to Hit); "direct" ones name group 248 (Emission, Triage, Runic Healing; not Mending Probes' heal over time) |
   | 76 | the holder received a spell (fired for Affinity only) | the cast's own row on the ally (85628, 500 ms) names group 600, whose spell 79079 the cast puts on that ally 250 ms later, and casts "Affinity - Proc - Target to Caster" (79078) |
   | 26 | the holder was hit (fired for Sigil of Recovery's marks only) | the tooltip: "Allies that attack that target will be healed" (767145); its rows cast the heal at the attacker (target 12) while the attacker is not under it (Prerequisite 44231 and one per rank) |
@@ -151,7 +151,7 @@ defmodule BezgelorWorld.Spell.Procs do
   carry on triggers 12 and 145 name spells that leave their own damage out.
   """
 
-  alias BezgelorWorld.Spell.{Auras, CooldownModifier}
+  alias BezgelorWorld.Spell.{AoeTargets, Auras, CooldownModifier}
 
   @death 0
   @dealt_damage 12
@@ -940,7 +940,9 @@ defmodule BezgelorWorld.Spell.Procs do
 
   For a Multi-Hit taken, `opts[:owner_group?]` is a predicate on the mark
   owner's GUID: is the attacker the owner or in the owner's group? Without it
-  no mark answers.
+  no mark answers. Damage taken asks the same for a mark that casts a spell for
+  the owner's group (`AoeTargets.group_only?/1`) at the attacker: Pyrokinetic
+  Flame's 80480, whose Empower 80479 is for "party members".
   """
   @spec fire(Auras.t(), atom(), non_neg_integer(), non_neg_integer() | nil, integer(), keyword()) ::
           {Auras.t(), [Auras.event()], [{non_neg_integer(), map()}]}
@@ -1095,7 +1097,13 @@ defmodule BezgelorWorld.Spell.Procs do
   defp filter_owner_group(listeners, @took_multi_hit, owner_group?),
     do: Enum.filter(listeners, &owner_group?.(&1.caster_guid))
 
+  defp filter_owner_group(listeners, @took_damage, owner_group?),
+    do: Enum.reject(listeners, &(for_owner_group?(&1.proc) and not owner_group?.(&1.caster_guid)))
+
   defp filter_owner_group(listeners, _trigger, _owner_group?), do: listeners
+
+  defp for_owner_group?(%{target: target, spell4_id: spell4_id}),
+    do: target in @targets_other and AoeTargets.group_only?(spell4_id)
 
   # A late beam can arrive after the 500 ms window. Only a new cast may refund again.
   defp remember_refund(aura, %{cast_root: root}) when is_integer(root) do
